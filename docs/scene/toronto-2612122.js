@@ -1363,6 +1363,7 @@ function bakeInto(bins, parent) {
   for (const [m, b] of bins) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+    if (b.k) g.setAttribute('bake', new THREE.Float32BufferAttribute(b.k, 3));   // light baked per vertex: the merge adds it to the glow
     const mesh = new THREE.Mesh(g, m); parent.add(mesh);
     if (parent === scene) mesh.receiveShadow = true;
   }
@@ -2147,7 +2148,7 @@ const hkSS = (a, b, x) => { const k = hkClamp((x - a) / (b - a), 0, 1); return k
 // the cabin on the east shore: a low-poly A-frame looking east over the water, a glass gable at x1, a shed dormer on the south slope,
 // a deck and three lit steps down to a timber dock. Floor at y; the roof's underside rises from kw at the knee walls (|dz| = hw) to H at the ridge.
 const CAB = { x0: 80.4, x1: 87.0, z: -152.0, hw: 3.0, y: 1.1, kw: 1.0, H: 6.0, d0: 82.6, d1: 86.2, door: [0.4, 1.5], deck: 89.3, dock: 90.5, dockY: 0.5 };
-const CAB_PAD = { x0: 79.6, x1: 89.3, z0: -155.4, z1: -148.6, y: 0.9 };   // the ground under it is levelled, blending back over 2 m (0.8 m toward the water)
+const CAB_PAD = { x0: 78.9, x1: 89.3, z0: -156.1, z1: -147.9, y: 0.9 };   // the ground under it is levelled, blending back over 2 m (0.8 m toward the water)
 const cabPadW = (x, z) => {
   const ox = Math.max(CAB_PAD.x0 - x, x - CAB_PAD.x1, 0), oz = Math.max(CAB_PAD.z0 - z, z - CAB_PAD.z1, 0), m = x > CAB_PAD.x1 ? 0.8 : 2;
   return hkSS(m, 0, Math.hypot(ox, oz));
@@ -2416,7 +2417,10 @@ const hkLake = (() => {   // the lake's surface: a faceted disc, hidden under th
   // the base: a stone plinth under a timber floor
   BX(X0 - 0.2, X1 + 0.1, F - 0.9, F - 0.12, Z - HW - 0.2, Z + HW + 0.2, stoneM);
   BX(X0 - 0.1, X1 + 0.06, F - 0.12, F, Z - HW - 0.1, Z + HW + 0.1, floorM);
-  for (let x = X0 + 0.5; x < X1; x += 0.55) BX(x - 0.008, x + 0.008, F, F + 0.008, Z - HW + 0.05, Z + HW - 0.05, lineM);   // board joints
+  const RUG = { x0: 82.9, x1: 85.6, z0: Z - 1.95, z1: Z + 0.7 };
+  for (let x = X0 + 0.5; x < X1; x += 0.55) {   // board joints, stopped short of the rug so nothing lies buried under it
+    if (x > RUG.x0 && x < RUG.x1) { BX(x - 0.008, x + 0.008, F, F + 0.008, Z - HW + 0.05, RUG.z0 - 0.02, lineM); BX(x - 0.008, x + 0.008, F, F + 0.008, RUG.z1 + 0.02, Z + HW - 0.05, lineM); }
+    else BX(x - 0.008, x + 0.008, F, F + 0.008, Z - HW + 0.05, Z + HW - 0.05, lineM); }
   // the roof: two steep slopes in red, a dark ridge cap; the south slope opens for the dormer. Lined inside with warm timber
   const OV = 0.4, xa = X0 - 0.55, xb = X1 + 0.65, eave = RV(HW + OV);
   slope(xa, xb, Z, RV(0), Z + HW + OV, eave, 0.16, roofM);
@@ -2475,9 +2479,9 @@ const hkLake = (() => {   // the lake's surface: a faceted disc, hidden under th
   // the sofa under the dormer, a rug and a low table
   BX(83.3, 85.3, F, F + 0.42, Z - 2.9, Z - 2.05, sofaM); BX(83.3, 85.3, F + 0.42, F + 0.85, Z - 2.95, Z - 2.7, sofaM);
   for (const x of [83.3, 85.15]) BX(x, x + 0.15, F + 0.42, F + 0.62, Z - 2.9, Z - 2.05, sofaM);
-  BX(82.9, 85.6, F, F + 0.02, Z - 1.95, Z + 0.7, rugM);
+  BX(RUG.x0, RUG.x1, F, F + 0.03, RUG.z0, RUG.z1, rugM);   // 3 cm proud of the floor, well clear of it at any distance
   BX(83.8, 84.8, F + 0.36, F + 0.42, Z - 1.5, Z - 0.9, darkM);
-  for (const [x, z] of [[83.85, -1.45], [84.75, -1.45], [83.85, -0.95], [84.75, -0.95]]) BX(x - 0.03, x + 0.03, F + 0.02, F + 0.36, Z + z - 0.03, Z + z + 0.03, darkM);
+  for (const [x, z] of [[83.85, -1.45], [84.75, -1.45], [83.85, -0.95], [84.75, -0.95]]) BX(x - 0.03, x + 0.03, F + 0.03, F + 0.36, Z + z - 0.03, Z + z + 0.03, darkM);
   // the desk by the glass, looking out over the water: a screen, a keyboard, a lamp and a chair
   BX(86.1, 86.85, F + 0.72, F + 0.77, Z - 2.3, Z - 0.6, darkM);
   for (const z of [-2.28, -0.66]) BX(86.12, 86.83, F, F + 0.72, Z + z, Z + z + 0.04, darkM);
@@ -2521,6 +2525,53 @@ const hkLake = (() => {   // the lake's surface: a faceted disc, hidden under th
     const part = (w, h, d, m, x, y, z) => binAdd(bins, new THREE.BoxGeometry(w, h, d), m, new THREE.Matrix4().multiplyMatrices(m4, _m4.makeTranslation(x, y, z)));
     for (const z of [-1.1, 0.05, 1.2]) part(0.74, 0.03, 0.12, deckM, 0, 0.3, z);
     part(0.06, 0.03, 1.4, deckM, 0.12, 0.14, -0.3); part(0.18, 0.02, 0.45, deckM, 0.12, 0.14, -1.2); }
+  // the lamps' light, baked once into the vertices: no lights at run time and no extra draws. The faces near a lamp are split into pieces
+  // no longer than 0.45 m so the pools of light fall off smoothly; each corner then takes warm light from the lamps that face it.
+  // The light rides in a 'bake' attribute that the merge adds to each vertex's glow; downward faces lying on the floor or the deck,
+  // which nobody can ever see, are dropped on the way.
+  { const lamp = (x, y, z, c, I, R, out = false) => ({ p: new THREE.Vector3(x, y, z), c: new THREE.Color(c), I, R, out });
+    const LAMPS = [lamp(82.3, ry(2.4), Z, 0xffc070, 1.25, 4.6), lamp(84.9, ry(2.4), Z, 0xffc070, 1.25, 4.6), lamp(83.0, F + 1.45, Z - 2.6, 0xffc070, 1.0, 3.2),
+      lamp(86.7, F + 1.1, Z - 2.09, 0xffd8a0, 0.6, 1.9), lamp(81.5, F + 0.35, Z - 1.82, 0xff7a30, 1.0, 2.4),
+      lamp(X1 + 0.6, F + 1.6, Z, 0xffc070, 0.55, 4.2, true)];   // the last: the glow through the glass gable onto the deck and steps
+    const inRoom = (x, y, z) => x > X0 - 0.02 && x < X1 + 0.02 && Math.abs(z - Z) < HW + 0.02 && y > F - 0.01;   // the inside faces of the room (and its glass line)
+    const lit = (L, x, y, z) => L.out ? !(x > X0 && x < X1 - 0.02 && Math.abs(z - Z) < HW - 0.02) : inRoom(x, y, z);
+    const A = new THREE.Vector3(), Bv = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3(), cen = new THREE.Vector3(), d = new THREE.Vector3();
+    const near = () => LAMPS.some(L => L.I > 0 && lit(L, cen.x, cen.y, cen.z) && cen.distanceTo(L.p) < L.R + 0.6 && d.subVectors(L.p, cen).dot(N) > 0);
+    for (const [m, b] of bins) {
+      const P = [], Nn = [], K = [], alb = m.color, glowy = m.emissiveIntensity >= 1.5;
+      const light = (v, out) => {   // the baked glow at one point of this face
+        let r = 0, g = 0, bl = 0;
+        for (const L of LAMPS) {
+          if (!lit(L, v.x, v.y, v.z)) continue;
+          d.subVectors(L.p, v); const dist = d.length(); if (dist >= L.R) continue;
+          const ndl = d.dot(N) / dist; if (ndl <= 0) continue;
+          const f = L.I * ndl * (1 - dist / L.R) ** 2; r += L.c.r * f; g += L.c.g * f; bl += L.c.b * f;
+        }
+        return out.set(alb.r * r * 0.55, alb.g * g * 0.55, alb.b * bl * 0.55);
+      };
+      const la = new THREE.Vector3(), lb = new THREE.Vector3(), lc = new THREE.Vector3(), lm = new THREE.Vector3(), mid = new THREE.Vector3();
+      const emit = (a, b2, c) => { for (const v of [a, b2, c]) { P.push(v.x, v.y, v.z); Nn.push(N.x, N.y, N.z); light(v, la); K.push(la.x, la.y, la.z); } };
+      // split a face only where its light bends: across its longest edge, while the light half way along it is more than a little off a straight line
+      const split = (a, b2, c, depth) => {
+        const ab = a.distanceToSquared(b2), bc = b2.distanceToSquared(c), ca = c.distanceToSquared(a), mx = Math.max(ab, bc, ca);
+        if (mx <= 0.3 * 0.3 || depth > 9) return emit(a, b2, c);
+        const [p, q, r] = mx === ab ? [a, b2, c] : mx === bc ? [b2, c, a] : [c, a, b2];   // p-q is the longest edge, r the corner across
+        mid.copy(p).lerp(q, 0.5); light(p, la); light(q, lb); light(mid, lm);
+        const cn = lc.copy(p).add(q).add(r).divideScalar(3); const lr = light(r, new THREE.Vector3()), lcen = light(cn, new THREE.Vector3());
+        const off = Math.max(Math.abs(lm.x - (la.x + lb.x) / 2), Math.abs(lm.y - (la.y + lb.y) / 2), Math.abs(lm.z - (la.z + lb.z) / 2),
+          Math.abs(lcen.x - (la.x + lb.x + lr.x) / 3), Math.abs(lcen.y - (la.y + lb.y + lr.y) / 3), Math.abs(lcen.z - (la.z + lb.z + lr.z) / 3));
+        if (off < 0.012) return emit(a, b2, c);
+        const m2 = p.clone().lerp(q, 0.5); split(p, m2, r, depth + 1); split(m2, q, r, depth + 1);
+      };
+      for (let i = 0; i < b.p.length; i += 9) {
+        A.fromArray(b.p, i); Bv.fromArray(b.p, i + 3); C.fromArray(b.p, i + 6); N.fromArray(b.n, i);
+        cen.copy(A).add(Bv).add(C).divideScalar(3);
+        if (N.y < -0.99 && (Math.abs(cen.y - F) < 0.012 || Math.abs(cen.y - (F - 0.002)) < 0.002) && cen.x > X0 - 0.3 && cen.x < CAB.deck + 0.1 && Math.abs(cen.z - Z) < HW + 0.3) continue;   // a bottom on the floor or the deck
+        if (glowy) { P.push(...A.toArray(), ...Bv.toArray(), ...C.toArray()); Nn.push(N.x, N.y, N.z, N.x, N.y, N.z, N.x, N.y, N.z); K.push(0, 0, 0, 0, 0, 0, 0, 0, 0); }   // a lamp's own glow needs no more
+        else if (near()) split(A.clone(), Bv.clone(), C.clone(), 0); else emit(A, Bv, C);
+      }
+      b.p = P; b.n = Nn; if (K.some(v => v > 0)) b.k = K;
+    } }
   bakeInto(bins, scene);
 }
 // the bikes: a frame, a fork that steers with its wheel and handlebar, a rear wheel and the cranks, each its own group
@@ -4746,8 +4797,11 @@ function bucketBuild(b) {
   if (b.vc) {   // each piece's own colour and glow, per vertex
     const col = new Float32Array(n * 3), emi = new Float32Array(n * 3); let w = 0;
     for (const p of b.parts) {
-      const c = p.m.color, e = p.m.emissive, k = p.m.emissiveIntensity;
-      for (let i = 0; i < p.count; i++, w += 3) { col[w] = c.r; col[w + 1] = c.g; col[w + 2] = c.b; emi[w] = e.r * k; emi[w + 1] = e.g * k; emi[w + 2] = e.b * k; }
+      const c = p.m.color, e = p.m.emissive, k = p.m.emissiveIntensity, bk = p.g.attributes.bake;
+      for (let i = 0; i < p.count; i++, w += 3) {
+        col[w] = c.r; col[w + 1] = c.g; col[w + 2] = c.b; emi[w] = e.r * k; emi[w + 1] = e.g * k; emi[w + 2] = e.b * k;
+        if (bk) { const src = p.start + (p.flip ? (i - i % 3) + [0, 2, 1][i % 3] : i); emi[w] += bk.getX(src); emi[w + 1] += bk.getY(src); emi[w + 2] += bk.getZ(src); }   // baked lamp light
+      }
     }
     out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setAttribute('emis', new THREE.BufferAttribute(emi, 3));
   }
@@ -4787,7 +4841,120 @@ mergeFixed(0, 0, 400, 400);   // everything else that stays still: the bridges, 
 // the still parts of the things that move: the skaters, the ball players, the hot dog cook, the clerk, the people on benches,
 // the streetcar, the ferry, the moving roof panels and the CN Tower's elevator cab
 for (const r of [...skaters.map(k => k.s), ...Object.values(players), hotdogCook && hotdogCook.c, hallClerk && hallClerk.c, ...SEATS.map(S => S.who),
-  tram.g, ferry.g, rcRoof.p2, rcRoof.p3, rcRoof.p4, cab].filter(Boolean)) mergeLocal(r);
+  tram.g, ferry.g, rcRoof.p2, rcRoof.p3, rcRoof.p4, cab, ...boats.map(b => b.g), ...hallDoors.panels, ...vhDoor.panels, ...vhBack.panels].filter(Boolean)) mergeLocal(r);
+
+// the hiking island's lanterns and dock lamps, baked. They have no live light: their light is worked once into the still ground, trail, docks
+// and cabin outside as per-vertex light, in three's own units (the diffuse light a live lamp would give, less its shine). The shader adds it to
+// the glow, times the surface's own colour. Faces are split only where a pool of light bends. The city's lamps stay live point lights.
+{
+  const LAMPS = [], v3 = () => new THREE.Vector3();
+  const add = (p, c, I, R, decay, out = false) => { const k = I / Math.PI; LAMPS.push({ p, out, q0: out ? 0.12 : 0.01, x: p.x, y: p.y, z: p.z, r: c.r * k, g: c.g * k, b: c.b * k, R, R4: R ** 4, decay }); };
+  const lanternC = new THREE.Color(0xffc874), lampC = new THREE.Color(0xffe2b0);
+  for (const [x, z, , kind] of HK_SOLID) {
+    const y = hkGround(x, z); if (y === null) continue;
+    if (kind === 'lantern') add(new THREE.Vector3(x, y + 1.05, z), lanternC, 3.2, 4.6, 2, true);
+    else if (kind === 'lamp') add(new THREE.Vector3(x, y + 2.6, z), lampC, 14, 9, 2, true);
+  }
+  const P = v3(), D = v3(), N = v3(), E1 = v3(), E2 = v3(), C = v3();
+  const irr = (x, y, z, nx, ny, nz, list, two, out) => {   // the light arriving at one point that faces (nx, ny, nz), over pi
+    let r = 0, g = 0, b = 0;
+    const inCab = x > CAB.x0 && x < CAB.x1 - 0.02 && Math.abs(z - CAB.z) < CAB.hw - 0.02 && y > CAB.y - 0.05;   // the island's lamps stand outside: none of them reaches into the cabin
+    for (const L of list) {
+      if (inCab && L.out) continue;
+      const dx = L.x - x, dy = L.y - y, dz = L.z - z, q = dx * dx + dy * dy + dz * dz; if (q >= L.R * L.R || q < 1e-8) continue;
+      const d = Math.sqrt(q); let ndl = (dx * nx + dy * ny + dz * nz) / d; if (two) ndl = Math.abs(ndl); if (ndl <= 0) continue;
+      const w = 1 - q * q / L.R4, f = (L.decay === 2 ? 1 / Math.max(q, L.q0) : L.decay ? 1 / Math.max(d ** L.decay, 0.01) : 1) * w * w * ndl;
+      r += L.r * f; g += L.g * f; b += L.b * f;
+    }
+    out[0] = r; out[1] = g; out[2] = b; return out;
+  };
+  const bakeMats = new Map();
+  const bakeMat = m => {   // a copy of the material that adds the baked light, kept per material so meshes still share
+    let b = bakeMats.get(m); if (b) return b;
+    b = m.clone(); const prev = m.onBeforeCompile, key = m.customProgramCacheKey(), metal = m.isMeshStandardMaterial ? ' * (1.0 - metalnessFactor)' : '';
+    b.onBeforeCompile = (sh, r) => {
+      prev.call(m, sh, r);
+      sh.vertexShader = 'attribute vec3 bake;\nvarying vec3 vBake;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBake = bake;');
+      sh.fragmentShader = 'varying vec3 vBake;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vBake * diffuseColor.rgb' + metal + ';');
+    };
+    b.customProgramCacheKey = () => key + '|bake';
+    bakeMats.set(m, b); return b;
+  };
+  const inMover = o => { for (let q = o; q && q !== scene; q = q.parent) if (MOVERS.has(q) && q !== hkTerrain && q !== vhInner) return true; return false; };   // the ground and Vari Hall's inside never move: one changes shape, the other only hides
+  const ID = new THREE.Matrix4();
+  const targets = []; scene.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || !(o.userData.merged || o === hkTerrain) || inMover(o) || !o.visible && o !== hkTerrain) return;
+    const m = o.material; if (Array.isArray(m) || m.transparent || KEEP_MATS.has(m) || m.emissiveIntensity >= 1.5 || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
+    o.updateWorldMatrix(true, false);
+    const sc = new THREE.Vector3().setFromMatrixScale(o.matrixWorld); if (Math.abs(sc.x - sc.y) > 1e-4 * sc.x || Math.abs(sc.x - sc.z) > 1e-4 * sc.x) return;   // still frames of even scale only
+    targets.push(o);
+  });
+  const a3 = [0, 0, 0], n3 = [0, 0, 0];
+  for (const o of targets) {
+    const g = o.geometry; if (g.index) continue;
+    const names = ['position', ...Object.keys(g.attributes).filter(n => n !== 'position')], attrs = names.map(n => g.attributes[n]);
+    const sizes = attrs.map(a => a.itemSize), W = sizes.reduce((s, k) => s + k, 0), cnt = g.attributes.position.count;
+    g.computeBoundingSphere(); const bs = g.boundingSphere;
+    // the lamps, in the mesh's own frame: a frame scaled by s sees each lamp's reach as R / s and its light, which falls off as distance squared, as 1 / s^2 of it
+    const inv = o.matrixWorld.clone().invert(), s = new THREE.Vector3().setFromMatrixScale(o.matrixWorld).x, s2 = s * s;
+    const list = LAMPS.map(L => { if (o.matrixWorld.equals(ID)) return L; const p = L.p.clone().applyMatrix4(inv), R = L.R / s, k = L.decay === 2 ? 1 / s2 : L.decay ? s ** -L.decay : 1;
+      return { ...L, p, x: p.x, y: p.y, z: p.z, R, R4: R ** 4, r: L.r * k, g: L.g * k, b: L.b * k }; }).filter(L => L.p.distanceTo(bs.center) < bs.radius + L.R); if (!list.length) continue;
+    const two = o.material.side === THREE.DoubleSide;
+    const arrs = attrs.map(a => a.array), nA = attrs.length;
+    const lightAt = v => { irr(v[0], v[1], v[2], N.x, N.y, N.z, near, two, a3); v[W] = a3[0]; v[W + 1] = a3[1]; v[W + 2] = a3[2]; return v; };   // each vertex carries its light after its own attributes
+    const vert = i => { const v = new Float32Array(W + 3); let k = 0; for (let j = 0; j < nA; j++) { const s = sizes[j], ar = arrs[j]; for (let c = 0; c < s; c++) v[k++] = ar[i * s + c]; } return lightAt(v); };
+    // faces out of every lamp's reach stay as they are and are copied over in runs; lit faces are rebuilt, split, and added at the end
+    let outV = new Float32Array(4096 * W), outB = new Float32Array(4096 * 3), nv = 0, lit = false;
+    const keep = new Uint8Array(cnt / 3).fill(1);
+    const room = () => { if ((nv + 3) * W > outV.length) { const a = new Float32Array(outV.length * 2); a.set(outV); outV = a; const b = new Float32Array(outB.length * 2); b.set(outB); outB = b; } };
+    const emit = (va, vb, vc) => { room(); for (const v of [va, vb, vc]) { const k = nv * W; for (let c = 0; c < W; c++) outV[k + c] = v[c]; outB[nv * 3] = v[W]; outB[nv * 3 + 1] = v[W + 1]; outB[nv * 3 + 2] = v[W + 2]; if (v[W] + v[W + 1] + v[W + 2] > 0) lit = true; nv++; } };
+    const copy = () => {};
+    const mid = (u, w) => { const v = new Float32Array(W + 3); for (let k = 0; k < W; k++) v[k] = (u[k] + w[k]) / 2; return lightAt(v); };
+    const d2 = (u, w) => (u[0] - w[0]) ** 2 + (u[1] - w[1]) ** 2 + (u[2] - w[2]) ** 2;
+    let near = list;
+    const split = (va, vb, vc, depth) => {
+      const ab = d2(va, vb), bc = d2(vb, vc), ca = d2(vc, va), mx = Math.max(ab, bc, ca);
+      if (mx <= 0.35 * 0.35 || depth > 12) return emit(va, vb, vc);
+      const [p, q, r] = mx === ab ? [va, vb, vc] : mx === bc ? [vb, vc, va] : [vc, va, vb];
+      const pm = mid(p, q);
+      irr((p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3, (p[2] + q[2] + r[2]) / 3, N.x, N.y, N.z, near, two, n3);
+      let off = 0, avg = 0;
+      for (let k = W; k < W + 3; k++) { const a = p[k], b = q[k], c = r[k], m = pm[k], n = n3[k - W]; off = Math.max(off, Math.abs(m - (a + b) / 2), Math.abs(n - (a + b + c) / 3)); avg = Math.max(avg, (a + b + c) / 3, m, n); }
+      if (off < 0.025 + 0.12 * avg) return emit(va, vb, vc);
+      split(p, pm, r, depth + 1); split(pm, q, r, depth + 1);
+    };
+    const pa = arrs[0], cc = [0, 0, 0], CELL = 6, grid = new Map(), cell = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
+    for (const L of list) for (let gx = Math.floor((L.p.x - L.R - CELL) / CELL); gx <= Math.floor((L.p.x + L.R + CELL) / CELL); gx++)
+      for (let gz = Math.floor((L.p.z - L.R - CELL) / CELL); gz <= Math.floor((L.p.z + L.R + CELL) / CELL); gz++) { const k = gx * 4096 + gz; (grid.get(k) || grid.set(k, []).get(k)).push(L); }
+    for (let i = 0; i < cnt; i += 3) {
+      const o = i * 3, ax = pa[o], ay = pa[o + 1], az = pa[o + 2], bx = pa[o + 3], by = pa[o + 4], bz = pa[o + 5], cx = pa[o + 6], cy = pa[o + 7], cz = pa[o + 8];
+      C.set((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3); cc[0] = C.x; cc[1] = C.y; cc[2] = C.z;
+      const rad = Math.sqrt(Math.max((ax - C.x) ** 2 + (ay - C.y) ** 2 + (az - C.z) ** 2, (bx - C.x) ** 2 + (by - C.y) ** 2 + (bz - C.z) ** 2, (cx - C.x) ** 2 + (cy - C.y) ** 2 + (cz - C.z) ** 2));
+      const cand = rad > CELL ? list : grid.get(cell(C.x, C.z)); if (!cand) { copy(i); continue; }   // a lamp's cells reach one cell past its range
+      let any = false; for (const L of cand) if (L.p.distanceTo(C) < L.R + rad) { any = true; break; }
+      if (!any) { copy(i); continue; }
+      E1.set(bx - ax, by - ay, bz - az); E2.set(cx - ax, cy - ay, cz - az); N.crossVectors(E1, E2);
+      const len = N.length(); if (len < 1e-12) { copy(i); continue; } N.divideScalar(len);
+      near = cand.filter(L => { if (L.p.distanceTo(C) >= L.R + rad) return false; if (two) return true; D.subVectors(L.p, C); return D.dot(N) > -rad; });
+      if (near.length) { keep[i / 3] = 0; split(vert(i), vert(i + 1), vert(i + 2), 0); }
+    }
+    if (!lit) continue;
+    let kept = 0; for (let t = 0; t < keep.length; t++) kept += keep[t];
+    const ng = new THREE.BufferGeometry(), nk = kept * 3, n = nk + nv;
+    let off = 0; names.forEach((name, j) => {
+      const k = sizes[j], src = arrs[j], arr = new src.constructor(n * k), whole = src instanceof Float32Array;
+      let w = 0; for (let t = 0; t < keep.length;) {   // runs of kept faces, copied whole
+        if (!keep[t]) { t++; continue; } let e = t; while (e < keep.length && keep[e]) e++;
+        arr.set(src.subarray(t * 3 * k, e * 3 * k), w); w += (e - t) * 3 * k; t = e;
+      }
+      for (let i = 0; i < nv; i++) for (let c = 0; c < k; c++) { const x = outV[i * W + off + c]; arr[w++] = whole ? x : Math.round(x); }
+      ng.setAttribute(name, new THREE.BufferAttribute(arr, k, attrs[j].normalized)); off += k;
+    });
+    const bk = new Float32Array(n * 3); bk.set(outB.subarray(0, nv * 3), nk * 3);
+    ng.setAttribute('bake', new THREE.BufferAttribute(bk, 3)); ng.computeBoundingSphere();
+    g.dispose(); o.geometry = ng; o.material = bakeMat(o.material);
+  }
+}
 
 /* ---------- camera and orbit controls ---------- */
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -4804,9 +4971,11 @@ const views = {
   york: { p: [-23, 13, -12], t: [-23, 4, -42] },
   isle: { p: [48, 19, 121], t: [24, 2, 88] },   // Centre Island from the south-east, with its runway and the plane on the pad
   hike: { p: [104, 52, -84], t: [26, 2, -160] },  // the hiking island from the south-east, over the speedboat docks
-  cabin: { p: [120, 9.5, -145], t: [86, 3, -150.5] },   // the cabin from the water, looking west: its glass gable, the deck, the dock and the canoe, the dusk sun up on the left
+  cabin: { p: [120, 9.5, -145], t: [86, 3, -150.5],   // the cabin from the water, looking west: its glass gable, the deck, the dock and the canoe, the dusk sun up on the left
+    tall: { p: [137.9, 18.1, -165.6], t: [84, 5.5, -152.1] } },   // on a portrait screen: from higher and further out, the sun straight above the cabin, the dock coming toward you
 };
 const fit = (v) => {
+  if (v.tall && camera.aspect < 1) return { p: new THREE.Vector3(...v.tall.p), t: new THREE.Vector3(...v.tall.t) };   // framed for a portrait screen as it is
   const t = new THREE.Vector3(...v.t), p = new THREE.Vector3(...v.p);
   const k = Math.max(1, 1.35 / camera.aspect);
   return { p: t.clone().add(p.sub(t).multiplyScalar(k)), t };

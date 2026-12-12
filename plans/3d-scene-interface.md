@@ -4,7 +4,7 @@ The contract between the portfolio page (this repo) and the Toronto 3D scene, wh
 maintained separately. The page never edits the scene file: when it needs more control, the change
 is proposed here and the scene implements it.
 
-- **Scene file in use:** `public/scene/toronto-261212.js` (served as-is, not bundled)
+- **Scene file in use:** `public/scene/toronto-2612122.js` (served as-is, not bundled)
 - **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
 - **New versions:** drop the file in `public/scene/` under a new dated name and point `scene.src` at it
   (a new URL avoids stale browser and Cloudflare caches).
@@ -13,7 +13,7 @@ is proposed here and the scene implements it.
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto-261212.js"></script> <!-- classic script, defines a global -->
+<script src="/scene/toronto-2612122.js"></script> <!-- classic script, defines a global -->
 <script>xiaoxihomeToronto.init('3d-scene-container', { stats: true });</script>
 ```
 
@@ -95,3 +95,4 @@ No open requests.
 - **2026-12-12:** The page removed "Scroll to explore" and its fullscreen button, and hides its header over the hero. Request 8 withdrawn; request 9 (fullscreen in the scene, plus an optional callback) added.
 - **2026-12-12:** Added "Explore My City" / "Explore My Work" to the first screen. The page-side auto-pause for request 1 is implemented and waiting on the scene API.
 - **2026-12-12:** New `toronto-261212.js` build (531 KB, updated in place) implements requests 1–7 and 9. The page now passes `{ stats: true, onFullscreenChange }`; auto-pause and the hero pause button are live.
+- **2026-12-12:** Switched to `toronto-2612122.js` (547 KB), same interface; the old `toronto-261212.js` was removed.
