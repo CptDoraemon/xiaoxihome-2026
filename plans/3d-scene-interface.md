@@ -1,0 +1,97 @@
+# 3D scene interface
+
+The contract between the portfolio page (this repo) and the Toronto 3D scene, which is built and
+maintained separately. The page never edits the scene file: when it needs more control, the change
+is proposed here and the scene implements it.
+
+- **Scene file in use:** `public/scene/toronto-261212.js` (served as-is, not bundled)
+- **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
+- **New versions:** drop the file in `public/scene/` under a new dated name and point `scene.src` at it
+  (a new URL avoids stale browser and Cloudflare caches).
+
+## Current contract
+
+```html
+<div id="3d-scene-container"></div>              <!-- the page gives it a size -->
+<script src="/scene/toronto-261212.js"></script> <!-- classic script, defines a global -->
+<script>xiaoxihomeToronto.init('3d-scene-container', { stats: true });</script>
+```
+
+```ts
+declare const xiaoxihomeToronto: {
+  // Renders into the element and follows its size. One scene per page: a second call returns the
+  // first call's promise (dispose() frees the page for another).
+  init(target: string | HTMLElement, options?: SceneOptions): Promise<SceneHandle>;
+};
+
+interface SceneOptions {
+  stats?: boolean;                                  // FPS/draw-call readout shown by default. Default false; a choice saved in the scene's Settings wins.
+  title?: { level: 1 | 2 | 3 | 4 | 5 | 6 } | false; // HUD heading level, or no heading. Default { level: 2 }.
+  keyboard?: 'focus' | 'global';                    // 'focus' (default): shortcuts only while the scene has focus or the pointer is over it.
+  wheel?: 'zoom' | 'modifier' | 'after-click';      // 'zoom' (default) always zooms; 'modifier': Ctrl/⌘ + wheel zooms, plain wheel scrolls the page;
+                                                    // 'after-click': zooms once the scene is clicked, until the pointer leaves it.
+  font?: string | false;                            // CSS font-family for the HUD, or false to inherit the page's; either skips Google Fonts.
+  onFullscreenChange?: (fullscreen: boolean) => void; // The scene's fullscreen button (top right) uses the Fullscreen API on the container;
+                                                    // without it (iPhone Safari) the container fills the window and this tells the page.
+}
+
+interface SceneHandle {
+  pause(): void;            // stops the render loop and all input, so the wheel scrolls the page
+  resume(): void;           // picks up where it was
+  readonly paused: boolean;
+  dispose(): void;          // removes listeners, releases WebGL resources, empties the container
+}
+```
+
+What the scene does:
+- Loads three.js 0.160 (with OrbitControls, Reflector and ConvexGeometry) from jsDelivr as ES modules.
+- Injects its own stylesheet (`.xht …`). Unless `font` is given, it loads Archivo from Google Fonts.
+- Replaces the container's contents with its own canvas and on-screen controls (HUD): settings (top
+  left), the stats readout and a fullscreen button (top right), and a mode toolbar (bottom centre).
+- Sets `window.__ready = true` after the first frame.
+
+How the page uses it:
+- Loads the script after first paint (idle callback) and calls
+  `init('3d-scene-container', { ...site.json scene.options, onFullscreenChange })`. Today
+  `scene.options` is `{ "stats": true }`.
+- Adds `<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>`.
+- The container is a full-bleed layer filling the whole first screen (`.hero .hero__scene`, `position: absolute; inset: 0`).
+  The extra specificity beats the scene's `.xht { position: relative }`. The hero is `height: 100svh`,
+  so the container doesn't resize when a mobile browser's address bar shows or hides; it only resizes on
+  real viewport changes (rotation, desktop window resize).
+- The page's hero text sits on a layer above the scene with `pointer-events: none`, so dragging
+  over the text still moves the scene.
+- The page's fixed header is hidden while any part of the hero is on screen, and slides in once the
+  scene has scrolled out of view, so it never covers the scene's controls.
+- Fullscreen is the scene's own button. `onFullscreenChange` toggles `html.scene-fullscreen`, which stops
+  the page scrolling while the scene fills the window (the iPhone fallback).
+- "Explore My City" (`src/js/hero.js`) fades the intro out so nothing sits on top of the scene. "Back to intro"
+  (bottom-left; icon-only on phones, clear of the scene's centred toolbar) or scrolling away brings it back.
+  "Explore My Work" is a link to `#experience`, below the scene.
+- Auto-pause: `scene-loader.js` calls `pause()` when the container leaves the viewport or the tab is
+  hidden, and `resume()` on return. The hero's pause button (bottom right) is a separate, manual pause,
+  so scrolling back doesn't undo it. Visitors who prefer reduced motion start paused.
+
+## Requests
+
+| # | Request | Why the page needs it | Status |
+|---|---------|-----------------------|--------|
+| 1 | `pause()` / `resume()` / `paused` on the resolved handle | Pause when off screen or the tab is hidden; hero pause button; reduced motion | Done, in use |
+| 2 | `keyboard: 'focus'` | F and G on `window` toggled fly or walk mode while reading further down the page | Done (the default) |
+| 3 | `title` option, defaulting to `<h2>` | The HUD's `<h1>` made a second h1 next to the page's own | Done (the default) |
+| 4 | `wheel: 'modifier'` or `'after-click'` | The wheel over the canvas zooms instead of scrolling the page | Done in the scene; the page still uses the default `'zoom'` (auto-pause frees the wheel once the scene is off screen) |
+| 5 | `stats` option | Choose whether the FPS/draw-call readout shows | Done; the page passes `stats: true` |
+| 6 | `font` option | Skip the Google Fonts request and match the page's DM Sans | Done in the scene; not used by the page yet |
+| 7 | `dispose()` | Clean teardown if the scene is ever unmounted | Done; not needed by the page today |
+| 8 | `insets` option for the HUD | The page's UI covered the HUD; the page removed or hid it instead | Withdrawn |
+| 9 | Fullscreen button in the HUD, plus `onFullscreenChange` | The page removed its own fullscreen button; the callback lets it stop scrolling during the iPhone fallback | Done, in use |
+
+No open requests.
+
+## Change log
+
+- **2026-12-12:** `toronto-261212.js` integrated with the one-argument `init`. Requests 1–7 written up.
+- **2026-12-12:** The scene now fills the whole first screen with the text layered on top. Request 8 (HUD insets) added.
+- **2026-12-12:** The page removed "Scroll to explore" and its fullscreen button, and hides its header over the hero. Request 8 withdrawn; request 9 (fullscreen in the scene, plus an optional callback) added.
+- **2026-12-12:** Added "Explore My City" / "Explore My Work" to the first screen. The page-side auto-pause for request 1 is implemented and waiting on the scene API.
+- **2026-12-12:** New `toronto-261212.js` build (531 KB, updated in place) implements requests 1–7 and 9. The page now passes `{ stats: true, onFullscreenChange }`; auto-pause and the hero pause button are live.

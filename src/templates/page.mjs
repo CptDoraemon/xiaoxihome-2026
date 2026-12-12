@@ -22,7 +22,10 @@ function personJsonLd(site) {
 
 const head = (site) => {
   const canonical = `${site.url}/`;
-  const sceneOrigin = site.scene.src && new URL(site.scene.src).origin;
+  // Warm up connections the scene will need: its own host (if off-site) and any CDNs it imports from.
+  const sceneOrigins = site.scene.src
+    ? [...new Set([new URL(site.scene.src, site.url).origin, ...(site.scene.preconnect ?? [])])].filter((o) => o !== new URL(site.url).origin)
+    : [];
   return html`<title>${site.title}</title>
 <meta name="description" content="${site.description}">
 <link rel="canonical" href="${canonical}">
@@ -35,7 +38,8 @@ const head = (site) => {
 ${site.ogImage && html`<meta property="og:image" content="${site.url}${site.ogImage}">`}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/dm-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-${sceneOrigin && html`<link rel="preconnect" href="${sceneOrigin}" crossorigin>`}
+${sceneOrigins.map((o) => html`<link rel="preconnect" href="${o}" crossorigin>
+`)}
 <script type="application/ld+json">${raw(personJsonLd(site))}</script>`;
 };
 
@@ -66,29 +70,31 @@ const scenePlaceholder = html`
 
 const hero = (site) => html`
 <section class="hero" id="top" aria-label="Introduction">
+  <!-- Three.js scene fills the whole first screen (src/js/scene-loader.js). The scene is interactive; the placeholder is decorative. -->
+  ${site.scene.src
+    ? html`<div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="${site.scene.src}" ${site.scene.options && html`data-scene-options="${JSON.stringify(site.scene.options)}"`}></div>`
+    : html`<div id="3d-scene-container" class="hero__scene" aria-hidden="true">${scenePlaceholder}</div>`}
   <div class="hero__inner">
     <div class="hero__text">
       <p class="hero__greeting">Hi, I’m</p>
       <h1 class="hero__name">${site.name}<span class="dot">.</span></h1>
       <p class="hero__role">${site.role}</p>
       <p class="hero__location">${icon('mapPin')}<span>${site.location.city}, ${site.location.country}</span></p>
-    </div>
-    <div class="hero__stage">
-      <span class="hero__corner hero__corner--tl"></span><span class="hero__corner hero__corner--tr"></span>
-      <span class="hero__corner hero__corner--bl"></span><span class="hero__corner hero__corner--br"></span>
-      <!-- Three.js scene mounts here (src/js/scene-loader.js). Decorative, so hidden from assistive tech. -->
-      <div id="hero-scene" class="hero__scene" aria-hidden="true" ${site.scene.src && html`data-scene-src="${site.scene.src}"`}>${!site.scene.src && scenePlaceholder}</div>
-    </div>
-    <div class="hero__footer">
-      <a class="hero__scroll" href="#connect">${icon('mouse')}<span>Scroll to explore</span></a>
-      <div class="hero__controls">
-        <button class="icon-button" type="button" data-scene-pause aria-pressed="false">
-          ${icon('pause', 'icon icon--pause')}${icon('play', 'icon icon--play')}<span class="visually-hidden">Pause animation</span>
-        </button>
-        <button class="icon-button" type="button" data-scene-fullscreen>
-          ${icon('expand')}<span class="visually-hidden">View scene in full screen</span>
-        </button>
+      <div class="hero__actions">
+        ${site.scene.src && html`<button class="button button--primary" type="button" data-explore-city>${icon('building')}<span>Explore My City</span></button>`}
+        <a class="button button--secondary" href="#experience">${icon('arrowDown')}<span>Explore My Work</span></a>
       </div>
+    </div>
+    ${site.scene.src && html`
+    <!-- Shown while exploring the city (src/js/hero.js), to bring the intro back. -->
+    <button class="button button--glass hero__back" type="button" data-show-intro hidden>
+      ${icon('chevronLeft')}<span class="hero__back-label">Back to intro</span>
+    </button>`}
+    <!-- Shown by scene-loader.js only if the scene supports pause(). Fullscreen is the scene's own control. -->
+    <div class="hero__controls">
+      <button class="icon-button" type="button" data-scene-pause aria-pressed="false" hidden>
+        ${icon('pause', 'icon icon--pause')}${icon('play', 'icon icon--play')}<span class="visually-hidden">Pause animation</span>
+      </button>
     </div>
   </div>
 </section>`;

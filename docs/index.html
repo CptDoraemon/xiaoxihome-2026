@@ -16,11 +16,12 @@
 
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/dm-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Xiaoxi Yu","alternateName":"Jake Yu","url":"https://xiaoxihome.com/","jobTitle":"Full-stack Software Developer","address":{"@type":"PostalAddress","addressLocality":"Toronto","addressCountry":"Canada"},"sameAs":["https://blog.xiaoxihome.com","https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/","https://github.com/CptDoraemon"]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="/assets/index-Biu5K5h0.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Yaqw5apo.css">
+  <script type="module" crossorigin src="/assets/index-LxKym0b2.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BREmixqO.css">
 </head>
 <body>
 
@@ -44,33 +45,29 @@
 <main>
 
 <section class="hero" id="top" aria-label="Introduction">
+  <!-- Three.js scene fills the whole first screen (src/js/scene-loader.js). The scene is interactive; the placeholder is decorative. -->
+  <div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="/scene/toronto-261212.js" data-scene-options="{&quot;stats&quot;:true}"></div>
   <div class="hero__inner">
     <div class="hero__text">
       <p class="hero__greeting">Hi, I’m</p>
       <h1 class="hero__name">Xiaoxi Yu<span class="dot">.</span></h1>
       <p class="hero__role">Full-stack Software Developer</p>
       <p class="hero__location"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Toronto, Canada</span></p>
-    </div>
-    <div class="hero__stage">
-      <span class="hero__corner hero__corner--tl"></span><span class="hero__corner hero__corner--tr"></span>
-      <span class="hero__corner hero__corner--bl"></span><span class="hero__corner hero__corner--br"></span>
-      <!-- Three.js scene mounts here (src/js/scene-loader.js). Decorative, so hidden from assistive tech. -->
-      <div id="hero-scene" class="hero__scene" aria-hidden="true" >
-    <div class="scene-placeholder">
-      <svg class="scene-placeholder__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/><path d="M12 3v3" stroke-dasharray="1.5 1.5"/></svg>
-      <span>Three.js scene placeholder</span>
-    </div></div>
-    </div>
-    <div class="hero__footer">
-      <a class="hero__scroll" href="#connect"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><span>Scroll to explore</span></a>
-      <div class="hero__controls">
-        <button class="icon-button" type="button" data-scene-pause aria-pressed="false">
-          <svg class="icon icon--pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6v12"/><path d="M15 6v12"/></svg><svg class="icon icon--play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 5v14l12-7z"/></svg><span class="visually-hidden">Pause animation</span>
-        </button>
-        <button class="icon-button" type="button" data-scene-fullscreen>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View scene in full screen</span>
-        </button>
+      <div class="hero__actions">
+        <button class="button button--primary" type="button" data-explore-city><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21V8l6-4v17"/><path d="M10 21V10h10v11"/><path d="M2 21h20"/><path d="M7 11v.01M7 15v.01M14 14h2M14 17h2"/></svg><span>Explore My City</span></button>
+        <a class="button button--secondary" href="#experience"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg><span>Explore My Work</span></a>
       </div>
+    </div>
+    
+    <!-- Shown while exploring the city (src/js/hero.js), to bring the intro back. -->
+    <button class="button button--glass hero__back" type="button" data-show-intro hidden>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="hero__back-label">Back to intro</span>
+    </button>
+    <!-- Shown by scene-loader.js only if the scene supports pause(). Fullscreen is the scene's own control. -->
+    <div class="hero__controls">
+      <button class="icon-button" type="button" data-scene-pause aria-pressed="false" hidden>
+        <svg class="icon icon--pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6v12"/><path d="M15 6v12"/></svg><svg class="icon icon--play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 5v14l12-7z"/></svg><span class="visually-hidden">Pause animation</span>
+      </button>
     </div>
   </div>
 </section>

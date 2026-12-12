@@ -1,37 +1,40 @@
+/* First screen: the 3D scene fills it edge to edge, and the text and controls sit on a layer above.
+   Height uses svh (small viewport height): unlike dvh or JS resize listeners it does not change
+   when a mobile browser's address bar shows or hides, so the scene isn't resized while scrolling. */
 .hero {
   position: relative;
   isolation: isolate;
+  height: 100svh;
+  min-height: 32rem;
   overflow: hidden;
   border-bottom: 1px solid var(--color-border);
+  /* Shown while the scene loads, or behind the placeholder when there is no scene. */
   background:
-    radial-gradient(ellipse 42% 50% at 66% 56%, rgb(118 72 190 / 0.55), transparent 70%),
-    radial-gradient(ellipse 34% 40% at 80% 30%, rgb(66 72 176 / 0.35), transparent 70%),
+    radial-gradient(ellipse 50% 55% at 60% 55%, rgb(118 72 190 / 0.5), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 78% 30%, rgb(66 72 176 / 0.3), transparent 70%),
     linear-gradient(180deg, #121119 0%, #15131f 60%, #111117 100%);
 }
 
-/* Faint grid that fades out toward the edges. */
-.hero::before {
-  content: "";
+/* Two classes deep so the scene's own `.xht { position: relative }` (injected later) can't override it. */
+.hero .hero__scene {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-  background-size: 4.5rem 4.5rem;
-  background-position: center;
-  mask-image: radial-gradient(ellipse 90% 80% at 60% 50%, #000 30%, transparent 85%);
+  z-index: 0;
 }
 
+/* The text layer lets pointer input through to the scene, except on its own links and buttons. */
 .hero__inner {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  min-height: min(100svh, 62rem);
+  height: 100%;
   width: min(100% - 2 * var(--gutter), var(--container));
   margin-inline: auto;
   padding-top: 5rem;
+  pointer-events: none;
 }
+.hero__inner a,
+.hero__inner button { pointer-events: auto; }
 
 .hero__text {
   align-self: center;
@@ -68,44 +71,41 @@
 }
 .hero__location .icon { color: var(--color-accent); }
 
-/* Scene area with crosshair corners, matching the mock's framing. */
-.hero__stage {
-  position: relative;
-  align-self: center;
-  aspect-ratio: 4 / 3;
-  margin: 2rem 0 2rem 8%;
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
 }
-.hero__corner {
-  position: absolute;
-  width: 1.25rem;
-  height: 1.25rem;
-  pointer-events: none;
-}
-.hero__corner::before,
-.hero__corner::after {
-  content: "";
-  position: absolute;
-  background: rgb(255 255 255 / 0.35);
-}
-.hero__corner::before { inset: 50% 0 auto; height: 1px; }
-.hero__corner::after { inset: 0 auto 0 50%; width: 1px; }
-.hero__corner--tl { top: -0.625rem; left: -0.625rem; }
-.hero__corner--tr { top: -0.625rem; right: -0.625rem; }
-.hero__corner--bl { bottom: -0.625rem; left: -0.625rem; }
-.hero__corner--br { bottom: -0.625rem; right: -0.625rem; }
+/* "Explore My City" needs JS (and a scene); hide it on the no-JS page. */
+html:not(.js) [data-explore-city] { display: none; }
 
-.hero__scene {
-  position: absolute;
-  inset: 0;
+/* Exploring the city: the intro fades away so nothing sits on top of the scene. */
+.hero__text {
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), visibility 0s;
 }
-.hero__scene:fullscreen { background: var(--color-bg); }
+.hero.is-exploring .hero__text {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.75rem);
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), visibility 0s 0.35s;
+}
 
+/* "Back to intro": bottom-left, clear of the scene's own centred toolbar. */
+.hero__back {
+  position: absolute;
+  left: 0;
+  bottom: 2.25rem;
+}
+
+/* Placeholder (no scene configured): centred in the right half, as in the mock. */
 .scene-placeholder {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 1.25rem;
   height: 100%;
+  padding-left: 45%;
   font-family: var(--font-mono);
   font-size: 0.9375rem;
   color: rgb(230 224 255 / 0.85);
@@ -117,22 +117,14 @@
   color: rgb(214 204 255 / 0.85);
 }
 
-.hero__footer {
-  grid-column: 1 / -1;
+/* Pause button (only shown when the scene supports pausing). */
+.hero__controls {
+  position: absolute;
+  right: 0;
+  bottom: 2.25rem;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 1.75rem 2.25rem;
-}
-.hero__scroll {
-  display: inline-flex;
-  align-items: center;
   gap: 0.75rem;
-  font-size: 0.9375rem;
-  color: var(--color-text-body);
 }
-.hero__scroll:hover { color: var(--color-text); }
-.hero__controls { display: flex; gap: 0.75rem; }
 .hero__controls .icon-button { width: 3rem; height: 3rem; }
 
 [data-scene-pause] .icon--play,
@@ -140,24 +132,17 @@
 [data-scene-pause][aria-pressed="true"] .icon--play { display: block; }
 
 @media (max-width: 47.99rem) {
-  .hero {
-    background:
-      radial-gradient(ellipse 80% 30% at 50% 55%, rgb(118 72 190 / 0.55), transparent 70%),
-      radial-gradient(ellipse 60% 25% at 70% 40%, rgb(66 72 176 / 0.35), transparent 70%),
-      linear-gradient(180deg, #121119 0%, #15131f 60%, #111117 100%);
-  }
-  .hero::before { mask-image: linear-gradient(#000 10%, #000 70%, transparent); background-size: 2.375rem 2.375rem; }
-  .hero__inner {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
-    min-height: auto;
-    padding-top: 4rem;
-  }
-  .hero__text { padding-block: 3.5rem 0; }
+  .hero__inner { padding-top: 4rem; }
+  .hero__text { align-self: start; padding-block: 2.5rem 0; }
   .hero__name { font-size: clamp(3rem, 15.5vw, 4.5rem); }
   .hero__role { margin-top: 1.25rem; font-size: clamp(1.25rem, 5.4vw, 1.625rem); }
   .hero__location { margin-top: 1.25rem; font-size: 1rem; }
-  .hero__stage { margin: 4.5rem 1rem 3.5rem; aspect-ratio: 4 / 3.75; }
-  .hero__footer { padding-block: 1rem 1.75rem; }
+  .hero__controls { bottom: 1.75rem; }
+  .hero__actions { margin-top: 1.75rem; gap: 0.625rem; }
+  .hero__actions .button { padding-inline: 1.125rem; font-size: 0.9375rem; }
+  /* Icon-only on phones so it stays clear of the scene's centred toolbar. */
+  .hero__back { bottom: 1.75rem; width: 3rem; padding: 0; }
+  .hero__back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hero__controls .icon-button { width: 2.75rem; height: 2.75rem; }
+  .scene-placeholder { padding: 40% 0 0; }
 }

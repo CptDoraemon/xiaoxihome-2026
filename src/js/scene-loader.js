@@ -1,43 +1,84 @@
-// Lazily loads the Three.js scene from its CDN URL (site.json → scene.src, rendered as data-scene-src)
-// and wires the hero's pause and fullscreen buttons.
+// Lazily loads the Three.js scene (site.json → scene.src, rendered as data-scene-src), wires the
+// hero's pause button, and pauses the scene while it is off screen or the tab is hidden.
+// Fullscreen is the scene's own control. The interface and pending requests are tracked in
+// plans/3d-scene-interface.md.
 //
-// Contract: the CDN file is a self-contained ES module exporting init(elementId). init may return
-// (or resolve to) an object with optional pause() and resume() methods for the pause button.
+// Contract: the file is a classic script that defines a global `xiaoxihomeToronto` with
+// init(elementId, options) resolving to { pause(), resume(), paused, dispose() }. We call
+// xiaoxihomeToronto.init('3d-scene-container', options). If the handle has pause() and resume(), the
+// pause button appears and auto-pausing kicks in; older builds without them skip both.
+const SCENE_GLOBAL = 'xiaoxihomeToronto';
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`failed to load ${src}`));
+    document.head.append(script);
+  });
+}
+
 export function initScene(elementId) {
   const el = document.getElementById(elementId);
-  if (!el) return;
-
-  const pauseBtn = document.querySelector('[data-scene-pause]');
-  const fullscreenBtn = document.querySelector('[data-scene-fullscreen]');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let controller = null;
-
-  const setPaused = (paused) => {
-    pauseBtn?.setAttribute('aria-pressed', String(paused));
-    pauseBtn?.querySelector('.visually-hidden')?.replaceChildren(paused ? 'Play animation' : 'Pause animation');
-    paused ? controller?.pause?.() : controller?.resume?.();
-  };
-  pauseBtn?.addEventListener('click', () => setPaused(pauseBtn.getAttribute('aria-pressed') !== 'true'));
-
-  if (fullscreenBtn) {
-    if (!el.requestFullscreen) fullscreenBtn.hidden = true;
-    fullscreenBtn.addEventListener('click', () => {
-      document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.().catch(() => {});
-    });
-  }
-
-  const src = el.dataset.sceneSrc;
+  const src = el?.dataset.sceneSrc;
   if (!src) return;
 
+  const pauseBtn = document.querySelector('[data-scene-pause]');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Two independent reasons to be paused: the visitor asked (pause button), or the page did
+  // (scene off screen / tab hidden). The scene runs only when neither applies.
+  let controller = null;
+  let userPaused = false;
+  let offscreen = false;
+  let running = true;
+
+  const apply = () => {
+    if (!controller) return;
+    const shouldRun = !userPaused && !offscreen && !document.hidden;
+    if (shouldRun === running) return;
+    running = shouldRun;
+    shouldRun ? controller.resume() : controller.pause();
+  };
+
+  const setUserPaused = (paused) => {
+    userPaused = paused;
+    pauseBtn?.setAttribute('aria-pressed', String(paused));
+    pauseBtn?.querySelector('.visually-hidden')?.replaceChildren(paused ? 'Play animation' : 'Pause animation');
+    apply();
+  };
+  pauseBtn?.addEventListener('click', () => setUserPaused(!userPaused));
+
+  new IntersectionObserver(([entry]) => {
+    offscreen = !entry.isIntersecting;
+    apply();
+  }).observe(el);
+  document.addEventListener('visibilitychange', apply);
+
   const load = () =>
-    import(/* @vite-ignore */ src)
-      .then((mod) => mod.init(elementId))
-      .then((ctrl) => {
-        controller = ctrl ?? null;
-        // Start paused for visitors who prefer reduced motion; they can press play.
-        if (reducedMotion) setPaused(true);
+    loadScript(src)
+      .then(() => {
+        const scene = window[SCENE_GLOBAL];
+        if (typeof scene?.init !== 'function') throw new Error(`window.${SCENE_GLOBAL}.init is not a function`);
+        // site.json → scene.options (JSON), plus the page's own fullscreen hook: where the browser has no
+        // element fullscreen (iPhone Safari) the scene fills the window instead, and the page stops scrolling.
+        const options = {
+          ...(el.dataset.sceneOptions ? JSON.parse(el.dataset.sceneOptions) : {}),
+          onFullscreenChange: (fullscreen) => document.documentElement.classList.toggle('scene-fullscreen', fullscreen),
+        };
+        return scene.init(elementId, options);
       })
-      .catch((err) => console.warn('[scene] failed to load', err));
+      .then((ctrl) => {
+        if (typeof ctrl?.pause !== 'function' || typeof ctrl?.resume !== 'function') return;
+        controller = ctrl;
+        if (pauseBtn) pauseBtn.hidden = false;
+        // Start paused for visitors who prefer reduced motion; they can press play.
+        if (reducedMotion) setUserPaused(true);
+        else apply(); // in case the visitor scrolled away while it was loading
+      })
+      .catch((err) => console.warn('[scene]', err));
 
   // Don't compete with first paint; the page is fully usable without the scene.
   if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2000 });

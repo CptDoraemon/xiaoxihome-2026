@@ -3,6 +3,22 @@ export function initNav() {
   const header = document.querySelector('[data-header]');
   if (!header) return;
 
+  // Keep the header out of the way of the 3D scene's own controls: it only appears once the first
+  // screen (the hero with the scene) has scrolled completely out of view.
+  const hero = document.querySelector('.hero');
+  if (hero) {
+    new IntersectionObserver(([entry]) => {
+      header.classList.toggle('is-past-hero', !entry.isIntersecting);
+      if (entry.isIntersecting) {
+        // Hidden again: close the mobile menu so it doesn't reappear open later.
+        header.classList.remove('is-open');
+        header.querySelector('[data-nav-toggle]')?.setAttribute('aria-expanded', 'false');
+      }
+    }).observe(hero);
+  } else {
+    header.classList.add('is-past-hero');
+  }
+
   // Scrolled state: watch a sentinel at the very top of the page.
   const sentinel = document.createElement('div');
   sentinel.style.cssText = 'position:absolute;top:0;height:1px;width:1px';
