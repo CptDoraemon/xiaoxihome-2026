@@ -8,12 +8,34 @@
   min-height: 32rem;
   overflow: hidden;
   border-bottom: 1px solid var(--color-border);
-  /* Shown while the scene loads, or behind the placeholder when there is no scene. */
+  /* Blue-hour palette from the hero mocks: the intro is tinted to sit in the scene's dusk sky. */
+  --hero-accent: #d0a6ff;
+  --hero-accent-hover: #ddbcff;
+  --hero-ink: #fbfaff;
+  --hero-ink-soft: rgb(240 238 255 / 0.9);
+  --hero-veil: 20 22 88;     /* deep indigo, as an RGB triple for the veil's alpha stops */
+  --hero-shadow: 0 1px 2px rgb(8 8 40 / 0.45), 0 4px 28px rgb(16 16 72 / 0.55);
+  /* Shown while the scene loads, or behind the placeholder when there is no scene: the same dusk sky. */
   background:
-    radial-gradient(ellipse 50% 55% at 60% 55%, rgb(118 72 190 / 0.5), transparent 70%),
-    radial-gradient(ellipse 40% 40% at 78% 30%, rgb(66 72 176 / 0.3), transparent 70%),
-    linear-gradient(180deg, #121119 0%, #15131f 60%, #111117 100%);
+    radial-gradient(ellipse 70% 35% at 55% 72%, rgb(255 140 180 / 0.22), transparent 70%),
+    linear-gradient(180deg, #161a5c 0%, #2a2a8a 45%, #4a3a9c 70%, #1b1f5e 100%);
 }
+
+/* Blue-hour veil: a soft indigo wash behind the intro only, fading out well before the middle of the
+   screen, so the text reads as part of the scene's sky. It sits between the scene and the text, takes
+   no input, and fades away with the intro when exploring the city. */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(var(--hero-veil) / 0.62) 0%, rgb(var(--hero-veil) / 0.4) 28%, rgb(var(--hero-veil) / 0.12) 46%, transparent 60%),
+    linear-gradient(180deg, rgb(var(--hero-veil) / 0.35) 0%, transparent 22%);
+  transition: opacity 0.35s var(--ease);
+}
+.hero.is-exploring::after { opacity: 0; }
 
 /* Two classes deep so the scene's own `.xht { position: relative }` (injected later) can't override it. */
 .hero .hero__scene {
@@ -25,7 +47,7 @@
 /* The text layer lets pointer input through to the scene, except on its own links and buttons. */
 .hero__inner {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   height: 100%;
   width: min(100% - 2 * var(--gutter), var(--container));
@@ -39,12 +61,14 @@
 .hero__text {
   align-self: center;
   padding-block: 2rem;
+  color: var(--hero-ink);
+  text-shadow: var(--hero-shadow);
 }
+.hero .dot { color: var(--hero-accent); }
 .hero__greeting {
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 400;
   letter-spacing: -0.02em;
-  color: var(--color-text);
 }
 .hero__name {
   margin-top: 0.5rem;
@@ -55,9 +79,9 @@
   white-space: nowrap;
 }
 .hero__role {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
   font-size: clamp(1.5rem, 2.6vw, 2.125rem);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
@@ -65,18 +89,51 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  margin-top: 1.5rem;
-  font-size: 1.0625rem;
-  color: var(--color-text-body);
+  margin-top: 0.75rem;
+  font-size: clamp(1.125rem, 1.7vw, 1.375rem);
+  color: var(--hero-ink-soft);
 }
-.hero__location .icon { color: var(--color-accent); }
+.hero__location .icon { width: 1.5rem; height: 1.5rem; color: var(--hero-accent); filter: drop-shadow(0 1px 6px rgb(16 16 72 / 0.6)); }
 
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 1rem;
   margin-top: 2.25rem;
+  text-shadow: none;
 }
+/* Larger, softer buttons in the hero palette: lavender fill, and a glass outline over the sky. */
+.hero__actions .button {
+  min-height: 3.5rem;
+  padding: 0.875rem 1.75rem;
+  border-width: 2px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.hero__actions .button .icon { width: 1.375rem; height: 1.375rem; stroke-width: 2; }
+.hero .button--primary {
+  background: var(--hero-accent);
+  color: #17123a;
+  box-shadow: 0 0.5rem 1.75rem -0.5rem rgb(208 166 255 / 0.65);
+}
+.hero .button--primary:hover { background: var(--hero-accent-hover); }
+.hero .button--secondary {
+  border-color: rgb(255 255 255 / 0.85);
+  background: rgb(var(--hero-veil) / 0.28);
+  backdrop-filter: blur(6px);
+  color: var(--hero-ink);
+}
+.hero .button--secondary:hover { background: rgb(var(--hero-veil) / 0.5); border-color: #fff; }
+.hero .button--glass,
+.hero__controls .icon-button {
+  border: 2px solid rgb(255 255 255 / 0.7);
+  background: rgb(var(--hero-veil) / 0.45);
+  backdrop-filter: blur(6px);
+  color: var(--hero-ink);
+}
+.hero .button--glass:hover,
+.hero__controls .icon-button:hover { background: rgb(var(--hero-veil) / 0.65); border-color: #fff; }
 /* "Explore My City" needs JS (and a scene); hide it on the no-JS page. */
 html:not(.js) [data-explore-city] { display: none; }
 
@@ -135,11 +192,17 @@ html:not(.js) [data-explore-city] { display: none; }
   .hero__inner { padding-top: 4rem; }
   .hero__text { align-self: start; padding-block: 2.5rem 0; }
   .hero__name { font-size: clamp(3rem, 15.5vw, 4.5rem); }
-  .hero__role { margin-top: 1.25rem; font-size: clamp(1.25rem, 5.4vw, 1.625rem); }
-  .hero__location { margin-top: 1.25rem; font-size: 1rem; }
+  .hero__role { margin-top: 0.75rem; font-size: clamp(1.25rem, 5.4vw, 1.625rem); }
+  .hero__location { margin-top: 0.625rem; font-size: 1.0625rem; }
+  /* On phones the intro sits at the top, so the veil runs top-down instead of left-right. */
+  .hero::after {
+    background: linear-gradient(180deg, rgb(var(--hero-veil) / 0.6) 0%, rgb(var(--hero-veil) / 0.42) 38%, rgb(var(--hero-veil) / 0.1) 56%, transparent 66%);
+  }
   .hero__controls { bottom: 1.75rem; }
-  .hero__actions { margin-top: 1.75rem; gap: 0.625rem; }
-  .hero__actions .button { padding-inline: 1.125rem; font-size: 0.9375rem; }
+  /* Side by side and equal width, as in the mobile mock. */
+  .hero__actions { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.75rem; gap: 0.625rem; }
+  .hero__actions .button { min-height: 3.25rem; padding: 0.75rem 0.625rem; gap: 0.4rem; font-size: 0.9375rem; }
+  .hero__actions .button .icon { width: 1.125rem; height: 1.125rem; }
   /* Icon-only on phones so it stays clear of the scene's centred toolbar. */
   .hero__back { bottom: 1.75rem; width: 3rem; padding: 0; }
   .hero__back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
