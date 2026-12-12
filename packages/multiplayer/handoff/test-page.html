@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xh-multiplayer test page</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111117; color: #e8e8f0; font: 14px/1.4 system-ui, sans-serif; }
+  .scene { position: fixed; inset: 0; } /* #3d… would need escaping */
+  .panel { position: fixed; right: 12px; bottom: 12px; z-index: 10; width: 290px; max-height: 70vh; overflow: auto;
+    background: rgba(17, 17, 23, 0.9); border: 1px solid #333; border-radius: 10px; padding: 12px; }
+  .panel h2 { margin: 0 0 8px; font-size: 14px; }
+  .panel button { margin: 0 6px 6px 0; padding: 5px 9px; border-radius: 6px; border: 1px solid #555; background: #22222c; color: inherit; cursor: pointer; }
+  .panel button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  .panel label { display: block; margin-bottom: 8px; }
+  .panel input { width: 100%; box-sizing: border-box; background: #22222c; color: inherit; border: 1px solid #555; border-radius: 6px; padding: 4px 6px; }
+  .status { margin: 6px 0; color: #9fd29f; }
+  .log { font: 12px/1.35 ui-monospace, monospace; white-space: pre-wrap; color: #aab; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div id="3d-scene-container" class="scene"></div>
+<section class="panel" aria-label="Multiplayer test controls">
+  <h2>xh-multiplayer test page</h2>
+  <label>Scene file (next to this page)
+    <input id="scene-file" value="toronto-2612122.js" spellcheck="false">
+  </label>
+  <button id="load">Load scene</button>
+  <div class="status" id="status">Scene not loaded.</div>
+  <div>
+    <button id="offline">Server offline</button>
+    <button id="fill">Fill room</button>
+    <button id="add">Add bot</button>
+    <button id="remove">Remove bot</button>
+    <button id="idle">Idle warning now</button>
+  </div>
+  <pre class="log" id="log"></pre>
+</section>
+
+<script src="xh-multiplayer-local.js"></script>
+<script>
+  // Edit these two to match your scene: where bots walk, and the state shape your scene sends.
+  const BOT_AREA = { x: 0, z: 0, radius: 40 };
+  const botState = ({ x, z, heading }) => ({ x: +x.toFixed(2), y: 0, z: +z.toFixed(2), heading: +heading.toFixed(3) });
+
+  const $ = (id) => document.getElementById(id);
+  const log = (msg) => {
+    const line = `${new Date().toLocaleTimeString()}  ${msg}\n`;
+    $('log').textContent = (line + $('log').textContent).slice(0, 4000);
+  };
+  const params = new URLSearchParams(location.search);
+  if (params.get('scene')) $('scene-file').value = params.get('scene');
+
+  let local = null;
+  let offline = false;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error(`could not load ${src}`));
+      document.head.append(s);
+    });
+  }
+
+  function findSceneGlobal() {
+    if (window.xiaoxihomeToronto) return window.xiaoxihomeToronto;
+    return Object.values(window).find((v) => v && typeof v.init === 'function' && v !== window.xhMultiplayerLocal) ?? null;
+  }
+
+  $('load').addEventListener('click', async () => {
+    $('load').disabled = true;
+    try {
+      await loadScript($('scene-file').value);
+      const scene = findSceneGlobal();
+      if (!scene) throw new Error('the scene file defined no global with init()');
+      const handle = await scene.init('3d-scene-container', { stats: true });
+      if (typeof handle?.onMultiplayerReady !== 'function') {
+        $('status').textContent = 'Scene loaded, but its handle has no onMultiplayerReady(). Bots are running anyway (see log).';
+      } else {
+        $('status').textContent = 'Scene loaded. Bots are joining.';
+      }
+      local = xhMultiplayerLocal.createLocalLobby({
+        bots: 3,
+        area: BOT_AREA,
+        botState,
+        botEvents: ['wave'],
+        idleSeconds: Number(params.get('idle')) || 300,
+        onLobby(lobby) {
+          log(lobby ? `onMultiplayerReady(lobby): ${lobby.playersOnline}/${lobby.maxPlayers} online` : 'onMultiplayerReady(null)');
+          handle?.onMultiplayerReady?.(lobby);
+        },
+      });
+      setInterval(() => {
+        if (local) $('status').textContent = `${local.online}/4 in the room · bots: ${local.bots.map((b) => b.name + (b.joined ? '' : ' (waiting)')).join(', ') || 'none'}`;
+      }, 1000);
+    } catch (err) {
+      $('status').textContent = String(err.message || err);
+      $('load').disabled = false;
+    }
+  });
+
+  $('offline').addEventListener('click', () => {
+    if (!local) return;
+    offline = !offline;
+    local.setOffline(offline);
+    $('offline').textContent = offline ? 'Server back online' : 'Server offline';
+    log(offline ? 'server offline' : 'server online (clients reconnect in 2–4 s)');
+  });
+  $('fill').addEventListener('click', () => { local?.fill(); log('filling the room'); });
+  $('add').addEventListener('click', () => { if (local) log(`added ${local.addBot()}`); });
+  $('remove').addEventListener('click', () => { if (local) log(`removed ${local.removeBot() ?? 'nobody'}`); });
+  $('idle').addEventListener('click', () => { local?.idleWarning(); log('idle warning (needs another player in the room)'); });
+
+  if (params.has('autoload')) $('load').click();
+</script>
+</body>
+</html>

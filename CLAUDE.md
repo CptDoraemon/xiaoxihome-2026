@@ -9,7 +9,8 @@ Rebuild of Xiaoxi Yu's portfolio, live at https://xiaoxihome.com. It's a one-pag
 
 ## Commands
 - `npm run dev`: Vite dev server. It re-renders the HTML on every request and fully reloads on data or template edits.
-- `npm run build`: production build into `docs/`.
+- `npm run build`: production build into `docs/` (regenerates `packages/multiplayer/handoff/` first).
+- `npm run build:multiplayer`: only the multiplayer package checks and its handoff folder.
 - `npm run preview`: serves the built `docs/` locally.
 
 ## Publish flow (no CI)
@@ -30,9 +31,11 @@ src/templates/html.mjs  html`` tagged template (escapes interpolations), raw() t
 src/templates/icons.mjs inline SVG icons: icon(name, class?)
 src/js/                 client enhancements: nav.js (header hidden over the hero, mobile menu, scroll spy),
                         hero.js (Explore My City / Back to intro), gallery.js,
-                        lightbox.js (shared <dialog> viewer), scene-loader.js; main.js is the entry
+                        lightbox.js (shared <dialog> viewer), scene-loader.js, multiplayer-loader.js; main.js is the entry
 src/css/                main.css @imports tokens, base, then one file per section (Vite bundles them)
 public/                 copied as-is: CNAME, .nojekyll, robots.txt, favicon, fonts/ (DM Sans, DM Mono), images/work/<slug>/
+packages/multiplayer/   xh-multiplayer client package (plans/multiplayer.md): src/, types.d.ts (the interface),
+                        docs/guide.md, examples/, CHANGELOG.md; handoff/ is generated (never edit by hand)
 docs/                   build output (committed, served by GitHub Pages)
 mocks/                  design references (not deployed)
 ```
@@ -54,6 +57,11 @@ mocks/                  design references (not deployed)
 - `init` resolves to `{ pause(), resume(), paused, dispose() }`. The page auto-pauses the scene when it is off screen or the tab is hidden, and the hero's pause button is a separate manual pause.
 - The scene injects its own stylesheet (`.xht { position: relative }`), so our container rule is `.hero .hero__scene` (higher specificity). The scene fills the whole first screen (`.hero` is `height: 100svh`: svh, never dvh, so mobile address-bar changes don't resize the scene), with the text layered above it (`pointer-events: none` except on links and buttons). It also loads the Archivo font from Google Fonts and adds an `<h1>` inside its on-screen controls (HUD). Fullscreen is the scene's own control (requested; see the interface doc). The page header stays hidden while the hero is on screen, so it never covers the scene's controls. Visitors who prefer reduced motion get the scene started paused.
 - While `scene.src` is `null`, a "Three.js scene placeholder" graphic renders in its place (as in the mock).
+
+## Multiplayer
+- Plan, protocol and decisions: `plans/multiplayer.md`. The relay lives in `/c/dev/blog-2025` (`XiaoxiHome.Api` → `RealtimeController`, `Realtime/`).
+- `site.json` → `multiplayer.url` (`null` turns it off). The page connects only if the scene's handle has `onMultiplayerReady`; in dev, `?multiplayer=local` uses in-memory bots.
+- Any change to `packages/multiplayer/types.d.ts` bumps the package version, adds a `CHANGELOG.md` entry and a line in `plans/3d-scene-interface.md`. The build refuses to regenerate `handoff/` otherwise.
 
 ## SEO checklist (keep intact)
 Lighthouse (mobile): SEO, accessibility and best practices all 100. Keep: `<title>`, meta description, canonical URL, Open Graph and Twitter tags, Person JSON-LD (its `sameAs` comes from `site.links`), `sitemap.xml` (generated), `robots.txt`, `lang` attribute, and a correct heading hierarchy. `ogImage` in `site.json` is still to be added (1200×630).

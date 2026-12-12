@@ -1,0 +1,9 @@
+{
+  "name": "xh-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multiplayer lobby for the XiaoxiHome Toronto scene: the page connects, the scene only sees the Lobby/Session interface.",
+  "main": "src/index.js",
+  "types": "types.d.ts"
+}

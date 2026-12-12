@@ -85,8 +85,19 @@ How the page uses it:
 | 7 | `dispose()` | Clean teardown if the scene is ever unmounted | Done; not needed by the page today |
 | 8 | `insets` option for the HUD | The page's UI covered the HUD; the page removed or hid it instead | Withdrawn |
 | 9 | Fullscreen button in the HUD, plus `onFullscreenChange` | The page removed its own fullscreen button; the callback lets it stop scrolling during the iPhone fallback | Done, in use |
+| 10 | `onMultiplayerReady(lobby \| null)` on the handle, plus the join prompt, name tags and remote avatars | Up to 4 visitors share the scene (`plans/multiplayer.md`). The page connects and hands the scene a `Lobby`; the scene never opens a connection | Open. Handoff: `packages/multiplayer/handoff/` (xh-multiplayer 1.0.0). The page side is live and stays off until the handle has the method |
 
-No open requests.
+### Request 10: multiplayer
+
+```ts
+interface SceneHandle {
+  onMultiplayerReady?(lobby: Lobby | null): void; // Lobby, Session, Player: packages/multiplayer/types.d.ts
+}
+```
+
+The full interface, rules, an example and a test page with bots are in `packages/multiplayer/handoff/`
+(regenerated on every build; send the folder as is). Any change to the interface bumps the package
+version and gets a line in the change log below.
 
 ## Change log
 
@@ -96,3 +107,4 @@ No open requests.
 - **2026-12-12:** Added "Explore My City" / "Explore My Work" to the first screen. The page-side auto-pause for request 1 is implemented and waiting on the scene API.
 - **2026-12-12:** New `toronto-261212.js` build (531 KB, updated in place) implements requests 1–7 and 9. The page now passes `{ stats: true, onFullscreenChange }`; auto-pause and the hero pause button are live.
 - **2026-12-12:** Switched to `toronto-2612122.js` (547 KB), same interface; the old `toronto-261212.js` was removed.
+- **2026-12-12:** Request 10 (multiplayer, xh-multiplayer 1.0.0) added. `scene-loader.js` calls `initMultiplayer(el, handle)`, which connects only if the handle has `onMultiplayerReady`, and stops sending while the scene is paused. Handoff in `packages/multiplayer/handoff/`.

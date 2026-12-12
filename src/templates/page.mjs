@@ -72,7 +72,7 @@ const hero = (site) => html`
 <section class="hero" id="top" aria-label="Introduction">
   <!-- Three.js scene fills the whole first screen (src/js/scene-loader.js). The scene is interactive; the placeholder is decorative. -->
   ${site.scene.src
-    ? html`<div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="${site.scene.src}" ${site.scene.options && html`data-scene-options="${JSON.stringify(site.scene.options)}"`}></div>`
+    ? html`<div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="${site.scene.src}" ${site.scene.options && html`data-scene-options="${JSON.stringify(site.scene.options)}"`} ${site.multiplayer?.url && html`data-multiplayer-url="${site.multiplayer.url}"`}></div>`
     : html`<div id="3d-scene-container" class="hero__scene" aria-hidden="true">${scenePlaceholder}</div>`}
   <div class="hero__inner">
     <div class="hero__text">

@@ -6,7 +6,8 @@
   "description": "Portfolio website of Xiaoxi Yu — xiaoxihome.com",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run build:multiplayer && vite build",
+    "build:multiplayer": "node packages/multiplayer/scripts/build.mjs",
     "preview": "vite preview"
   },
   "engines": {

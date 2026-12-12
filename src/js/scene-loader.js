@@ -7,6 +7,8 @@
 // init(elementId, options) resolving to { pause(), resume(), paused, dispose() }. We call
 // xiaoxihomeToronto.init('3d-scene-container', options). If the handle has pause() and resume(), the
 // pause button appears and auto-pausing kicks in; older builds without them skip both.
+import { initMultiplayer } from './multiplayer-loader.js';
+
 const SCENE_GLOBAL = 'xiaoxihomeToronto';
 
 function loadScript(src) {
@@ -31,6 +33,7 @@ export function initScene(elementId) {
   // Two independent reasons to be paused: the visitor asked (pause button), or the page did
   // (scene off screen / tab hidden). The scene runs only when neither applies.
   let controller = null;
+  let multiplayer = null; // stops sending while the scene is paused
   let userPaused = false;
   let offscreen = false;
   let running = true;
@@ -41,6 +44,7 @@ export function initScene(elementId) {
     if (shouldRun === running) return;
     running = shouldRun;
     shouldRun ? controller.resume() : controller.pause();
+    multiplayer?.setPaused(!shouldRun);
   };
 
   const setUserPaused = (paused) => {
@@ -71,6 +75,8 @@ export function initScene(elementId) {
         return scene.init(elementId, options);
       })
       .then((ctrl) => {
+        // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.
+        multiplayer = initMultiplayer(el, ctrl);
         if (typeof ctrl?.pause !== 'function' || typeof ctrl?.resume !== 'function') return;
         controller = ctrl;
         if (pauseBtn) pauseBtn.hidden = false;

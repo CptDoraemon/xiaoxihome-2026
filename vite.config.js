@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import { readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { renderPage } from './src/templates/page.mjs';
 
 const DATA_DIR = path.resolve('src/data');
 const TEMPLATES_DIR = path.resolve('src/templates');
+const MULTIPLAYER_DIR = path.resolve('packages/multiplayer');
 
 const readJson = async (name) => JSON.parse(await readFile(path.join(DATA_DIR, name), 'utf8'));
 const loadData = async () => ({ site: await readJson('site.json'), experience: await readJson('experience.json') });
@@ -53,14 +55,52 @@ function staticContent() {
   };
 }
 
+// In dev, regenerates packages/multiplayer/handoff/ when the package sources change (`npm run build`
+// does it before the site build). It runs in a child process so each run imports fresh code; a failed
+// check is logged and leaves the previous handoff in place.
+function multiplayerHandoff() {
+  return {
+    name: 'multiplayer-handoff',
+    apply: 'serve',
+    configureServer(s) {
+      let timer = 0;
+      let running = false;
+      let again = false;
+      const run = () => {
+        if (running) return void (again = true);
+        running = true;
+        const child = spawn(process.execPath, [path.join(MULTIPLAYER_DIR, 'scripts/build.mjs')], { stdio: ['ignore', 'pipe', 'pipe'] });
+        let out = '';
+        child.stdout.on('data', (d) => (out += d));
+        child.stderr.on('data', (d) => (out += d));
+        child.on('close', (code) => {
+          s.config.logger[code === 0 ? 'info' : 'error'](out.trim(), { timestamp: true });
+          running = false;
+          if (again) {
+            again = false;
+            run();
+          }
+        });
+      };
+      s.watcher.add(MULTIPLAYER_DIR);
+      s.watcher.on('change', (file) => {
+        const f = path.resolve(file);
+        if (!f.startsWith(MULTIPLAYER_DIR) || f.startsWith(path.join(MULTIPLAYER_DIR, 'handoff'))) return;
+        clearTimeout(timer);
+        timer = setTimeout(run, 300);
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [staticContent()],
+  plugins: [staticContent(), multiplayerHandoff()],
   build: {
     // GitHub Pages serves the committed docs/ folder on main (Settings → Pages → Deploy from branch → /docs).
     outDir: 'docs',
     emptyOutDir: true,
   },
   server: {
-    watch: { ignored: ['**/docs/**', '**/mocks/**'] },
+    watch: { ignored: ['**/docs/**', '**/mocks/**', '**/packages/multiplayer/handoff/**', '**/.handoff-tmp/**'] },
   },
 });
