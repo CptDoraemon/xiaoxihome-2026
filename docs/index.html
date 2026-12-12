@@ -3,170 +3,603 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.classList.add('js')</script>
 <title>Xiaoxi Yu — Full-stack Software Developer</title>
-<meta name="description" content="Xiaoxi Yu is a full-stack software developer in Toronto, Canada, building web platforms, data tools and interactive 3D experiences.">
+<meta name="description" content="Xiaoxi (Jake) Yu is a full-stack software developer in Toronto, Canada, building web platforms, data tools and interactive 3D experiences.">
 <link rel="canonical" href="https://xiaoxihome.com/">
-<meta name="theme-color" content="#121019">
+<meta name="theme-color" content="#111117">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="XiaoxiHome">
 <meta property="og:url" content="https://xiaoxihome.com/">
 <meta property="og:title" content="Xiaoxi Yu — Full-stack Software Developer">
-<meta property="og:description" content="Xiaoxi Yu is a full-stack software developer in Toronto, Canada, building web platforms, data tools and interactive 3D experiences.">
+<meta property="og:description" content="Xiaoxi (Jake) Yu is a full-stack software developer in Toronto, Canada, building web platforms, data tools and interactive 3D experiences.">
 
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/dm-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Xiaoxi Yu","url":"https://xiaoxihome.com/","jobTitle":"Full-stack Software Developer","address":{"@type":"PostalAddress","addressLocality":"Toronto","addressCountry":"Canada"},"sameAs":["https://blog.xiaoxihome.com","https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/","https://github.com/CptDoraemon"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Xiaoxi Yu","alternateName":"Jake Yu","url":"https://xiaoxihome.com/","jobTitle":"Full-stack Software Developer","address":{"@type":"PostalAddress","addressLocality":"Toronto","addressCountry":"Canada"},"sameAs":["https://blog.xiaoxihome.com","https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/","https://github.com/CptDoraemon"]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="/assets/index-JCbExSV8.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-kq69BP4r.css">
+  <script type="module" crossorigin src="/assets/index-Biu5K5h0.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Yaqw5apo.css">
 </head>
 <body>
 
+<a class="skip-link" href="#experience">Skip to work experience</a>
 
-<header class="site-header">
-  <a class="logo" href="#top" aria-label="Xiaoxi Yu, home">XY<span class="dot">.</span></a>
-  <nav aria-label="Primary">
-    <ul><li><a href="#top">Home</a></li><li><a href="#connect">Connect</a></li><li><a href="#experience">Experience</a></li></ul>
-  </nav>
+<header class="site-header" data-header>
+  <div class="site-header__inner">
+    <a class="logo" href="#top">XY<span class="dot">.</span><span class="visually-hidden"> Xiaoxi Yu, back to top</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
+      <span class="visually-hidden">Menu</span><svg class="icon nav-toggle__open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h16"/><path d="M4 16h16"/></svg><svg class="icon nav-toggle__close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <ul>
+        <li><a href="#top" aria-current="true">Home</a></li>
+        <li><a href="#connect" >Connect</a></li>
+        <li><a href="#experience" >Experience</a></li>
+      </ul>
+    </nav>
+  </div>
 </header>
 <main>
 
-<section class="hero" id="top">
-  <div class="hero__text">
-    <p class="hero__greeting">Hi, I’m</p>
-    <h1 class="hero__name">Xiaoxi Yu<span class="dot">.</span></h1>
-    <p class="hero__role">Full-stack Software Developer</p>
-    <p class="hero__location">Toronto, Canada</p>
+<section class="hero" id="top" aria-label="Introduction">
+  <div class="hero__inner">
+    <div class="hero__text">
+      <p class="hero__greeting">Hi, I’m</p>
+      <h1 class="hero__name">Xiaoxi Yu<span class="dot">.</span></h1>
+      <p class="hero__role">Full-stack Software Developer</p>
+      <p class="hero__location"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Toronto, Canada</span></p>
+    </div>
+    <div class="hero__stage">
+      <span class="hero__corner hero__corner--tl"></span><span class="hero__corner hero__corner--tr"></span>
+      <span class="hero__corner hero__corner--bl"></span><span class="hero__corner hero__corner--br"></span>
+      <!-- Three.js scene mounts here (src/js/scene-loader.js). Decorative, so hidden from assistive tech. -->
+      <div id="hero-scene" class="hero__scene" aria-hidden="true" >
+    <div class="scene-placeholder">
+      <svg class="scene-placeholder__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/><path d="M12 3v3" stroke-dasharray="1.5 1.5"/></svg>
+      <span>Three.js scene placeholder</span>
+    </div></div>
+    </div>
+    <div class="hero__footer">
+      <a class="hero__scroll" href="#connect"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></svg><span>Scroll to explore</span></a>
+      <div class="hero__controls">
+        <button class="icon-button" type="button" data-scene-pause aria-pressed="false">
+          <svg class="icon icon--pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6v12"/><path d="M15 6v12"/></svg><svg class="icon icon--play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 5v14l12-7z"/></svg><span class="visually-hidden">Pause animation</span>
+        </button>
+        <button class="icon-button" type="button" data-scene-fullscreen>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View scene in full screen</span>
+        </button>
+      </div>
+    </div>
   </div>
-  <!-- Three.js scene mounts here (src/js/scene-loader.js). Decorative, so hidden from assistive tech. -->
-  <div id="hero-scene" class="hero__scene" aria-hidden="true" ></div>
-  <p class="hero__scroll">Scroll to explore</p>
 </section>
 
-<section class="connect" id="connect" aria-label="Connect">
+<section class="connect container" id="connect" aria-label="Connect">
   <ul class="connect__list">
     
     <li>
-      <a class="connect__card connect__card--blog" href="https://blog.xiaoxihome.com" target="_blank" rel="noopener me">
-        <span class="connect__label">Blog</span>
-        <span class="connect__sub">blog.xiaoxihome.com</span>
+      <a class="connect__card" href="https://blog.xiaoxihome.com" target="_blank" rel="noopener me">
+        <span class="connect__icon connect__icon--blog"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 7v13"/><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4H9a3 3 0 0 1 3 3 3 3 0 0 1 3-3h4.5A1.5 1.5 0 0 1 21 5.5v11a1.5 1.5 0 0 1-1.5 1.5H15a3 3 0 0 0-3 3 3 3 0 0 0-3-3H4.5A1.5 1.5 0 0 1 3 16.5z"/></svg></span>
+        <span class="connect__text">
+          <span class="connect__label">Blog</span>
+          <span class="connect__sub">blog.xiaoxihome.com</span>
+        </span>
+        <svg class="icon connect__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
       </a>
     </li>
     <li>
-      <a class="connect__card connect__card--linkedin" href="https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/" target="_blank" rel="noopener me">
-        <span class="connect__label">LinkedIn</span>
-        <span class="connect__sub">Xiaoxi (Jake) Yu</span>
+      <a class="connect__card" href="https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/" target="_blank" rel="noopener me">
+        <span class="connect__icon connect__icon--linkedin"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V17"/><path d="M8 7.5v.01"/><path d="M12 17v-6.5"/><path d="M12 13.5a2.5 2.5 0 0 1 5 0V17"/></svg></span>
+        <span class="connect__text">
+          <span class="connect__label">LinkedIn</span>
+          <span class="connect__sub">Xiaoxi (Jake) Yu</span>
+        </span>
+        <svg class="icon connect__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
       </a>
     </li>
     <li>
-      <a class="connect__card connect__card--github" href="https://github.com/CptDoraemon" target="_blank" rel="noopener me">
-        <span class="connect__label">GitHub</span>
-        <span class="connect__sub">@CptDoraemon</span>
+      <a class="connect__card" href="https://github.com/CptDoraemon" target="_blank" rel="noopener me">
+        <span class="connect__icon connect__icon--github"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></span>
+        <span class="connect__text">
+          <span class="connect__label">GitHub</span>
+          <span class="connect__sub">@CptDoraemon</span>
+        </span>
+        <svg class="icon connect__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
       </a>
     </li>
   </ul>
 </section>
 
-<section class="experience" id="experience" aria-labelledby="experience-title">
-  <h2 id="experience-title">Work experience<span class="dot">.</span></h2>
-  
-<article class="xp" id="catering-erp">
+<section class="experience container" id="experience" aria-labelledby="experience-title">
+  <h2 class="section-title" id="experience-title">Work experience<span class="dot">.</span></h2>
+  <div class="xp-list">
+    
+<article class="xp" id="catering-erp" aria-labelledby="catering-erp-title">
   <div class="xp__body">
     <p class="xp__year"><time datetime="2023">2023</time></p>
-    <h3 class="xp__title">Catering ERP platform</h3>
+    <h3 class="xp__title" id="catering-erp-title">B2B ERP for food catering</h3>
+    
     <p class="xp__meta">
-      <span>Software Developer</span>
-      <span>Surge ERP Consulting</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M8 7v13"/><path d="M16 7v13"/></svg>
+      <strong>Software Developer</strong>
+      <span class="xp__sep" aria-hidden="true">•</span><span>Surge ERP Consulting</span>
       
     </p>
-    <p class="xp__summary">I led the development of a platform that turns menus and portion counts into daily production plans for a central kitchen and its food trucks.</p>
-    <ul class="xp__highlights"><li>Built workflows for ingredients, recipes, menus and site assignments.</li><li>Automated ingredient totals and delivery quantities for each truck.</li><li>Split wide production tables across printable, letter-sized PDF pages.</li></ul>
-    <ul class="tags" aria-label="Technologies"><li>Material UI</li><li>Role-based access</li><li>PDF generation</li></ul>
+    <p class="xp__summary">Led the development of a B2B ERP platform enabling a food-catering client to manage resources and production planning more efficiently.</p>
+    <ul class="xp__highlights">
+      <li>Designed workflows where users create ingredients and recipes, assemble them into menus, define production sites, and assign menu portions per site. The system automatically calculates daily ingredient requirements for the central kitchen and distribution amounts for each on-site food truck.</li>
+      <li>Developed reusable widgets on top of Material UI, allowing users to easily create or edit entities and modify fields such as text, datetime, booleans, and 1-N / N-N relationships.</li>
+      <li>Implemented algorithms to split wide or long tables into multiple printable, letter-sized PDF pages.</li>
+      <li>Built a role-based permission system that supports granular access levels for different user types.</li>
+    </ul>
+    <ul class="tags" aria-label="Technologies"><li>React</li><li>Material UI</li><li>Role-based access</li><li>PDF generation</li></ul>
   </div>
   
+  <figure class="gallery" data-gallery data-title="B2B ERP for food catering">
+    <div class="gallery__frame" style="--frame-a: #a89ff5; --frame-b: #6a5bd0">
+      <div class="gallery__window">
+        <div class="gallery__chrome" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <img class="gallery__image" src="/images/work/catering-erp/01-dashboard.webp" alt="Catering ERP dashboard with ingredient, recipe and menu statistics" width="1836" height="896" loading="lazy" decoding="async">
+      </div>
+      <button class="icon-button icon-button--overlay gallery__expand" type="button" data-gallery-open>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View B2B ERP for food catering images full size</span>
+      </button>
+    </div>
+    
+    <div class="gallery__bar">
+      <ul class="gallery__thumbs">
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="0" aria-current="true">
+          <img src="/images/work/catering-erp/01-dashboard.webp" alt="" width="1836" height="896" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 1 of 8</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="1" >
+          <img src="/images/work/catering-erp/02-ingredients.webp" alt="" width="1800" height="904" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 2 of 8</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="2" >
+          <img src="/images/work/catering-erp/03-recipes.webp" alt="" width="1790" height="898" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 3 of 8</span>
+          <span class="gallery__more gallery__more--sm" aria-hidden="true">+5</span>
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="3" >
+          <img src="/images/work/catering-erp/04-menus.webp" alt="" width="1807" height="894" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 4 of 8</span>
+          
+          <span class="gallery__more gallery__more--lg" aria-hidden="true">+4</span>
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="4" >
+          <img src="/images/work/catering-erp/05-edit-menu.webp" alt="" width="1782" height="899" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 5 of 8</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="5" >
+          <img src="/images/work/catering-erp/06-station-report.webp" alt="" width="1801" height="893" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 6 of 8</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="6" >
+          <img src="/images/work/catering-erp/07-prep-sheet.webp" alt="" width="1803" height="899" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 7 of 8</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="7" >
+          <img src="/images/work/catering-erp/08-weekly-menu.webp" alt="" width="1798" height="898" loading="lazy" decoding="async">
+          <span class="visually-hidden">B2B ERP for food catering: show image 8 of 8</span>
+          
+          
+        </button>
+      </li>
+      </ul>
+      <div class="gallery__nav">
+        <span class="gallery__count" aria-live="polite"><span data-gallery-index>1</span> / 8</span>
+        <button class="icon-button" type="button" data-gallery-prev><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="visually-hidden">Previous image</span></button>
+        <button class="icon-button" type="button" data-gallery-next><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span class="visually-hidden">Next image</span></button>
+      </div>
+    </div>
+    <script type="application/json" data-gallery-images>[{"src":"/images/work/catering-erp/01-dashboard.webp","width":1836,"height":896,"alt":"Catering ERP dashboard with ingredient, recipe and menu statistics"},{"src":"/images/work/catering-erp/02-ingredients.webp","width":1800,"height":904,"alt":"Ingredients table listing supplier, unit and classification for each ingredient"},{"src":"/images/work/catering-erp/03-recipes.webp","width":1790,"height":898,"alt":"Recipes table with categories, ingredient counts and kitchen and truck instructions"},{"src":"/images/work/catering-erp/04-menus.webp","width":1807,"height":894,"alt":"Menus table showing the recipes and mix percentages assigned to each menu"},{"src":"/images/work/catering-erp/05-edit-menu.webp","width":1782,"height":899,"alt":"Edit menu dialog for choosing recipes, mix percentages and production sites"},{"src":"/images/work/catering-erp/06-station-report.webp","width":1801,"height":893,"alt":"Station report with daily quantities per item for each food truck and totals"},{"src":"/images/work/catering-erp/07-prep-sheet.webp","width":1803,"height":899,"alt":"Prep sheet for all shows with portions and prep units per production site"},{"src":"/images/work/catering-erp/08-weekly-menu.webp","width":1798,"height":898,"alt":"Weekly menu calendar grouping dishes by category for each day"}]</script>
+  </figure>
 </article>
-<article class="xp" id="cryptomibs">
+<article class="xp" id="cryptomibs" aria-labelledby="cryptomibs-title">
   <div class="xp__body">
     <p class="xp__year"><time datetime="2022">2022</time></p>
-    <h3 class="xp__title">CryptoMibs</h3>
+    <h3 class="xp__title" id="cryptomibs-title">CryptoMibs.io</h3>
+    
     <p class="xp__meta">
-      <span>Software Developer</span>
-      <span>Surge ERP Consulting</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M8 7v13"/><path d="M16 7v13"/></svg>
+      <strong>Software Developer</strong>
+      <span class="xp__sep" aria-hidden="true">•</span><span>Surge ERP Consulting</span>
       
+      <span class="xp__divider" aria-hidden="true"></span>
+      <a class="xp__link" href="https://cryptomibs.io/" target="_blank" rel="noopener">
+        Demo<span class="visually-hidden"> for CryptoMibs.io</span><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+      </a>
     </p>
-    <p class="xp__summary">I led the development of an Ethereum marketplace for collectible marbles and built a multiplayer game where players could use their collections.</p>
-    <ul class="xp__highlights"><li>Made the marketplace load 80% faster by reducing the JavaScript bundle.</li><li>Built shareable search filters that stay in sync with the URL.</li><li>Used Redis locks to keep simultaneous moves from conflicting in live games.</li></ul>
+    
+    <ul class="xp__highlights">
+      <li>Led development of the blockchain application website, improving accessibility and reducing bundle size, resulting in an 80% faster loading time.</li>
+      <li>Developed an Ethereum NFT marketplace with advanced combinable filters and two-way URL syncing for improved SEO and shareability.</li>
+      <li>Developed a multiplayer, chess-like WebSocket game featuring room creation/joining, in-app or NFT currency gameplay, real-time chat, and Redis distributed locks to prevent race conditions.</li>
+      <li>Created a Node.js AWS Lambda service to dynamically composite, generate, and optimize PNG and SVG images based on user input.</li>
+      <li>Managed cloud infrastructure across AWS services including EC2, ECS, ECR, VPC, CloudFront, API Gateway, Lambda, and S3.</li>
+    </ul>
     <ul class="tags" aria-label="Technologies"><li>Node.js</li><li>WebSockets</li><li>Redis</li><li>AWS Lambda</li></ul>
   </div>
   
+  <figure class="gallery" data-gallery data-title="CryptoMibs.io">
+    <div class="gallery__frame" style="--frame-a: #8fb4ec; --frame-b: #4f6fc4">
+      <div class="gallery__window">
+        <div class="gallery__chrome" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <img class="gallery__image" src="/images/work/cryptomibs/01-home.jpg" alt="CryptoMibs home page introducing the NFT marketplace for marbles and its designer marbles, factory and fusion features" width="1998" height="1852" loading="lazy" decoding="async">
+      </div>
+      <button class="icon-button icon-button--overlay gallery__expand" type="button" data-gallery-open>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View CryptoMibs.io images full size</span>
+      </button>
+    </div>
+    
+    <div class="gallery__bar">
+      <ul class="gallery__thumbs">
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="0" aria-current="true">
+          <img src="/images/work/cryptomibs/01-home.jpg" alt="" width="1998" height="1852" loading="lazy" decoding="async">
+          <span class="visually-hidden">CryptoMibs.io: show image 1 of 6</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="1" >
+          <img src="/images/work/cryptomibs/02-landing.jpg" alt="" width="1800" height="1405" loading="lazy" decoding="async">
+          <span class="visually-hidden">CryptoMibs.io: show image 2 of 6</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="2" >
+          <img src="/images/work/cryptomibs/03-store.jpg" alt="" width="1782" height="1646" loading="lazy" decoding="async">
+          <span class="visually-hidden">CryptoMibs.io: show image 3 of 6</span>
+          <span class="gallery__more gallery__more--sm" aria-hidden="true">+3</span>
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="3" >
+          <img src="/images/work/cryptomibs/04-trade-store.jpg" alt="" width="1800" height="1574" loading="lazy" decoding="async">
+          <span class="visually-hidden">CryptoMibs.io: show image 4 of 6</span>
+          
+          <span class="gallery__more gallery__more--lg" aria-hidden="true">+2</span>
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="4" >
+          <img src="/images/work/cryptomibs/05-mibbuster-lobby.jpg" alt="" width="1826" height="1138" loading="lazy" decoding="async">
+          <span class="visually-hidden">CryptoMibs.io: show image 5 of 6</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="5" >
+          <img src="/images/work/cryptomibs/06-mibbuster-ingame.jpg" alt="" width="1828" height="1126" loading="lazy" decoding="async">
+          <span class="visually-hidden">CryptoMibs.io: show image 6 of 6</span>
+          
+          
+        </button>
+      </li>
+      </ul>
+      <div class="gallery__nav">
+        <span class="gallery__count" aria-live="polite"><span data-gallery-index>1</span> / 6</span>
+        <button class="icon-button" type="button" data-gallery-prev><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="visually-hidden">Previous image</span></button>
+        <button class="icon-button" type="button" data-gallery-next><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span class="visually-hidden">Next image</span></button>
+      </div>
+    </div>
+    <script type="application/json" data-gallery-images>[{"src":"/images/work/cryptomibs/01-home.jpg","width":1998,"height":1852,"alt":"CryptoMibs home page introducing the NFT marketplace for marbles and its designer marbles, factory and fusion features"},{"src":"/images/work/cryptomibs/02-landing.jpg","width":1800,"height":1405,"alt":"CryptoMibs landing page announcing the MIBS Polygon Spring Festival"},{"src":"/images/work/cryptomibs/03-store.jpg","width":1782,"height":1646,"alt":"MIB Store with marketplace filters and a grid of collectible marbles for sale"},{"src":"/images/work/cryptomibs/04-trade-store.jpg","width":1800,"height":1574,"alt":"Trading store where players pick a DApp and an asset to exchange for tickets"},{"src":"/images/work/cryptomibs/05-mibbuster-lobby.jpg","width":1826,"height":1138,"alt":"MibBuster game lobby with chat and buttons to practice or create a room"},{"src":"/images/work/cryptomibs/06-mibbuster-ingame.jpg","width":1828,"height":1126,"alt":"MibBuster code-breaker game board in progress between two players"}]</script>
+  </figure>
 </article>
-<article class="xp" id="xiaoxihome-3d">
+<article class="xp" id="renovated-xiaoxihome" aria-labelledby="renovated-xiaoxihome-title">
   <div class="xp__body">
     <p class="xp__year"><time datetime="2022">2022</time></p>
-    <h3 class="xp__title">XiaoxiHome in 3D</h3>
+    <h3 class="xp__title" id="renovated-xiaoxihome-title">Renovated XiaoxiHome</h3>
+    
     <p class="xp__meta">
-      <span>Personal project</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/></svg>
+      <strong>Personal project</strong>
       
       
+      <span class="xp__divider" aria-hidden="true"></span>
+      <a class="xp__link" href="https://github.com/CptDoraemon/xiaoxihome-202108" target="_blank" rel="noopener">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>GitHub<span class="visually-hidden"> for Renovated XiaoxiHome</span><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+      </a>
     </p>
-    <p class="xp__summary">I rebuilt my portfolio around an interactive view of Toronto, bringing the CN Tower and City Hall into the browser.</p>
-    <ul class="xp__highlights"><li>Modeled the buildings and baked lighting into textures in Blender.</li><li>Wrote vertex and fragment shaders to render the water in Babylon.js.</li></ul>
+    
+    <ul class="xp__highlights">
+      <li>Rebuilt my portfolio website using Next.js.</li>
+      <li>Created 3D models and baked lighting textures using Blender.</li>
+      <li>Built a 3D landing page with Babylon.js and wrote custom fragment and vertex shaders for efficient water rendering.</li>
+    </ul>
     <ul class="tags" aria-label="Technologies"><li>Next.js</li><li>Babylon.js</li><li>Blender</li><li>GLSL</li></ul>
   </div>
   
+  <figure class="gallery" data-gallery data-title="Renovated XiaoxiHome">
+    <div class="gallery__frame gallery__frame--bleed" style="--frame-a: #a14a53; --frame-b: #8a3c45">
+      <div class="gallery__window">
+        
+        <img class="gallery__image" src="/images/work/xiaoxihome-3d/01-this.jpg" alt="The word “this.” in bold white type on a dark red background" width="1024" height="640" loading="lazy" decoding="async">
+      </div>
+      <button class="icon-button icon-button--overlay gallery__expand" type="button" data-gallery-open>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View Renovated XiaoxiHome images full size</span>
+      </button>
+    </div>
+    
+    <script type="application/json" data-gallery-images>[{"src":"/images/work/xiaoxihome-3d/01-this.jpg","width":1024,"height":640,"alt":"The word “this.” in bold white type on a dark red background","bleed":true}]</script>
+  </figure>
 </article>
-<article class="xp" id="news-canada">
+<article class="xp" id="news-app" aria-labelledby="news-app-title">
   <div class="xp__body">
     <p class="xp__year"><time datetime="2021">2021</time></p>
-    <h3 class="xp__title">News Canada</h3>
+    <h3 class="xp__title" id="news-app-title">News App</h3>
+    
     <p class="xp__meta">
-      <span>Personal project</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/></svg>
+      <strong>Personal project</strong>
       
       
+      <span class="xp__divider" aria-hidden="true"></span>
+      <a class="xp__link" href="https://github.com/CptDoraemon/news-app" target="_blank" rel="noopener">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>GitHub<span class="visually-hidden"> for News App</span><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+      </a>
+      <span class="xp__divider" aria-hidden="true"></span>
+      <a class="xp__link" href="https://cptdoraemon.github.io/news-app/" target="_blank" rel="noopener">
+        Demo<span class="visually-hidden"> for News App</span><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+      </a>
     </p>
-    <p class="xp__summary">I built a searchable news reader that collects articles on a schedule and lets readers explore coverage by topic and location.</p>
-    <ul class="xp__highlights"><li>Kept MongoDB and Elasticsearch in sync through RabbitMQ.</li><li>Built interactive maps and charts in D3.js to show how coverage changed over time.</li></ul>
-    <ul class="tags" aria-label="Technologies"><li>React</li><li>Node.js</li><li>Elasticsearch</li><li>D3.js</li></ul>
+    
+    <ul class="xp__highlights">
+      <li>Developed a React.js frontend to display categorized and searchable news articles.</li>
+      <li>Created a Node.js service to collect and clean news data on a recurring schedule, running reliably for years.</li>
+      <li>Implemented a data synchronization service using RabbitMQ to keep MongoDB and Elasticsearch in sync.</li>
+      <li>Migrated analytics and full-text search features from MongoDB to Elasticsearch for improved performance.</li>
+      <li>Visualized datasets using interactive charts and maps built with d3.js.</li>
+      <li>Set up a CI/CD pipeline using Docker Compose and GitHub Actions.</li>
+    </ul>
+    <ul class="tags" aria-label="Technologies"><li>React</li><li>Node.js</li><li>Elasticsearch</li><li>RabbitMQ</li><li>D3.js</li></ul>
   </div>
   
+  <figure class="gallery" data-gallery data-title="News App">
+    <div class="gallery__frame" style="--frame-a: #7f9ec4; --frame-b: #4d6c97">
+      <div class="gallery__window">
+        <div class="gallery__chrome" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <img class="gallery__image" src="/images/work/news-app/01-home.jpg" alt="News Canada home page with headline articles and category tabs" width="2180" height="2002" loading="lazy" decoding="async">
+      </div>
+      <button class="icon-button icon-button--overlay gallery__expand" type="button" data-gallery-open>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View News App images full size</span>
+      </button>
+    </div>
+    
+    <div class="gallery__bar">
+      <ul class="gallery__thumbs">
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="0" aria-current="true">
+          <img src="/images/work/news-app/01-home.jpg" alt="" width="2180" height="2002" loading="lazy" decoding="async">
+          <span class="visually-hidden">News App: show image 1 of 4</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="1" >
+          <img src="/images/work/news-app/02-map.jpg" alt="" width="2098" height="1962" loading="lazy" decoding="async">
+          <span class="visually-hidden">News App: show image 2 of 4</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="2" >
+          <img src="/images/work/news-app/03-search.jpg" alt="" width="2182" height="2024" loading="lazy" decoding="async">
+          <span class="visually-hidden">News App: show image 3 of 4</span>
+          <span class="gallery__more gallery__more--sm" aria-hidden="true">+1</span>
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="3" >
+          <img src="/images/work/news-app/04-word-cloud.jpg" alt="" width="1890" height="1652" loading="lazy" decoding="async">
+          <span class="visually-hidden">News App: show image 4 of 4</span>
+          
+          
+        </button>
+      </li>
+      </ul>
+      <div class="gallery__nav">
+        <span class="gallery__count" aria-live="polite"><span data-gallery-index>1</span> / 4</span>
+        <button class="icon-button" type="button" data-gallery-prev><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="visually-hidden">Previous image</span></button>
+        <button class="icon-button" type="button" data-gallery-next><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span class="visually-hidden">Next image</span></button>
+      </div>
+    </div>
+    <script type="application/json" data-gallery-images>[{"src":"/images/work/news-app/01-home.jpg","width":2180,"height":2002,"alt":"News Canada home page with headline articles and category tabs"},{"src":"/images/work/news-app/02-map.jpg","width":2098,"height":1962,"alt":"World map of the spread of COVID-19 with a country tooltip and timeline slider"},{"src":"/images/work/news-app/03-search.jpg","width":2182,"height":2024,"alt":"Search for “olympics” with date and category filters, trending searches and a histogram of results over time"},{"src":"/images/work/news-app/04-word-cloud.jpg","width":1890,"height":1652,"alt":"Word cloud of the most frequent news terms, selectable by year"}]</script>
+  </figure>
 </article>
-<article class="xp" id="blog-platform">
+<article class="xp" id="blog" aria-labelledby="blog-title">
   <div class="xp__body">
     <p class="xp__year"><time datetime="2020">2020</time></p>
-    <h3 class="xp__title">Blog platform</h3>
+    <h3 class="xp__title" id="blog-title">Blog</h3>
+    
     <p class="xp__meta">
-      <span>Personal project</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/></svg>
+      <strong>Personal project</strong>
       
       
+      <span class="xp__divider" aria-hidden="true"></span>
+      <a class="xp__link" href="https://github.com/CptDoraemon/discussion-board-client" target="_blank" rel="noopener">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>GitHub<span class="visually-hidden"> for Blog</span><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+      </a>
+      <span class="xp__divider" aria-hidden="true"></span>
+      <a class="xp__link" href="https://cptdoraemon.github.io/discussion-board-client/" target="_blank" rel="noopener">
+        Demo<span class="visually-hidden"> for Blog</span><svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+      </a>
     </p>
-    <p class="xp__summary">I built a publishing platform where writers could sign in, compose posts and preview their formatting before publishing.</p>
-    <ul class="xp__highlights"><li>Developed a REST API with Django REST Framework and PostgreSQL.</li><li>Used JSON Web Tokens to authenticate requests from the frontend.</li></ul>
+    
+    <ul class="xp__highlights">
+      <li>Built a blog platform using Python, Django, Django REST Framework, and PostgreSQL.</li>
+      <li>Implemented an authentication module using JSON Web Tokens (JWT).</li>
+    </ul>
     <ul class="tags" aria-label="Technologies"><li>Python</li><li>Django</li><li>PostgreSQL</li><li>JWT</li></ul>
   </div>
   
+  <figure class="gallery" data-gallery data-title="Blog">
+    <div class="gallery__frame" style="--frame-a: #7cc9b4; --frame-b: #3f8f86">
+      <div class="gallery__window">
+        <div class="gallery__chrome" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <img class="gallery__image" src="/images/work/blog/01-home.jpg" alt="Blog home page listing recent posts with tags and comment counts" width="2114" height="1772" loading="lazy" decoding="async">
+      </div>
+      <button class="icon-button icon-button--overlay gallery__expand" type="button" data-gallery-open>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View Blog images full size</span>
+      </button>
+    </div>
+    
+    <div class="gallery__bar">
+      <ul class="gallery__thumbs">
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="0" aria-current="true">
+          <img src="/images/work/blog/01-home.jpg" alt="" width="2114" height="1772" loading="lazy" decoding="async">
+          <span class="visually-hidden">Blog: show image 1 of 2</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="1" >
+          <img src="/images/work/blog/02-editor.jpg" alt="" width="2008" height="1872" loading="lazy" decoding="async">
+          <span class="visually-hidden">Blog: show image 2 of 2</span>
+          
+          
+        </button>
+      </li>
+      </ul>
+      <div class="gallery__nav">
+        <span class="gallery__count" aria-live="polite"><span data-gallery-index>1</span> / 2</span>
+        <button class="icon-button" type="button" data-gallery-prev><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="visually-hidden">Previous image</span></button>
+        <button class="icon-button" type="button" data-gallery-next><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span class="visually-hidden">Next image</span></button>
+      </div>
+    </div>
+    <script type="application/json" data-gallery-images>[{"src":"/images/work/blog/01-home.jpg","width":2114,"height":1772,"alt":"Blog home page listing recent posts with tags and comment counts"},{"src":"/images/work/blog/02-editor.jpg","width":2008,"height":1872,"alt":"Blog post editor with a rich-text toolbar and a draft about building Toronto in Blender"}]</script>
+  </figure>
 </article>
-<article class="xp" id="first-xiaoxihome">
+<article class="xp" id="first-xiaoxihome" aria-labelledby="first-xiaoxihome-title">
   <div class="xp__body">
     <p class="xp__year"><time datetime="2019">2019</time></p>
-    <h3 class="xp__title">The first XiaoxiHome</h3>
+    <h3 class="xp__title" id="first-xiaoxihome-title">The first XiaoxiHome</h3>
+    
     <p class="xp__meta">
-      <span>Personal project</span>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/></svg>
+      <strong>Personal project</strong>
       
       
     </p>
-    <p class="xp__summary">My first portfolio opened with a split-flap animation inspired by the mechanical departure boards at train stations.</p>
-    <ul class="xp__highlights"><li>Divided each photo into tiles based on the size of the screen.</li><li>Moved snowfall calculations to a Web Worker to keep the page responsive.</li></ul>
+    
+    <ul class="xp__highlights">
+      <li>Built a landing page featuring a split-flap (mechanical departure board–style) animation using Canvas and CSS, including an algorithm that slices images into tiles based on screen size.</li>
+      <li>Created a snowfall animation on Canvas with computations offloaded to a Web Worker for better performance.</li>
+    </ul>
     <ul class="tags" aria-label="Technologies"><li>JavaScript</li><li>Canvas</li><li>CSS</li><li>Web Workers</li></ul>
   </div>
   
+  <figure class="gallery" data-gallery data-title="The first XiaoxiHome">
+    <div class="gallery__frame" style="--frame-a: #c98aa6; --frame-b: #7b5aa6">
+      <div class="gallery__window">
+        <div class="gallery__chrome" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <img class="gallery__image" src="/images/work/first-xiaoxihome/01-home.jpg" alt="Landing page reading “Welcome to my home, I store my works here.” over a mountain valley photo" width="2198" height="1516" loading="lazy" decoding="async">
+      </div>
+      <button class="icon-button icon-button--overlay gallery__expand" type="button" data-gallery-open>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span class="visually-hidden">View The first XiaoxiHome images full size</span>
+      </button>
+    </div>
+    
+    <div class="gallery__bar">
+      <ul class="gallery__thumbs">
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="0" aria-current="true">
+          <img src="/images/work/first-xiaoxihome/01-home.jpg" alt="" width="2198" height="1516" loading="lazy" decoding="async">
+          <span class="visually-hidden">The first XiaoxiHome: show image 1 of 3</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="1" >
+          <img src="/images/work/first-xiaoxihome/02-split-flap.jpg" alt="" width="1974" height="1430" loading="lazy" decoding="async">
+          <span class="visually-hidden">The first XiaoxiHome: show image 2 of 3</span>
+          
+          
+        </button>
+      </li>
+      <li class="gallery__thumb">
+        <button type="button" data-gallery-thumb="2" >
+          <img src="/images/work/first-xiaoxihome/03-snow.jpg" alt="" width="2208" height="1522" loading="lazy" decoding="async">
+          <span class="visually-hidden">The first XiaoxiHome: show image 3 of 3</span>
+          
+          
+        </button>
+      </li>
+      </ul>
+      <div class="gallery__nav">
+        <span class="gallery__count" aria-live="polite"><span data-gallery-index>1</span> / 3</span>
+        <button class="icon-button" type="button" data-gallery-prev><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="visually-hidden">Previous image</span></button>
+        <button class="icon-button" type="button" data-gallery-next><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span class="visually-hidden">Next image</span></button>
+      </div>
+    </div>
+    <script type="application/json" data-gallery-images>[{"src":"/images/work/first-xiaoxihome/01-home.jpg","width":2198,"height":1516,"alt":"Landing page reading “Welcome to my home, I store my works here.” over a mountain valley photo"},{"src":"/images/work/first-xiaoxihome/02-split-flap.jpg","width":1974,"height":1430,"alt":"Split-flap transition flipping the landing page tile by tile"},{"src":"/images/work/first-xiaoxihome/03-snow.jpg","width":2208,"height":1522,"alt":"Contact form on a blue background with falling snow"}]</script>
+  </figure>
 </article>
+  </div>
 </section>
 </main>
 
 <footer class="site-footer">
-  <span class="logo">XY<span class="dot">.</span></span>
-  <small>© 2026 Xiaoxi Yu</small>
-  <a href="#top" aria-label="Back to top">↑</a>
+  <div class="site-footer__pill">
+    <span class="logo logo--sm" aria-hidden="true">XY<span class="dot">.</span></span>
+    <small>© 2026 Xiaoxi Yu</small>
+    <a class="site-footer__top" href="#top"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="visually-hidden">Back to top</span></a>
+  </div>
 </footer>
+
+<dialog class="lightbox" data-lightbox aria-label="Image viewer">
+  <div class="lightbox__top">
+    <p class="lightbox__title" data-lightbox-title></p>
+    <span class="lightbox__count" data-lightbox-count></span>
+    <button class="icon-button" type="button" data-lightbox-close><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span class="visually-hidden">Close</span></button>
+  </div>
+  <div class="lightbox__stage">
+    <img class="lightbox__image" data-lightbox-image alt="">
+  </div>
+  <p class="lightbox__caption" data-lightbox-caption></p>
+  <button class="icon-button lightbox__prev" type="button" data-lightbox-prev><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg><span class="visually-hidden">Previous image</span></button>
+  <button class="icon-button lightbox__next" type="button" data-lightbox-next><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg><span class="visually-hidden">Next image</span></button>
+</dialog>
 </body>
 </html>

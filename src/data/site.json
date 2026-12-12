@@ -2,10 +2,11 @@
   "url": "https://xiaoxihome.com",
   "siteName": "XiaoxiHome",
   "title": "Xiaoxi Yu — Full-stack Software Developer",
-  "description": "Xiaoxi Yu is a full-stack software developer in Toronto, Canada, building web platforms, data tools and interactive 3D experiences.",
-  "themeColor": "#121019",
+  "description": "Xiaoxi (Jake) Yu is a full-stack software developer in Toronto, Canada, building web platforms, data tools and interactive 3D experiences.",
+  "themeColor": "#111117",
   "ogImage": null,
   "name": "Xiaoxi Yu",
+  "alternateName": "Jake Yu",
   "initials": "XY",
   "role": "Full-stack Software Developer",
   "location": { "city": "Toronto", "country": "Canada" },
@@ -15,9 +16,9 @@
     { "label": "Experience", "href": "#experience" }
   ],
   "links": [
-    { "id": "blog", "label": "Blog", "sub": "blog.xiaoxihome.com", "href": "https://blog.xiaoxihome.com" },
-    { "id": "linkedin", "label": "LinkedIn", "sub": "Xiaoxi (Jake) Yu", "href": "https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/" },
-    { "id": "github", "label": "GitHub", "sub": "@CptDoraemon", "href": "https://github.com/CptDoraemon" }
+    { "id": "blog", "icon": "book", "label": "Blog", "sub": "blog.xiaoxihome.com", "href": "https://blog.xiaoxihome.com" },
+    { "id": "linkedin", "icon": "linkedin", "label": "LinkedIn", "sub": "Xiaoxi (Jake) Yu", "href": "https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/" },
+    { "id": "github", "icon": "github", "label": "GitHub", "sub": "@CptDoraemon", "href": "https://github.com/CptDoraemon" }
   ],
   "scene": {
     "src": null

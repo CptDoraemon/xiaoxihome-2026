@@ -2,84 +2,147 @@
   {
     "slug": "catering-erp",
     "year": 2023,
-    "title": "Catering ERP platform",
+    "title": "B2B ERP for food catering",
     "kind": "work",
     "role": "Software Developer",
     "org": "Surge ERP Consulting",
-    "repo": null,
-    "summary": "I led the development of a platform that turns menus and portion counts into daily production plans for a central kitchen and its food trucks.",
+    "links": [],
+    "summary": "Led the development of a B2B ERP platform enabling a food-catering client to manage resources and production planning more efficiently.",
     "highlights": [
-      "Built workflows for ingredients, recipes, menus and site assignments.",
-      "Automated ingredient totals and delivery quantities for each truck.",
-      "Split wide production tables across printable, letter-sized PDF pages."
+      "Designed workflows where users create ingredients and recipes, assemble them into menus, define production sites, and assign menu portions per site. The system automatically calculates daily ingredient requirements for the central kitchen and distribution amounts for each on-site food truck.",
+      "Developed reusable widgets on top of Material UI, allowing users to easily create or edit entities and modify fields such as text, datetime, booleans, and 1-N / N-N relationships.",
+      "Implemented algorithms to split wide or long tables into multiple printable, letter-sized PDF pages.",
+      "Built a role-based permission system that supports granular access levels for different user types."
     ],
-    "tags": ["Material UI", "Role-based access", "PDF generation"],
-    "images": []
+    "tags": ["React", "Material UI", "Role-based access", "PDF generation"],
+    "frame": ["#a89ff5", "#6a5bd0"],
+    "images": [
+      { "src": "/images/work/catering-erp/01-dashboard.webp", "width": 1836, "height": 896, "alt": "Catering ERP dashboard with ingredient, recipe and menu statistics" },
+      { "src": "/images/work/catering-erp/02-ingredients.webp", "width": 1800, "height": 904, "alt": "Ingredients table listing supplier, unit and classification for each ingredient" },
+      { "src": "/images/work/catering-erp/03-recipes.webp", "width": 1790, "height": 898, "alt": "Recipes table with categories, ingredient counts and kitchen and truck instructions" },
+      { "src": "/images/work/catering-erp/04-menus.webp", "width": 1807, "height": 894, "alt": "Menus table showing the recipes and mix percentages assigned to each menu" },
+      { "src": "/images/work/catering-erp/05-edit-menu.webp", "width": 1782, "height": 899, "alt": "Edit menu dialog for choosing recipes, mix percentages and production sites" },
+      { "src": "/images/work/catering-erp/06-station-report.webp", "width": 1801, "height": 893, "alt": "Station report with daily quantities per item for each food truck and totals" },
+      { "src": "/images/work/catering-erp/07-prep-sheet.webp", "width": 1803, "height": 899, "alt": "Prep sheet for all shows with portions and prep units per production site" },
+      { "src": "/images/work/catering-erp/08-weekly-menu.webp", "width": 1798, "height": 898, "alt": "Weekly menu calendar grouping dishes by category for each day" }
+    ]
   },
   {
     "slug": "cryptomibs",
     "year": 2022,
-    "title": "CryptoMibs",
+    "title": "CryptoMibs.io",
     "kind": "work",
     "role": "Software Developer",
     "org": "Surge ERP Consulting",
-    "repo": null,
-    "summary": "I led the development of an Ethereum marketplace for collectible marbles and built a multiplayer game where players could use their collections.",
+    "links": [
+      {
+        "label": "Demo",
+        "href": "https://cryptomibs.io/"
+      }
+    ],
     "highlights": [
-      "Made the marketplace load 80% faster by reducing the JavaScript bundle.",
-      "Built shareable search filters that stay in sync with the URL.",
-      "Used Redis locks to keep simultaneous moves from conflicting in live games."
+      "Led development of the blockchain application website, improving accessibility and reducing bundle size, resulting in an 80% faster loading time.",
+      "Developed an Ethereum NFT marketplace with advanced combinable filters and two-way URL syncing for improved SEO and shareability.",
+      "Developed a multiplayer, chess-like WebSocket game featuring room creation/joining, in-app or NFT currency gameplay, real-time chat, and Redis distributed locks to prevent race conditions.",
+      "Created a Node.js AWS Lambda service to dynamically composite, generate, and optimize PNG and SVG images based on user input.",
+      "Managed cloud infrastructure across AWS services including EC2, ECS, ECR, VPC, CloudFront, API Gateway, Lambda, and S3."
     ],
     "tags": ["Node.js", "WebSockets", "Redis", "AWS Lambda"],
-    "images": []
+    "frame": ["#8fb4ec", "#4f6fc4"],
+    "images": [
+      { "src": "/images/work/cryptomibs/01-home.jpg", "width": 1998, "height": 1852, "alt": "CryptoMibs home page introducing the NFT marketplace for marbles and its designer marbles, factory and fusion features" },
+      { "src": "/images/work/cryptomibs/02-landing.jpg", "width": 1800, "height": 1405, "alt": "CryptoMibs landing page announcing the MIBS Polygon Spring Festival" },
+      { "src": "/images/work/cryptomibs/03-store.jpg", "width": 1782, "height": 1646, "alt": "MIB Store with marketplace filters and a grid of collectible marbles for sale" },
+      { "src": "/images/work/cryptomibs/04-trade-store.jpg", "width": 1800, "height": 1574, "alt": "Trading store where players pick a DApp and an asset to exchange for tickets" },
+      { "src": "/images/work/cryptomibs/05-mibbuster-lobby.jpg", "width": 1826, "height": 1138, "alt": "MibBuster game lobby with chat and buttons to practice or create a room" },
+      { "src": "/images/work/cryptomibs/06-mibbuster-ingame.jpg", "width": 1828, "height": 1126, "alt": "MibBuster code-breaker game board in progress between two players" }
+    ]
   },
   {
-    "slug": "xiaoxihome-3d",
+    "slug": "renovated-xiaoxihome",
     "year": 2022,
-    "title": "XiaoxiHome in 3D",
+    "title": "Renovated XiaoxiHome",
     "kind": "personal",
     "role": "Personal project",
     "org": null,
-    "repo": null,
-    "summary": "I rebuilt my portfolio around an interactive view of Toronto, bringing the CN Tower and City Hall into the browser.",
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/CptDoraemon/xiaoxihome-202108"
+      }
+    ],
     "highlights": [
-      "Modeled the buildings and baked lighting into textures in Blender.",
-      "Wrote vertex and fragment shaders to render the water in Babylon.js."
+      "Rebuilt my portfolio website using Next.js.",
+      "Created 3D models and baked lighting textures using Blender.",
+      "Built a 3D landing page with Babylon.js and wrote custom fragment and vertex shaders for efficient water rendering."
     ],
     "tags": ["Next.js", "Babylon.js", "Blender", "GLSL"],
-    "images": []
+    "frame": ["#a14a53", "#8a3c45"],
+    "images": [
+      { "src": "/images/work/xiaoxihome-3d/01-this.jpg", "width": 1024, "height": 640, "alt": "The word “this.” in bold white type on a dark red background", "bleed": true }
+    ]
   },
   {
-    "slug": "news-canada",
+    "slug": "news-app",
     "year": 2021,
-    "title": "News Canada",
+    "title": "News App",
     "kind": "personal",
     "role": "Personal project",
     "org": null,
-    "repo": null,
-    "summary": "I built a searchable news reader that collects articles on a schedule and lets readers explore coverage by topic and location.",
-    "highlights": [
-      "Kept MongoDB and Elasticsearch in sync through RabbitMQ.",
-      "Built interactive maps and charts in D3.js to show how coverage changed over time."
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/CptDoraemon/news-app"
+      },
+      {
+        "label": "Demo",
+        "href": "https://cptdoraemon.github.io/news-app/"
+      }
     ],
-    "tags": ["React", "Node.js", "Elasticsearch", "D3.js"],
-    "images": []
+    "highlights": [
+      "Developed a React.js frontend to display categorized and searchable news articles.",
+      "Created a Node.js service to collect and clean news data on a recurring schedule, running reliably for years.",
+      "Implemented a data synchronization service using RabbitMQ to keep MongoDB and Elasticsearch in sync.",
+      "Migrated analytics and full-text search features from MongoDB to Elasticsearch for improved performance.",
+      "Visualized datasets using interactive charts and maps built with d3.js.",
+      "Set up a CI/CD pipeline using Docker Compose and GitHub Actions."
+    ],
+    "tags": ["React", "Node.js", "Elasticsearch", "RabbitMQ", "D3.js"],
+    "frame": ["#7f9ec4", "#4d6c97"],
+    "images": [
+      { "src": "/images/work/news-app/01-home.jpg", "width": 2180, "height": 2002, "alt": "News Canada home page with headline articles and category tabs" },
+      { "src": "/images/work/news-app/02-map.jpg", "width": 2098, "height": 1962, "alt": "World map of the spread of COVID-19 with a country tooltip and timeline slider" },
+      { "src": "/images/work/news-app/03-search.jpg", "width": 2182, "height": 2024, "alt": "Search for “olympics” with date and category filters, trending searches and a histogram of results over time" },
+      { "src": "/images/work/news-app/04-word-cloud.jpg", "width": 1890, "height": 1652, "alt": "Word cloud of the most frequent news terms, selectable by year" }
+    ]
   },
   {
-    "slug": "blog-platform",
+    "slug": "blog",
     "year": 2020,
-    "title": "Blog platform",
+    "title": "Blog",
     "kind": "personal",
     "role": "Personal project",
     "org": null,
-    "repo": null,
-    "summary": "I built a publishing platform where writers could sign in, compose posts and preview their formatting before publishing.",
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/CptDoraemon/discussion-board-client"
+      },
+      {
+        "label": "Demo",
+        "href": "https://cptdoraemon.github.io/discussion-board-client/"
+      }
+    ],
     "highlights": [
-      "Developed a REST API with Django REST Framework and PostgreSQL.",
-      "Used JSON Web Tokens to authenticate requests from the frontend."
+      "Built a blog platform using Python, Django, Django REST Framework, and PostgreSQL.",
+      "Implemented an authentication module using JSON Web Tokens (JWT)."
     ],
     "tags": ["Python", "Django", "PostgreSQL", "JWT"],
-    "images": []
+    "frame": ["#7cc9b4", "#3f8f86"],
+    "images": [
+      { "src": "/images/work/blog/01-home.jpg", "width": 2114, "height": 1772, "alt": "Blog home page listing recent posts with tags and comment counts" },
+      { "src": "/images/work/blog/02-editor.jpg", "width": 2008, "height": 1872, "alt": "Blog post editor with a rich-text toolbar and a draft about building Toronto in Blender" }
+    ]
   },
   {
     "slug": "first-xiaoxihome",
@@ -88,13 +151,17 @@
     "kind": "personal",
     "role": "Personal project",
     "org": null,
-    "repo": null,
-    "summary": "My first portfolio opened with a split-flap animation inspired by the mechanical departure boards at train stations.",
+    "links": [],
     "highlights": [
-      "Divided each photo into tiles based on the size of the screen.",
-      "Moved snowfall calculations to a Web Worker to keep the page responsive."
+      "Built a landing page featuring a split-flap (mechanical departure board–style) animation using Canvas and CSS, including an algorithm that slices images into tiles based on screen size.",
+      "Created a snowfall animation on Canvas with computations offloaded to a Web Worker for better performance."
     ],
     "tags": ["JavaScript", "Canvas", "CSS", "Web Workers"],
-    "images": []
+    "frame": ["#c98aa6", "#7b5aa6"],
+    "images": [
+      { "src": "/images/work/first-xiaoxihome/01-home.jpg", "width": 2198, "height": 1516, "alt": "Landing page reading “Welcome to my home, I store my works here.” over a mountain valley photo" },
+      { "src": "/images/work/first-xiaoxihome/02-split-flap.jpg", "width": 1974, "height": 1430, "alt": "Split-flap transition flipping the landing page tile by tile" },
+      { "src": "/images/work/first-xiaoxihome/03-snow.jpg", "width": 2208, "height": 1522, "alt": "Contact form on a blue background with falling snow" }
+    ]
   }
 ]

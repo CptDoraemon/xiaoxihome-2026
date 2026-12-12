@@ -1,17 +1,41 @@
-/* Design tokens, sampled from mocks/Xiaoxi-Yu-Desktop.png. Refine when styling starts. */
+/* Design tokens, sampled from mocks/Xiaoxi-Yu-Desktop.png and mocks/Xiaoxi-Yu-Mobile.png. */
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/dm-sans-latin-var.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Mono";
+  src: url("/fonts/dm-mono-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --color-bg: #121019;
-  --color-surface: #1a1824;
+  color-scheme: dark;
+
+  --color-bg: #111117;
+  --color-bg-deep: #08080c;
+  --color-surface: #1a1a23;
+  --color-surface-2: #22222d;
   --color-border: rgb(255 255 255 / 0.08);
-  --color-text: #f4f3f8;
-  --color-text-muted: #a09cb0;
-  --color-accent: #8b7cf6;
+  --color-border-strong: rgb(255 255 255 / 0.16);
+  --color-text: #f5f4f8;
+  --color-text-body: #cbc8d6;
+  --color-text-muted: #9a96a8;
+  --color-accent: #9d8cff;
+  --color-accent-soft: rgb(157 140 255 / 0.16);
 
-  /* Fonts are TBD (mock looks like a geometric grotesk + a mono for years/labels).
-     Self-host woff2 in public/fonts/ — no third-party font CDNs. */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  --container: 72rem;
-  --radius: 0.75rem;
+  --container: 75rem;      /* 1200px content width */
+  --gutter: clamp(1.25rem, 5vw, 2.5rem);
+  --radius-sm: 0.5rem;
+  --radius: 1rem;
+  --radius-lg: 1.5rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

@@ -1,3 +1,10 @@
-/* Entry stylesheet — esbuild inlines these imports into one file. */
+/* Entry stylesheet — Vite inlines these imports into one file. */
 @import './tokens.css';
 @import './base.css';
+@import './header.css';
+@import './hero.css';
+@import './connect.css';
+@import './experience.css';
+@import './gallery.css';
+@import './lightbox.css';
+@import './footer.css';

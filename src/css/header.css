@@ -1,0 +1,91 @@
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+  border-bottom: 1px solid transparent;
+}
+.site-header.is-scrolled {
+  background: rgb(17 17 23 / 0.78);
+  backdrop-filter: blur(12px);
+  border-bottom-color: var(--color-border);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 5rem;
+  padding-inline: clamp(1.25rem, 5vw, 3.5rem);
+}
+
+.site-nav ul { display: flex; gap: 2.25rem; }
+.site-nav a {
+  position: relative;
+  display: block;
+  padding-block: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-body);
+  transition: color 0.2s var(--ease);
+}
+.site-nav a:hover,
+.site-nav a[aria-current] { color: var(--color-text); }
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transition: transform 0.25s var(--ease);
+}
+.site-nav a[aria-current]::after { transform: scaleX(1); }
+
+.nav-toggle { display: none; }
+
+@media (max-width: 47.99rem) {
+  .site-header__inner { height: 4rem; }
+  .logo { font-size: 1.5rem; }
+
+  .nav-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+  }
+  .nav-toggle .icon { width: 1.625rem; height: 1.625rem; }
+  .nav-toggle__close,
+  .nav-toggle[aria-expanded="true"] .nav-toggle__open { display: none; }
+  .nav-toggle[aria-expanded="true"] .nav-toggle__close { display: block; }
+
+  /* Without JS the nav stays visible as a row; with JS it becomes a toggled panel. */
+  .js .site-nav {
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: 0.5rem var(--gutter) 1.25rem;
+    background: rgb(17 17 23 / 0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--color-border);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-0.5rem);
+    transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), visibility 0s 0.2s;
+  }
+  .js .site-header.is-open .site-nav {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+  .js .site-header.is-open { background: rgb(17 17 23 / 0.96); }
+  .js .site-nav ul { flex-direction: column; gap: 0; }
+  .js .site-nav a { padding-block: 0.875rem; font-size: 1.125rem; }
+  .js .site-nav a::after { display: none; }
+  .js .site-nav a[aria-current] { color: var(--color-accent); }
+
+  html:not(.js) .nav-toggle { display: none; }
+  html:not(.js) .site-nav ul { gap: 1.25rem; }
+}
