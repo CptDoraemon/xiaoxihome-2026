@@ -1,0 +1,100 @@
+[
+  {
+    "slug": "catering-erp",
+    "year": 2023,
+    "title": "Catering ERP platform",
+    "kind": "work",
+    "role": "Software Developer",
+    "org": "Surge ERP Consulting",
+    "repo": null,
+    "summary": "I led the development of a platform that turns menus and portion counts into daily production plans for a central kitchen and its food trucks.",
+    "highlights": [
+      "Built workflows for ingredients, recipes, menus and site assignments.",
+      "Automated ingredient totals and delivery quantities for each truck.",
+      "Split wide production tables across printable, letter-sized PDF pages."
+    ],
+    "tags": ["Material UI", "Role-based access", "PDF generation"],
+    "images": []
+  },
+  {
+    "slug": "cryptomibs",
+    "year": 2022,
+    "title": "CryptoMibs",
+    "kind": "work",
+    "role": "Software Developer",
+    "org": "Surge ERP Consulting",
+    "repo": null,
+    "summary": "I led the development of an Ethereum marketplace for collectible marbles and built a multiplayer game where players could use their collections.",
+    "highlights": [
+      "Made the marketplace load 80% faster by reducing the JavaScript bundle.",
+      "Built shareable search filters that stay in sync with the URL.",
+      "Used Redis locks to keep simultaneous moves from conflicting in live games."
+    ],
+    "tags": ["Node.js", "WebSockets", "Redis", "AWS Lambda"],
+    "images": []
+  },
+  {
+    "slug": "xiaoxihome-3d",
+    "year": 2022,
+    "title": "XiaoxiHome in 3D",
+    "kind": "personal",
+    "role": "Personal project",
+    "org": null,
+    "repo": null,
+    "summary": "I rebuilt my portfolio around an interactive view of Toronto, bringing the CN Tower and City Hall into the browser.",
+    "highlights": [
+      "Modeled the buildings and baked lighting into textures in Blender.",
+      "Wrote vertex and fragment shaders to render the water in Babylon.js."
+    ],
+    "tags": ["Next.js", "Babylon.js", "Blender", "GLSL"],
+    "images": []
+  },
+  {
+    "slug": "news-canada",
+    "year": 2021,
+    "title": "News Canada",
+    "kind": "personal",
+    "role": "Personal project",
+    "org": null,
+    "repo": null,
+    "summary": "I built a searchable news reader that collects articles on a schedule and lets readers explore coverage by topic and location.",
+    "highlights": [
+      "Kept MongoDB and Elasticsearch in sync through RabbitMQ.",
+      "Built interactive maps and charts in D3.js to show how coverage changed over time."
+    ],
+    "tags": ["React", "Node.js", "Elasticsearch", "D3.js"],
+    "images": []
+  },
+  {
+    "slug": "blog-platform",
+    "year": 2020,
+    "title": "Blog platform",
+    "kind": "personal",
+    "role": "Personal project",
+    "org": null,
+    "repo": null,
+    "summary": "I built a publishing platform where writers could sign in, compose posts and preview their formatting before publishing.",
+    "highlights": [
+      "Developed a REST API with Django REST Framework and PostgreSQL.",
+      "Used JSON Web Tokens to authenticate requests from the frontend."
+    ],
+    "tags": ["Python", "Django", "PostgreSQL", "JWT"],
+    "images": []
+  },
+  {
+    "slug": "first-xiaoxihome",
+    "year": 2019,
+    "title": "The first XiaoxiHome",
+    "kind": "personal",
+    "role": "Personal project",
+    "org": null,
+    "repo": null,
+    "summary": "My first portfolio opened with a split-flap animation inspired by the mechanical departure boards at train stations.",
+    "highlights": [
+      "Divided each photo into tiles based on the size of the screen.",
+      "Moved snowfall calculations to a Web Worker to keep the page responsive."
+    ],
+    "tags": ["JavaScript", "Canvas", "CSS", "Web Workers"],
+    "images": []
+  }
+]

@@ -1,0 +1,17 @@
+/* Design tokens, sampled from mocks/Xiaoxi-Yu-Desktop.png. Refine when styling starts. */
+:root {
+  --color-bg: #121019;
+  --color-surface: #1a1824;
+  --color-border: rgb(255 255 255 / 0.08);
+  --color-text: #f4f3f8;
+  --color-text-muted: #a09cb0;
+  --color-accent: #8b7cf6;
+
+  /* Fonts are TBD (mock looks like a geometric grotesk + a mono for years/labels).
+     Self-host woff2 in public/fonts/ — no third-party font CDNs. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --container: 72rem;
+  --radius: 0.75rem;
+}
