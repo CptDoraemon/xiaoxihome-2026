@@ -18,9 +18,9 @@ links to nothing outside itself.
 
 ## Try the bots in 1 minute
 
-1. Copy your scene file (e.g. `toronto-2612123.js`) into this folder.
+1. Copy your scene file (e.g. `toronto-2612124.js`) into this folder.
 2. Serve the folder over http, e.g. `npx serve .` or `python -m http.server 8000`.
-3. Open `test-page.html?scene=toronto-2612123.js&autoload` (add `&idle=60` for a 1-minute idle timeout).
+3. Open `test-page.html?scene=toronto-2612124.js&autoload` (add `&idle=60` for a 1-minute idle timeout).
 
 Your scene needs `onMultiplayerReady(lobby)` on the handle that `init()` resolves to. Until it has
 one, the test page says so and the bots run on their own.

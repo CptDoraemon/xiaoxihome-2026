@@ -4,7 +4,7 @@ The contract between the portfolio page (this repo) and the Toronto 3D scene, wh
 maintained separately. The page never edits the scene file: when it needs more control, the change
 is proposed here and the scene implements it.
 
-- **Scene file in use:** `public/scene/toronto-2612123.js` (served as-is, not bundled)
+- **Scene file in use:** `public/scene/toronto-2612124.js` (served as-is, not bundled)
 - **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
 - **New versions:** drop the file in `public/scene/` under a new dated name and point `scene.src` at it
   (a new URL avoids stale browser and Cloudflare caches).
@@ -13,7 +13,7 @@ is proposed here and the scene implements it.
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto-2612123.js"></script> <!-- classic script, defines a global -->
+<script src="/scene/toronto-2612124.js"></script> <!-- classic script, defines a global -->
 <script>xiaoxihomeToronto.init('3d-scene-container', { stats: true });</script>
 ```
 
@@ -113,3 +113,4 @@ version and gets a line in the change log below.
 - **2026-12-12:** Switched to `toronto-2612122.js` (547 KB), same interface; the old `toronto-261212.js` was removed.
 - **2026-12-12:** Request 10 (multiplayer, xh-multiplayer 1.0.0) added. `scene-loader.js` calls `initMultiplayer(el, handle)`, which connects only if the handle has `onMultiplayerReady`, and stops sending while the scene is paused. Handoff in `packages/multiplayer/handoff/`.
 - **2026-12-12:** Switched to `toronto-2612123.js` (700 KB). It draws its own full-screen loading screen (picture, status, progress bar) until the city is ready, with the new `loader` option. The page passes `loader: { wide: '/scene/loader-wide.webp', tall: '/scene/loader-tall.webp' }` (WebP q82: 140 KB and 112 KB, from 1.9 MB and 1.75 MB PNGs) and preloads the one matching the orientation. The old `toronto-2612122.js` was removed.
+- **2026-12-12:** Switched to `toronto-2612124.js` (700 KB), same interface: the touch D-pad is replaced by a move button (drag elsewhere to turn; in vehicles a sideways drag steers and holding jump brakes, then reverses). The old `toronto-2612123.js` was removed.
