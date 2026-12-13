@@ -13,8 +13,8 @@ is proposed here and the scene implements it.
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto-261213.js"></script> <!-- classic script, defines a global -->
-<script>xiaoxihomeToronto.init('3d-scene-container', { stats: true });</script>
+<script src="/scene/toronto-202612131.js"></script> <!-- classic script, defines a global -->
+<script>xiaoxihomeToronto.init('3d-scene-container');</script>
 ```
 
 ```ts
@@ -25,7 +25,6 @@ declare const xiaoxihomeToronto: {
 };
 
 interface SceneOptions {
-  stats?: boolean;                                  // FPS/draw-call readout shown by default. Default false; a choice saved in the scene's Settings wins.
   title?: { level: 1 | 2 | 3 | 4 | 5 | 6 } | false; // HUD heading level, or no heading. Default { level: 2 }.
   keyboard?: 'focus' | 'global';                    // 'focus' (default): shortcuts only while the scene has focus or the pointer is over it.
   wheel?: 'zoom' | 'modifier' | 'after-click';      // 'zoom' (default) always zooms; 'modifier': Ctrl/⌘ + wheel zooms, plain wheel scrolls the page;
@@ -51,13 +50,12 @@ What the scene does:
 - Loads three.js 0.160 (with OrbitControls, Reflector and ConvexGeometry) from jsDelivr as ES modules.
 - Injects its own stylesheet (`.xht …`). Unless `font` is given, it loads Archivo from Google Fonts.
 - Replaces the container's contents with its own canvas and on-screen controls (HUD): settings (top
-  left), the stats readout and a fullscreen button (top right), and a mode toolbar (bottom centre).
-- Sets `window.__ready = true` after the first frame.
+  left), a fullscreen button (top right), and a mode toolbar (bottom centre).
 
 How the page uses it:
 - Loads the script after first paint (idle callback) and calls
   `init('3d-scene-container', { ...site.json scene.options, onFullscreenChange })`. Today
-  `scene.options` is `{ "stats": true }`.
+  `scene.options` is `{ "loader": { … } }`.
 - Adds `<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>`.
 - The container is a full-bleed layer filling the whole first screen (`.hero .hero__scene`, `position: absolute; inset: 0`).
   The extra specificity beats the scene's `.xht { position: relative }`. The hero is `height: 100svh`,
@@ -84,7 +82,7 @@ How the page uses it:
 | 2 | `keyboard: 'focus'` | F and G on `window` toggled fly or walk mode while reading further down the page | Done (the default) |
 | 3 | `title` option, defaulting to `<h2>` | The HUD's `<h1>` made a second h1 next to the page's own | Done (the default) |
 | 4 | `wheel: 'modifier'` or `'after-click'` | The wheel over the canvas zooms instead of scrolling the page | Done in the scene; the page still uses the default `'zoom'` (auto-pause frees the wheel once the scene is off screen) |
-| 5 | `stats` option | Choose whether the FPS/draw-call readout shows | Done; the page passes `stats: true` |
+| 5 | `stats` option | Choose whether the FPS/draw-call readout shows | Done, then removed in `toronto-202612131.js` (no FPS readout any more); the page no longer passes it |
 | 6 | `font` option | Skip the Google Fonts request and match the page's DM Sans | Done in the scene; not used by the page yet |
 | 7 | `dispose()` | Clean teardown if the scene is ever unmounted | Done; not needed by the page today |
 | 8 | `insets` option for the HUD | The page's UI covered the HUD; the page removed or hid it instead | Withdrawn |
@@ -116,3 +114,4 @@ version and gets a line in the change log below.
 - **2026-12-12:** Switched to `toronto-2612124.js` (700 KB), same interface: the touch D-pad is replaced by a move button (drag elsewhere to turn; in vehicles a sideways drag steers and holding jump brakes, then reverses). The old `toronto-2612123.js` was removed.
 - **2026-12-12:** Switched to `toronto-2612125.js` (824 KB), same interface: content update (Niagara Falls water, ring-train stops repositioned with named platforms, and more). The old `toronto-2612124.js` was removed.
 - **2026-12-13:** Switched to `toronto-261213.js` (843 KB), same interface: content update (Superchargers, cliff-edge walls, the cave and tunnel, lookouts). The old `toronto-2612125.js` was removed.
+- **2026-12-13:** Switched to `toronto-202612131.js` (862 KB): Toronto and Niagara by foot, road, rail, boat or plane. Interface change: the FPS/draw-call readout and its `stats` option are gone, as is the `window.__ready` flag, so `site.json` no longer passes `stats`. Everything else is unchanged. The old `toronto-261213.js` was removed.

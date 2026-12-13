@@ -1,8 +1,8 @@
 /*
-  Toronto after dark: a 3D night model of downtown Toronto you can orbit, walk, drive and fly through.
+  Toronto and Niagara. Explore the city and falls on foot, by road, rail, boat or plane.
   Crafted by Xiaoxi Yu and Claude.
 
-  Self-contained: it brings its own styles, controls and 3D engine (three.js 0.160 from jsDelivr).
+  It brings its own styles, controls and 3D engine (three.js 0.160).
   The page only provides an element with a size and calls init with its id:
 
     <div id="3d-scene-container"></div>
@@ -13,7 +13,6 @@
 
   init(target, options) returns a promise of a handle: { pause(), resume(), paused, dispose() }.
     target    an element, or its id
-    stats     the fps and draw-call readout: shown by default when true (default false); a choice saved in Settings wins
     title     { level: 1-6 } for the heading's level (default 2), or false for no heading
     keyboard  'focus' (default): shortcuts work only while the scene has focus or the pointer is over it; 'global': always
     wheel     'zoom' (default): the wheel always zooms; 'modifier': Ctrl or Cmd + wheel zooms and the plain wheel scrolls the page;
@@ -32,8 +31,8 @@
   const relUrl = f => { try { return new URL(f, SELF).href; } catch (e) { return f; } };
   const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0';
   const ESM = p => THREE_URL + p + '/+esm';   // jsDelivr's ES module builds: the add-ons import three from the same URL, so there is one copy
-  const CSS = ".xht{position:relative;overflow:hidden;isolation:isolate}.xht{--xf:Archivo,system-ui,sans-serif;color-scheme:dark;--ink:#eef1f6;--mute:#9aa3b2;--pill:rgba(24,27,34,.72);--line:rgba(255,255,255,.14);--acc:#ff4a5a}.xht,.xht *{box-sizing:border-box;min-width:0}.xht{background:#000;color:var(--ink);font:15px/1.5 var(--xf);overflow:hidden}.xht #stage{position:absolute;inset:0}.xht #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.xht #stage canvas:active{cursor:grabbing}.xht .hud{position:absolute;top:max(16px,2.5vw);left:max(16px,2.5vw);max-width:min(420px,calc(100vw - 32px));pointer-events:none}.xht:focus{outline:none}.xht:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.xht .hud .ttl{margin:0 0 4px;font-size:clamp(22px,3.2vw,34px);line-height:1.05;font-weight:700;letter-spacing:-.01em}.xht .hud p{margin:0;color:var(--mute);font-size:14px}.xht .views{position:absolute;left:50%;bottom:max(16px,2.5vw);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border-radius:999px;background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:max-content;max-width:calc(100vw - 24px)}.xht .views button{font:600 14px var(--xf);color:var(--ink);background:transparent;border:0;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}.xht .views button:hover{background:rgba(255,255,255,.08)}.xht .views button[aria-pressed=true]{background:var(--ink);color:#111}.xht .views button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.xht .views .sep{width:1px;background:var(--line);margin:6px 2px}.xht [hidden]{display:none!important}.xht .jumpBtn{position:absolute;right:max(16px,2.5vw);bottom:calc(max(16px,2.5vw) + 96px);width:96px;height:96px;padding:0;border-radius:50%;background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.xht .jumpBtn::before{content:\"\";position:absolute;inset:9px;border-radius:50%;border:1.5px solid var(--mute);opacity:.25;pointer-events:none}.xht .jumpBtn .knob{width:60px;height:60px;border-radius:50%;background:#fff;opacity:.9;box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;transition:transform .12s ease-out}.xht .jumpBtn:active .knob,.xht .jumpBtn.on .knob{transform:scale(.88) translateY(2px);transition:none}@media(pointer:coarse){.xht .jumpBtn{display:grid}}.xht .moveBtn{right:auto;left:max(16px,2.5vw)}.xht .moveBtn .knob{display:grid;place-items:center}.xht .views button.go{background:var(--acc);color:#fff}.xht .views button.sit{background:var(--ink);color:#111}.xht .views button.sit.offer{animation:xht-breathe 1.8s ease-in-out infinite}.xht #sit:not([data-mode=act]) .ico-act,.xht #sit:not([data-mode=stand]) .ico-exit{display:none}@keyframes xht-breathe{0%,100%{box-shadow:0 0 0 0 rgba(255,236,200,0);transform:scale(1)}50%{box-shadow:0 0 16px 5px rgba(255,236,200,.75);transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){.xht .views button.sit.offer{animation:none;box-shadow:0 0 12px 3px rgba(255,236,200,.6)}}.xht .views [hidden]{display:none}.xht .views button.go:hover{background:#ff6573}.xht .carhud{position:absolute;top:max(16px,2.5vw);left:50%;transform:translateX(-50%);padding:8px 14px 9px;border-radius:14px;background:var(--pill);border:1px solid var(--line);font:600 14px var(--xf);font-variant-numeric:tabular-nums;text-align:center;min-width:230px;z-index:5}.xht .carhud[hidden]{display:none}.xht .carhud .bat{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:6px}.xht .carhud .bat i{display:block;height:100%;width:64%;background:#3ad06a;transition:width .3s}.xht .carhud .bat i[data-low=\"1\"]{background:#e8322a}.xht .carhud .bat i[data-chg=\"1\"]{animation:xht-carchg 1.2s ease-in-out infinite}@keyframes xht-carchg{50%{opacity:.5}}.xht .carhud p{margin:0;white-space:nowrap}.xht #carHudSub{font-weight:500;font-size:12px;opacity:.82;margin-top:3px}.xht #carHudSub:empty{display:none}.xht .fly .readout{position:absolute;top:max(16px,2.5vw);left:max(16px,2.5vw);margin:0;padding:8px 14px;border-radius:999px;background:var(--pill);border:1px solid var(--line);font:600 15px var(--xf);font-variant-numeric:tabular-nums;white-space:pre}.xht .fly .hint{position:absolute;top:calc(max(16px,2.5vw) + 48px);left:max(16px,2.5vw);margin:0;max-width:min(380px,calc(100vw - 32px));color:var(--mute);font-size:13px;pointer-events:none}.xht .toast{position:absolute;left:50%;top:max(16px,2.5vw);transform:translate(-50%,-8px);padding:9px 16px;border-radius:999px;background:rgba(255,74,90,.92);color:#fff;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}.xht .toast.on{opacity:1;transform:translate(-50%,0)}@media(max-width:600px){.xht .fly .hint{display:none}.xht .toast{top:auto;bottom:120px}}.xht .tpmenu{position:absolute;left:50%;bottom:calc(max(16px,2.5vw) + 64px);transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:18px;background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-width:210px}.xht .tpmenu p{margin:4px 10px 2px;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}.xht .tpmenu button{font:600 14px var(--xf);color:var(--ink);background:transparent;border:0;border-radius:12px;min-height:40px;padding:0 14px;text-align:left;cursor:pointer}.xht .tpmenu button:hover{background:rgba(255,255,255,.08)}.xht .tpmenu button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.xht .views button#tpBtn[aria-expanded=true]{background:var(--ink);color:#111}.xht .views button#tpBtn{display:inline-grid;place-items:center;min-width:44px;padding:0 6px}.xht .views button.iconBtn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;align-self:center}.xht .views button#walkExit,.xht .views button.exitBtn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;align-self:center;margin-left:26px;position:relative}.xht .views button#walkExit::before,.xht .views button.exitBtn::before{content:\"\";position:absolute;left:-14px;top:8px;bottom:8px;width:1px;background:var(--line);pointer-events:none}.xht .flyNav{align-items:center}.xht .views button#cam[aria-pressed=true]{background:var(--ink);color:#111}.xht .speedTag{font:600 14px var(--xf);font-variant-numeric:tabular-nums;min-width:44px;text-align:center;color:var(--ink);opacity:.9}.xht .views button#camBtnMain[aria-expanded=true]{background:rgba(255,255,255,.18)}.xht #camMenu{left:max(16px,2.5vw);transform:none;z-index:6}.xht .tpmenu button[aria-pressed=true]:not(.swRow){background:rgba(255,255,255,.14)}.xht .tpmenu .msep{height:1px;background:var(--line);margin:2px 8px}.xht .swRow{display:flex;align-items:center;justify-content:space-between;gap:12px}.xht .swRow .sw{position:relative;width:34px;height:20px;border-radius:999px;background:rgba(255,255,255,.18);transition:background .2s}.xht .swRow .sw::after{content:\"\";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .2s}.xht .swRow[aria-pressed=true] .sw{background:var(--acc)}.xht .swRow[aria-pressed=true] .sw::after{transform:translateX(14px)}.xht #setBtn,.xht #fsBtn{position:absolute;top:8px;left:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;z-index:7}.xht #setBtn:hover,.xht #fsBtn:hover{background:rgba(255,255,255,.12)}.xht #setBtn[aria-expanded=true]{background:var(--ink);color:#111}.xht #setBtn:focus-visible,.xht #fsBtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.xht #setBtn svg{transition:transform .3s}.xht #setBtn[aria-expanded=true] svg{transform:rotate(60deg)}.xht #setMenu{top:60px;bottom:auto;left:8px;transform:none;z-index:7;min-width:250px;max-height:calc(100% - 76px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#setMenu>*{flex-shrink:0}.xht .tpmenu .seg{display:flex;gap:4px;padding:0 2px}.xht .tpmenu .seg button{flex:1;text-align:center;padding:0 6px}.xht #setMenu .credit{margin:4px 10px 6px;color:var(--mute);font-size:12px;line-height:1.5}.xht #setMenu .credit a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}.xht #setMenu .credit a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}.xht #tpFlash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(235,252,255,.95) 0%,rgba(140,225,255,.7) 28%,rgba(60,120,255,.25) 60%,rgba(20,30,80,0) 85%)}.xht .hud,.xht .fly .readout,.xht .fly .hint{display:none!important}.xht #fps{position:absolute;top:6px;right:60px;font:500 11px/1.3 ui-monospace,Menlo,Consolas,monospace;color:rgba(255,255,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.8);font-variant-numeric:tabular-nums;pointer-events:none;z-index:20;text-align:right;white-space:pre}.xht #msg{position:absolute;inset:0;z-index:40;overflow:hidden;background:#0b1236 linear-gradient(180deg,#141d63 0%,#2a35a6 46%,#7a56c8 59%,#ee9bb6 64.5%,#3a3f9e 65.5%,#1a2370 80%,#0b1236 100%);color:#eef1f6;transition:opacity .7s ease}.xht #msg.done{opacity:0;pointer-events:none}.xht .ldPic{position:absolute;inset:0;transition:transform .8s ease-in}.xht #msg.done .ldPic{transform:scale(1.05)}.xht .ldPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease;animation:xhtKb 20s cubic-bezier(.2,.6,.3,1) forwards}.xht .ldPic img.in{opacity:1}@keyframes xhtKb{from{transform:scale(1.09)}to{transform:scale(1)}}.xht .ldFoot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 24px max(28px,6vh);background:linear-gradient(rgba(6,9,32,0),rgba(6,9,32,.6));text-align:center}.xht #ldTxt{font:600 13px/1.3 var(--xf);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.6);animation:xhtBreath 2.4s ease-in-out infinite}@keyframes xhtBreath{50%{opacity:.62}}.xht .ldBar{position:relative;width:min(320px,70%);height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.xht .ldBar>i{position:absolute;inset:0;background:linear-gradient(90deg,#ff7ad9,#ffc36b);transform:scaleX(.04);transform-origin:left;transition:transform .5s ease}.xht .ldBar::after{content:\"\";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:xhtShine 1.8s linear infinite}@keyframes xhtShine{from{transform:translateX(-100%)}to{transform:translateX(340%)}}.xht #msg.err .ldBar{display:none}.xht #msg.err #ldTxt{animation:none;text-transform:none;letter-spacing:0;font-weight:500;font-size:15px}@media (prefers-reduced-motion:reduce){.xht #msg,.xht .ldPic,.xht .ldPic img,.xht .ldBar>i{transition:none}.xht .ldPic img,.xht #ldTxt,.xht .ldBar::after{animation:none}.xht #msg.done .ldPic{transform:none}}@media(max-width:600px){.xht .views{border-radius:18px}.xht .views .sep{display:none}.xht .views button{padding:0 11px;font-size:13px}.xht .hud p{font-size:13px}}.xht #fsBtn{left:auto;right:8px}.xht #fsBtn .off,.xht #fsBtn[aria-pressed=true] .on{display:none}.xht #fsBtn[aria-pressed=true] .off{display:block}.xht.xht-fill{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483000!important}.xht.xht-paused *{pointer-events:none!important}";
-  const HTML = "<div id=\"stage\"></div>\n<div id=\"tpFlash\" aria-hidden=\"true\"></div>\n<header class=\"hud\">\n  <h2 class=\"ttl\">Toronto after dark</h2>\n  <p>City Hall, the CN Tower, Rogers Centre and York University's Vari Hall by the lake at night. Drag to orbit, scroll or pinch to zoom. Press G to walk around or F to ride along on the plane's tour, and drag to look around while you ride.</p>\n</header>\n<div class=\"tpmenu\" id=\"camMenu\" role=\"menu\" aria-label=\"Camera\" hidden>\n  <p>Views</p>\n  <button role=\"menuitemradio\" data-v=\"overview\" aria-pressed=\"false\">Overview</button>\n  <button role=\"menuitemradio\" data-v=\"hall\" aria-pressed=\"false\">City Hall</button>\n  <button role=\"menuitemradio\" data-v=\"cn\" aria-pressed=\"false\">CN Tower</button>\n  <button role=\"menuitemradio\" data-v=\"dome\" aria-pressed=\"false\">Rogers Centre</button>\n  <button role=\"menuitemradio\" data-v=\"york\" aria-pressed=\"false\">YorkU</button>\n  <button role=\"menuitemradio\" data-v=\"isle\" aria-pressed=\"false\">Centre Island</button>\n  <button role=\"menuitemradio\" data-v=\"hike\" aria-pressed=\"false\">Hiking island</button>\n    <button role=\"menuitemradio\" data-v=\"cabin\" aria-pressed=\"true\">Cabin</button>\n    <button role=\"menuitemradio\" data-v=\"falls\" aria-pressed=\"false\">Niagara Falls</button>\n  <span class=\"msep\"></span>\n  <button role=\"menuitemcheckbox\" id=\"spin\" class=\"swRow\" aria-pressed=\"false\">Spin<span class=\"sw\" aria-hidden=\"true\"></span></button>\n</div>\n<nav class=\"views\" id=\"viewsNav\" aria-label=\"Camera and modes\">\n  <button id=\"camBtnMain\" class=\"iconBtn\" aria-expanded=\"false\" aria-controls=\"camMenu\" aria-label=\"Camera views\" title=\"Camera views\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8.5A2 2 0 0 1 5 6.5h2.4l1.6-2.2h6l1.6 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.6\"/></svg></button>\n  <span class=\"sep\"></span>\n  <button id=\"walkBtn\" class=\"mode iconBtn\" aria-label=\"Walk around\" title=\"Walk around (G)\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13.2\" cy=\"3.6\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.4 7.8 10.8 14\"/><path d=\"M7.6 11.2l3.6-3.3 2.9 2.6 2.7.6\"/><path d=\"M10.8 14l-3 6.4M10.8 14l3.4 2.6v4.2\"/></svg></button>\n  <button id=\"flyBtn\" class=\"mode iconBtn\" aria-label=\"Ride the plane\" title=\"Ride the plane (F)\"><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M4 10.6 17.4 10.8 19.6 11.6 20 12.9 19.6 14.2 17.4 15H6.8Z\"/><path d=\"M1.6 6.6h2.6l2.6 4.4H3Z\"/><rect x=\"7.6\" y=\"5.2\" width=\"10.6\" height=\"2.4\" rx=\"1.2\"/><rect x=\"7.6\" y=\"16.4\" width=\"10.6\" height=\"2.4\" rx=\"1.2\"/><rect x=\"12.2\" y=\"6.5\" width=\"1.8\" height=\"11\" rx=\".6\"/><rect x=\"20.8\" y=\"7.6\" width=\"1.9\" height=\"10.6\" rx=\".95\"/></svg></button>\n  <button id=\"rideBtn\" class=\"mode iconBtn\" aria-label=\"Streetcar driver's view\" title=\"Streetcar driver's view\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 2.5h6M12 2.5v3\"/><rect x=\"4\" y=\"5.5\" width=\"16\" height=\"13\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".18\"/><path d=\"M4 12h16\"/><path d=\"M7.5 8.5h2.5M14 8.5h2.5\"/><circle cx=\"8\" cy=\"15.3\" r=\".9\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"15.3\" r=\".9\" fill=\"currentColor\"/><path d=\"M7 18.5 5.5 21.5M17 18.5l1.5 3M3 21.5h18\"/></svg></button>\n</nav>\n<section id=\"walk\" class=\"fly\" hidden aria-label=\"Walking controls\">\n  <p class=\"readout\" id=\"walkWhere\">Walking in Nathan Phillips Square</p>\n  <p class=\"hint\">Move with WASD or the arrow keys, drag to swing the camera, scroll to zoom, Space to jump, T to teleport to another island, E to interact (sit on a bench or chair, climb a ladder, drive, ride a bike or board a boat), Esc to exit. The bridge in the middle links all four islands, the tunnel under the ROGERS CENTRE sign leads onto the field, where the roof slides open and shut every minute, and a ramp on the far left climbs to City Hall. Walk into the CN Tower lobby and step into the glass elevator: it turns you to face the door, rides up to the observation deck by itself and walks you out (and the same on the way down). From there, press E or Climb at the foot of the ladder to climb up to the patio on the pod's roof, and from the patio up the shaft to the SkyPod; the climb runs by itself. The City Hall front doors slide open as you walk up to them, an escalator in an alcove at the back of the lobby rides up into the glass council chamber, and the lifts at either end of the back wall take over once you walk in: they carry you straight up to the tower roof, showing the floor as you pass, and walk you out at the top. On the York University island, Vari Hall's glass doors slide open too: walk into the tall wood-lined rotunda, climb the stairs in the glass stairwells either side to the balconies on the two upper floors, and go through to the classrooms in the wings, or out the back door into the lamp-lit rear garden. In tight spots like the stairs and classrooms the view switches to first person by itself, and back once there is room. On the outer ring, the ferry from the dock by the City Hall stop runs out to Centre Island past the Rogers Centre, where the little plane takes off and lands on its runway, and the red Model 3 in the YorkU parking lot is yours to drive round the ring: E gets in and out, its battery runs down as you drive, and it refills when you park it at the Supercharger. North of the CN Tower, a speedboat waits at a dock off the ring: E steps aboard and off, W is the throttle, S slows and reverses, A and D steer. Drive across to the hiking island, where two bikes stand at the dock to ride up the trail, round the little lake and over the summit.</p>\n  <p class=\"hint\" id=\"elevHint\" aria-live=\"polite\"></p>\n  <p class=\"hint\" id=\"sitHint\" aria-live=\"polite\"></p>\n  <div class=\"carhud\" id=\"carHud\" hidden role=\"status\" aria-label=\"Model 3 battery\"><div class=\"bat\"><i id=\"carHudBar\"></i></div><p id=\"carHudTxt\"></p><p id=\"carHudSub\"></p></div>\n  <button class=\"jumpBtn moveBtn\" id=\"moveBtn\" aria-label=\"Move forward\"><span class=\"knob\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#151820\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19V5M6 11l6-6 6 6\"/></svg></span></button>\n  <button class=\"jumpBtn\" id=\"jumpBtn\" aria-label=\"Jump\"><span class=\"knob\"></span></button>\n  <nav class=\"views\">\n    <button id=\"sit\" class=\"sit iconBtn\" data-mode=\"act\" aria-label=\"Interact\" title=\"Interact (E)\" hidden><svg class=\"ico-act\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.6\" cy=\"4.2\" r=\"1\" stroke-width=\"1.6\" opacity=\"0\"><animate attributeName=\"r\" values=\"1;1;5.2\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" repeatCount=\"indefinite\"/><animate attributeName=\"opacity\" values=\"0;0.9;0\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" repeatCount=\"indefinite\"/></circle><circle cx=\"10.6\" cy=\"4.2\" r=\"1\" stroke-width=\"1.6\" opacity=\"0\"><animate attributeName=\"r\" values=\"1;1;5.2\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" begin=\"0.45s\" repeatCount=\"indefinite\"/><animate attributeName=\"opacity\" values=\"0;0.6;0\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" begin=\"0.45s\" repeatCount=\"indefinite\"/></circle><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"0 1.4;0 1.4;0 0;0 1.4\" keyTimes=\"0;0.12;0.3;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"1.8s\" repeatCount=\"indefinite\"/><path d=\"M9 13.2V5.8a1.6 1.6 0 0 1 3.2 0V11.4M12.2 10.6v-.6a1.6 1.6 0 0 1 3.2 0v1.4M15.4 11.2a1.6 1.6 0 0 1 3.2 0v3.4c0 3.9-2.6 6.9-6.4 6.9h-1c-2.1 0-3.4-.8-4.6-2.3l-2.7-3.3a1.5 1.5 0 0 1 2.3-1.9L9 15.6\"/></g></svg><svg class=\"ico-exit\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 21.5h12M4 21.5V3h9.6v18.5\"/><path d=\"M5 4.2 12 4.2 12 20.8 5 20.8Z\" fill=\"currentColor\" fill-opacity=\".35\" stroke-width=\"1.6\"><animate attributeName=\"d\" values=\"M5 4.2 12 4.2 12 20.8 5 20.8Z;M5 4.2 12 4.2 12 20.8 5 20.8Z;M5 4.2 8.6 5.8 8.6 19.6 5 20.8Z;M5 4.2 8.6 5.8 8.6 19.6 5 20.8Z;M5 4.2 12 4.2 12 20.8 5 20.8Z;M5 4.2 12 4.2 12 20.8 5 20.8Z\" keyTimes=\"0;0.2;0.4;0.75;0.92;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"2.4s\" repeatCount=\"indefinite\"/></path><g opacity=\"0\"><animate attributeName=\"opacity\" values=\"0;0;1;1;0;0\" keyTimes=\"0;0.2;0.4;0.75;0.92;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"2.4s\" repeatCount=\"indefinite\"/><animateTransform attributeName=\"transform\" type=\"translate\" values=\"-3 0;-3 0;0 0;1 0;1 0;-3 0\" keyTimes=\"0;0.2;0.4;0.75;0.92;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"2.4s\" repeatCount=\"indefinite\"/><path d=\"M14.6 12.5h6M17.7 9.6l2.9 2.9-2.9 2.9\"/></g></svg></button>\n    <span class=\"sep\" id=\"sitSep\" hidden></span>\n    <button id=\"tpBtn\" aria-expanded=\"false\" aria-controls=\"tpMenu\" aria-label=\"Teleport\" title=\"Teleport (T)\"><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"3.7\" r=\"2.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 7.6V13\" stroke-width=\"3\"/><path d=\"M7.4 5.6 12 9l4.6-3.4M8 17l4-4 4 4\" stroke-width=\"2.6\"/><ellipse cx=\"12\" cy=\"20.8\" rx=\"10\" ry=\"2.1\" stroke-width=\"2.2\"/></svg></button>\n    <button id=\"walkExit\" class=\"go\" aria-label=\"Exit\" title=\"Exit (Esc)\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button>\n  </nav>\n  <div class=\"tpmenu\" id=\"tpMenu\" role=\"menu\" hidden>\n    <p>Teleport to</p>\n    <button role=\"menuitem\" data-tp=\"hall\">City Hall</button>\n    <button role=\"menuitem\" data-tp=\"dome\">Rogers Centre</button>\n    <button role=\"menuitem\" data-tp=\"cn\">CN Tower</button>\n    <button role=\"menuitem\" data-tp=\"york\">YorkU</button>\n    <button role=\"menuitem\" data-tp=\"isle\">Centre Island</button>\n    <button role=\"menuitem\" data-tp=\"hike\">Hiking island</button>\n    <button role=\"menuitem\" data-tp=\"cabin\">Cabin</button>\n    <button role=\"menuitem\" data-tp=\"mimico\">Mimico</button><button role=\"menuitem\" data-tp=\"tunnel\">Glass tunnel</button>\n    <button role=\"menuitem\" data-tp=\"falls\">Niagara Falls</button>\n    <button role=\"menuitem\" data-tp=\"lookout\">Falls lookout</button>\n  </div>\n</section>\n<section id=\"fly\" class=\"fly\" hidden aria-label=\"Plane ride\">\n  <p id=\"readout\" class=\"readout\">Waiting on the runway</p>\n  <p class=\"hint\">You're riding along on the plane's tour: it takes off from the Centre Island runway, flies round the city, lands and goes again. C swaps between the tail and cockpit views, Esc ends the ride.</p>\n  <nav class=\"views flyNav\">\n    <button id=\"cam\" class=\"iconBtn\" aria-pressed=\"false\" aria-label=\"Cockpit view\" title=\"Cockpit view (C)\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8.5A2 2 0 0 1 5 6.5h2.4l1.6-2.2h6l1.6 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.6\"/></svg></button>\n    <button id=\"exit\" class=\"go iconBtn exitBtn\" aria-label=\"End the ride\" title=\"End the ride (Esc)\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button>\n  </nav>\n</section>\n<div id=\"toast\" class=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n<div id=\"msg\" role=\"status\"><picture class=\"ldPic\" id=\"ldPic\" aria-hidden=\"true\"><img alt=\"\" decoding=\"async\" fetchpriority=\"high\"></picture><div class=\"ldFoot\"><div id=\"ldTxt\">Loading the 3D engine\u2026</div><div class=\"ldBar\" aria-hidden=\"true\"><i id=\"ldBarI\"></i></div></div></div>\n<div id=\"fps\"></div>\n<button id=\"setBtn\" aria-expanded=\"false\" aria-controls=\"setMenu\" aria-label=\"Settings\" title=\"Settings\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z\"/></svg></button>\n<button id=\"fsBtn\" aria-pressed=\"false\" aria-label=\"Full screen\" title=\"Full screen\"><svg class=\"on\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/></svg><svg class=\"off\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5\"/></svg></button>\n<div class=\"tpmenu\" id=\"setMenu\" role=\"menu\" aria-label=\"Settings\" hidden>\n  <p>Graphics</p>\n  <button role=\"menuitemcheckbox\" id=\"optFps\" class=\"swRow\" aria-pressed=\"true\">Performance info<span class=\"sw\" aria-hidden=\"true\"></span></button>\n  <button role=\"menuitemcheckbox\" id=\"optFsr\" class=\"swRow\" aria-pressed=\"true\" title=\"Sharpen the image when drawing below full resolution (FSR 1 style)\">Upscaling<span class=\"sw\" aria-hidden=\"true\"></span></button>\n  <button role=\"menuitemcheckbox\" id=\"optAa\" class=\"swRow\" aria-pressed=\"true\" title=\"Smooth jagged edges (4x multisampling)\">Anti-aliasing<span class=\"sw\" aria-hidden=\"true\"></span></button>\n  <p id=\"resHead\">Resolution</p>\n  <div class=\"seg\" role=\"group\" aria-labelledby=\"resHead\">\n    <button data-res=\"auto\" aria-pressed=\"true\" title=\"Start at Low and step up while the frame rate holds\">Auto</button>\n    <button data-res=\"low\" aria-pressed=\"false\" title=\"Always render at a quarter resolution\">Low</button>\n    <button data-res=\"med\" aria-pressed=\"false\" title=\"Always render at half resolution\">Med</button>\n    <button data-res=\"high\" aria-pressed=\"false\" title=\"Always render at full resolution\">High</button>\n  </div>\n  <p id=\"shdHead\">Shadows</p>\n  <div class=\"seg\" role=\"group\" aria-labelledby=\"shdHead\">\n    <button data-shd=\"auto\" aria-pressed=\"true\" title=\"Rises and falls with the frame rate, together with Auto resolution\">Auto</button>\n    <button data-shd=\"off\" aria-pressed=\"false\" title=\"No shadows\">Off</button>\n    <button data-shd=\"low\" aria-pressed=\"false\" title=\"Soft, blurry shadows (1024 map)\">Low</button>\n    <button data-shd=\"med\" aria-pressed=\"false\" title=\"Medium shadows (2048 map)\">Med</button>\n    <button data-shd=\"high\" aria-pressed=\"false\" title=\"Sharp shadows (3072 map)\">High</button>\n  </div>\n  <p id=\"timeHead\">Time</p>\n  <div class=\"seg\" role=\"group\" aria-labelledby=\"timeHead\">\n    <button id=\"timeNight\" data-time=\"night\" aria-pressed=\"false\" title=\"Always night\">Night</button>\n    <button id=\"timeDusk\" data-time=\"dusk\" aria-pressed=\"true\" title=\"Always dusk\">Dusk</button>\n    <button id=\"timeDay\" data-time=\"day\" aria-pressed=\"false\" title=\"Always day\">Day</button>\n    <button id=\"timeAuto\" data-time=\"auto\" aria-pressed=\"false\" title=\"A full day every 2 minutes\">Auto</button>\n  </div>\n  <span class=\"msep\"></span>\n  <button role=\"menuitem\" id=\"optReset\" title=\"Clear saved settings and browser storage, and go back to the defaults\">Reset settings</button>\n  <span class=\"msep\"></span>\n  <div class=\"credit\">Crafted by Xiaoxi Yu and Claude<br><a href=\"https://xiaoxihome.com\" target=\"_blank\" rel=\"noopener\">xiaoxihome.com</a></div>\n</div>\n";
+  const CSS = ".xht{position:relative;overflow:hidden;isolation:isolate}.xht{--xf:Archivo,system-ui,sans-serif;color-scheme:dark;--ink:#eef1f6;--mute:#9aa3b2;--pill:rgba(24,27,34,.72);--line:rgba(255,255,255,.14);--acc:#ff4a5a}.xht,.xht *{box-sizing:border-box;min-width:0}.xht{background:#000;color:var(--ink);font:15px/1.5 var(--xf);overflow:hidden}.xht #stage{position:absolute;inset:0}.xht #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.xht #stage canvas:active{cursor:grabbing}.xht .hud{position:absolute;top:max(16px,2.5vw);left:max(16px,2.5vw);max-width:min(420px,calc(100vw - 32px));pointer-events:none}.xht:focus{outline:none}.xht:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}.xht .hud .ttl{margin:0 0 4px;font-size:clamp(22px,3.2vw,34px);line-height:1.05;font-weight:700;letter-spacing:-.01em}.xht .hud p{margin:0;color:var(--mute);font-size:14px}.xht .views{position:absolute;left:50%;bottom:max(16px,2.5vw);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:6px;border-radius:999px;background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:max-content;max-width:calc(100vw - 24px)}.xht .views button{font:600 14px var(--xf);color:var(--ink);background:transparent;border:0;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}.xht .views button:hover{background:rgba(255,255,255,.08)}.xht .views button[aria-pressed=true]{background:var(--ink);color:#111}.xht .views button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.xht .views .sep{width:1px;background:var(--line);margin:6px 2px}.xht [hidden]{display:none!important}.xht .jumpBtn{position:absolute;right:max(16px,2.5vw);bottom:calc(max(16px,2.5vw) + 96px);width:96px;height:96px;padding:0;border-radius:50%;background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.xht .jumpBtn::before{content:\"\";position:absolute;inset:9px;border-radius:50%;border:1.5px solid var(--mute);opacity:.25;pointer-events:none}.xht .jumpBtn .knob{width:60px;height:60px;border-radius:50%;background:#fff;opacity:.9;box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;transition:transform .12s ease-out}.xht .jumpBtn:active .knob,.xht .jumpBtn.on .knob{transform:scale(.88) translateY(2px);transition:none}@media(pointer:coarse){.xht .jumpBtn{display:grid}}.xht .moveBtn{right:auto;left:max(16px,2.5vw)}.xht .moveBtn .knob{display:grid;place-items:center}.xht .views button.go{background:var(--acc);color:#fff}.xht .views button.sit{background:var(--ink);color:#111}.xht .views button.sit.offer{animation:xht-breathe 1.8s ease-in-out infinite}.xht #sit:not([data-mode=act]) .ico-act,.xht #sit:not([data-mode=stand]) .ico-exit{display:none}@keyframes xht-breathe{0%,100%{box-shadow:0 0 0 0 rgba(255,236,200,0);transform:scale(1)}50%{box-shadow:0 0 16px 5px rgba(255,236,200,.75);transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){.xht .views button.sit.offer{animation:none;box-shadow:0 0 12px 3px rgba(255,236,200,.6)}}.xht .views [hidden]{display:none}.xht .views button.go:hover{background:#ff6573}.xht .carhud{position:absolute;top:max(16px,2.5vw);left:50%;transform:translateX(-50%);padding:8px 14px 9px;border-radius:14px;background:var(--pill);border:1px solid var(--line);font:600 14px var(--xf);font-variant-numeric:tabular-nums;text-align:center;min-width:230px;z-index:5}.xht .carhud[hidden]{display:none}.xht .carhud .bat{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin-bottom:6px}.xht .carhud .bat i{display:block;height:100%;width:64%;background:#3ad06a;transition:width .3s}.xht .carhud .bat i[data-low=\"1\"]{background:#e8322a}.xht .carhud .bat i[data-chg=\"1\"]{animation:xht-carchg 1.2s ease-in-out infinite}@keyframes xht-carchg{50%{opacity:.5}}.xht .carhud p{margin:0;white-space:nowrap}.xht #carHudSub{font-weight:500;font-size:12px;opacity:.82;margin-top:3px}.xht #carHudSub:empty{display:none}.xht .fly .readout{position:absolute;top:max(16px,2.5vw);left:max(16px,2.5vw);margin:0;padding:8px 14px;border-radius:999px;background:var(--pill);border:1px solid var(--line);font:600 15px var(--xf);font-variant-numeric:tabular-nums;white-space:pre}.xht .fly .hint{position:absolute;top:calc(max(16px,2.5vw) + 48px);left:max(16px,2.5vw);margin:0;max-width:min(380px,calc(100vw - 32px));color:var(--mute);font-size:13px;pointer-events:none}.xht .toast{position:absolute;left:50%;top:max(16px,2.5vw);transform:translate(-50%,-8px);padding:9px 16px;border-radius:999px;background:rgba(255,74,90,.92);color:#fff;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}.xht .toast.on{opacity:1;transform:translate(-50%,0)}@media(max-width:600px){.xht .fly .hint{display:none}.xht .toast{top:auto;bottom:120px}}.xht .tpmenu{position:absolute;left:50%;bottom:calc(max(16px,2.5vw) + 64px);transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:18px;background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);min-width:210px}.xht .tpmenu p{margin:4px 10px 2px;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}.xht .tpmenu button{font:600 14px var(--xf);color:var(--ink);background:transparent;border:0;border-radius:12px;min-height:40px;padding:0 14px;text-align:left;cursor:pointer}.xht .tpmenu button:hover{background:rgba(255,255,255,.08)}.xht .tpmenu button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.xht .views button#tpBtn[aria-expanded=true]{background:var(--ink);color:#111}.xht .views button#tpBtn{display:inline-grid;place-items:center;min-width:44px;padding:0 6px}.xht .views button.iconBtn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;align-self:center}.xht .views button#walkExit,.xht .views button.exitBtn{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;align-self:center;margin-left:26px;position:relative}.xht .views button#walkExit::before,.xht .views button.exitBtn::before{content:\"\";position:absolute;left:-14px;top:8px;bottom:8px;width:1px;background:var(--line);pointer-events:none}.xht .flyNav{align-items:center}.xht .views button#cam[aria-pressed=true]{background:var(--ink);color:#111}.xht .speedTag{font:600 14px var(--xf);font-variant-numeric:tabular-nums;min-width:44px;text-align:center;color:var(--ink);opacity:.9}.xht .views button#camBtnMain[aria-expanded=true]{background:rgba(255,255,255,.18)}.xht #camMenu{overscroll-behavior:contain;left:max(16px,2.5vw);transform:none;z-index:6}.xht .tpmenu button[aria-pressed=true]:not(.swRow){background:rgba(255,255,255,.14)}.xht .tpmenu .msep{height:1px;background:var(--line);margin:2px 8px}.xht .swRow{display:flex;align-items:center;justify-content:space-between;gap:12px}.xht .swRow .sw{position:relative;width:34px;height:20px;border-radius:999px;background:rgba(255,255,255,.18);transition:background .2s}.xht .swRow .sw::after{content:\"\";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .2s}.xht .swRow[aria-pressed=true] .sw{background:var(--acc)}.xht .swRow[aria-pressed=true] .sw::after{transform:translateX(14px)}.xht #setBtn,.xht #fsBtn{position:absolute;top:8px;left:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);background:var(--pill);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;z-index:7}.xht #setBtn:hover,.xht #fsBtn:hover{background:rgba(255,255,255,.12)}.xht #setBtn[aria-expanded=true]{background:var(--ink);color:#111}.xht #setBtn:focus-visible,.xht #fsBtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.xht #setBtn svg{transition:transform .3s}.xht #setBtn[aria-expanded=true] svg{transform:rotate(60deg)}.xht #setMenu{top:60px;bottom:auto;left:8px;transform:none;z-index:7;min-width:250px;max-height:calc(100% - 76px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#setMenu>*{flex-shrink:0}.xht .tpmenu .seg{display:flex;gap:4px;padding:0 2px}.xht .tpmenu .seg button{flex:1;text-align:center;padding:0 6px}.xht #setMenu .credit{margin:4px 10px 6px;color:var(--mute);font-size:12px;line-height:1.5}.xht #setMenu .credit a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}.xht #setMenu .credit a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:3px}.xht #tpFlash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,rgba(235,252,255,.95) 0%,rgba(140,225,255,.7) 28%,rgba(60,120,255,.25) 60%,rgba(20,30,80,0) 85%)}.xht .hud,.xht .fly .readout,.xht .fly .hint{display:none!important}.xht #msg{position:absolute;inset:0;z-index:40;overflow:hidden;background:#0b1236 linear-gradient(180deg,#141d63 0%,#2a35a6 46%,#7a56c8 59%,#ee9bb6 64.5%,#3a3f9e 65.5%,#1a2370 80%,#0b1236 100%);color:#eef1f6;transition:opacity .7s ease}.xht #msg.done{opacity:0;pointer-events:none}.xht .ldPic{position:absolute;inset:0;transition:transform .8s ease-in}.xht #msg.done .ldPic{transform:scale(1.05)}.xht .ldPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease;animation:xhtKb 20s cubic-bezier(.2,.6,.3,1) forwards}.xht .ldPic img.in{opacity:1}@keyframes xhtKb{from{transform:scale(1.09)}to{transform:scale(1)}}.xht .ldFoot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 24px max(28px,6vh);background:linear-gradient(rgba(6,9,32,0),rgba(6,9,32,.6));text-align:center}.xht #ldTxt{font:600 13px/1.3 var(--xf);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.6);animation:xhtBreath 2.4s ease-in-out infinite}@keyframes xhtBreath{50%{opacity:.62}}.xht .ldBar{position:relative;width:min(320px,70%);height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}.xht .ldBar>i{position:absolute;inset:0;background:linear-gradient(90deg,#ff7ad9,#ffc36b);transform:scaleX(.04);transform-origin:left;transition:transform .5s ease}.xht .ldBar::after{content:\"\";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:xhtShine 1.8s linear infinite}@keyframes xhtShine{from{transform:translateX(-100%)}to{transform:translateX(340%)}}.xht #msg.err .ldBar{display:none}.xht #msg.err #ldTxt{animation:none;text-transform:none;letter-spacing:0;font-weight:500;font-size:15px}@media (prefers-reduced-motion:reduce){.xht #msg,.xht .ldPic,.xht .ldPic img,.xht .ldBar>i{transition:none}.xht .ldPic img,.xht #ldTxt,.xht .ldBar::after{animation:none}.xht #msg.done .ldPic{transform:none}}@media(max-width:600px){.xht .views{border-radius:18px}.xht .views .sep{display:none}.xht .views button{padding:0 11px;font-size:13px}.xht .hud p{font-size:13px}}.xht #fsBtn{left:auto;right:8px}.xht #fsBtn .off,.xht #fsBtn[aria-pressed=true] .on{display:none}.xht #fsBtn[aria-pressed=true] .off{display:block}.xht.xht-fill{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:2147483000!important}.xht.xht-paused *{pointer-events:none!important}";
+  const HTML = "<div id=\"stage\"></div>\n<div id=\"tpFlash\" aria-hidden=\"true\"></div>\n<header class=\"hud\">\n  <h2 class=\"ttl\">Toronto after dark</h2>\n  <p>City Hall, the CN Tower, Rogers Centre and York University's Vari Hall by the lake at night. Drag to orbit, scroll or pinch to zoom. Press G to walk around or F to ride along on the plane's tour, and drag to look around while you ride.</p>\n</header>\n<div class=\"tpmenu\" id=\"camMenu\" role=\"menu\" aria-label=\"Camera\" hidden>\n  <p>Views</p>\n  <button role=\"menuitemradio\" data-v=\"overview\" aria-pressed=\"false\">Overview</button>\n  <button role=\"menuitemradio\" data-v=\"hall\" aria-pressed=\"false\">City Hall</button>\n  <button role=\"menuitemradio\" data-v=\"cn\" aria-pressed=\"false\">CN Tower</button>\n  <button role=\"menuitemradio\" data-v=\"dome\" aria-pressed=\"false\">Rogers Centre</button>\n  <button role=\"menuitemradio\" data-v=\"york\" aria-pressed=\"false\">YorkU</button>\n  <button role=\"menuitemradio\" data-v=\"isle\" aria-pressed=\"false\">Centre Island</button>\n  <button role=\"menuitemradio\" data-v=\"hike\" aria-pressed=\"false\">Hiking island</button>\n    <button role=\"menuitemradio\" data-v=\"cabin\" aria-pressed=\"true\">Cabin</button>\n    <span class=\"msep\"></span>\n  <p>Niagara Falls</p>\n  <button role=\"menuitemradio\" data-v=\"falls\" aria-pressed=\"false\">Guardian Gate</button>\n  <button role=\"menuitemradio\" data-v=\"great\" aria-pressed=\"false\">Great Falls</button>\n  <button role=\"menuitemradio\" data-v=\"panorama\" aria-pressed=\"false\">Niagara Panorama</button>\n  <button role=\"menuitemradio\" data-v=\"gorge\" aria-pressed=\"false\">Canyon View</button>\n  <span class=\"msep\"></span>\n  <button role=\"menuitemcheckbox\" id=\"spin\" class=\"swRow\" aria-pressed=\"false\">Spin<span class=\"sw\" aria-hidden=\"true\"></span></button>\n</div>\n<nav class=\"views\" id=\"viewsNav\" aria-label=\"Camera and modes\">\n  <button id=\"camBtnMain\" class=\"iconBtn\" aria-expanded=\"false\" aria-controls=\"camMenu\" aria-label=\"Camera views\" title=\"Camera views\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8.5A2 2 0 0 1 5 6.5h2.4l1.6-2.2h6l1.6 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.6\"/></svg></button>\n  <span class=\"sep\"></span>\n  <button id=\"walkBtn\" class=\"mode iconBtn\" aria-label=\"Walk around\" title=\"Walk around (G)\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13.2\" cy=\"3.6\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.4 7.8 10.8 14\"/><path d=\"M7.6 11.2l3.6-3.3 2.9 2.6 2.7.6\"/><path d=\"M10.8 14l-3 6.4M10.8 14l3.4 2.6v4.2\"/></svg></button>\n  <button id=\"flyBtn\" class=\"mode iconBtn\" aria-label=\"Ride the plane\" title=\"Ride the plane (F)\"><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M4 10.6 17.4 10.8 19.6 11.6 20 12.9 19.6 14.2 17.4 15H6.8Z\"/><path d=\"M1.6 6.6h2.6l2.6 4.4H3Z\"/><rect x=\"7.6\" y=\"5.2\" width=\"10.6\" height=\"2.4\" rx=\"1.2\"/><rect x=\"7.6\" y=\"16.4\" width=\"10.6\" height=\"2.4\" rx=\"1.2\"/><rect x=\"12.2\" y=\"6.5\" width=\"1.8\" height=\"11\" rx=\".6\"/><rect x=\"20.8\" y=\"7.6\" width=\"1.9\" height=\"10.6\" rx=\".95\"/></svg></button>\n  <button id=\"rideBtn\" class=\"mode iconBtn\" aria-label=\"Streetcar driver's view\" title=\"Streetcar driver's view\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 2.5h6M12 2.5v3\"/><rect x=\"4\" y=\"5.5\" width=\"16\" height=\"13\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".18\"/><path d=\"M4 12h16\"/><path d=\"M7.5 8.5h2.5M14 8.5h2.5\"/><circle cx=\"8\" cy=\"15.3\" r=\".9\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"15.3\" r=\".9\" fill=\"currentColor\"/><path d=\"M7 18.5 5.5 21.5M17 18.5l1.5 3M3 21.5h18\"/></svg></button>\n</nav>\n<section id=\"walk\" class=\"fly\" hidden aria-label=\"Walking controls\">\n  <p class=\"readout\" id=\"walkWhere\">Walking in Nathan Phillips Square</p>\n  <p class=\"hint\">Move with WASD or the arrow keys, drag to swing the camera, scroll to zoom, Space to jump, T to teleport to another island, E to interact (sit on a bench or chair, climb a ladder, drive, ride a bike or board a boat), Esc to exit. The bridge in the middle links all four islands, the tunnel under the ROGERS CENTRE sign leads onto the field, where the roof slides open and shut every minute, and a ramp on the far left climbs to City Hall. Walk into the CN Tower lobby and step into the glass elevator: it turns you to face the door, rides up to the observation deck by itself and walks you out (and the same on the way down). From there, press E or Climb at the foot of the ladder to climb up to the patio on the pod's roof, and from the patio up the shaft to the SkyPod; the climb runs by itself. The City Hall front doors slide open as you walk up to them, an escalator in an alcove at the back of the lobby rides up into the glass council chamber, and the lifts at either end of the back wall take over once you walk in: they carry you straight up to the tower roof, showing the floor as you pass, and walk you out at the top. On the York University island, Vari Hall's glass doors slide open too: walk into the tall wood-lined rotunda, climb the stairs in the glass stairwells either side to the balconies on the two upper floors, and go through to the classrooms in the wings, or out the back door into the lamp-lit rear garden. In tight spots like the stairs and classrooms the view switches to first person by itself, and back once there is room. On the outer ring, the ferry from the dock by the City Hall stop runs out to Centre Island past the Rogers Centre, where the little plane takes off and lands on its runway, and the red Model 3 in the YorkU parking lot is yours to drive round the ring: E gets in and out, its battery runs down as you drive, and it refills when you park it at the Supercharger. North of the CN Tower, a speedboat waits at a dock off the ring: E steps aboard and off, W is the throttle, S slows and reverses, A and D steer. Drive across to the hiking island, where two bikes stand at the dock to ride up the trail, round the little lake and over the summit.</p>\n  <p class=\"hint\" id=\"elevHint\" aria-live=\"polite\"></p>\n  <p class=\"hint\" id=\"sitHint\" aria-live=\"polite\"></p>\n  <div class=\"carhud\" id=\"carHud\" hidden role=\"status\" aria-label=\"Model 3 battery\"><div class=\"bat\"><i id=\"carHudBar\"></i></div><p id=\"carHudTxt\"></p><p id=\"carHudSub\"></p></div>\n  <button class=\"jumpBtn moveBtn\" id=\"moveBtn\" aria-label=\"Move forward\"><span class=\"knob\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#151820\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19V5M6 11l6-6 6 6\"/></svg></span></button>\n  <button class=\"jumpBtn\" id=\"jumpBtn\" aria-label=\"Jump\"><span class=\"knob\"></span></button>\n  <nav class=\"views\">\n    <button id=\"sit\" class=\"sit iconBtn\" data-mode=\"act\" aria-label=\"Interact\" title=\"Interact (E)\" hidden><svg class=\"ico-act\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"10.6\" cy=\"4.2\" r=\"1\" stroke-width=\"1.6\" opacity=\"0\"><animate attributeName=\"r\" values=\"1;1;5.2\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" repeatCount=\"indefinite\"/><animate attributeName=\"opacity\" values=\"0;0.9;0\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" repeatCount=\"indefinite\"/></circle><circle cx=\"10.6\" cy=\"4.2\" r=\"1\" stroke-width=\"1.6\" opacity=\"0\"><animate attributeName=\"r\" values=\"1;1;5.2\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" begin=\"0.45s\" repeatCount=\"indefinite\"/><animate attributeName=\"opacity\" values=\"0;0.6;0\" keyTimes=\"0;0.3;1\" dur=\"1.8s\" begin=\"0.45s\" repeatCount=\"indefinite\"/></circle><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"0 1.4;0 1.4;0 0;0 1.4\" keyTimes=\"0;0.12;0.3;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"1.8s\" repeatCount=\"indefinite\"/><path d=\"M9 13.2V5.8a1.6 1.6 0 0 1 3.2 0V11.4M12.2 10.6v-.6a1.6 1.6 0 0 1 3.2 0v1.4M15.4 11.2a1.6 1.6 0 0 1 3.2 0v3.4c0 3.9-2.6 6.9-6.4 6.9h-1c-2.1 0-3.4-.8-4.6-2.3l-2.7-3.3a1.5 1.5 0 0 1 2.3-1.9L9 15.6\"/></g></svg><svg class=\"ico-exit\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 21.5h12M4 21.5V3h9.6v18.5\"/><path d=\"M5 4.2 12 4.2 12 20.8 5 20.8Z\" fill=\"currentColor\" fill-opacity=\".35\" stroke-width=\"1.6\"><animate attributeName=\"d\" values=\"M5 4.2 12 4.2 12 20.8 5 20.8Z;M5 4.2 12 4.2 12 20.8 5 20.8Z;M5 4.2 8.6 5.8 8.6 19.6 5 20.8Z;M5 4.2 8.6 5.8 8.6 19.6 5 20.8Z;M5 4.2 12 4.2 12 20.8 5 20.8Z;M5 4.2 12 4.2 12 20.8 5 20.8Z\" keyTimes=\"0;0.2;0.4;0.75;0.92;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"2.4s\" repeatCount=\"indefinite\"/></path><g opacity=\"0\"><animate attributeName=\"opacity\" values=\"0;0;1;1;0;0\" keyTimes=\"0;0.2;0.4;0.75;0.92;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"2.4s\" repeatCount=\"indefinite\"/><animateTransform attributeName=\"transform\" type=\"translate\" values=\"-3 0;-3 0;0 0;1 0;1 0;-3 0\" keyTimes=\"0;0.2;0.4;0.75;0.92;1\" calcMode=\"spline\" keySplines=\".4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1\" dur=\"2.4s\" repeatCount=\"indefinite\"/><path d=\"M14.6 12.5h6M17.7 9.6l2.9 2.9-2.9 2.9\"/></g></svg></button>\n    <span class=\"sep\" id=\"sitSep\" hidden></span>\n    <button id=\"tpBtn\" aria-expanded=\"false\" aria-controls=\"tpMenu\" aria-label=\"Teleport\" title=\"Teleport (T)\"><svg width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"3.7\" r=\"2.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 7.6V13\" stroke-width=\"3\"/><path d=\"M7.4 5.6 12 9l4.6-3.4M8 17l4-4 4 4\" stroke-width=\"2.6\"/><ellipse cx=\"12\" cy=\"20.8\" rx=\"10\" ry=\"2.1\" stroke-width=\"2.2\"/></svg></button>\n    <button id=\"walkExit\" class=\"go\" aria-label=\"Exit\" title=\"Exit (Esc)\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button>\n  </nav>\n  <div class=\"tpmenu\" id=\"tpMenu\" role=\"menu\" hidden>\n    <p>Teleport to</p>\n    <button role=\"menuitem\" data-tp=\"hall\">City Hall</button>\n    <button role=\"menuitem\" data-tp=\"dome\">Rogers Centre</button>\n    <button role=\"menuitem\" data-tp=\"cn\">CN Tower</button>\n    <button role=\"menuitem\" data-tp=\"york\">YorkU</button>\n    <button role=\"menuitem\" data-tp=\"isle\">Centre Island</button>\n    <button role=\"menuitem\" data-tp=\"hike\">Hiking island</button>\n    <button role=\"menuitem\" data-tp=\"cabin\">Cabin</button>\n    <button role=\"menuitem\" data-tp=\"mimico\">Mimico</button><button role=\"menuitem\" data-tp=\"tunnel\">Glass tunnel</button>\n    <button role=\"menuitem\" data-tp=\"falls\">Niagara Falls</button>\n    <button role=\"menuitem\" data-tp=\"lookout\">Falls lookout</button>\n  </div>\n</section>\n<section id=\"fly\" class=\"fly\" hidden aria-label=\"Plane ride\">\n  <p id=\"readout\" class=\"readout\">Waiting on the runway</p>\n  <p class=\"hint\">You're riding along on the plane's tour: it takes off from the Centre Island runway, flies round the city, lands and goes again. C swaps between the tail and cockpit views, Esc ends the ride.</p>\n  <nav class=\"views flyNav\">\n    <button id=\"cam\" class=\"iconBtn\" aria-pressed=\"false\" aria-label=\"Cockpit view\" title=\"Cockpit view (C)\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 8.5A2 2 0 0 1 5 6.5h2.4l1.6-2.2h6l1.6 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/><circle cx=\"12\" cy=\"13\" r=\"3.6\"/></svg></button>\n    <button id=\"exit\" class=\"go iconBtn exitBtn\" aria-label=\"End the ride\" title=\"End the ride (Esc)\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button>\n  </nav>\n</section>\n<div id=\"toast\" class=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n<div id=\"msg\" role=\"status\"><picture class=\"ldPic\" id=\"ldPic\" aria-hidden=\"true\"><img alt=\"\" decoding=\"async\" fetchpriority=\"high\"></picture><div class=\"ldFoot\"><div id=\"ldTxt\">Loading the 3D engine\u2026</div><div class=\"ldBar\" aria-hidden=\"true\"><i id=\"ldBarI\"></i></div></div></div>\n<button id=\"setBtn\" aria-expanded=\"false\" aria-controls=\"setMenu\" aria-label=\"Settings\" title=\"Settings\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z\"/></svg></button>\n<button id=\"fsBtn\" aria-pressed=\"false\" aria-label=\"Full screen\" title=\"Full screen\"><svg class=\"on\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/></svg><svg class=\"off\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5\"/></svg></button>\n<div class=\"tpmenu\" id=\"setMenu\" role=\"menu\" aria-label=\"Settings\" hidden>\n  <p>Graphics</p>\n  <button role=\"menuitemcheckbox\" id=\"optFsr\" class=\"swRow\" aria-pressed=\"true\" title=\"Sharpen the image when drawing below full resolution (FSR 1 style)\">Upscaling<span class=\"sw\" aria-hidden=\"true\"></span></button>\n  <button role=\"menuitemcheckbox\" id=\"optAa\" class=\"swRow\" aria-pressed=\"true\" title=\"Smooth jagged edges (4x multisampling)\">Anti-aliasing<span class=\"sw\" aria-hidden=\"true\"></span></button>\n  <p id=\"resHead\">Resolution</p>\n  <div class=\"seg\" role=\"group\" aria-labelledby=\"resHead\">\n    <button data-res=\"auto\" aria-pressed=\"true\" title=\"Start at Low and step up while the frame rate holds\">Auto</button>\n    <button data-res=\"low\" aria-pressed=\"false\" title=\"Always render at a quarter resolution\">Low</button>\n    <button data-res=\"med\" aria-pressed=\"false\" title=\"Always render at half resolution\">Med</button>\n    <button data-res=\"high\" aria-pressed=\"false\" title=\"Always render at full resolution\">High</button>\n  </div>\n  <p id=\"shdHead\">Shadows</p>\n  <div class=\"seg\" role=\"group\" aria-labelledby=\"shdHead\">\n    <button data-shd=\"auto\" aria-pressed=\"true\" title=\"Rises and falls with the frame rate, together with Auto resolution\">Auto</button>\n    <button data-shd=\"off\" aria-pressed=\"false\" title=\"No shadows\">Off</button>\n    <button data-shd=\"low\" aria-pressed=\"false\" title=\"Soft, blurry shadows (1024 map)\">Low</button>\n    <button data-shd=\"med\" aria-pressed=\"false\" title=\"Medium shadows (2048 map)\">Med</button>\n    <button data-shd=\"high\" aria-pressed=\"false\" title=\"Sharp shadows (3072 map)\">High</button>\n  </div>\n  <p id=\"timeHead\">Time</p>\n  <div class=\"seg\" role=\"group\" aria-labelledby=\"timeHead\">\n    <button id=\"timeNight\" data-time=\"night\" aria-pressed=\"false\" title=\"Always night\">Night</button>\n    <button id=\"timeDusk\" data-time=\"dusk\" aria-pressed=\"true\" title=\"Always dusk\">Dusk</button>\n    <button id=\"timeDay\" data-time=\"day\" aria-pressed=\"false\" title=\"Always day\">Day</button>\n    <button id=\"timeAuto\" data-time=\"auto\" aria-pressed=\"false\" title=\"A full day every 2 minutes\">Auto</button>\n  </div>\n  <span class=\"msep\"></span>\n  <button role=\"menuitem\" id=\"optReset\" title=\"Clear saved settings and browser storage, and go back to the defaults\">Reset settings</button>\n  <span class=\"msep\"></span>\n  <div class=\"credit\">Crafted by Xiaoxi Yu and Claude<br><a href=\"https://xiaoxihome.com\" target=\"_blank\" rel=\"noopener\">xiaoxihome.com</a></div>\n</div>\n";
   let started = null;
 
   function init(target, options) {
@@ -42,13 +41,11 @@
     if (started) return started;   // one scene per page; dispose() frees the page for another
     const o = options || {};
     const OPT = {
-      stats: o.stats === true,
       title: o.title === false ? false : [1, 2, 3, 4, 5, 6].includes(+(o.title && o.title.level)) ? +o.title.level : 2,
       keyboard: o.keyboard === 'global' ? 'global' : 'focus',
       wheel: o.wheel === 'modifier' || o.wheel === 'after-click' ? o.wheel : 'zoom',
       font: typeof o.font === 'string' && o.font.trim() ? o.font : o.font === false ? false : null,
       onFullscreenChange: typeof o.onFullscreenChange === 'function' ? o.onFullscreenChange : null,
-      holdLoader: o.holdLoader === true,   // review only: keep the loader up until it is clicked
       loader: o.loader === false ? false : { wide: (o.loader && o.loader.wide) || relUrl('loader-wide.webp'), tall: (o.loader && o.loader.tall) || relUrl('loader-tall.webp') },
     };
     if (!document.getElementById('xht-style')) {
@@ -82,7 +79,7 @@
     window.addEventListener('error', onErr);
     let building = false;
     const slowT = setTimeout(() => { if (!ready && !building && msg.isConnected) say('Still loading the 3D engine. If nothing appears, reload the page.'); }, 12000);
-    const onReady = () => { ready = true; window.__ready = true; clearTimeout(slowT); window.removeEventListener('error', onErr); };
+    const onReady = () => { ready = true; clearTimeout(slowT); window.removeEventListener('error', onErr); };
     const p = Promise.all([
       import(ESM('')),
       import(ESM('/examples/jsm/controls/OrbitControls.js')),
@@ -97,7 +94,7 @@
       const free = h.dispose;
       h.dispose = () => {
         if (gone) return; gone = true; free();
-        clearTimeout(slowT); window.removeEventListener('error', onErr); window.__ready = false;
+        clearTimeout(slowT); window.removeEventListener('error', onErr);
         root.classList.remove('xht'); root.style.removeProperty('--xf');
         if (started === p) started = null;
       };
@@ -132,10 +129,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 wrap.appendChild(renderer.domElement);
 
-const HORIZON = 0x0e1730;
+const VIEW_DISTANCE = 380;   // metres from camera to the nearest point of a model or terrain tile
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x02040b);
-scene.fog = new THREE.Fog(HORIZON, 220, 1150);
 const camera = new THREE.PerspectiveCamera(35, 1, 0.3, 2600);
 
 /* ---------- helpers ---------- */
@@ -183,16 +179,59 @@ function windowTex(cols, rows, on = [255, 198, 128], bg = '#24201c', chance = 0.
   });
 }
 const litMat = (tex, k = 1.3) => new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: k, roughness: 0.55 });
-function stripTex(rows, color = '#d6e4ff') {
-  return canvasTex(64, rows * 16, (g, w, h) => {
-    g.fillStyle = '#1b1e25'; g.fillRect(0, 0, w, h);
-    for (let r = 0; r < rows; r++) { g.fillStyle = color; g.fillRect(6, r * 16 + 6, w - 12, 4); }
-  });
-}
-
 /* ---------- lights ---------- */
-const amb = new THREE.AmbientLight(0x2c3446, 1.1); scene.add(amb);
-const hemi = new THREE.HemisphereLight(0x5a6890, 0x0c0c10, 0.7); scene.add(hemi);
+// One diffuse palette for the city, islands and falls. The lake and sky use the same clock.
+// A single atmosphere for the city, islands and gorge. Blend in linear colour
+// before the display transform. Sky objects and the lake have their own horizons.
+const airColor = { value: new THREE.Color() };
+const airOffset = { value: 0 };
+const airNight = new THREE.Color(.018,.036,.102);
+const airDay = new THREE.Color(.36,.66,1);
+const airDusk = new THREE.Color(.17,.22,.52);
+// How much light twilight (dawn and dusk) adds on top of the daylight, in every lit shader and the lights: lower is a darker twilight.
+const TW_LIT = .26;
+// A fixed screen-space pattern dissolves the last 36 metres before CPU culling.
+// Use the same coverage for lake openings so they close as the land disappears.
+const rangeGLSL = `
+  bool beyondRange(float metres) {
+    if (metres <= ${(VIEW_DISTANCE - 36).toFixed(1)}) return false;
+    float threshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056,.00583715))));
+    return threshold < smoothstep(${(VIEW_DISTANCE - 36).toFixed(1)}, ${VIEW_DISTANCE.toFixed(1)}, metres);
+  }`;
+function applyAtmosphere(material) {
+  const previous = material.onBeforeCompile, key = material.customProgramCacheKey();
+  const additive = material.blending === THREE.AdditiveBlending;
+  material.customProgramCacheKey = () => key + (additive ? '|airGlow' : '|air');
+  material.onBeforeCompile = function (shader, renderer) {
+    previous.call(this, shader, renderer);
+    shader.uniforms.uAirColor = airColor;
+    shader.uniforms.uAirOffset = airOffset;
+    // Recover the eye-space vector from the final projected position. This also
+    // follows instanced meshes and vertices animated in custom water shaders.
+    shader.vertexShader = 'varying vec3 vAirView;\n' + shader.vertexShader.replace(/}\s*$/, `
+      vAirView = vec3(gl_Position.x / projectionMatrix[0][0],
+                      gl_Position.y / projectionMatrix[1][1], gl_Position.w);
+    }`);
+    const blend = `
+      float airDistance = max(0., length(vAirView) - uAirOffset);
+      if (beyondRange(airDistance)) discard;
+      float airAmount = smoothstep(82., 465., airDistance);
+      ${additive ? 'gl_FragColor.rgb *= 1. - airAmount;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uAirColor, airAmount);'}
+    `;
+    const output = '#include <colorspace_fragment>';
+    const frag = shader.fragmentShader;
+    shader.fragmentShader = `
+      varying vec3 vAirView;
+      uniform float uAirOffset;
+      uniform vec3 uAirColor;
+      ${rangeGLSL}
+    ` + (frag.includes(output) ? frag.replace(output, blend + output) : frag.replace(/}\s*$/, blend + '}'));
+  };
+}
+const daylight = { value: new THREE.Vector2() };
+const sunDirection = { value: new THREE.Vector3() };
+const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, Math.PI);
+scene.add(hemi);
 const moon = new THREE.DirectionalLight(0x9fb2ff, 1.0);
 moon.position.set(-40, 75, 33); moon.target.position.set(0, 0, -21); scene.add(moon.target);
 moon.castShadow = true;
@@ -230,24 +269,47 @@ const slab = (w, d, x, z) => {
 // four identical islands, mirrored about the bridge hub at (0, -21), with the same 6-unit gap on every side
 for (const [x, z] of [[-23, 0], [23, 0], [-23, -42], [23, -42]]) slab(40, 36, x, z);
 
-/* ---------- night sky: gradient dome, stars, moon ---------- */
-const moonDir = new THREE.Vector3(-0.55, 0.2, -0.8).normalize();
+/* ---------- Shared sky, faceted clouds, stars and moon ---------- */
+const moonDir = new THREE.Vector3(-0.55, 0.2, -0.8).normalize();   // set by the clock: the moon runs the sun's path half a day apart, so it rises in the east as the sun sets in the west
 const skyGroup = new THREE.Group(); scene.add(skyGroup);
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x01030a) }, mid: { value: new THREE.Color(0x071026) }, hor: { value: new THREE.Color(HORIZON) }, glowDir: { value: moonDir }, glowCol: { value: new THREE.Color(0x24345e) }, moonK: { value: 1 }, sunDir: { value: new THREE.Vector3(0, -1, 0) }, sunCol: { value: new THREE.Color(0) }, sunDisc: { value: new THREE.Color(0) } },
-  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform vec3 top, mid, hor, glowCol, glowDir, sunDir, sunCol, sunDisc; uniform float moonK; varying vec3 vP;
-    void main(){ float h = vP.y; vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, h)); c = mix(c, top, smoothstep(0.22, 0.85, h));
-      c += glowCol * moonK * pow(max(dot(vP, glowDir), 0.0), 12.0);
-      float sd = max(dot(vP, sunDir), 0.0); c += sunCol * (pow(sd, 6.0) * 0.5 + pow(sd, 48.0) * 0.3);
-      c = mix(c, sunDisc, smoothstep(0.99962, 0.99966, dot(normalize(vP), sunDir)));   // the sun's disc, drawn by the sky itself so it is always behind the city and never lost
-      gl_FragColor = vec4(c, 1.0);
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { moonDir: {value: moonDir}, sunDir: sunDirection, daylight },
+  vertexShader: `varying vec3 vP;
+    void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `uniform vec2 daylight; uniform vec3 moonDir, sunDir; varying vec3 vP;
+    void main(){
+      vec3 ray = normalize(vP);
+      float h=ray.y, tw=daylight.y, d=clamp(daylight.x+tw*${(TW_LIT * 1.3).toFixed(3)},0.,1.);
+      vec3 night=mix(vec3(.0044,.0086,.0296),vec3(.0021,.0052,.0194),smoothstep(0.,.22,h));
+      night=mix(night,vec3(.0003,.0009,.003),smoothstep(.22,.85,h));
+      night+=vec3(.018,.045,.112)*pow(max(dot(ray,moonDir),0.),12.)*smoothstep(-.06,.04,moonDir.y);
+      vec3 sky=mix(vec3(.48,.77,1.),vec3(.66,.46,.58),tw);
+      sky=mix(sky,mix(vec3(.18,.49,1.),vec3(.27,.29,.66),tw),smoothstep(-.01,.14,h));
+      sky=mix(sky,mix(vec3(.08,.32,.88),vec3(.04,.12,.45),tw),smoothstep(.024,.235,h));
+      float ds=max(dot(ray,sunDir),0.);
+      sky+=vec3(1.,.45,.16)*(pow(ds,18.)*.35+pow(ds,140.)*.99);
+      sky=mix(sky,vec3(3.,2.3,1.),smoothstep(.99965,.99972,ds));
+      gl_FragColor=vec4(mix(night,sky,d),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`,
+    }`
 }));
 skyGroup.add(skyDome);
+// Lambert's flat normals use the same hemisphere and directional light as city materials.
+const terrainPaint = new THREE.MeshLambertMaterial({side:THREE.DoubleSide, flatShading:true, vertexColors:true, toneMapped:false});
+const cloudPaint = new THREE.ShaderMaterial({
+  uniforms:{daylight}, toneMapped:false, side:THREE.DoubleSide,
+  vertexShader:`varying vec3 vP;
+    void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`varying vec3 vP;uniform vec2 daylight;
+    void main(){
+      float up=normalize(cross(dFdx(vP),dFdy(vP))).y*.5+.5;
+      vec3 c=mix(vec3(.64,.28,.34),vec3(1.,.86,.56),up);
+      gl_FragColor=vec4(c*(.055+.945*clamp(daylight.x+${TW_LIT}*daylight.y,0.,1.)),1.);
+      #include <colorspace_fragment>
+    }`
+});
 const dotTex = canvasTex(32, 32, (g, w) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.35, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
 function stars(n, size, opacity) {
   const pos = [], col = [];
@@ -258,23 +320,18 @@ function stars(n, size, opacity) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return new THREE.Points(g, new THREE.PointsMaterial({ size, sizeAttenuation: false, map: dotTex, vertexColors: true, transparent: true, opacity, depthWrite: false, fog: false }));
+  return new THREE.Points(g, new THREE.PointsMaterial({ size, sizeAttenuation: false, map: dotTex, vertexColors: true, transparent: true, opacity, depthWrite: false }));
 }
 const starPts = [stars(2600, 2.2, 0.8), stars(500, 3.6, 1), stars(60, 5.5, 1)]; skyGroup.add(...starPts);
-const moonDisc = put(new THREE.Mesh(new THREE.SphereGeometry(18, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf3efe2, fog: false })), moonDir.x * 900, moonDir.y * 900, moonDir.z * 900, skyGroup);
+const moonDisc = put(new THREE.Mesh(new THREE.SphereGeometry(18, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf3efe2 })), moonDir.x * 900, moonDir.y * 900, moonDir.z * 900, skyGroup);
 const haloTex = canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(0.25, 'rgba(255,255,255,.18)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
-const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0x9fb3e6, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0x9fb3e6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 halo.scale.setScalar(240); halo.position.copy(moonDisc.position); skyGroup.add(halo);
 moonDisc.material.transparent = true;
-const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(24, 24, 12), new THREE.MeshBasicMaterial({ color: 0xfff4dc, fog: false, transparent: true, depthWrite: false, toneMapped: false }));
-const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffe2b0, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
-sunHalo.scale.setScalar(320); sunHalo.renderOrder = 1; sunDisc.renderOrder = 2;   // the glow sits behind the disc; the disc skips tone mapping so it stays the brightest thing in the sky
-sunDisc.visible = sunHalo.visible = false; skyGroup.add(sunDisc, sunHalo);
-
 /* ---------- Lake Ontario ---------- */
 const WATER_Y = -2.2;
 // low-poly lake: jittered triangles, flat shaded, waves moved in the vertex shader
-const waterU = { time: { value: 0 }, nia: { value: 1 } };   // nia: 0 while you're on the city's side, so the lake keeps no holes where the falls' rock is hidden
+const waterU = { time: { value: 0 }, cutouts: { value: 1 } };
 // seven wave trains at uneven angles, lengths and speeds, plus a slow warp of the surface, so no two stretches of lake rise alike.
 // The ferry reads the same sum through waveH, so it rides exactly the swell that is drawn.
 const WAVES = [ // [direction in degrees, wave number, speed, height]
@@ -328,37 +385,44 @@ const wGeo = new THREE.BufferGeometry();
   }
   wGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   wGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  wGeo.computeVertexNormals(); wGeo.computeBoundingSphere();
+  wGeo.computeBoundingSphere();
 }
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x4f9fd8, vertexColors: true, flatShading: true, roughness: 0.32, metalness: 0.05, emissive: 0x163e5e, emissiveIntensity: 1 });
-waterMat.onBeforeCompile = sh => {
-  sh.uniforms.uTime = waterU.time; sh.uniforms.uNia = waterU.nia;
-  // rolling waves lift the triangles; each face also brightens as it rides up a crest
-  sh.vertexShader = 'uniform float uTime;\nflat varying float vCrest;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-    vec2 wp = (modelMatrix * vec4(position, 1.0)).xz;
-    ${WAVE_GLSL}
-    transformed.y += h;
-    vCrest = clamp(h / 2.0 + 0.5, 0.0, 1.0);
-    vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-  sh.fragmentShader = 'flat varying float vCrest;\nvarying vec3 vWP;\n' + sh.fragmentShader
-    .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 0.78 + vCrest * 0.55;')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= 0.55 + vCrest * 0.9; totalEmissiveRadiance += vec3(0.06, 0.13, 0.16) * smoothstep(0.7, 1.0, vCrest);' + CN_WATER_GLSL());
-  sh.fragmentShader = 'uniform float uNia;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + TN_WATER_GLSL());
-};
-// the CN Tower's base and plaza lights are baked into the still surfaces; the lake can't take a bake, so its shader adds what those two
-// lights gave it: their diffuse light, worked out per pixel the way three does for a point light (no shine)
-const CN_WATER_PL = () => [[0xff5a78, 240, 30, TW.x + 1, 1.8, TW.z + 6], [0xffe2bf, 40, 20, TW.x - 6, 3.2, TW.z - 4], [0xffe2bf, 40, 20, TW.x + 4.4, 3.2, TW.z - 5.7]];
-function CN_WATER_GLSL() {
-  const f = v => v.toFixed(4);
-  return '\n  { vec3 wn = normalize(cross(dFdx(vWP), dFdy(vWP))); if (wn.y < 0.0) wn = -wn;' + CN_WATER_PL().map(([c, I, R, x, y, z]) => {
-    const C = new THREE.Color(c).multiplyScalar(I / Math.PI * 0.95);
-    return `\n    { vec3 L = vec3(${f(x)}, ${f(y)}, ${f(z)}) - vWP; float d = length(L); float w = clamp(1.0 - pow(d / ${f(R)}, 4.0), 0.0, 1.0);
-      totalEmissiveRadiance += vec3(${f(C.r)}, ${f(C.g)}, ${f(C.b)}) * diffuseColor.rgb * max(dot(wn, L / d), 0.0) * w * w / max(d * d, 0.01); }`;
-  }).join('') + '\n  }';
+// One continuous lake. Cutouts expose the tunnels and gorge only where geometry is drawn.
+function makeLakeMaterial() {
+  return new THREE.ShaderMaterial({
+  vertexColors:true, uniforms:{ uTime:waterU.time, daylight, sunDir:sunDirection, cutouts:waterU.cutouts },
+  vertexShader:`uniform float uTime; flat varying float glint; varying vec3 vWP;
+    void main(){
+      vec2 wp=(modelMatrix*vec4(position,1.)).xz;
+      ${WAVE_GLSL}
+      ${TN_WAVE_DAMP_GLSL()}
+      if(max(abs(position.x),abs(position.z)) > ${f3(W_SIZE/2-2)})
+        wp=cameraPosition.xz+normalize(wp-cameraPosition.xz)*1160.;
+      vWP=vec3(wp.x,modelMatrix[3].y+h,wp.y);
+      glint=smoothstep(.2,.78,clamp(h*.5+.5,0.,1.)+.8*(color.r-1.));
+      gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.);
+    }`,
+  fragmentShader:`uniform vec2 daylight; uniform float cutouts; uniform vec3 sunDir;
+    flat varying float glint; varying vec3 vWP;
+    ${rangeGLSL}
+    void main(){
+      ${TN_WATER_GLSL()}
+      float d=clamp(daylight.x+${TW_LIT}*daylight.y,0.,1.);
+      vec3 v=normalize(vWP-cameraPosition);
+      float sun=pow(max(0.,dot(v.xz/max(.001,length(v.xz)),normalize(sunDir.xz))),142.)*daylight.y;
+      vec3 tint=mix(vec3(.004,.31,.39),vec3(.016,.71,.75),glint);
+      tint=mix(tint,vec3(.11,.41,.63),1.-smoothstep(.01,.135,-v.y));
+      tint=mix(tint,vec3(.008,.465,.50),1.-smoothstep(16.,45.,length(vWP.xz-vec2(${TN_FALL.x.toFixed(2)},${TN_APP.z0.toFixed(2)}))));
+      tint+=vec3(1.45,.38,.015)*sun*(.035+glint*.84);
+      vec3 c=mix(tint*vec3(.055,.102,.28),tint,d);
+      vec3 horizon = mix(vec3(.008,.018,.045), mix(vec3(.45,.69,1.),vec3(.40,.38,.62),daylight.y),d);
+      c = mix(c, horizon, smoothstep(360.,1050.,length(vWP-cameraPosition)));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+});
 }
-const water = new THREE.Mesh(wGeo, waterMat);
-water.position.y = WATER_Y; water.userData.noCast = true;
-scene.add(water);
 
 /* ---------- City Hall ---------- */
 const concrete = M(0xbdb8af, { roughness: 0.9 });
@@ -668,7 +732,6 @@ function escStep(t) {
   const L = ESC.x1 - ESC.x0;
   escSteps.forEach((st, i) => { const u = (i / escSteps.length + t * 0.18) % 1; st.position.set(ESC.x0 + u * L, u * ESC.top - 0.085, ESC.z); });
 }
-function dark0() { return M(0x2a2b30, { roughness: 0.5, metalness: 0.4 }); }
 { const ang = Math.atan2(2.2, 3.5), r = put(box(Math.hypot(3.5, 2.2), 0.25, 8, concrete), -38.75, 1.02, -8); r.rotation.z = ang; }
 
 // curtain wall for the inner faces: one row per floor, frames between windows, offices lit warm, cool or dark
@@ -1390,7 +1453,6 @@ const BR_FEET = [BR_ARCH[0], BR_ARCH[96]], BR_BENCH = [], BR_RAILS = [];   // BR
     for (let i = 0; i + 1 < c.length; i += 2) { rails.push(slice(R, u, c[i])); u = c[i + 1]; }
     rails.push(slice(R, u, R.length - 1));
   });
-  window.__rails = rails;
   for (const Q of rails) if (Q.length > 1) BR_RAILS.push(Q.map(p => ({ x: p.x, y: p.y, z: p.z })));
   for (const Q of rails) {
     if (Q.length < 2) continue;
@@ -1425,7 +1487,6 @@ const BR_FEET = [BR_ARCH[0], BR_ARCH[96]], BR_BENCH = [], BR_RAILS = [];   // BR
       const sd = t < 0.5 ? -1 : 1, lat = (A.x - x) * nx + (A.z - z) * nz, side = Math.abs(lat) > 0.05 ? Math.sign(lat) : sd;
       seg.push(A.x, A.y - 0.12, A.z, x + nx * side * 0.79, y - 0.02, z + nz * side * 0.79);
     }
-    window.__cables = seg;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
     scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf2f6fa, transparent: true, opacity: 0.9 }))); }
   // timber benches along the outside of each bulge
@@ -1556,14 +1617,6 @@ const bakeBox = (bins, w, h, d, m, x, y, z, ry = 0) => binAdd(bins, new THREE.Bo
   const bins = new Map();
   const asphalt = M(0x3a3d44, { roughness: 0.9 }), grass = M(0x86c46e, { roughness: 1, emissive: 0x1c2a14, emissiveIntensity: 1 }), railM = M(0x9aa0a8, { metalness: 0.7, roughness: 0.35 });
   const plat = M(0xb9b4aa, { roughness: 0.9 }), shelterM = M(0x2b2f36, { metalness: 0.4, roughness: 0.5 }), strip = glow(0xbfe6ff, 2.2);
-  // a rounded rectangle at offset o from the middle line, in shape space (y = -z), as a Shape or as a hole
-  const rr = (o, P) => {
-    const { x: X, z0, z1, r } = RING, x0 = -X - o, x1 = X + o, y0 = -(z1 + o), y1 = -(z0 - o), R = r + o;
-    P.moveTo(x0 + R, y0); P.lineTo(x1 - R, y0); P.absarc(x1 - R, y0 + R, R, -Math.PI / 2, 0); P.lineTo(x1, y1 - R); P.absarc(x1 - R, y1 - R, R, 0, Math.PI / 2);
-    P.lineTo(x0 + R, y1); P.absarc(x0 + R, y1 - R, R, Math.PI / 2, Math.PI); P.lineTo(x0, y0 + R); P.absarc(x0 + R, y0 + R, R, Math.PI, Math.PI * 1.5);
-    return P;
-  };
-  const ringShape = (a, b) => { const s = rr(b, new THREE.Shape()); s.holes.push(rr(a, new THREE.Path())); return s; };
   // the causeway: the islands' grey slab, as one rounded ring
   // built as strips round the ring so it can rise over the two humps; over each channel it is only a deck, with a wall at either side
   { const A = ringPts(-RING.w / 2), B = ringPts(RING.w / 2), C = ringPts(0), n = C.length, top = [], side = [], { deck } = RING_TUN, _n = new THREE.Vector3();
@@ -2015,7 +2068,7 @@ function ferryStep(dt) {
   const bins = new Map(), ib = new Map();
   const hullM = M(0x17191d, { roughness: 0.7 }), whiteM = M(0xeef0ee, { roughness: 0.55, emissive: 0x2a2c30, emissiveIntensity: 1 });
   const woodM = M(0x7a6452, { roughness: 0.85, emissive: 0x20170f, emissiveIntensity: 1 }), blueM = M(0x1f3f8c, { metalness: 0.3, roughness: 0.45, emissive: 0x0a1430, emissiveIntensity: 1 });
-  const greyM = M(0x7f868e, { metalness: 0.4, roughness: 0.5 }), seatM = blueM, darkM = hullM;
+  const greyM = M(0x7f868e, { metalness: 0.4, roughness: 0.5 }), darkM = hullM;
   const warm = glow(0xffe2b0, 1.8), cool = glow(0x9cc8ea, 1.1), orange = M(0xe8452a, { emissive: 0x401808, emissiveIntensity: 1, flatShading: true }), navR = glow(0xff3030, 2), navG = glow(0x40ff70, 2);
   const glassM = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0x7a5426, emissiveIntensity: 1, transparent: true, opacity: 0.42, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
   const B = (w, h, d, m, x, y, z, ry = 0) => bakeBox(bins, w, h, d, m, x, y, z, ry);
@@ -2406,7 +2459,7 @@ function carDrive(dt) {
   sitHintText(walk.sitMsg > 0 ? 'Stop the car first to get out.' : 'Driving. W and S or the move button to drive and reverse, A and D to steer, Space to brake, E to get out.');
 }
 
-/* ---------- to Niagara (rough sketch): a road from the ring out to a small station in the lake, a glass tunnel under the lake far to the south-west, and a cave station inside the mountains by the falls ---------- */
+/* ---------- to Niagara: a road from the ring out to a small station in the lake, a glass tunnel under the lake far to the south-west, and a cave station inside the mountains by the falls ---------- */
 // A road leaves the ring's west side on a causeway and runs out to a small station further west. From there one slim tube carries a single
 // road lane and a single rail lane: it dives in an open cut while still on the station's land, so the glass only starts deep under the lake,
 // runs a long way south-west, and goes into the mountains through a rock portal under the water. Inside the rock it climbs to a small cave
@@ -2470,26 +2523,30 @@ function tnOnLand(x, z, pad) {   // {L, s, o} on one of the two pieces of land (
 // the mountain end: from the portal on the route runs straight (south) through the rock and the cave, so one frame covers it all
 const TN_CAVE = (() => { const m = TN_ROUTE.m, P = tnAt(m.port);
   // the hall s0 .. s1 along, o0 .. o1 across, its walls' height and its vault's top; the passage to the canyon at cs (cw either side), ch high;
-  // mouth: where the passage comes out on the canyon wall (set once the mountains are built); the balcony beyond it, bal deep and balW either side
-  return { x: P.x, z: P.z, h: P.h, s0: m.c0, s1: m.end, o0: -17, o1: 9, oc: -4, vw: 13, wall: 3.5, top: 9, cs: m.p1 + 7, cw: 2, ch: 3.2, mouth: -45, bal: 7, balW: 3 }; })();
+  // the passage is a round-topped tube: upright sides tw high, then an arch to ch. face: where its line meets the canyon wall at its floor's
+  // height (from the land as it stands); mouth: the furthest out any part of the tube still has rock round it, and E: the balcony's inner
+  // edge, where it runs into the cliff (both set once the mountain sheet is built). The balcony reaches bal beyond the face, balW either side.
+  return { x: P.x, z: P.z, h: P.h, s0: m.c0, s1: m.end, o0: -17, o1: 9, oc: -4, vw: 13, wall: 3.5, top: 9, cs: m.p1 + 7, cw: 2, ch: 3.2, tw: 1.5, face: -45, mouth: -45, crown: -45, E: -45, bal: 10, balW: 3 }; })();
+const tnTubeTop = u => { const C = TN_CAVE, t = Math.abs(u) / C.cw; return t >= 1 ? C.tw : C.tw + (C.ch - C.tw) * Math.sqrt(1 - t * t); };   // the tube's roof at u across from its middle
 const tnLoc = (x, z) => { const C = TN_CAVE, dx = x - C.x, dz = z - C.z; return { s: TN_ROUTE.m.port + dx * Math.sin(C.h) + dz * Math.cos(C.h), o: -(dx * Math.cos(C.h) - dz * Math.sin(C.h)) }; };
 const tnW = (s, o) => { const C = TN_CAVE, d = s - TN_ROUTE.m.port; return { x: C.x + Math.sin(C.h) * d - Math.cos(C.h) * o, z: C.z + Math.cos(C.h) * d + Math.sin(C.h) * o }; };
 const tnVaultY = o => { const C = TN_CAVE, c = THREE.MathUtils.clamp((o - C.oc) / C.vw, -1, 1); return C.wall + (C.top - C.wall) * Math.sqrt(1 - c * c); };
 function tnInCave(x, z, pad = 0) {   // 1 in the hall, 2 in the passage, 3 on the balcony, 0 elsewhere
   const C = TN_CAVE, q = tnLoc(x, z);
   if (q.s > C.s0 - pad && q.s < C.s1 + pad && q.o > C.o0 - pad && q.o < C.o1 + pad) return 1;
-  if (Math.abs(q.s - C.cs) < C.cw + pad && q.o <= C.o0 + 0.5 && q.o > C.mouth - pad) return 2;
-  if (Math.abs(q.s - C.cs) < C.balW + pad && q.o <= C.mouth + 0.5 && q.o > C.mouth - C.bal - pad) return 3;
+  if (Math.abs(q.s - C.cs) < C.cw + pad && q.o <= C.o0 + 0.5 && q.o > C.E - pad) return 2;
+  if (Math.abs(q.s - C.cs) < C.balW + pad && q.o <= C.E + 0.5 && q.o > C.face - C.bal - pad) return 3;
   return 0;
 }
 // the falls east of the tunnel's way in: a gap between two mountains where the lake spills over a lip into a river far below
-const TN_FALL = (() => { const P = tnAt(TN_ROUTE.m.port); return { x: P.x + 60, z: P.z + 2, hw: 15, y0: -17, y1: -23 }; })();   // lip line z, gap half width, river height at the falls and far down
+const TN_FALL = (() => { const P = tnAt(TN_ROUTE.m.port); return { x: P.x + 81, z: P.z + 2, hw: 33, y0: -46, y1: -55 }; })();   // lip line z, gap half width, river height at the falls and far down
+const TN_APP = { z0: TN_FALL.z - 32, y1: WATER_Y - 0.5 };   // the approach to the falls: where the lake starts to pick up speed, and the height it pours over the lip at
 const TN_RIV = (() => {   // the river's middle line: straight south down the canyon past the cave's balcony, then bending away south-west
-  const P = [[0, 0], [-3, 50], [-8, 120], [-24, 190], [-60, 250], [-115, 295], [-180, 322]].map(([dx, dz]) => ({ x: TN_FALL.x + dx, z: TN_FALL.z + dz, s: 0 }));
+  const P = [[0, 0], [0, 42], [-5, 100], [8, 155], [4, 185], [-23, 223], [-32, 254], [-12, 302], [-23, 340], [-70, 376], [-97, 418], [-151, 453]].map(([dx, dz]) => ({ x: TN_FALL.x + dx, z: TN_FALL.z + dz, s: 0 }));
   for (let i = 1; i < P.length; i++) P[i].s = P[i - 1].s + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z);
   return { P, len: P[P.length - 1].s };
 })();
-const tnRivHW = t => 14 + 7 * t, tnRivY = t => TN_FALL.y0 + (TN_FALL.y1 - TN_FALL.y0) * t;
+const tnRivHW = t => TN_FALL.hw + 1 - 17 * tnSmooth(28, 145, t * TN_RIV.len) + 2 * Math.sin(25 * t), tnRivY = t => TN_FALL.y0 + (TN_FALL.y1 - TN_FALL.y0) * t;
 function tnRiverNear(x, z) {   // distance from the river's middle line, and how far down it (0 to 1)
   const P = TN_RIV.P; let best = 1e9, bt = 0;
   for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], bx = b.x - a.x, bz = b.z - a.z, L2 = bx * bx + bz * bz;
@@ -2500,7 +2557,9 @@ function tnRiverNear(x, z) {   // distance from the river's middle line, and how
 const tnRiverX = z => { const P = TN_RIV.P; if (z <= P[0].z) return P[0].x; for (let i = 0; i < P.length - 1; i++) if (z <= P[i + 1].z) return P[i].x + (P[i + 1].x - P[i].x) * (z - P[i].z) / (P[i + 1].z - P[i].z); return P[P.length - 1].x; };
 // the mountains either side of the river: height at (x, z), and what it is there: 0 lake, 1 land, 2 the canyon floor under the river.
 // The 7 m grid is lined up so the tunnel's middle runs down one of its columns and the portal sits on one of its rows.
-const TN_MT = (() => { const P = tnAt(TN_ROUTE.m.port), x0 = P.x - 7 * 39, z0 = P.z - 7 * 5; return { x0, x1: x0 + 7 * 75, z0, z1: z0 + 7 * 53 }; })();
+const TN_MT = (() => { const P = tnAt(TN_ROUTE.m.port), x0 = P.x - 7 * 39, z0 = P.z - 7 * 5; return { x0, x1: x0 + 7 * 75, z0, z1: z0 + 7 * 82 }; })();
+const TN_GUARD = { offset: 49, z: 2, h: 3.4, radius: 10 };
+const tnGarden = (x,z) => Math.hypot(Math.abs(x - TN_FALL.x) - TN_GUARD.offset, z - TN_FALL.z - TN_GUARD.z);
 const tnSmooth = (a, b, v) => { const t = THREE.MathUtils.clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // keep the rock thick enough over the tunnel, the hall and the passage: raise the mountain there, fading out to the sides
 function tnLift(hl, q) {
@@ -2516,28 +2575,40 @@ function tnLandRaw(x, z) {   // the mountains as they stand, before the trail's 
   if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) return { h: -8, k: 0 };
   const q = tnLoc(x, z), inTr = Math.abs(q.o) < 14.5;
   if (inTr && q.s < m.port - 0.5) return { h: -8, k: 0 };   // open water in front of the portal
-  const hb = 12 * Math.exp(-(((x - F.x) / 34) ** 2)), coastN = F.z - 2 - hb + 2.5 * Math.sin(x * 0.07);
-  const east = x > tnRiverX(z), g = Math.min(x - B.x0, B.x1 - x, B.z1 - z);
-  let dE = Math.min(z - coastN, g);
-  if (east) dE = Math.min(dE, F.x + F.hw + 34 + (z - F.z) * 0.42 + 6 * Math.sin(z * 0.05) - x);   // the east mountain reaches right to the falls
-  if (dE <= 0) return inTr && g > 0 ? { h: tnLift(-7, q), k: 1 } : { h: -8, k: 0 };   // over the tunnel there's always rock, right from the portal
-  const rv = tnRiverNear(x, z), hw = tnRivHW(rv.t), below = z > F.z - 0.4;
-  if (Math.abs(x - F.x) < F.hw && !below) return { h: -3.5, k: 0 };                   // the shelf the lake slides over to the lip
-  const peak = 30 + 13 * Math.sin(x * 0.019 + 1.7) * Math.cos(z * 0.023 - 0.6) + 8 * Math.sin(x * 0.047 + z * 0.031 + 2.1) + 4 * Math.sin(x * 0.11 - z * 0.09);
-  let hl = tnLift(-7 + (peak + 7) * Math.sqrt(tnSmooth(0, 46, dE)), q);
-  if (!below) { hl = Math.max(hl, (12 * (1 - tnSmooth(2, 16, F.z - z)) - 2 * tnSmooth(30, 60, Math.abs(x - F.x) - F.hw)) * Math.sqrt(tnSmooth(0, 12, dE)));   // rock either side of the lip
-    const dr = Math.abs(x - F.x) - F.hw; return { h: -3.5 + (hl + 3.5) * tnSmooth(0, 5, dr), k: 1 }; }
-  // the canyon's walls: a scree foot, a steep face and a rounded rim, their width and line wandering down the river so the two sides never
-  // run parallel; right by the lip the rock stands up out of the lake either side of the falls, with no gap between
-  const al = rv.t * TN_RIV.len, lip = 1 - tnSmooth(6, 30, z - F.z);
-  hl = Math.max(hl, 5 + 7 * lip - 2 * tnSmooth(30, 60, rv.d - hw));
-  const nIn = (1.6 + 1.4 * Math.sin(al * 0.083 + 0.7) + 0.9 * Math.sin(al * 0.21 + 2.3)) * (1 - lip * 0.8);   // how far the foot comes in over the river's edge
-  const W = 15 + 5 * Math.sin(al * 0.061 + (x > tnRiverX(z) ? 2.1 : 0.4)) + 2.5 * Math.sin(al * 0.17 + 1.1) - 6 * lip;
-  let t = THREE.MathUtils.clamp((rv.d - hw + nIn) / W, 0, 1);
-  t = THREE.MathUtils.clamp(t + (0.05 * Math.sin(x * 0.29 + z * 0.13) + 0.04 * Math.sin(x * 0.11 - z * 0.37 + 1.3)) * Math.sin(t * Math.PI), 0, 1);
-  const base = tnRivY(rv.t) - 3, prof = 0.1 * tnSmooth(0, 0.2, t) + 0.9 * tnSmooth(0.08, 1, t) + 0.05 * Math.sin(t * Math.PI * 2.6) * t * (1 - t);   // a bench part way up
-  const near = 1 - tnSmooth(0, 16, z - F.z), hN = base + (hl - base) * tnSmooth(0, 5, Math.abs(x - F.x) - F.hw);   // at the lip, the notch the falls pour through
-  return { h: base + (hl - base) * prof + (hN - base - (hl - base) * prof) * near, k: rv.d < hw - nIn ? 2 : 1 };
+  const dx=x-F.x, dz=z-F.z, side=Math.abs(dx), garden=tnGarden(x,z);
+  const coast = -21 + 3*Math.sin(x*.17) + 1.5*Math.cos(x*.32);
+  const bank = Math.min(dz-coast,x-B.x0,B.x1-x,B.z1-z);
+  if(bank<=0) return inTr && q.s>=m.port ? {h:tnLift(-7,q),k:1} : {h:-8,k:0};
+  if(dz<=-.4 && side<F.hw) return {h:-4,k:0};
+  const r=tnRiverNear(x,z), s=r.t*TN_RIV.len, w=tnRivHW(r.t), base=tnRivY(r.t)-4;
+  const dist=r.d-w, lip=1-tnSmooth(6,35,dz);
+  // The gorge narrows in three steps. Each bank has independent shelves.
+  const phase=x>tnRiverX(z)?0:2.4;
+  const edge=dist+(1-lip)*(1.7*Math.sin(s*.093+phase)+1.25*Math.cos(s*.17+phase));
+  const crown=10+tnSmooth(25,115,dz)*(14+7*Math.sin(x*.044+z*.035)+5*Math.cos(x*.082-z*.03));
+  const tier=3.4+5.7*tnSmooth(17,42,dz)+tnSmooth(20,60,dist)*(crown-10+4*Math.sin(z*.08));
+  const ledges = x>tnRiverX(z) ? tnSmooth(11,34,dz)*10 : tnSmooth(120,185,dz)*7;
+  let h=base+(tier-base)*(.36*tnSmooth(-3,2,edge)+.34*tnSmooth(5+ledges*.45,9+ledges*.45,edge)+.30*tnSmooth(13+ledges,17+ledges,edge));
+  if(dz>-.4) {
+    h+=lip*(base+(3.4-base)*tnSmooth(-1,4,side-F.hw)-h);
+    if(dist < -4.5) return {h:base,k:2};
+  } else h=-4+(tier+4)*tnSmooth(0,5,side-F.hw);
+  h=tnLift(h,q);
+  h+=(TN_GUARD.h-h)*(1-tnSmooth(14,21,garden));
+  // Meadow from the lookout's back rail to the west guardian.
+  if(dx<0 && dz>-10 && dz<56) {
+    const meadow=3.4+5.7*tnSmooth(15,34,dz);
+    h+=(meadow-h)*(1-tnSmooth(6,10,tnSpurDist(x,z)));
+  }
+  h=-8+(h+8)*tnSmooth(0,10,bank);
+  return {h,k:1};
+}
+function tnSpurPoint(t) {
+  return {x:TN_FALL.x-TN_GUARD.offset-12*Math.sin(t*1.95),z:TN_FALL.z+39-37*t};
+}
+function tnSpurDist(x,z) {
+  const q=tnSpurPoint(THREE.MathUtils.clamp((TN_FALL.z+39-z)/37,0,1));
+  return Math.hypot(x-q.x,z-q.z);
 }
 // the trail is cut into the mountain: the mountain is shaped flat across it, wide on the uphill side so the slope never
 // covers the path, and falling away more quickly on the downhill side. TN_LEDGE holds the trail's line once it's laid out (just below).
@@ -2545,25 +2616,21 @@ let TN_LEDGE = null;
 function tnLedgeAt(x, z) {   // {y, w, d}: the trail's height nearby, how much it reshapes the mountain here (0 to 1), and how far off the line; or null
   const E = TN_LEDGE; if (!E || x < E.x0 || x > E.x1 || z < E.z0 || z > E.z1) return null;
   const P = E.pts; let best = null;
+  { const a = P[0], b = P[1], bx = b.x - a.x, bz = b.z - a.z; if (Math.hypot(x - a.x, z - a.z) < 16 && (x - a.x) * bx + (z - a.z) * bz < 0) return null; }   // nothing cut behind its start: the balcony and the cleft are there
   for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], bx = b.x - a.x, bz = b.z - a.z, L2 = bx * bx + bz * bz || 1;
     const u = ((x - a.x) * bx + (z - a.z) * bz) / L2; if ((i === 0 && u < 0) || (i === P.length - 2 && u > 1)) continue;   // nothing beyond its two ends
     const uc = THREE.MathUtils.clamp(u, 0, 1), ex = x - a.x - bx * uc, ez = z - a.z - bz * uc, d = Math.hypot(ex, ez);
     if (!best || d < best.d) best = { d, y: a.y + (b.y - a.y) * uc, up: (Math.sign(-ex * bz + ez * bx) || 1) !== (uc < 0.5 ? a.dn : b.dn) }; }
   if (!best || best.d > 14) return null;
-  return { y: best.y, d: best.d, w: best.up ? 1 - tnSmooth(6.5, 12, best.d) : 1 - tnSmooth(2.2, 6, best.d) };
+  const k0 = tnSmooth(6, 18, Math.hypot(x - P[0].x, z - P[0].z));   // near its start, by the cave, the cut into the rock is kept narrow
+  return { y: best.y, d: best.d, w: best.up ? 1 - tnSmooth(1.8 + 4.7 * k0, 4.2 + 7.8 * k0, best.d) : 1 - tnSmooth(2.2, 6, best.d) };
 }
-const tnMouthWin = (x, z, pad = 0) => { const C = TN_CAVE, q = tnLoc(x, z); return Math.abs(q.s - C.cs) < C.cw + 6 + pad && Math.abs(q.o - C.mouth) < 6 + pad; };   // round the passage's mouth
-function tnLand(x, z) { const L = tnLandRaw(x, z); if (L.k === 0) return L; const c = tnLedgeAt(x, z); const R = c && c.w > 0 ? { h: L.h + (c.y - 0.06 - L.h) * c.w, k: 1 } : L;
-  const C = TN_CAVE, q = tnLoc(x, z);   // over the passage the rock is kept above its ceiling right up to the mouth, so the slope never shows inside it
-  if (Number.isFinite(C.mouth) && q.o > C.mouth + 0.2 && q.o < C.o0 + 1) {   // a rounded shoulder of rock, falling away to either side, not a flat block
-    const ds = Math.max(0, Math.abs(q.s - C.cs) - C.cw - 0.4), req = C.ch + 1.5 + 0.35 * Math.sin(q.s * 1.3 + q.o * 0.7) * Math.min(1, ds) - 0.35 * ds * ds;
-    if (R.h < req) return { h: req, k: R.k }; }
-  if (Math.abs(q.s - C.cs) < C.balW + 0.4 && q.o > C.mouth - C.bal - 0.4 && q.o <= C.mouth + 0.3 && R.h > -0.4) return { h: -0.4, k: R.k };   // and kept under the balcony's planks
-  return R; }
+function tnLand(x, z) { const L = tnLandRaw(x, z); if (L.k === 0) return L;   // the mountains, with the trail's ledge cut into them
+  const c = tnLedgeAt(x, z); return c && c.w > 0 ? { h: L.h + (c.y - 0.06 - L.h) * c.w, k: 1 } : L; }
 let tnMeshH = () => null;   // the drawn mountain sheet's height at (x, z), set once it's built, so you walk on what you see
 // the trail from the cave's balcony up the canyon wall to the lookout, and the lookout itself; both are laid out once the mountains are built
 const TN_TRAIL = { P: [], hw: 1.1 }, TN_LOOK = { x: 0, z: 0, y: -99, h: 0, w: 8, d: 5, ex: 0, ez: 0 };
-const TN_LOOK_SPOT = () => ({ x: TN_FALL.x - 30, z: TN_FALL.z + 25 });   // where the lookout stands: on the canyon's west rim, south-west of the falls
+const TN_LOOK_SPOT = () => ({ x: TN_FALL.x - 45, z: TN_FALL.z + 35 });   // where the lookout stands: on the canyon's west rim, south-west of the falls
 function tnTrailNear(x, z) {   // the nearest point of the trail: its distance, height, and whether (x, z) is on the side where the ledge drops away
   const P = TN_TRAIL.P; if (!P.length) return null; let best = null;
   for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], bx = b.x - a.x, bz = b.z - a.z, L2 = bx * bx + bz * bz || 1;
@@ -2576,7 +2643,7 @@ function tnLookLocal(x, z) { const L = TN_LOOK, dx = x - L.x, dz = z - L.z; retu
 const tnOnLook = (x, z, pad) => { const q = tnLookLocal(x, z); return Math.abs(q.u) < TN_LOOK.d / 2 + pad && Math.abs(q.v) < TN_LOOK.w / 2 + pad; };
 // lay out the passage's mouth, the lookout and the trail from the mountains as they stand, so the ledge can be cut before they're built
 { const C = TN_CAVE, F = TN_FALL, Lk = TN_LOOK, raw = (x, z) => Math.max(tnLandRaw(x, z).h, WATER_Y);
-  { let o = C.o0; while (o > C.o0 - 60) { const w = tnW(C.cs, o); if (raw(w.x, w.z) < 0) break; o -= 0.25; } C.mouth = o; }   // east along the passage until the wall drops below its floor
+  { let o = C.o0; while (o > C.o0 - 60) { const w = tnW(C.cs, o); if (raw(w.x, w.z) < 0) break; o -= 0.25; } C.face = C.mouth = C.E = o; }   // east along the passage until the wall drops below its floor (mouth and E are set from the drawn sheet later)
   Object.assign(Lk, TN_LOOK_SPOT());
   Lk.h = Math.atan2(F.x + 2 - Lk.x, F.z + 4 - Lk.z);   // facing the middle of the falls
   const toW = (u, v) => ({ x: Lk.x + Math.sin(Lk.h) * u + Math.cos(Lk.h) * v, z: Lk.z + Math.cos(Lk.h) * u - Math.sin(Lk.h) * v });
@@ -2585,7 +2652,7 @@ const tnOnLook = (x, z, pad) => { const q = tnLookLocal(x, z); return Math.abs(q
   const e = toW(-Lk.d / 2 - 0.2, 0); Lk.ex = e.x; Lk.ez = e.z;   // the trail comes in at the back, uphill side
   // from the balcony's north end, a short way north along the canyon wall, then west into the mountain, a hairpin, back east and round to
   // the lookout's back: a winding path cut down into the rock, climbing steadily the whole way
-  const st0 = tnW(C.cs - C.balW - 0.2, C.mouth - 2), bk = toW(-Lk.d / 2 - 4, 0), pts = [{ x: st0.x, z: st0.z }];
+  const st0 = tnW(C.cs - C.balW - 0.2, C.face - 2), bk = toW(-Lk.d / 2 - 4, 0), pts = [{ x: st0.x, z: st0.z }];
   let x = st0.x, z = st0.z, h = Math.PI;   // heading north; (sin h, cos h) as everywhere else
   const go = () => { x += Math.sin(h); z += Math.cos(h); pts.push({ x, z }); };
   const line = L => { for (let i = 0; i < Math.round(L); i++) go(); };
@@ -2593,8 +2660,9 @@ const tnOnLook = (x, z, pad) => { const q = tnLookLocal(x, z); return Math.abs(q
   const toward = (tx, tz, R) => { for (let k = 0; k < 200; k++) { const want = Math.atan2(tx - x, tz - z); let d = want - h; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) < 1 / R) break; h += Math.sign(d) / R; go(); }
     const L = Math.hypot(tx - x, tz - z), n = Math.max(1, Math.round(L)), x0 = x, z0 = z; for (let i = 1; i <= n; i++) { x = x0 + (tx - x0) * i / n; z = z0 + (tz - z0) * i / n; pts.push({ x, z }); } h = Math.atan2(tx - x0, tz - z0); };
-  line(10); arc(8, Math.PI / 2); line(x - (-612)); arc(8, -Math.PI); line(12); toward(bk.x, bk.z, 10); toward(e.x, e.z, 0.5);
-  // a steady climb from the balcony to the lookout
+  line(10); arc(8, Math.PI / 2); line(Math.max(5, x - C.x - 21)); arc(8, -Math.PI); line(4); toward(bk.x, bk.z, 10); toward(e.x, e.z, 0.5);
+  // Keep the hairpin east of the rail tunnel to preserve its rock cover.
+  // A steady climb from the balcony to the lookout
   const n = pts.length, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
   pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
     p.y = Lk.y * cum[i] / cum[n - 1];
@@ -2633,6 +2701,7 @@ function tnGround(x, z) {   // null where this part of the map has nothing to st
   { const cf = tnCarFloor(x, z); if (cf !== null) return cf; }   // aboard the GO train
   const tr = tnTrailAt(x, z); if (tr !== null && walk.y > tr - 4) return tr;   // the trail, unless you are deep under it in the rock
   const onPlat = (s, o, s0, s1) => s > s0 && s < s1 && Math.abs(o - TN_O.plat) < 1.25;   // the shuttle's platforms stand 0.6 up
+  { const C = TN_CAVE, cz = tnInCave(x, z); if (cz === 3 && Math.abs(tnLoc(x, z).s - C.cs) > C.cw - 0.3) { const h = tnMeshH(x, z); if (h !== null && h > 0.35) return h; } }   // on the rock where the balcony runs into the cliff
   if (walk.y < (tnInCave(x, z) === 2 ? TN_CAVE.ch + 0.1 : 6) && tnInCave(x, z)) { const q = tnLoc(x, z), m = TN_ROUTE.m; return onPlat(q.s, q.o, m.p1 + 8, m.p1 + 20) ? 0.6 : 0; }   // the cave's floor, its passage and the balcony
   const Ld = tnOnLand(x, z, 0);
   if (Ld && onPlat(Ld.s, Ld.o, TN_ROUTE.m.pl0, TN_ROUTE.m.pl1)) return 0.6;
@@ -2699,14 +2768,18 @@ function tnOnBar(x, z) {   // over the low barrier down the middle of the deck (
   return d.s > m.pl0 - 1 && d.s < m.p1 + 21 && d.o > TN_O.lane1 - 0.2 && d.o < TN_O.bar + 0.25 + 0.2;
 }
 function tnBlocked(x, z) {   // the shuttle car, the rails round the cut, the edges of the cave, the balcony's and the trail's rails, and the lookout's rail
+  if (z > TN_MT.z0 && tnGarden(x,z) < TN_GUARD.radius + 0.15 && walk.y > -1) return true;
   { const cb = tnCarBlocked(x, z); if (cb !== null) return cb; }   // the GO car: its walls, its open doorways, its seats
   { const sp = TN_SC.spot; if (sp && Math.abs(walk.y - sp.y) < 1.5 && Math.hypot(x - sp.px, z - sp.pz) < 0.3) return true; }   // the cave's Supercharger post
   if (walk.jy < 0.85 && tnOnBar(x, z) && !tnOnBar(walker.position.x, walker.position.z)) return true;   // the barrier between the road and the rail: jump to get over it
-  const Ld = tnOnLand(x, z, 0.5);
   if (Math.abs(walk.y - TN_LOOK.y) < 1.5 && tnOnLook(x, z, 0.45) && !tnOnLook(x, z, -0.05) && Math.hypot(x - TN_LOOK.ex, z - TN_LOOK.ez) > 1.4) return true;   // the lookout's rail, open where the trail comes in
+  { const t1 = tnTrailNear(x, z), t0 = tnTrailNear(walker.position.x, walker.position.z);   // off the trail into the rock where it's cut into the mountain
+    if (t0 && t1 && t0.d < TN_TRAIL.hw && t1.d >= TN_TRAIL.hw && Math.abs(walk.y - t0.y) < 1) { const h = tnMeshH(x, z); if (h !== null && h > walk.y + 0.6) return true; } }
+  { const C = TN_CAVE, q = tnLoc(x, z); if (walk.y > C.ch - 0.5 && walk.y < 30 && Math.abs(q.s - C.cs) < C.cw + 0.2 && q.o > C.mouth - 0.5 && q.o < C.crown + 0.3) return true; }   // no stepping off the rock above into the tube's mouth
   if (walk.y < 4 && walk.y > -1.5) {
     const C = TN_CAVE, q = tnLoc(x, z), tn = tnTrailNear(x, z), onTr = tn && tn.d < TN_TRAIL.hw;
     if (!onTr && !tnInCave(x, z) && tnInCave(x, z, 0.45) && !(q.s < C.s0 + 0.5 && Math.abs(q.o) < TN.hw)) return true;   // the cave's walls, the passage's sides and the balcony's rail
+    if (!onTr && tnInCave(x, z) === 3 && Math.abs(q.s - C.cs) > C.cw - 0.3) { const h = tnMeshH(x, z); if (h !== null && h > walk.y + 0.35) return true; }   // where the balcony runs into the cliff, the rock (the tube's mouth aside)
     if (tn && !onTr && tn.edge && tn.d < TN_TRAIL.hw + 0.6 && Math.abs(walk.y - tn.y) < 1.2 && !tnInCave(x, z) && !tnOnLook(x, z, 0)) return true;   // the boardwalk's rail
   } else { const tn = tnTrailNear(x, z);
     if (tn && tn.edge && tn.d > TN_TRAIL.hw - 0.05 && tn.d < TN_TRAIL.hw + 0.6 && Math.abs(walk.y - tn.y) < 1.2 && !tnOnLook(x, z, 0)) return true; }
@@ -2714,12 +2787,15 @@ function tnBlocked(x, z) {   // the shuttle car, the rails round the cut, the ed
 }
 // an invisible wall at the mountains' cliff edges: walking on the open slope, a step toward a drop of more than a couple of metres
 // (down the canyon wall, or off into the water) is stopped. The trail, the lookout and the cave are left to their own rails.
-const tnMtH = (x, z) => { if (x >= TN_MT.x1 || z <= TN_MT.z0 || tnLand(x, z).k !== 1) return null; const h = tnMeshH(x, z); return h === null ? null : Math.max(h, WATER_Y); };
+const tnMtH = (x, z) => { if (x >= TN_MT.x1 || z <= TN_MT.z0 || tnLand(x, z).k !== 1) return null; const h = tnMeshH(x, z); if (h === null) return null;
+  const t = tnTrailNear(x, z); if (t && t.d < TN_TRAIL.hw + 0.02 && h > t.y) return t.y;   // down in the trail's cutting, the path is the ground
+  return Math.max(h, WATER_Y); };
 function tnCliff(x, z) {
   if (god.on || walk.ride || walk.sit) return false;
   const wx = walker.position.x, wz = walker.position.z, h0 = tnMtH(wx, wz), g0 = tnGround(wx, wz); if (h0 === null || g0 === null || Math.abs(g0 - h0) > 0.05) return false;   // only off the slope itself
   const t = tnTrailNear(x, z); if (t && t.d < TN_TRAIL.hw && Math.abs(walk.y - t.y) < 1.5) return false;
-  if (tnOnLook(x, z, 0) || tnInCave(x, z, 0.3)) { const gt = tnGround(x, z); if (gt === null || gt > walk.y - 2.2) return false; return true; }   // stepping onto the balcony or the mouth apron is fine, dropping onto it from the rock above is not
+  const cz = tnInCave(x, z, 0.3), rk = cz === 3 && Math.abs(tnLoc(x, z).s - TN_CAVE.cs) > TN_CAVE.cw - 0.3 && (tnMeshH(x, z) ?? -9) > 0.35;   // rk: on the rock beside the balcony, where the slope's own rule holds
+  if (tnOnLook(x, z, 0) || (cz && !rk && (cz !== 2 || walk.y < TN_CAVE.ch + 0.5))) { const gt = tnGround(x, z); if (gt === null || gt > walk.y - 2.2) return false; return true; }   // (up on the rock over the passage, the slope's own rule holds)   // stepping onto the balcony or the mouth apron is fine, dropping onto it from the rock above is not
   let dx = x - wx, dz = z - wz; const L = Math.hypot(dx, dz); if (L < 1e-6) return false; dx /= L; dz /= L;
   for (const k of [0, 0.7, 1.4]) { const px = x + dx * k, pz = z + dz * k, tp = tnTrailNear(px, pz);
     if (tp && tp.d < TN_TRAIL.hw + 0.3 && Math.abs(walk.y - tp.y) < 2.2) return false;   // stepping down onto the trail is fine
@@ -2739,8 +2815,9 @@ function tnRouteNear(x, z) {   // the nearest point of the route here: {s, o, y}
 function tnCamOK(x, y, z) {
   const C = TN_CAVE, m = TN_ROUTE.m, q = tnLoc(x, z), c = tnInCave(x, z, -0.3);
   if (c === 1) return y > 0.15 && y < tnVaultY(q.o) - 0.35;
-  if (c === 2) return y > 0.15 && y < C.ch - 0.3;
-  if (c === 3) return y > 0.15;   // out on the balcony: open air
+  if (c === 2 || c === 3) { if (y <= 0.15) return false; const u = Math.abs(q.s - C.cs);
+    if (u < C.cw - 0.45 && y < tnTubeTop(u + 0.45) - 0.45) return true;   // inside the tube, far enough off its walls that the near plane never cuts through them
+    const h = tnMeshH(x, z); return h === null || y > h + 0.2; }   // or out in the open air over the balcony, not into the rock round the mouth
   const r = tnRouteNear(x, z);
   if (r && r.s > m.a - 0.5 && r.s < C.s0 + 0.35 && Math.abs(r.o) < TN.hw - 0.3)   // inside the glass or the rock tunnel, under its round roof
     return y > r.y + 0.15 && y < r.y + TN.cy + Math.sqrt(Math.max(0, TN.R * TN.R - r.o * r.o)) - 0.35;
@@ -2750,6 +2827,13 @@ function tnCamOK(x, y, z) {
   const h = tnMeshH(x, z); return h === null || y > h + 0.2;   // outside: only in the open air over the mountain
 }
 function tnCamClip(camW, camT) {
+  { const C = TN_CAVE, q = tnLoc(camT.x, camT.z), c = tnInCave(camT.x, camT.z), u = q.s - C.cs;   // in the tube, measure from a point in its safe core, so walking along its wall still keeps the camera in
+    if ((c === 2 || c === 3) && Math.abs(u) < C.cw && camT.y < tnTubeTop(u) && q.o > C.mouth - 0.2) {
+      const uc = THREE.MathUtils.clamp(u, -(C.cw - 0.5), C.cw - 0.5), w = tnW(C.cs + uc, q.o);
+      camT = { x: w.x, y: THREE.MathUtils.clamp(camT.y, 0.4, tnTubeTop(Math.abs(uc) + 0.45) - 0.5), z: w.z };
+      const qw = tnLoc(camW.x, camW.z);   // and the camera itself, where it's still along the tube, slides back off the walls and down from the roof
+      if (qw.o > C.mouth && qw.o < C.o0 - 0.5) { const uw = THREE.MathUtils.clamp(qw.s - C.cs, -(C.cw - 0.5), C.cw - 0.5), ww = tnW(C.cs + uw, qw.o);
+        camW.set(ww.x, THREE.MathUtils.clamp(camW.y, 0.4, tnTubeTop(Math.abs(uw) + 0.45) - 0.5), ww.z); } } }
   if (!tnCamOK(camT.x, camT.y, camT.z)) return;
   const vx = camW.x - camT.x, vy = camW.y - camT.y, vz = camW.z - camT.z, len = Math.hypot(vx, vy, vz) || 1, n = Math.min(160, Math.ceil(len / 0.1));
   let fw = 1; for (let i = 1; i <= n; i++) { const f = i / n; if (!tnCamOK(camT.x + vx * f, camT.y + vy * f, camT.z + vz * f)) { fw = Math.max(0, f - 0.15 / len); break; } }
@@ -2757,12 +2841,17 @@ function tnCamClip(camW, camT) {
 }
 function tnCeil(x, z) {   // under the glass and the rock: keep the camera inside the tube, the hall and the passage
   if (tnCarInside(x, z)) return tnCarFloorY(tnCarLocal(x, z).lz) + 1.87;   // under the car's ceiling
-  if (walk.y < 6) { const c = tnInCave(x, z); if (c === 1) return tnVaultY(tnLoc(x, z).o) - 0.6; if (c === 2) return TN_CAVE.ch - 0.6; if (c === 3) return 0; }
+  if (walk.y < 6) { const c = tnInCave(x, z); if (c === 1) return tnVaultY(tnLoc(x, z).o) - 0.6; if (c === 2 || c === 3) { const C = TN_CAVE, u = Math.abs(tnLoc(x, z).s - C.cs), h = c === 3 ? tnMeshH(x, z) : 99;
+      return u < C.cw && h !== null && h > 0.5 ? Math.max(1.9, tnTubeTop(u) - 0.6) : 0; } }
   const d = tnDeck(x, z); if (!d || d.s < TN_ROUTE.m.a - 0.3 || d.s > TN_ROUTE.m.c0 + 0.3) return 0;
   if (Math.abs(walk.y - d.y) > 3) return 0;
   return d.y + TN.cy + Math.sqrt(Math.max(1, TN.R * TN.R - d.o * d.o)) - 0.6;
 }
 // the lake is cut away over the open cut, and over the canyon below the falls
+// the lake's swell dies away toward the approach to the falls, so the approach meets a still lake
+function TN_WAVE_DAMP_GLSL() { const f = v => v.toFixed(3), F = TN_FALL;
+  return `{ vec2 bd = max(abs(wp - vec2(${f(F.x)}, ${f((TN_APP.z0 + F.z + 2) / 2)})) - vec2(${f(F.hw + 2)}, ${f((F.z + 2 - TN_APP.z0) / 2)}), 0.0);
+    h *= smoothstep(2.0, 45.0, length(bd)); }`; }
 function TN_WATER_GLSL() {
   const f = v => v.toFixed(3);
   const cut = L => { const A = tnAt(L.c0), B = tnAt(L.c1);
@@ -2771,18 +2860,23 @@ function TN_WATER_GLSL() {
   const R = TN_RIV.P, F = TN_FALL, RA = tnAt(TN_ROUTE.m.port + 0.6), RB = tnAt(TN_ROUTE.m.c0 + 0.5);
   let riv = ''; for (let i = 0; i < R.length - 1; i++) riv += `\n      { vec2 a = vec2(${f(R[i].x)}, ${f(R[i].z)}), ba = vec2(${f(R[i + 1].x - R[i].x)}, ${f(R[i + 1].z - R[i].z)}); float u = clamp(dot(vWP.xz - a, ba) / dot(ba, ba), 0.0, 1.0); rd = min(rd, length(vWP.xz - a - ba * u)); }`;
   return `
+  // Keep the unbroken lake beyond the model cutoff.
+  if (cutouts > .5 && !beyondRange(distance(vWP, cameraPosition))) {
   if (vWP.x < -54.0 && vWP.z > ${f(TN.z - 30)} && vWP.z < ${f(TN.z + 30)}) {
     ${cut(TN_LAND[1])}
   }
-  if (uNia > 0.5) {   // the holes by the falls, only while the falls are drawn
   { vec2 a = vec2(${f(RA.x)}, ${f(RA.z)}), ba = vec2(${f(RB.x - RA.x)}, ${f(RB.z - RA.z)}); float u = dot(vWP.xz - a, ba) / dot(ba, ba);
     if (u > 0.0 && u < 1.0 && length(vWP.xz - a - ba * u) < ${f(TN.R + 0.6)}) discard; }   // inside the rock tunnel, where the climb crosses the lake's level
-  if (vWP.z > ${f(F.z - 0.4)} && vWP.x < ${f(F.x + 40)} && vWP.x > ${f(TN_MT.x0)} && vWP.z < ${f(TN_MT.z1)}) {
+  { float ax = abs(vWP.x - ${f(F.x)}), edge = ${f(TN_APP.z0 + 10)} + 2.5 * sin(vWP.x * 0.37) + 1.5 * sin(vWP.x * 0.91 + 1.3);   // under the approach, from an uneven line where it's fully in
+    if (vWP.z > edge && vWP.z < ${f(F.z + 2)} && ax < ${f(F.hw - 1)} + 3.0 * smoothstep(${f(F.z - 5)}, ${f(F.z - 3)}, vWP.z)) discard; }
+  if (vWP.z > ${f(F.z - 0.4)} && vWP.x < ${f(TN_MT.x1)} && vWP.x > ${f(TN_MT.x0)} && vWP.z < ${f(TN_MT.z1)}) {
     float rd = 1e9;${riv}
-    if (rd < ${f(14 + 7 + 5)}) discard;
+    if (rd < ${f(TN_FALL.hw + 41)} - 17.0 * smoothstep(28.0,145.0,vWP.z - ${f(F.z)})) discard;
   }
   }`;
 }
+const water = new THREE.Mesh(wGeo, makeLakeMaterial());
+water.frustumCulled = false; water.position.y = WATER_Y; water.userData.noCast = true; scene.add(water);
 let tnFish = null, tnTrainG = null, tnScope = null, tnScopeEl = null;
 const TN_SCOPES = [];
 const TN_SCOPE = { y0: -0.12, y1: 0.2, p0: -0.05, p1: 0.09, fov: 7, f0: 1.5, f1: 22 };   // the coin telescopes: the lookout's, aimed at the city, and the balcony's, aimed up the canyon at the falls
@@ -2793,8 +2887,8 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
   const DS = { side: THREE.DoubleSide };
   const conc = M(0xb3ada2, { roughness: 0.9, ...DS }), steel = M(0x3e4b55, { metalness: 0.5, roughness: 0.55 }), white = M(0xf2f2ee, DS);
   const asph = M(0x3a3d44, { roughness: 0.9, ...DS }), railM = M(0x9aa0a8, { metalness: 0.7, roughness: 0.35, ...DS }), ballast = M(0x4a4742, { roughness: 1, ...DS });
-  const wood = M(0x7a5a3c, { roughness: 0.9, ...DS }), dirt = M(0x8c7b5f, { roughness: 1, ...DS }), earth = M(0x4a4134, { roughness: 1, ...DS });
-  const rock = M(0x655c4f, { flatShading: true, roughness: 1, ...DS, emissive: 0x1c150d, emissiveIntensity: 1 }), cfloor = M(0x77726a, { roughness: 0.95, ...DS, emissive: 0x15120d, emissiveIntensity: 1 });
+  const wood = M(0x9b6a43, { emissive:0x4a2e1d,roughness: 0.9, ...DS }), dirt = M(0xce9d66, { emissive:0x665035,roughness: 1, ...DS });
+  const rock = M(0x796271, { flatShading: true, roughness: 1, ...DS, emissive: 0x382839, emissiveIntensity: 1 }), cfloor = M(0x77726a, { roughness: 0.95, ...DS, emissive: 0x15120d, emissiveIntensity: 1 });
   const strip = glow(0xbfe6ff, 2.2), cyan = glow(0x7fe6ff, 1.8), yel = glow(0xffd35a, 1.4), warm = glow(0xffd08a, 1.7);
   strip.side = cyan.side = yel.side = warm.side = THREE.DoubleSide;
   const P = TN_ROUTE.pts, m = TN_ROUTE.m, C = TN_CAVE;
@@ -2945,8 +3039,8 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       F.push({ s0: m.a + 8 + tnRnd() * (m.port - m.a - 16), side: sh % 2 ? 1 : -1, o: TN.R + 1.4 + tnRnd() * (TN.sw - TN.R - 3), y: TN.bed + 3 + tnRnd() * (TN.lid - TN.bed - 5),
         v: (sh % 3 ? 1 : -1) * (1.2 + tnRnd() * 1.6), ph: tnRnd() * 6.28, sc: 4 + tnRnd() * 5, col: [0xf2a65a, 0x9fd3e6, 0xe8e8e8, 0xf0d060, 0x7fb8a8][sh % 5] }); }
     const fm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, flatShading: true, side: THREE.DoubleSide, emissive: 0x1a3440, emissiveIntensity: 1 });
-    const im = new THREE.InstancedMesh(fishGeo(), fm, n); im.frustumCulled = false; im.userData.noCast = true;
-    F.forEach((f, i) => im.setColorAt(i, new THREE.Color(f.col))); G.add(im); tnFish = { im, F, D: new THREE.Object3D() }; tnFish.D.rotation.order = 'YXZ'; }
+    const im = new THREE.InstancedMesh(fishGeo(), fm, n); im.count = 0; im.frustumCulled = false; im.userData.noCast = true;
+    F.forEach((f,i) => { f.color = new THREE.Color(f.col); im.setColorAt(i, f.color); }); G.add(im); tnFish = { im, F, D: new THREE.Object3D() }; tnFish.D.rotation.order = 'YXZ'; }
   // signs: on the headwall over the glass where the cut ends, and over the tunnel's mouth inside the cave
   const sign = (txt) => canvasTex(512, 64, (cx, w, h) => { cx.fillStyle = '#0d1a22'; cx.fillRect(0, 0, w, h); cx.fillStyle = '#bff3ff'; cx.font = 'bold 40px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(txt, w / 2, h / 2 + 2); });
   { const p = tnAt(m.a), { f } = fr(p), y = (p.y + TN.cy + TN.R + 0.3) / 2 + 0.15;   // flat on the headwall, between the arch and the top of the wall
@@ -2981,9 +3075,13 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
     const hash = (i, j) => { let h = Math.imul(i + 31, 374761393) ^ Math.imul(j + 17, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
     for (let i = 0; i <= nx; i++) { V.push([]); for (let j = 0; j <= nz; j++) {
       let x = B.x0 + i * st, z = B.z0 + j * st; const q = tnLoc(x, z), edge = i === 0 || j === 0 || i === nx || j === nz || (Math.abs(q.o) < 22 && Math.abs(q.s - m.port) < 9);
-      const calm = !!tnLedgeAt(x, z) || Math.hypot(x - TN_LOOK.x, z - TN_LOOK.z) < 10 || tnMouthWin(x, z, 4);   // the trail's ledge and the lookout's spot stay smooth
+      const calm = Math.hypot(x - TN_LOOK.x, z - TN_LOOK.z) < 10 || tnGarden(x,z) < 15 || (Math.abs(x-TN_FALL.x)<62 && z < TN_FALL.z + 48);   // only the lookout's spot stays smooth: along the trail the mountain is as rough as anywhere, the path cut exactly into it below
       if (!edge && !calm) { x += (hash(i, j) - 0.5) * st * 0.6; z += (hash(j + 5, i) - 0.5) * st * 0.6; }
-      const L = tnLand(x, z); V[i].push([x, L.h + (L.k === 1 && L.h > 4 && !calm ? (hash(i + 9, j + 2) - 0.5) * 3 : 0), z, L.k]); } }
+      // Two closely spaced rows form a clean vertical shelf behind the falling sheet.
+      if (Math.abs(x-TN_FALL.x) < TN_FALL.hw + 8 && Math.abs(z-TN_FALL.z)<2.1)
+        z = TN_FALL.z + (z < TN_FALL.z ? -0.48 : 0.12);
+      const L = tnLand(x, z), ld = tnLedgeAt(x, z), jy = ld ? 1 - 0.5 * ld.w : 1;   // the ledge's broad shape stays, its facets jostled like the rest (a little less up and down right by the path)
+      V[i].push([x, L.h + (L.k === 1 && L.h > 4 && !calm ? (hash(i + 9, j + 2) - 0.5) * 1.35 * jy : 0), z, L.k]); } }
     const triY = (T, x, z) => { const [a, b, c] = T, d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) return null;
       const l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d, l3 = 1 - l1 - l2;
       return l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6 ? null : l1 * a[1] + l2 * b[1] + l3 * c[1]; };
@@ -2993,60 +3091,209 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
         const p = V[i][j], q = V[i + 1][j], r = V[i + 1][j + 1], s = V[i][j + 1];
         for (const T of [[p, s, r], [p, r, q]]) { const y = triY(T, x, z); if (y !== null) return T.every(v => v[3] === 0) || skip(T) ? null : y; } }
       return null; };
-    // round the passage's mouth the canyon wall is near upright: those cells are split finely and follow the land exactly, so the wall
-    // meets the mouth cleanly (the cells' own edges stay straight, so they still join their neighbours)
-    const FINE = new Map(), nf = 7, isF = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && tnMouthWin((V[i][j][0] + V[i + 1][j + 1][0]) / 2, (V[i][j][2] + V[i + 1][j + 1][2]) / 2);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = V[i][j], q = V[i + 1][j], r = V[i + 1][j + 1], s = V[i][j + 1];
-      if (!isF(i, j)) continue; const nA = isF(i - 1, j), nB = isF(i + 1, j), nC = isF(i, j - 1), nD = isF(i, j + 1);
-      const G2 = []; for (let a = 0; a <= nf; a++) { G2.push([]); for (let b = 0; b <= nf; b++) { const u = a / nf, v = b / nf;
-        const x = p[0] * (1 - u) * (1 - v) + q[0] * u * (1 - v) + r[0] * u * v + s[0] * (1 - u) * v, z = p[2] * (1 - u) * (1 - v) + q[2] * u * (1 - v) + r[2] * u * v + s[2] * (1 - u) * v;
-        let y, k = 1;
-        if ((a === 0 || a === nf) && (b === 0 || b === nf)) y = (a ? (b ? r : q) : (b ? s : p))[1];
-        else if (a === 0 && !nA) y = p[1] + (s[1] - p[1]) * v; else if (a === nf && !nB) y = q[1] + (r[1] - q[1]) * v;
-        else if (b === 0 && !nC) y = p[1] + (q[1] - p[1]) * u; else if (b === nf && !nD) y = s[1] + (r[1] - s[1]) * u;
-        else { const L = tnLand(x, z); y = L.h; k = L.k; }
-        G2[a].push([x, y, z, k]); } }
-      FINE.set(i * 100000 + j, G2); }
-    const doorHole = T => { const q = tnLoc((T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][2] + T[1][2] + T[2][2]) / 3); return Math.abs(q.s - C.cs) < C.cw + 0.25 && q.o > C.mouth - 0.6 && q.o < C.mouth + 1.5; };   // left open behind the mouth's rock arch
-    const fineTris = G2 => { const out = []; for (let a = 0; a < nf; a++) for (let b = 0; b < nf; b++) { const p = G2[a][b], q = G2[a + 1][b], r = G2[a + 1][b + 1], s = G2[a][b + 1]; for (const T of [[p, s, r], [p, r, q]]) if (!doorHole(T)) out.push(T); } return out; };
-    { const coarse = tnMeshH; tnMeshH = (x, z) => { const i0 = Math.floor((x - B.x0) / st), j0 = Math.floor((z - B.z0) / st);
-        for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const G2 = FINE.get(i * 100000 + j); if (!G2) continue;
-          for (const T of fineTris(G2)) { const y = triY(T, x, z); if (y !== null) return y; } }
-        return coarse(x, z); }; }
+    // the passage is a tube bored straight through the rock: where it meets the sheet is the cave's mouth. Find where each point round
+    // its outline comes out (going east from the hall, the first place the sheet drops below it), the furthest out of them, and where
+    // the balcony runs into the cliff: far enough in that rock stands over its whole inner edge, and the tube's floor meets it everywhere
+    const TUBE = [[-C.cw, 0], [C.cw, 0], [C.cw, C.tw]]; for (let k = 1; k < 12; k++) { const th = Math.PI * k / 12; TUBE.push([C.cw * Math.cos(th), C.tw + (C.ch - C.tw) * Math.sin(th)]); } TUBE.push([-C.cw, C.tw]);
+    const exitO = (u, y) => { const at = o => { const w = tnW(C.cs + u, o), h = tnMeshH(w.x, w.z); return h !== null && h > y; };
+      let o = C.o0; while (o > C.o0 - 60 && at(o - 0.1)) o -= 0.1; let lo = o - 0.1, hi = o; for (let k = 0; k < 10; k++) { const md = (lo + hi) / 2; if (at(md)) hi = md; else lo = md; } return (lo + hi) / 2; };
+    { let mo = Infinity; let cr = -Infinity; for (let k = 0; k < TUBE.length; k++) { const e = exitO(TUBE[k][0], TUBE[k][1]); mo = Math.min(mo, e); cr = Math.max(cr, e); } C.mouth = mo; C.crown = cr;
+      let e = -Infinity; for (let u = -C.balW; u <= C.balW + 1e-6; u += 0.25) e = Math.max(e, exitO(u, Math.abs(u) < C.cw ? 0 : 0.3)); C.E = Math.min(C.o0 - 1, e + 0.1); }
+    // the last stretch before the mouth flares open, a little more with each metre, so its edge is a rounded bevel and not a knife edge:
+    // the outline grows about the middle of its floor (the floor stays level), from fa (half a metre in from where its roof first comes out)
+    C.fa = C.crown + 0.5; C.fk = 0.1; C.sc = o => 1 + C.fk * Math.max(0, C.fa - o);
+    C.exitF = (u, y) => { const at = o => { const sc = C.sc(o), w = tnW(C.cs + u * sc, o), h = tnMeshH(w.x, w.z); return h !== null && h > y * sc; };
+      let o = C.fa; while (o > C.o0 - 60 && at(o - 0.1)) o -= 0.1; let lo = o - 0.1, hi = o; for (let k = 0; k < 12; k++) { const md = (lo + hi) / 2; if (at(md)) hi = md; else lo = md; } return Math.min(C.fa - 0.05, (lo + hi) / 2); };
+    C.mouth = Math.min(...TUBE.map(([u, y]) => C.exitF(u, y)));
+    // the sheet's own faces are cut exactly where the tube passes through them (each face is flat, so the cut keeps the facets as they are):
+    // the tube's inside is the outline swept east, from the hall out to the mouth
+    const lin = v => { const q = tnLoc(v[0], v[2]); return [q.s - C.cs, v[1], q.o]; };
+    const HP = []; for (let k = 0; k < TUBE.length; k++) { const a = TUBE[k], b = TUBE[(k + 1) % TUBE.length], ex = b[0] - a[0], ey = b[1] - a[1]; HP.push(L => ex * (L[1] - a[1]) - ey * (L[0] - a[0])); }
+    HP.push(L => L[2] - C.fa, L => C.o0 + 0.5 - L[2]);
+    const HF = []; for (let k = 0; k < TUBE.length; k++) { const a = TUBE[k], b = TUBE[(k + 1) % TUBE.length], ex = b[0] - a[0], ey = b[1] - a[1]; HF.push(L => { const sc = C.sc(L[2]); return ex * (L[1] - a[1] * sc) - ey * (L[0] - a[0] * sc); }); }   // linear in o, so still flat
+    HF.push(L => L[2] - (C.mouth - 0.05), L => C.fa + 0.01 - L[2]);
+    const mix = (a, b, t) => { const c = a[4] && b[4] ? a[4].map((v, i) => v + (b[4][i] - v) * t) : a[4]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, t < 0.5 ? a[3] : b[3], c]; };
+    const clipT = (P2, f, tr) => { const out = []; for (let i = 0; i < P2.length; i++) { const a = P2[i], b = P2[(i + 1) % P2.length], fa = f(tr(a)), fb = f(tr(b));
+        if (fa >= 0) out.push(a); if ((fa >= 0) !== (fb >= 0)) out.push(mix(a, b, fa / (fa - fb))); } return out; };
+    // cut a face by one solid (a list of half-spaces, inside where each is >= 0, measured on the points as tr gives them): what's left outside
+    const cutBy = (T, H, tr) => { const Ls = T.map(tr); if (H.some(f => Ls.every(L => f(L) <= 0))) return [T];
+      const out = []; let rest = T; for (const f of H) { const o2 = clipT(rest, L => -f(L), tr); for (let i = 1; i < o2.length - 1; i++) out.push([o2[0], o2[i], o2[i + 1]]);
+        rest = clipT(rest, f, tr); if (rest.length < 3) break; } return out; };
+    // the trail's cutting: each stretch of it a box with level sides, its ends on the bends' bisectors, and everything over its floor taken
+    // out, so the path is cut into the mountain exactly where it runs, and the rock round it keeps its own facets
+    const TP = TN_TRAIL.P, TW = TN_TRAIL.hw + 0.02, TSOL = [];
+    { const dir = i => { const a = TP[i], b = TP[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [(b.x - a.x) / L, (b.z - a.z) / L]; };
+      const bis = (d0, d1) => { const x = d0[0] + d1[0], z = d0[1] + d1[1], L = Math.hypot(x, z) || 1; return [x / L, z / L]; };
+      for (let i = 0; i < TP.length - 1; i++) { const d = dir(i), a = { ...TP[i] }, b = TP[i + 1], na = i ? bis(dir(i - 1), d) : d, nb = i < TP.length - 2 ? bis(d, dir(i + 1)) : d;
+        if (i === 0) { a.x -= d[0] * 1.5; a.z -= d[1] * 1.5; }   // starting a little back toward the balcony, so no rock is left in the way of the first step
+        const L = Math.hypot(b.x - a.x, b.z - a.z), g = (b.y - TP[i].y) / L, ya = TP[i].y - (i === 0 ? g * 1.5 : 0), n = [-d[1], d[0]];
+        const H = [v => TW - (n[0] * (v[0] - a.x) + n[1] * (v[2] - a.z)), v => TW + (n[0] * (v[0] - a.x) + n[1] * (v[2] - a.z)),
+          v => na[0] * (v[0] - a.x) + na[1] * (v[2] - a.z), v => -(nb[0] * (v[0] - b.x) + nb[1] * (v[2] - b.z)),
+          v => v[1] - (ya + g * (d[0] * (v[0] - a.x) + d[1] * (v[2] - a.z))) + 0.02];
+        TSOL.push({ H, a, b, na, nb, n, d, ya, g, x0: Math.min(a.x, b.x) - 3, x1: Math.max(a.x, b.x) + 3, z0: Math.min(a.z, b.z) - 3, z1: Math.max(a.z, b.z) + 3 }); } }
+    const idW = v => v; TN_TRAIL.sol = TSOL;
+    const cutTube = T => { let P2 = [T]; for (const H of [HP, HF]) P2 = P2.flatMap(t => cutBy(t, H, lin));
+      const x0 = Math.min(T[0][0], T[1][0], T[2][0]), x1 = Math.max(T[0][0], T[1][0], T[2][0]), z0 = Math.min(T[0][2], T[1][2], T[2][2]), z1 = Math.max(T[0][2], T[1][2], T[2][2]);
+      for (const S of TSOL) if (x1 > S.x0 && x0 < S.x1 && z1 > S.z0 && z0 < S.z1) P2 = P2.flatMap(t => cutBy(t, S.H, idW));
+      return P2; };
     const pos = [], col = [], cc = new THREE.Color();
-    // colour at each point, blended so the grass gives way to rock smoothly: by height in soft bands, and by how steep the land is there
-    // (so a cliff is rock all the way down, not grass and rock in teeth). Each face still gets its own small shade, so it stays faceted.
-    const BAND = [[-99, 0x4f4a40], [0, 0x4f4a40], [4, 0x4c6a3d], [16, 0x4c6a3d], [21, 0x6e675a], [32, 0x6e675a], [37, 0x9a948a]].map(([y, c]) => [y, new THREE.Color(c)]);
-    const ROCK = new THREE.Color(0x645c4f), RK = new THREE.Color(0x34403f), c1 = new THREE.Color();
-    const slope = (G, a, b) => { const n = G.length - 1, m2 = G[0].length - 1, A = G[Math.max(0, a - 1)][b], B2 = G[Math.min(n, a + 1)][b], C2 = G[a][Math.max(0, b - 1)], D = G[a][Math.min(m2, b + 1)];
-      const gx = (B2[1] - A[1]) / Math.max(0.01, Math.hypot(B2[0] - A[0], B2[2] - A[2])), gz = (D[1] - C2[1]) / Math.max(0.01, Math.hypot(D[0] - C2[0], D[2] - C2[2])); return Math.hypot(gx, gz); };
-    const vcol = (v, g) => { const y = v[1]; let k = 1; while (k < BAND.length - 1 && BAND[k][0] < y) k++;
-      const [y0, a0] = BAND[k - 1], [y1, a1] = BAND[k]; c1.copy(a0).lerp(a1, THREE.MathUtils.clamp((y - y0) / Math.max(1e-6, y1 - y0), 0, 1));
-      if (y < 32) c1.lerp(ROCK, tnSmooth(2.1, 3.6, g)); return [c1.r, c1.g, c1.b]; };
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) V[i][j][4] = vcol(V[i][j], slope(V, i, j));
-    for (const G2 of FINE.values()) for (let a = 0; a <= nf; a++) for (let b = 0; b <= nf; b++) G2[a][b][4] = vcol(G2[a][b], slope(G2, a, b));
+    // One colour per facet keeps the edges of the turf and the strata crisp.
+    const normal = new THREE.Vector3(), edgeV = new THREE.Vector3();
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = V[i][j], q = V[i + 1][j], r = V[i + 1][j + 1], s = V[i][j + 1];
-      const G2 = FINE.get(i * 100000 + j);
-      for (const T of G2 ? fineTris(G2) : [[p, s, r], [p, r, q]]) { if (T.every(v => v[3] === 0) || skip(T)) continue;
-        const y = (T[0][1] + T[1][1] + T[2][1]) / 3, bed = T.some(v => v[3] === 2) && y < -8; let k = 0.88 + hash(i * 31 + j, T[2] === q ? 1 : 2) * 0.24, flat = bed;
-        if (G2) k = 0.9 + hash(Math.round(T[0][0] * 3.1 + T[1][2] * 1.7), Math.round(T[2][0] * 2.3 + T[0][2] * 2.9)) * 0.2; if (bed) cc.copy(RK);
-        for (const v of T) { pos.push(v[0], v[1], v[2]); const c = flat || !v[4] ? [cc.r, cc.g, cc.b] : v[4]; col.push(c[0] * k, c[1] * k, c[2] * k); } } }
+      for (const T0 of [[p, s, r], [p, r, q]]) { if (T0.every(v => v[3] === 0) || skip(T0)) continue;
+        const [a,b,c] = T0, y = (a[1]+b[1]+c[1])/3, x = (a[0]+b[0]+c[0])/3, z = (a[2]+b[2]+c[2])/3;
+        normal.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(edgeV.set(c[0]-a[0],c[1]-a[1],c[2]-a[2])).normalize();
+        const grass = normal.y > .78 && y > -31, rnd = hash(i*31+j,c===q?1:2);
+        if(grass) cc.setHex(0x779d49).lerp(new THREE.Color(0xd4d85b),.34+.24*Math.sin(x*.19+z*.09)+.32*rnd);
+        else cc.setHex(0x424369).lerp(new THREE.Color(0xbf837b),.23+.18*Math.sin(x*.14+z*.11+y*.035)+.27*rnd);
+        const k = (.83+.24*rnd) * (.62+.38*tnSmooth(-46,1,y)) * (.58+.42*tnSmooth(9,12,tnGarden(x,z)));
+        for (const T of cutTube(T0)) for (const v of T) { pos.push(v[0],v[1],v[2]); col.push(cc.r*k,cc.g*k,cc.b*k); }
+      } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    const mtn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: THREE.DoubleSide, emissive: 0x10140e, emissiveIntensity: 1 }));
+    const mtn = new THREE.Mesh(g, terrainPaint);
     mtn.userData.noCast = true; mtn.receiveShadow = true; G.add(mtn); }
   const gH = (x, z) => { const h = tnMeshH(x, z); return h === null ? -8 : Math.max(h, WATER_Y); };
   // low pines over the grassy slopes, kept off the trail, the lookout, the passage's mouth and the steep rock
-  { const B = TN_MT, pine = M(0x2d4d2e, { flatShading: true, roughness: 1, emissive: 0x0b170c, emissiveIntensity: 1 }), pine2 = M(0x3b5c33, { flatShading: true, roughness: 1, emissive: 0x0e1a0c, emissiveIntensity: 1 });
+  { const B = TN_MT, pine = M(0x608132, { flatShading: true, roughness: 1, emissive: 0x30451a, emissiveIntensity: 1 }), pine2 = M(0x80a139, { flatShading: true, roughness: 1, emissive: 0x435c1b, emissiveIntensity: 1 });
     const KS = new THREE.Vector3(), c1 = new THREE.ConeGeometry(1.5, 3.0, 6), c2 = new THREE.ConeGeometry(1.1, 2.4, 6), tk = new THREE.CylinderGeometry(0.16, 0.22, 1.3, 5), mo = tnW(C.cs, C.mouth);
-    let n = 0;
-    for (let i = 0; (B.x0 + i * 6.5) < B.x1; i++) for (let j = 0; (B.z0 + j * 6.5) < B.z1; j++) { if (tnHash(i, j, 41) > 0.5) continue;
+    for (let i = 0; (B.x0 + i * 6.5) < B.x1; i++) for (let j = 0; (B.z0 + j * 6.5) < B.z1; j++) { if (tnHash(i, j, 41) > 0.193) continue;
       const x = B.x0 + i * 6.5 + (tnHash(i, j, 42) - 0.5) * 5, z = B.z0 + j * 6.5 + (tnHash(i, j, 43) - 0.5) * 5;
-      if (tnLand(x, z).k !== 1) continue; const h = tnMeshH(x, z); if (h === null || h < 2.5 || h > 22) continue;
-      if (Math.max(Math.abs(gH(x + 2, z) - h), Math.abs(gH(x - 2, z) - h), Math.abs(gH(x, z + 2) - h), Math.abs(gH(x, z - 2) - h)) > 1.7) continue;
+      if (tnLand(x, z).k !== 1 || (z<TN_FALL.z+6 && tnMeshH(x,z)<1) || tnGarden(x,z) < 16 || tnSpurDist(x,z)<3) continue; const h = tnMeshH(x, z); if (h === null || h < -26 || h > 33) continue;
+      if (Math.max(...[[-1.3,0],[1.3,0],[0,-1.3],[0,1.3]].map(([u,v])=>Math.abs((tnMeshH(x+u,z+v)??-99)-h))) > 1.7) continue;
       const tn = tnTrailNear(x, z); if (tn && tn.d < 3.5) continue;
       if (Math.hypot(x - TN_LOOK.x, z - TN_LOOK.z) < 9 || Math.hypot(x - mo.x, z - mo.z) < 9) continue;
-      const k = 0.75 + tnHash(i, j, 44) * 0.6, ry = tnHash(i, j, 45) * 6.28, M4 = (y, g, mat) => binAdd(bins, g, mat, _m4.compose(_v.set(x, h + y * k, z), _q.setFromAxisAngle(_Y, ry), KS.set(k, k, k)));
-      M4(0.55, tk, wood); M4(2.4, c1, tnHash(i, j, 46) < 0.5 ? pine : pine2); M4(4.0, c2, pine); n++; } }
+      const k = 0.65 + tnHash(i, j, 44) * 0.79, ry = tnHash(i, j, 45) * 6.28, M4 = (y, g, mat) => binAdd(bins, g, mat, _m4.compose(_v.set(x, h + y * k, z), _q.setFromAxisAngle(_Y, ry), KS.set(k, k, k)));
+      M4(0.55, tk, wood); M4(2.4, c1, tnHash(i, j, 46) < 0.5 ? pine : pine2); M4(4.0, c2, pine); } }
+  // Small indexed primitives are expanded once into a single coloured triangle batch.
+  // Local axes for each guardian are +X to the viewer's right, +Z towards the lake.
+  {
+    const V=(...a)=>new THREE.Vector3(...a), up=V(0,1,0), ico=new THREE.IcosahedronGeometry(1,0);
+    const form=new THREE.SphereGeometry(1,12,8), fine=new THREE.SphereGeometry(1,10,6);
+    const out=[], colors=[], v=V(),rot=new THREE.Quaternion();
+    let origin=null;
+    function emit(geo,hex,center,size,q=rot.identity()){
+      const p=geo.attributes.position,ind=geo.index, c=new THREE.Color(hex);
+      for(let i=0;i<(ind?ind.count:p.count);i++){
+        v.fromBufferAttribute(p,ind?ind.getX(i):i).multiply(size).applyQuaternion(q).add(center);
+        if(origin) v.set(origin.x-v.x,origin.y+v.y,origin.z-v.z);
+        out.push(v.x,v.y,v.z); colors.push(c.r,c.g,c.b);
+      }
+    }
+    function flush(parent, material=terrainPaint){
+      const g=geoOf(out);g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      const mesh=new THREE.Mesh(g,material); mesh.userData.merged=true;mesh.userData.noCast=true;
+      parent.add(mesh);out.length=colors.length=0;return mesh;
+    }
+    const ball=(c,x,y,z,a,b,d,angle=0,g=form)=>emit(g,c,V(x,y,z),V(a,b,d),rot.setFromAxisAngle(V(0,0,1),angle));
+    const drum=(c,x,y,z,rt,rb,h,n=12,depth=1)=>emit(new THREE.CylinderGeometry(rt,rb,h,n),c,V(x,y,z),V(1,1,depth));
+    function limb(c,a,b,r,r2=r){
+      const A=V(...a),B=V(...b),axis=B.clone().sub(A);
+      emit(new THREE.CylinderGeometry(r2,r,axis.length(),9),c,A.lerp(B,.5),V(1,1,1),rot.setFromUnitVectors(up,axis.normalize()));
+      for(const [p,w] of [[a,r],[b,r2]]) ball(c,...p,w,w,w,0,fine);
+    }
+    function bow(y,z,k){
+      for(const i of [-1,1]){
+        ball(0xef7090,i*1.17*k,y,z,1.4*k,.91*k,.49*k,.18*i,fine);
+        ball(0xe05883,.65*i*k,y-1.21*k,z-.04,.47*k,1.56*k,.24*k,.32*i,fine);
+      }
+      ball(0xff99a4,0,y,z+.12*Math.sign(z),.72*k,.73*k,.64*k);
+    }
+    for(const side of [-1,1]){
+      const girl=side===-1, s=side, F=TN_FALL, gold=0xffc335, paw=0xffc94c, pink=0xff97ae, white=0xfff1d8;
+      origin=V(F.x+side*TN_GUARD.offset,TN_GUARD.h+3.3,F.z+TN_GUARD.z);
+      drum(0x946f75,0,-2,0,9.15,10.35,3.95,10);
+      drum(0xd9ac92,0,-.26,0,8.82,9.15,.52,10);
+      for(const j of [-1,1]){
+        ball(0xad7c64,3.32*j,.05,.45,2.95,.13,3.12);
+        drum(gold,j*3.32,1.92,0,2.37,2.16,3.68,10);
+        ball(paw,3.32*j,.9,.54,2.43,1.17,2.77);
+        if(!girl) drum(0xf25c30,j*3,3.91,.1,3.36,3.15,2.75,10,1.19);
+      }
+      ball(girl?pink:gold,0,9.01,0,6.84,5.95,5.02);
+      if(girl){
+        ball(0xfb89a1,0,5.36,.06,7.16,3.02,5.72);
+        drum(pink,0,7.06,0,6.36,7.16,3.53,14,.8);
+        for(const j of [-1,1])ball(white,j*1.29,12.25,4,1.69,1.76,.63,.36*j);
+        for(const y of [7.65,9.05])ball(white,0,y,5.63,.35,.37,.27);
+        bow(11.44,5.03,.78);bow(11.54,-4.62,1.14);
+      }else{
+        ball(0xef5930,0,5.43,0,7.01,2.35,5.35);
+        drum(0xff6d38,0,5.69,0,7.04,7.12,2.85,14,.782);
+        drum(0xff8749,0,7.22,0,7.07,7.05,.35,14,.782);
+      }
+      // Arms are separate from the torso, with the palm on the waterfall side.
+      limb(gold,[-s*5.4,11,.1],[-s*7.8,7.24,1.03],1.55,1.29);
+      limb(paw,[-s*7.8,7.24,1.03],[-s*7.94,5.81,1.72],1.32,1.16);
+      ball(paw,-s*7.01,6.45,2.55,.65,.84,.64);
+      limb(gold,[s*5.48,11,.34],[s*9.61,12.1,2.17],1.78,1.59);
+      limb(gold,[s*9.61,12.1,2.17],[s*10.94,14.07,4.57],1.6,1.47);
+      if(girl) for(const j of [-1,1]) ball(0xf48da4,j*6.43,11.27,1.03,2.31,2.05,2.31);
+      ball(paw,s*11.12,15.3,5.01,2.22,2.36,1.08);
+      for(let i=0;i<4;i++){
+        const x=s*(9.7+i*.94), y=[19.22,19.94,19.58,18.72][i];
+        limb(paw,[x,16.28,5.13],[x+s*.055*(i-1),y,5.1],.54,.469);
+      }
+      limb(paw,[s*9.98,14.63,5.55],[s*8.48,16.06,5.69],.88,.72);
+      // Hood, ears, scalloped trim, muzzle, eyes and tiny highlights.
+      if(girl)ball(white,0,19.66,-1.39,9.02,8.1,6.59);
+      ball(gold,0,19.31,.47,8.51,7.24,6.73);
+      for(const j of [-1,1]){
+        ball(gold,j*6.91,23.57,.55,1.58,2.13,1.33,-j*.65,fine);
+        ball(0xef9136,j*7.1,23.77,1.34,.89,1.24,.71,-j*.65,fine);
+      }
+      if(girl)for(let i=0;i<23;i++){
+        const a=i*Math.PI*2/23;
+        ball(i%2?0xfff3d9:0xffe9cf,8.01*Math.cos(a),19.8+7.23*Math.sin(a),2.09+1.43*Math.sin(a),1.42,1.33,1.88,a,fine);
+      }
+      ball(0xff9825,0,17.23,4.12,8.12,4.6,4.63);
+      for(const j of [-1,1]){
+        ball(0xfff9ed,j*4.04,21.97,5.54,1.36,1.4,1.02);
+        ball(0x331d23,j*3.98,22.02,6.36,.88,1.01,.58);
+        ball(0xffffff,j*3.98-.29,22.2,6.85,.29,.3,.16,0,fine);
+        if(girl){
+          ball(gold,j*4.06,23.61,6.01,1.89,1.38,.91,j*.34);
+          limb(0x562c24,[j*2.75,21.96,6.84],[j*5.42,22.91,6.62],.15,.09);
+          ball(0xf77b32,j*4.26,17.36,7.93,1.25,1.1,.35);
+        }
+      }
+      if(girl) for(const j of [-1,1]) limb(0x73332a,[0,17.62,8.75],[j*.91,17.04,8.7],.13,.12);
+      else limb(0x3a1c1d,[-1,17.03,8.76],[.95,16.91,8.76],.19);
+      const top=girl?27.88:26.75;
+      ball(0xff8117,0,top,.04,2.91,1.71,2.48);
+      limb(0x815630,[0,top+1.2,0],[-.33,top+2.32,0],.27,.19);
+      for(const j of (girl?[-1,1]:[1]))ball(0x7ca52e,j*1.06,top+2.44,0,1.56,.7,.64,.73*j,ico);
+    }
+    origin=null;
+    // Leave a clear loop around the pedestal and link it to the opening behind the lookout.
+    for(let i=0;i<=29;i++){
+      const t=i/29,p=tnSpurPoint(t),h=tnMeshH(p.x,p.z);
+      ball(i%2?0xc7996a:0xdab67f,p.x,h-.055,p.z,1.24,.17,.95,0,ico);
+      if(i%7===3){
+        const x=p.x-1.52,y=tnMeshH(x,p.z);
+        drum(0x744833,x,y+.46,p.z,.12,.16,1.03,6);
+        drum(0xffcc72,x,y+1.1,p.z,.17,.18,.29,6);
+        drum(0x673e37,x,y+1.32,p.z,.01,.27,.18,6);
+      }
+    }
+    for(let i=0;i<127;i++){
+      const x=TN_FALL.x+(i%2?1:-1)*(37+tnHash(i,9)*51),z=TN_FALL.z-18+tnHash(i,7)*75;
+      const h=tnMeshH(x,z);
+      if(h===null||h<1||tnGarden(x,z)<13||tnSpurDist(x,z)<2.8||tnTrailNear(x,z)?.d<3||tnOnLook(x,z,3))continue;
+      const k=.25+tnHash(i,13)*.83;
+      if(i%4===1) ball(0xad8082,x,h,z,k*1.6,k,k*1.3,.2,ico);
+      else for(let j=0;j<3;j++)ball(j===1?0xffaea2:0xffe9b4,x+.34*j,h+.22,z+.18*j,.24,.3,.22,j,ico);
+    }
+    flush(G);
+    // A single batch of distant, faceted clouds follows the sky sphere.
+    for(let i=0;i<47;i++){
+      const a=i*2.4,x=Math.sin(a)*780,z=Math.cos(a)*780,y=42+tnHash(i,57)*193,k=.38+.52*tnHash(i,32);
+      for(let j=-2;j<=2;j++){
+        const h=k*(37-10*Math.abs(j))*(.65+.65*tnHash(i,j,15));
+        ball(0xffd3c8,x+j*26*k*Math.cos(a),y+h*.63,z-j*26*k*Math.sin(a),39*k,h,36*k,0,ico);
+      }
+    }
+    flush(skyGroup, cloudPaint);
+  }
   // the cave: a hall with upright walls and a rough rock vault, the tunnel coming in through its north end; the passage east to the canyon
   { const rows = [], ss = []; for (let s = C.s0; s <= C.s1 + 0.01; s += 2) ss.push(s); for (const s of [C.cs - C.cw, C.cs + C.cw]) if (!ss.some(v => Math.abs(v - s) < 0.01)) ss.push(s); ss.sort((a, b) => a - b);
     const prof = (i) => { const pr = [[C.o0, 0], [C.o0, C.ch], [C.o0, C.wall]];
@@ -3097,7 +3344,7 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       binAdd(bins, geoOf(fp), cfloor, _m4.identity()); }
     // the floor of the hall and the passage, a few warm lamps on the walls, and a round turning space for the road at the hall's far end
     const fl = (s0, s1, o0, o1) => { const A = W3(s0, o0, -0.02), B = W3(s0, o1, -0.02), C2 = W3(s1, o1, -0.02), D2 = W3(s1, o0, -0.02); binAdd(bins, geoOf([...A, ...B, ...C2, ...A, ...C2, ...D2]), cfloor, _m4.identity()); };
-    fl(C.s0, C.s1, C.o0, C.o1); fl(C.cs - C.cw, C.cs + C.cw, C.mouth, C.o0);
+    fl(C.s0, C.s1, C.o0, C.o1); fl(C.cs - C.cw, C.cs + C.cw, C.E, C.o0);
     for (let s = C.s0 + 4; s < C.s1 - 1; s += 8) for (const o of [C.o0 + 0.2, C.o1 - 0.2]) { if (o < 0 && Math.abs(s - C.cs) < C.cw + 1) continue; const w = tnW(s, o); bakeBox(bins, 0.3, 0.5, 1.4, warm, w.x, 2.6, w.z, C.h); }
     { const c = tnW(m.p1 + 29, -8.5);
       const ring = new THREE.RingGeometry(2.5, 6, 28); ring.rotateX(-Math.PI / 2); binAdd(bins, ring, asph, _m4.makeTranslation(c.x, 0.03, c.z));
@@ -3128,51 +3375,51 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
         ln.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); }
       { const a0 = W3(ss - 0.95, po + 0.35, 0.03), a1 = W3(ss + 0.95, po + 0.35, 0.03), b1 = W3(ss + 0.95, po + 0.43, 0.03), b0 = W3(ss - 0.95, po + 0.43, 0.03); ln.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); }
       binAdd(bins, geoOf(ln), white, _m4.identity()); }
-    // the passage: rock walls and a low ceiling, lamps along it, and a rough rock arch where it comes out on the canyon wall
-    { const pos2 = [], L = C.o0 + 0.25, E = C.mouth;
-      for (const sg of [-1, 1]) { const s = C.cs + sg * C.cw; pos2.push(...W3(s, L, 0), ...W3(s, E, 0), ...W3(s, E, C.ch), ...W3(s, L, 0), ...W3(s, E, C.ch), ...W3(s, L, C.ch)); }
-      const a = C.cs - C.cw, b = C.cs + C.cw; pos2.push(...W3(a, L, C.ch), ...W3(a, E, C.ch), ...W3(b, E, C.ch), ...W3(a, L, C.ch), ...W3(b, E, C.ch), ...W3(b, L, C.ch));
+    // the passage: a round-topped tube through the rock, its lining running from the hall out to exactly where each part of it meets the
+    // mountain's surface, so the cave's mouth is just the tube coming out of the cliff; lamps low on its walls
+    { const pos2 = [], L = C.o0 + 0.02, OUT = [];
+      const ring = [[-C.cw, 0], [-C.cw, C.tw]]; for (let k = 11; k >= 1; k--) { const th = Math.PI * k / 12; ring.push([C.cw * Math.cos(th), C.tw + (C.ch - C.tw) * Math.sin(th)]); } ring.push([C.cw, C.tw], [C.cw, 0]);   // round from the north foot to the south
+      for (let k = 0; k < ring.length - 1; k++) { const a = ring[k], b = ring[k + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2));
+        for (let j = k ? 1 : 0; j <= n; j++) { const u = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n; OUT.push([u, y, C.exitF(u, y) - 0.04]); } }
+      // each point round the outline: straight from the hall to fa, then out along the flare in even steps to where it meets the rock
+      const NF = 8, col = ([u, y, e]) => { const c = [W3(C.cs + u, L, y)]; for (let j = 0; j <= NF; j++) { const o = C.fa + (e - C.fa) * j / NF, sc = C.sc(o); c.push(W3(C.cs + u * sc, o, y * sc)); } return c; };
+      for (let k = 0; k < OUT.length - 1; k++) { const A = col(OUT[k]), B = col(OUT[k + 1]);
+        for (let j = 0; j < A.length - 1; j++) pos2.push(...A[j], ...A[j + 1], ...B[j + 1], ...A[j], ...B[j + 1], ...B[j]); }
+      { const fp = []; for (let o = C.fa; o > C.E - 0.01; o -= 0.25) { const o2 = Math.max(C.E, o - 0.25), a = C.cw * C.sc(o), b = C.cw * C.sc(o2);   // the floor widens with the flare, out to the balcony
+          fp.push(...W3(C.cs - a, o, -0.02), ...W3(C.cs - b, o2, -0.02), ...W3(C.cs + b, o2, -0.02), ...W3(C.cs - a, o, -0.02), ...W3(C.cs + b, o2, -0.02), ...W3(C.cs + a, o, -0.02)); }
+        binAdd(bins, geoOf(fp), cfloor, _m4.identity()); }
+      // where it opens into the hall, the wall's square hole is filled in round the arch
+      for (const sg of [-1, 1]) { const cn = W3(C.cs + sg * C.cw, C.o0, C.ch); let prev = null;
+        for (let k = 0; k <= 6; k++) { const th = sg < 0 ? Math.PI - Math.PI * k / 12 : Math.PI * k / 12, p = W3(C.cs + C.cw * Math.cos(th), C.o0, C.tw + (C.ch - C.tw) * Math.sin(th)); if (prev) pos2.push(...cn, ...prev, ...p); prev = p; } }
       binAdd(bins, geoOf(pos2), rock, _m4.identity());
-      for (let o = C.o0 - 3; o > E + 2; o -= 6) { const w = tnW(C.cs - C.cw + 0.15, o); bakeBox(bins, 1.0, 0.4, 0.25, warm, w.x, 2.4, w.z, C.h); }
-      // the mouth's frame: low-poly rock in rings from an uneven outline set back in the canyon wall, bulging out round the opening, to the
-      // opening itself, so the passage comes out of the cliff as a rough cave mouth (u: across, from the passage's middle; e: out from the mouth)
-      const OUT = [[-5.4, -3.2], [-5.9, 0.8], [-5.5, 3.4], [-4.6, 5.6], [-2.6, 7.0], [-0.4, 7.6], [1.8, 7.2], [3.9, 6.0], [5.3, 4.1], [5.8, 1.2], [5.3, -3.2]];
-      const IN = [[-C.cw, 0], [-C.cw, C.ch * 0.55], [-C.cw, C.ch], [-C.cw * 0.35, C.ch], [C.cw * 0.35, C.ch], [C.cw, C.ch], [C.cw, C.ch * 0.55], [C.cw, 0]];
-      const along = P => { const L = [0]; for (let k = 1; k < P.length; k++) L.push(L[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return L.map(v => v / L[L.length - 1]); };
-      const at = (P, A, t) => { let k = 1; while (k < P.length - 1 && A[k] < t) k++; const f = (t - A[k - 1]) / Math.max(1e-6, A[k] - A[k - 1]); return [P[k - 1][0] + (P[k][0] - P[k - 1][0]) * f, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * f]; };
-      const AO = along(OUT), AI = along(IN), NS = 22, RING = [[0, -1.3], [0.3, 0.35], [0.55, 0.75], [0.8, 0.55], [1, 0]];   // [blend toward the opening, e]
-      const rows = RING.map(([t, e], r) => { const out = []; for (let k = 0; k <= NS; k++) { const a = at(OUT, AO, k / NS), b = at(IN, AI, k / NS), end = k === 0 || k === NS;
-        let u = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, ee = e;
-        if (r > 0 && r < RING.length - 1) { u += (tnHash(k, r, 41) - 0.5) * 0.7; y += end ? 0 : (tnHash(k, r, 43) - 0.5) * 0.7; ee += (tnHash(k, r, 47) - 0.5) * 0.5; }
-        if (end && r === RING.length - 1) y = 0;
-        out.push(W3(C.cs + u, E - ee, y)); } return out; });
-      const fr2 = []; for (let r = 0; r < rows.length - 1; r++) for (let k = 0; k < NS; k++) { const a = rows[r][k], b = rows[r][k + 1], c2 = rows[r + 1][k + 1], d = rows[r + 1][k]; fr2.push(...a, ...b, ...c2, ...a, ...c2, ...d); }
-      binAdd(bins, geoOf(fr2), rock, _m4.identity()); } }
+      for (let o = C.o0 - 3, sg = -1; o > C.E + 2; o -= 5, sg = -sg) { const w = tnW(C.cs + sg * (C.cw - 0.13), o); bakeBox(bins, 1.0, 0.3, 0.2, warm, w.x, 1.2, w.z, C.h); } }
+  }
   // the balcony: a timber deck out over the canyon from the passage's mouth, braced back to the wall, with a rail open at its north end for the trail
-  { const E = C.mouth, Bo = E - C.bal, W3 = (s, o, y) => { const w = tnW(s, o); return [w.x, y, w.z]; }, c = tnW(C.cs, (E + Bo) / 2);
-    bakeBox(bins, C.bal + 0.4, 0.3, C.balW * 2, wood, c.x, -0.15, c.z, C.h + Math.PI / 2);
+  { const E = C.E, Bo = C.face - C.bal, W3 = (s, o, y) => { const w = tnW(s, o); return [w.x, y, w.z]; }, c = tnW(C.cs, (E + Bo) / 2);
+    bakeBox(bins, C.balW * 2 + 0.16, 0.3, E - Bo + 0.1, wood, c.x, -0.15, c.z, C.h + Math.PI / 2);   // balW either side along the wall, bal out from it: the rail's posts stand on its edge
     // braces: a joist across under the outer edge and one under the middle, each held up by struts down and back into the canyon wall,
     // their feet set into the rock where the wall actually is at that height
-    for (const ob of [Bo + 0.35, (E + Bo) / 2]) { const a = W3(C.cs - C.balW + 0.1, ob, -0.42), b = W3(C.cs + C.balW - 0.1, ob, -0.42); beam(a, b, 0.24, wood); }
-    for (const s of [C.cs - C.balW + 0.3, C.cs, C.cs + C.balW - 0.3]) for (const ob of [Bo + 0.35, (E + Bo) / 2]) {
-      const yb = ob < (E + Bo) / 2 - 0.1 ? -5.2 : -3.4; let ow = E + 0.6;
+    for (const ob of [Bo + 0.35, Bo + C.bal * 0.4, Bo + C.bal * 0.72]) { const a = W3(C.cs - C.balW + 0.1, ob, -0.42), b = W3(C.cs + C.balW - 0.1, ob, -0.42); beam(a, b, 0.24, wood); }
+    for (const s of [C.cs - C.balW + 0.3, C.cs, C.cs + C.balW - 0.3]) for (const ob of [Bo + 0.35, Bo + C.bal * 0.4, Bo + C.bal * 0.72]) {
+      const yb = ob < Bo + 1 ? -6.2 : ob < Bo + C.bal * 0.5 ? -4.8 : -3.2; let ow = E + 0.6;
       for (let o = ob + 1; o < E + 6; o += 0.2) { const w = tnW(s, o); if ((tnMeshH(w.x, w.z) ?? -99) >= yb + 0.2) { ow = o + 0.45; break; } }   // the rock itself, not the river
       beam(W3(s, ob, -0.45), W3(s, ow, yb), 0.22, wood); }
     const rail = (a, b) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, ry = Math.atan2(b[0] - a[0], b[2] - a[2]) + Math.PI / 2;
       bakeBox(bins, L, 0.08, 0.12, wood, mx, 1.05, mz, ry); bakeBox(bins, L, 0.03, 0.13, warm, mx, 1.1, mz, ry); bakeBox(bins, L, 0.06, 0.06, wood, mx, 0.55, mz, ry);
       for (let k = 0; k <= Math.ceil(L / 1.6); k++) { const t = k / Math.ceil(L / 1.6); bakeBox(bins, 0.1, 1.05, 0.1, wood, a[0] + (b[0] - a[0]) * t, 0.52, a[2] + (b[2] - a[2]) * t); } };
-    const n0 = C.cs - C.balW, n1 = C.cs + C.balW, mid = (E + Bo) / 2, tg = E - 2;   // tg: where the trail leaves, near the wall
-    rail(W3(n0, E, 0), W3(n0, tg + 1.3, 0)); rail(W3(n0, tg - 1.3, 0), W3(n0, Bo, 0)); rail(W3(n0, Bo, 0), W3(n1, Bo, 0)); rail(W3(n1, Bo, 0), W3(n1, E, 0));
+    const n0 = C.cs - C.balW, n1 = C.cs + C.balW, tg = C.face - 2;   // tg: where the trail leaves, near the wall
+    const inRock = s => { let o = Bo; while (o < E) { const w = tnW(s, o); if ((tnMeshH(w.x, w.z) ?? -99) > 1.2) break; o += 0.1; } return Math.min(E, o + 0.15); };   // each side's rail runs back until the cliff stands over it
+    const e0 = inRock(n0), e1 = inRock(n1);
+    if (e0 > tg + 1.6) rail(W3(n0, e0, 0), W3(n0, tg + 1.3, 0)); rail(W3(n0, Math.min(tg - 1.3, e0), 0), W3(n0, Bo, 0)); rail(W3(n0, Bo, 0), W3(n1, Bo, 0)); rail(W3(n1, Bo, 0), W3(n1, e1, 0));
     { const w = tnW(n1 - 0.5, Bo + 0.5); bakeBox(bins, 0.2, 3, 0.2, steel, w.x, 1.5, w.z); bakeBox(bins, 0.45, 0.22, 0.45, warm, w.x, 3.05, w.z); }   // a lamp
     { // a coin telescope out at the far corner, looking up the canyon at the falls
-      const w = tnW(n0 + 0.75, Bo + 0.85), Y = 1.12, aim = { x: TN_FALL.x + 2, y: (TN_FALL.y0 + 6), z: TN_FALL.z };
+      const w = tnW(n0 + 0.75, Bo + 0.85), Y = 1.12, aim = { x: TN_FALL.x + 2, y: (TN_FALL.y0 + 24), z: TN_FALL.z };
       bakeBox(bins, 0.4, 0.06, 0.4, steel, w.x, 0.035, w.z, C.h); bakeBox(bins, 0.12, 1.0, 0.12, steel, w.x, 0.5, w.z);
       const h0 = Math.atan2(aim.x - w.x, aim.z - w.z), g = tnScopeHead(); g.position.set(w.x, Y, w.z); g.rotation.y = h0; G.add(g);
-      TN_SCOPES.push({ g, x: w.x, y: Y, z: w.z, h0, deck: 0, aim, city: false, lim: { y0: -0.35, y1: 0.35, p0: -0.3, p1: 0.12, fov: 16, f0: 7, f1: 30 },
-        where: 'At the telescope on the balcony', hint: 'Looking at the falls through the coin telescope. Drag or use the arrow keys to aim, scroll to zoom. Move or press E to step back.' }); }
-    { const w = tnW(n1 - 0.6, mid + 0.4); bakeBox(bins, 2.4, 0.12, 0.5, wood, w.x, 0.45, w.z, C.h + Math.PI / 2); } }   // a bench
+      TN_SCOPES.push({ g, x: w.x, y: Y, z: w.z, h0, deck: 0, aim, city: false, lim: { y0: -0.35, y1: 0.35, p0: -0.45, p1: 0.52, fov: 28, f0: 7, f1: 48 },
+        where: 'At the telescope on the balcony', hint: 'Looking at the falls through the coin telescope. Drag or use the arrow keys to aim, scroll or pinch to zoom. Move, press E or Exit interact to step back.' }); } }
   // the lookout: a small timber deck on the rim west of the canyon, facing the falls
-  { const F = TN_FALL, Lk = TN_LOOK;
+  { const Lk = TN_LOOK;
     const toW = (u, v) => ({ x: Lk.x + Math.sin(Lk.h) * u + Math.cos(Lk.h) * v, z: Lk.z + Math.cos(Lk.h) * u - Math.sin(Lk.h) * v });
     bakeBox(bins, Lk.w, 0.3, Lk.d, wood, Lk.x, Lk.y - 0.15, Lk.z, Lk.h);
     for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1], [1, 0], [0, -1], [0, 1]]) { const q = toW(u * (Lk.d / 2 - 0.3), v * (Lk.w / 2 - 0.3)), gy = gH(q.x, q.z) - 0.5, hh = Lk.y - 0.3 - gy;
@@ -3189,9 +3436,8 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       bakeBox(bins, 0.4, 0.06, 0.4, steel, q.x, Lk.y + 0.03, q.z, Lk.h); bakeBox(bins, 0.12, 1.0, 0.12, steel, q.x, Lk.y + 0.5, q.z);
       const g = tnScopeHead(); g.position.set(q.x, Y, q.z);
       tnScope = { g, x: q.x, y: Y, z: q.z, h0: Math.atan2(0 - q.x, -20 - q.z), deck: Lk.y, aim: null, city: true, lim: TN_SCOPE,
-        where: 'At the coin telescope', hint: 'Looking at Toronto through the coin telescope. Drag or use the arrow keys to aim, scroll to zoom. Move or press E to step back.' };
+        where: 'At the coin telescope', hint: 'Looking at Toronto through the coin telescope. Drag or use the arrow keys to aim, scroll or pinch to zoom. Move, press E or Exit interact to step back.' };
       g.rotation.y = tnScope.h0; G.add(g); TN_SCOPES.push(tnScope); }
-    { const q = toW(-hu + 0.9, 0); bakeBox(bins, 2.4, 0.12, 0.5, wood, q.x, Lk.y + 0.45, q.z, Lk.h + Math.PI / 2); }   // a bench at the back
     // the trail: a packed-earth path on its ledge, a rough rock face down each side to the mountain, and low rocks along the drop
     const pts = TN_TRAIL.P, n = pts.length, hw = TN_TRAIL.hw, top2 = [], side = [];
     const nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; };
@@ -3201,10 +3447,28 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       top2.push(...A, ...B, ...C2, ...A, ...C2, ...D2);
       for (const [U, Vv] of [[A, D2], [C2, B]]) { const U2 = [U[0], lo(U), U[2]], V2 = [Vv[0], lo(Vv), Vv[2]]; side.push(...U, ...Vv, ...V2, ...U, ...V2, ...U2); } }
     binAdd(bins, geoOf(top2), dirt, _m4.identity()); binAdd(bins, geoOf(side), rock, _m4.identity());
+    // the cutting's walls: where the path is cut into the mountain, a rough rock face on each side from the path up to exactly where the
+    // mountain's surface was cut off, its middle pushed back into the rock a little here and there so it reads as broken rock, not a wall
+    { const S = TN_TRAIL.sol, TW = hw + 0.02, wl = [];
+      for (const sg of [-1, 1]) { const E2 = [];   // the cut's edge on this side: {x, z, f (floor), t (top), ox, oz (outward)}
+        S.forEach((T, i) => { const { a, b, n, d, na, nb, ya, g } = T, L = Math.hypot(b.x - a.x, b.z - a.z);
+          const t0 = -sg * TW * (na[0] * n[0] + na[1] * n[1]) / (na[0] * d[0] + na[1] * d[1]), t1 = L - sg * TW * (nb[0] * n[0] + nb[1] * n[1]) / (nb[0] * d[0] + nb[1] * d[1]);
+          for (let k = i ? 1 : 0; k <= 4; k++) { const t = t0 + (t1 - t0) * k / 4, x = a.x + n[0] * sg * TW + d[0] * t, z = a.z + n[1] * sg * TW + d[1] * t, f = ya + g * t;
+            const m = k === 4 && i < S.length - 1 ? (() => { const n2 = S[i + 1].n, ux = n[0] + n2[0], uz = n[1] + n2[1], l = Math.hypot(ux, uz) || 1; return [ux / l, uz / l]; })() : n;
+            E2.push({ x, z, f, t: tnMeshH(x, z) ?? -99, ox: m[0] * sg, oz: m[1] * sg }); } });
+        for (let k = 0; k < E2.length - 1; k++) { const A = E2[k], B = E2[k + 1]; if (Math.max(A.t - A.f, B.t - B.f) < 0.03) continue;
+          const col = P => { const h = Math.max(0, P.t - P.f), r = (0.1 + 0.35 * tnHash(Math.round(P.x * 4), Math.round(P.z * 4), 77)) * tnSmooth(0.3, 1.5, h), fr = 0.35 + 0.3 * tnHash(Math.round(P.x * 4), Math.round(P.z * 4), 78);
+            return [[P.x, P.f - 0.25, P.z], [P.x + P.ox * r, P.f + h * fr, P.z + P.oz * r], [P.x, P.f + h + 0.05, P.z]]; };
+          const ca = col(A), cb = col(B); for (let j = 0; j < 2; j++) wl.push(...ca[j], ...ca[j + 1], ...cb[j + 1], ...ca[j], ...cb[j + 1], ...cb[j]); } }
+      { const T = S[S.length - 1], c = [];   // and across its far end, if the rock stands over it there
+        for (let k = 0; k <= 8; k++) { const v = -TW + 2 * TW * k / 8, x = T.b.x + T.n[0] * v, z = T.b.z + T.n[1] * v, f = T.b.y, t = tnMeshH(x, z) ?? -99; c.push([x, z, f, Math.max(f, t)]); }
+        for (let k = 0; k < 8; k++) { const A = c[k], B = c[k + 1]; if (Math.max(A[3] - A[2], B[3] - B[2]) < 0.03) continue;
+          wl.push(A[0], A[2] - 0.25, A[1], A[0], A[3] + 0.05, A[1], B[0], B[3] + 0.05, B[1], A[0], A[2] - 0.25, A[1], B[0], B[3] + 0.05, B[1], B[0], B[2] - 0.25, B[1]); } }
+      if (wl.length) binAdd(bins, geoOf(wl), rock, _m4.identity()); }
     for (let i = 8; i < n - 4; i += 18) { const p = pts[i], [px, pz] = nrm(i), o = (p.dn || 1) * (hw - 0.1), x = p.x + px * o, z = p.z + pz * o;   // small lamps along the trail, on the open side
       bakeBox(bins, 0.12, 1.4, 0.12, wood, x, p.y + 0.7, z); bakeBox(bins, 0.3, 0.2, 0.3, warm, x, p.y + 1.5, z); } }
   // the river down the canyon, the falls over the lip, foam and mist at its foot
-  { const R = TN_RIV, pos = [], flw = [], col = [], NA = 5;
+  { const R = TN_RIV, pos = [], flw = [], NA = 5;
     // the river: a low-poly sheet, 5 strips across and a row every 5.5 m, its inner points jostled; its shader rolls small waves down it
     const pts = []; for (let s = 0; s <= R.len + 0.01; s += R.len / Math.round(R.len / 5.5)) { const t = Math.min(1, s / R.len); let k = 0; while (k < R.P.length - 2 && R.P[k + 1].s < s) k++;
       const a = R.P[k], b = R.P[k + 1], u = (s - a.s) / (b.s - a.s), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
@@ -3212,63 +3476,191 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
     const V = (i, j) => { const p = pts[i], inner = i > 0 && i < pts.length - 1 && j > 0 && j < NA, uu = j / NA * 2 - 1 + (inner ? (tnHash(i, j, 61) - 0.5) * 0.22 : 0), ds = inner ? (tnHash(i, j, 62) - 0.5) * 2.6 : 0;
       return [p.x + p.nx * p.w * uu - p.nz * ds, p.y, p.z + p.nz * p.w * uu + p.nx * ds, p.s + ds, uu]; };
     for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < NA; j++) { const A = V(i, j), B = V(i, j + 1), C2 = V(i + 1, j + 1), D2 = V(i + 1, j);
-      for (const [T, n] of [[[A, C2, B], 0], [[A, D2, C2], 1]]) { const k = 0.92 + tnHash(i * 13 + j, n, 63) * 0.14; for (const v of T) { pos.push(v[0], v[1], v[2]); flw.push(v[3], v[4]); col.push(k, k, k); } } }
-    const rg = geoOf(pos); rg.setAttribute('aFlow', new THREE.Float32BufferAttribute(flw, 2)); rg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    const rm = new THREE.MeshStandardMaterial({ color: 0x3f88b8, vertexColors: true, roughness: 0.3, metalness: 0.1, emissive: 0x10314a, emissiveIntensity: 1, flatShading: true, side: THREE.DoubleSide });
-    rm.onBeforeCompile = sh => { sh.uniforms.uTime = waterU.time;
-      sh.vertexShader = 'uniform float uTime;\nattribute vec2 aFlow;\nflat varying float vCrest;\nflat varying float vS;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      for (const v of [A,C2,B,A,D2,C2]) { pos.push(v[0],v[1],v[2]); flw.push(v[3],v[4]); } }
+    const rg=geoOf(pos);
+    rg.setAttribute('aFlow',new THREE.Float32BufferAttribute(flw,2));
+    const rm=new THREE.ShaderMaterial({
+      uniforms:{uTime:waterU.time,lightCycle:daylight},side:THREE.DoubleSide,
+      vertexShader:`uniform float uTime; attribute vec2 aFlow; flat varying float vCrest;
+      void main(){
         float s = aFlow.x, u = aFlow.y, edge = 1.0 - smoothstep(0.6, 1.0, abs(u));
         float h = sin(s * 0.19 - uTime * 2.2 + u * 1.6) * 0.2 + sin(s * 0.09 + u * 3.1 - uTime * 1.3 + 1.7) * 0.15 + sin(s * 0.37 - uTime * 3.1 + u * 0.9 + 0.4) * 0.05;
         h *= (0.35 + 0.65 * edge) * (1.0 + 0.8 * (1.0 - smoothstep(4.0, 30.0, s)));
-        transformed.y += h; vCrest = clamp(h / 0.6 + 0.5, 0.0, 1.0); vS = s;`);
-      sh.fragmentShader = 'flat varying float vCrest;\nflat varying float vS;\n' + sh.fragmentShader
-        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= 0.86 + vCrest * 0.3;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= 0.75 + vCrest * 0.5; totalEmissiveRadiance += vec3(0.1, 0.14, 0.16) * smoothstep(0.85, 1.0, vCrest) + vec3(0.22, 0.27, 0.3) * (1.0 - smoothstep(4.0, 26.0, vS)) * smoothstep(0.5, 0.9, vCrest);'); };
-    rm.customProgramCacheKey = () => 'tnRiver';
-    const river = new THREE.Mesh(rg, rm); river.userData.noCast = true; G.add(river);
-    // the falls: a curtain that sways a little, drawn by its shader as streaks of uneven width, length, brightness and speed in two layers,
-    // bending as they fall, whiter at the lip and churning to foam at the foot
-    const F = TN_FALL, fh = WATER_Y - F.y0 + 0.6;
-    const cg = new THREE.PlaneGeometry(F.hw * 2 + 4, fh, 24, 10), cp = cg.attributes.position;
-    for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), t = 0.5 - y / fh; cp.setZ(i, 0.4 + t * t * 4 + Math.cos(x / F.hw * 1.4) * 0.8); }
-    cg.computeVertexNormals();
-    const fm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false });
-    fm.onBeforeCompile = sh => { sh.uniforms.uTime = waterU.time;
-      sh.vertexShader = 'uniform float uTime;\nvarying vec2 vFU;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vFU = uv; float dn = 1.0 - uv.y;
-        transformed.z += (sin(position.x * 0.83 + uTime * 1.7 + position.y * 0.31) * 0.16 + sin(position.x * 2.3 - uTime * 2.9 + 1.3) * 0.08) * (0.3 + dn);`);
-      sh.fragmentShader = 'uniform float uTime;\nvarying vec2 vFU;\nfloat fh1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }\n'
-        + 'float fl(vec2 p, float n, float sp, float k) { float X = p.x * n + sin(p.y * 7.0 + uTime * 0.8 + k) * 0.6 + sin(p.y * 19.0 - uTime * 1.3 + k) * 0.25; float c = floor(X), f = fract(X);\n'
-        + '  float r1 = fh1(c + k), r2 = fh1(c + 17.3 + k), r3 = fh1(c + 41.7 + k); float y = p.y * (2.2 + r2 * 2.4) + uTime * sp * (0.55 + r1 * 0.9) + r3 * 10.0, sg = floor(y), fy = fract(y);\n'
-        + '  float on = step(0.3 + fh1(c * 7.1 + sg + k) * 0.45, fh1(c * 3.3 + sg * 1.7 + k)), len = 0.3 + fh1(c + sg * 5.3 + k) * 0.6, w = 0.25 + r2 * 0.65;\n'
-        + '  return on * smoothstep(0.0, 0.1, fy) * (1.0 - smoothstep(len - 0.12, len, fy)) * (1.0 - smoothstep(w * 0.5 - 0.12, w * 0.5, abs(f - 0.5))) * (0.55 + r3 * 0.45); }\n'
-        + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        vec2 p = vFU; float a = fl(p, 74.0, 1.0, 0.0), b = fl(p, 23.0, 0.7, 5.3), c = fl(p + vec2(0.013, 0.0), 140.0, 1.35, 9.1);
-        float foam = smoothstep(0.28, 0.0, p.y) * (0.55 + 0.45 * sin(p.x * 61.0 + uTime * 3.1) * sin(p.x * 23.0 - uTime * 1.9 + p.y * 9.0)), lip = smoothstep(0.86, 1.0, p.y);
-        float wv = clamp(a * 0.75 + b * 0.4 + c * 0.35 + foam * 0.8 + lip * 0.35, 0.0, 1.0);
-        diffuseColor.rgb = mix(vec3(0.55, 0.69, 0.78), vec3(0.95, 0.98, 1.0), wv);
-        diffuseColor.a = (0.8 + wv * 0.18) * smoothstep(0.0, 0.035, p.x) * smoothstep(1.0, 0.965, p.x);`); };
-    fm.customProgramCacheKey = () => 'tnFalls';
-    const curtain = new THREE.Mesh(cg, fm);
-    curtain.position.set(F.x, (WATER_Y + F.y0) / 2 + 0.3, F.z); curtain.userData.noCast = true; curtain.userData.merged = true; G.add(curtain);
-    const foam = new THREE.Mesh(new THREE.PlaneGeometry(F.hw * 2 + 2, 10), new THREE.MeshBasicMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
-    foam.rotation.x = -Math.PI / 2; foam.position.set(F.x, F.y0 + 0.08, F.z + 8); foam.userData.noCast = true; foam.userData.merged = true; G.add(foam);
-    const mistM = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.2, depthWrite: false });
-    for (let i = 0; i < 9; i++) { const mm = new THREE.Mesh(new THREE.IcosahedronGeometry(3 + tnRnd() * 2, 0), mistM);
-      mm.position.set(F.x - F.hw + (i / 8) * F.hw * 2, F.y0 + 2 + tnRnd() * 2.5, F.z + 6 + tnRnd() * 4); mm.userData.noCast = true; mm.userData.merged = true; G.add(mm); } }
-  // rocks at the falls: two outcrops breaking the curtain at the lip, rough rock at each end of the lip, boulders and white foam at the
-  // foot, and boulders along both banks of the river below
-  { const F = TN_FALL, R = TN_RIV, foamM = M(0xe9f4fb, { flatShading: true, roughness: 0.8, emissive: 0x5d6c76, emissiveIntensity: 1 });
+        vCrest=clamp(h/.6+.5,0.,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,h,0.),1.);
+      }`,
+      fragmentShader:`uniform vec2 lightCycle; flat varying float vCrest;
+      void main(){
+        float d=clamp(lightCycle.x+${TW_LIT}*lightCycle.y,0.,1.);
+        vec3 tint=mix(vec3(.002,.26,.31),vec3(.018,.77,.69),vCrest);
+        tint+=vec3(.49,.55,.6)*smoothstep(.8,.99,vCrest);
+        gl_FragColor=vec4(mix(tint*vec3(.09,.157,.32),tint,d),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+    });
+    const river=new THREE.Mesh(rg,rm); river.userData.noCast=true; G.add(river);
+    // Narrow, broken foam lines travelling downstream. They ride the same wave as the river.
+    {
+      const streaks=[],uvs=[];
+      for(let i=0;i<pts.length-1;i++)for(let j=0;j<7;j++){
+        const V=(row,k)=>{
+          const p=pts[row],u=(j-3)*.274+.056*Math.sin(p.s*.34+j*1.4),
+            off=p.w*u+(k?1:-1)*(.18+.66*tnHash(i,j,70));
+          streaks.push(p.x+off*p.nx,p.y+.16,p.z+off*p.nz);
+          uvs.push(p.s,u,j);
+        };
+        V(i,0);V(i+1,0);V(i+1,1);V(i,0);V(i+1,1);V(i,1);
+      }
+      const surf=geoOf(streaks);
+      surf.setAttribute('ripple',new THREE.Float32BufferAttribute(uvs,3));
+      const m=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uTime:waterU.time,sun:daylight},transparent:true,depthWrite:false,
+        vertexShader:`uniform float uTime;attribute vec3 ripple; varying vec2 v;
+          void main(){
+            float s=ripple.x,u=ripple.y;
+            float h=sin(s*.19-uTime*2.2+u*1.6)*.2+sin(s*.09+u*3.1-uTime*1.3+1.7)*.15+sin(s*.37-uTime*3.1+u*.9+.4)*.05;
+            h*=(1.-.65*smoothstep(.6,1.,abs(u)))*(1.+.8*(1.-smoothstep(4.,30.,s)));
+            v=ripple.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,h,0.),1.);
+          }`,
+        fragmentShader:`uniform float uTime;uniform vec2 sun;varying vec2 v;
+          void main(){
+            float k=sin(v.x*.4-uTime*1.98+v.y*17.)+.49*sin(.89*v.x-uTime*4.3+v.y*4.);
+            float fade=smoothstep(.48,1.24,k)*(1.-smoothstep(180.,355.,v.x));
+            gl_FragColor=vec4(vec3(.73,.99,1.)*(.2+.8*min(1.,sun.x+sun.y*${(TW_LIT * 1.15).toFixed(3)})),fade*.83);
+            #include <colorspace_fragment>
+          }`});
+      const mesh=new THREE.Mesh(surf,m); mesh.userData.merged=true;G.add(mesh);
+    }
+    // Shared vertices at the crest, with a curve accelerating into elongated, irregular facets.
+    const F=TN_FALL,fh=TN_APP.y1-F.y0, cg=new THREE.PlaneGeometry(F.hw*2+4,fh,24,9);
+    const cp=cg.attributes.position;
+    for(let i=0;i<cp.count;i++){
+      const x=cp.getX(i),t=Math.floor(i/25)/9, j=i%25;
+      cp.setXYZ(i,x+(j>0&&j<24?(tnHash(i,8)-.5)*2.3*Math.min(1,t*6):0),
+        fh*.5-(fh+.8)*t**1.52+(tnHash(i,24)-.5)*4*Math.sin(t*Math.PI),
+        .4+Math.cos(x/F.hw*1.4)*.8+6.2*(1-(1-t)**2)+t*.91*Math.sin(j*1.7+t*2));
+    }
+    const fm=new THREE.ShaderMaterial({uniforms:{time:waterU.time,daylight},
+      side:THREE.DoubleSide,toneMapped:false,
+      vertexShader:`uniform float time;varying vec2 st; varying vec3 world;
+      void main(){
+        st=uv;vec3 p=position;
+        p.z+=(sin(position.x*.83+time*1.7+position.y*.31)*.16+sin(position.x*2.3-time*2.9+1.3)*.08)*(.3+1.-uv.y);
+        world=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+      fragmentShader:`uniform float time;uniform vec2 daylight; varying vec2 st; varying vec3 world;
+      void main(){
+        vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+        float x=st.x*24.,t=1.-st.y;
+        float lane=sin(x*1.41+.5*t)+.52*sin(x*3.61+t)+.27*sin(x*1.97);
+        float streak=sin(x*3.2+t*1.7+sin(12.*t-time*3.)*.3)*.5+.5;
+        float foam=smoothstep(.77,1.04,lane+streak*.36+.16*sin(t*13.-time*3.4+x*3.));
+        float spray=pow(streak,10.)*max(0.,sin(t*22.-time*6.+x*3.3))*.43;
+        float edge=1.-smoothstep(.0,.14,t)+smoothstep(.67,1.,t);
+        vec3 c=mix(vec3(.006,.36,.52),vec3(.008,.92,.82),.64+.32*lane-.51*t);
+        c=mix(c,vec3(.86,.99,1.),clamp(foam*.88+spray+edge*.89,0.,1.));
+        c*=.95+n.x*.6+n.y*.32;
+        c*=mix(vec3(.14,.25,.41),vec3(1.),clamp(daylight.x+${TW_LIT}*daylight.y,0.,1.));
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`});
+    const curtain=new THREE.Mesh(cg,fm);
+    curtain.position.set(F.x,(TN_APP.y1+F.y0)/2,F.z);curtain.userData.merged=true;G.add(curtain);
+    // the approach: the last stretch of the lake, where the water picks up speed toward the brink. Lake blue with faint streaks and ripples
+    // that run faster and closer together the nearer they get, the water paling at the edge, sliding down half a metre and over the lip.
+    // Its columns line up with the curtain's, and its last row is the curtain's top row, swaying with it; it fades in from the lake at its
+    // upstream end (the lake is cut away a few metres in, on an uneven line, and its swell dies away before it), and its sides run under
+    // the rock either side of the lip
+    { const A = TN_APP, NX = 24, X0 = -(F.hw + 2), X1 = F.hw + 2, rows = [];
+      for (let z = A.z0; z < F.z - 3; z += 1.6) rows.push(z); for (let z = F.z - 3; z < F.z - 0.2; z += 0.55) rows.push(z); rows.push(F.z - 0.15);
+      const yAt = z => WATER_Y + 0.03 - (WATER_Y + 0.03 - A.y1) * Math.pow(THREE.MathUtils.clamp((z - A.z0) / (F.z - A.z0), 0, 1), 3);   // a gentle draw-down, steepest at the brink
+      const pos = [], tt = [], lp = [];
+      const V = (i, r) => { const lx = X0 + (X1 - X0) * i / NX;
+        if (r === rows.length) return [F.x + lx, A.y1, F.z + 0.4 + Math.cos(lx / F.hw * 1.4) * 0.8, 1, 1];   // the curtain's top row
+        const z = rows[r], inner = i > 0 && i < NX && r > 0, jx = inner ? (tnHash(i, r, 91) - 0.5) * 0.5 : 0, jy = inner && r < rows.length - 3 ? (tnHash(i, r, 92) - 0.5) * 0.05 : 0;
+        return [F.x + lx + jx, yAt(z) + jy, z + (inner ? (tnHash(i, r, 93) - 0.5) * 0.4 : 0), (z - A.z0) / (F.z - A.z0), 0]; };
+      for (let r = 0; r < rows.length; r++) for (let i = 0; i < NX; i++) { const a = V(i, r), b = V(i + 1, r), c = V(i + 1, r + 1), d = V(i, r + 1);
+        for (const v of [a, d, c, a, c, b]) { pos.push(v[0], v[1], v[2]); tt.push(v[3]); lp.push(v[4]); } }
+      const ag = geoOf(pos); ag.setAttribute('aT', new THREE.Float32BufferAttribute(tt, 1)); ag.setAttribute('aLip', new THREE.Float32BufferAttribute(lp, 1));
+      const f = v => v.toFixed(3), sa = 0.35, sb = 4.2, Lz = F.z - A.z0, K = Math.sqrt(sb / sa);   // speed from sa m/s at the start to sa + sb at the brink
+      const am=new THREE.ShaderMaterial({
+        uniforms:{uTime:waterU.time,lightCycle:daylight},side:THREE.DoubleSide,transparent:true,depthWrite:false,
+        polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+        vertexShader:`uniform float uTime; attribute float aT, aLip; varying float vT, vTau, vX;
+        void main(){
+          vec3 transformed=position;
+          float lx = position.x - ${f(F.x)};
+          transformed.z += (sin(lx * 0.83 + uTime * 1.7 + ${f(fh / 2)} * 0.31) * 0.16 + sin(lx * 2.3 - uTime * 2.9 + 1.3) * 0.08) * 0.3 * aLip;   // the curtain's own sway at its top
+          vT = aT; vX = lx; vTau = ${f(Lz / Math.sqrt(sa * sb))} * atan(min(aT, 1.0) * ${f(K)}) + max(aT - 1.0, 0.0) * 0.3;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+        }`,
+        fragmentShader:`uniform vec2 lightCycle; uniform float uTime; varying float vT, vTau, vX;
+        float ah1(float n){return fract(sin(n*12.9898)*43758.5453);}
+        float ast(float x, float tau, float n, float k) { float X = x * n + sin(tau * 0.9 + k) * 0.4, c = floor(X), f = fract(X); float r1 = ah1(c + k), r2 = ah1(c + 17.3 + k);
+          float y = (tau - uTime) * (0.55 + r1 * 0.5) + r2 * 10.0, sg = floor(y), fy = fract(y); float on = step(0.45, ah1(c * 3.3 + sg * 1.7 + k));
+          return on * smoothstep(0.0, 0.15, fy) * (1.0 - smoothstep(0.45, 0.6, fy)) * (1.0 - smoothstep(0.12, 0.3, abs(f - 0.5))); }
+        void main(){
+          float t = clamp(vT, 0.0, 1.0), sp = smoothstep(0.15, 1.0, t);
+          float st = ast(vX, vTau, 0.9, 0.0) * 0.6 + ast(vX + 3.1, vTau * 1.3, 2.3, 4.7) * 0.4;   // two layers of streaks, wide and fine
+          float rip = 0.5 + 0.5 * sin(vX * 1.7 + vTau * 3.0 - uTime * 2.4) * sin(vX * 0.6 - vTau * 1.9 + uTime * 1.1);
+          float side = 1.0 - smoothstep(${f(F.hw - 1)}, ${f(F.hw + 2)}, abs(vX)) * (1.0 - smoothstep(0.7, 0.8, t));   // its sides fade into the lake upstream, and run under the rock near the lip
+          float d=clamp(lightCycle.x+${TW_LIT}*lightCycle.y,0.,1.);
+          float surf=smoothstep(.83,1.,t+.067*sin(vX*1.73+uTime)*sin(vX*.73-uTime));
+          float thread=pow(max(0.,sin(vX*.63+sin(vX*.4+vTau*.46)*.57)),13.)*(.59+.41*sin(7.*vTau-5.*uTime));
+          vec3 tint=mix(vec3(.008,.42,.47),vec3(.007,.82,.76),rip*.46+sp*.44);
+          vec3 c=mix(tint*vec3(.055,.102,.28),tint,d)+vec3(.72,.89,.93)*(thread*.54+surf*.74+st*.06)*(.18+.82*d);
+          gl_FragColor=vec4(c,smoothstep(0.,${f(6/Lz)},t)*side);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+      });
+      const app = new THREE.Mesh(ag, am); app.userData.noCast = true; app.userData.merged = true; app.renderOrder = 1; G.add(app); }
+    // Faceted breakers under the sheet and a second, softer plume above them.
+    const breaker=M(0xdaefff,{flatShading:true,emissive:0x849dbd}), ico=new THREE.IcosahedronGeometry(1,0);
+    for(let i=0;i<85;i++){
+      const k=2+tnHash(i,13)*4;
+      binAdd(bins,ico,breaker,_m4.compose(_v.set(F.x+(tnHash(i,2)-.5)*F.hw*2,F.y0+k*.52,F.z+6+tnHash(i,91)*7),
+        _q.setFromAxisAngle(_Y,i),new THREE.Vector3(k*1.4,k,k)));
+    }
+    const spray=new THREE.PlaneGeometry(1,1), clouds=new THREE.InstancedBufferGeometry();
+    clouds.index=spray.index;clouds.setAttribute('position',spray.attributes.position);clouds.setAttribute('uv',spray.attributes.uv);
+    const data=[];
+    for(let i=0;i<64;i++) data.push((tnHash(i,22)-.5)*F.hw*2,tnHash(i,41),tnHash(i,39)*12,8+tnHash(i,45)*17);
+    clouds.setAttribute('seed',new THREE.InstancedBufferAttribute(new Float32Array(data),4));clouds.instanceCount=64;
+    clouds.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,16,6),62);
+    const mist=new THREE.Mesh(clouds,new THREE.ShaderMaterial({
+      uniforms:{time:waterU.time,daylight},transparent:true,depthWrite:false,
+      vertexShader:`uniform float time;attribute vec4 seed;varying vec2 coord;varying float fade;
+      void main(){
+        float f=fract(seed.y+time*(.09+.003*seed.w));
+        vec3 center=vec3(seed.x+sin(f*6.+seed.x)*2.,3.+f*(14.+seed.w*.6),seed.z+f*7.);
+        vec4 p=modelViewMatrix*vec4(center,1.);p.xy+=position.xy*seed.w*(.8+f);
+        coord=uv-.5;fade=sin(f*3.14159);gl_Position=projectionMatrix*p;
+      }`,
+      fragmentShader:`uniform vec2 daylight; varying vec2 coord;varying float fade;
+      void main(){float a=1.-smoothstep(.04,.5,length(coord));
+        gl_FragColor=vec4(mix(vec3(.23,.36,.6),vec3(.89,.92,1.),min(1.,daylight.x+${(TW_LIT * 1.1).toFixed(3)}*daylight.y)),a*a*.215*fade);
+        #include <colorspace_fragment>
+      }`}));
+    mist.position.set(F.x,F.y0,F.z+7);mist.userData.merged=true;mist.renderOrder=2;G.add(mist);
+    const rainbow=new THREE.Mesh(new THREE.RingGeometry(19,23,56,1,.14,2.92),new THREE.ShaderMaterial({
+      side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{daylight},
+      vertexShader:`varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform vec2 daylight;varying vec2 p;void main(){
+        float t=clamp((length(p)-19.)*.25,0.,1.);
+        vec3 c=.57+.43*cos(6.28*(t+vec3(.07,.39,.72)));
+        gl_FragColor=vec4(c,.42*sin(t*3.14159)*smoothstep(1.,12.,p.y)*min(1.,daylight.x+.27*daylight.y));
+        #include <colorspace_fragment>
+      }`}));
+    rainbow.position.set(F.x-23,F.y0-3,F.z+22);rainbow.userData.merged=true;rainbow.renderOrder=3;G.add(rainbow);
+  }
+  // Boulders along the rapids.
+  { const R = TN_RIV;
     const ico = new THREE.IcosahedronGeometry(1, 0), KS = new THREE.Vector3(), E = new THREE.Euler();
     const put = (mat, x, y, z, sx, sy, sz, i) => binAdd(bins, ico, mat, _m4.compose(_v.set(x, y, z), _q.setFromEuler(E.set(tnHash(i, 1, 9) * 3, tnHash(i, 2, 9) * 6, tnHash(i, 3, 9) * 3)), KS.set(sx, sy, sz)));
-    put(rock, F.x - 5.5, WATER_Y - 1.2, F.z + 1.0, 1.8, 2.8, 1.5, 1); put(rock, F.x + 6.5, WATER_Y - 1.6, F.z + 1.1, 1.5, 2.4, 1.3, 2);
-    put(rock, F.x - 5.8, F.y0 + 0.4, F.z + 5.0, 2.2, 1.6, 2.0, 3); put(rock, F.x + 6.8, F.y0 + 0.3, F.z + 5.2, 2.0, 1.4, 1.8, 4);
-    for (const sg of [-1, 1]) for (let k = 0; k < 4; k++) put(rock, F.x + sg * (F.hw + 0.6 + k * 0.4), WATER_Y - 2 - k * 3.6, F.z + 0.8 + k * 0.9, 2.4, 2.6, 2.2, 10 + k + (sg > 0 ? 5 : 0));
-    for (let k = 0; k < 9; k++) { const x = F.x - F.hw + 1 + (k / 8) * (F.hw * 2 - 2) + (tnHash(k, 4, 9) - 0.5) * 2; put(rock, x, F.y0 + 0.1, F.z + 9 + tnHash(k, 5, 9) * 6, 0.8 + tnHash(k, 6, 9), 0.5 + tnHash(k, 7, 9) * 0.5, 0.8 + tnHash(k, 8, 9), 30 + k); }
-    for (let k = 0; k < 16; k++) { const x = F.x - F.hw + (k / 15) * F.hw * 2 + (tnHash(k, 9, 9) - 0.5) * 1.5; put(foamM, x, F.y0 + 0.15, F.z + 4.2 + tnHash(k, 10, 9) * 2.5, 1.9, 0.45, 1.4, 50 + k); }
-    let t = 0; for (let s = 10; s < R.len - 6; s += 7) { let i = 0; while (i < R.P.length - 2 && R.P[i + 1].s < s) i++;
+    let t = 0; for (let s = 14; s < R.len - 6; s += 7) { let i = 0; while (i < R.P.length - 2 && R.P[i + 1].s < s) i++;
       const a = R.P[i], b = R.P[i + 1], u = (s - a.s) / (b.s - a.s), dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), w = tnRivHW(s / R.len), y = tnRivY(s / R.len);
-      for (const sg of [-1, 1]) { if (tnHash(t, sg + 2, 11) < 0.35) { t++; continue; } const o = sg * (w + 0.2 + tnHash(t, 1, 11) * 1.5), r = 0.7 + tnHash(t, 2, 11) * 1.2;
+      for (const sg of [-1, 1]) { if (tnHash(t, sg + 2, 11) < 0.35) { t++; continue; } const o = sg * (w - 4 - tnHash(t, 1, 11) * 5), r = 1.1 + tnHash(t, 2, 11) * 2.7;
         put(rock, a.x + dx * u + (dz / L) * o, y + r * 0.3, a.z + dz * u - (dx / L) * o, r * 1.2, r * 0.8, r, 80 + t); t++; } } }
   bakeInto(bins, G);
   G.traverse(o => { if (o.isMesh) { o.userData.noCast = true; if (!o.material.transparent && !(Array.isArray(o.material))) o.receiveShadow = true; } });
@@ -3401,7 +3793,8 @@ function tnScopeHead() {   // a coin telescope's head: yoke, body, two barrels a
 const tnScopeSpot = S => ({ x: S.x - Math.sin(S.h0) * 0.75, z: S.z - Math.cos(S.h0) * 0.75 });   // where you stand to look through it
 function tnScopeNear() {   // the coin telescope you're standing at, if any
   if (!walk.on || walk.sit || walk.ride || walk.scope || god.on) return null;
-  const p = walker.position; return TN_SCOPES.find(S => Math.abs(walk.y - S.deck) < 0.8 && Math.hypot(p.x - tnScopeSpot(S).x, p.z - tnScopeSpot(S).z) < 1.3) || null;
+  const p = walker.position;   // behind it where you'd stand, or anywhere right beside it
+  return TN_SCOPES.find(S => Math.abs(walk.y - S.deck) < 0.8 && (Math.hypot(p.x - tnScopeSpot(S).x, p.z - tnScopeSpot(S).z) < 1.3 || Math.hypot(p.x - S.x, p.z - S.z) < 1.7)) || null;
 }
 function tnScopeStart(S = tnScopeNear()) {
   if (!S) return; const L = S.lim;
@@ -3464,13 +3857,16 @@ function tnStep(dt) {
     const inNow = walk.on && !god.on && tnCarInside(wp.x, wp.z);
     if (walk.on && inNow !== T.aboard) { T.aboard = inNow; walkWhere.textContent = inNow ? 'On the GO train' : T.s < (TN_RUN.a + TN_RUN.b) / 2 ? 'At Mimico station' : 'At Niagara Falls station'; } }
   // the fish: only when you're down by the tunnel to see them
+  if (tnFish) tnFish.im.count = 0;
   if (tnFish && camera.position.y < 2 && camera.position.y > TN.bed - 10 && camera.position.x < -150 && tnGrid(camera.position.x, camera.position.z)) {
     const { im, F, D } = tnFish, t = performance.now() / 1000;
     F.forEach((f, i) => { let s = f.s0 + f.v * t; const lo = TN_ROUTE.m.a + 8, hi = TN_ROUTE.m.port - 8, span = hi - lo; s = lo + (((s - lo) % span) + span) % span;
       const p = tnAt(s), o = f.side * (f.o + Math.sin(t * 0.4 + f.ph) * 0.8), y = f.y + Math.sin(t * 0.6 + f.ph) * 0.7, q = tnLat(p, o);
+      if ((q.x-camera.position.x)**2 + (y-camera.position.y)**2 + (q.z-camera.position.z)**2 > VIEW_DISTANCE**2) return;
       D.position.set(q.x, y, q.z); D.rotation.set(0, p.h + (f.v < 0 ? Math.PI : 0) + Math.sin(t * 8 + i) * 0.14, 0);
-      D.scale.setScalar(f.sc); D.updateMatrix(); im.setMatrixAt(i, D.matrix); });
-    im.instanceMatrix.needsUpdate = true; }
+      D.scale.setScalar(f.sc); D.updateMatrix();
+      im.setColorAt(im.count, f.color); im.setMatrixAt(im.count++, D.matrix); });
+    if (im.count) im.instanceColor.needsUpdate = im.instanceMatrix.needsUpdate = true; }
 }
 tnPose(TN_RUN.a);
 /* ---------- the hiking island: low-poly hills round a small lake north of the CN Tower, speedboats to drive over from a dock on the ring, and two bikes to ride ---------- */
@@ -3776,7 +4172,7 @@ const hkLake = (() => {   // the lake's surface: a faceted disc, hidden under th
   const whiteM = mat(0xe9e4da, 0x3a3630), blueM = mat(0x3f6f8f, 0x0e1c26), sofaM = mat(0x4f6a5a, 0x141c18), rugM = mat(0xb5533c, 0x301410);
   const potM = mat(0xb8643a, 0x2a140a), plantM = mat(0x4f8f3f, 0x12240e);
   const bookM = [0x9c3b2f, 0x2f5d7c, 0xd0a448, 0x4f7a4a, 0xe8dcc4, 0x6a4a7a].map(c => mat(c, new THREE.Color(c).multiplyScalar(0.22)));
-  const warm = glow(0xffc874, 2.2), screen = glow(0xbfe6ff, 2.2);
+  const warm = glow(0xffc874, 2.2);
   const glass = new THREE.MeshStandardMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.16, roughness: 0.08, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide, emissive: 0xffa850, emissiveIntensity: 0.16 });
   const B = (w, h, d, m, x, y, z, ry = 0) => bakeBox(bins, w, h, d, m, x, y, z, ry);
   const BX = (x0, x1, y0, y1, z0, z1, m) => B(x1 - x0, y1 - y0, z1 - z0, m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -4089,7 +4485,8 @@ const BOAT = { hl: 3.3, hw: 1.15, deck: 0.12, vmax: 14 };
 const boats = [[30, -81.0, 0xd2302a], [30, -103.0, 0x1f6fd0]].map(([x, z, color]) => ({ x, z, hx: x, hz: z, h: Math.PI / 2, color, v: 0, w: 0, steer: 0, y: WATER_Y, pitch: 0, roll: 0, lean: 0, lift: 0,
   g: new THREE.Group(), wheel: new THREE.Group(), foam: new THREE.Group() }));
 const boatLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z, [fx, fz] = carFwd(b.h), [rx, rz] = carRight(b.h); return [dx * rx + dz * rz, dx * fx + dz * fz]; };   // [to its right, to its bow]
-const boatWater = (x, z) => Math.abs(x) < 1000 && Math.abs(z) < 1000 && !sbPierAt(x, z) && hkD(x, z) > 1.06 && (groundAt(x, z) === WATER_Y || inRingTunnel(x, z)) && !ferryNear(x, z);   // under the ring's humps too
+const tnAtBrink = (x,z) => x>TN_MT.x0 && x<TN_MT.x1 && z>TN_FALL.z-5 && z<TN_MT.z1 && tnRiverNear(x,z).d<TN_FALL.hw+18;
+const boatWater = (x, z) => !tnAtBrink(x,z) && Math.abs(x) < 1000 && Math.abs(z) < 1000 && !sbPierAt(x, z) && hkD(x, z) > 1.06 && (groundAt(x, z) === WATER_Y || inRingTunnel(x, z)) && !ferryNear(x, z);   // under the ring's humps too
 const ferryNear = (x, z) => { const dx = x - ferry.x, dz = z - ferry.z, c = Math.cos(ferry.h), sn = Math.sin(ferry.h);   // the ferry's hull, with a little room round it
   return Math.abs(dx * c - dz * sn) < FERRY.hw + 0.4 && Math.abs(dx * sn + dz * c) < FERRY.hl + 0.6; };
 const BOAT_PTS = [[0, 3.25], [0.78, 2.45], [-0.78, 2.45], [1.15, 1.2], [-1.15, 1.2], [1.15, -1.0], [-1.15, -1.0], [1.15, -3.3], [-1.15, -3.3], [0, -3.3]];
@@ -4287,14 +4684,11 @@ const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), glow(0xff2020
     };
     return m;
   };
-  const pink = fade(M(0xf4e6e6, { emissive: 0xff5a74, emissiveIntensity: 1, roughness: 0.7, flatShading: true, side: DS }), '1.0', '0.45');
   const fins = fade(M(0xb8b4b2, { emissive: 0x6a2a3a, emissiveIntensity: 1, roughness: 0.75, flatShading: true }), '1.0', '0.15');
   const grey = solid(0xd9d7d5);
   const greyDk = solid(0xa9a7a6);
   const glassClear = o => new THREE.MeshStandardMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0.3, side: DS, depthWrite: false, ...o });
   const coreGlass = glassClear({ color: 0xffd8e2, emissive: 0xff4f78, emissiveIntensity: 0.28, opacity: 0.3 });
-  const podGlass = glassClear({ color: 0x2a3a4c, opacity: 0.3, metalness: 0.55 });
-  const podGlassOut = new THREE.MeshStandardMaterial({ color: 0x18222e, transparent: true, opacity: 0.55, roughness: 0.1, metalness: 0.6, side: THREE.FrontSide, depthWrite: false });
   const podGlassIn = glassClear({ color: 0x9fb6cc, opacity: 0.16, side: THREE.BackSide });
   const tubeGlass = glassClear({ opacity: 0.18 });
   const pinkLine = glow(0xff4f78, 1.9); pinkLine.side = DS;
@@ -4501,7 +4895,7 @@ const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), glow(0xff2020
   // deck floor, ceiling with a ring of lights, and a railing in front of the windows
   flatRing(TUBE_R, DECK_R, solid(0x6e5848), POD_Y + 0.01).receiveShadow = true;
   for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, p = dirPos(a, 2.7, POD_Y + POD_H - 0.04); put(new THREE.Mesh(new THREE.OctahedronGeometry(0.07), rimGlow), p.x, p.y, p.z); }
-  { const rail = lpRing(put(new THREE.Mesh(new THREE.TorusGeometry(DECK_R - 0.1, 0.035, 4, LP), steel(0xc9ccd2)), TW.x, POD_Y + 0.95, TW.z)); }
+  { lpRing(put(new THREE.Mesh(new THREE.TorusGeometry(DECK_R - 0.1, 0.035, 4, LP), steel(0xc9ccd2)), TW.x, POD_Y + 0.95, TW.z)); }
   for (let i = 0; i < 2 * LP; i++) { const p = dirPos(lpAng(i / 2), (DECK_R - 0.1) * (i % 2 ? Math.cos(Math.PI / LP) : 1), POD_Y + 0.475); put(cyl(0.02, 0.02, 0.95, greyDk, 4, true), p.x, p.y, p.z); }
   // benches facing the windows, and coin viewers at the glass
   const bench = solid(0x9a7656, { emissive: 0x2e2216 }), benchLeg = M(0x5a5c64, { roughness: 0.5, metalness: 0.2, emissive: 0x1e2024 });   // a soft light of their own, as they face the glass, away from the deck light
@@ -4671,7 +5065,7 @@ const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), glow(0xff2020
   }
 }
 // the tower's lights, all baked into the still surfaces (see the bake): the pink wash at the base, the pink on the top, the plaza and the
-// observation deck. The lake can't take baked light, so its shader adds the base and plaza lights' glow itself (CN_WATER_PL, by the water).
+// observation deck.
 // The lobby and the glass lift have no light now.
 plB(0xff5a78, 240, 30, TW.x + 1, 1.8, TW.z + 6);
 plB(0xff8a9a, 70, 16, TW.x, PLAZA + CN_TOP + 1, TW.z + 5);
@@ -5059,19 +5453,6 @@ function rcRoofStep(t) {
   // the swinging panel's centre sits over the home plate end when shut and over centre field when open, and passes over the middle on the way, so it stays inside the rim
   const a = rcRoof.ang4, e = RC_A * Math.abs(Math.cos(a)); rcRoof.p4.position.set(Math.sin(a) * e, RC_HR, Math.cos(a) * e);
 }
-// the roof's height over a point, or -1 where no panel covers it (for the plane)
-function rcRoofAt(x, z) {   // in the stadium's own units: multiply by RC_S for the world
-  const dx = (RC.x - x) / RC_S, dz = (RC.z - z) / RC_S; let h = -1;   // into the turned roof's frame
-  const P = RC_PANELS;
-  if (dz < -RC_A && Math.hypot(dx, dz + RC_A) < P.p1.r) h = Math.max(h, rcArch(P.p1.r, 1, Math.hypot(dx, dz + RC_A)));
-  for (const [p, z0, z1, o] of [[P.p2, -RC_A - 0.25, 0.15, rcRoof.off2], [P.p3, -0.15, RC_A + 0.25, rcRoof.off3]])
-    if (dz > z0 + o && dz < z1 + o && Math.abs(dx) < p.r) h = Math.max(h, rcArch(p.r, p.s, dx));
-  { const a = rcRoof.ang4, c = Math.cos(a), s = Math.sin(a), e = RC_A * Math.abs(c), qx = dx - s * e, qz = dz - c * e;   // into the swinging panel's own frame
-    const lx = qx * c - qz * s, lz = qx * s + qz * c;
-    if (lz > 0 && Math.hypot(lx, lz) < P.p4.r) h = Math.max(h, rcArch(P.p4.r, P.p4.s, Math.hypot(lx, lz))); }
-  return h;
-}
-
 // camera flashes popping in the stands
 const flashU = { uTime: { value: 0 }, uScale: { value: 400 } };
 {
@@ -5469,7 +5850,7 @@ const aqDark = M(0x1a2330, { roughness: 0.8 }), aqSteel = M(0x2b3440, { roughnes
   const B = AQ_BIG, TXl = AQ.TX - ao, TXr = AQ.TX + ao;
   for (const [a, b] of [[B.x0, TXl], [TXr, B.x1]]) {
     put(box(b - a, 0.35, 0.12, aqDark), (a + b) / 2, 0.175, B.z0);                                           // the kick plate
-    const g = put(new THREE.Mesh(new THREE.PlaneGeometry(b - a, B.top - 0.35), aqGlass()), (a + b) / 2, (0.35 + B.top) / 2, B.z0);
+    put(new THREE.Mesh(new THREE.PlaneGeometry(b - a, B.top - 0.35), aqGlass()), (a + b) / 2, (0.35 + B.top) / 2, B.z0);
   }
   put(new THREE.Mesh(new THREE.PlaneGeometry(TXr - TXl, B.top - AH.top), aqGlass()), AQ.TX, (AH.top + B.top) / 2, B.z0);
   put(box(B.x1 - B.x0, AQ.CEIL - B.top, 0.14, aqDark), (B.x0 + B.x1) / 2, (B.top + AQ.CEIL) / 2, B.z0);     // the bulkhead over the glass
@@ -6122,17 +6503,8 @@ const VH_BENCHES = [0.8, -0.8, Math.PI - 0.8, Math.PI + 0.8].map(a => [VH.x + Ma
     g.strokeStyle = 'rgba(120,110,95,.25)'; g.lineWidth = 2; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
     g.fillStyle = '#4a4d52'; for (const x of [120, 160, 352, 392]) g.fillRect(x, 0, 18, h);
   });
-  const atrTex = canvasTex(256, 192, (g, w, h) => {
-    g.fillStyle = '#1d2733'; g.fillRect(0, 0, w, h);
-    for (let f = 0; f < 3; f++) { const gr = g.createLinearGradient(0, f * 64, 0, f * 64 + 30); gr.addColorStop(0, '#ffe6bd'); gr.addColorStop(1, 'rgba(255,230,189,0)'); g.fillStyle = gr; g.fillRect(0, f * 64 + 4, w, 30); g.fillStyle = '#cfd6de'; g.fillRect(0, f * 64 + 50, w, 3); }
-    g.fillStyle = '#39414c'; for (let i = 0; i <= 8; i++) g.fillRect(i * w / 8 - 1, 0, 3, h);
-  });
-  const atr = litMat(atrTex, 0.9), sand = M(0xd2a56c, { roughness: 0.85, emissive: 0xd2a56c, emissiveIntensity: VH_GLOW });   // lit from within as much as the rotunda's stripes, so the whole outside reads as one
-  const blockTex = canvasTex(256, 128, (g, w, h) => {
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e2bd85' : '#cc9d62'; g.fillRect(0, i * h / 8, w, h / 8); }
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) { g.fillStyle = rnd() < 0.6 ? '#ffd9a0' : '#2a2c33'; g.fillRect(18 + c * 48, 22 + r * 56, 22, 26); }
-  });
-  const blockFront = litMat(blockTex, 0.35);
+  const sand = M(0xd2a56c, { roughness: 0.85, emissive: 0xd2a56c, emissiveIntensity: VH_GLOW });   // lit from within as much as the rotunda's stripes, so the whole outside reads as one
+  for (let i = 0; i < 10; i++) rnd();   // preserve the seed for the surrounding buildings
   // u is the distance out from the rotunda's centre line, dz the offset from its centre; s picks the side
   const VF = VH_FLOORS, RISE = VH_RISE, T = 0.15;
   const plaster = M(0xebe5da, { roughness: 0.9, emissive: 0x3a362f, emissiveIntensity: 1 });
@@ -7062,17 +7434,17 @@ function matKey(m) {
 // plain unlit glows that differ only in colour share one too
 const vcOK = m => (m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial) && !m.transparent && !m.vertexColors && !KEEP_MATS.has(m) && matKey(m) !== m.uuid
   && !['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'lightMap', 'displacementMap', 'envMap', 'specularMap'].some(n => m[n]);
-const vcKey = m => [m.isMeshBasicMaterial ? 'VCB' : m.isMeshLambertMaterial ? 'VCL' : 'VC', m.side, m.flatShading, m.fog, m.toneMapped, m.depthWrite, m.depthTest, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.wireframe, m.alphaTest, m.opacity, m.dithering, m.blending, m.colorWrite].join('|');
+const vcKey = m => [m.isMeshBasicMaterial ? 'VCB' : m.isMeshLambertMaterial ? 'VCL' : 'VC', m.side, m.flatShading, m.toneMapped, m.depthWrite, m.depthTest, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.wireframe, m.alphaTest, m.opacity, m.dithering, m.blending, m.colorWrite].join('|');
 const _vcMats = new Map();
 function vcMat(m) {
   const k = vcKey(m); let v = _vcMats.get(k); if (v) return v;
   if (m.isMeshBasicMaterial) {   // unlit: the colour attribute is the whole look
-    v = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, side: m.side, fog: m.fog, toneMapped: m.toneMapped, depthWrite: m.depthWrite, depthTest: m.depthTest,
+    v = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, side: m.side, toneMapped: m.toneMapped, depthWrite: m.depthWrite, depthTest: m.depthTest,
       polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, wireframe: m.wireframe, alphaTest: m.alphaTest, blending: m.blending, colorWrite: m.colorWrite });
     _vcMats.set(k, v); return v;
   }
   if (m.isMeshLambertMaterial) {   // the stadium's cheap diffuse shading: colour and glow per vertex
-    v = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1, side: m.side, flatShading: m.flatShading, fog: m.fog, toneMapped: m.toneMapped,
+    v = new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1, side: m.side, flatShading: m.flatShading, toneMapped: m.toneMapped,
       depthWrite: m.depthWrite, depthTest: m.depthTest, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, wireframe: m.wireframe, alphaTest: m.alphaTest });
     v.onBeforeCompile = sh => {
       sh.vertexShader = 'attribute vec3 emis;\nvarying vec3 vEmis;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vEmis = emis;');
@@ -7082,7 +7454,7 @@ function vcMat(m) {
     _vcMats.set(k, v); return v;
   }
   v = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1, roughness: 1, metalness: 1,
-    side: m.side, flatShading: m.flatShading, fog: m.fog, toneMapped: m.toneMapped, depthWrite: m.depthWrite, depthTest: m.depthTest, polygonOffset: m.polygonOffset,
+    side: m.side, flatShading: m.flatShading, toneMapped: m.toneMapped, depthWrite: m.depthWrite, depthTest: m.depthTest, polygonOffset: m.polygonOffset,
     polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, wireframe: m.wireframe, alphaTest: m.alphaTest, dithering: m.dithering });
   v.onBeforeCompile = sh => {   // the glow colour comes from the 'emis' attribute, roughness and metalness from 'rm'
     sh.vertexShader = 'attribute vec3 emis;\nattribute vec2 rm;\nvarying vec3 vEmis;\nvarying vec2 vRM;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vEmis = emis; vRM = rm;');
@@ -7221,7 +7593,7 @@ for (const r of [...skaters.map(k => k.s), ...Object.values(players), hotdogCook
   // the Rogers Centre's five lights (the field, the sign, the blue fill and the tunnel) are baked the same way: none casts a shadow, so the
   // still stands, field and concrete look as they did; only the moving roof panels, the players and the walker lose them
   for (const l of BAKED_PL) { const p = l.getWorldPosition(v3()); add(p, l.color, l.intensity, l.distance, l.decay, false, l.userData.box || null, l.userData.cyl || null, l.userData.cone || null); l.removeFromParent(); }   // a box keeps a light to the points inside it (x0, x1, y0, y1, z0, z1); a cyl [x, z, r, y0, y1, inside] to the points inside a round room, or outside it
-  const P = v3(), D = v3(), N = v3(), E1 = v3(), E2 = v3(), C = v3();
+  const D = v3(), N = v3(), E1 = v3(), E2 = v3(), C = v3();
   const irr = (x, y, z, nx, ny, nz, list, two, out) => {   // the light arriving at one point that faces (nx, ny, nz), over pi
     let r = 0, g = 0, b = 0;
     const inCab = x > CAB.x0 && x < CAB.x1 - 0.02 && Math.abs(z - CAB.z) < CAB.hw - 0.02 && y > CAB.y - 0.05;   // the island's lamps stand outside: none of them reaches into the cabin
@@ -7336,6 +7708,10 @@ controls.minDistance = 2.5; controls.maxDistance = 260; controls.maxPolarAngle =
 controls.zoomToCursor = true;
 controls.autoRotateSpeed = 0.35;
 
+function tnView(p,t) {
+  const v = a => [TN_FALL.x+a[0],a[1],TN_FALL.z+a[2]];
+  return {p:v(p),t:v(t),niagara:true};
+}
 const views = {
   overview: { p: [-14, 80, 97], t: [0, 4, -21] },
   hall: { p: [-31, 19, 36], t: [-23, 7, -5] },
@@ -7344,30 +7720,37 @@ const views = {
   york: { p: [-23, 13, -12], t: [-23, 4, -42] },
   isle: { p: [48, 19, 121], t: [24, 2, 88] },   // Centre Island from the south-east, with its runway and the plane on the pad
   hike: { p: [104, 52, -84], t: [26, 2, -160] },
-  falls: { p: [TN_FALL.x + 70, 45, TN_FALL.z - 60], t: [TN_FALL.x - 10, -6, TN_FALL.z + 40] },   // the falls from over the lake to the north-east, the canyon beyond  // the hiking island from the south-east, over the speedboat docks
+  falls: tnView([0, 11, -128], [0, 11, 0]),
+  great: tnView([0, 23, 173], [0, -6, 0]),
+  panorama: tnView([80, 58, 120], [3, -3, 0]),
+  gorge: tnView([0, 32, -10], [-7, -20, 148]),
   cabin: { p: [120, 9.5, -145], t: [86, 3, -150.5],   // the cabin from the water, looking west: its glass gable, the deck, the dock and the puppy's yard, the dusk sun up on the left
     tall: { p: [137.9, 18.1, -165.6], t: [84, 5.5, -152.1] } },   // on a portrait screen: from higher and further out, the sun straight above the cabin, the dock coming toward you
 };
 const fit = (v) => {
   if (v.tall && camera.aspect < 1) return { p: new THREE.Vector3(...v.tall.p), t: new THREE.Vector3(...v.tall.t) };   // framed for a portrait screen as it is
   const t = new THREE.Vector3(...v.t), p = new THREE.Vector3(...v.p);
-  const k = Math.max(1, 1.35 / camera.aspect);
-  return { p: t.clone().add(p.sub(t).multiplyScalar(k)), t };
+  const k = Math.max(1, (v.niagara ? 1.68 : 1.35) / camera.aspect);
+  // On narrow screens widen the field of view once the orbit reaches its limit.
+  const limit = v.niagara ? 189 : controls.maxDistance;
+  const scale = Math.max(1, Math.min(k, limit / p.distanceTo(t)));
+  const fov = Math.min(96, Math.atan(Math.tan(17.5 * deg) * k / scale) * 2 / deg);
+  return { p: t.clone().add(p.sub(t).multiplyScalar(scale)), t, fov };
 };
 let tween = null;
 const viewBtns = root.querySelectorAll('[data-v]');
 function go(name, instant) {
   const v = fit(views[name]);
   viewBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === name));
-  if (instant || reduce) { camera.position.copy(v.p); controls.target.copy(v.t); controls.update(); return; }
-  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: v.p, t1: v.t, k: 0 };
+  if (instant || reduce) { tween=null; camera.fov=v.fov||35; camera.updateProjectionMatrix(); camera.position.copy(v.p); controls.target.copy(v.t); controls.update(); return; }
+  tween = { f0:camera.fov,f1:v.fov||35, rise:Math.min(74,camera.position.distanceTo(v.p)*.21), p0: camera.position.clone(), t0: controls.target.clone(), p1: v.p, t1: v.t, k: 0 };
 }
 viewBtns.forEach(b => b.addEventListener('click', () => { go(b.dataset.v); setCamMenu(false); }));
 // the camera button opens a menu with the views and the spin switch; it closes on a pick, Esc or a click elsewhere
 const camMenu = byId('camMenu'), camBtnMain = byId('camBtnMain');
 function setCamMenu(open) {
   camMenu.hidden = !open; camBtnMain.setAttribute('aria-expanded', open ? 'true' : 'false');
-  if (open) { const r = camBtnMain.getBoundingClientRect(), R = root.getBoundingClientRect(); camMenu.style.left = Math.max(8, r.left - R.left) + 'px'; camMenu.style.bottom = (R.bottom - r.top + 10) + 'px'; }   // placed against the container, not the window
+  if (open) { const r = camBtnMain.getBoundingClientRect(), R = root.getBoundingClientRect(); camMenu.style.maxHeight = Math.max(100,r.top-R.top-20)+'px'; camMenu.style.overflowY='auto'; camMenu.style.left = Math.max(8, r.left - R.left) + 'px'; camMenu.style.bottom = (R.bottom - r.top + 10) + 'px'; }   // placed against the container, not the window
 }
 camBtnMain.addEventListener('click', e => { e.stopPropagation(); setCamMenu(camMenu.hidden); });
 on(document, 'pointerdown', e => { if (!camMenu.hidden && !camMenu.contains(e.target) && !camBtnMain.contains(e.target)) setCamMenu(false); });
@@ -7383,7 +7766,11 @@ function resize() {
   const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  if (!sized) { sized = true; go('cabin', true); }   // the first view: home
+  if (!sized) { sized = true; go('cabin', true); }   // the first view: the cabin, framed for a wide or a tall screen
+  else if(!tween) {   // a view nobody has moved away from yet is framed again for the new shape (a container that settles late, a phone turned round)
+    const active = [...viewBtns].find(b=>b.getAttribute('aria-pressed')==='true');
+    if(active && views[active.dataset.v] && !controls.autoRotate && controls.enabled) go(active.dataset.v,true);
+  }
   if (paused && !disposed) renderFrame();
 }
 const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
@@ -7395,7 +7782,7 @@ const fly = { on: false, cockpit: false, yaw: 0, pitch: 0 };   // yaw and pitch:
 const keys = new Set();
 const fwd = new THREE.Vector3(), want = new THREE.Vector3(), look = new THREE.Vector3(), euler = new THREE.Euler();
 const qFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1), UPV = new THREE.Vector3(0, 1, 0);
+const AX = new THREE.Vector3(1, 0, 0), UPV = new THREE.Vector3(0, 1, 0);
 const qStep = new THREE.Quaternion(), qLevel = new THREE.Quaternion(), sideV = new THREE.Vector3(), seat = new THREE.Vector3();
 const qTilt = new THREE.Quaternion().setFromAxisAngle(AX, -0.09);
 const clamp = THREE.MathUtils.clamp;
@@ -7431,19 +7818,19 @@ byId('exit').addEventListener('click', stopFly);
 camBtn.addEventListener('click', () => setCockpit(!fly.cockpit));
 // looking around on the ride: drag to turn the view (round the plane in the chase view, your head in the cockpit); double-click or double-tap to face forward again
 {
-  let lookId = null, lx = 0, ly = 0, lastTap = 0;
+  let lookId = null, lx = 0, lastTap = 0;
   const cv = renderer.domElement;
   cv.addEventListener('pointerdown', e => {
     if (!fly.on || lookId !== null) return;
-    lookId = e.pointerId; lx = e.clientX; ly = e.clientY; cv.setPointerCapture?.(lookId);
+    lookId = e.pointerId; lx = e.clientX; cv.setPointerCapture?.(lookId);
     const now = performance.now(); if (e.pointerType !== 'mouse' && now - lastTap < 300) fly.yaw = fly.pitch = 0; lastTap = now;
   });
   cv.addEventListener('pointermove', e => {
     if (e.pointerId !== lookId || !fly.on) return;
     const k = 4.2 / Math.max(cv.clientHeight, 300);
-    fly.yaw += (e.clientX - lx) * k * (fly.cockpit ? 1 : -1);   // both views follow the finger, as the orbit view does fly.pitch = clamp(fly.pitch + (e.clientY - ly) * k, fly.cockpit ? -1.2 : -0.35, fly.cockpit ? 1.2 : 1.15);
+    fly.yaw += (e.clientX - lx) * k * (fly.cockpit ? 1 : -1);
     if (fly.cockpit) fly.yaw = clamp(fly.yaw, -2.6, 2.6); else fly.yaw = Math.atan2(Math.sin(fly.yaw), Math.cos(fly.yaw));
-    lx = e.clientX; ly = e.clientY;
+    lx = e.clientX;
   });
   const endLook = e => { if (e.pointerId === lookId) lookId = null; };
   cv.addEventListener('pointerup', endLook); cv.addEventListener('pointercancel', endLook);
@@ -7477,9 +7864,19 @@ on(root, 'pointerdown', () => { if (ownTab && !root.contains(document.activeElem
 // drag anywhere on the scene to steer, like a joystick
 let drag = null;
 const cv = renderer.domElement;
-cv.addEventListener('pointerdown', e => { if (!walk.on) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY }; cv.setPointerCapture(e.pointerId); });
+// two fingers on a touch screen: a pinch zooms the coin telescope, as the wheel does on a desktop
+const pinch = { pts: new Map(), d0: 0, f0: 0 };
+const pinchD = () => { const [a, b] = [...pinch.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+cv.addEventListener('pointerdown', e => {
+  if (!walk.on) return;
+  if (e.pointerType !== 'mouse') { pinch.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch.pts.size === 2 && walk.scope) { pinch.d0 = Math.max(10, pinchD()); pinch.f0 = walk.scope.fov; } }
+  if (drag) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), far: 0 }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => {
+  if (pinch.pts.has(e.pointerId)) { pinch.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch.pts.size === 2 && walk.scope && pinch.d0) { const L = walk.scope.S.lim; walk.scope.fov = clamp(pinch.f0 * pinch.d0 / Math.max(10, pinchD()), L.f0, L.f1); if (drag) { drag.lx = drag.id === e.pointerId ? e.clientX : drag.lx; drag.ly = drag.id === e.pointerId ? e.clientY : drag.ly; drag.far = 99; } return; } }
   if (!drag || e.pointerId !== drag.id) return;
+  drag.far = Math.max(drag.far, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
   if (walk.on && !walk.eauto) {   // the camera is locked while the elevator carries you
     const zk = walk.scope ? camera.fov / 35 : 1;   // through the telescope a drag turns it as far on screen as it would the plain view
     walk.yaw -= (e.clientX - drag.lx) * 0.005 * zk; walk.pitch = clamp(walk.pitch + (e.clientY - drag.ly) * 0.004 * zk, -1.2, 1.25);
@@ -7490,7 +7887,19 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('wheel', e => { if (!walk.on) return; e.preventDefault(); if (walk.eauto) return;
   if (walk.scope) { walk.scope.fov = clamp(walk.scope.fov * (1 + Math.sign(e.deltaY) * 0.12), walk.scope.S.lim.f0, walk.scope.S.lim.f1); return; }   // the telescope zooms
   walk.dist = clamp(walk.dist * (1 + Math.sign(e.deltaY) * 0.1), 2, 14); }, { passive: false });
-const endDrag = e => { if (drag && e.pointerId === drag.id) { drag = null; walk.pad.l = walk.pad.r = 0; } };
+// a quick tap on a coin telescope you're near (a few steps) walks you up to it and looks through it: on a phone it's the easy way in
+const scopeRay = new THREE.Raycaster(), scopeNdc = new THREE.Vector2();
+function tapScope(e) {
+  if (!walk.on || walk.scope || walk.sit || walk.ride || walk.car || walk.bike || walk.boat || walk.climb || walk.eauto || walk.bed || god.on || tpFx.on || typeof TN_SCOPES === 'undefined') return false;
+  const p = walker.position, near = TN_SCOPES.filter(S => Math.abs(walk.y - S.deck) < 0.8 && Math.hypot(p.x - S.x, p.z - S.z) < 7); if (!near.length) return false;
+  const r = cv.getBoundingClientRect(); scopeNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); scopeRay.setFromCamera(scopeNdc, camera);
+  for (const S of near) { const hit = scopeRay.intersectObject(S.g, true).length > 0 || scopeRay.ray.distanceToPoint(new THREE.Vector3(S.x, S.y - 0.4, S.z)) < 0.55;   // the head, or close enough to it and its post
+    if (hit) { tnScopeStart(S); return true; } }
+  return false;
+}
+const endDrag = e => {
+  pinch.pts.delete(e.pointerId); if (pinch.pts.size < 2) pinch.d0 = 0;
+  if (drag && e.pointerId === drag.id) { const tap = e.type === 'pointerup' && drag.far < 12 && performance.now() - drag.t < 450; drag = null; walk.pad.l = walk.pad.r = 0; if (tap) tapScope(e); } };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 // the wheel: 'modifier' zooms only with Ctrl or Cmd held, 'after-click' only once the scene is clicked; otherwise the page scrolls
 if (OPT.wheel !== 'zoom') {
@@ -7538,7 +7947,6 @@ on(root, 'keydown', e => {
 function groundAt(x, z) {
   if (Math.hypot(x - TW.x, z - TW.z) < PLAZA_R) return PLAZA;
   if (x > -37 && x < -11 && z > -18 && z < 1) return 2.2;
-  const ax = Math.abs(x), dz = Math.abs(z + 21);
   if (inIsland(x, z)) return 0;
   if (onStop(x, z)) return 0.25;                                       // a streetcar platform
   if (onRing(x, z)) return ringLift(x, z);                              // the outer ring, up over its two humps
@@ -7921,7 +8329,7 @@ const TP_SPOTS = {
   boat: { x: 30, z: -74, face: Math.PI, name: 'At the speedboat dock' },
   mimico: (() => { const p = tnAt((TN_ROUTE.m.pl0 + TN_ROUTE.m.pl1) / 2 + 1.3 + 1.6), q = tnLat(p, TN_O.plat - 0.2); return { x: q.x, z: q.z, y: 0.6, face: p.h, name: 'At Mimico station' }; })(),
   tunnel: (() => { const p = tnAt((TN_ROUTE.m.d1 + TN_ROUTE.m.port) / 2), o = -1.8; return { x: p.x - Math.cos(p.h) * o, z: p.z + Math.sin(p.h) * o, y: TN.deep, face: p.h, name: 'In the glass tunnel' }; })(),
-  falls: { get x() { return tnW(TN_CAVE.cs, TN_CAVE.mouth - TN_CAVE.bal / 2).x; }, get z() { return tnW(TN_CAVE.cs, TN_CAVE.mouth - TN_CAVE.bal / 2).z; }, y: 0, face: Math.PI, name: 'At Niagara Falls' },
+  falls: { get x() { return tnW(TN_CAVE.cs, TN_CAVE.face - TN_CAVE.bal / 2).x; }, get z() { return tnW(TN_CAVE.cs, TN_CAVE.face - TN_CAVE.bal / 2).z; }, y: 0, face: Math.PI, name: 'At Niagara Falls' },
   lookout: { get x() { return TN_LOOK.x - Math.sin(TN_LOOK.h) * 1.2; }, get z() { return TN_LOOK.z - Math.cos(TN_LOOK.h) * 1.2; }, get y() { return TN_LOOK.y; }, get face() { return TN_LOOK.h; }, name: 'At the falls lookout' },
 };
 const walkWhere = byId('walkWhere'), tpBtn = byId('tpBtn'), tpMenu = byId('tpMenu');
@@ -8404,12 +8812,12 @@ function sitBtnState(on, label) {   // the Sit button lights up only when there 
   { const offer = on && start; if (sitBtn.classList.contains('offer') !== offer) sitBtn.classList.toggle('offer', offer); }   // breathes while a seat is offered
 }
 function sitHintText(t) { if (sitHint && sitHint.textContent !== t) sitHint.textContent = t; }
-// god mode, for debugging: five quick clicks on the settings menu's credit line turn it on or off, with nothing on screen to say so.
+// Free-flight mode: five quick clicks on the settings menu's credit line turn it on or off, with nothing on screen to say so.
 // While it's on, the walker flies freely through everything: WASD or the arrows move you, and moving forward with the view tilted up climbs
 // (tilted down dives), Space still jumps, Shift goes faster.
 const god = { on: false, y: 0, n: 0, t: 0, px: 0, pz: 0 };
 function setGod(on) {
-  god.on = on; console.info('god mode ' + (on ? 'on' : 'off'));
+  god.on = on;
   if (on) { if (!walk.on) startWalk(); if (walk.sit) standUp(); god.y = walk.y; god.px = walker.position.x; god.pz = walker.position.z; walk.jy = 0; walk.vy = 0; blob.visible = false; }
   else { walk.y = walker.position.y; walk.jy = 0; walk.vy = 0; blob.visible = true; }   // drop gently back to the ground under you
 }
@@ -8473,7 +8881,7 @@ function walkStep(dt) {
     const lad = !board && !drive && !bk && !cn && !walk.auto ? ladderNear() : null, sc = !board && !drive && !bk && !cn && !lad && !walk.auto && tnScopeNear(), bd = !board && !drive && !bk && !cn && !lad && !sc && !walk.auto && bedNear();
     const can = board || drive || bk || cn || !!lad || sc || bd || (!walk.auto && !!freeSeat()); sitBtnState(can, drive ? 'Drive' : bk ? 'Ride' : cn ? 'Get in' : lad ? 'Climb' : sc ? 'Look' : bd ? 'Lie down' : 'Sit');
     if (carHud.hidden === drive) carHud.hidden = !drive; if (drive) carHudUpdate();
-    sitHintText(walk.sitMsg > 0 ? 'Walk up to a bench by the rink, a chair at the hot dog stand, a bench in the aquarium gardens, a bench by the Vari Hall fountain, a councillor\'s seat in the City Hall council chamber or the hilltop bench on the hiking island to sit.' : board ? 'Press E or Interact to board the streetcar.' : drive ? 'Press E or Interact to get in the Model 3.' : bk ? 'Press E or Interact to get on the bike.' : cn ? 'Press E or Interact to step aboard the speedboat.' : lad ? 'Press E or Interact to climb ' + (lad.up ? 'up' : 'down') + ' to the ' + LADDER_NAMES[lad.up ? lad.L.hi : lad.L.lo] + '.' : sc ? 'Press E or Interact to look through the coin telescope.' : bd ? 'Press E or Interact to lie down in the bed.' : can ? (freeSeat() === RC_SEAT ? 'Press E or Interact to take a seat in the stands.' : freeSeat()?.go ? (tnCarInside(walker.position.x, walker.position.z) ? 'Press E or Interact to take a seat on the GO train.' : 'Press E or Interact to board the GO train and take a seat.') : 'Press E or Interact to sit down.') : ''); }
+    sitHintText(walk.sitMsg > 0 ? 'Walk up to a bench by the rink, a chair at the hot dog stand, a bench in the aquarium gardens, a bench by the Vari Hall fountain, a councillor\'s seat in the City Hall council chamber or the hilltop bench on the hiking island to sit.' : board ? 'Press E or Interact to board the streetcar.' : drive ? 'Press E or Interact to get in the Model 3.' : bk ? 'Press E or Interact to get on the bike.' : cn ? 'Press E or Interact to step aboard the speedboat.' : lad ? 'Press E or Interact to climb ' + (lad.up ? 'up' : 'down') + ' to the ' + LADDER_NAMES[lad.up ? lad.L.hi : lad.L.lo] + '.' : sc ? 'Press E or Interact, or tap the telescope, to look through it.' : bd ? 'Press E or Interact to lie down in the bed.' : can ? (freeSeat() === RC_SEAT ? 'Press E or Interact to take a seat in the stands.' : freeSeat()?.go ? (tnCarInside(walker.position.x, walker.position.z) ? 'Press E or Interact to take a seat on the GO train.' : 'Press E or Interact to board the GO train and take a seat.') : 'Press E or Interact to sit down.') : ''); }
   const running = true, speed = 7;   // always running
   let mx = -Math.sin(walk.yaw) * ahead + Math.cos(walk.yaw) * side, mz = -Math.cos(walk.yaw) * ahead - Math.sin(walk.yaw) * side;
   const len = Math.hypot(mx, mz), p = walker.position;
@@ -8558,7 +8966,7 @@ for (const [x, z, n, kind] of GOOSE_FLOCKS) for (let i = 0; i < n; i++) geese.pu
 const pigBody = new THREE.InstancedMesh(PIGEON.body, birdMat, pigeons.length), pigHead = new THREE.InstancedMesh(PIGEON.head, birdMat, pigeons.length), pigWing = new THREE.InstancedMesh(PIGEON.wing, birdMat, pigeons.length * 2);
 const gooseBody = new THREE.InstancedMesh(GOOSE.body, birdMat, geese.length), gooseNeck = new THREE.InstancedMesh(GOOSE.neck, birdMat, geese.length);
 for (const m of [pigBody, pigHead, pigWing, gooseBody, gooseNeck]) { m.frustumCulled = false; m.userData.noCast = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
-const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler(), _bp = new THREE.Vector3(), _bs = new THREE.Vector3(1, 1, 1), _b0 = new THREE.Vector3(0, 0, 0);
+const _bm = new THREE.Matrix4(), _bl = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler(), _bp = new THREE.Vector3(), _bs = new THREE.Vector3(1, 1, 1);
 let birdSpots = null;
 function birdSpotsInit() {   // the open spots each flock may wander to, worked out once the whole scene exists
   const land = (hx, hz, r) => { const g0 = groundAt(hx, hz), out = [];
@@ -8741,94 +9149,105 @@ function birdStep(dt, t) {
   for (const m of [pigBody, pigHead, pigWing, gooseBody, gooseNeck]) m.instanceMatrix.needsUpdate = true;
 }
 
-// ---------- how far you see. The city and the falls are some 800 m apart across the lake. Every still piece is sorted once by where it lies on
-// the line from the city to the falls: the city's side, the falls' side, or the tunnel between. From the city's side you see all of the city and
-// none of the falls; from the falls' side none of the city (except through the lookout's coin telescope); and a piece of the tunnel only within
-// VZ.far of you. Beyond that there is only the lake. Pieces that reach across two sides are cut apart, so each part follows its own side.
-const VZ = { far: 380, tMax: 250, nMin: 550, cut: 430, cell: 120, city: { x: 0, z: -20 }, side: '', scope: false, hid: [], dyn: [] };
-const vzU = (x, z) => (-600 * x + 560 * z) / 820;   // metres along the line from the city (0) to the falls (about 720)
-function vzSetup() {
+// Visibility uses world-space bounds. The camera follows the nearest surface of a large
+// object rather than its pivot, which can be at the origin for batched geometry.
+const cityFocus = new THREE.Vector3(0, 0, -20);
+const distanceCull = (() => {
+  const fixed=[], moving=[], hidden=[], scratch=new THREE.Vector3();
+  const ignore=new Set([water,skyGroup,camera,moon.target,car.parts.cable]);
+  const roam=new Set([walker,tpGroup,plane,car.g,pup,tnTrainG,tram.g,ferry.g,...boats.map(b=>b.g),...bikes.map(b=>b.g)]);
+  const cell=96;
   scene.updateMatrixWorld(true);
-  const keep = new Set([skyGroup, water, walker, tpGroup, moon.target, camera]);
-  const roam = new Set([plane, car.g, pup, ...boats.map(b => b.g), ...bikes.map(b => b.g)].filter(Boolean));   // what you can take anywhere: sorted each frame by where it is
-  const box = new THREE.Box3(), sph = new THREE.Sphere(), v = new THREE.Vector3();
-  const tagR = (o, b) => { b.getBoundingSphere(sph); o.userData.vz = 'R'; o.userData.vzC = sph.center.clone(); o.userData.vzR = sph.radius; };
-  const sideOf = (u0, u1) => u1 < VZ.tMax ? 'T' : u0 >= VZ.nMin ? 'N' : '';
-  const uSpan = b => { const a = [vzU(b.min.x, b.min.z), vzU(b.min.x, b.max.z), vzU(b.max.x, b.min.z), vzU(b.max.x, b.max.z)]; return [Math.min(...a), Math.max(...a)]; };
-  const canCut = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.children.length && o.geometry.attributes.position && !o.geometry.morphAttributes.position;
-  // cut one still mesh by where each triangle's middle lies: the city's side, the falls' side, or a square of the tunnel's ground
-  const cut = o => {
-    let g = o.geometry; if (g.index) g = g.toNonIndexed();
-    const P = g.attributes.position, nt = P.count / 3 | 0, M = o.matrixWorld, keyOf = new Array(nt), mi = new Uint16Array(nt);
-    for (const gr of g.groups) for (let t = gr.start / 3; t < Math.min(nt, (gr.start + gr.count) / 3); t++) mi[t] = gr.materialIndex;
-    const parts = new Map();
-    for (let t = 0; t < nt; t++) {
-      let x = 0, z = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, t * 3 + k).applyMatrix4(M); x += v.x / 3; z += v.z / 3; }
-      const u = vzU(x, z), key = u < VZ.tMax ? 'T' : u >= VZ.nMin ? 'N' : 'R' + Math.floor(x / VZ.cell) + ',' + Math.floor(z / VZ.cell);
-      let L = parts.get(key); if (!L) parts.set(key, L = []); L.push(t);
+
+  // Divide long, merged scenery once. Retain every attribute (including UVs, lighting,
+  // flow coordinates and colours) and keep moving meshes and their references intact.
+  function split(o) {
+    const g=o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+    const p=g.attributes.position, parts=new Map();
+    for(let i=0;i<p.count;i+=3){
+      const cx=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3;
+      const cy=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;
+      const cz=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
+      scratch.set(cx,cy,cz).applyMatrix4(o.matrixWorld);
+      const k=Math.round(scratch.x/cell)*4096+Math.round(scratch.z/cell);
+      if (!parts.has(k)) parts.set(k,[]);
+      parts.get(k).push(i);
     }
-    if (parts.size < 2) return false;
-    const multi = Array.isArray(o.material), names = Object.keys(g.attributes), parent = o.parent;
-    for (const [key, L] of parts) {
-      if (multi) L.sort((a, b) => mi[a] - mi[b]);
-      const out = new THREE.BufferGeometry();
-      for (const n of names) { const a = g.attributes[n], sz = a.itemSize, arr = new a.array.constructor(L.length * 3 * sz); let w = 0;
-        for (const t of L) for (let k = 0; k < 3 * sz; k++) arr[w++] = a.array[t * 3 * sz + k];
-        out.setAttribute(n, new THREE.BufferAttribute(arr, sz, a.normalized)); }
-      if (multi) { let st = 0; for (let i = 0; i <= L.length; i++) if (i === L.length || i > st && mi[L[i]] !== mi[L[st]]) { out.addGroup(st * 3, (i - st) * 3, mi[L[st]]); st = i; } }
-      out.computeBoundingSphere();
-      const m = new THREE.Mesh(out, o.material);
-      for (const k of ['castShadow', 'receiveShadow', 'renderOrder', 'frustumCulled', 'matrixAutoUpdate', 'onBeforeRender', 'onAfterRender', 'name']) m[k] = o[k];
-      m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); m.userData = { ...o.userData }; m.updateMatrix(); parent.add(m); m.updateMatrixWorld(true);
-      if (key[0] === 'R') tagR(m, box.setFromObject(m)); else m.userData.vz = key;
+    if(parts.size<2) return false;
+    const parent=o.parent;
+    for(const starts of parts.values()){
+      const geo=new THREE.BufferGeometry();
+      for(const [name,attr] of Object.entries(g.attributes)){
+        const n=attr.itemSize, src=attr.array, dst=new src.constructor(starts.length*3*n);
+        let w=0;
+        for(const i of starts) for(let j=i*n;j<(i+3)*n;j++) dst[w++]=src[j];
+        geo.setAttribute(name,new THREE.BufferAttribute(dst,n,attr.normalized));
+      }
+      geo.computeBoundingBox(); geo.computeBoundingSphere();
+      const tile=new THREE.Mesh(geo,o.material);
+      tile.position.copy(o.position);tile.quaternion.copy(o.quaternion);tile.scale.copy(o.scale);
+      tile.castShadow=o.castShadow;tile.receiveShadow=o.receiveShadow;
+      tile.renderOrder=o.renderOrder; tile.name=o.name;
+      parent.add(tile);tile.updateMatrixWorld(true);
+      fixed.push({o:tile,box:geo.boundingBox.clone().applyMatrix4(tile.matrixWorld)});
     }
-    parent.remove(o); return true;
-  };
-  const sort = (o, inside) => {
-    if (keep.has(o) || o.isLight || o === tnTrainG) return;
-    if (tnFish && o === tnFish.im) { o.userData.vz = 'F'; return; }
-    if (roam.has(o)) { o.userData.vz = 'M'; return; }
-    box.setFromObject(o); if (box.isEmpty()) { o.userData.vz = 'A'; return; }
-    const [u0, u1] = uSpan(box), sd = sideOf(u0, u1);
-    if (sd) { o.userData.vz = sd; return; }
-    if (canCut(o) && cut(o)) return;
-    if (o.isGroup && !inside) { for (const c of [...o.children]) sort(c, true); return; }   // a group across the sides (the tunnel's): sort what's in it
-    if (u1 - u0 > 2 * VZ.nMin) { o.userData.vz = 'A'; return; }   // reaches everywhere: always drawn
-    tagR(o, box);
-  };
-  for (const o of [...scene.children]) sort(o, false);
-}
-vzSetup();
-function vzHide() {   // just before a frame is drawn: hide what can't be seen from here, to show it again right after
-  const c = camera.position, side = vzU(c.x, c.z) < VZ.cut ? 'T' : 'N', scope = !!(walk.on && walk.scope && walk.scope.S.city);
-  if (side !== VZ.side || scope !== VZ.scope) { VZ.side = side; VZ.scope = scope; renderer.shadowMap.needsUpdate = true; }   // the shadows are drawn again with what's now in view (a frame with shadows off clears the flag)
-  waterU.nia.value = side === 'N' ? 1 : 0;
-  const showT = side === 'T' || scope, showN = side === 'N', far2 = VZ.far * VZ.far, hid = VZ.hid;
-  const fish = c.y < 2 && c.y > TN.bed - 10 && tnGrid(c.x, c.z);
-  const at = (p, pad) => { const u = vzU(p.x, p.z); return u < VZ.tMax ? showT : u >= VZ.nMin ? showN : Math.hypot(p.x - c.x, p.z - c.z) < VZ.far + pad; };
-  const test = o => {
-    if (!o.visible) return;
-    const z = o.userData.vz;
-    let show = true;
-    if (z === 'T' || z === undefined) show = showT;
-    else if (z === 'N') show = showN;
-    else if (z === 'R') { const C = o.userData.vzC, d = Math.max(0, Math.hypot(C.x - c.x, C.y - c.y, C.z - c.z) - o.userData.vzR); show = d * d < far2; }
-    else if (z === 'F') show = fish;
-    else if (z === 'M') show = at(o.position, 20);
-    if (!show) { o.visible = false; hid.push(o); }
-  };
-  for (const o of scene.children) {
-    if (o.isLight || o === skyGroup || o === water || o === walker || o === tpGroup || o === moon.target || o === camera) continue;
-    if (o === tnTrainG) { if (o.visible && !at(o.position, 8)) { o.visible = false; hid.push(o); } continue; }
-    if (o.userData.vz === undefined && o.children.length && !o.isMesh && o.children.some(k => k.userData.vz !== undefined)) { if (o.visible) for (const k of o.children) test(k); continue; }   // a sorted group: each of its pieces on its own
-    test(o);
+    parent.remove(o);
+    return true;
   }
-}
-function vzShow() { const hid = VZ.hid; for (let i = 0; i < hid.length; i++) hid[i].visible = true; hid.length = 0; }
+
+  function register(o) {
+    if(ignore.has(o)||o.isLight||o===tnFish?.im) return;
+    const box=new THREE.Box3().setFromObject(o);
+    if(roam.has(o)){
+      const sphere=box.getBoundingSphere(new THREE.Sphere());
+      const r=box.isEmpty()?0:sphere.radius+sphere.center.distanceTo(o.getWorldPosition(scratch));
+      moving.push({o,r}); return;
+    }
+    if(box.isEmpty())return;
+    const size=box.getSize(scratch);
+    if(Math.max(size.x,size.z)>cell*1.6 && !MOVERS.has(o)){
+      if(o.isGroup){
+        for(const child of [...o.children])register(child);
+        return;
+      }
+      if(o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.children.length &&
+         !o.geometry.isInstancedBufferGeometry && !Array.isArray(o.material) &&
+         !o.geometry.morphAttributes.position && o.geometry.attributes.position && split(o))return;
+    }
+    fixed.push({o,box});
+  }
+  for(const o of [...scene.children])register(o);
+  const hide=o=>{if(o.visible){o.visible=false;hidden.push(o);}};
+  const radius2=VIEW_DISTANCE**2;
+  // The city telescope deliberately looks across the lake. Its focus moves the
+  // culling volume to Toronto so the landmarks in the eyepiece remain available.
+  function apply(){
+    const c=camera.position, scope=walk.on && walk.scope?.S.city;
+    const eye=scope?cityFocus:c;
+    waterU.cutouts.value=scope?0:1;
+    // The telescope brings downtown to an apparent distance of 120 m.
+    airOffset.value = scope ? Math.max(0, c.distanceTo(cityFocus) - 120) : 0;
+    for(const item of fixed){
+      const {o,box}=item;
+      const far=box.clampPoint(eye,scratch).distanceToSquared(eye)>radius2;
+      if(far)hide(o);
+      if(o.castShadow && item.far!==far)renderer.shadowMap.needsUpdate=true;
+      item.far=far;
+    }
+    for(const {o,r} of moving){
+      if(o.visible && o.getWorldPosition(scratch).distanceToSquared(eye)>(VIEW_DISTANCE+r)**2)hide(o);
+    }
+    if(!car.g.visible)hide(car.parts.cable);
+    if(tnFish && (scope || !tnFish.im.count))hide(tnFish.im);
+  }
+  function restore(){
+    for(const o of hidden)o.visible=true;
+    hidden.length=0;
+  }
+  return {apply,restore};
+})();
 const clock = new THREE.Clock();
-const ctr = new THREE.Vector3(0, 0, -21), tmp = new THREE.Vector3();
 let started = false;
-const fpsEl = byId('fps'); let fpsN = 0, fpsT = performance.now();
 // render resolution: three levels, Low (a quarter of the pixels each way), Med (half) and High (full).
 // Auto starts at Low and keeps watching the average frame rate over the last 2 seconds for as long as the scene runs:
 //  - it steps up one level when that average holds at 52 fps or more over a full window,
@@ -9018,7 +9437,7 @@ const mirrorCull = (() => {
     if (!stat) build();
     for (const o of stat) if (o.visible) { o.visible = false; hid.push(o); }
     for (const M of movs) { if (!M.m.visible) continue; b3.copy(M.box).translate(M.m.getWorldPosition(v)); if (drop(b3)) { M.m.visible = false; hid.push(M.m); } }
-  }, show() { for (const o of hid) o.visible = true; hid.length = 0; }, stats: () => (stat || build(), { stat, movs }) };
+  }, show() { for (const o of hid) o.visible = true; hid.length = 0; } };
 })();
 { const draw = pool.onBeforeRender; pool.onBeforeRender = function (...a) { mirrorCull.hide(); try { draw.apply(this, a); } finally { mirrorCull.show(); } }; }
 const poolSize = () => {   // the rink's mirror is drawn at half the scene's own resolution each way, so it follows the Resolution setting (and Auto)
@@ -9026,9 +9445,8 @@ const poolSize = () => {   // the rink's mirror is drawn at half the scene's own
   const k = fsrActive() ? RES_LEVELS[res.level] / RES_HI : 1, w = Math.max(16, Math.round(_fsrSize.x * k / 2)), h = Math.max(16, Math.round(_fsrSize.y * k / 2));
   const rt = pool.getRenderTarget(); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
 };
-function renderFrame() {   // what can't be seen from here is left out of this frame (see VZ)
-  if (warming) { renderFrame0(); return; }
-  vzHide(); try { renderFrame0(); } finally { vzShow(); }
+function renderFrame() {
+  distanceCull.apply(); try { renderFrame0(); } finally { distanceCull.restore(); }
 }
 function renderFrame0() {
   poolSize();
@@ -9054,54 +9472,60 @@ function renderFrame0() {
 renderer.info.autoReset = false;
 // settings, top left: graphics switches (kept between visits where the browser allows) and the credit
 {
-  const setBtn = byId('setBtn'), setMenu = byId('setMenu'), optFps = byId('optFps');
+  const setBtn = byId('setBtn'), setMenu = byId('setMenu');
   const store = { get: k => { try { return localStorage.getItem('tor3d.' + k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('tor3d.' + k, v); } catch (e) {} } };
   const setMenuOpen = open => { setMenu.hidden = !open; setBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-  const applyFps = (show, save) => { optFps.setAttribute('aria-pressed', show); fpsEl.style.display = show ? '' : 'none'; if (save) store.set('stats', show ? '1' : '0'); };
   // time of day: Night and Day hold still; Auto runs a whole day in 2 minutes (phase 0 = midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset).
   // One directional light serves as moon or sun; window glows and other self-lit surfaces dim by day.
   const DAY_LEN = 120, DAY_HOLD = 10 / 24, DUSK_HOLD = 0.745;   // dusk: the sun low on the western horizon, its lower edge touching it
-  const col = h => new THREE.Color(h), mixC = (a, b, k) => a.clone().lerp(b, k);
-  const N = { top: col(0x01030a), mid: col(0x071026), hor: col(HORIZON), amb: col(0x2c3446), ambI: 1.1, sky: col(0x5a6890), gnd: col(0x0c0c10), hemiI: 0.7, light: col(0x9fb2ff), lightI: 1.0, exp: 1.15 };
-  const D = { top: col(0x2c6be8), mid: col(0x3589ff), hor: col(0x78ccff), amb: col(0xd8e3f2), ambI: 0.55, sky: col(0xd2e6ff), gnd: col(0x8a826e), hemiI: 1.0, light: col(0xfff1dc), lightI: 2.5, exp: 0.95 };
-  const DUSK = col(0xf08a4c), DUSK_SKY = col(0xf2803c), DUSK_MID = col(0xc8704e), SUN_GLOW = col(0xfff0d0);
-  const moonOff = moon.position.clone().sub(moon.target.position).normalize();
-  const sky = skyDome.material.uniforms, sunV = new THREE.Vector3(), lightV = new THREE.Vector3();
-  const starMats = [], emis = [];
-  skyGroup.traverse(o => { if (o.isPoints) { o.material.userData.op0 = o.material.opacity; starMats.push(o.material); } });
-  scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m && 'emissiveIntensity' in m && !emis.includes(m)) { m.userData.ei0 = m.emissiveIntensity; emis.push(m); } });
-  const sstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-  let timeMode = 'night', phase = 0, shadowT = 0, lastDay = -1;
+  // Convert the low-poly diffuse colours to Three's irradiance units once per clock change.
+  // The key light comes from the sun's side of the sky (never lower than KEY_MIN_Y, so low sun still lights the ground), and from the moon's at night.
+  const KEY_MIN_Y = .35, sunKey = new THREE.Vector3(), moonKey = moonDir.clone().setY(Math.max(moonDir.y, .45)).normalize();
+  const key = new THREE.Vector3(), night = new THREE.Color(.22,.23,.42);
+  const skyFill = new THREE.Color(1,1.04,1.19), groundFill = new THREE.Color(.36,.22,.32);
+  const dayColor = new THREE.Color(.78,.74,.55), duskColor = new THREE.Color(.72,.62,.85);
+  const materials = new Set(), emissive = [];
+  scene.traverse(o => { for(const m of [].concat(o.material || [])) materials.add(m); });
+  skyGroup.traverse(o => { if (o.material) materials.delete(o.material); });
+  materials.delete(water.material);
+  for (const m of materials) {
+    applyAtmosphere(m);
+    // Keep the original textures, normal maps, baked lights and shading detail on city models.
+    if (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial) m.toneMapped = false;
+    if ('emissiveIntensity' in m) emissive.push([m, m.emissiveIntensity]);
+  }
+  materials.clear();
+  const starOpacity = starPts.map(p => p.material.opacity);
+  const sstep = THREE.MathUtils.smoothstep;
+  let timeMode = 'night', phase = 0, shadowT = 0;
   const setPhase = p => {
     phase = ((p % 1) + 1) % 1;
-    const a = (phase - 0.25) * Math.PI * 2;
-    sunV.set(Math.cos(a), Math.sin(a) * 0.85, 0.2 + Math.sin(a) * 0.45).normalize();
-    const e = sunV.y, d = sstep(-0.12, 0.18, e), tw = Math.exp(-((e / 0.13) ** 2));
-    // sky, fog and horizon
-    sky.top.value.copy(mixC(N.top, D.top, d)); sky.mid.value.copy(mixC(N.mid, D.mid, d).lerp(DUSK_MID, tw * 0.55));
-    const hor = mixC(N.hor, D.hor, d).lerp(DUSK_SKY, tw * 0.85);
-    sky.hor.value.copy(hor); scene.fog.color.copy(hor); scene.background.copy(hor);
-    sky.moonK.value = 1 - d; sky.sunDir.value.copy(sunV);
-    sky.sunCol.value.copy(mixC(SUN_GLOW, DUSK, tw)).multiplyScalar(sstep(-0.15, 0.02, e) * (0.15 + 1.05 * tw));
-    for (const m of starMats) m.opacity = m.userData.op0 * (1 - d) ** 2;
-    moonDisc.material.opacity = 1 - d; halo.material.opacity = 1 - d; moonDisc.visible = halo.visible = d < 0.99;
-    sunDisc.visible = false; sunHalo.visible = e > -0.06;
-    sky.sunDisc.value.setRGB(4.5, 4.1 - 0.9 * tw, 3.2 - 1.6 * tw).multiplyScalar(sstep(-0.06, -0.02, e));
-    sunDisc.position.copy(sunV).multiplyScalar(900); sunHalo.position.copy(sunDisc.position);
-    sunDisc.material.color.setRGB(1, 0.97 - 0.05 * tw, 0.86 - 0.14 * tw);   // brighter than its glow, so the centre never reads darker than the rim
-    sunHalo.material.color.copy(mixC(col(0xffe2b0), col(0xff8a3a), tw)); sunHalo.material.opacity = 0.6 * tw;   // a warm glow round the low sun only; by day the sky stays clean blue
-    // lights: one directional light swings from the moon to the sun as the day comes up
-    amb.color.copy(mixC(N.amb, D.amb, d)); amb.intensity = N.ambI + (D.ambI - N.ambI) * d;
-    hemi.color.copy(mixC(N.sky, D.sky, d)); hemi.groundColor.copy(mixC(N.gnd, D.gnd, d)); hemi.intensity = N.hemiI + (D.hemiI - N.hemiI) * d;
-    const w = sstep(0, 0.4, d);
-    lightV.copy(sunV); lightV.y = Math.max(lightV.y, 0.18); lightV.normalize().lerp(moonOff, 1 - w).normalize();
-    moon.position.copy(moon.target.position).addScaledVector(lightV, 101);
-    moon.color.copy(mixC(N.light, mixC(D.light, DUSK, tw * 0.7), w)); moon.intensity = N.lightI + (D.lightI * (1 - 0.35 * tw) - N.lightI) * d;
-    renderer.toneMappingExposure = N.exp + (D.exp - N.exp) * d;
-    const ek = 1 - 0.65 * d;
-    for (const m of emis) m.emissiveIntensity = m.userData.ei0 * ek;
-    if (Math.abs(d - lastDay) > 0.001 || timeMode !== 'auto') renderer.shadowMap.needsUpdate = true;
-    lastDay = d;
+    const a = (phase - .25) * Math.PI * 2;
+    const sun = sunDirection.value.set(Math.cos(a), Math.sin(a)*.85, .2+Math.sin(a)*.45).normalize();
+    // daylight comes up only once the sun is clear of the horizon, so dusk and dawn stay dim
+    const d = sstep(sun.y, -.05, .30), tw = Math.exp(-((sun.y/.13)**2));
+    daylight.value.set(d,tw);
+    const lit = Math.min(1,d+TW_LIT*tw);
+    airColor.value.copy(airDay).lerp(airDusk,tw).lerp(airNight,1-lit);
+    for(let i=0;i<starPts.length;i++) starPts[i].material.opacity = starOpacity[i]*(1-lit)**2;
+    // the moon: the sun's path half a day on, so it is up when the sun is down and sets in the west as the sun rises in the east
+    const mA = a + Math.PI;
+    moonDir.set(Math.cos(mA), Math.sin(mA)*.85, .2+Math.sin(mA)*.45).normalize();
+    moonDisc.position.copy(moonDir).multiplyScalar(900); halo.position.copy(moonDisc.position);
+    moonKey.copy(moonDir).setY(Math.max(moonDir.y, .45)).normalize();
+    const moonUp = sstep(moonDir.y, -.03, .03);   // the disc sinks out of sight below the horizon
+    moonDisc.material.opacity = halo.material.opacity = (1-lit)*moonUp;
+    moonDisc.visible = halo.visible = lit < .99 && moonUp > 0;
+    hemi.color.copy(night).multiplyScalar(1.38).lerp(skyFill,lit);
+    hemi.groundColor.copy(night).multiplyScalar(.38).lerp(groundFill,lit);
+    sunKey.copy(sun).setY(Math.max(sun.y, KEY_MIN_Y)).normalize();
+    key.copy(moonKey).lerp(sunKey, sstep(lit, .15, .6)).normalize();
+    moon.position.copy(moon.target.position).addScaledVector(key,101);
+    moon.color.copy(dayColor).lerp(duskColor,tw).lerp(night,1-lit);
+    moon.intensity = Math.PI;
+    renderer.toneMappingExposure = 1.15 - .20*d;
+    for (const [m,base] of emissive) m.emissiveIntensity=base*(1-.65*d);
+    renderer.shadowMap.needsUpdate=true;
   };
   const timeBtns = [...root.querySelectorAll('#setMenu .seg button[data-time]')];
   // a change of time fast-forwards the clock to the new hour over 3 s (always forward, never backward);
@@ -9142,7 +9566,6 @@ renderer.info.autoReset = false;
   };
   for (const b of timeBtns) b.addEventListener('click', () => applyTime(b.dataset.time));
   applyTime(store.get('time') || 'dusk', true);   // Dusk on a first visit
-  { const sv = store.get('stats'); applyFps(sv === '1' || sv === '0' ? sv === '1' : OPT.stats); }   // a choice saved in Settings wins over the page's default
   const optFsr = byId('optFsr');
   const applyFsr = on => { fsr.on = on; optFsr.setAttribute('aria-pressed', on); setResLevel(res.level); store.set('fsr', on ? '1' : '0'); };
   applyFsr(store.get('fsr') !== '0');
@@ -9167,11 +9590,10 @@ renderer.info.autoReset = false;
   for (const b of shdBtns) b.addEventListener('click', () => applyShd(b.dataset.shd));
   { const m = store.get('shadows'); applyShd(SHD_NAMES.includes(m) ? m : 'auto'); }
   { const m = store.get('res'); applyRes(m === 'low' || m === 'med' || m === 'high' ? m : m === 'lowest' ? 'low' : 'auto'); }
-  optFps.addEventListener('click', () => applyFps(optFps.getAttribute('aria-pressed') !== 'true', true));
   // reset: put every switch back to its default, then wipe local and session storage (the defaults just written go too)
   const optReset = byId('optReset'); let resetT = 0;
   optReset.addEventListener('click', () => {
-    applyFps(OPT.stats); applyFsr(true); applyAa(true); applyRes('auto'); applyShd('auto'); applyTime('dusk');
+    applyFsr(true); applyAa(true); applyRes('auto'); applyShd('auto'); applyTime('dusk');
     try { localStorage.clear(); } catch (e) {}
     try { sessionStorage.clear(); } catch (e) {}
     optReset.textContent = 'Settings reset'; clearTimeout(resetT);
@@ -9189,7 +9611,6 @@ renderer.info.autoReset = false;
 const frame = () => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   resTick();
-  { fpsN++; const now = performance.now(); if (now - fpsT >= 500) { const f = fpsN * 1000 / (now - fpsT); fpsEl.textContent = `${f.toFixed(0)} fps  ${(1000 / f).toFixed(1)} ms\n${renderer.info.render.calls} draws  ${RES_NAMES[res.level]} res${fsrActive() ? ' + FSR' : ''}  shadows ${SHD_NAMES[shd.level]}`; fpsN = 0; fpsT = now; } }   // frame rate, top right
   timeTick(dt);
   hallDoorStep(dt); vhDoorStep(dt); vhClassStep(t, dt);
   cookStep(t); clerkStep(t); flagStep(t); fountainStep(t); vhFanStep(dt);
@@ -9205,13 +9626,17 @@ const frame = () => {
     else if (tween) {
       tween.k = Math.min(1, tween.k + dt / 1.4);
       const e = tween.k < 0.5 ? 4 * tween.k ** 3 : 1 - (-2 * tween.k + 2) ** 3 / 2;
-      camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+      camera.fov=tween.f0+(tween.f1-tween.f0)*e; camera.updateProjectionMatrix();
+      camera.position.lerpVectors(tween.p0, tween.p1, e);
+      if(tween.p0.x<-350 || tween.p1.x<-350) camera.position.y+=tween.rise*Math.sin(Math.PI*e);
+      controls.target.lerpVectors(tween.t0, tween.t1, e);
       if (tween.k >= 1) tween = null;
     }
     if (!walk.on) {
       controls.update();
       // panning and tilting may go right down to street level, but never under the ground or water
-      if (controls.target.y < -1.5) controls.target.y = -1.5;
+      const minY = controls.target.z > TN_MT.z0 && controls.target.x < TN_MT.x1 ? TN_FALL.y0 : -1.5;
+      if (controls.target.y < minY) controls.target.y = minY;
       const floor = groundAt(camera.position.x, camera.position.z) + 0.35;
       if (camera.position.y < floor) camera.position.y = floor;
     }
@@ -9221,7 +9646,7 @@ const frame = () => {
   if (!reduce) letterU.t.value = t * 0.04;
   waterU.time.value += dt * (reduce ? 0.3 : 1);
   tnStep(dt * (reduce ? 0.3 : 1));
-  { const sc = walk.on && walk.scope && walk.scope.S.city, wx = sc ? (camera.position.x + VZ.city.x) / 2 : camera.position.x, wz = sc ? (camera.position.z + VZ.city.z) / 2 : camera.position.z;   // through the telescope the lake reaches from you to the city
+  { const sc = walk.on && walk.scope && walk.scope.S.city, wx = sc ? (camera.position.x + cityFocus.x) / 2 : camera.position.x, wz = sc ? (camera.position.z + cityFocus.z) / 2 : camera.position.z;   // through the telescope the lake reaches from you to the city
     water.position.x = Math.round(wx / W_STEP) * W_STEP; water.position.z = Math.round(wz / W_STEP) * W_STEP; }   // the lake moves with you a whole repeat at a time
   rcRoofStep(t); vhInner.visible = renderer.shadowMap.needsUpdate && shd.level > 0 || (camera.position.x - VH.x) ** 2 + (camera.position.z - VH.z) ** 2 < 34 * 34;
   aqInner.visible = renderer.shadowMap.needsUpdate && shd.level > 0 || (camera.position.x - AQ.TX) ** 2 + (camera.position.z - 1) ** 2 < 30 * 30; aqStep(reduce ? t * 0.5 : t); koiStep(reduce ? t * 0.5 : t); iceStep(reduce ? t * 0.5 : t); flashU.uTime.value = t; fwU.uShow.value = rcCyc(t); fwU.uScale.value = drawHeight() / (2 * Math.tan(camera.fov * deg / 2)); flashU.uScale.value = drawHeight() / (2 * Math.tan(camera.fov * deg / 2));
@@ -9233,15 +9658,16 @@ const frame = () => {
   }
   skyGroup.position.copy(camera.position);
   renderer.info.reset(); renderFrame();
-  if (!started) { started = true; onReady(); ldSet(1, 'Ready');
-    const hide = () => { msg.classList.add('done'); setTimeout(() => msg.remove(), reduce ? 0 : 650); };
-    if (OPT.holdLoader) { ldSet(1, 'Ready \u2014 click to continue'); msg.style.cursor = 'pointer'; msg.addEventListener('click', hide, { once: true }); }   // for reviewing the loader: it stays until clicked
-    else hide(); }
+  if (!started) {
+    started = true;
+    onReady();
+    ldSet(1, 'Ready');
+    msg.classList.add('done');
+    setTimeout(() => msg.remove(), reduce ? 0 : 650);
+  }
 };
-// Before the first frame, everything the GPU will ever need is made ready while the loader shows: every texture uploaded, every
-// shader built (in parallel where the browser allows), then one hidden frame with nothing culled, so the shapes are uploaded too and
-// the variants only a real frame makes (the rink's mirror, the shadow pass) get built. Turning to face the city for the first time
-// then costs nothing extra. The loader shows loader-wide.webp / loader-tall.webp from next to this file (the loader option can point elsewhere or turn it off).
+// Preload textures and compile shaders behind the loader. Warm up the render passes
+// with in-range scenery only, including the rink mirror and shadows.
 const ldTxt = byId('ldTxt'), ldBar = byId('ldBarI');
 function ldSet(f, text) { if (ldBar) ldBar.style.transform = 'scaleX(' + f.toFixed(3) + ')'; if (text && ldTxt) ldTxt.textContent = text; }
 let warming = true;
@@ -9274,7 +9700,7 @@ const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(
   } catch (e) { console.warn('warm-up skipped', e); }
   warming = false;
   if (disposed) return;
-  clock.getDelta(); fpsN = 0; fpsT = performance.now();   // the warm-up time does not count as one long frame
+  clock.getDelta();   // the warm-up time does not count as one long frame
   if (paused) frame(); else renderer.setAnimationLoop(frame);
 })();
 // the handle init() resolves to: stop and restart the render loop and input, or take the whole scene down
@@ -9288,7 +9714,7 @@ return {
   resume() {
     if (!paused || disposed) return; paused = false;
     root.classList.remove('xht-paused'); for (const c of root.children) c.inert = false;
-    clock.getDelta(); fpsN = 0; fpsT = performance.now();   // the time spent paused doesn't count as one long frame
+    clock.getDelta();   // the time spent paused doesn't count as one long frame
     if (!warming) renderer.setAnimationLoop(frame);
   },
   get paused() { return paused; },
