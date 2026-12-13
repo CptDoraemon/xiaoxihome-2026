@@ -21,7 +21,7 @@
     { "id": "github", "icon": "github", "label": "GitHub", "sub": "@CptDoraemon", "href": "https://github.com/CptDoraemon" }
   ],
   "scene": {
-    "src": "/scene/toronto-202612134.js",
+    "src": "/scene/toronto-202612135.js",
     "preconnect": ["https://cdn.jsdelivr.net"],
     "options": {
       "loader": { "wide": "/scene/loader-wide.webp", "tall": "/scene/loader-tall.webp" }

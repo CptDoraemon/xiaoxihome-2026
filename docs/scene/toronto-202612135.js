@@ -176,10 +176,19 @@ function facet(kind, m) {
       bool facetIn(vec2 p, vec2 a, vec2 b, vec2 c){ float d1 = facetE(p, a, b), d2 = facetE(p, b, c), d3 = facetE(p, c, a);
         return !((d1 < -1e-4 || d2 < -1e-4 || d3 < -1e-4) && (d1 > 1e-4 || d2 > 1e-4 || d3 > 1e-4)); }
       vec3 facetCell(vec2 p){   // the facet p falls in: its centroid (cell units) and a random number of its own
-        vec2 b = floor(p); vec2 K[16];   // the 4 x 4 corners round p's cell, each worked out once
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) K[i * 4 + j] = facetC(b + vec2(float(i - 1), float(j - 1)));
-        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-          vec2 c = b + vec2(float(i - 1), float(j - 1)), A = K[i * 4 + j], B = K[i * 4 + j + 4], C = K[i * 4 + j + 5], D = K[i * 4 + j + 1];
+        // walk from p's grid cell to the jittered cell that holds it (once for most pixels, rarely twice), so only 4 corners are worked out
+        vec2 b = floor(p), A = vec2(0.), B = A, C = A, D = A;
+        for (int k = 0; k < 4; k++) {
+          A = facetC(b); B = facetC(b + vec2(1., 0.)); C = facetC(b + 1.); D = facetC(b + vec2(0., 1.));
+          vec2 s = vec2(float(facetE(p, B, C) < 0.) - float(facetE(p, D, A) < 0.), float(facetE(p, C, D) < 0.) - float(facetE(p, A, B) < 0.));
+          if (s.x == 0. && s.y == 0.) break;
+          b += s;
+        }
+        if (facetE(p, A, C) < 0.) { if (facetIn(p, A, C, B)) return vec3((A + C + B) / 3., facetH(b + .71).y); }
+        else if (facetIn(p, A, D, C)) return vec3((A + D + C) / 3., facetH(b + .37).x);
+        b = floor(p);   // a bent cell (a few pixels in a million): search the 3 x 3 cells round p
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+          vec2 c = b + vec2(float(i), float(j)); A = facetC(c); B = facetC(c + vec2(1., 0.)); C = facetC(c + 1.); D = facetC(c + vec2(0., 1.));
           if (facetIn(p, A, D, C)) return vec3((A + D + C) / 3., facetH(c + .37).x);
           if (facetIn(p, A, C, B)) return vec3((A + C + B) / 3., facetH(c + .71).y);
         }
