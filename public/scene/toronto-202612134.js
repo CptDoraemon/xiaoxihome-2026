@@ -357,10 +357,15 @@ const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE
 skyGroup.add(skyDome);
 // Lambert's flat normals use the same hemisphere and directional light as city materials.
 const terrainPaint = new THREE.MeshLambertMaterial({side:THREE.DoubleSide, flatShading:true, vertexColors:true, toneMapped:false});
+// the clouds drift: the whole ring of them turns slowly round the sky (one lap in 15 minutes, about 5 m a second
+// at their distance), each cloud rising and sinking a little as it goes. cloudT counts seconds and is advanced in the frame loop.
+const cloudT = { value: 0 };
 const cloudPaint = new THREE.ShaderMaterial({
-  uniforms:{daylight}, toneMapped:false, side:THREE.DoubleSide,
-  vertexShader:`varying vec3 vP;
-    void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  uniforms:{daylight, cloudT}, toneMapped:false, side:THREE.DoubleSide,
+  vertexShader:`varying vec3 vP; uniform float cloudT;
+    void main(){ vec3 p=position; float a=cloudT*.0069813, c=cos(a), s=sin(a);   // 2 pi / 900 s
+      p.y+=sin(cloudT*.0698132+atan(p.z,p.x)*3.)*3.;   // a 90 s rise and fall, out of step round the ring
+      p.xz=mat2(c,-s,s,c)*p.xz; vP=p; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
   fragmentShader:`varying vec3 vP;uniform vec2 daylight;
     void main(){
       float up=normalize(cross(dFdx(vP),dFdy(vP))).y*.5+.5;
@@ -9743,6 +9748,7 @@ renderer.info.autoReset = false;
 const frame = () => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   resTick();
+  cloudT.value = (cloudT.value + dt) % 900;   // one lap and ten rises, so the wrap is not seen
   { fpsN++; const now = performance.now(); if (now - fpsT >= 500) { const f = fpsN * 1000 / (now - fpsT); fpsEl.textContent = `${f.toFixed(0)} fps  ${(1000 / f).toFixed(1)} ms\n${renderer.info.render.calls} draws  ${RES_NAMES[res.level]} res${fsrActive() ? ' + FSR' : ''}  shadows ${SHD_NAMES[shd.level]}`; fpsN = 0; fpsT = now; } }   // frame rate, top right
   timeTick(dt);
   hallDoorStep(dt); vhDoorStep(dt); vhClassStep(t, dt);

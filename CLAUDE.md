@@ -50,8 +50,8 @@ mocks/                  design references (not deployed)
 
 ## Three.js scene (built outside this project)
 - **The interface lives in `plans/3d-scene-interface.md`:** the current contract, the requested additions with their status, and a change log. Update it whenever the scene file or the page's use of it changes.
-- The scene script is `public/scene/toronto-202612133.js`, served as-is (not bundled). **Never edit it**: it is maintained separately. If the page needs more control, propose an interface change to the user instead.
-- `site.json` → `scene.src` points at it (`/scene/toronto-202612133.js`); `scene.preconnect` lists the CDNs it imports from (three.js on jsDelivr). Set `src` to `null` to show the placeholder instead.
+- The scene script is `public/scene/toronto-202612134.js`, served as-is (not bundled). **Never edit it**: it is maintained separately. If the page needs more control, propose an interface change to the user instead.
+- `site.json` → `scene.src` points at it (`/scene/toronto-202612134.js`); `scene.preconnect` lists the CDNs it imports from (three.js on jsDelivr). Set `src` to `null` to show the placeholder instead.
 - **Contract:** the CDN file is a classic script (not an ES module) that defines the global `xiaoxihomeToronto`. We call `xiaoxihomeToronto.init('3d-scene-container', options)` (options from `site.json` → `scene.options`, plus `onFullscreenChange`) and it renders into `<div id="3d-scene-container">`. The id starts with a digit, so style it through its `.hero__scene` class (a CSS `#3d…` selector would need escaping).
 - `src/js/scene-loader.js` imports it after first paint (idle callback) and skips it when the visitor prefers reduced motion. A `preconnect` to the CDN origin is added automatically.
 - `init` resolves to `{ pause(), resume(), paused, dispose() }`. The page auto-pauses the scene when it is off screen or the tab is hidden, and the hero's pause button is a separate manual pause.
