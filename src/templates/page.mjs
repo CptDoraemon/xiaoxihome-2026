@@ -26,6 +26,8 @@ const head = (site) => {
   const sceneOrigins = site.scene.src
     ? [...new Set([new URL(site.scene.src, site.url).origin, ...(site.scene.preconnect ?? [])])].filter((o) => o !== new URL(site.url).origin)
     : [];
+  // The scene's loading-screen picture (scene.options.loader) is the first thing on screen: fetch it early.
+  const sceneLoader = site.scene.src && site.scene.options?.loader;
   return html`<title>${site.title}</title>
 <meta name="description" content="${site.description}">
 <link rel="canonical" href="${canonical}">
@@ -39,7 +41,9 @@ ${site.ogImage && html`<meta property="og:image" content="${site.url}${site.ogIm
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/dm-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 ${sceneOrigins.map((o) => html`<link rel="preconnect" href="${o}" crossorigin>
-`)}
+`)}${sceneLoader && html`<link rel="preload" as="image" href="${sceneLoader.wide}" media="(orientation: landscape)" fetchpriority="high">
+<link rel="preload" as="image" href="${sceneLoader.tall}" media="(orientation: portrait)" fetchpriority="high">
+`}
 <script type="application/ld+json">${raw(personJsonLd(site))}</script>`;
 };
 

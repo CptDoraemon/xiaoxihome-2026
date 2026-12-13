@@ -50,12 +50,13 @@ mocks/                  design references (not deployed)
 
 ## Three.js scene (built outside this project)
 - **The interface lives in `plans/3d-scene-interface.md`:** the current contract, the requested additions with their status, and a change log. Update it whenever the scene file or the page's use of it changes.
-- The scene script is `public/scene/toronto-2612122.js`, served as-is (not bundled). **Never edit it**: it is maintained separately. If the page needs more control, propose an interface change to the user instead.
-- `site.json` → `scene.src` points at it (`/scene/toronto-2612122.js`); `scene.preconnect` lists the CDNs it imports from (three.js on jsDelivr). Set `src` to `null` to show the placeholder instead.
+- The scene script is `public/scene/toronto-2612123.js`, served as-is (not bundled). **Never edit it**: it is maintained separately. If the page needs more control, propose an interface change to the user instead.
+- `site.json` → `scene.src` points at it (`/scene/toronto-2612123.js`); `scene.preconnect` lists the CDNs it imports from (three.js on jsDelivr). Set `src` to `null` to show the placeholder instead.
 - **Contract:** the CDN file is a classic script (not an ES module) that defines the global `xiaoxihomeToronto`. We call `xiaoxihomeToronto.init('3d-scene-container', options)` (options from `site.json` → `scene.options`, plus `onFullscreenChange`) and it renders into `<div id="3d-scene-container">`. The id starts with a digit, so style it through its `.hero__scene` class (a CSS `#3d…` selector would need escaping).
 - `src/js/scene-loader.js` imports it after first paint (idle callback) and skips it when the visitor prefers reduced motion. A `preconnect` to the CDN origin is added automatically.
 - `init` resolves to `{ pause(), resume(), paused, dispose() }`. The page auto-pauses the scene when it is off screen or the tab is hidden, and the hero's pause button is a separate manual pause.
 - The scene injects its own stylesheet (`.xht { position: relative }`), so our container rule is `.hero .hero__scene` (higher specificity). The scene fills the whole first screen (`.hero` is `height: 100svh`: svh, never dvh, so mobile address-bar changes don't resize the scene), with the text layered above it (`pointer-events: none` except on links and buttons). It also loads the Archivo font from Google Fonts and adds an `<h1>` inside its on-screen controls (HUD). Fullscreen is the scene's own control (requested; see the interface doc). The page header stays hidden while the hero is on screen, so it never covers the scene's controls. Visitors who prefer reduced motion get the scene started paused.
+- The scene draws its own loading screen. Its pictures are `public/scene/loader-wide.webp` (1672×941) and `loader-tall.webp` (894×1759), passed via `scene.options.loader` and preloaded in `<head>` by orientation. Don't add a page-side spinner over the container.
 - While `scene.src` is `null`, a "Three.js scene placeholder" graphic renders in its place (as in the mock).
 
 ## Multiplayer

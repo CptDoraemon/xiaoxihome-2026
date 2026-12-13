@@ -17,6 +17,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/dm-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="image" href="/scene/loader-wide.webp" media="(orientation: landscape)" fetchpriority="high">
+<link rel="preload" as="image" href="/scene/loader-tall.webp" media="(orientation: portrait)" fetchpriority="high">
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Xiaoxi Yu","alternateName":"Jake Yu","url":"https://xiaoxihome.com/","jobTitle":"Full-stack Software Developer","address":{"@type":"PostalAddress","addressLocality":"Toronto","addressCountry":"Canada"},"sameAs":["https://blog.xiaoxihome.com","https://www.linkedin.com/in/xiaoxi-jake-yu-a147b2170/","https://github.com/CptDoraemon"]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -46,7 +48,7 @@
 
 <section class="hero" id="top" aria-label="Introduction">
   <!-- Three.js scene fills the whole first screen (src/js/scene-loader.js). The scene is interactive; the placeholder is decorative. -->
-  <div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="/scene/toronto-2612122.js" data-scene-options="{&quot;stats&quot;:true}" data-multiplayer-url="wss://blog.xiaoxihome.com/api/realtime/ws"></div>
+  <div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="/scene/toronto-2612123.js" data-scene-options="{&quot;stats&quot;:true,&quot;loader&quot;:{&quot;wide&quot;:&quot;/scene/loader-wide.webp&quot;,&quot;tall&quot;:&quot;/scene/loader-tall.webp&quot;}}" data-multiplayer-url="wss://blog.xiaoxihome.com/api/realtime/ws"></div>
   <div class="hero__inner">
     <div class="hero__text">
       <p class="hero__greeting">Hi, I’m</p>
