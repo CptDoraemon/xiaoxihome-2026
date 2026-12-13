@@ -13,7 +13,7 @@ is proposed here and the scene implements it.
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto-202612132.js"></script> <!-- classic script, defines a global -->
+<script src="/scene/toronto-202612133.js"></script> <!-- classic script, defines a global -->
 <script>xiaoxihomeToronto.init('3d-scene-container');</script>
 ```
 
@@ -25,6 +25,7 @@ declare const xiaoxihomeToronto: {
 };
 
 interface SceneOptions {
+  stats?: boolean;                                  // FPS/draw-call readout shown by default. Default true; a choice saved in the scene's Settings wins.
   title?: { level: 1 | 2 | 3 | 4 | 5 | 6 } | false; // HUD heading level, or no heading. Default { level: 2 }.
   keyboard?: 'focus' | 'global';                    // 'focus' (default): shortcuts only while the scene has focus or the pointer is over it.
   wheel?: 'zoom' | 'modifier' | 'after-click';      // 'zoom' (default) always zooms; 'modifier': Ctrl/⌘ + wheel zooms, plain wheel scrolls the page;
@@ -50,7 +51,7 @@ What the scene does:
 - Loads three.js 0.160 (with OrbitControls, Reflector and ConvexGeometry) from jsDelivr as ES modules.
 - Injects its own stylesheet (`.xht …`). Unless `font` is given, it loads Archivo from Google Fonts.
 - Replaces the container's contents with its own canvas and on-screen controls (HUD): settings (top
-  left), a fullscreen button (top right), and a mode toolbar (bottom centre).
+  left), the stats readout and a fullscreen button (top right), and a mode toolbar (bottom centre).
 
 How the page uses it:
 - Loads the script after first paint (idle callback) and calls
@@ -82,7 +83,7 @@ How the page uses it:
 | 2 | `keyboard: 'focus'` | F and G on `window` toggled fly or walk mode while reading further down the page | Done (the default) |
 | 3 | `title` option, defaulting to `<h2>` | The HUD's `<h1>` made a second h1 next to the page's own | Done (the default) |
 | 4 | `wheel: 'modifier'` or `'after-click'` | The wheel over the canvas zooms instead of scrolling the page | Done in the scene; the page still uses the default `'zoom'` (auto-pause frees the wheel once the scene is off screen) |
-| 5 | `stats` option | Choose whether the FPS/draw-call readout shows | Done, then removed in `toronto-202612131.js` (no FPS readout any more); the page no longer passes it |
+| 5 | `stats` option | Choose whether the FPS/draw-call readout shows | Done. Removed in `toronto-202612131.js`, back in `toronto-202612133.js` with default `true`, so the page relies on the default and doesn't pass it |
 | 6 | `font` option | Skip the Google Fonts request and match the page's DM Sans | Done in the scene; not used by the page yet |
 | 7 | `dispose()` | Clean teardown if the scene is ever unmounted | Done; not needed by the page today |
 | 8 | `insets` option for the HUD | The page's UI covered the HUD; the page removed or hid it instead | Withdrawn |
@@ -116,3 +117,4 @@ version and gets a line in the change log below.
 - **2026-12-13:** Switched to `toronto-261213.js` (843 KB), same interface: content update (Superchargers, cliff-edge walls, the cave and tunnel, lookouts). The old `toronto-2612125.js` was removed.
 - **2026-12-13:** Switched to `toronto-202612131.js` (862 KB): Toronto and Niagara by foot, road, rail, boat or plane. Interface change: the FPS/draw-call readout and its `stats` option are gone, as is the `window.__ready` flag, so `site.json` no longer passes `stats`. Everything else is unchanged. The old `toronto-261213.js` was removed.
 - **2026-12-13:** Switched to `toronto-202612132.js` (867 KB), same interface as `toronto-202612131.js`: content update from the scene maintainer. The old `toronto-202612131.js` was removed.
+- **2026-12-13:** Switched to `toronto-202612133.js` (874 KB). Interface change: the FPS/draw-call readout and its `stats` option are back, now defaulting to `true` (a choice saved in Settings still wins). The page shows it by relying on the default, so `site.json` is unchanged. `window.__ready` is still gone. The old `toronto-202612132.js` was removed.
