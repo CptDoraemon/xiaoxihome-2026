@@ -13,7 +13,7 @@ is proposed here and the scene implements it.
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto-202612131.js"></script> <!-- classic script, defines a global -->
+<script src="/scene/toronto-202612132.js"></script> <!-- classic script, defines a global -->
 <script>xiaoxihomeToronto.init('3d-scene-container');</script>
 ```
 
@@ -115,3 +115,4 @@ version and gets a line in the change log below.
 - **2026-12-12:** Switched to `toronto-2612125.js` (824 KB), same interface: content update (Niagara Falls water, ring-train stops repositioned with named platforms, and more). The old `toronto-2612124.js` was removed.
 - **2026-12-13:** Switched to `toronto-261213.js` (843 KB), same interface: content update (Superchargers, cliff-edge walls, the cave and tunnel, lookouts). The old `toronto-2612125.js` was removed.
 - **2026-12-13:** Switched to `toronto-202612131.js` (862 KB): Toronto and Niagara by foot, road, rail, boat or plane. Interface change: the FPS/draw-call readout and its `stats` option are gone, as is the `window.__ready` flag, so `site.json` no longer passes `stats`. Everything else is unchanged. The old `toronto-261213.js` was removed.
+- **2026-12-13:** Switched to `toronto-202612132.js` (867 KB), same interface as `toronto-202612131.js`: content update from the scene maintainer. The old `toronto-202612131.js` was removed.

@@ -139,6 +139,57 @@ let seed = 7;
 const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const deg = Math.PI / 180;
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05, ...o });
+// Niagara's ground look for the rest of the scene (see ART-GUIDE.md): a flat surface is painted as a sheet of low-poly facets, one colour per
+// triangle of a jittered world-space grid (3 m, corners moved up to 30% of a cell), coloured the way the mountain's facets are: a lerp between a
+// palette's low and high colour by a slow wave plus a per-facet random, and a per-facet brightness. Upright faces take the same pattern laid
+// along the face. Done in the material's shader, so merged and baked meshes keep it; the material's own colour and glow are replaced.
+const FACET_KIND = {
+  turf:  { lo: 0x779d49, hi: 0xd4d85b, a: .34, w: .24, r: .32, s: 3.5 },   // the mountain's grass
+  stone: { lo: 0x9a8796, hi: 0xe3c9a4, a: .36, w: .22, r: .30, s: 3.0 },   // paving: mauve grey to warm sand
+  rock:  { lo: 0x424369, hi: 0xbf837b, a: .23, w: .18, r: .27, s: 3.5 },   // the mountain's cliffs, for the islands' and causeways' sides
+};
+// one shared material per kind and side, so every lawn (or paving, or rock face) on an island still merges into one draw
+const _facetMats = new Map();
+function facet(kind, m) {
+  const fk = kind + '|' + m.side; if (_facetMats.has(fk)) return _facetMats.get(fk); _facetMats.set(fk, m);
+  const K = FACET_KIND[kind], lo = new THREE.Color(K.lo), hi = new THREE.Color(K.hi), v3 = c => `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;
+  m.color.set(0xffffff); if (m.emissive) m.emissive.set(0); m.flatShading = true; m.metalness = 0; m.roughness = 1;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vFacetW;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 facetP = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+        facetP = instanceMatrix * facetP;
+      #endif
+      vFacetW = (modelMatrix * facetP).xyz;`);
+    sh.fragmentShader = `varying vec3 vFacetW;
+      vec2 facetH(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+      vec2 facetC(vec2 c){ return c + (facetH(c) - .5) * .6; }
+      float facetE(vec2 p, vec2 a, vec2 b){ return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
+      bool facetIn(vec2 p, vec2 a, vec2 b, vec2 c){ float d1 = facetE(p, a, b), d2 = facetE(p, b, c), d3 = facetE(p, c, a);
+        return !((d1 < -1e-4 || d2 < -1e-4 || d3 < -1e-4) && (d1 > 1e-4 || d2 > 1e-4 || d3 > 1e-4)); }
+      vec3 facetCell(vec2 p){   // the facet p falls in: its centroid (cell units) and a random number of its own
+        vec2 b = floor(p); vec2 K[16];   // the 4 x 4 corners round p's cell, each worked out once
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) K[i * 4 + j] = facetC(b + vec2(float(i - 1), float(j - 1)));
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+          vec2 c = b + vec2(float(i - 1), float(j - 1)), A = K[i * 4 + j], B = K[i * 4 + j + 4], C = K[i * 4 + j + 5], D = K[i * 4 + j + 1];
+          if (facetIn(p, A, D, C)) return vec3((A + D + C) / 3., facetH(c + .37).x);
+          if (facetIn(p, A, C, B)) return vec3((A + C + B) / 3., facetH(c + .71).y);
+        }
+        return vec3(p, .5);
+      }
+      vec3 facetColor(vec3 w){
+        vec3 n = normalize(cross(dFdx(w), dFdy(w)));
+        vec2 uv = abs(n.y) > .7 ? w.xz : vec2(dot(w.xz, normalize(vec2(-n.z, n.x) + 1e-5)), w.y);
+        vec3 f = facetCell(uv / ${K.s.toFixed(2)}); vec2 c = f.xy * ${K.s.toFixed(2)};
+        float t = clamp(${K.a} + ${K.w} * sin(c.x * .19 + c.y * .09) + ${K.r} * f.z, 0., 1.);
+        float k = .83 + .24 * f.z${kind === 'rock' ? ' * (.62 + .38 * smoothstep(-4., .5, w.y))' : ''};
+        return mix(${v3(lo)}, ${v3(hi)}, t) * k;
+      }
+    ` + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= facetColor(vFacetW);');
+  };
+  m.customProgramCacheKey = () => 'facet-' + kind;
+  return m;
+}
 const glow = (hex, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k) });
 const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 const cyl = (rt, rb, h, m, seg = 32, open = false, ts = 0, tl = Math.PI * 2) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, open, ts, tl), m);
@@ -243,7 +294,7 @@ const pl = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 2); l
 const BAKED_PL = [], plB = (...a) => { const l = pl(...a); BAKED_PL.push(l); return l; };   // lights that are worked into the still surfaces once, then removed (see the bake below)
 
 /* ---------- slabs ---------- */
-const slabTop = M(0x8f9399, { roughness: 0.95 }), slabSide = M(0x22252b, { roughness: 1 });
+const slabTop = facet('stone', M(0x8f9399, { roughness: 0.95 })), slabSide = facet('rock', M(0x22252b, { roughness: 1 }));
 // island corners are rounded: 4 m, or 3 m on the corner that faces the bridge hub, where the bridge comes down close to it
 const ISL_R = 4, ISL_RH = 3;
 function inIsland(x, z) {   // on top of one of the four islands
@@ -995,7 +1046,7 @@ const CH_TIER = [3.4, 5.0], CH_TIER_A = [[0.66, Math.PI - 0.72], [Math.PI + 0.72
 
 /* green roof on the podium: lawns with low hedges, paths and a few small trees */
 {
-  const lawn = M(0x3f6b3c, { roughness: 0.95, flatShading: true }), hedge = M(0x2c5230, { roughness: 0.9, flatShading: true });
+  const lawn = facet('turf', M(0x3f6b3c, { roughness: 0.95, flatShading: true })), hedge = M(0x2c5230, { roughness: 0.9, flatShading: true });
   const Y = 2.225;   // a little clear of the roof slab, so the two don't fight in the distance
   const plot = (x0, x1, z0, z1, trees) => {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -1015,7 +1066,7 @@ const CH_TIER = [3.4, 5.0], CH_TIER_A = [[0.66, Math.PI - 0.72], [Math.PI + 0.72
   plot(-36.6, -35.0, -3.6, -1.0, 0);
   plot(-13.0, -11.4, -16.6, -1.0, 0);          // east side
   // pale paving paths across the roof
-  const pave = M(0xa7a399, { roughness: 0.95 });
+  const pave = facet('stone', M(0xa7a399, { roughness: 0.95 }));
   for (const [x, z, w, d] of [[-24, 0.7, 4.2, 2.0]]) { const m = put(new THREE.Mesh(new THREE.PlaneGeometry(w, d), pave), x, Y - 0.006, z); m.rotation.x = -Math.PI / 2; }
 }
 { const l = plB(0xffb070, 60, 20, CH.x, CH.y + 1.4, CH.z + 3); l.userData.cyl = [CH.x, CH.z, CH_R + 0.05, CH.y - 0.1, CH.y + CH_H + 0.1, false];   // lights the podium round the front, but not inside the chamber, which has its own even fill
@@ -1615,7 +1666,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vec
 const bakeBox = (bins, w, h, d, m, x, y, z, ry = 0) => binAdd(bins, new THREE.BoxGeometry(w, h, d), m, _m4.compose(_v.set(x, y, z), _q.setFromAxisAngle(_Y, ry), _s));
 {
   const bins = new Map();
-  const asphalt = M(0x3a3d44, { roughness: 0.9 }), grass = M(0x86c46e, { roughness: 1, emissive: 0x1c2a14, emissiveIntensity: 1 }), railM = M(0x9aa0a8, { metalness: 0.7, roughness: 0.35 });
+  const asphalt = M(0x3a3d44, { roughness: 0.9 }), grass = facet('turf', M(0x86c46e, { roughness: 1, emissive: 0x1c2a14, emissiveIntensity: 1 })), railM = M(0x9aa0a8, { metalness: 0.7, roughness: 0.35 });
   const plat = M(0xb9b4aa, { roughness: 0.9 }), shelterM = M(0x2b2f36, { metalness: 0.4, roughness: 0.5 }), strip = glow(0xbfe6ff, 2.2);
   // the causeway: the islands' grey slab, as one rounded ring
   // built as strips round the ring so it can rise over the two humps; over each channel it is only a deck, with a wall at either side
@@ -3616,12 +3667,28 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       });
       const app = new THREE.Mesh(ag, am); app.userData.noCast = true; app.userData.merged = true; app.renderOrder = 1; G.add(app); }
     // Faceted breakers under the sheet and a second, softer plume above them.
-    const breaker=M(0xdaefff,{flatShading:true,emissive:0x849dbd}), ico=new THREE.IcosahedronGeometry(1,0);
-    for(let i=0;i<85;i++){
-      const k=2+tnHash(i,13)*4;
-      binAdd(bins,ico,breaker,_m4.compose(_v.set(F.x+(tnHash(i,2)-.5)*F.hw*2,F.y0+k*.52,F.z+6+tnHash(i,91)*7),
-        _q.setFromAxisAngle(_Y,i),new THREE.Vector3(k*1.4,k,k)));
+    // They churn: each one swells up out of the pool, tumbles, drifts a little downstream and sinks back, on its own clock, so the
+    // foam keeps boiling while its overall size stays the same. One instanced draw; the motion is all in the vertex shader.
+    const breaker=M(0xdaefff,{flatShading:true,emissive:0x849dbd}), ico=new THREE.IcosahedronGeometry(1,0), NB=110;
+    breaker.onBeforeCompile=sh=>{
+      sh.uniforms.uBTime=waterU.time;
+      sh.vertexShader='uniform float uBTime;\nattribute vec4 bSeed;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        float bf=fract(bSeed.x+uBTime*bSeed.y);                        // where this breaker is in its life: rising, full, sinking
+        float ba=uBTime*bSeed.z+bSeed.w;                                // its tumble
+        mat2 rY=mat2(cos(ba),-sin(ba),sin(ba),cos(ba)), rX=mat2(cos(ba*.6),-sin(ba*.6),sin(ba*.6),cos(ba*.6));
+        transformed.xz=rY*transformed.xz; transformed.yz=rX*transformed.yz;
+        transformed*=.3+.7*pow(sin(bf*3.14159),.6);
+        transformed.y+=(bf-.45)*.7; transformed.z+=bf*.9;`);
+    };
+    breaker.customProgramCacheKey=()=>'nfBreaker';
+    const brk=new THREE.InstancedMesh(ico,breaker,NB), bSeed=new Float32Array(NB*4), _bs=new THREE.Vector3();
+    for(let i=0;i<NB;i++){
+      const k=2.2+tnHash(i,13)*4.2;
+      brk.setMatrixAt(i,_m4.compose(_v.set(F.x+(tnHash(i,2)-.5)*F.hw*2,F.y0+k*.5,F.z+6+tnHash(i,91)*7),_q.setFromAxisAngle(_Y,i),_bs.set(k*1.4,k,k)));
+      bSeed.set([tnHash(i,71),.16+tnHash(i,72)*.22,(tnHash(i,73)-.5)*1.6,tnHash(i,74)*6.28],i*4);   // phase, cycles per second, tumble speed and start
     }
+    ico.setAttribute('bSeed',new THREE.InstancedBufferAttribute(bSeed,4));
+    brk.computeBoundingSphere(); brk.boundingSphere.radius+=8; brk.userData.noCast=true; brk.receiveShadow=false; G.add(brk);
     const spray=new THREE.PlaneGeometry(1,1), clouds=new THREE.InstancedBufferGeometry();
     clouds.index=spray.index;clouds.setAttribute('position',spray.attributes.position);clouds.setAttribute('uv',spray.attributes.uv);
     const data=[];
@@ -4993,8 +5060,8 @@ const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), glow(0xff2020
 
   /* round gardens */
   const wall = M(0xd2cdc7, { roughness: 0.8, flatShading: true });
-  const grass = M(0x3c6a3a, { roughness: 0.95, flatShading: true });
-  const pave = M(0x6b6d73, { roughness: 0.9 });
+  const grass = facet('turf', M(0x3c6a3a, { roughness: 0.95, flatShading: true }));
+  const pave = facet('stone', M(0x6b6d73, { roughness: 0.9 }));
   const edgeG = glow(0xfff1e2, 1.5); edgeG.side = THREE.DoubleSide;
   const greens = [0x2f5a32, 0x3d7340, 0x264d2c, 0x4a7f3f].map(c => M(c, { roughness: 0.9, flatShading: true }));
   const bloom = [0xff7aa2, 0xffd166, 0xf4f1ff, 0xff9a5a].map(c => M(c, { emissive: c, emissiveIntensity: 0.35, roughness: 0.8 }));
@@ -6011,7 +6078,7 @@ const GD_RECT = [];   // and boxes: [x, z, half width, half depth, turn]
 const iceOwn = { g: null };   // the ice cream truck's owner, animated by iceStep
 const KOI = { x: 7.4, z: 13.5, r: 2.2 };
 {
-  const grass = M(0x2d5a2a, { roughness: 1 }), kerb = M(0xa9a59b, { roughness: 0.9 });
+  const grass = facet('turf', M(0x2d5a2a, { roughness: 1 })), kerb = M(0xa9a59b, { roughness: 0.9 });
   const lawns = [];
   const lawn = (x0, z0, x1, z1, r = 0.8, hole = null) => {   // a raised lawn with a stone kerb; shape x is world x, shape y is -z
     const s = new THREE.Shape(), X0 = x0, X1 = x1, Y0 = -z1, Y1 = -z0;
@@ -6742,7 +6809,7 @@ const VH_BENCHES = [0.8, -0.8, Math.PI - 0.8, Math.PI + 0.8].map(a => [VH.x + Ma
     o.scale.set(1, 1, 1);
   }
   // a small garden behind, now only the courtyard between the two classroom wings: lawns either side of a path, hedges, two trees and a flower bed each
-  { const lawnB = M(0x3f6b3c, { roughness: 0.95, flatShading: true }), hedgeB = M(0x2c5230, { roughness: 0.9, flatShading: true }), treeB = M(0x3d6a35, { roughness: 0.9, flatShading: true });
+  { const lawnB = facet('turf', M(0x3f6b3c, { roughness: 0.95, flatShading: true })), hedgeB = M(0x2c5230, { roughness: 0.9, flatShading: true }), treeB = M(0x3d6a35, { roughness: 0.9, flatShading: true });
     for (const s of [-1, 1]) {
       // runs from the back of the courtyard right up to the building: a long lawn, and a strip that tucks in behind the stairwell beside the curve of the rotunda
       const x0 = VH.x + s * 1.6, x1 = VH.x + s * 8.9, cx = (x0 + x1) / 2, w = Math.abs(x1 - x0), zb = VH.z - 13.5, zf = VH.z - 5.6, cz = (zb + zf) / 2;
@@ -6776,7 +6843,7 @@ const VH_BENCHES = [0.8, -0.8, Math.PI - 0.8, Math.PI + 0.8].map(a => [VH.x + Ma
   }
   // plaza paving in front, two lawns with trees either side of the central walk, and the fountain in the middle
   const pave = put(new THREE.Mesh(new THREE.PlaneGeometry(36, 15), M(0xb7afa2, { roughness: 0.9 })), VH.x, 0.008, -32.1); pave.rotation.x = -Math.PI / 2; pave.receiveShadow = true;
-  const lawn = M(0x3f6b3c, { roughness: 0.95, flatShading: true }), tree = M(0x3d6a35, { roughness: 0.9, flatShading: true });
+  const lawn = facet('turf', M(0x3f6b3c, { roughness: 0.95, flatShading: true })), tree = M(0x3d6a35, { roughness: 0.9, flatShading: true });
   for (const s of [-1, 1]) {
     const x0 = VH.x + s * 4.2, x1 = VH.x + s * 14, cx = (x0 + x1) / 2;
     put(box(Math.abs(x1 - x0), 0.16, 11, lawn), cx, 0.08, -32.75);
