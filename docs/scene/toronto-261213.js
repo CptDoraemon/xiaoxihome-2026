@@ -1827,11 +1827,13 @@ const tramHit = (x, z) => {   // inside the streetcar's footprint
 const LOT = { x0: -19.4, x1: -10.2, z0: -80, z1: -71 };                               // just outside the ring's south side, by the YorkU stop
 const LOT_STALLS = Array.from({ length: 3 }, (_, i) => ({ x: -17.2 + i * 1.9, z: -77.6, sc: i === 0 }));   // three stalls, the first with a Supercharger
 const SC_POSTS = LOT_STALLS.filter(s => s.sc).map(s => [s.x, -79.45]);          // centred at the head of the stall
+// every Supercharger stall: where the car stops to charge (x, z, y) and where its post stands (px, pz, turned ry); the cave station adds its own
+const SC_SPOTS = LOT_STALLS.filter(s => s.sc).map(s => ({ x: s.x, z: s.z, y: 0, px: s.x, pz: -79.45, ry: 0 }));
 const LOT_LAMPS = [[-18.9, -75.5], [-10.7, -75.5]];
 const LOT_SIGN = [-19.31, -71.25];   // a no right turn sign at the exit, on the driver's right as they leave for the ring road
 const onLot = (x, z) => x > LOT.x0 && x < LOT.x1 && z > LOT.z0 && z <= LOT.z1 + 0.05;
 const CAR = { L: 2.8, W: 1.12, WB: 1.75, R: 0.21 };
-const car = { x: LOT_STALLS[2].x, z: LOT_STALLS[2].z, h: 0, v: 0, steer: 0, bat: 64, charging: null, brake: 0, spin: 0, g: new THREE.Group(), parts: null };
+const car = { x: LOT_STALLS[2].x, z: LOT_STALLS[2].z, h: 0, v: 0, steer: 0, bat: 100, charging: null, brake: 0, spin: 0, g: new THREE.Group(), parts: null };
 const carFwd = h => [Math.sin(h), Math.cos(h)], carRight = h => [-Math.cos(h), Math.sin(h)];
 // one small step of a car or a bike, turning about its rear axle as real ones do, so steering away from a wall swings the nose clear
 // instead of swinging the tail into it. If that pose doesn't fit, it tries turning a little more or less, then sliding off at an
@@ -1871,7 +1873,7 @@ const carHit = (x, z) => { const dx = x - car.x, dz = z - car.z, [fx, fz] = carF
 const lotBlocked = (x, z) => onLot(x, z) && (SC_POSTS.some(([px, pz]) => Math.hypot(x - px, z - pz) < 0.3) || [...LOT_LAMPS, LOT_SIGN].some(([px, pz]) => Math.hypot(x - px, z - pz) < 0.2));
 // is the car on the track just ahead of the streetcar? then the streetcar waits
 const carOnTrackAhead = () => { for (let k = 3.0; k <= 6.2; k += 0.4) { const p = tramAt(tram.d + k); if (Math.hypot(car.x - p.x, car.z - p.z) < 1.45) return true; } return false; };
-const scStall = () => LOT_STALLS.find(s => s.sc && Math.hypot(car.x - s.x, car.z - s.z) < 1.5) || null;
+const scStall = () => SC_SPOTS.find(s => Math.hypot(car.x - s.x, car.z - s.z) < 1.5 && Math.abs(car.g.position.y - s.y) < 1.5) || null;
 
 /* ---------- the island ferry: a dock off the ring by the City Hall stop (west side), a small island out past the Rogers Centre, and a low-poly two-deck ferry between them ---------- */
 // double-ended like the Toronto Island ferries, so it never turns round: it runs out along its route and back along the same route
@@ -2208,29 +2210,32 @@ function ferryStep(dt) {
       front.position.set(x, H, z - 0.035); front.rotation.y = Math.PI; front.userData.noCast = true; scene.add(front);
       bakeBox(ib, 0.6, 0.6, 0.02, greyM, x, H, z - 0.02); }
   }
-  // the Supercharger, after the V3 posts: a tall white slab with a round top and a round-ended opening lined in red,
-  // a steel strip down one edge, the cable hanging in the opening, a concrete base and TESLA in red near the top
-  { const W = 0.42, H = 1.22, D = 0.2, r = W / 2, hw = 0.12, h0 = 0.3, h1 = 1.0;
+  for (const sp of SC_SPOTS) scPostBuild(ib, scene, sp, whiteM, platM, hullM);   // the Supercharger in the lot
+  bakeInto(ib, scene);
+}
+// a Supercharger, after the V3 posts: a tall white slab with a round top and a round-ended opening lined in red,
+// a steel strip down one edge, the cable hanging in the opening, a concrete base and TESLA in red near the top.
+// sp: {px, pz, y, ry}, the post's foot and its turn; its face looks along local +z, at the stall
+function scPostBuild(bins, parent, sp, whiteM, platM, hullM) {
+  const W = 0.42, H = 1.22, D = 0.2, r = W / 2, hw = 0.12, h0 = 0.3, h1 = 1.0;
+  const S = scPostBuild.S || (scPostBuild.S = (() => {
     const stadium = (path, w2, y0, y1, n = 8) => { const rr = w2; path.moveTo(w2, y0 + rr); for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; path.lineTo(Math.cos(a) * rr, y1 - rr + Math.sin(a) * rr); } for (let i = 0; i <= n; i++) { const a = Math.PI + Math.PI * i / n; path.lineTo(Math.cos(a) * rr, y0 + rr + Math.sin(a) * rr); } return path; };
     const outer = new THREE.Shape(); outer.moveTo(-r, 0.04); outer.lineTo(r, 0.04); for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; outer.lineTo(Math.cos(a) * r, H - r + Math.sin(a) * r); } outer.lineTo(-r, 0.04);
     outer.holes.push(stadium(new THREE.Path(), hw, h0, h1));
     const lining = stadium(new THREE.Shape(), hw, h0, h1); lining.holes.push(stadium(new THREE.Path(), hw - 0.03, h0 + 0.03, h1 - 0.03));
     const redM = M(0xc8161d, { roughness: 0.45, emissive: 0x7a0a0e, emissiveIntensity: 1 }), steelM = M(0xb9bec4, { metalness: 0.85, roughness: 0.3, emissive: 0x2a2c30, emissiveIntensity: 1 });
-    const place = (g, depth, x, z) => { g.translate(x, 0, z - depth / 2); return g; };   // faces the stall, across the lot
-    for (const [x, z] of SC_POSTS) {
-      binAdd(ib, place(new THREE.ExtrudeGeometry(outer, { depth: D, bevelEnabled: false, curveSegments: 4 }), D, x, z), whiteM, _m4.identity());
-      binAdd(ib, place(new THREE.ExtrudeGeometry(lining, { depth: D - 0.02, bevelEnabled: false, curveSegments: 4 }), D - 0.02, x, z), redM, _m4.identity());
-      bakeBox(ib, 0.035, H - 0.3, D + 0.01, steelM, x + r - 0.01, 0.04 + (H - 0.3) / 2, z);                 // the steel edge
-      bakeBox(ib, 0.62, 0.08, 0.34, platM, x, 0.04, z);                                                    // concrete base
-      // the cable: down from the top of the opening, with the connector resting in its holster
-      binAdd(ib, new THREE.BoxGeometry(0.03, 0.62, 0.03), hullM, _m4.compose(_v.set(x + 0.01, 0.66, z), _q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.18), _s));
-      bakeBox(ib, 0.06, 0.16, 0.06, hullM, x - 0.07, 0.86, z);
-    }
     const tt = canvasTex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#d4141c'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('T E S L A', w / 2, h / 2 + 2); });
-    const tm = new THREE.MeshBasicMaterial({ map: tt, transparent: true, depthWrite: false });
-    for (const [x, z] of SC_POSTS) for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), tm); m.position.set(x, 1.07, z + sx * (D / 2 + 0.004)); m.rotation.y = sx > 0 ? 0 : Math.PI; m.userData.noCast = true; scene.add(m); }
-  }
-  bakeInto(ib, scene);
+    return { outer, lining, redM, steelM, tm: new THREE.MeshBasicMaterial({ map: tt, transparent: true, depthWrite: false }) }; })());
+  const T = new THREE.Matrix4().makeRotationY(sp.ry).setPosition(sp.px, sp.y, sp.pz), at = (x, y, z, m = null) => { const k = T.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)); return m ? k.multiply(m) : k; };
+  binAdd(bins, new THREE.ExtrudeGeometry(S.outer, { depth: D, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -D / 2), whiteM, T.clone());
+  binAdd(bins, new THREE.ExtrudeGeometry(S.lining, { depth: D - 0.02, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -(D - 0.02) / 2), S.redM, T.clone());
+  binAdd(bins, new THREE.BoxGeometry(0.035, H - 0.3, D + 0.01), S.steelM, at(r - 0.01, 0.04 + (H - 0.3) / 2, 0));   // the steel edge
+  binAdd(bins, new THREE.BoxGeometry(0.62, 0.08, 0.34), platM, at(0, 0.04, 0));                                  // concrete base
+  // the cable: down from the top of the opening, with the connector resting in its holster
+  binAdd(bins, new THREE.BoxGeometry(0.03, 0.62, 0.03), hullM, at(0.01, 0.66, 0, new THREE.Matrix4().makeRotationZ(0.18)));
+  binAdd(bins, new THREE.BoxGeometry(0.06, 0.16, 0.06), hullM, at(-0.07, 0.86, 0));
+  for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), S.tm); m.position.set(0, 1.07, sx * (D / 2 + 0.004)).applyMatrix4(T);
+    m.rotation.y = sp.ry + (sx > 0 ? 0 : Math.PI); m.userData.noCast = true; parent.add(m); }
 }
 const _wm = new THREE.Matrix4(), _wq = new THREE.Quaternion(), _we = new THREE.Euler(0, 0, 0, 'YXZ'), _wp = new THREE.Vector3(), _ws = new THREE.Vector3(1, 1, 1);
 // the Model 3: a low-poly lofted body in silver, an all-glass roof sweeping back to a short trunk, instanced black aero wheels,
@@ -2322,7 +2327,7 @@ function carTick(dt, t) {
   port.visible = cable.visible = !!st;
   if (st) {
     portM.color.setHex(car.charging ? 0x30ff70 : 0x40a0ff).multiplyScalar(car.charging ? 0.7 + 0.5 * Math.sin(t * 4) : 1);
-    const post = SC_POSTS.find(([x]) => Math.abs(x - st.x) < 0.1), a = new THREE.Vector3(post[0] + 0.07, 0.8, post[1] + 0.05), b = port.getWorldPosition(new THREE.Vector3());
+    const c = Math.cos(st.ry), sn = Math.sin(st.ry), a = new THREE.Vector3(st.px + 0.07 * c + 0.05 * sn, st.y + 0.8, st.pz - 0.07 * sn + 0.05 * c), b = port.getWorldPosition(new THREE.Vector3());
     const P = cable.geometry.attributes.position;
     for (let i = 0; i < 9; i++) { const k = i / 8; P.setXYZ(i, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 0.45, a.z + (b.z - a.z) * k); }
     P.needsUpdate = true;
@@ -2331,12 +2336,12 @@ function carTick(dt, t) {
 const carHud = byId('carHud'), carHudTxt = byId('carHudTxt'), carHudBar = byId('carHudBar'), carHudSub = byId('carHudSub');
 function carHudUpdate() {
   const b = Math.round(car.bat), kmh = Math.round(Math.abs(car.v) * 3.6 * 1.6);
-  const txt = `${b}%  ·  ${Math.round(car.bat * 4.9)} km  ·  ${kmh} km/h${car.v < -0.05 ? '  R' : ''}`;
+  const txt = `${b}%  ·  ${Math.round(car.bat * 5.7)} km  ·  ${kmh} km/h${car.v < -0.05 ? '  R' : ''}`;
   if (carHudTxt.textContent !== txt) carHudTxt.textContent = txt;
   carHudBar.style.width = Math.max(0, Math.min(100, car.bat)) + '%';
   carHudBar.dataset.low = car.bat < 15 ? '1' : '0'; carHudBar.dataset.chg = car.charging ? '1' : '0';
   const kw = car.bat < 50 ? 250 : car.bat < 80 ? 170 : 60;
-  const sub = car.charging ? `Supercharging at ${kw} kW` : scStall() && car.bat >= 100 ? 'Fully charged' : car.bat <= 0 ? 'Battery empty: crawling. The Supercharger is in the YorkU lot.' : car.bat < 15 ? 'Battery low. The Supercharger is in the YorkU lot.' : '';
+  const sub = car.charging ? `Supercharging at ${kw} kW` : scStall() && car.bat >= 100 ? 'Fully charged' : car.bat <= 0 ? 'Battery empty: crawling. Superchargers are in the YorkU lot and at Niagara station.' : car.bat < 15 ? 'Battery low. Superchargers are in the YorkU lot and at Niagara station.' : '';
   if (carHudSub.textContent !== sub) carHudSub.textContent = sub;
 }
 const canDrive = () => walk.on && !walk.sit && !walk.ride && !walk.car && walk.y < 0.6 && Math.abs(walk.y - car.g.position.y) < 1.2 && Math.hypot(walker.position.x - car.x, walker.position.z - car.z) < 2.4;
@@ -2364,10 +2369,10 @@ function carDrive(dt) {
   const thr = clamp(k('KeyW') + k('ArrowUp') + pad.f - k('KeyS') - k('ArrowDown') - pad.b, -1, 1);
   const steerIn = clamp(k('KeyA') + k('ArrowLeft') + pad.l - k('KeyD') - k('ArrowRight') - pad.r, -1, 1);
   const hand = k('Space') || walk.jumpReq ? 1 : 0; walk.jumpReq = false;
-  const vmax = car.bat <= 0 ? 1.4 : 15;
+  const vmax = car.bat <= 0 ? 1.4 : 130 / 5.76;   // 130 km/h on the dial (the dial reads metres a second × 5.76)
   let a = 0; car.brake = 0;
   if (hand) { a = -Math.sign(car.v) * Math.min(Math.abs(car.v) / dt, 12); car.brake = 1; }
-  else if (thr > 0) { if (car.v < -0.1) { a = 9 * thr; car.brake = 1; } else a = (car.bat <= 0 ? 1.5 : 4.5) * thr * (1 - Math.max(0, car.v) / vmax); }
+  else if (thr > 0) { if (car.v < -0.1) { a = 9 * thr; car.brake = 1; } else a = (car.bat <= 0 ? 1.5 : 4.5) * thr * Math.min(1, 2.5 * (1 - Math.max(0, car.v) / vmax)); }   // full pull up to about 80 km/h, easing off to the top speed
   else if (thr < 0) { if (car.v > 0.1) { a = 9 * thr; car.brake = 1; } else a = 3 * thr * (1 + Math.min(0, car.v) / 4); }
   else a = -Math.sign(car.v) * Math.min(Math.abs(car.v) / dt, 1.4 + 0.015 * car.v * car.v);
   car.v = clamp(car.v + a * dt, -4, vmax);
@@ -2383,7 +2388,7 @@ function carDrive(dt) {
     car.v = -car.v * 0.15; break;   // head on into something: a small bounce back
   }
   const moved = Math.hypot(car.x - h0, car.z - z0);
-  car.bat = Math.max(0, car.bat - moved * 0.05 - Math.max(0, thr) * dt * 0.04 * (car.v > 0 ? 1 : 0));
+  car.bat = Math.max(0, car.bat - (moved * 0.05 + Math.max(0, thr) * dt * 0.04 * (car.v > 0 ? 1 : 0)) * 490 / 570);   // 570 km on a full charge
   car.spin += car.v * dt / CAR.R;
   carPlace();
   { const ly = carY(car.x, car.z); walker.position.set(car.x, ly, car.z); walk.y = ly; }
@@ -2412,6 +2417,7 @@ function carDrive(dt) {
 // height at which the ramp leaves the land (the whole tube is then under the slab and the lowest waves)
 const TN = { deep: -14, hw: 5.2, R: 5.2, cy: 1.0, tw: 5.8, lid: -4.6, bed: -26, sw: 13, z: -40, shoreY: -11 };
 const TN_O = { lane0: -3.6, lane1: 0, bar: 0.25, rail: 2.4, plat: 5.4 };   // across the deck: the road lane, the barrier, the rail, the platforms
+const TN_SC = { spot: null };   // the cave station's Supercharger stall, once it's built
 const TN_RD = { c: -1.8 };   // the middle of the road out from the ring, across the route
 function tnPath(x, z, h) {   // a route of points a metre or so apart: straight runs and arcs; heading h faces (sin h, cos h), so 0 is south
   const P = [{ x, z, h, s: 0 }], marks = {}; let s = 0;
@@ -2465,7 +2471,7 @@ function tnOnLand(x, z, pad) {   // {L, s, o} on one of the two pieces of land (
 const TN_CAVE = (() => { const m = TN_ROUTE.m, P = tnAt(m.port);
   // the hall s0 .. s1 along, o0 .. o1 across, its walls' height and its vault's top; the passage to the canyon at cs (cw either side), ch high;
   // mouth: where the passage comes out on the canyon wall (set once the mountains are built); the balcony beyond it, bal deep and balW either side
-  return { x: P.x, z: P.z, h: P.h, s0: m.c0, s1: m.end, o0: -17, o1: 9, oc: -4, vw: 13, wall: 3.5, top: 9, cs: m.p1 + 7, cw: 2, ch: 3.2, mouth: -45, bal: 4, balW: 3 }; })();
+  return { x: P.x, z: P.z, h: P.h, s0: m.c0, s1: m.end, o0: -17, o1: 9, oc: -4, vw: 13, wall: 3.5, top: 9, cs: m.p1 + 7, cw: 2, ch: 3.2, mouth: -45, bal: 7, balW: 3 }; })();
 const tnLoc = (x, z) => { const C = TN_CAVE, dx = x - C.x, dz = z - C.z; return { s: TN_ROUTE.m.port + dx * Math.sin(C.h) + dz * Math.cos(C.h), o: -(dx * Math.cos(C.h) - dz * Math.sin(C.h)) }; };
 const tnW = (s, o) => { const C = TN_CAVE, d = s - TN_ROUTE.m.port; return { x: C.x + Math.sin(C.h) * d - Math.cos(C.h) * o, z: C.z + Math.cos(C.h) * d + Math.sin(C.h) * o }; };
 const tnVaultY = o => { const C = TN_CAVE, c = THREE.MathUtils.clamp((o - C.oc) / C.vw, -1, 1); return C.wall + (C.top - C.wall) * Math.sqrt(1 - c * c); };
@@ -2549,7 +2555,9 @@ function tnLedgeAt(x, z) {   // {y, w, d}: the trail's height nearby, how much i
 const tnMouthWin = (x, z, pad = 0) => { const C = TN_CAVE, q = tnLoc(x, z); return Math.abs(q.s - C.cs) < C.cw + 6 + pad && Math.abs(q.o - C.mouth) < 6 + pad; };   // round the passage's mouth
 function tnLand(x, z) { const L = tnLandRaw(x, z); if (L.k === 0) return L; const c = tnLedgeAt(x, z); const R = c && c.w > 0 ? { h: L.h + (c.y - 0.06 - L.h) * c.w, k: 1 } : L;
   const C = TN_CAVE, q = tnLoc(x, z);   // over the passage the rock is kept above its ceiling right up to the mouth, so the slope never shows inside it
-  if (Number.isFinite(C.mouth) && Math.abs(q.s - C.cs) < C.cw + 2.5 && q.o > C.mouth + 0.2 && q.o < C.o0 + 1 && R.h < C.ch + 1.5) return { h: C.ch + 1.5, k: R.k };
+  if (Number.isFinite(C.mouth) && q.o > C.mouth + 0.2 && q.o < C.o0 + 1) {   // a rounded shoulder of rock, falling away to either side, not a flat block
+    const ds = Math.max(0, Math.abs(q.s - C.cs) - C.cw - 0.4), req = C.ch + 1.5 + 0.35 * Math.sin(q.s * 1.3 + q.o * 0.7) * Math.min(1, ds) - 0.35 * ds * ds;
+    if (R.h < req) return { h: req, k: R.k }; }
   if (Math.abs(q.s - C.cs) < C.balW + 0.4 && q.o > C.mouth - C.bal - 0.4 && q.o <= C.mouth + 0.3 && R.h > -0.4) return { h: -0.4, k: R.k };   // and kept under the balcony's planks
   return R; }
 let tnMeshH = () => null;   // the drawn mountain sheet's height at (x, z), set once it's built, so you walk on what you see
@@ -2577,7 +2585,7 @@ const tnOnLook = (x, z, pad) => { const q = tnLookLocal(x, z); return Math.abs(q
   const e = toW(-Lk.d / 2 - 0.2, 0); Lk.ex = e.x; Lk.ez = e.z;   // the trail comes in at the back, uphill side
   // from the balcony's north end, a short way north along the canyon wall, then west into the mountain, a hairpin, back east and round to
   // the lookout's back: a winding path cut down into the rock, climbing steadily the whole way
-  const st0 = tnW(C.cs - C.balW - 0.2, C.mouth - C.bal / 2), bk = toW(-Lk.d / 2 - 4, 0), pts = [{ x: st0.x, z: st0.z }];
+  const st0 = tnW(C.cs - C.balW - 0.2, C.mouth - 2), bk = toW(-Lk.d / 2 - 4, 0), pts = [{ x: st0.x, z: st0.z }];
   let x = st0.x, z = st0.z, h = Math.PI;   // heading north; (sin h, cos h) as everywhere else
   const go = () => { x += Math.sin(h); z += Math.cos(h); pts.push({ x, z }); };
   const line = L => { for (let i = 0; i < Math.round(L); i++) go(); };
@@ -2625,7 +2633,7 @@ function tnGround(x, z) {   // null where this part of the map has nothing to st
   { const cf = tnCarFloor(x, z); if (cf !== null) return cf; }   // aboard the GO train
   const tr = tnTrailAt(x, z); if (tr !== null && walk.y > tr - 4) return tr;   // the trail, unless you are deep under it in the rock
   const onPlat = (s, o, s0, s1) => s > s0 && s < s1 && Math.abs(o - TN_O.plat) < 1.25;   // the shuttle's platforms stand 0.6 up
-  if (walk.y < 6 && tnInCave(x, z)) { const q = tnLoc(x, z), m = TN_ROUTE.m; return onPlat(q.s, q.o, m.p1 + 8, m.p1 + 20) ? 0.6 : 0; }   // the cave's floor, its passage and the balcony
+  if (walk.y < (tnInCave(x, z) === 2 ? TN_CAVE.ch + 0.1 : 6) && tnInCave(x, z)) { const q = tnLoc(x, z), m = TN_ROUTE.m; return onPlat(q.s, q.o, m.p1 + 8, m.p1 + 20) ? 0.6 : 0; }   // the cave's floor, its passage and the balcony
   const Ld = tnOnLand(x, z, 0);
   if (Ld && onPlat(Ld.s, Ld.o, TN_ROUTE.m.pl0, TN_ROUTE.m.pl1)) return 0.6;
   if (Ld) return Ld.L.cut && Math.abs(Ld.o) < TN.tw && Ld.s > Ld.L.c0 && Ld.s < Ld.L.c1 ? tnAt(Ld.s).y : 0;   // on the land, or down in its cut
@@ -2686,8 +2694,14 @@ function tnCarCam(camW, camT) {   // aboard: keep the camera inside the car, dra
   for (let i = 0; i < 14 && !inC(camW); i++) camW.lerp(camT, 0.25);
   if (!inC(camW)) camW.copy(camT);
 }
+function tnOnBar(x, z) {   // over the low barrier down the middle of the deck (with a little room round it), on the deck's own level
+  const d = tnDeck(x, z), m = TN_ROUTE.m; if (!d || Math.abs(walk.y - d.y) > 0.6) return false;
+  return d.s > m.pl0 - 1 && d.s < m.p1 + 21 && d.o > TN_O.lane1 - 0.2 && d.o < TN_O.bar + 0.25 + 0.2;
+}
 function tnBlocked(x, z) {   // the shuttle car, the rails round the cut, the edges of the cave, the balcony's and the trail's rails, and the lookout's rail
   { const cb = tnCarBlocked(x, z); if (cb !== null) return cb; }   // the GO car: its walls, its open doorways, its seats
+  { const sp = TN_SC.spot; if (sp && Math.abs(walk.y - sp.y) < 1.5 && Math.hypot(x - sp.px, z - sp.pz) < 0.3) return true; }   // the cave's Supercharger post
+  if (walk.jy < 0.85 && tnOnBar(x, z) && !tnOnBar(walker.position.x, walker.position.z)) return true;   // the barrier between the road and the rail: jump to get over it
   const Ld = tnOnLand(x, z, 0.5);
   if (Math.abs(walk.y - TN_LOOK.y) < 1.5 && tnOnLook(x, z, 0.45) && !tnOnLook(x, z, -0.05) && Math.hypot(x - TN_LOOK.ex, z - TN_LOOK.ez) > 1.4) return true;   // the lookout's rail, open where the trail comes in
   if (walk.y < 4 && walk.y > -1.5) {
@@ -2696,7 +2710,50 @@ function tnBlocked(x, z) {   // the shuttle car, the rails round the cut, the ed
     if (tn && !onTr && tn.edge && tn.d < TN_TRAIL.hw + 0.6 && Math.abs(walk.y - tn.y) < 1.2 && !tnInCave(x, z) && !tnOnLook(x, z, 0)) return true;   // the boardwalk's rail
   } else { const tn = tnTrailNear(x, z);
     if (tn && tn.edge && tn.d > TN_TRAIL.hw - 0.05 && tn.d < TN_TRAIL.hw + 0.6 && Math.abs(walk.y - tn.y) < 1.2 && !tnOnLook(x, z, 0)) return true; }
+  return tnCliff(x, z);
+}
+// an invisible wall at the mountains' cliff edges: walking on the open slope, a step toward a drop of more than a couple of metres
+// (down the canyon wall, or off into the water) is stopped. The trail, the lookout and the cave are left to their own rails.
+const tnMtH = (x, z) => { if (x >= TN_MT.x1 || z <= TN_MT.z0 || tnLand(x, z).k !== 1) return null; const h = tnMeshH(x, z); return h === null ? null : Math.max(h, WATER_Y); };
+function tnCliff(x, z) {
+  if (god.on || walk.ride || walk.sit) return false;
+  const wx = walker.position.x, wz = walker.position.z, h0 = tnMtH(wx, wz), g0 = tnGround(wx, wz); if (h0 === null || g0 === null || Math.abs(g0 - h0) > 0.05) return false;   // only off the slope itself
+  const t = tnTrailNear(x, z); if (t && t.d < TN_TRAIL.hw && Math.abs(walk.y - t.y) < 1.5) return false;
+  if (tnOnLook(x, z, 0) || tnInCave(x, z, 0.3)) { const gt = tnGround(x, z); if (gt === null || gt > walk.y - 2.2) return false; return true; }   // stepping onto the balcony or the mouth apron is fine, dropping onto it from the rock above is not
+  let dx = x - wx, dz = z - wz; const L = Math.hypot(dx, dz); if (L < 1e-6) return false; dx /= L; dz /= L;
+  for (const k of [0, 0.7, 1.4]) { const px = x + dx * k, pz = z + dz * k, tp = tnTrailNear(px, pz);
+    if (tp && tp.d < TN_TRAIL.hw + 0.3 && Math.abs(walk.y - tp.y) < 2.2) return false;   // stepping down onto the trail is fine
+    const h = tnMtH(px, pz); if (h !== null && (h < h0 - 2.2 || (h < WATER_Y + 0.3 && h0 > WATER_Y + 0.8))) return true; }   // no dropping off a ledge, and no stepping down the bank into the river   // measured from the ground underfoot, so it holds while you're stepping down too
   return false;
+}
+// the camera in the glass tube, the rock tunnel and the cave: the glass, the rock, the vault and the passage's ceiling stop it
+function tnCamZone(x, z) { if (walk.y > 6 || walk.y < -16) return false; if (tnInCave(x, z, 0.3)) return true;
+  const d = tnDeck(x, z); if (d && d.s > TN_LAND[1].c0 && d.s <= TN_ROUTE.m.a - 0.5 && walk.y < -0.6 && Math.abs(walk.y - d.y) < 3) return true;   // down in the open cut: its walls stop it
+  return !!d && d.s > TN_ROUTE.m.a - 0.5 && d.s < TN_CAVE.s0 + 0.5 && Math.abs(walk.y - d.y) < 3; }
+function tnRouteNear(x, z) {   // the nearest point of the route here: {s, o, y}, or null
+  const L = tnGrid(x, z); if (!L) return null; let best = null, bd = Infinity;
+  for (const p of L) { const dx = x - p.x, dz = z - p.z, along = dx * Math.sin(p.h) + dz * Math.cos(p.h), o = -(dx * Math.cos(p.h) - dz * Math.sin(p.h));
+    if (Math.abs(along) > 0.6) continue; const y = p.y + along * p.g, k = Math.abs(o) + Math.abs(y - walk.y) * 0.5; if (k < bd) { bd = k; best = { s: p.s + along, o, y }; } }
+  return best;
+}
+function tnCamOK(x, y, z) {
+  const C = TN_CAVE, m = TN_ROUTE.m, q = tnLoc(x, z), c = tnInCave(x, z, -0.3);
+  if (c === 1) return y > 0.15 && y < tnVaultY(q.o) - 0.35;
+  if (c === 2) return y > 0.15 && y < C.ch - 0.3;
+  if (c === 3) return y > 0.15;   // out on the balcony: open air
+  const r = tnRouteNear(x, z);
+  if (r && r.s > m.a - 0.5 && r.s < C.s0 + 0.35 && Math.abs(r.o) < TN.hw - 0.3)   // inside the glass or the rock tunnel, under its round roof
+    return y > r.y + 0.15 && y < r.y + TN.cy + Math.sqrt(Math.max(0, TN.R * TN.R - r.o * r.o)) - 0.35;
+  if (r && r.s <= m.a - 0.5 && r.s > TN_LAND[1].c0) return Math.abs(r.o) < TN.tw - 0.25 ? y > r.y + 0.15 : y > 0.6;   // in the open cut: between its walls, or up over the ground beside it
+  { const k = tnInCave(x, z, 0.3); if (k === 1 || k === 2) return false; }   // in the rock round the hall and the passage
+  if (r && r.s > m.a - 0.5 && r.s < C.s0 + 1 && Math.abs(r.o) < TN.hw + 1.5) return false;   // through the glass or into the rock
+  const h = tnMeshH(x, z); return h === null || y > h + 0.2;   // outside: only in the open air over the mountain
+}
+function tnCamClip(camW, camT) {
+  if (!tnCamOK(camT.x, camT.y, camT.z)) return;
+  const vx = camW.x - camT.x, vy = camW.y - camT.y, vz = camW.z - camT.z, len = Math.hypot(vx, vy, vz) || 1, n = Math.min(160, Math.ceil(len / 0.1));
+  let fw = 1; for (let i = 1; i <= n; i++) { const f = i / n; if (!tnCamOK(camT.x + vx * f, camT.y + vy * f, camT.z + vz * f)) { fw = Math.max(0, f - 0.15 / len); break; } }
+  if (fw < 1) { fw = Math.max(fw, Math.min(1, 0.2 / len)); camW.set(camT.x + vx * fw, camT.y + vy * fw, camT.z + vz * fw); }
 }
 function tnCeil(x, z) {   // under the glass and the rock: keep the camera inside the tube, the hall and the passage
   if (tnCarInside(x, z)) return tnCarFloorY(tnCarLocal(x, z).lz) + 1.87;   // under the car's ceiling
@@ -2727,6 +2784,8 @@ function TN_WATER_GLSL() {
   }`;
 }
 let tnFish = null, tnTrainG = null, tnScope = null, tnScopeEl = null;
+const TN_SCOPES = [];
+const TN_SCOPE = { y0: -0.12, y1: 0.2, p0: -0.05, p1: 0.09, fov: 7, f0: 1.5, f1: 22 };   // the coin telescopes: the lookout's, aimed at the city, and the balcony's, aimed up the canyon at the falls
 const tnRnd = (() => { let q = 4421; return () => (q = q * 16807 % 2147483647) / 2147483647; })();
 const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.imul(j + 17, 668265263) ^ Math.imul(k + 7, 2246822519); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 {
@@ -2772,7 +2831,7 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
   const plateAt = (sh, s, depth, mat) => { const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 14 }), pa = g.attributes.position;
     for (let i = 0; i < pa.count; i++) { const o = pa.getX(i), y = pa.getY(i), e = pa.getZ(i) - depth / 2, w = tnLat(tnAt(s + e), o); pa.setXYZ(i, w.x, y, w.z); }
     g.computeVertexNormals(); binAdd(bins, g, mat, _m4.identity()); };
-  const archHole = (y0) => { const h = new THREE.Path(); h.moveTo(-TN.R, y0 + 0.01); h.lineTo(TN.R, y0 + 0.01); h.lineTo(TN.R, y0 + TN.cy); h.absarc(0, y0 + TN.cy, TN.R, 0, Math.PI, false); h.closePath(); return h; };
+  const archHole = (y0, R = TN.R) => { const h = new THREE.Path(); h.moveTo(-R, y0 + 0.01); h.lineTo(R, y0 + 0.01); h.lineTo(R, y0 + TN.cy); h.absarc(0, y0 + TN.cy, R, 0, Math.PI, false); h.closePath(); return h; };
   // the two pieces of land: slabs like the islands; the station's has the open cut taken out of its far end
   for (const L of TN_LAND) {
     const R = L.R, u0 = L.a, u1 = L.b, w0 = -L.o1, w1 = -L.o0, t = TN.tw, sh = new THREE.Shape();
@@ -2818,7 +2877,11 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       ribbon(Q0, sg > 0 ? TN.tw : -TN.tw - 0.5, sg > 0 ? TN.tw + 0.5 : -TN.tw, 0.3, 0.3, conc);
  }
     const p = tnAt(m.a), t = TN.tw, y0 = p.y, sh = new THREE.Shape(); sh.moveTo(-t, y0 - 1.4); sh.lineTo(t, y0 - 1.4); sh.lineTo(t, 0.3); sh.lineTo(-t, 0.3); sh.closePath(); sh.holes.push(archHole(y0));
-    plateAt(sh, m.a, 0.8, conc); }
+    plateAt(sh, m.a, 0.8, conc);
+    // and round it, the end of the water's box: a concrete wall across its whole width, from the lake bed up to its lid, so from inside the
+    // glass the tube runs into a solid end, not a headwall standing in open water
+    { const S = TN.sw, w = new THREE.Shape(); w.moveTo(-S, TN.bed); w.lineTo(S, TN.bed); w.lineTo(S, TN.lid); w.lineTo(t, TN.lid); w.lineTo(t, y0 - 1.4); w.lineTo(-t, y0 - 1.4); w.lineTo(-t, TN.lid); w.lineTo(-S, TN.lid); w.closePath();
+      plateAt(w, m.a, 0.8, conc); } }
   // steel portal rings where the glass begins and where it meets the rock
   for (const s of [m.a, m.port]) { const p = tnAt(s), { r, f } = fr(p); binAdd(bins, new THREE.TorusGeometry(TN.R + 0.15, 0.45, 5, 20, Math.PI), steel, _m4.makeBasis(r, _Y, f).setPosition(p.x, p.y + TN.cy, p.z)); }
   // the glass tube, swept along the route from the headwall to the portal, steel ribs every 8 m, and low walls from the deck up to the glass and the rock
@@ -2845,7 +2908,7 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
   // the water round the tube: a long box seen from inside, pale teal under the surface to dark at the bed. It's only drawn from inside,
   // so from above the lake it isn't there.
   { const pos = [], col = [], cTop = new THREE.Color(0x2b8fb3), cBot = new THREE.Color(0x041722), c = new THREE.Color();
-    const T = sub(m.a, m.port), S = TN.sw, yT = TN.lid, yB = TN.bed;
+    const T = sub(m.a, m.port), S = TN.sw, yT = TN.lid, yB = TN.bed + 0.04;   // its bed a hair over the footings and weeds that stand on the lake bed
     const V = (p, o, y) => L3(p, o, y);
     const quad = (a, b, cc, d, n) => {   // two triangles facing out along n, so the inside shows with BackSide
       const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]], cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
@@ -2855,8 +2918,13 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       for (const sg of [-1, 1]) quad(V(p, sg * S, yB), V(q, sg * S, yB), V(q, sg * S, yT), V(p, sg * S, yT), [-Math.cos(p.h) * sg, 0, Math.sin(p.h) * sg]);   // the side walls
       quad(V(p, -S, yT), V(q, -S, yT), V(q, S, yT), V(p, S, yT), [0, 1, 0]);                                         // the lid
       quad(V(p, -S, yB), V(q, -S, yB), V(q, S, yB), V(p, S, yB), [0, -1, 0]); }                                       // the bed
-    for (const [p, sg] of [[T[0], -1], [T[T.length - 1], 1]]) { const f = fr(p).f;
-      quad(V(p, -S, yB), V(p, S, yB), V(p, S, yT), V(p, -S, yT), [f.x * sg, 0, f.z * sg]); }                         // the two ends, behind the headwall and the portal
+    { const p0 = T[T.length - 1], f = fr(p0).f, p = { ...p0, x: p0.x - f.x * 0.08, z: p0.z - f.z * 0.08 }, n = [f.x, 0, f.z],   // set a hair in front of the portal's rock face, so the two never flicker
+      yD = p.y - 1.4, hw = TN.hw, arch = o => p.y + TN.cy + Math.sqrt(Math.max(0, TN.R * TN.R - o * o));
+      // the end at the portal, with the tube's own shape left open, so the rock tunnel shows through the arch and not a wall of water
+      quad(V(p, -S, yB), V(p, S, yB), V(p, S, yD), V(p, -S, yD), n);
+      quad(V(p, -S, yD), V(p, -hw, yD), V(p, -hw, yT), V(p, -S, yT), n); quad(V(p, hw, yD), V(p, S, yD), V(p, S, yT), V(p, hw, yT), n);
+      for (let i = 0; i < 16; i++) { const o0 = -hw + 2 * hw * i / 16, o1 = -hw + 2 * hw * (i + 1) / 16;
+        quad(V(p, o0, arch(o0)), V(p, o1, arch(o1)), V(p, o1, yT), V(p, o0, yT), n); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const shell = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }));
     shell.userData.noCast = true; shell.userData.merged = true; G.add(shell);
@@ -2864,11 +2932,11 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
     const stone = M(0x3d4a4f, { flatShading: true, roughness: 1 }), weed = M(0x2f6b4a, { flatShading: true, roughness: 1, emissive: 0x0b2216, emissiveIntensity: 1 });
     for (let s = m.a + 6; s < m.port - 6; s += 4) { const p = tnAt(s);
       for (const sg of [-1, 1]) { if (tnRnd() < 0.45) continue; const o = sg * (TN.R + 1.5 + tnRnd() * (S - TN.R - 3)), q = tnLat(p, o);
-        if (tnRnd() < 0.5) { const rr = 0.8 + tnRnd() * 1.8; binAdd(bins, new THREE.IcosahedronGeometry(rr, 0), stone, _m4.compose(_v.set(q.x, yB + rr * 0.4, q.z), _q.setFromEuler(new THREE.Euler(tnRnd() * 3, tnRnd() * 3, 0)), new THREE.Vector3(1.3, 0.7, 1))); }
-        else { const hh = 3 + tnRnd() * 7; binAdd(bins, new THREE.ConeGeometry(0.35, hh, 4), weed, _m4.compose(_v.set(q.x, yB + hh / 2, q.z), _q.setFromAxisAngle(_Y, tnRnd() * 3), new THREE.Vector3(1, 1, 1))); } } }
+        if (tnRnd() < 0.5) { const rr = 0.8 + tnRnd() * 1.8; binAdd(bins, new THREE.IcosahedronGeometry(rr, 0), stone, _m4.compose(_v.set(q.x, yB + rr * 0.4 - 0.05, q.z), _q.setFromEuler(new THREE.Euler(tnRnd() * 3, tnRnd() * 3, 0)), new THREE.Vector3(1.3, 0.7, 1))); }
+        else { const hh = 3 + tnRnd() * 7; binAdd(bins, new THREE.ConeGeometry(0.35, hh, 4), weed, _m4.compose(_v.set(q.x, yB + hh / 2 - 0.05, q.z), _q.setFromAxisAngle(_Y, tnRnd() * 3), new THREE.Vector3(1, 1, 1))); } } }
     // the portal: an underwater rock face across the end of the water with the tube going into it, and big boulders tumbled round its foot
-    { const p = tnAt(m.port), y0 = p.y, sh = new THREE.Shape(); sh.moveTo(-S, yB); sh.lineTo(S, yB); sh.lineTo(S, yT); sh.lineTo(-S, yT); sh.closePath(); sh.holes.push(archHole(y0 - 1.4));
-      plateAt(sh, m.port + 0.5, 1.0, rock);
+    { const p = tnAt(m.port), y0 = p.y, sh = new THREE.Shape(); sh.moveTo(-S, yB); sh.lineTo(S, yB); sh.lineTo(S, yT); sh.lineTo(-S, yT); sh.closePath(); sh.holes.push(archHole(y0 - 1.4, TN.R + 0.03));   // a hair wider than the deck, so their sides never meet in one plane
+      plateAt(sh, m.port + 0.53, 1.0, rock);
       for (let i = 0; i < 14; i++) { const o = (i % 2 ? 1 : -1) * (TN.R + 1.2 + tnRnd() * (S - TN.R - 1.5)), s = m.port - 1 - tnRnd() * 9, q = tnLat(tnAt(s), o), rr = 1.5 + tnRnd() * 2.5, y = yB + rr * 0.5 + (i < 6 ? tnRnd() * 10 : 0);
         binAdd(bins, new THREE.IcosahedronGeometry(rr, 0), rock, _m4.compose(_v.set(q.x, y, q.z), _q.setFromEuler(new THREE.Euler(tnRnd() * 3, tnRnd() * 3, 0)), new THREE.Vector3(1.2, 0.8, 1.1))); } } }
   // fish outside the glass, in loose shoals swimming up and down the tunnel
@@ -2892,9 +2960,8 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
   for (const [s0, s1, end, roof] of [[m.pl0, m.pl1, m.pl0 - 0.6, true], [m.p1 + 8, m.p1 + 20, m.p1 + 20.6, false]]) { const Q = sub(s0, s1, P);
     ribbon(Q, TN_O.plat - 1.25, TN_O.plat + 1.25, 0.6, 0.6, conc); ribbon(Q, TN_O.plat - 1.25, TN_O.plat - 1.05, 0.62, 0, yel);
     if (roof) { ribbon(Q, TN_O.rail - 1.6, TN_O.plat + 1.6, 4.75, 0.15, M(0x4f5a63, { roughness: 0.7, ...DS }));
-      for (let s = s0 + 1; s < s1; s += (s1 - s0 - 2) / 2) { const q = tnLat(tnAt(s), TN_O.plat + 1.0); bakeBox(bins, 0.16, 4.15, 0.16, steel, q.x, 0.6 + 2.075, q.z); }
+      for (const s of [s0 + 1, s1 - 1]) { const q = tnLat(tnAt(s), TN_O.plat + 1.0); bakeBox(bins, 0.16, 4.15, 0.16, steel, q.x, 0.6 + 2.075, q.z); }
       ribbon(Q, TN_O.rail - 0.1, TN_O.plat + 0.1, 4.57, 0, warm); }
-    else for (let s = s0 + 2; s < s1; s += 4) { const q = tnLat(tnAt(s), TN_O.plat + 0.9); bakeBox(bins, 0.14, 2.6, 0.14, steel, q.x, 0.6 + 1.3, q.z); bakeBox(bins, 0.4, 0.22, 0.4, warm, q.x, 3.3, q.z); }
     const e = tnAt(end), q = tnLat(e, TN_O.rail); bakeBox(bins, 2.4, 1, 0.8, steel, q.x, 0.5, q.z, e.h); }
   // on each platform: two benches, a bin, and the station's name on a board along the back, facing the rail
   { const navy = M(0x1d2a33, { roughness: 0.6 }), bin = M(0x2f4a3a, { roughness: 0.7 });
@@ -2947,12 +3014,23 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
           for (const T of fineTris(G2)) { const y = triY(T, x, z); if (y !== null) return y; } }
         return coarse(x, z); }; }
     const pos = [], col = [], cc = new THREE.Color();
-    const shade = (y, k) => k === 2 ? 0x34403f : y > 34 ? 0x9a948a : y > 18 ? 0x6e675a : y > 2 ? 0x4c6a3d : 0x4f4a40;
+    // colour at each point, blended so the grass gives way to rock smoothly: by height in soft bands, and by how steep the land is there
+    // (so a cliff is rock all the way down, not grass and rock in teeth). Each face still gets its own small shade, so it stays faceted.
+    const BAND = [[-99, 0x4f4a40], [0, 0x4f4a40], [4, 0x4c6a3d], [16, 0x4c6a3d], [21, 0x6e675a], [32, 0x6e675a], [37, 0x9a948a]].map(([y, c]) => [y, new THREE.Color(c)]);
+    const ROCK = new THREE.Color(0x645c4f), RK = new THREE.Color(0x34403f), c1 = new THREE.Color();
+    const slope = (G, a, b) => { const n = G.length - 1, m2 = G[0].length - 1, A = G[Math.max(0, a - 1)][b], B2 = G[Math.min(n, a + 1)][b], C2 = G[a][Math.max(0, b - 1)], D = G[a][Math.min(m2, b + 1)];
+      const gx = (B2[1] - A[1]) / Math.max(0.01, Math.hypot(B2[0] - A[0], B2[2] - A[2])), gz = (D[1] - C2[1]) / Math.max(0.01, Math.hypot(D[0] - C2[0], D[2] - C2[2])); return Math.hypot(gx, gz); };
+    const vcol = (v, g) => { const y = v[1]; let k = 1; while (k < BAND.length - 1 && BAND[k][0] < y) k++;
+      const [y0, a0] = BAND[k - 1], [y1, a1] = BAND[k]; c1.copy(a0).lerp(a1, THREE.MathUtils.clamp((y - y0) / Math.max(1e-6, y1 - y0), 0, 1));
+      if (y < 32) c1.lerp(ROCK, tnSmooth(2.1, 3.6, g)); return [c1.r, c1.g, c1.b]; };
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) V[i][j][4] = vcol(V[i][j], slope(V, i, j));
+    for (const G2 of FINE.values()) for (let a = 0; a <= nf; a++) for (let b = 0; b <= nf; b++) G2[a][b][4] = vcol(G2[a][b], slope(G2, a, b));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = V[i][j], q = V[i + 1][j], r = V[i + 1][j + 1], s = V[i][j + 1];
       const G2 = FINE.get(i * 100000 + j);
       for (const T of G2 ? fineTris(G2) : [[p, s, r], [p, r, q]]) { if (T.every(v => v[3] === 0) || skip(T)) continue;
-        const y = (T[0][1] + T[1][1] + T[2][1]) / 3; cc.set(shade(y, T.some(v => v[3] === 2) && y < -8 ? 2 : 1)); const k = 0.88 + hash(i * 31 + j, T[2] === q ? 1 : 2) * 0.24;
-        for (const v of T) { pos.push(v[0], v[1], v[2]); col.push(cc.r * k, cc.g * k, cc.b * k); } } }
+        const y = (T[0][1] + T[1][1] + T[2][1]) / 3, bed = T.some(v => v[3] === 2) && y < -8; let k = 0.88 + hash(i * 31 + j, T[2] === q ? 1 : 2) * 0.24, flat = bed;
+        if (G2) k = 0.9 + hash(Math.round(T[0][0] * 3.1 + T[1][2] * 1.7), Math.round(T[2][0] * 2.3 + T[0][2] * 2.9)) * 0.2; if (bed) cc.copy(RK);
+        for (const v of T) { pos.push(v[0], v[1], v[2]); const c = flat || !v[4] ? [cc.r, cc.g, cc.b] : v[4]; col.push(c[0] * k, c[1] * k, c[2] * k); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const mtn = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, side: THREE.DoubleSide, emissive: 0x10140e, emissiveIntensity: 1 }));
     mtn.userData.noCast = true; mtn.receiveShadow = true; G.add(mtn); }
@@ -2983,39 +3061,115 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
         pos.push(...W3(sa, ...a), ...W3(sa, ...b), ...W3(sb, ...c2), ...W3(sa, ...a), ...W3(sb, ...c2), ...W3(sb, ...d2)); } }
     binAdd(bins, geoOf(pos), rock, _m4.identity());
     // the two end walls: the north one with the tunnel's arch through it
-    for (const [i, s, hole] of [[0, C.s0, true], [ss.length - 1, C.s1, false]]) { const sh = new THREE.Shape(rows[i].map(([o, y]) => new THREE.Vector2(o, y))); if (hole) sh.holes.push(archHole(0));
-      plateAt(sh, s, 0.6, rock); }
+    // rough rock too: a few rings blended from the arch out to the hall's own outline, each pushed in or out a little and jittered,
+    // the arch and the outline left exact so the wall still meets the tunnel and the hall, and kept back where the sign hangs
+    { const out = []; rows[0].forEach(([o, y], i) => { if (i === 0) { out.push([o, y]); return; } const [po, py] = rows[0][i - 1], n = Math.max(1, Math.ceil(Math.hypot(o - po, y - py) / 1.6));
+        for (let k = 1; k <= n; k++) out.push([po + (o - po) * k / n, py + (y - py) * k / n]); });
+      const cum = [0]; for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]));
+      const arcL = 2 * TN.cy + Math.PI * TN.R, archAt = u => { let d = u * arcL;   // up the left side, over the half circle, down the right side
+        if (d <= TN.cy) return [-TN.R, d]; d -= TN.cy; if (d <= Math.PI * TN.R) { const a = Math.PI - d / TN.R; return [TN.R * Math.cos(a), TN.cy + TN.R * Math.sin(a)]; }
+        return [TN.R, TN.cy - (d - Math.PI * TN.R)]; };
+      const tot = cum[cum.length - 1], inn = cum.map(c => archAt(c / tot)), ts = [0, 0.22, 0.45, 0.7, 1], R = [];
+      ts.forEach((t, j) => R.push(out.map(([oo, yo], k) => { const [oi, yi] = inn[k]; let o = oi + (oo - oi) * t, y = yi + (yo - yi) * t, ds = 0;
+        if (j > 0 && j < ts.length - 1) { const edge = k === 0 || k === out.length - 1;
+          o += edge ? 0 : (tnHash(j, k, 21) - 0.5) * 0.9; y = edge ? 0 : Math.max(0.3, y + (tnHash(j, k, 22) - 0.5) * 0.9);
+          ds = (tnHash(j, k, 23) - 0.62) * 1.6 * Math.sin(t * Math.PI); if (edge) ds = 0;
+          if (Math.abs(o) < 4.4 && y > 5.8 && y < 8.7) ds = Math.min(ds, 0.2); }   // behind the sign
+        return [C.s0 + ds, o, y]; })));
+      const wp = []; for (let j = 0; j < R.length - 1; j++) for (let k = 0; k < out.length - 1; k++) {
+        const a = W3(...R[j][k]), b = W3(...R[j][k + 1]), c2 = W3(...R[j + 1][k + 1]), d2 = W3(...R[j + 1][k]); wp.push(...a, ...b, ...c2, ...a, ...c2, ...d2); }
+      binAdd(bins, geoOf(wp), rock, _m4.identity()); }
+    // the south end: no flat wall, but the hall closing in on itself in a few rough rings of rock, narrower and lower each time, to a point
+    { const last = rows[ss.length - 1], cap = [[1.7, 0.8, 0.85], [3.2, 0.6, 0.66], [4.4, 0.36, 0.45]], cs = [], cr = [last];
+      cap.forEach(([ds, f, fy], j) => { cs.push(C.s1 + ds + (tnHash(j, 7, 5) - 0.5) * 0.4);
+        cr.push(last.map(([o, y], k) => [C.oc + (o - C.oc) * f + (tnHash(j, k, 6) - 0.5) * 1.3 * f, y <= 0.01 ? 0 : Math.max(0.6, y * fy + (tnHash(j, k, 8) - 0.5) * 1.1)])); });
+      const sAt = j => j === 0 ? C.s1 : cs[j - 1], cp = [];
+      for (let j = 0; j < cr.length - 1; j++) for (let k = 0; k < last.length - 1; k++) {
+        const a = W3(sAt(j), ...cr[j][k]), b = W3(sAt(j), ...cr[j][k + 1]), c2 = W3(sAt(j + 1), ...cr[j + 1][k + 1]), d2 = W3(sAt(j + 1), ...cr[j + 1][k]); cp.push(...a, ...b, ...c2, ...a, ...c2, ...d2); }
+      const L = cr[cr.length - 1], tip = W3(C.s1 + 5.2, C.oc + 0.6, 1.9);   // the last ring closes to a point
+      for (let k = 0; k < L.length - 1; k++) cp.push(...W3(sAt(cr.length - 1), ...L[k]), ...W3(sAt(cr.length - 1), ...L[k + 1]), ...tip);
+      cp.push(...W3(sAt(cr.length - 1), ...L[L.length - 1]), ...W3(sAt(cr.length - 1), ...L[0]), ...tip);   // and the last face, from the floor up to the point, so no gap is left
+      binAdd(bins, geoOf(cp), rock, _m4.identity());
+      // the floor runs on under the closing rock
+      const fp = []; for (let j = 0; j < cr.length - 1; j++) { const o0a = cr[j][0][0], o1a = cr[j][last.length - 1][0], o0b = cr[j + 1][0][0], o1b = cr[j + 1][last.length - 1][0];
+        const A = W3(sAt(j), o0a, -0.02), B = W3(sAt(j), o1a, -0.02), C2 = W3(sAt(j + 1), o1b, -0.02), D2 = W3(sAt(j + 1), o0b, -0.02); fp.push(...A, ...B, ...C2, ...A, ...C2, ...D2); }
+      { const j = cr.length - 1, A = W3(sAt(j), cr[j][0][0], -0.02), B = W3(sAt(j), cr[j][last.length - 1][0], -0.02), T = W3(C.s1 + 5.2, C.oc + 0.6, -0.02); fp.push(...A, ...B, ...T); }
+      binAdd(bins, geoOf(fp), cfloor, _m4.identity()); }
     // the floor of the hall and the passage, a few warm lamps on the walls, and a round turning space for the road at the hall's far end
     const fl = (s0, s1, o0, o1) => { const A = W3(s0, o0, -0.02), B = W3(s0, o1, -0.02), C2 = W3(s1, o1, -0.02), D2 = W3(s1, o0, -0.02); binAdd(bins, geoOf([...A, ...B, ...C2, ...A, ...C2, ...D2]), cfloor, _m4.identity()); };
     fl(C.s0, C.s1, C.o0, C.o1); fl(C.cs - C.cw, C.cs + C.cw, C.mouth, C.o0);
     for (let s = C.s0 + 4; s < C.s1 - 1; s += 8) for (const o of [C.o0 + 0.2, C.o1 - 0.2]) { if (o < 0 && Math.abs(s - C.cs) < C.cw + 1) continue; const w = tnW(s, o); bakeBox(bins, 0.3, 0.5, 1.4, warm, w.x, 2.6, w.z, C.h); }
     { const c = tnW(m.p1 + 29, -8.5);
       const ring = new THREE.RingGeometry(2.5, 6, 28); ring.rotateX(-Math.PI / 2); binAdd(bins, ring, asph, _m4.makeTranslation(c.x, 0.03, c.z));
-      const rs = new THREE.RingGeometry(5.85, 6.05, 28); rs.rotateX(-Math.PI / 2); binAdd(bins, rs, strip, _m4.makeTranslation(c.x, 0.06, c.z));
+      // the road from the station sweeps left into the turning circle: its middle eases from the lane's onto the circle's, meeting it side on
+      const rS0 = m.p1 + 22, rS1 = m.p1 + 29, rc = s => -1.8 + (-4.25 + 1.8) * tnSmooth(rS0, rS1, s), rw = s => 1.8 - 0.05 * tnSmooth(rS0, rS1, s);
+      { const tri = [], ln = [], N = 14;
+        for (let i = 0; i < N; i++) { const sa = rS0 + (rS1 - rS0) * i / N, sb = rS0 + (rS1 - rS0) * (i + 1) / N;
+          const A = W3(sa, rc(sa) - rw(sa), 0.033), B = W3(sa, rc(sa) + rw(sa), 0.033), C2 = W3(sb, rc(sb) + rw(sb), 0.033), D2 = W3(sb, rc(sb) - rw(sb), 0.033);
+          tri.push(...A, ...B, ...C2, ...A, ...C2, ...D2);
+          for (const e of [-1, 1]) { const oa = rc(sa) + e * (rw(sa) - 0.25), ob = rc(sb) + e * (rw(sb) - 0.25);   // the lane's white edge lines carry on round the bend
+            if (sa < m.p1 + 23 - 0.01 || Math.hypot(sb - (m.p1 + 29), ob + 8.5) < 6.05) continue;   // and stop where they reach the circle
+            const a0 = W3(sa, oa - 0.06, 0.045), a1 = W3(sa, oa + 0.06, 0.045), b1 = W3(sb, ob + 0.06, 0.045), b0 = W3(sb, ob - 0.06, 0.045); ln.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0); } }
+        binAdd(bins, geoOf(tri), asph, _m4.identity()); binAdd(bins, geoOf(ln), white, _m4.identity()); }
+      // the circle's white outer edge, left open where the road comes in
+      { const tri = [], N = 56, cs = m.p1 + 29, co = -8.5, inRoad = (s, o) => s > rS0 && s < rS1 + 0.3 && Math.abs(o - rc(Math.min(s, rS1))) < rw(Math.min(s, rS1)) - 0.05;
+        for (let i = 0; i < N; i++) { const t0 = i / N * Math.PI * 2, t1 = (i + 1) / N * Math.PI * 2, tm = (t0 + t1) / 2;
+          if (inRoad(cs + 5.95 * Math.sin(tm), co + 5.95 * Math.cos(tm))) continue;
+          const P = (t, r) => W3(cs + r * Math.sin(t), co + r * Math.cos(t), 0.06);
+          const A = P(t0, 5.85), B = P(t0, 6.05), C2 = P(t1, 6.05), D2 = P(t1, 5.85); tri.push(...A, ...B, ...C2, ...A, ...C2, ...D2); }
+        binAdd(bins, geoOf(tri), strip, _m4.identity()); }
       binAdd(bins, new THREE.CylinderGeometry(2.5, 2.5, 0.35, 16), conc, _m4.makeTranslation(c.x, 0.17, c.z));
       bakeBox(bins, 0.2, 4.5, 0.2, steel, c.x, 2.4, c.z); bakeBox(bins, 0.6, 0.3, 0.6, warm, c.x, 4.7, c.z); }
+    // a Supercharger by the hall's west wall, between the passage and the turning circle: a painted stall the car noses into, and the post at its head
+    { const ss = m.p1 + 16, so = -13.5, po = so - 1.85, st = tnW(ss, so), pw = tnW(ss, po);
+      const spot = { x: st.x, z: st.z, y: 0, px: pw.x, pz: pw.z, ry: C.h - Math.PI / 2, cave: true }; SC_SPOTS.push(spot); TN_SC.spot = spot;
+      scPostBuild(bins, G, spot, M(0xeef0ee, { roughness: 0.55, emissive: 0x2a2c30, emissiveIntensity: 1 }), conc, M(0x17191d, { roughness: 0.7 }));
+      const ln = []; for (const ds of [-0.95, 0.95]) { const a0 = W3(ss + ds - 0.04, po + 0.35, 0.03), a1 = W3(ss + ds + 0.04, po + 0.35, 0.03), b1 = W3(ss + ds + 0.04, so + 1.6, 0.03), b0 = W3(ss + ds - 0.04, so + 1.6, 0.03);
+        ln.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); }
+      { const a0 = W3(ss - 0.95, po + 0.35, 0.03), a1 = W3(ss + 0.95, po + 0.35, 0.03), b1 = W3(ss + 0.95, po + 0.43, 0.03), b0 = W3(ss - 0.95, po + 0.43, 0.03); ln.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); }
+      binAdd(bins, geoOf(ln), white, _m4.identity()); }
     // the passage: rock walls and a low ceiling, lamps along it, and a rough rock arch where it comes out on the canyon wall
     { const pos2 = [], L = C.o0 + 0.25, E = C.mouth;
       for (const sg of [-1, 1]) { const s = C.cs + sg * C.cw; pos2.push(...W3(s, L, 0), ...W3(s, E, 0), ...W3(s, E, C.ch), ...W3(s, L, 0), ...W3(s, E, C.ch), ...W3(s, L, C.ch)); }
       const a = C.cs - C.cw, b = C.cs + C.cw; pos2.push(...W3(a, L, C.ch), ...W3(a, E, C.ch), ...W3(b, E, C.ch), ...W3(a, L, C.ch), ...W3(b, E, C.ch), ...W3(b, L, C.ch));
       binAdd(bins, geoOf(pos2), rock, _m4.identity());
       for (let o = C.o0 - 3; o > E + 2; o -= 6) { const w = tnW(C.cs - C.cw + 0.15, o); bakeBox(bins, 1.0, 0.4, 0.25, warm, w.x, 2.4, w.z, C.h); }
-      const sh = new THREE.Shape(); sh.moveTo(-5.2, -3); sh.lineTo(5.2, -3); sh.lineTo(5.5, 4.4); sh.lineTo(3.8, 7.0); sh.lineTo(-3.2, 7.4); sh.lineTo(-5.6, 4.6); sh.closePath();
-      const hole = new THREE.Path(); hole.moveTo(-C.cw, 0); hole.lineTo(C.cw, 0); hole.lineTo(C.cw, C.ch); hole.lineTo(-C.cw, C.ch); hole.closePath(); sh.holes.push(hole);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false }), pa = g.attributes.position;
-      for (let i = 0; i < pa.count; i++) { const u = pa.getX(i), y = pa.getY(i), e = pa.getZ(i), w = tnW(C.cs + u, E + 0.2 + e); pa.setXYZ(i, w.x, y, w.z); }
-      g.computeVertexNormals(); binAdd(bins, g, rock, _m4.identity()); } }
+      // the mouth's frame: low-poly rock in rings from an uneven outline set back in the canyon wall, bulging out round the opening, to the
+      // opening itself, so the passage comes out of the cliff as a rough cave mouth (u: across, from the passage's middle; e: out from the mouth)
+      const OUT = [[-5.4, -3.2], [-5.9, 0.8], [-5.5, 3.4], [-4.6, 5.6], [-2.6, 7.0], [-0.4, 7.6], [1.8, 7.2], [3.9, 6.0], [5.3, 4.1], [5.8, 1.2], [5.3, -3.2]];
+      const IN = [[-C.cw, 0], [-C.cw, C.ch * 0.55], [-C.cw, C.ch], [-C.cw * 0.35, C.ch], [C.cw * 0.35, C.ch], [C.cw, C.ch], [C.cw, C.ch * 0.55], [C.cw, 0]];
+      const along = P => { const L = [0]; for (let k = 1; k < P.length; k++) L.push(L[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return L.map(v => v / L[L.length - 1]); };
+      const at = (P, A, t) => { let k = 1; while (k < P.length - 1 && A[k] < t) k++; const f = (t - A[k - 1]) / Math.max(1e-6, A[k] - A[k - 1]); return [P[k - 1][0] + (P[k][0] - P[k - 1][0]) * f, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * f]; };
+      const AO = along(OUT), AI = along(IN), NS = 22, RING = [[0, -1.3], [0.3, 0.35], [0.55, 0.75], [0.8, 0.55], [1, 0]];   // [blend toward the opening, e]
+      const rows = RING.map(([t, e], r) => { const out = []; for (let k = 0; k <= NS; k++) { const a = at(OUT, AO, k / NS), b = at(IN, AI, k / NS), end = k === 0 || k === NS;
+        let u = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, ee = e;
+        if (r > 0 && r < RING.length - 1) { u += (tnHash(k, r, 41) - 0.5) * 0.7; y += end ? 0 : (tnHash(k, r, 43) - 0.5) * 0.7; ee += (tnHash(k, r, 47) - 0.5) * 0.5; }
+        if (end && r === RING.length - 1) y = 0;
+        out.push(W3(C.cs + u, E - ee, y)); } return out; });
+      const fr2 = []; for (let r = 0; r < rows.length - 1; r++) for (let k = 0; k < NS; k++) { const a = rows[r][k], b = rows[r][k + 1], c2 = rows[r + 1][k + 1], d = rows[r + 1][k]; fr2.push(...a, ...b, ...c2, ...a, ...c2, ...d); }
+      binAdd(bins, geoOf(fr2), rock, _m4.identity()); } }
   // the balcony: a timber deck out over the canyon from the passage's mouth, braced back to the wall, with a rail open at its north end for the trail
   { const E = C.mouth, Bo = E - C.bal, W3 = (s, o, y) => { const w = tnW(s, o); return [w.x, y, w.z]; }, c = tnW(C.cs, (E + Bo) / 2);
     bakeBox(bins, C.bal + 0.4, 0.3, C.balW * 2, wood, c.x, -0.15, c.z, C.h + Math.PI / 2);
-    for (const s of [C.cs - C.balW + 0.3, C.cs, C.cs + C.balW - 0.3]) beam(W3(s, Bo + 0.3, -0.3), W3(s, E + 0.6, -4.2), 0.25, wood);
+    // braces: a joist across under the outer edge and one under the middle, each held up by struts down and back into the canyon wall,
+    // their feet set into the rock where the wall actually is at that height
+    for (const ob of [Bo + 0.35, (E + Bo) / 2]) { const a = W3(C.cs - C.balW + 0.1, ob, -0.42), b = W3(C.cs + C.balW - 0.1, ob, -0.42); beam(a, b, 0.24, wood); }
+    for (const s of [C.cs - C.balW + 0.3, C.cs, C.cs + C.balW - 0.3]) for (const ob of [Bo + 0.35, (E + Bo) / 2]) {
+      const yb = ob < (E + Bo) / 2 - 0.1 ? -5.2 : -3.4; let ow = E + 0.6;
+      for (let o = ob + 1; o < E + 6; o += 0.2) { const w = tnW(s, o); if ((tnMeshH(w.x, w.z) ?? -99) >= yb + 0.2) { ow = o + 0.45; break; } }   // the rock itself, not the river
+      beam(W3(s, ob, -0.45), W3(s, ow, yb), 0.22, wood); }
     const rail = (a, b) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, ry = Math.atan2(b[0] - a[0], b[2] - a[2]) + Math.PI / 2;
       bakeBox(bins, L, 0.08, 0.12, wood, mx, 1.05, mz, ry); bakeBox(bins, L, 0.03, 0.13, warm, mx, 1.1, mz, ry); bakeBox(bins, L, 0.06, 0.06, wood, mx, 0.55, mz, ry);
       for (let k = 0; k <= Math.ceil(L / 1.6); k++) { const t = k / Math.ceil(L / 1.6); bakeBox(bins, 0.1, 1.05, 0.1, wood, a[0] + (b[0] - a[0]) * t, 0.52, a[2] + (b[2] - a[2]) * t); } };
-    const n0 = C.cs - C.balW, n1 = C.cs + C.balW, mid = (E + Bo) / 2;
-    rail(W3(n0, E, 0), W3(n0, mid + 1.3, 0)); rail(W3(n0, mid - 1.3, 0), W3(n0, Bo, 0)); rail(W3(n0, Bo, 0), W3(n1, Bo, 0)); rail(W3(n1, Bo, 0), W3(n1, E, 0));
+    const n0 = C.cs - C.balW, n1 = C.cs + C.balW, mid = (E + Bo) / 2, tg = E - 2;   // tg: where the trail leaves, near the wall
+    rail(W3(n0, E, 0), W3(n0, tg + 1.3, 0)); rail(W3(n0, tg - 1.3, 0), W3(n0, Bo, 0)); rail(W3(n0, Bo, 0), W3(n1, Bo, 0)); rail(W3(n1, Bo, 0), W3(n1, E, 0));
     { const w = tnW(n1 - 0.5, Bo + 0.5); bakeBox(bins, 0.2, 3, 0.2, steel, w.x, 1.5, w.z); bakeBox(bins, 0.45, 0.22, 0.45, warm, w.x, 3.05, w.z); }   // a lamp
-    { const w = tnW(n0 + 0.8, Bo + 0.7); bakeBox(bins, 0.14, 1.0, 0.14, steel, w.x, 0.5, w.z); bakeBox(bins, 0.3, 0.3, 0.6, steel, w.x, 1.1, w.z, C.h); }   // a coin telescope, looking up the canyon at the falls
+    { // a coin telescope out at the far corner, looking up the canyon at the falls
+      const w = tnW(n0 + 0.75, Bo + 0.85), Y = 1.12, aim = { x: TN_FALL.x + 2, y: (TN_FALL.y0 + 6), z: TN_FALL.z };
+      bakeBox(bins, 0.4, 0.06, 0.4, steel, w.x, 0.035, w.z, C.h); bakeBox(bins, 0.12, 1.0, 0.12, steel, w.x, 0.5, w.z);
+      const h0 = Math.atan2(aim.x - w.x, aim.z - w.z), g = tnScopeHead(); g.position.set(w.x, Y, w.z); g.rotation.y = h0; G.add(g);
+      TN_SCOPES.push({ g, x: w.x, y: Y, z: w.z, h0, deck: 0, aim, city: false, lim: { y0: -0.35, y1: 0.35, p0: -0.3, p1: 0.12, fov: 16, f0: 7, f1: 30 },
+        where: 'At the telescope on the balcony', hint: 'Looking at the falls through the coin telescope. Drag or use the arrow keys to aim, scroll to zoom. Move or press E to step back.' }); }
     { const w = tnW(n1 - 0.6, mid + 0.4); bakeBox(bins, 2.4, 0.12, 0.5, wood, w.x, 0.45, w.z, C.h + Math.PI / 2); } }   // a bench
   // the lookout: a small timber deck on the rim west of the canyon, facing the falls
   { const F = TN_FALL, Lk = TN_LOOK;
@@ -3033,16 +3187,10 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
     { // a coin telescope at the front: its foot and post stay still, its head turns to aim at the city (see tnScopeStep)
       const q = toW(hu - 0.8, 1.6), Y = Lk.y + 1.12;
       bakeBox(bins, 0.4, 0.06, 0.4, steel, q.x, Lk.y + 0.03, q.z, Lk.h); bakeBox(bins, 0.12, 1.0, 0.12, steel, q.x, Lk.y + 0.5, q.z);
-      const hb = new Map(), paint = M(0x2f7d9a, { roughness: 0.45, metalness: 0.35 }), dark = M(0x15191e, { roughness: 0.6 }), lens = M(0x0c1418, { roughness: 0.15, metalness: 0.6, emissive: 0x16303c, emissiveIntensity: 1 });
-      const cyl = (r0, r1, L, m, x, y, z) => binAdd(hb, new THREE.CylinderGeometry(r0, r1, L, 8), m, _m4.compose(_v.set(x, y, z), _q.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), _s));
-      binAdd(hb, new THREE.BoxGeometry(0.2, 0.16, 0.12), steel, _m4.makeTranslation(0, -0.08, 0));   // the yoke on the post
-      binAdd(hb, new THREE.BoxGeometry(0.3, 0.26, 0.34), paint, _m4.makeTranslation(0, 0.08, -0.04));   // the body, with the coin slot on its side
-      binAdd(hb, new THREE.BoxGeometry(0.02, 0.07, 0.02), dark, _m4.makeTranslation(0.155, 0.12, -0.02));
-      for (const sx of [-0.075, 0.075]) { cyl(0.075, 0.06, 0.42, paint, sx, 0.11, 0.3); cyl(0.064, 0.064, 0.01, lens, sx, 0.11, 0.515); cyl(0.032, 0.04, 0.12, dark, sx, 0.11, -0.26); }   // two barrels out front, two eyepieces behind
-      binAdd(hb, new THREE.BoxGeometry(0.32, 0.03, 0.2), paint, _m4.makeTranslation(0, 0.225, -0.24));   // a hood over the eyepieces
-      const g = new THREE.Group(); g.rotation.order = 'YXZ'; g.position.set(q.x, Y, q.z); bakeInto(hb, g);
-      g.traverse(o => { if (o.isMesh) o.userData.noCast = true; });
-      tnScope = { g, x: q.x, y: Y, z: q.z, h0: Math.atan2(0 - q.x, -20 - q.z) }; g.rotation.y = tnScope.h0; G.add(g); }
+      const g = tnScopeHead(); g.position.set(q.x, Y, q.z);
+      tnScope = { g, x: q.x, y: Y, z: q.z, h0: Math.atan2(0 - q.x, -20 - q.z), deck: Lk.y, aim: null, city: true, lim: TN_SCOPE,
+        where: 'At the coin telescope', hint: 'Looking at Toronto through the coin telescope. Drag or use the arrow keys to aim, scroll to zoom. Move or press E to step back.' };
+      g.rotation.y = tnScope.h0; G.add(g); TN_SCOPES.push(tnScope); }
     { const q = toW(-hu + 0.9, 0); bakeBox(bins, 2.4, 0.12, 0.5, wood, q.x, Lk.y + 0.45, q.z, Lk.h + Math.PI / 2); }   // a bench at the back
     // the trail: a packed-earth path on its ledge, a rough rock face down each side to the mountain, and low rocks along the drop
     const pts = TN_TRAIL.P, n = pts.length, hw = TN_TRAIL.hw, top2 = [], side = [];
@@ -3053,8 +3201,6 @@ const tnHash = (i, j, k = 0) => { let h = Math.imul(i + 31, 374761393) ^ Math.im
       top2.push(...A, ...B, ...C2, ...A, ...C2, ...D2);
       for (const [U, Vv] of [[A, D2], [C2, B]]) { const U2 = [U[0], lo(U), U[2]], V2 = [Vv[0], lo(Vv), Vv[2]]; side.push(...U, ...Vv, ...V2, ...U, ...V2, ...U2); } }
     binAdd(bins, geoOf(top2), dirt, _m4.identity()); binAdd(bins, geoOf(side), rock, _m4.identity());
-    for (let i = 2; i < n - 2; i += 2) { const p = pts[i]; if (!p.edge) continue; const [px, pz] = nrm(i), o = p.dn * (hw + 0.3 + tnHash(i, 3) * 0.2), r = 0.3 + tnHash(i, 5) * 0.25;
-      binAdd(bins, new THREE.IcosahedronGeometry(r, 0), rock, _m4.compose(_v.set(p.x + px * o, p.y + r * 0.45, p.z + pz * o), _q.setFromEuler(new THREE.Euler(tnHash(i, 7) * 3, tnHash(i, 8) * 3, 0)), new THREE.Vector3(1.3, 0.8, 1))); }
     for (let i = 8; i < n - 4; i += 18) { const p = pts[i], [px, pz] = nrm(i), o = (p.dn || 1) * (hw - 0.1), x = p.x + px * o, z = p.z + pz * o;   // small lamps along the trail, on the open side
       bakeBox(bins, 0.12, 1.4, 0.12, wood, x, p.y + 0.7, z); bakeBox(bins, 0.3, 0.2, 0.3, warm, x, p.y + 1.5, z); } }
   // the river down the canyon, the falls over the lip, foam and mist at its foot
@@ -3240,21 +3386,32 @@ function tnPose(s) { const p = tnAt(s), o = TN_O.rail, q = tnAt(s - 3), r = tnAt
   if (tnTrainG) { tnTrainG.position.set(tnTrain.x, tnTrain.y, tnTrain.z); tnTrainG.rotation.set(-tnTrain.p, p.h, 0); } }
 // the coin telescope on the mountain-top lookout: step up to it and look across the lake at the city. It turns only so far either side
 // of Toronto and a little up and down, and the city is drawn only while you look through it (see vzStep)
-const TN_SCOPE = { y0: -0.12, y1: 0.2, p0: -0.05, p1: 0.09, fov: 7, f0: 1.5, f1: 22 };
-const tnScopeSpot = () => ({ x: tnScope.x - Math.sin(tnScope.h0) * 0.75, z: tnScope.z - Math.cos(tnScope.h0) * 0.75 });
-function tnScopeNear() {
-  if (!tnScope || !walk.on || walk.sit || walk.ride || walk.scope || god.on || Math.abs(walk.y - TN_LOOK.y) > 0.8) return false;
-  const p = walker.position, b = tnScopeSpot(); return Math.hypot(p.x - b.x, p.z - b.z) < 1.3;
+function tnScopeHead() {   // a coin telescope's head: yoke, body, two barrels and eyepieces, as a group that turns
+  const steel = M(0x3e4b55, { metalness: 0.5, roughness: 0.55 });
+  const hb = new Map(), paint = M(0x2f7d9a, { roughness: 0.45, metalness: 0.35 }), dark = M(0x15191e, { roughness: 0.6 }), lens = M(0x0c1418, { roughness: 0.15, metalness: 0.6, emissive: 0x16303c, emissiveIntensity: 1 });
+  const cyl = (r0, r1, L, m, x, y, z) => binAdd(hb, new THREE.CylinderGeometry(r0, r1, L, 8), m, _m4.compose(_v.set(x, y, z), _q.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), _s));
+  binAdd(hb, new THREE.BoxGeometry(0.2, 0.16, 0.12), steel, _m4.makeTranslation(0, -0.08, 0));   // the yoke on the post
+  binAdd(hb, new THREE.BoxGeometry(0.3, 0.26, 0.34), paint, _m4.makeTranslation(0, 0.08, -0.04));   // the body, with the coin slot on its side
+  binAdd(hb, new THREE.BoxGeometry(0.02, 0.07, 0.02), dark, _m4.makeTranslation(0.155, 0.12, -0.02));
+  for (const sx of [-0.075, 0.075]) { cyl(0.075, 0.06, 0.42, paint, sx, 0.11, 0.3); cyl(0.064, 0.064, 0.01, lens, sx, 0.11, 0.515); cyl(0.032, 0.04, 0.12, dark, sx, 0.11, -0.26); }   // two barrels out front, two eyepieces behind
+  binAdd(hb, new THREE.BoxGeometry(0.32, 0.03, 0.2), paint, _m4.makeTranslation(0, 0.225, -0.24));   // a hood over the eyepieces
+  const g = new THREE.Group(); g.rotation.order = 'YXZ'; bakeInto(hb, g);
+  g.traverse(o => { if (o.isMesh) o.userData.noCast = true; }); return g;
 }
-function tnScopeStart() {
-  const S = tnScope; if (!S) return;
-  walk.scope = { fov: TN_SCOPE.fov, where: walkWhere.textContent };
-  const b = tnScopeSpot(); walker.position.set(b.x, walk.y, b.z); walker.rotation.y = walk.face = S.h0;
-  // it starts aimed at the CN Tower's centre pod, far off across the lake
-  const ax = TW.x - S.x, az = TW.z - S.z, ay = POD_Y + POD_H / 2 - (S.y + 0.11);
+const tnScopeSpot = S => ({ x: S.x - Math.sin(S.h0) * 0.75, z: S.z - Math.cos(S.h0) * 0.75 });   // where you stand to look through it
+function tnScopeNear() {   // the coin telescope you're standing at, if any
+  if (!walk.on || walk.sit || walk.ride || walk.scope || god.on) return null;
+  const p = walker.position; return TN_SCOPES.find(S => Math.abs(walk.y - S.deck) < 0.8 && Math.hypot(p.x - tnScopeSpot(S).x, p.z - tnScopeSpot(S).z) < 1.3) || null;
+}
+function tnScopeStart(S = tnScopeNear()) {
+  if (!S) return; const L = S.lim;
+  walk.scope = { S, fov: L.fov, where: walkWhere.textContent };
+  const b = tnScopeSpot(S); walker.position.set(b.x, walk.y, b.z); walker.rotation.y = walk.face = S.h0;
+  // it starts on its sight: the lookout's on the CN Tower's centre pod far off across the lake, the balcony's on the falls
+  const T = S.aim || { x: TW.x, y: POD_Y + POD_H / 2, z: TW.z }, ax = T.x - S.x, az = T.z - S.z, ay = T.y - (S.y + 0.11);
   let dy = Math.atan2(ax, az) - S.h0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-  walk.yaw = S.h0 + Math.PI + clamp(dy, TN_SCOPE.y0, TN_SCOPE.y1); walk.pitch = clamp(-Math.atan2(ay, Math.hypot(ax, az)), TN_SCOPE.p0, TN_SCOPE.p1); walk.jy = walk.vy = 0;
-  setTpMenu(false); tpBtn.hidden = true; walkWhere.textContent = 'At the coin telescope';
+  walk.yaw = S.h0 + Math.PI + clamp(dy, L.y0, L.y1); walk.pitch = clamp(-Math.atan2(ay, Math.hypot(ax, az)), L.p0, L.p1); walk.jy = walk.vy = 0;
+  setTpMenu(false); tpBtn.hidden = true; walkWhere.textContent = S.where;
   if (!tnScopeEl) { tnScopeEl = document.createElement('div');   // the round view through the eyepieces
     tnScopeEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle closest-side at 50% 50%,rgba(0,0,0,0) 84%,rgba(2,4,8,0.55) 90%,rgba(2,4,8,0.94) 97%)';
     wrap.appendChild(tnScopeEl); }
@@ -3267,21 +3424,21 @@ function tnScopeEnd() {
   walk.yaw = walk.face + Math.PI; walk.pitch = 0.32; fig.rotation.x = 0; armL.rotation.x = armR.rotation.x = 0;
 }
 function tnScopeStep(dt) {
-  const k = c => keys.has(c) ? 1 : 0, pad = walk.pad, S = tnScope, z = walk.scope.fov / 35;
+  const k = c => keys.has(c) ? 1 : 0, pad = walk.pad, S = walk.scope.S, L = S.lim, z = walk.scope.fov / 35;
   if (k('KeyW') || k('KeyS') || k('KeyA') || k('KeyD') || k('Space') || pad.f || pad.b || walk.jumpReq) { walk.jumpReq = false; tnScopeEnd(); placeWalkCam(1); return; }   // walking off steps back from it
   walk.yaw += (k('ArrowLeft') - k('ArrowRight')) * 0.9 * z * dt;
   walk.pitch += (k('ArrowDown') - k('ArrowUp')) * 0.6 * z * dt;
   let dy = walk.yaw - S.h0 - Math.PI; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-  walk.yaw = S.h0 + Math.PI + clamp(dy, TN_SCOPE.y0, TN_SCOPE.y1); walk.pitch = clamp(walk.pitch, TN_SCOPE.p0, TN_SCOPE.p1);
+  walk.yaw = S.h0 + Math.PI + clamp(dy, L.y0, L.y1); walk.pitch = clamp(walk.pitch, L.p0, L.p1);
   const h = walk.yaw - Math.PI, e = -walk.pitch, ce = Math.cos(e), dx = Math.sin(h) * ce, dv = Math.sin(e), dz = Math.cos(h) * ce;
   S.g.rotation.set(-e, h, 0);
   camera.position.set(S.x + dx * 0.56, S.y + 0.11 + dv * 0.56, S.z + dz * 0.56);
   camera.lookAt(camera.position.x + dx, camera.position.y + dv, camera.position.z + dz);
   if (Math.abs(camera.fov - walk.scope.fov) > 0.01) { camera.fov = walk.scope.fov; camera.updateProjectionMatrix(); }
-  const b = tnScopeSpot(); walker.position.set(b.x, walk.y, b.z); walker.rotation.y = walk.face = h;
+  const b = tnScopeSpot(S); walker.position.set(b.x, walk.y, b.z); walker.rotation.y = walk.face = h;
   legL.rotation.x = legR.rotation.x = 0; armL.rotation.x = armR.rotation.x = -1.1; fig.position.set(0, 0, 0); fig.rotation.x = 0.12; walk.swing = 0;
   sitBtnState(true, 'Stop looking');
-  sitHintText('Looking at Toronto through the coin telescope. Drag or use the arrow keys to aim, scroll to zoom. Move or press E to step back.');
+  sitHintText(S.hint);
 }
 function tnStep(dt) {
   // the GO train: a trapezoid run each way, worked out from the clock so it never drifts; its doors open while it waits
@@ -7331,7 +7488,7 @@ cv.addEventListener('pointermove', e => {
   }
 });
 cv.addEventListener('wheel', e => { if (!walk.on) return; e.preventDefault(); if (walk.eauto) return;
-  if (walk.scope) { walk.scope.fov = clamp(walk.scope.fov * (1 + Math.sign(e.deltaY) * 0.12), TN_SCOPE.f0, TN_SCOPE.f1); return; }   // the telescope zooms
+  if (walk.scope) { walk.scope.fov = clamp(walk.scope.fov * (1 + Math.sign(e.deltaY) * 0.12), walk.scope.S.lim.f0, walk.scope.S.lim.f1); return; }   // the telescope zooms
   walk.dist = clamp(walk.dist * (1 + Math.sign(e.deltaY) * 0.1), 2, 14); }, { passive: false });
 const endDrag = e => { if (drag && e.pointerId === drag.id) { drag = null; walk.pad.l = walk.pad.r = 0; } };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
@@ -7983,7 +8140,7 @@ function toggleSit() {
   { const b = canBike(); if (b) { mountBike(b); return; } }
   { const c = canBoat(); if (c) { mountBoat(c); return; } }
   { const n = ladderNear(); if (n) { startClimb(n); return; } }
-  if (tnScopeNear()) { tnScopeStart(); return; }   // the coin telescope on the mountain-top lookout
+  { const S = tnScopeNear(); if (S) { tnScopeStart(S); return; } }   // a coin telescope: the mountain-top lookout or the cave balcony
   if (bedNear()) { bedStart(); return; }   // the cabin's bed
   const st = freeSeat();
   if (!st) { walk.sitMsg = 1.6; return; }
@@ -8105,6 +8262,7 @@ function placeWalkCam(k) {
   camW.set(camT.x + Math.sin(walk.yaw) * cp * dist, camT.y + Math.sin(pp) * dist - Math.min(tilt, 0.5) * 0.9, camT.z + Math.cos(walk.yaw) * cp * dist);
   camW.y = Math.max(camW.y, walkHeight(camW.x, camW.z) + 0.3);
   if (tnCarInside(p.x, p.z)) tnCarCam(camW, camT);   // aboard the GO train: stay inside the car
+  else if (p.x < -140 && tnCamZone(p.x, p.z)) { camW.y = Math.max(camT.y + Math.sin(pp) * dist - Math.min(tilt, 0.5) * 0.9, walk.y + 0.3); tnCamClip(camW, camT); }   // (the mountain over the rock doesn't lift it)   // in the Niagara cave or its rock tunnel: the rock stops the camera
   if (onBoat) {   // on the ferry: the camera stays inside the cabin on the main deck, and under the roof on the promenade
     const up = walk.y > 1, az = Math.abs(onBoat.lz), inCab = !up && az < 3.6;
     const lx = up ? 1.9 : 1.75, lz = up ? 4.5 : inCab ? 3.45 : 5.4, ly = (up ? FERRY.R - 0.15 : az < 4.6 ? FERRY.P - 0.2 : 99) + ferryLift(onBoat.lx, onBoat.lz);
@@ -8642,7 +8800,7 @@ function vzSetup() {
 }
 vzSetup();
 function vzHide() {   // just before a frame is drawn: hide what can't be seen from here, to show it again right after
-  const c = camera.position, side = vzU(c.x, c.z) < VZ.cut ? 'T' : 'N', scope = !!(walk.on && walk.scope);
+  const c = camera.position, side = vzU(c.x, c.z) < VZ.cut ? 'T' : 'N', scope = !!(walk.on && walk.scope && walk.scope.S.city);
   if (side !== VZ.side || scope !== VZ.scope) { VZ.side = side; VZ.scope = scope; renderer.shadowMap.needsUpdate = true; }   // the shadows are drawn again with what's now in view (a frame with shadows off clears the flag)
   waterU.nia.value = side === 'N' ? 1 : 0;
   const showT = side === 'T' || scope, showN = side === 'N', far2 = VZ.far * VZ.far, hid = VZ.hid;
@@ -9063,7 +9221,7 @@ const frame = () => {
   if (!reduce) letterU.t.value = t * 0.04;
   waterU.time.value += dt * (reduce ? 0.3 : 1);
   tnStep(dt * (reduce ? 0.3 : 1));
-  { const sc = walk.on && walk.scope, wx = sc ? (camera.position.x + VZ.city.x) / 2 : camera.position.x, wz = sc ? (camera.position.z + VZ.city.z) / 2 : camera.position.z;   // through the telescope the lake reaches from you to the city
+  { const sc = walk.on && walk.scope && walk.scope.S.city, wx = sc ? (camera.position.x + VZ.city.x) / 2 : camera.position.x, wz = sc ? (camera.position.z + VZ.city.z) / 2 : camera.position.z;   // through the telescope the lake reaches from you to the city
     water.position.x = Math.round(wx / W_STEP) * W_STEP; water.position.z = Math.round(wz / W_STEP) * W_STEP; }   // the lake moves with you a whole repeat at a time
   rcRoofStep(t); vhInner.visible = renderer.shadowMap.needsUpdate && shd.level > 0 || (camera.position.x - VH.x) ** 2 + (camera.position.z - VH.z) ** 2 < 34 * 34;
   aqInner.visible = renderer.shadowMap.needsUpdate && shd.level > 0 || (camera.position.x - AQ.TX) ** 2 + (camera.position.z - 1) ** 2 < 30 * 30; aqStep(reduce ? t * 0.5 : t); koiStep(reduce ? t * 0.5 : t); iceStep(reduce ? t * 0.5 : t); flashU.uTime.value = t; fwU.uShow.value = rcCyc(t); fwU.uScale.value = drawHeight() / (2 * Math.tan(camera.fov * deg / 2)); flashU.uScale.value = drawHeight() / (2 * Math.tan(camera.fov * deg / 2));
