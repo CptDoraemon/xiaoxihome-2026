@@ -6,6 +6,7 @@ is proposed here and the scene implements it.
 
 - **Scene file in use:** `public/scene/toronto-261213.js` (served as-is, not bundled)
 - **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
+- **Remake brief:** `plans/3d-scene-handoff.md` (controls, interactions, graphics settings to keep)
 - **New versions:** drop the file in `public/scene/` under a new dated name and point `scene.src` at it
   (a new URL avoids stale browser and Cloudflare caches).
 
