@@ -15,7 +15,7 @@ import { gardens } from './gardens.js';
 import { studio, lake } from './studio.js';
 import { niagara } from './niagara.js';
 import { explorer } from './explorer.js';
-import { centreIsland, ferryRoute } from './ferry.js';
+import { centreIsland, ferryRoute, ferryConflict } from './ferry.js';
 import { hiking } from './hiking.js';
 import { western } from './western.js';
 import { outskirts } from './travels.js';
@@ -61,12 +61,12 @@ export function world(T,scene) {
     return height;
   }
   function navigable(x,z,yaw){
+    if(ferryConflict(x,z,yaw,ferry.v.position.x,ferry.v.position.x))return false;
     // Taper the bow and stern to match the hull, including when turning
     // inside the channel between the shore and the causeway.
     for(const end of [-1.93,-1.34,0,1.34,1.93])for(const k of [-1,1]){
       const side=k*Math.sqrt(1-(end/2.15)**2);
       const a=x+side*cos(yaw)+end*sin(yaw),b=z-side*sin(yaw)+end*cos(yaw);
-      if(abs(a-ferry.v.position.x)<4.35&&abs(b-41)<1.54)return false;
       if(a<-37&&a>-79.5&&b>7&&b<20.4)return false;
       if(tram.spans(a,b)){
         if(!tram.underpass(a,b))return false;

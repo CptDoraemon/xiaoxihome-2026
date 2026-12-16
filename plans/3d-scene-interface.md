@@ -143,3 +143,4 @@ version and gets a line in the change log below.
 - 2026-12-16 • Preview ferry benches support E or Interact to sit and E, Stand, Space or movement to stand. Adjusted the speedboat seat and chase view. Public API and default scene unchanged.
 - 2026-12-16 • Both preview tower ladders use alternating hand and boot contact with a side camera below the hatch and first person through it. Controls, reduced motion, public API and default scene unchanged.
 - 2026-12-16 • Preview vehicle controls separate touch Brake and Reverse. The speed readout flags reverse. A stopped speedboat without a landing offers Return to marina. No public API or default scene change.
+- 2026-12-16 • The preview ferry waits for the speedboat to clear its path. Leaving a boat in the crossing returns it to the marina. Unobstructed timetable and public API unchanged.

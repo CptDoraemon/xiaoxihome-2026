@@ -683,6 +683,32 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
   assert.equal(map.ground(8,66),null);
   assert.equal(map.ground(2,62),null);
   console.log('Ferry round trip, gates, piers, green and airstrip passed');
+  for(const start of [0,20]){
+    ferry.update(0);
+    ferry.update(start);
+    const crossing=new T.Group();
+    crossing.position.set(-12,-.5,41);
+    crossing.rotation.y=start?Math.PI/2:0;
+    const passenger=new T.Vector3(ferry.v.position.x+.4,0,41);
+    let stopped;
+    for(let i=1;i<=900;i++){
+      const previous=ferry.v.position.x;
+      ferry.update(start+i/30,passenger,crossing);
+      const x=ferry.v.position.x;
+      assert.ok(Math.abs(x-previous)<.106,'No jump after ferry hold');
+      assert.ok(Math.abs(passenger.x-x-.4)<1e-6,'Passenger stays aboard during hold');
+      assert.equal(map.navigable(-12,41,crossing.rotation.y),i<=510||Math.abs(x+12)>=(start?6.5:5.35));
+      if(i===420)stopped=x;
+      if(i===510){
+        assert.equal(x,stopped);
+        assert.match(ferry.hint(passenger),/Waiting for boat/);
+        crossing.position.z=47;
+      }
+    }
+    assert.equal(ferry.v.position.x,start?-24:0);
+  }
+  ferry.update(0);
+  console.log('Ferry yields and resumes with passenger in both directions');
 }
 
 {

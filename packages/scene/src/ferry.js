@@ -4,6 +4,14 @@ import {twinProp} from './twin-prop.js';
 const {abs,cos,sin,hypot,PI}=Math;
 const harbour=-24,centre=0,channel=41,half=1.5;
 
+// Project the elliptical hull onto the two axes of the ferry. Use the
+// same clearance whether the ferry or the speedboat moves first.
+export function ferryConflict(x,z,yaw,left=harbour,right=centre){
+  const dx=4.35+hypot(2.15*sin(yaw),cos(yaw));
+  const dz=1.54+hypot(2.15*cos(yaw),sin(yaw));
+  return abs(z-channel)<dz&&x>left-dx&&x<right+dx;
+}
+
 function pier(s,x,side){
   const {box,cyl,lamp,group}=s;
   const z=channel+side*half;
@@ -97,10 +105,17 @@ export function ferryRoute(s){
     return abs(d)<.66?0:null;
   }
   s.paths.push(deck);
-  function update(t,p){
+  let delay=0,last=0,waiting=false;
+  function update(time,p,boat){
+    if(time<last)delay=0;
+    const t=time-delay;
     const outbound=t%40<20,phase=t%20;
     const u=(1-cos(PI*Math.max(0,phase-8)/12))/2;
     const x=outbound?harbour+24*u:centre-24*u;
+    waiting=!!boat&&x!==v.position.x&&ferryConflict(boat.position.x,boat.position.z,boat.rotation.y,x,x);
+    if(waiting)delay+=time-last;
+    last=time;
+    if(waiting)return;
     if(p&&berth!==-1&&phase>=8&&abs(p.x-v.position.x)<1.2){
       const side=berth?1:-1;
       const d=(p.z-channel)*side;
@@ -120,8 +135,10 @@ export function ferryRoute(s){
   }
   update(0);
   function hint(p){
+    if(waiting&&aboard(p))return 'On the ferry · Waiting for boat to pass';
     if(aboard(p))return 'On the ferry · '+(berth<0?'Arriving in '+remaining+' s':(berth?'Centre Island':'City pier')+' · Walk ashore');
     for(const [i,x] of [harbour,centre].entries()){
+      if(waiting&&abs(p.x-x)<1.3&&abs(p.z-channel)<4.6)return 'Ferry waiting for boat to pass';
       if(abs(p.x-x)<1.3&&(p.z-channel)*(i?1:-1)>=half&&abs(p.z-channel)<4.6)return berth===i?'Walk aboard · Departs in '+remaining+' s':'Ferry arrives in '+eta[i]+' s';
     }
     return '';

@@ -1,4 +1,5 @@
 import { driveStep, vehicleExit } from './driving.js';
+import { ferryConflict } from './ferry.js';
 import { neighbours } from './neighbours.js';
 import { quality } from './quality.js';
 import { towerCirculation, towerTravel } from './cn-tower.js';
@@ -212,6 +213,16 @@ async function start(T,root,options,stage){
     ui.cockpit.textContent=cockpit?'Chase':'Cockpit';
     yaw=0;pitch=cockpit?.09:.29;
   }
+  function leaveVehicle(){
+    if(riding?.boat){
+      const {v,berth,heading}=riding;
+      if(ferryConflict(v.position.x,v.position.z,v.rotation.y)){
+        v.position.copy(berth);
+        v.rotation.y=heading;
+      }
+    }
+    riding=null;
+  }
   function changeMode(next,focusCanvas=true){
     leaveGame();
     park.reset();
@@ -224,7 +235,8 @@ async function start(T,root,options,stage){
     free=firstPerson=false;
     mode=mode===next?'orbit':next;
     followTram=spin=cockpit=false;
-    ferrySeat=riding=action=null;
+    leaveVehicle();
+    ferrySeat=action=null;
     yaw=0;pitch=mode==='orbit'?.62:.28;
     distance=mode==='orbit'?119:mode==='walk'?5:13;
     ui.cockpit.textContent='Cockpit';
@@ -269,7 +281,8 @@ async function start(T,root,options,stage){
     tower.clear();
     free=firstPerson=false;
     const [x,z]=stops[name]||places[name]||[0,0];
-    ferrySeat=riding=action=null;
+    leaveVehicle();
+    ferrySeat=action=null;
     height=velocity=0;
     p.set(x,map.falls.destinations[name]?.[3]??map.ground(x,z)??0,z);
     const cityYaw=landings[name]?city.teleport(name):null;
@@ -332,7 +345,7 @@ async function start(T,root,options,stage){
         return;
       }
       p.set(...stop.point);
-      riding=null;
+      leaveVehicle();
     }else if(riding?.go){
       if(!riding.go.ready)return;
       const exit=map.actions.find(a=>a.go===riding.go&&a.available(...a.points[0]));
@@ -561,7 +574,7 @@ async function start(T,root,options,stage){
       sun.position.normalize().multiplyScalar(122);
       if(shadow)renderer.shadowMap.needsUpdate=true;
     }
-    ferry.update(clock,mode==='walk'&&!riding&&!free?p:null);
+    ferry.update(clock,mode==='walk'&&!riding&&!free?p:null,riding?.boat?riding.v:null);
     map.traffic.advance(dt,mode==='walk'&&!riding&&!free?p:absent,map.car);
     map.update(clock,mode==='walk'?p:{x:Infinity,z:Infinity});
     // Keep the static shadow cache, refreshing it in steps during roof travel.

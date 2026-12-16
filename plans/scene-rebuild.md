@@ -20,7 +20,7 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the driving review.** Continue acceptance and
+**Resume here after the ferry clearance review.** Continue acceptance and
 refinements across 1–9. Prioritize traffic conflicts and camera clearance,
 then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
@@ -190,3 +190,9 @@ Append implementation results, browser observations, test coverage and the next 
 - IAB recovered to 60 fps. At dusk walked from the patio to SkyPod and back, walked around the shaft to Centre Pod and climbed back to the patio. Both side shots showed hat and boots clear of the toolbar. The upper shot partially hides the hand behind a rail. The camera cuts to first person at the hatch. The two ladder trips used no Travel after arriving on the patio.
 - Fixed the initial shuttle collision footprint, separated touch Brake from Reverse, limited drive steps to 1/60 s, added speed and reverse readouts, checked exits against transit and added Return to marina when stopped away from a landing. The offline fixture uses steering and throttle to follow the ring at 15, 60 and 120 Hz, both tunnel lanes between x=-44 and -140 and the marina to the eastern underpass. It also checks braking, reversing, facade collision, moving exit rejection and reboarding. Passed full suite (734,555 instanced triangles), scene, multiplayer and production builds via Node.
 - In IAB production verified sedan movement, 9 km/h forward and 8 km/h reverse samples, braking, exit, sailing west to the ring, turning north, stopping offshore, returning, reboarding and disembarking. No warnings or errors sampled. No physical touch, sustained GPU, Lighthouse or new lifecycle check. Manual full circuits, the York exit turn onto the road, the western junction, battery simulation, boat banking, TTC conflicts and ferry avoidance remain open. Do not infer smooth continuous play from HUD samples.
+
+### 2026-12-16 • Ferry clearance
+
+- Both boats check projected hull clearance. The ferry holds its position and timetable while blocked. Leaving the speedboat in the crossing returns it to its berth. The ferry stops abruptly and uses conservative bounds. Tested both directions at 30 Hz with a stationary obstacle, a passenger, removal and arrival without a position jump. The full offline suite, standalone scene, multiplayer handoff and Vite production builds passed.
+- At dusk in production IAB walked aboard at the city pier, watched the arrival countdown and walked ashore on Centre Island. No sampled console errors or warnings. A direct click on Explore kept the page at scrollTop 0. The automated locator had scrolled before clicking and caused the intro to reappear, so left the page unchanged. No manual two-boat encounter, physical touch, GPU profile or Lighthouse run.
+- Next review interactions between the streetcar and sedan on the narrow ring, then chase camera obstructions near the western station, moving traffic and remaining art checks. The TTC timetable is currently absolute and the road is only 3.92 units wide, so avoid blocking passengers indefinitely behind an abandoned car.
