@@ -20,8 +20,8 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the ferry seating review.** Continue acceptance and
-refinements across 1–9. Prioritize CN Tower ladder hand contact and manual driving,
+**Resume here after the ladder review.** Continue acceptance and
+refinements across 1–9. Prioritize manual driving and vehicle handling,
 then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
@@ -177,3 +177,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Added four usable ferry benches and aisle exits. In production IAB at Dusk (1158 × 901 reported initially), walked from City ferry pier, pressed E beside the bench and rode to Centre Island and back. Moved to stand and walked onto the city pier. Fixed a flickering white patch on the floor from overlapping end caps, rechecked from the same seat and used Space to stand. No console errors or warnings sampled. If the browser alias fails, list browsers and use the registered ID for type iab. Use getScreenshot for the canvas as clipped screenshots sometimes showed the loading photo. The page was partly scrolled after interacting with bottom controls. Check scroll behavior independently.
 - Passed offline checks including seated boot clearance and aisle exits at 30 Hz on four benches over a round trip, 734,303 instanced triangles. Scene, multiplayer and production builds passed via Node. No new physical device, touch, Lighthouse, lifecycle or full lighting sweep. Full manual driving and boat routes remain open.
 - Next examine CN Tower grip and boot placement. The camera hides the avatar during the climb, the body stays .40 from the rungs and the arms reach only about .32. Coordinate changes with both slab openings and test the full rig against the rendered geometry. Preserve safe first-person visibility. Continue earlier outstanding work.
+
+### 2026-12-16 • CN Tower climbing pose
+
+- Compared main_character-climb_ladder-1.webp with the explorer. Both ladders now have .2 spacing, extended rails and a .34 body offset. Opposite hands and boots alternate with height. The camera shows the side profile below the slab and cuts back to first person near the opening.
+- Passed 60 Hz checks of a planted sole and gripping palm against rendered rung boxes and clothed bounds inside both hatch footprints throughout ascent and descent. This does not measure individual finger contact or exclude every swing collision. Full offline suite passed with 734,555 instanced triangles. Standalone, multiplayer handoff and production builds passed via Node.
+- IAB at 127.0.0.1:4176/?scene=preview showed the upper climb at dusk, the SkyPod return prompt and the start of descent. From CN Tower patio hold D then W about .47 seconds each at normal frame rates, then E. The toolbar partly covered the feet and first person showed a close wall. Widened both lenses and angled the profile. Production reloaded without sampled errors or warnings, but the browser dropped to 1 fps even with visibility on. Final framing, lower climb and complete manual return need another look. No matched before capture, full lighting sweep, device, touch, Lighthouse or lifecycle checks this pass. Playwright clicks scrolled Explore and Walk toward the centre of the viewport. Compare coordinate clicks before changing site scrolling.
+- Next test Car park driving, turning, reversing, collisions and exits. Check the ring and western connection, then manual boat circuits, traffic and outstanding art checks. If IAB remains throttled, extract the vehicle movement step for repeatable offline input tests and record manual gaps. Do not treat a throttled background HUD sample as GPU performance.

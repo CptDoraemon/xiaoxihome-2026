@@ -141,3 +141,4 @@ version and gets a line in the change log below.
 - 2026-12-16 • Preview adds York students, Centre Island geese and a road shuttle, regional detail culling and scene triangle counts in the performance readout. Updated Auto quality, shadow refresh and upscaling. Vehicle interactions restore canvas focus. Public API, original script and multiplayer are unchanged.
 - 2026-12-16 • Added western trail and stair progress hints to Walk, reduced the pace on that route and revised Niagara terrain. No public API change.
 - 2026-12-16 • Preview ferry benches support E or Interact to sit and E, Stand, Space or movement to stand. Adjusted the speedboat seat and chase view. Public API and default scene unchanged.
+- 2026-12-16 • Both preview tower ladders use alternating hand and boot contact with a side camera below the hatch and first person through it. Controls, reduced motion, public API and default scene unchanged.

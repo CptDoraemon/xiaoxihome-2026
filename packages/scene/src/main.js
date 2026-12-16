@@ -506,7 +506,8 @@ async function start(T,root,options,stage){
       if(x||z)player.rotation.y=Math.atan2(x,z);
     }
     const travelDistance=city.active||tower.active||riding?0:hypot(p.x-startX,p.z-startZ);
-    map.player.pose(travelDistance,!!riding,height,reduced.matches);
+    if(tower.climb)player.rotation.y=yaw+PI;
+    map.player.pose(travelDistance,!!riding,height,reduced.matches,tower.climb);
     const near=({points})=>points.some(([x,z])=>hypot(p.x-x,p.z-z)<2);
     const board=!riding&&platform&&tram.board(p);
     if(board){
@@ -610,6 +611,12 @@ async function start(T,root,options,stage){
       angle+=riding.v.rotation.y+direction*PI/2;
       focus.y-=.21;
       d=.1;
+    }else if(tower.climb?.remaining>2){
+      // Side view while clear of the deck. Rejoin the eye camera before
+      // the ceiling cuts across the climber or the lens enters the slab.
+      angle=PI/2-.23*cos(yaw);
+      focus.y=p.y+.6;
+      d=1.82;
     }else if(atFerry||apron||onPlatform||southeast||city.active||tower.active||inYork||free){
       player.visible=false;
       d=.085;
@@ -656,6 +663,7 @@ async function start(T,root,options,stage){
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
     camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the
     // distance fade and complete the framing with the field of view.
     d*=1+1.01*wide;

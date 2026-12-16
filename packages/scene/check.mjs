@@ -219,6 +219,36 @@ assert.equal(map.road(-27.85,-28.35,0,0),null,'Car cannot overhang the waterfron
 import {towerCirculation,towerTravel} from './src/cn-tower.js';
 const towerVisitor=new T.Vector3();
 const towerRoute=towerCirculation(map.tower,towerVisitor);
+const avatar=map.player.body;
+const bars=[];
+map.tower.cabin.parent.traverse(m=>{
+  if(!m.isInstancedMesh||m.geometry.type!=='BoxGeometry')return;
+  const matrix=new T.Matrix4();
+  for(let i=0;i<m.count;i++){
+    m.getMatrixAt(i,matrix);
+    const box=m.geometry.boundingBox.clone().applyMatrix4(matrix.premultiply(m.matrixWorld));
+    const size=box.getSize(new T.Vector3());
+    if(Math.abs(size.x-.54)<.001&&Math.abs(size.y-.037)<.001)bars.push(box);
+  }
+});
+function checkClimber(yaw){
+  avatar.position.copy(towerVisitor);
+  avatar.rotation.y=yaw+Math.PI;
+  map.player.pose(0,false,0,false,towerRoute.climb);
+  avatar.updateMatrixWorld(true);
+  const planted=map.player.legs.some(({ankle})=>{
+    const toe=ankle.localToWorld(new T.Vector3(0,-.168,.15/.68));
+    return bars.some(box=>Math.abs(box.max.y-toe.y)<.0001&&box.distanceToPoint(toe)<.0001);
+  });
+  assert.ok(planted,'Boot on rendered rung');
+  assert.ok(map.player.arms.some(({elbow})=>{
+    const palm=elbow.localToWorld(new T.Vector3(0,-.267,0));
+    return bars.some(box=>box.containsPoint(palm));
+  }),'Hand on rendered rung');
+  const bounds=explorerBounds();
+  const z=towerVisitor.z<-16?-17.21:-14.96;
+  assert.ok(bounds.min.x>15.54&&bounds.max.x<16.46&&bounds.min.z>z-.43&&bounds.max.z<z+.43,'Clothed hatch clearance');
+}
 for(const name of towerTravel){
   assert.ok(Number.isFinite(towerRoute.teleport(name)));
   assert.equal(towerRoute.surface(towerVisitor.x,towerVisitor.z),towerVisitor.y,name);
@@ -232,7 +262,9 @@ function towerRide(label,reduced=false){
   assert.equal(towerRoute.moving,true);
   let frames=0;
   while(towerRoute.moving){
-    assert.ok(towerRoute.advance(1/60,reduced).every(Number.isFinite));
+    const pose=towerRoute.advance(1/60,reduced);
+    assert.ok(pose.every(Number.isFinite));
+    if(towerRoute.climb)checkClimber(pose[0]);
     assert.ok(towerVisitor.toArray().every(Number.isFinite));
     assert.ok(++frames<420);
   }
@@ -271,6 +303,8 @@ assert.equal(towerRoute.surface(16,-13),null,'Patio railing must stop the visito
 towerWalk(16,-14.47);
 towerRide('Climb to SkyPod');
 assert.equal(towerRoute.surface(16,-15.13),null,'SkyPod hatch must prevent falls');
+towerRide('Descend to patio');
+towerRide('Climb to SkyPod',true);
 towerRide('Descend to patio',true);
 towerWalk(16,-17.85);
 towerRide('Descend to Centre Pod');
@@ -287,7 +321,7 @@ assert.equal(map.tower.cabin.position.y,0);
 console.log('CN Tower entrance, glass lift, both ladders, deck edges and return routes passed');
 
 // Cast both ways to catch even single-sided floor caps across a hatch.
-for(const [lo,hi,z] of [[22.15,24.84,-1.26],[24.84,31.55,1.12]]){
+for(const [lo,hi,z] of [[22.15,24.84,-1.20],[24.84,31.55,1.06]]){
   for(const x of [-.31,0,.31])for(const dz of [-.29,0,.29])for(const dir of [1,-1]){
     const r=new T.Raycaster(new T.Vector3(16+x,dir===1?lo+.05:hi+1.93,-16+z+dz),
       new T.Vector3(0,dir,0),0,hi+1.88-lo);
@@ -471,7 +505,7 @@ assert.ok(plane.position.distanceTo(base)<.01);
 console.log('Airport, terminal, full flight, gear and wing clearances passed');
 
 // The player root remains at ground level even when the outfit is resized.
-const avatar=map.player.body;
+avatar.rotation.y=0;
 avatar.position.set(0,0,0);
 map.player.pose(0);
 avatar.updateMatrixWorld(true);

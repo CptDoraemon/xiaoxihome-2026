@@ -4,7 +4,8 @@ const floors={lobby:0,pod:22.15,patio:24.84,sky:31.55};
 const radius={lobby:3.72,pod:3.24,patio:2.83,sky:1.91};
 const lift=[0,1.37],lowerLadder=[0,-.86],upperLadder=[0,.72];
 // Keep the climber on the outer side of the rungs, inside both slab cutouts.
-const lowerClimb=lowerLadder[1]-.40,upperClimb=upperLadder[1]+.40;
+const reach=.34,spacing=.2;
+const lowerClimb=lowerLadder[1]-reach,upperClimb=upperLadder[1]+reach;
 const lowerHole=[0,-1.21,.46,.46],upperHole=[0,1.04,.46,.43];
 const labels={lobby:'CN Tower lobby',pod:'Centre Pod',patio:'CN Tower patio',sky:'SkyPod'};
 const stops={
@@ -178,8 +179,8 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,block}
   tower.add(tapers);
   ball('!#ff443b',0,39.53,0,.095,.095,.095,tower);
   function ladder([x,z],low,high){
-    for(const side of [-.25,.25])rail(gold,[x+side,low+.03,z],[x+side,high+.64,z],.039);
-    for(let y=low+.24;y<high+.55;y+=.28)B(trim,x,y,z,.5,.037,.053);
+    for(const side of [-.27,.27])rail(gold,[x+side,low+.03,z],[x+side,high+1.1,z],.032);
+    for(let y=low+.1;y<high+1.06;y+=spacing)B(trim,x,y,z,.54,.037,.053);
   }
   ladder(lowerLadder,floors.pod,floors.patio);
   ladder(upperLadder,floors.patio,floors.sky);
@@ -253,7 +254,8 @@ export function towerCirculation(tower,p){
   }
   function route(label,destination,x,z,path,duration,face=0,endFace=face){
     return {label,run(){
-      trip={destination,duration,time:0,face,endFace,
+      const ladder=path.length===2&&level!=='lobby'&&destination!=='lobby';
+      trip={destination,duration,time:0,face,endFace,ladder,
         points:[[p.x-x0,p.y,p.z-z0],...path,[x,floors[destination]??0,z]]};
     }};
   }
@@ -286,11 +288,16 @@ export function towerCirculation(tower,p){
     const a=trip.points[i],b=trip.points[i+1];
     const mix=(u,v)=>u+(v-u)*t;
     p.set(x0+mix(a[0],b[0]),mix(a[1],b[1]),z0+mix(a[2],b[2]));
-    if(trip.duration===6.1)tower.cabin.position.y=p.y;
-    const pose=[f===1?trip.endFace:trip.face,trip.duration===6.1?.24:.04];
+    const elevator=count===4&&!trip.ladder;
+    if(elevator)tower.cabin.position.y=p.y;
+    trip.climb=trip.ladder&&i===1?{
+      rise:p.y-Math.min(a[1],b[1]),remaining:Math.max(a[1],b[1])-p.y,spacing,reach
+    }:null;
+    const pose=[f===1?trip.endFace:trip.face,elevator?.24:.04];
     if(f===1){level=trip.destination;trip=null}
     return pose;
   }
   return {clear,teleport,prompt,advance,surface:(x,z)=>tower.surface(x,z,level),
+    get climb(){return trip?.climb},
     get moving(){return !!trip},get active(){return !!(level||trip)},get label(){return labels[level]||''}};
 }

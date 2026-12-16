@@ -99,7 +99,13 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
   shadow.rotation.x=-PI/2;
   body.add(shadow);
   let phase=0;
-  function pose(distance,sit=false,height=0,reduced=false){
+  // Solve in the sagittal plane. Knees bend forward and elbows backward.
+  function aim(root,joint,a,b,down,forward,sign){
+    const bend=sign*Math.acos(Math.max(-1,Math.min(1,(down*down+forward*forward-a*a-b*b)/(2*a*b))));
+    root.rotation.x=-Math.atan2(forward,down)-Math.atan2(b*sin(bend),a+b*cos(bend));
+    joint.rotation.x=bend;
+  }
+  function pose(distance,sit=false,height=0,reduced=false,climb=null){
     const moving=distance>0&&!sit&&!height;
     // Advance only for actual displacement. Pushing against a wall stops
     // the gait, and knees fold on the recovery half of each step.
@@ -112,8 +118,21 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
     torso.rotation.x=moving?.135:0;
     head.rotation.x=-torso.rotation.x*.63;
     torso.rotation.y=swing*.125;
+    // Reverse the same cycle on descent. A planted limb counters the
+    // root's rise exactly, then clears the bar on its way up two rungs.
+    function target(side){
+      const {rise,spacing}=climb;
+      const f=(rise/spacing+(side>0?1:0))%2;
+      const t=Math.max(0,f-1);
+      return [spacing*(1.5-f+2*t*t*(3-2*t)),Math.sin(PI*t)];
+    }
     for(const {hip,knee,ankle,s} of legs){
-      if(moving){
+      if(climb){
+        const [y,lift]=target(s);
+        aim(hip,knee,.269,.264,.533-(y+.0185)/explorerScale,
+          (climb.reach-.15-.087*lift)/explorerScale,1);
+        ankle.rotation.x=-hip.rotation.x-knee.rotation.x;
+      }else if(moving){
         const f=(turn+(s>0?.5:0))%1;
         const recovery=Math.max(0,(f-.25)/.75);
         // A planted boot travels backwards by exactly the root displacement.
@@ -121,10 +140,8 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
         const reach=1.63*.125/explorerScale;
         const z=f<.25?reach*(1-8*f):-reach*cos(recovery*PI);
         const down=.533+rig.position.y/explorerScale-.297*sin(recovery*PI);
-        const bend=Math.acos(Math.max(-1,Math.min(1,(down*down+z*z-.269**2-.264**2)/(2*.269*.264))));
-        hip.rotation.x=-Math.atan2(z,down)-Math.atan2(.264*sin(bend),.269+.264*cos(bend));
-        knee.rotation.x=bend;
-        ankle.rotation.x=-hip.rotation.x-bend+.47*sin(recovery*PI);
+        aim(hip,knee,.269,.264,down,z,1);
+        ankle.rotation.x=-hip.rotation.x-knee.rotation.x+.47*sin(recovery*PI);
       }else{
         hip.rotation.x=sit?-PI/2:height?-.67+s*.28:0;
         knee.rotation.x=sit?PI/2:height?.88:0;
@@ -132,14 +149,22 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
       }
     }
     for(const {arm,elbow,s} of arms){
+      arm.position.z=climb?.08/explorerScale:0;
+      arm.rotation.z=climb?0:s*.175;
+      if(climb){
+        const [y,lift]=target(-s);
+        aim(arm,elbow,.207,.267,1.073-(y+3*climb.spacing)/explorerScale,
+          (climb.reach-.08-.09*lift)/explorerScale,-1);
+        continue;
+      }
       arm.rotation.x=sit?-.71:height?-1.24:s*swing*.84;
       elbow.rotation.x=moving?-.92:-.16;
     }
     tails.forEach((tail,i)=>tail.rotation.x=moving?1.15+.11*sin(phase+i):.45);
-    shadow.visible=!sit;
+    shadow.visible=!sit&&!climb;
     shadow.position.y=.047-height;
     shadow.material.opacity=.21/(1+height*3);
   }
   pose(0);
-  return {body,pose};
+  return {body,pose,legs,arms};
 }
