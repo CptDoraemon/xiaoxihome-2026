@@ -63,6 +63,8 @@ const suites={
     ['Council chamber','W',8],['East roof','W',14],['West roof','W',14],['Equinox','W',9]],
   Campus:[['York University','W',18],['Vari Hall lobby','W',14],['York third-floor gallery','D',7],
     ['York west classroom','W',9],['York west rooftop','W',9],['York rear garden','W',12]],
+  Benches:[['Fountain bench','E',2],['Island bench','E',2]],
+  Plaza:[['Ice cream truck','',2],['CN Tower','D',12],['Equinox','W',6]],
   Waterfront:[['CN Tower','W',12],['CN Tower lobby','W',9],['Centre Pod','A',7],
     ['CN Tower patio','D',8],['SkyPod','W',7],['Marina','W',6]],
   Southeast:[['Rogers Centre','W',14],['Stadium seat','',2],['Home plate','W',10],
@@ -150,8 +152,9 @@ async function run(name){
         if(!!lens!==(label!=='Cabin'))throw Error('Wrong view at '+label);
         if(!host.querySelector('[aria-label="Teleport"]').disabled)throw Error('Missing travel lock');
       }
+      if(name==='Benches'&&![...host.querySelectorAll('.bar button')].some(b=>!b.hidden&&b.textContent==='Stand'))throw Error('Seat unavailable at '+label);
       capture(label);
-      if(name==='Lookouts'){key('Space',true);key('Space',false);tick()}
+      if(name==='Lookouts'||name==='Benches'){key('Space',true);key('Space',false);tick()}
     }
     status.textContent=name+' complete';
   } catch(error){

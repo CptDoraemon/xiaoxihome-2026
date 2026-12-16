@@ -134,7 +134,17 @@ for(const [x,z] of queue){
 for(const dest of ['City Hall','CN Tower','Rogers Centre','York University','GO Station']){
   assert.ok(reached.has(places[dest].map(v=>4*v).join(',')),dest+' disconnected');
 }
-console.log('World, interiors, transit and walking checks passed');
+assert.equal(map.ground(21.45,-5.86),null,'Truck body');
+assert.ok(reached.has('86,-14'),'Truck queue accessible from Equinox');
+assert.equal(map.ground(23,-10),null,'Planted bed');
+const benches=map.overlooks.filter(spot=>!spot.fov&&!spot.rest);
+assert.equal(benches.length,19);
+for(const {eye:[x,y,z],yaw,label} of benches){
+  const front=map.ground(x-.82*Math.sin(yaw),z-.82*Math.cos(yaw));
+  assert.equal(map.ground(x,z),null,label+' solid seat');
+  assert.ok(front!==null&&Math.abs(front+1.1-y)<.45,label+' seated eye and approach');
+}
+console.log('World, truck, 19 benches, interiors, transit and walking checks passed');
 
 const city={x:-14,z:15.25};
 assert.ok(reached.has([city.x*4,city.z*4].join(',')),'City Hall lobby entrance disconnected');
@@ -148,6 +158,9 @@ for(const [x,z] of [places['City Hall'],[-16,23.93],[-10.36,21]]){
     for(let actor=0;actor<5;actor++){
       skaters.getMatrixAt(actor*skaters.count/5,matrix);
       const torso=new T.Vector3().setFromMatrixPosition(matrix);
+      const away=new T.Vector3(torso.x-.64,0,torso.z);
+      assert.ok(map.rink.blocks(away,torso.x-.48,torso.z));
+      assert.ok(!map.rink.blocks(torso,torso.x-.35,torso.z));
       assert.ok(Math.hypot(torso.x-x,torso.z-z)>.53,'Skater blocked stationary visitor');
       assert.ok(Math.abs(torso.x+16)<7&&Math.abs(torso.z-21)<4,'Skater left ice');
     }
@@ -1118,6 +1131,10 @@ console.log('Driven both underpasses and York to Niagara and back passed');
         const {x,z}=position;
         if(batch===swimmers)assert.equal(map.ground(x,z),null);
         else assert.ok(map.ground(x,z)!=null,batch.name+' at '+[x,z]);
+        if(batch===students){
+          assert.ok(update.blocks({x:x-.66,z},x-.41,z));
+          assert.ok(!update.blocks(position,x+.31,z));
+        }
         if(batch===students)assert.ok(Math.hypot(x-visitor.x,z-visitor.z)>.52);
       }
     }

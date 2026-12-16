@@ -180,6 +180,7 @@ export function centreIsland(s){
       }
     }
     block(k*3,53,.63,2.28);
+    s.seats.push({label:'Sit on Centre Island',eye:[k*3,1.09,53],yaw:k*PI/2,pitch:.04});
     for(const z of [52.23,53.77])box(steel,k*3,.24,z,.47,.46,.1);
     for(let i=-1;i<=1;i++){
       box(wood,k*3+i*.19,.46,53,.17,.08,2.24);

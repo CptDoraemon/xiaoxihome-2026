@@ -101,7 +101,7 @@ async function start(T,root,options,stage,abort){
   const life=neighbours(T,scene),absent=new T.Vector3(Infinity,Infinity,Infinity);
   const {park,game,aquarium,tram,airport,ferry}=map;
   let aircraft=map.plane;
-  const stops={...map.falls.destinations,'Cave station':fallsRegion.point(-143.32,-25.5,PI),...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
+  const stops={'Ice cream truck':[20.43,-3.56,-.27],'Fountain bench':[-20.8,-7.37,Math.PI/2],'Island bench':[2.18,53,-Math.PI/2],...map.falls.destinations,'Cave station':fallsRegion.point(-143.32,-25.5,PI),...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
   let spectator=null,ferrySeat=null,lookout=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
   const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
@@ -570,6 +570,7 @@ async function start(T,root,options,stage,abort){
   function surface(x,z){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
+    if(p.y<1.5&&p.y>-.5&&(map.rink.blocks(p,x,z)||life.blocks(p,x,z)))return null;
     if(insideCar(map.car,x,z)&&!insideCar(map.car,p.x,p.z))return null;
     if(map.traffic.occupied(x,z,.24)&&!map.traffic.occupied(p.x,p.z,.24))return null;
     if(x <caveMouth)return map.falls.surface(x,z,p.y-height);

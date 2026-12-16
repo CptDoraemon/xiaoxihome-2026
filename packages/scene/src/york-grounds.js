@@ -8,7 +8,7 @@ const leafShape=[
   [.2,.5],[0,.95],[-.2,.5],[-.56,.67],[-.51,.35],[-.85,.1],[-.4,-.12],[-.49,-.42],[-.2,-.35]
 ];
 
-export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,reflection,block,barriers,actions,animate}) {
+export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,reflection,block,barriers,actions,animate,seats}) {
   let seed=83;
   function rand() {
     seed=seed*16807%2147483647;
@@ -23,6 +23,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
     }
   }
   function bench(x,z,angle) {
+    seats.push({label:'Sit on campus',eye:[x,1.08,z],yaw:angle+Math.PI,pitch:.07});
     const frame=group(x,0,z);
     frame.rotation.y=angle;
     for(const x of [-.66,.66]){

@@ -1,6 +1,22 @@
 import {steel,cream,tau} from './palette.js';
 const {sin,cos,hypot,abs}=Math;
 
+// Use the final, offset torso positions so the walking collision matches
+// the rendered crowd. A visitor already inside may always step away.
+export function personalSpace(count,radius){
+  const x=new Float32Array(count).fill(Infinity),z=new Float32Array(count).fill(Infinity);
+  return {
+    track(i,p){x[i]=p.x;z[i]=p.z},
+    blocks(p,u,v){
+      for(let i=0;i<count;i++){
+        const d=(x[i]-u)**2+(z[i]-v)**2;
+        if(d<radius**2&&d<(x[i]-p.x)**2+(z[i]-p.z)**2)return true;
+      }
+      return false;
+    }
+  };
+}
+
 // Keep each moving flock in one draw. Evaluate paths from absolute time so
 // hidden flocks resume in phase without replaying missed simulation frames.
 export function neighbours(T,scene){
@@ -37,14 +53,17 @@ export function neighbours(T,scene){
     });
   }
   const coats=[0xe85335,0x088d86,0x426bc3,0xffba34,0x9447a3];
+  const students=personalSpace(coats.length,.56),side=coats.map(()=>0);
   zone('York students',-16,-9.35,5,5,16,(t,i,p)=>{
     const a=.37*t+i*tau/5,r=3.46;
     const x=-16+r*cos(a),z=-9.35+r*sin(a);
     const gap=hypot(p.x-x,p.z-z);
-    const offset=abs(p.y)<1?.76*(1-T.MathUtils.smoothstep(gap,.21,1.62))*
-      (hypot(p.x+16,p.z+9.35)>r?-1:1):0;
+    if(gap>=1.8||abs(p.y)>1)side[i]=0;
+    else if(!side[i])side[i]=hypot(p.x+16,p.z+9.35)>r?-1:1;
+    const offset=.76*(1-T.MathUtils.smoothstep(gap,.36,1.8))*side[i];
     const step=sin(a*r*tau/1.16),coat=coats[i],skin=[0xf1b589,0xa96743,0xd58f65][i%3];
     body.position.set(x+offset*cos(a),.04,z+offset*sin(a));
+    students.track(i,body.position);
     body.rotation.y=-a;
     body.updateMatrix();
     piece(coat,0,.78,0,.235,.342,.172);
@@ -85,5 +104,7 @@ export function neighbours(T,scene){
   }
   zone('Landing geese',-2,57,3,4,11,(t,i,p)=>goose(t,i,p,false));
   zone('Swimming geese',-11,55,5,4,11,(t,i,p)=>goose(t,i,p,true));
-  return (eye,t,p)=>{for(const update of zones)update(eye,t,p)};
+  function refresh(eye,t,p){for(const update of zones)update(eye,t,p)}
+  refresh.blocks=students.blocks;
+  return refresh;
 }

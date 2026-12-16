@@ -1,3 +1,4 @@
+import {personalSpace} from './neighbours.js';
 import {steel,white,tau} from './palette.js';
 
 // One moving batch. Each skater has a local pose and follows the same oval,
@@ -11,6 +12,7 @@ export function skaters(T,scene,animate,tracks){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(mesh);
   const pose=new T.Object3D(),body=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
+  const skaters=personalSpace(coats.length,.6);
   const lane=coats.map(()=>0);
   let index,first=true;
   function piece(c,x,y,z,w,h,d,roll=0,pitch=0){
@@ -25,6 +27,7 @@ export function skaters(T,scene,animate,tracks){
   function frame(t,player){
     const onIce=player&&Math.abs(player.x+16)<7&&Math.abs(player.z-21)<4;
     tracks[5].set(onIce?player.x+23:100,onIce?25-player.z:100);
+    mesh.visible=!player||!Number.isFinite(player.x)||Math.hypot(player.x+16,player.z-21)<98;
     if(!mesh.visible)return;
     index=0;
     for(let i=0;i<coats.length;i++){
@@ -44,6 +47,7 @@ export function skaters(T,scene,animate,tracks){
       }else lane[i]=0;
       const scale=1+offset/Math.hypot(dx,dz);
       body.position.set(-16+dx*scale,.069,21+dz*scale);
+      skaters.track(i,body.position);
       tracks[i].set(body.position.x+23,25-body.position.z);
       body.rotation.y=Math.atan2(-5.64*Math.sin(a),2.93*Math.cos(a));
       body.scale.setScalar(i===3?.79:.94);
@@ -68,4 +72,5 @@ export function skaters(T,scene,animate,tracks){
   }
   frame(0);
   animate.push(frame);
+  return skaters;
 }

@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Verified Travel and HUD pass after ebf97db. IAB dev 5186, production 4186. Next improve city interaction and visual acceptance, continuous routes and final acceptance inventory. Keep 30/40 handover thresholds. Physical phones, real multitouch and Lighthouse untested.
+**Current handover status.** Plaza and seating pass verified after 3680e5a. Next verify bridge routes with movement handler and review day/night and distance rendering. IAB 5186/4186. Physical device and Lighthouse checks unavailable.
 
 ## Checkpoints before compaction
 
@@ -296,3 +296,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Replaced selected arrival beams with a 1.6 second departure and arrival on every Travel menu route. Suppressed competing inputs, added reduced-motion bypass, arrow aiming, an interaction pulse and location labels. Fixed a missing York flag caught during the first development run and a diagnostic that tried to skip directly from one locked scope into another. The walkthrough now rejects locked selections and checks exit and re-entry.
 - D4pEQCY_ passed geometry suite and standalone, multiplayer and production builds. IAB lifecycle including reduced-motion Travel, 42 layout cases and all three lookout views passed. On production, held E during the column, saw the ridge prompt after arrival, entered the lens, aimed up, hit Space and cancelled a new trip with Escape. A separate source-less MutationObserver error appeared on first opening the controls iframe. No recurrence in the later production checks. No physical mobile or Lighthouse.
+
+### Plaza, seating and pedestrian clearance
+
+- The previous tower truck was a pink box inside the circular tree bed. Modelled a staffed ice cream truck with a nine-second serving loop on the promenade. Removed the conifer in front of the serving counter after the first IAB view. Rechecked Plaza and Campus in the walkthrough and both Fountain bench and Island bench via E, including a production York view. Only the vendor animation is modelled, no transaction.
+- Added collision at the round beds, roses, waterfront trees, lamp posts, glass bridge seats and rink-side furniture. A lamp occupied Lighthouse Travel and the truck had coplanar trim. Both corrected. The 19 fixed benches have solid seats and a tested approach. Skaters and York students use their posed centres to reject walking into them and allow walking away. Moving characters may still brush one another. Full suite and builds passed DfE6dLdW.

@@ -1,3 +1,4 @@
+import {iceCreamTruck} from './ice-cream.js';
 import { woods,fallsRegion,field } from './regions.js';
 import { shuttle } from './shuttle.js';
 import { airport as buildAirport } from './airport.js';
@@ -35,7 +36,7 @@ export function world(T,scene) {
   const water=lake(T,scene);
   let seed=718;
   const random=()=> (seed=seed*16807%2147483647)/2147483647;
-  const paths=[], barriers=[], actions=[], animate=[];
+  const paths=[], barriers=[], actions=[], animate=[],seats=[];
   function floor(x,z,w,d,h=0) {
     paths.push((a,b)=>abs(a-x)<=w/2 && abs(b-z)<=d/2 ? h : null);
   }
@@ -89,6 +90,7 @@ export function world(T,scene) {
   const tree=s.tree;
   const lanterns=[],slabs=[];
   function lamp(x,z) {
+    block(x,z,.1,.1);
     lanterns.push(x,1.67,z);
     cyl(steel,x,.79,z,.055,1.58,.055);
     cyl(gold,x,1.64,z,.13,.35,.13);
@@ -120,9 +122,15 @@ export function world(T,scene) {
       box(i%3?0xf3d6ac:0xf5dfc4,px+dx/2,-.075,pz+dz/2,span-.012,.17,.38).rotation.y=angle;
       rock([0xb78368,0xe1ae82,0x986d62][i%3],px,-.6,pz,span*.76,.34+random()*.25,.55+random()*.34).rotation.y=angle;
       if(!autumn && i%16>1 && i%16<14 && !(abs(px)<10 && abs(pz)<10)){
+        // Leave the vendor's queue open to the waterfront. Consume the
+        // same planting variations so the rest of the world stays seeded.
+        if(x===16&&z===-16&&i>=11&&i<=13){
+          for(let j=0;j<(i%2?4:5);j++)random();
+          continue;
+        }
         const gx=x+u*.9,gz=z+v*.9;
         cyl(0x97bc46,gx,.023,gz,1.58,.05,1.58);
-        if(i%2===0) tree(gx,gz,.65+random()*.61,autumn);
+        if(i%2===0){tree(gx,gz,.65+random()*.61,autumn);block(gx,gz,.26,.26)}
         const sx=gx+u*.056,sz=gz+v*.056;
         rock(i%3?0x689b3a:0x87ad36,sx,.16,sz,.58,.34,.49);
         for(let k=0;k<4;k++){
@@ -133,7 +141,8 @@ export function world(T,scene) {
       }
       if(!autumn && i%8===2){
         const ax=x+u*.8,az=z+v*.8;
-        if(!(x===16&&z===16&&ax>7&&ax<11&&az<8))lamp(ax,az);
+        if(x===0&&z===53&&hypot(ax-4,az-59)<1)lamp(ax+1,az-.34);
+        else if(!(x===16&&z===16&&ax>7&&ax<11&&az<8))lamp(ax,az);
         s.reflection(px,pz);
       }
     }
@@ -148,6 +157,7 @@ export function world(T,scene) {
   for(const x of [-16,16]) for(const z of [-16,16]) island(x,z,14,x<0&&z<0);
 
   function bed(x,z,r){
+    barriers.push((u,v)=>(u-x)**2+(v-z)**2<(r+.07)**2);
     cyl(cream,x,.14,z,r,.28,r);
     cyl(0x78a534,x,.3,z,r-.12,.08,r-.12);
     tree(x,z,.94,false,.32);
@@ -161,6 +171,8 @@ export function world(T,scene) {
     bed(15+8*side,25.5,1.4);
     for(let j=0;j<3;j++){
       const x=-16+side*8.15,z=17+j*4;
+      block(x,z,.63,2.4);
+      seats.push({label:'Sit by the rink',eye:[x,1.06,z],yaw:side*PI/2,pitch:.08});
       box(cream,x,.36,z,.63,.24,2.4);
       for(const k of [-1,1])box(steel,x,.14,z+k*.9,.52,.28,.18);
       lamp(x,z+1.6);
@@ -357,6 +369,10 @@ export function world(T,scene) {
     const seat=section(centre,48-k*26),side=-k;
     const [x0,y0,z0]=seat(side*.56),n=seat(1),m=seat(0);
     const bench=group(x0,y0,z0);
+    seats.push({label:'Sit on Equinox',eye:[x0,y0+.94,z0],yaw:Math.atan2(x0-m[0],z0-m[2]),pitch:.11});
+    barriers.push((u,v)=>abs(u-x0)<.64&&abs(v-z0)<.64&&
+      abs((u-x0)*(n[0]-m[0])+(v-z0)*(n[2]-m[2]))<.305&&
+      abs((v-z0)*(n[0]-m[0])-(u-x0)*(n[2]-m[2]))<.55);
     bench.rotation.y=Math.atan2(m[2]-n[2],n[0]-m[0]);
     for(const j of [-1,1]){
       box(steel,0,.13,j*.36,.24,.26,.05,bench);
@@ -401,15 +417,16 @@ export function world(T,scene) {
   gardens({...s,block,lamp,animate,lanterns});
 
   const york=yorkCampus({...s,T,animate,water});
-  const {car,charger}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate});
+  const {car,charger}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate,seats});
 
   const tower=cnTower({...s,T,water,animate,block});
-  box(0xff9fb2,23,1,-11,3,2,1.6);
-  cone(wood,23,2.24,-11,.34,.81,.34).rotation.z=PI;
-  ball(white,23,2.6,-11,.65,.65,.65);
-  sign('ICE CREAM',23,1.55,-10.15,2.4);
+  iceCreamTruck({...s,block,animate,lanterns});
 
   // Quadrant rose gardens leave four radial promenades open.
+  barriers.push((x,z)=>{
+    const u=abs(x-16),v=abs(z+16),r=u*u+v*v;
+    return r>6.29**2&&r<8.68**2&&Math.min(u,v)>.13*Math.max(u,v);
+  });
   for(let i=0;i<64;i++){
     if(i%16<2||i%16>14)continue;
     const a=tau*i/64;
@@ -428,7 +445,7 @@ export function world(T,scene) {
   const game=baseball(southeast,park);
 
   const api={...s,T,scene,random,actions,animate,tree,lamp,island,plank,floor,block,paths};
-  const tour=centreIsland({...api,barriers});
+  const tour=centreIsland({...api,barriers,seats});
   island(...woods.point(0,-60),13,true);
   const forest=hiking(woods.local({...api,barriers,lanterns}));
   outskirts(api);
@@ -440,16 +457,16 @@ export function world(T,scene) {
     guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};
   const [tx,ty,tz]=trail.telescope.eye;
   const lookout={...trail.telescope,eye:[tx+fallsRegion.dx,ty,tz+fallsRegion.dz]};
-  const overlooks=[forest.telescope,lookout,forest.bench,forest.bed,
+  const overlooks=[...seats,forest.telescope,lookout,forest.bench,forest.bed,
     {label:'Sit by the falls',eye:[fallsRegion.dx-160,-6.46,fallsRegion.dz-20.86],yaw:-Math.PI+.1,pitch:.02}];
   for(const sign of [-1,1])for(const offset of [2.45,5.87]){
-    overlooks.push({label:'Sit by the rink',eye:[-16+sign*offset,1.1,26.55],yaw:0,pitch:.08});
+    overlooks.push({label:'Sit by the rink',eye:[-16+sign*offset-(sign>0&&offset>5?.56:0),1.1,26.55],yaw:0,pitch:.08});
   }
   const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
   const {plane}=tour;
   paving(T,slabs,lanterns,water,animate);
-  skaters(T,scene,animate,tracks);
+  const rink=skaters(T,scene,animate,tracks);
   scene.userData.lanterns=lanterns;
   const player=explorer({...s,T});
   s.finish();
@@ -462,7 +479,7 @@ export function world(T,scene) {
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
   const chargers=[charger,fallsRegion.point(-152.45,-10.85)];
-  return {chargers,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p,waterTime=t){
+  return {rink,chargers,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p,waterTime=t){
     water.clock.value=waterTime;
     for(const tick of animate) tick(t,p);
   }};
