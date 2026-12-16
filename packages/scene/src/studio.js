@@ -53,6 +53,30 @@ export function studio(T, scene) {
     }
     return changed;
   }
+  // World-space bounds for static scenery at head height. Keep the cost
+  // of the chase camera local even when the view faces the whole city.
+  const cells=new Map();
+  const cell=(x,z)=>Math.floor(x/3)*2048+Math.floor(z/3);
+  function indexShape(geometry,part){
+    if(part.planting||part.position.y<-1||part.position.y>16)return;
+    const bounds=geometry.boundingBox.clone().applyMatrix4(part.matrix).expandByScalar(.145);
+    const {min,max}=bounds;
+    if(max.y<.5||max.x-min.x>35||max.z-min.z>35)return;
+    for(let x=Math.floor(min.x/3);x<=Math.floor(max.x/3);x++){
+      for(let z=Math.floor(min.z/3);z<=Math.floor(max.z/3);z++){
+        const id=x*2048+z;
+        if(!cells.has(id))cells.set(id,[]);
+        cells.get(id).push(bounds);
+      }
+    }
+  }
+  function cameraBlocked(x,y,z){
+    const items=cells.get(cell(x,z));
+    if(items)for(const {min,max} of items){
+      if(x>=min.x&&x<=max.x&&z>=min.z&&z<=max.z&&y>=min.y&&y<=max.y)return true;
+    }
+    return false;
+  }
   const trees=[];
   let planting;
   // Keep a tree in the shared static batches. When a crown is between
@@ -161,6 +185,7 @@ export function studio(T, scene) {
       const mesh=new T.InstancedMesh(shapes[key.split(':')[0]],lit?light:matte,items.length);
       items.forEach(([p,c],i)=>{
         p.updateMatrix();
+        if(regional)indexShape(mesh.geometry,p);
         mesh.setMatrixAt(i,p.matrix);
         if(p.planting)p.planting.parts.push([mesh.instanceMatrix,16*i+13,p.position.y]);
         mesh.setColorAt(i,c);
@@ -175,7 +200,7 @@ export function studio(T, scene) {
     }
     batches.clear();
   }
-  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection,sightline,detail};
+  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection,sightline,detail,cameraBlocked};
 }
 
 // Camera-facing ribbons laid flat on the lake. One additive draw for all lamps.
@@ -222,6 +247,7 @@ export function lake(T,scene) {
   const uniforms={
     gorge:{value:new T.Vector2(fallsRegion.dx,fallsRegion.dz)},
     airfield:{value:new T.Vector2(...field.point(-54,-42))},
+    bufferHeight:{value:720},
     forest:{value:new T.Vector2(...woods.point(0,-60))},
     solar:{value:new T.Vector3(-1,0,0)},clock:{value:0}, sunlight:{value:1},
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},

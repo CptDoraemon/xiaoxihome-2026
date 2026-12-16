@@ -10,7 +10,7 @@ export function lighting(T,scene,sun,sky,water){
   }
   const uniforms={
     horizon:{value:scene.fog.color},zenith:{value:new T.Color()},
-    solar:water.solar,dark:{value:0}
+    bufferHeight:water.bufferHeight,solar:water.solar,dark:{value:0}
   };
   const dome=new T.Mesh(new T.SphereGeometry(1,32,16),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
@@ -48,13 +48,14 @@ export function lighting(T,scene,sun,sky,water){
   const lamps=new T.Points(points,new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
+      uniform float bufferHeight;
       varying float fade;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
         fade=1.-smoothstep(260.,345.,length(p.xyz));
         p.z+=.16;
         gl_Position=projectionMatrix*p;
-        gl_PointSize=clamp(940.*projectionMatrix[1][1]/max(1.,-p.z),3.,145.);
+        gl_PointSize=clamp(1.12*projectionMatrix[1][1]/max(1.,-p.z),.003,.16)*bufferHeight;
       }`,
     fragmentShader:`
       uniform float dark;

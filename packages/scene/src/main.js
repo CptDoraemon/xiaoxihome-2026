@@ -1,4 +1,5 @@
 import {woods,fallsRegion,caveMouth,field} from './regions.js';
+import {chaseDistance} from './camera.js';
 import { driveStep, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
 import { neighbours } from './neighbours.js';
@@ -185,6 +186,7 @@ async function start(T,root,options,stage){
     const output=ui.settings.fsr==='On'?native:ratio;
     renderer.setSize(Math.floor(w*output),Math.floor(h*output),false);
     target.setSize(Math.max(1,Math.floor(w*ratio)),Math.max(1,Math.floor(h*ratio)));
+    map.water.bufferHeight.value=target.height;
     resolve.uniforms.pixel.value.set(1/target.width,1/target.height);
     resolve.uniforms.strength.value=output>ratio?.14:0;
     renderer.shadowMap.needsUpdate=true;
@@ -225,7 +227,7 @@ async function start(T,root,options,stage){
       }
     }else if(onRails()){
       map.car.position.copy(parkingBay);
-      map.car.rotation.set(0,0,0);
+      map.car.rotation.set(0,PI,0);
     }
     riding=null;
   }
@@ -372,7 +374,11 @@ async function start(T,root,options,stage){
     else if(action){
       riding=action;
       speed=steering=height=velocity=0;
-      if(action.drive)yaw=action.v.rotation.y+PI;
+      if(action.drive){
+        yaw=action.v.rotation.y+PI;
+        pitch=action.boat?.24:.33;
+        arrival=-1;
+      }
       else{yaw=action.go?PI-.21:0;pitch=action.go?-.14:.07}
     }
   }
@@ -428,6 +434,7 @@ async function start(T,root,options,stage){
     if(map.tour.occupied(x,z)&&!map.tour.occupied(p.x,p.z))return null;
     if(airport.occupied(x,z)&&!airport.occupied(p.x,p.z))return null;
     if(tram.occupied(x,z)&&!tram.occupied(p.x,p.z))return null;
+    if(game.occupied(x,z)&&!game.occupied(p.x,p.z))return null;
     const campus=map.york.surface(x,z,p.y-height);
     return campus===undefined?map.ground(x,z):campus;
   }
@@ -560,7 +567,7 @@ async function start(T,root,options,stage){
       ?[riding.label,speed<0?'R':'',Math.round(Math.abs(speed)*3.6)+' km/h'].filter(Boolean).join(' · ')
       :riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
-    focus.copy(p);focus.y+=riding?.boat ? .82 : riding ? 1.3 : 1.05;
+    focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
   }
   function draw(){
     const composite=target.samples||target.width!==canvas.width;
@@ -608,7 +615,7 @@ async function start(T,root,options,stage){
     }
     player.visible=mode==='walk';
     beam.visible=player.visible&&clock-arrival<.55;
-    if(beam.visible)beam.material.opacity=.7*(1-(clock-arrival)/.55);
+    if(beam.visible)beam.material.opacity=.27*(1-(clock-arrival)/.55);
     if(mode==='walk')walk(dt);
     if(spin)yaw+=dt*.09;
     if(mode==='fly'&&!aircraft.visible)view('Airport');
@@ -659,14 +666,16 @@ async function start(T,root,options,stage){
       player.visible=false;
       d=.085;
       if(!spectator&&!game.active&&!ferrySeat)focus.y+=riding?.22:southeast&&!tank&&!lounge?-.06:.085;
-    }else if(mode==='walk'&&!riding){
-      // Probe the same collision surface used for movement, leaving space over open water.
-      for(let sample=.25;sample<d;sample+=.2){
-        const x=p.x+sin(yaw)*sample,z=p.z+cos(yaw)*sample;
-        if((p.z < -46 && (map.ground(x,z)??0)>focus.y+sample*sin(pitch)-.18)||map.obstructed(x,z)||enclosed(x,z)||map.york.indoors(x,z)){d=Math.max(.1,sample-.25);break}
+    }else if(mode==='walk'&&(!riding||riding.drive)){
+      // Follow the actual camera ray, including pitch. A downward drag
+      // must stop above the ground, even on a hill or over open water.
+      d=chaseDistance(map,focus,yaw,pitch,d,enclosed);
+      firstPerson=d<(firstPerson?1.7:1.16);
+      if(firstPerson){
+        player.visible=false;
+        focus.y+=.06;
+        d=.08;
       }
-      firstPerson=d<(firstPerson?1.6:1.15);
-      if(firstPerson){player.visible=false;focus.y+=.06;d=.1}
     }
     const flightDeck=aircraft.userData;
     const pilot=mode==='fly'&&cockpit;
@@ -711,6 +720,10 @@ async function start(T,root,options,stage){
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
     camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    if(mode==='fly'&&!pilot&&aircraft===map.plane){
+      camera.fov+=14*T.MathUtils.smoothstep(aircraft.position.y,3,15);
+    }
+    if(riding?.drive&&d>1)camera.fov=Math.max(62,2*Math.atan(.46/camera.aspect)*180/PI);
     if(ridge)camera.fov=Math.max(27,2*Math.atan(.226/camera.aspect)*180/PI);
     if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the
@@ -724,7 +737,7 @@ async function start(T,root,options,stage){
       camera.fov+=Math.min(9,(.86-camera.aspect)*24);
     }
     camera.far=2600;
-    camera.near=mode==='orbit'?clamp(d*.011,.3,3):.055;
+    camera.near=mode==='orbit'?clamp(d*.011,.3,3):d>1?.16:.055;
     camera.updateProjectionMatrix();
     scene.fog.near+=d*.62*wide;
     scene.fog.far+=d*.62*wide;
@@ -748,7 +761,7 @@ async function start(T,root,options,stage){
       camera.rotation.set(-pitch,yaw+PI,0,'YXZ');
       camera.quaternion.premultiply(aircraft.quaternion);
     }
-    const behindPlayer=mode==='walk'&&player.visible;
+    const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
     if(map.detail(camera.position)&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);

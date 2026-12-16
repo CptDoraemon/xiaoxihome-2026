@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Toronto walking and flight review</title>
+<style>
+body {background:#132334;color:white;font:14px system-ui;margin:10px}
+#city {position:absolute;left:0;top:0;width:720px;height:432px;visibility:hidden}
+button {padding:7px;margin:3px}
+main {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+figure {margin:0} canvas {display:block;width:100%}
+main.portrait canvas {max-height:345px;object-fit:contain}
+</style>
+<div id="city"></div>
+<nav></nav>
+<p role="status">Loading</p>
+<main></main>
+<script src="/scene/toronto.js"></script>
+<script type="module">
+// Development only. Reproduce the same camera paths with real input handlers
+// and a fixed simulation clock. Frames here aren't performance measurements.
+const host=document.querySelector('#city'),out=document.querySelector('main');
+const status=document.querySelector('p');
+const handle=await window.xiaoxihomeToronto.init(host,{keyboard:'global'});
+const canvas=host.querySelector('canvas');
+handle.pause();
+let next,time=100;
+function select(name,value){
+  const el=host.querySelector('select[aria-label="'+name+'"]');
+  el.value=value;
+  if(el.value!==value)throw Error('Unknown destination '+value);
+  el.dispatchEvent(new Event('change'));
+}
+function key(code,down){
+  window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
+}
+function tick(){
+  const request=window.requestAnimationFrame;
+  try {
+    window.requestAnimationFrame=fn=>{next=fn;return 0};
+    if(handle.paused)handle.resume();
+    next(time+=50);
+  } finally {window.requestAnimationFrame=request}
+}
+function capture(title){
+  const card=document.createElement('figure'),image=document.createElement('canvas');
+  image.width=canvas.width;
+  image.height=canvas.height;
+  image.getContext('2d').drawImage(canvas,0,0);
+  card.append(image,title);
+  out.append(card);
+}
+const suites={
+  Lighting:[['Day'],['Dusk'],['Night']],
+  Civic:[['City Hall','W',18],['City Hall lobby','W',9],['Council terrace','W',16],
+    ['Council chamber','W',8],['West roof','W',14],['Equinox','W',9]],
+  Campus:[['York University','W',18],['Vari Hall lobby','W',14],['York third-floor gallery','D',7],
+    ['York west classroom','W',9],['York west rooftop','W',9],['York rear garden','W',12]],
+  Waterfront:[['CN Tower','W',12],['CN Tower lobby','W',9],['Centre Pod','A',7],
+    ['CN Tower patio','D',8],['SkyPod','W',7],['Marina','W',6]],
+  Southeast:[['Rogers Centre','W',14],['Stadium seat','',2],['Home plate','W',10],
+    ['Aquarium lobby','W',12],['Glass tunnel','W',19],['Koi garden','W',9]],
+  Remote:[['Hiking Island','W',13],['Cabin','W',14],['Pine ridge','',2],
+    ['Departure lounge','W',12],['Niagara','W',4],['Lumi summit','D',5]],
+  Transport:[['Car park','E',1],['Drive','W',21],['Brake','Space',10],
+    ['Island airstrip','E',1],['Takeoff','',76],['Panorama','',185]],
+  Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
+};
+async function run(name){
+  const portrait=name==='Portrait';
+  const timeInput=host.querySelector('.panel select');
+  const original=timeInput.value;
+  function setTime(value){
+    timeInput.value=value;
+    timeInput.dispatchEvent(new Event('change'));
+  }
+  host.style.width=portrait?'390px':'720px';
+  host.style.height=portrait?'844px':'432px';
+  out.replaceChildren();
+  out.classList.toggle('portrait',portrait);
+  for(const button of document.querySelectorAll('nav button'))button.disabled=true;
+  try {
+    await new Promise(requestAnimationFrame);
+    tick();
+    select('Camera views','Overview');
+    key('KeyG',true);key('KeyG',false);
+    for(const [label,input,frames] of suites[name]){
+      status.textContent='Checking '+label;
+      if(name==='Lighting'){
+        setTime(label);
+        for(let i=0;i<62;i++)tick();
+        for(const place of ['Pine ridge','Niagara','City Hall']){
+          select('Teleport',place);
+          for(let i=0;i<13;i++)tick();
+          capture(label+' · '+place);
+        }
+        continue;
+      }
+      if(!['Drive','Brake','Takeoff','Panorama'].includes(label)){
+        select('Teleport',label);
+        for(let i=0;i<13;i++)tick();
+      }
+      const code=input.length===1?'Key'+input:input;
+      if(code)key(code,true);
+      for(let i=0;i<frames;i++){
+        if(i%12===0)await new Promise(resolve=>setTimeout(resolve,0));
+        tick();
+      }
+      if(code)key(code,false);
+      capture(label);
+    }
+    status.textContent=name+' complete';
+  } catch(error){
+    status.textContent=error.message;
+    throw error;
+  } finally {
+    if(timeInput.value!==original)setTime(original);
+    handle.pause();
+    for(const button of document.querySelectorAll('nav button'))button.disabled=false;
+  }
+}
+for(const name of Object.keys(suites)){
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>run(name);
+  document.querySelector('nav').append(button);
+}
+status.textContent='Ready';
+</script>
+</html>

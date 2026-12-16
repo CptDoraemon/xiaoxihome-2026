@@ -95,7 +95,7 @@ export function controls(root,options,on,commands){
     }
     commands.configure();
   });
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, Space to jump, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for a flight, C for cockpit.');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, Space to jump, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
   button(panel,'Xiaoxi Yu · XiaoxiHome',()=>{
     const now=performance.now();

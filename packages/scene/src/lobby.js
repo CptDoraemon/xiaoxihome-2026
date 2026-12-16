@@ -55,7 +55,7 @@ export function lobby(s){
   polish.rotation.x=-PI/2;
   scene.add(polish);
   // Stone joints and alternating polished tiles sit just above plaza grade.
-  box(0xb59082,-16,-.02,10.15,17,.052,8.7);
+  box(0xb59082,-16,-.02,10.15,17,.052,8.66);
   for(let i=0;i<17;i++)for(let j=0;j<9;j++){
     box((i+j)%2?0xf8ddc7:0xf2cdb7,-24+i,.012,6.285+j*.965,.992,.012,.958);
   }
@@ -66,10 +66,10 @@ export function lobby(s){
     for(let j=0;j<n;j++)
       box(j%3?0xe89b58:0xd78242,x-w/2+(j+.5)*w/n,3.183,z,w/n-.016,.014,d);
   }
-  soffit(-16,11.025,17,6.95);
-  soffit(-16,5.9,5.6,.2);
+  soffit(-16,11.035,17,6.93);
+  soffit(-16,5.9,5.6,.16);
   for(const side of [-1,1]){
-    soffit(-16+5.65*side,6.675,5.7,1.75);
+    soffit(-16+5.65*side,6.675,5.66,1.71);
     const x=-16+8.42*side;
     box(cream,x,.21,10.15,.16,.42,8.7);
     box(cream,x,3.07,10.15,.16,.26,8.7);

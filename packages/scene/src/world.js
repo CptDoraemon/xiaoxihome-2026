@@ -454,7 +454,7 @@ export function world(T,scene) {
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
-  return {tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
+  return {tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
     water.clock.value=t;
     for(const tick of animate) tick(t,p);
   }};

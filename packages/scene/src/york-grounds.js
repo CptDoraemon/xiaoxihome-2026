@@ -62,7 +62,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   paving(-16,-13.24,22,2.42);
   for(const side of [-1,1]){
     const x=-16+side*8.9;
-    box(lawn,x,.025,-8.5,6.92,.05,7.1);
+    box(lawn,x,.014,-8.5,6.92,.028,7.1);
     paving(x,-5,6.9,1.05);
     flowerBorder(x,-11.76,6.2,.54,28);
     flowerBorder(x,-4.12,5.9,.49,24);
@@ -77,15 +77,15 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
     maple(x,z,size);
     flowerBorder(x,z+.5,1.18,.48,9);
   }
-  box(lawn,-11.55,.021,-25.38,6.2,.042,6.15);
-  box(lawn,-18.99,.021,-25.38,2.8,.042,5.5);
+  box(lawn,-11.55,.014,-25.38,6.2,.028,6.15);
+  box(lawn,-18.1,.013,-25.38,1.22,.026,5.5);
   paving(-16,-26.586,2.52,6.57);
   paving(-16,-22.8,14.6,1);
   paving(-16,-21.9,2.52,.8);
   paving(-11.35,-26.04,6.45,1.1);
   flowerBorder(-11.6,-28.44,6,.66,29);
   flowerBorder(-11.9,-23.48,5.55,.64,26);
-  flowerBorder(-18.65,-27.66,2.17,.72,14);
+  flowerBorder(-18.08,-27.66,1.01,.72,14);
   maple(-9.27,-24.45,.97);
   bench(-11.4,-26.93,.18);
   for(const x of [-17.55,-14.45]) {
@@ -208,13 +208,13 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
 
   const lotX=-23.35,lotZ=-26.52,asphalt=0x585154;
   box(asphalt,lotX,.015,lotZ,9.2,.03,5.85);
-  box(asphalt,-28.13,.015,-23.24,2.5,.03,1.28);
-  box(asphalt,-28.15,.015,-18.25,1.56,.03,8.7);
-  box(curb,lotX,.047,lotZ-2.84,9.2,.094,.17);
+  box(asphalt,-28.13,.012,-23.24,2.5,.024,1.28);
+  box(asphalt,-28.15,.009,-18.25,1.56,.018,8.7);
+  box(curb,lotX-1.54,.047,lotZ-2.82,6.12,.094,.17);
   for(const side of [-1,1]) box(curb,lotX+side*4.49,.047,lotZ,.16,.094,5.7);
   for(let i=0;i<4;i++) box(white,lotX-4.33+i*2.88,.037,lotZ,.065,.018,4.96);
   box(white,lotX,.036,lotZ+2.49,8.67,.018,.062);
-  for(const x of [lotX,lotX+2.88]) box(curb,x,.075,lotZ-2.22,1.52,.15,.23);
+  box(curb,lotX,.075,lotZ-2.22,1.52,.15,.23);
 
   const chargeX=lotX-2.88, chargeZ=lotZ-2.03;
   box(curb,chargeX,.08,chargeZ,1.11,.16,.58);
@@ -234,6 +234,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
 
   const car=group(lotX+2.88,0,lotZ);
   car.name='York silver sedan';
+  car.rotation.y=Math.PI;
   const silver=0xbfc4ca;
   function shell(sections,color,roughness,metalness) {
     const vertices=[], indices=[];

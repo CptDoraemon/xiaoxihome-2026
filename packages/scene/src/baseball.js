@@ -8,7 +8,9 @@ export function baseball({T,scene,group,box,rock,rod,animate},park){
     new T.MeshBasicMaterial({color:0x321926,opacity:.24,transparent:true,depthWrite:false}),9);
   team.add(shadows);
   let count=0;
+  const players=[];
   function athlete(g,jersey,skin,pitcher=false,batter=false){
+    players.push(g.position);
     const shade=new T.Object3D();
     shade.rotation.x=-Math.PI/2;
     shade.position.copy(g.position);
@@ -108,6 +110,9 @@ export function baseball({T,scene,group,box,rock,rod,animate},park){
   animate.push(update);
   return {
     reset,
+    occupied(u,v){
+      return Math.abs(u-x)<3&&Math.abs(v-z)<6&&players.some(p=>Math.hypot(u-x-p.x,v-z-p.z)<.31);
+    },
     start(){reset();active=true},
     swing(){if(active&&!result&&swing===Infinity)swing=time},
     get active(){return active},

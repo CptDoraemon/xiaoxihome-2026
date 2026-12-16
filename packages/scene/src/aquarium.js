@@ -154,7 +154,7 @@ function shell(api){
   const roof=new T.Mesh(geometry(),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
   roof.castShadow=true;
   scene.add(roof);
-  box(ivory,9,3.52,14.1,8.46,.1,12.46);
+  box(ivory,9,3.52,14.1,8.46,.1,12.51);
   for(const s of [-1,1]){
     box(0x1665a1,9+4*s,1.75,14,.14,3.5,12);
     for(let j=0;j<=16;j++){

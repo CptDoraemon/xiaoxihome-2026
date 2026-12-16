@@ -22,7 +22,12 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Next step.** Verify final mobile wing margins and panorama. Walk all main islands, inspect York driveway and fix camera occlusions and overlapping surfaces.
+**Current handover status.** The relocated areas, separated flights and walking
+review are implemented. Check the latest session logs for tests and limitations.
+Production preview on 4176, dev on 5182. Use the development walkthrough for fixed-step
+comparisons when the built-in browser throttles background rendering.
+
+**Next step.** Check remaining interaction and rendering acceptance including western junctions, touch control layout and performance. Keep physical devices and Lighthouse explicitly open when unavailable.
 
 ## Checkpoints before compaction
 
@@ -244,3 +249,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Airport moved to (−120, −106) with a longer walkable connection. Alternating red and teal jets wait 12 seconds, take off northwest, leave for 10 seconds between flight legs and approach from the northeast. Gate 1 follows the departing jet until it leaves the scene. Fly joins the independent island twin-prop loop. Island airstrip starts that tour from the runway. Both support C.
 - Offline bridge, terminal, two jet periods, gear and wing clearance, all four tour quadrants and return, builds and docs passed. IAB showed red departure, empty runway and teal approach, landing and boarding. Verified twin takeoff, cockpit and chase. Angled chase toward town after viewing the western turn and increased portrait distance after wingtip crop at 390 × 844. Recheck the final framing.
+
+### Walking and camera review
+
+- Walked at the rink, Equinox and CN plaza, drove out of the York bay, braked and left the sedan beside the tracks in production. New forward parking exit, separate walkway and two turning arcs. Added static obstacle indexing, actual pitch to chase probes and ground clearance for cars, boats and walking. Adjusted car field of view and separated overlapping trim and floors at City Hall, York, aquarium and stadium. Added a fixture for large coplanar differently coloured box faces. It excludes buried bases, thin strips, curved geometry and rotated pieces. No claim of zero flicker at every angle.
+- In the IAB development walkthrough reviewed 39 camera samples including 30 landmark views on seven routes and nine lighting comparisons. Adjusted halo size after low-resolution flare, widened the banked view, and kept the visitor clear of baseball players. Rechecked panoramic skyline, arrival, braking, the southeast route and 390 × 844 framing. The lifecycle page passed. No sampled console errors. Production and offline checks passed, 739,711 instanced triangles before adaptive culling. Fixed steps are for visual inspection only. No physical devices or Lighthouse.

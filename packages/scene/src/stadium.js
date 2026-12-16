@@ -207,7 +207,7 @@ function marquee({T,scene,sign,box}){
     pos.setXYZ(i,sin(a)*6.83,pos.getY(i),cos(a)*6.83);
   }
   const z=10.71;
-  box(navy,cx,2.11,z-.13,3.88,1.9,.23);
+  box(navy,cx,2.11,z-.13,3.91,1.9,.23);
   box(cream,cx,3.18,z-.14,4.02,.26,.4);
   for(const k of [-1,1]){
     box(steel,cx+k*1.87,1.66,z-.22,.14,3.2,.28);
@@ -286,7 +286,7 @@ function bowl({box,group,animate}){
       }
     }
     if(!tower){
-      panel(trim,6.49,2.99,.99,1.21,.48);
+      panel(trim,6.49,2.99,.99,1.21,.42);
       for(let j=0;j<2;j++)panel(cream,6.72,2.73+j*.525,.955,.513,.104);
       panel(white,6.48,3.59,.99,.12,.71);
     }

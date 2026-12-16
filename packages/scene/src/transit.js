@@ -62,7 +62,7 @@ function causeway({T,scene,paths,box,cyl,reflection}){
       strip(a,b,k*.615,k*.708,.016,.016,0xd2e2ea);
       strip(a,b,k*1.61,k*1.66,.009,.009,0xffe1a0);
       const [x,z]=offset(a,k*1.84,0);
-      const junction=k>0?(abs(d-j*quarter)<5.5||z<-32&&abs(x+16)<3.3):
+      const junction=k>0?(abs(d-j*quarter)<5.5||z<-32&&abs(x+18.1)<5.4):
         (x<-32&&abs(z-15)<5.2||z>32&&abs(x+24)<2||x<-28&&z<-26&&x>-34);
       if(junction)continue;
       strip(a,b,k*1.75,k*1.96,.08,.08,i%4?cream:edge);
@@ -93,10 +93,15 @@ function causeway({T,scene,paths,box,cyl,reflection}){
   deck.receiveShadow=deck.castShadow=true;
   scene.add(deck);
   paths.push((x,z)=>abs(ring(x,z))<1.78?level(x,z):null);
-  // North access from the rear of Vari Hall. The outer rail stays continuous.
-  box(asphalt,-16,-.149,-31.42,5.7,.31,3.41);
+  // A through bay takes the sedan directly to the ring. Keep the separate
+  // walkway behind Vari Hall so the car never needs to cross the garden.
+  box(asphalt,-20.47,-.136,-31.25,3.52,.31,3.95);
+  for(const k of [-1,1])box(cream,-20.47+k*1.59,.027,-31,.064,.01,3.21);
+  paths.push((x,z)=>abs(x+20.47)<1.75&&z<-29.31&&z>-33.44?0:null);
+  for(const k of [-1,1])box(cream,-20.47+k*.24,.032,-31.1,.066,.014,.87).rotation.y=k*.58;
+  box(asphalt,-16,-.149,-31.42,5.38,.31,3.41);
   paths.push((x,z)=>abs(x+16)<2.81&&z<-29.71&&z>-33.4?0:null);
-  for(const k of [-1,1])box(edge,-16+k*2.79,.063,-31.42,.12,.13,3.42);
+  box(edge,-13.21,.063,-31.42,.12,.13,3.42);
 }
 
 export function transit(api){

@@ -210,7 +210,7 @@ export function yorkCampus(s){
         floor(X(3.965),y-.012,end*2.92,4.27,1.16);
         const z=end*3.5;
         B(cap,X(8.55),y+.25,z,4.99,.5,.28);
-        B(stone,X(8.55),y+2.4,z,5.04,.5,.3);
+        B(stone,X(8.55),y+2.389,z,5.04,.478,.3);
         for(let i=0;i<=5;i++){
           const x=X(6.17+i*.96);
           B(i%2?stone:cap,x,y+1.37,z,.22,1.75,.29);
@@ -252,7 +252,7 @@ export function yorkCampus(s){
     floor(X(5.4),0,0,1.36,2*stairEnd);
     floor(X(8.55),roof,0,5.03,7.12,0xb8a394);
     for(const end of [-1,1]){
-      floor(X(4.72),roof,end*2.92,2.76,1.16);
+      floor(X(4.69),roof,end*2.92,2.69,1.16);
       const z=end*3.5;
       B(cap,X(8.55),roof+.12,z,5.1,.24,.18);
       for(let i=0;i<5;i++)rail([X(6.1+i*.98),z],[X(7.08+i*.98),z],roof-.22);
@@ -260,8 +260,8 @@ export function yorkCampus(s){
     for(let z=-3.5;z<3.5;z++)rail([X(10.98),z],[X(10.98),z+1],roof-.12);
     rail([X(6.12),-2.28],[X(6.12),2.28],roof-.12);
     rail([X(6.12),2.28],[X(6.12),3.5],roof-.12);
-    B(cap,X(8.55),roof-.14,3.57,5.18,.25,.16);
-    B(cap,X(8.55),roof-.14,-3.57,5.18,.25,.16);
+    B(cap,X(8.55),roof-.14,3.59,5.18,.25,.16);
+    B(cap,X(8.55),roof-.14,-3.59,5.18,.25,.16);
     for(let j=0;j<5;j++)for(let k=0;k<7;k++){
       B((j+k)%3===0?0xceb6a4:0xdac0ab,X(6.57+j*.985),roof+.006,k-3,.97,.015,.984);
     }

@@ -69,6 +69,42 @@ scene.traverseVisible(m=>{
   triangles+=m.count*(m.geometry.index?.count||m.geometry.attributes.position.count)/3;
 });
 console.log(triangles,'instanced triangles');
+
+// Catch large overlapping faces of different colours before they flicker.
+// This covers axis-aligned instanced boxes in the city, excluding buried bases.
+// Curved surfaces and thin trims still need the browser walk-through.
+{
+  const planes=new Map(),matrix=new T.Matrix4(),tint=new T.Color();
+  scene.traverseVisible(mesh=>{
+    if(!mesh.isInstancedMesh||mesh.geometry.type!=='BoxGeometry')return;
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      matrix.premultiply(mesh.matrixWorld);
+      if([1,2,4,6,8,9].some(j=>Math.abs(matrix.elements[j])>1e-5))continue;
+      const box=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
+      if(box.max.x<-40||box.min.x>40||box.min.z>40||box.max.z<-40||box.max.y<0)continue;
+      mesh.getColorAt(i,tint);
+      const color=tint.getHex();
+      for(const [axis,u,v] of ['xyz','yzx','zxy']){
+        if((box.max[u]-box.min[u])*(box.max[v]-box.min[v])<.075)continue;
+        for(const side of ['min','max']){
+          const height=box[side][axis];
+          if(axis==='y'&&side==='min'&&height<.001)continue;
+          const key=axis+side+height.toFixed(4);
+          if(!planes.has(key))planes.set(key,[]);
+          const faces=planes.get(key);
+          for(const other of faces){
+            if(color===other.color)continue;
+            const span=k=>Math.max(0,Math.min(other.box.max[k],box.max[k])-Math.max(other.box.min[k],box.min[k]));
+            assert.ok(span(u)*span(v)<=.075,'Coplanar faces '+key+' near '+box.min.toArray());
+          }
+          faces.push({box,color});
+        }
+      }
+    }
+  });
+  console.log('City box face overlap check passed');
+}
 const reached=new Set(['0,0']),queue=[[0,0]];
 for(const [x,z] of queue){
   for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
@@ -216,6 +252,12 @@ assert.equal(map.road(car.v.position.x,car.v.position.z,0,0),0,'Parked car has c
 assert.equal(map.road(car.v.position.x,car.v.position.z+1.45,0,0),0,'Car can leave its bay');
 assert.equal(map.road(car.v.position.x,-22.7,0,0),null,'Car nose cannot pass through the rear facade');
 assert.equal(map.road(-27.85,-28.35,0,0),null,'Car cannot overhang the waterfront');
+assert.equal(car.v.rotation.y,Math.PI);
+for(let i=0;i<220;i++){
+  const f=i/219;
+  const x=car.v.position.x,z=car.v.position.z-8.38*f;
+  assert.equal(map.road(x,z,Math.PI,0),0,'Straight out of bay '+z);
+}
 
 import {towerCirculation,towerTravel} from './src/cn-tower.js';
 const towerVisitor=new T.Vector3();
@@ -331,6 +373,8 @@ for(const [lo,hi,z] of [[22.15,24.84,-1.20],[24.84,31.55,1.06]]){
 }
 
 const {park,aquarium,game}=map;
+assert.ok(game.occupied(...park.mound));
+assert.ok(!game.occupied(...park.home));
 function checkPath(points){
   let last;
   for(let i=1;i<points.length;i++){
@@ -578,6 +622,14 @@ assert.ok(explorerBounds().max.y<boundsStanding.max.y-.2);
 const soles=map.actions.find(a=>a.boat).seatHeight+explorerBounds().min.y;
 assert.ok(soles>=.545&&soles<.58,'Boat deck to boot clearance '+(soles-.545));
 map.player.pose(0);
+import {chaseDistance} from './src/camera.js';
+{
+  const range=(x,y,z,yaw,pitch)=>chaseDistance(map,new T.Vector3(x,y,z),yaw,pitch,5,()=>false);
+  assert.ok(range(-16,1.11,22,0,-1.1)<1.2,'Rink camera stays above ice');
+  assert.ok(range(-20.47,2.04,-25.52,0,.33)<5,'Reverse view stops before York glazing');
+  assert.ok(range(-20.47,2.04,-25.52,0,.33)>3,'Car remains visible in front of glazing');
+  assert.ok(range(-16,1.11,22,0,.24)>3.8,'Clear rink sightline');
+}
 const trees=new Map();
 for(const mesh of scene.children)if(mesh.isInstancedMesh)trees.set(mesh,mesh.instanceMatrix.array.slice());
 const target=new T.Vector3(21,1.05,24.7);
@@ -588,6 +640,11 @@ for(const [mesh,before] of trees)assert.deepEqual(mesh.instanceMatrix.array,befo
 for(let j=0;j<=48;j++){
   const a=j*Math.PI/96;
   assert.ok(map.navigable(3-3*Math.sin(a),28.5+3*Math.cos(a),-Math.PI/2-a),'Boat turn into central channel');
+  for(const sign of [-1,1]){
+    const r=2.15;
+    const cx=car.v.position.x+sign*r*(1-Math.cos(a)),cz=-35+r*(1-Math.sin(a));
+    assert.equal(map.road(cx,cz,Math.PI-sign*a,0),0,'Car park turn '+[cx,cz]);
+  }
   const x=-13-3*Math.cos(a),z=-32-3*Math.sin(a);
   assert.equal(map.road(x,z,Math.PI-a,0),0,'York driveway onto the ring');
 }
@@ -610,7 +667,7 @@ console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera tre
   assert.match(tram.label,/Waiting for car/);
   const held=tram.v.position.clone();
   map.car.position.copy(saved);
-  map.car.rotation.set(0,0,0);
+  map.car.rotation.set(0,Math.PI,0);
   transitTime(20+1/30);
   assert.ok(tram.v.position.distanceTo(held)<.25);
   transitTime(35);
