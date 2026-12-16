@@ -1,3 +1,4 @@
+import { driveStep, vehicleExit } from './driving.js';
 import { neighbours } from './neighbours.js';
 import { quality } from './quality.js';
 import { towerCirculation, towerTravel } from './cn-tower.js';
@@ -130,15 +131,6 @@ async function start(T,root,options,stage){
   let action=null,riding=null,hover=false,clicked=false,full=false;
   let frames=0,elapsed=0,res,shadow,adaptive,firstDrag=true,triangles=0;
   let speed=0,steering=0;
-  function landing(){
-    if(Math.abs(speed)>.9)return null;
-    for(let i=0;i<16;i++){
-      const a=i*PI/8+riding.v.rotation.y+PI/2;
-      const x=p.x+sin(a)*2.1,z=p.z+cos(a)*2.1,h=map.ground(x,z);
-      if(h!==null&&!map.traffic.occupied(x,z,.25)&&!ferry.aboard({x,z})&&!map.york.indoors(x,z)&&Math.abs(h-p.y)<2)return [x,h,z];
-    }
-    return null;
-  }
   const hero=root.closest(".hero");
   const focus=new T.Vector3(),keys=new Set(),pointers=new Map();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -159,7 +151,8 @@ async function start(T,root,options,stage){
       arrival=-1;
       yaw=0;pitch=.14;
     },
-    brake:down=>down&&riding?.drive?keys.add('KeyS'):keys.delete('KeyS'),
+    brake:down=>down&&riding?.drive?keys.add('TouchBrake'):keys.delete('TouchBrake'),
+    reverse:down=>down&&riding?.drive?keys.add('TouchReverse'):keys.delete('TouchReverse'),
     move:down=>down?keys.add('KeyW'):keys.delete('KeyW'),
     cockpit:toggleCockpit,
     full:async ()=>{
@@ -330,9 +323,15 @@ async function start(T,root,options,stage){
     if(spectator){leaveGame();return}
     if(free||city.moving||tower.moving)return;
     if(riding?.drive){
-      const stop=landing();
+      const stop=vehicleExit(map,riding,speed);
       if(!stop)return;
-      p.set(...stop);
+      if(stop.returnToMarina){
+        riding.v.position.copy(riding.berth);
+        riding.v.rotation.y=riding.heading;
+        travel('Marina');
+        return;
+      }
+      p.set(...stop.point);
       riding=null;
     }else if(riding?.go){
       if(!riding.go.ready)return;
@@ -453,6 +452,7 @@ async function start(T,root,options,stage){
     const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
     if(!riding?.drive)yaw+=axis('ArrowLeft','ArrowRight')*2*dt;
     let dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp');
+    if(riding?.drive&&keys.has('TouchReverse'))dz=1;
     const platform=tram.wait(p);
     const stride=dt*(p.x< -158.4||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
     const x=(dx*cos(yaw)+dz*sin(yaw))*stride,z=(dz*cos(yaw)-dx*sin(yaw))*stride;
@@ -469,24 +469,12 @@ async function start(T,root,options,stage){
       height=velocity=0;
     }else if(riding?.drive){
       const {v,boat}=riding;
-      const turn=clamp(-dx+axis('ArrowLeft','ArrowRight')+steering,-1,1)*2*dt*clamp(speed/3,-1,1);
-      const heading=v.rotation.y+turn;
-      speed=clamp(speed-dz*dt*8,-5,13)*Math.exp(-dt*(keys.has('Space')?12:dz?.35:2));
-      const u=v.position.x+sin(heading)*speed*dt,b=v.position.z+cos(heading)*speed*dt;
-      const h=boat?null:map.road(u,b,heading,v.position.y);
-      const valid=boat?map.navigable(u,b,heading):h!==null&&
-        ![-1,0,1].some(i=>map.traffic.occupied(u+i*sin(heading),b+i*cos(heading),.94));
-      if(valid){
-        v.position.set(u,boat?-.5:h,b);
-        v.rotation.y=heading;
-        if(!boat){
-          const grade=end=>u<-40?map.west.section(u+sin(heading)*end).y:tram.level(u+sin(heading)*end,b+cos(heading)*end);
-          v.rotation.order='YXZ';
-          v.rotation.x=u<-40||tram.onTrack(u,b)?Math.atan2(grade(-1.3)-grade(1.3),2.6):0;
-        }
-        yaw+=turn;
-      }
-      else speed=0;
+      const previous=v.rotation.y;
+      speed=driveStep(map,riding,speed,dt,{
+        throttle:-dz,steer:-dx+axis('ArrowLeft','ArrowRight')+steering,
+        brake:keys.has('Space')||keys.has('TouchBrake')
+      });
+      yaw+=v.rotation.y-previous;
       p.copy(v.position);
       p.y+=boat?riding.seatHeight:.74;
       player.visible=!!boat;
@@ -528,14 +516,21 @@ async function start(T,root,options,stage){
       yaw=seat.yaw;pitch=.06;
       map.player.pose(0,true);
     }};
-    const available=riding?.drive?!!landing():riding?.go?riding.go.ready:riding?near(riding):!!action;
+    const exit=riding?.drive&&vehicleExit(map,riding,speed);
+    const available=riding?.drive?!!exit:riding?.go?riding.go.ready:riding?near(riding):!!action;
     ui.interact.hidden=!available;
+    ui.reverse.hidden=!riding?.drive;
     ui.jump.textContent=riding?.drive?'Brake':'Jump';
-    ui.interact.textContent=riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):'Interact';
+    ui.interact.textContent=exit?.returnToMarina?'Return to marina':riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):'Interact';
     const guide=p.x< -158.4?map.falls.guide(p):airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
       ?p.z>17.4?'Pass either side of the tank to reach the tunnel':p.z<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
-    const hint=riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
+    const movingVehicle=riding?.drive&&!available;
+    const live=movingVehicle?'off':'polite';
+    if(ui.hint.getAttribute('aria-live')!==live)ui.hint.setAttribute('aria-live',live);
+    const hint=exit?.returnToMarina?'E · Return to marina':movingVehicle
+      ?[riding.label,speed<0?'R':'',Math.round(Math.abs(speed)*3.6)+' km/h'].filter(Boolean).join(' · ')
+      :riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding ? 1.3 : 1.05;
   }

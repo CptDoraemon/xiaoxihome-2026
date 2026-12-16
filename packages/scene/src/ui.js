@@ -123,12 +123,18 @@ export function controls(root,options,on,commands){
   timing.hidden=leave.hidden=true;
   const cockpit=button(bar,'Cockpit',commands.cockpit);
   const move=button(root,'Move',()=>{},'pad'),jump=button(root,'Jump',commands.jump,'pad');
+  const reverse=button(root,'Reverse',()=>{},'pad');
+  reverse.hidden=true;
+  reverse.style.left='100px';
   move.style.left=jump.style.right='16px';
+  on(reverse,'pointerdown',e=>{reverse.setPointerCapture(e.pointerId);commands.reverse(true)});
+  on(reverse,'lostpointercapture',()=>commands.reverse(false));
   on(move,'pointerdown',e=>{move.setPointerCapture(e.pointerId);commands.move(true)});
   on(move,'lostpointercapture',()=>commands.move(false));
   on(jump,'pointerdown',e=>{jump.setPointerCapture(e.pointerId);commands.brake(true)});
   on(jump,'lostpointercapture',()=>commands.brake(false));
-  return {setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,update(mode){
+  return {setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
+    reverse.hidden=true;
     views.value='Overview';
     tram.hidden=mode!=='orbit';
     fly.hidden=mode==='walk';

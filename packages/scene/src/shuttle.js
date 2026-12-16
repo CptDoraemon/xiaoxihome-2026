@@ -58,9 +58,13 @@ export function shuttle({T,group,box,cyl},section){
     }
     speed=Math.min(limit,speed+dt*2.2);
     distance=(distance+speed*dt)%length;
+    place();
+  }
+  function place(){
     sample(distance,vehicle.position);
     sample(distance+.1,dir).sub(vehicle.position).normalize();
     vehicle.rotation.set(-Math.asin(dir.y),Math.atan2(dir.x,dir.z),0,'YXZ');
   }
+  place();
   return {vehicle,advance,occupied};
 }

@@ -32,6 +32,10 @@ Choose Hiking Island at Dusk for the view from the east. Walk → Travel → Hik
 Walk → Travel → GO Station starts beside a Mimico door. Press E or Interact while the doors are open to ride to Cave station. Look around from the lower deck by dragging. E exits during a stop. Each stop lasts 18 seconds and each leg takes 24 seconds. The car route leaves the west side of the streetcar loop south of the raised crossing. The station platform and track are separate from the road. The offline checks include both road lanes, the train schedule, door landings and the crossing to the cave mouth.
 
 
+## Driving and sailing
+
+In Walk choose Car park or Marina and press E. Use W and S for forward and reverse, A and D to steer, and Space to brake. On touch screens hold Move or Reverse, drag on the scene to steer and hold Brake to stop. Slow down beside a safe landing to exit with E. Away from shore, stop and choose Return to marina to bring the boat back and step off.
+
 ## Preview diagnostics
 
 With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal.

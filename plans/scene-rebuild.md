@@ -20,8 +20,8 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the ladder review.** Continue acceptance and
-refinements across 1–9. Prioritize manual driving and vehicle handling,
+**Resume here after the driving review.** Continue acceptance and
+refinements across 1–9. Prioritize traffic conflicts and camera clearance,
 then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
@@ -184,3 +184,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Passed 60 Hz checks of a planted sole and gripping palm against rendered rung boxes and clothed bounds inside both hatch footprints throughout ascent and descent. This does not measure individual finger contact or exclude every swing collision. Full offline suite passed with 734,555 instanced triangles. Standalone, multiplayer handoff and production builds passed via Node.
 - IAB at 127.0.0.1:4176/?scene=preview showed the upper climb at dusk, the SkyPod return prompt and the start of descent. From CN Tower patio hold D then W about .47 seconds each at normal frame rates, then E. The toolbar partly covered the feet and first person showed a close wall. Widened both lenses and angled the profile. Production reloaded without sampled errors or warnings, but the browser dropped to 1 fps even with visibility on. Final framing, lower climb and complete manual return need another look. No matched before capture, full lighting sweep, device, touch, Lighthouse or lifecycle checks this pass. Playwright clicks scrolled Explore and Walk toward the centre of the viewport. Compare coordinate clicks before changing site scrolling.
 - Next test Car park driving, turning, reversing, collisions and exits. Check the ring and western connection, then manual boat circuits, traffic and outstanding art checks. If IAB remains throttled, extract the vehicle movement step for repeatable offline input tests and record manual gaps. Do not treat a throttled background HUD sample as GPU performance.
+
+### 2026-12-16 • Driving inputs and ladder round trips
+
+- IAB recovered to 60 fps. At dusk walked from the patio to SkyPod and back, walked around the shaft to Centre Pod and climbed back to the patio. Both side shots showed hat and boots clear of the toolbar. The upper shot partially hides the hand behind a rail. The camera cuts to first person at the hatch. The two ladder trips used no Travel after arriving on the patio.
+- Fixed the initial shuttle collision footprint, separated touch Brake from Reverse, limited drive steps to 1/60 s, added speed and reverse readouts, checked exits against transit and added Return to marina when stopped away from a landing. The offline fixture uses steering and throttle to follow the ring at 15, 60 and 120 Hz, both tunnel lanes between x=-44 and -140 and the marina to the eastern underpass. It also checks braking, reversing, facade collision, moving exit rejection and reboarding. Passed full suite (734,555 instanced triangles), scene, multiplayer and production builds via Node.
+- In IAB production verified sedan movement, 9 km/h forward and 8 km/h reverse samples, braking, exit, sailing west to the ring, turning north, stopping offshore, returning, reboarding and disembarking. No warnings or errors sampled. No physical touch, sustained GPU, Lighthouse or new lifecycle check. Manual full circuits, the York exit turn onto the road, the western junction, battery simulation, boat banking, TTC conflicts and ferry avoidance remain open. Do not infer smooth continuous play from HUD samples.

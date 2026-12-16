@@ -402,6 +402,7 @@ assert.ok(!game.active&&!game.done);
 console.log('Tower clearance, aquarium, stadium, roof and batting checks passed');
 
 import {track} from './src/transit.js';
+import {driveStep,vehicleExit} from './src/driving.js';
 const {tram}=map;
 const operator=tram.v.getObjectByName('TTC operator');
 const passenger=new T.Vector3();
@@ -457,6 +458,14 @@ for(let i=0;i<=512;i++){
   }
 }
 const boat=map.actions.find(a=>a.boat).v;
+for(const ride of [car,map.actions.find(a=>a.boat)]){
+  assert.equal(vehicleExit(map,ride,-2),null);
+  assert.equal(vehicleExit(map,ride,2),null);
+  const {point:[x,h,z]}=vehicleExit(map,ride,0);
+  assert.equal(map.ground(x,z),h);
+  assert.ok(!map.tram.occupied(x,z));
+  assert.ok(ride.v.position.distanceTo(new T.Vector3(x,h,z))<3,'Reboarding after exit');
+}
 assert.ok(map.navigable(boat.position.x,boat.position.z,boat.rotation.y),'Marina clearance');
 for(let x=16;x>=0;x-=.125)assert.ok(map.navigable(x,31.5,-Math.PI/2),'South channel '+x);
 for(let z=30;z>=0;z-=.125)assert.ok(map.navigable(0,z,Math.PI),'Equinox south channel '+z);
@@ -552,6 +561,76 @@ for(let j=0;j<=48;j++){
   assert.equal(map.road(x,z,Math.PI-a,0),0,'York driveway onto the ring');
 }
 console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera trees and vehicle turns passed');
+
+// Exercise actual drive inputs and collision responses, independent of
+// the parked meshes used by later pedestrian and ferry checks.
+for(const hz of [15,60,120]){
+  const v=new T.Group(),dt=1/hz,start=track(0);
+  v.position.set(start.x,start.y,start.z);
+  v.rotation.y=start.yaw+Math.PI;
+  const ride={v};
+  let speed=0,distance=0;
+  while(distance<4*(42+7*Math.PI)){
+    const aim=track(distance+1.6);
+    const error=Math.atan2(aim.x-v.position.x,aim.z-v.position.z)-v.rotation.y;
+    speed=driveStep(map,ride,speed,dt,{steer:Math.sin(error)*4,throttle:speed<6?1:0});
+    assert.ok(speed>0,'Blocked on ring at '+distance);
+    distance+=speed*dt;
+    const point=track(distance);
+    assert.ok(Math.hypot(v.position.x-point.x,v.position.z-point.z)<.62,'Drift on ring at '+distance);
+  }
+  for(let i=0;i<hz;i++)speed=driveStep(map,ride,speed,dt,{steer:0,throttle:1,brake:true});
+  assert.equal(speed,0,'Brake holds against throttle');
+  const stopped=v.position.clone();
+  for(let i=0;i<hz;i++)speed=driveStep(map,ride,speed,dt,{steer:0,throttle:0,brake:true});
+  assert.ok(v.position.equals(stopped),'Holding brake must not reverse');
+  speed=driveStep(map,ride,speed,.25,{steer:1,throttle:-1});
+  assert.ok(speed<0&&v.position.x>stopped.x,'Reverse on south straight');
+  v.position.copy(car.v.position);
+  v.rotation.set(0,0,0);
+  speed=driveStep(map,ride,0,1,{steer:0,throttle:1});
+  assert.ok(speed===0&&v.position.z>car.v.position.z&&v.position.z< -22.7,'Stop before rear facade');
+}
+console.log('Driven ring, braking, reversing and collision at 15, 60 and 120 Hz passed');
+
+function followRoute(ride,points){
+  const {v}=ride;
+  let speed=0,frames=0;
+  for(const [x,z] of points){
+    while(Math.hypot(x-v.position.x,z-v.position.z)>1){
+      const turn=Math.atan2(x-v.position.x,z-v.position.z)-v.rotation.y;
+      speed=driveStep(map,ride,speed,1/60,{steer:Math.sin(turn)*6,throttle:speed<4?1:0});
+      assert.ok(speed>0&&++frames<6000,'Vehicle stalled at '+v.position.toArray()+' toward '+[x,z]);
+    }
+  }
+}
+{
+  const v=new T.Group(),route=[];
+  v.position.copy(boat.position);
+  v.rotation.y=boat.rotation.y;
+  for(let j=0;j<=48;j++){
+    const a=j*Math.PI/96;
+    route.push([3-3*Math.sin(a),28.5+3*Math.cos(a)]);
+  }
+  route.push([0,3]);
+  for(let j=1;j<=48;j++){
+    const a=j*Math.PI/96;
+    route.push([3-3*Math.cos(a),3-3*Math.sin(a)]);
+  }
+  route.push([44,0]);
+  followRoute({v,boat:true},route);
+  assert.ok(vehicleExit(map,{v,boat:true},0).returnToMarina);
+  for(const direction of [-1,1]){
+    const lane=direction<0?.78:3.65,start=direction<0?-44:-140;
+    v.position.set(...map.west.section(start).point(lane));
+    v.rotation.set(0,direction*Math.PI/2,0);
+    followRoute({v},Array.from({length:96},(_,i)=>{
+      const [x,,z]=map.west.section(start+direction*(i+1)).point(lane);
+      return [x,z];
+    }));
+  }
+}
+console.log('Driven marina to east underpass and both tunnel directions passed');
 
 // Board on foot at each berth and ride both directions without a seat action.
 {

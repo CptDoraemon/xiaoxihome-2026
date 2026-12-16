@@ -193,7 +193,8 @@ export function world(T,scene) {
     box(white,side*.69,.77,0,.09,.04,2.14,boat);
   }
   box(red,0,.44,-1.87,.58,1,.52,boat);
-  actions.push({v:boat,label:'Sail',drive:true,boat:true,seatHeight});
+  actions.push({v:boat,label:'Sail',drive:true,boat:true,seatHeight,
+    berth:boat.position.clone(),heading:boat.rotation.y});
 
   // Equinox. Project onto each plank's centre line for the walk surface.
   function surface(a,b,width){
