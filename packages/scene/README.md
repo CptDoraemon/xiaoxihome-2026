@@ -42,7 +42,7 @@ Open /packages/scene/walkthrough.html in Vite dev. Select a route to capture the
 
 With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal. It also checks keyboard focus, simulated fullscreen denial and WebGL context restoration when supported.
 
-Open /packages/scene/controls.html to check the actual hero and a simulated coarse pointer at six viewport sizes. It compares control bounds for orbit, both lenses, batting, driving and sailing. It leaves the sedan ready for pointer input. This does not emulate a phone GPU or multitouch.
+Open /packages/scene/controls.html to check the actual hero and a simulated coarse pointer at six viewport sizes. It compares control bounds for the intro, orbit, both lenses, batting, driving and sailing. It leaves the sedan ready for pointer input. This does not emulate a phone GPU or multitouch.
 
 Open /packages/scene/profile.html for a four-view browser sample. Keep the tab visible. Each view gets two seconds to settle followed by six seconds of animation-frame measurements. The report shows median, mean, p95, maximum and the last HUD sample for each view. Draw calls and triangles include the scene, shadow redraws and fullscreen resolve. Hover the readout for internal and output pixel sizes, MSAA and renderer resource counts. Use /packages/scene/profile.html?tour for three one-minute passes with ten-second warmups. Automatic settings can change during a sample. These pages are for development and stay outside the production build.
 

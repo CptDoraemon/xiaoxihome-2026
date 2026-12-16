@@ -108,7 +108,21 @@ export function initScene(elementId) {
         if (reducedMotion) setUserPaused(true);
         else apply(); // in case the visitor scrolled away while it was loading
       })
-      .catch((err) => console.warn('[scene]', err));
+      .catch((err) => {
+        if (preview) {
+          // Keep the static picture and a way back even if the preview script itself fails.
+          el.append(toggle);
+          toggle.hidden = false;
+          if (!el.querySelector('.scene-error')) {
+            const notice = document.createElement('p');
+            notice.className = 'scene-error';
+            notice.setAttribute('role', 'alert');
+            notice.textContent = 'The 3D scene could not load here. Try reloading the page.';
+            el.append(notice);
+          }
+        }
+        console.warn('[scene]', err);
+      });
 
   // Don't compete with first paint; the page is fully usable without the scene.
   if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2000 });

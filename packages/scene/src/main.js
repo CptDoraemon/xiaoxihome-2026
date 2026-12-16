@@ -12,12 +12,16 @@ import { lighting } from './lighting.js';
 import { world, places } from './world.js';
 import { controls } from './ui.js';
 
-let active;
+const assetBase=document.currentScript?.src||document.baseURI;
+let active,failedLoader;
 export function init(target,options={}){
   if(active) return active;
   const host=typeof target==='string'?document.getElementById(target):target;
   if(!options||typeof options!=='object')options={};
   if(!(host instanceof HTMLElement)) return Promise.reject(new Error('Missing scene container'));
+  failedLoader?.remove();
+  failedLoader=null;
+  const abort=new AbortController();
   const root=document.createElement('div');
   root.className='isles';
   root.style.cssText='position:absolute;inset:0;overflow:hidden';
@@ -27,8 +31,15 @@ export function init(target,options={}){
   const loader=document.createElement('div');
   loader.className='scene-loader';
   loader.style.cssText='position:absolute;inset:0;z-index:3;display:grid;justify-items:center;align-content:end;gap:9px;padding-bottom:6vh;color:white;font:600 14px "DM Sans",sans-serif;text-shadow:0 1px 5px #142342;pointer-events:none';
-  const picture=options.loader?.[host.clientWidth>host.clientHeight?'wide':'tall'];
-  if(picture)loader.style.background='linear-gradient(transparent 70%,#10163888),center / cover url('+JSON.stringify(picture)+')';
+  const orientation=host.clientWidth>host.clientHeight?'wide':'tall';
+  const picture=options.loader?.[orientation];
+  if(typeof picture==='string'&&picture){
+    const fallback=new URL('loader-'+orientation+'.webp',assetBase).href;
+    let primary;
+    try{primary=new URL(picture,document.baseURI).href}catch{primary=fallback}
+    const backgrounds=[...new Set([primary,fallback])].map(src=>'center / cover url('+JSON.stringify(src)+')');
+    loader.style.background=['linear-gradient(transparent 70%,#10163888)',...backgrounds,'linear-gradient(#37356e,#152839)'].join(',');
+  }
   const status=document.createElement('span'),bar=document.createElement('progress');
   status.setAttribute('role','status');
   bar.setAttribute('aria-label','Loading Toronto');
@@ -40,16 +51,29 @@ export function init(target,options={}){
     bar.value=value;
   }
   stage('Loading the 3D engine…',.1);
+  const slow=setTimeout(()=>stage('Still loading the 3D engine. If nothing appears, reload the page.',.1),12000);
   active=import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
     .then(async T=>{
+      clearTimeout(slow);
       stage('Building the city…',.35);
       await new Promise(requestAnimationFrame);
-      const handle=await start(T,root,options,stage);
+      const handle=await start(T,root,options,stage,abort);
       stage('Ready',1);
       if(matchMedia('(prefers-reduced-motion: reduce)').matches)loader.remove();
       else loader.animate([{opacity:1},{opacity:0}],{duration:650,fill:'forwards'}).onfinish=()=>loader.remove();
       return handle;
     }).catch(error=>{
+      clearTimeout(slow);
+      abort.abort();
+      bar.hidden=true;
+      loader.className='scene-error';
+      loader.style.background='linear-gradient(transparent 65%,#101638cc)';
+      status.setAttribute('role','alert');
+      status.textContent=/WebGL context/i.test(error.message)
+        ?'This browser cannot show 3D graphics (WebGL is off).'
+        :'The 3D scene could not load here. Try reloading the page.';
+      failedLoader=loader;
+      host.append(loader);
       root.remove();
       active=null;
       throw error;
@@ -57,11 +81,14 @@ export function init(target,options={}){
   return active;
 }
 
-async function start(T,root,options,stage){
+async function start(T,root,options,stage,abort){
   const {sin,cos,hypot,PI}=Math;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-  const abort=new AbortController();
   const on=(el,type,fn,opts={})=>el.addEventListener(type,fn,{...opts,signal:abort.signal});
+  const canvas=document.createElement('canvas');
+  const attributes={antialias:false,powerPreference:'high-performance',alpha:false};
+  const context=canvas.getContext('webgl2',attributes)||canvas.getContext('webgl',attributes);
+  if(!context)throw Error('WebGL context unavailable');
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.055,380);
   const sun=new T.DirectionalLight(0xffd19b,2.2),sky=new T.HemisphereLight(0xfff4f1,0xffcabb,1.5);
   sun.position.set(-42,65,32);
@@ -89,10 +116,10 @@ async function start(T,root,options,stage){
   scene.add(fill);
   stage('Preparing textures…',.58);
   await new Promise(requestAnimationFrame);
-  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({...attributes,canvas,context});
   // Keep shadow, scene and resolve counters together until the next frame.
   renderer.info.autoReset=false;
-  const canvas=renderer.domElement;
+
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label','Toronto islands. Drag to orbit, G to walk, F to fly.');
   root.append(canvas);
@@ -296,7 +323,7 @@ async function start(T,root,options,stage){
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
-    portraitSetback=name==='Airport'||name==='Centre Island'?.15:0;
+    portraitSetback=(name==='Airport'||name==='Centre Island') ? .15 : 0;
     if(from){
       const arc=Math.min(110,from.point.distanceTo(focus)*.65);
       const turn=Math.atan2(sin(yaw-from.yaw),cos(yaw-from.yaw));
@@ -382,7 +409,7 @@ async function start(T,root,options,stage){
     canvas.focus({preventScroll:true});
   }
   function interact(){
-    if(mode!=='walk')return;
+    if(mode!=='walk'||paused||lost)return;
     // A boarding prompt can disappear as soon as the vehicle moves.
     // Keep the next keyboard command in the scene when its button hides.
     canvas.focus({preventScroll:true});
@@ -722,7 +749,7 @@ async function start(T,root,options,stage){
     }
     ferry.update(clock,mode==='walk'&&!riding&&!free?p:null,riding?.boat?riding.v:null);
     map.traffic.advance(dt,mode==='walk'&&!riding&&!free?p:absent,map.car);
-    waterClock+=dt*(reduced.matches?.4:1);
+    waterClock+=dt*(reduced.matches ? .4 : 1);
     map.update(clock,mode==='walk'?p:absent,waterClock);
     // Keep the static shadow cache, refreshing it in steps during roof travel.
     if(shadow&&shadowRoof!==park.opening&&(Math.abs(shadowRoof-park.opening)>.055||park.opening===park.openingTarget)){
@@ -921,9 +948,10 @@ async function start(T,root,options,stage){
   }
 
   function clear(){keys.clear();pointers.clear();hover=clicked=false;steering=0}
+  on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);
   on(window,'keydown',e=>{
-    if(paused||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
+    if(paused||lost||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
       ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
     if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!riding?.drive)return;
@@ -955,7 +983,7 @@ async function start(T,root,options,stage){
         yaw=0;pitch=cockpit?.09:.29;lastTap=null;
       }else lastTap=e;
     }
-    if(!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
+    if(lost||paused||!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
       hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)>8)return;
     const bounds=canvas.getBoundingClientRect();
     for(const spot of map.overlooks){
@@ -969,6 +997,7 @@ async function start(T,root,options,stage){
     }
   });
   on(canvas,'pointerdown',e=>{
+    if(paused||lost)return;
     tapStart=pointers.size?null:e;
     clicked=true;
     canvas.focus({preventScroll:true});
@@ -1013,7 +1042,6 @@ async function start(T,root,options,stage){
       const gap=v=>Math.max(1,hypot(v.clientX-other.clientX,v.clientY-other.clientY));
       zoom(gap(prev)/gap(e),(e.clientX+other.clientX)/2,(e.clientY+other.clientY)/2);
     }else{
-      spin=false;
       if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
       if(riding?.drive&&e.pointerType==='touch')steering=clamp(steering-(e.clientX-prev.clientX)/70,-1,1);
       yaw-=(e.clientX-prev.clientX)*(lookout?.fov ? .0015 : .006);
@@ -1023,7 +1051,7 @@ async function start(T,root,options,stage){
     pointers.set(e.pointerId,e);
   });
   on(canvas,'wheel',e=>{
-    if(paused||mode==='fly'||(options.wheel==='after-click'&&!clicked))return;
+    if(paused||lost||mode==='fly'||(options.wheel==='after-click'&&!clicked))return;
     if(options.wheel==='modifier'&&!e.ctrlKey&&!e.metaKey){ui.notify('Hold Ctrl or ⌘ while scrolling to zoom');return}
     e.preventDefault();
     zoom(Math.exp(e.deltaY*.001),e.clientX,e.clientY);
@@ -1044,6 +1072,7 @@ async function start(T,root,options,stage){
   });
   const observer=new ResizeObserver(resize);
   observer.observe(root);
+  abort.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
   const textures=new Set();
   scene.traverse(obj=>{
     if(obj.material?.map)textures.add(obj.material.map);
@@ -1081,7 +1110,7 @@ async function start(T,root,options,stage){
       if(disposed)return;
       disposed=true;
       cancelAnimationFrame(frame);
-      leaveFull();abort.abort();observer.disconnect();
+      leaveFull();abort.abort();
       const resources=new Set();
       for(const tree of [scene,pass])tree.traverse(obj=>{
         if(obj.isInstancedMesh)resources.add(obj);

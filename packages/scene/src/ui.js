@@ -37,6 +37,9 @@ export function controls(root,options,on,commands){
 
   @media(max-width:680px){.isles :is(button,select){padding:7px 9px}}
 
+  @media(max-width: 680px) and (orientation:portrait){
+    .hero:not(.is-exploring) .isles .bar:has(select[hidden]){bottom:30px}
+  }
   .isles .notice{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#122b42ef;border-radius:14px;padding:9px 16px;text-align:center;pointer-events:none}
   .isles .notice:empty{display:none}
   .isles .panel a{color:#aff0ff}

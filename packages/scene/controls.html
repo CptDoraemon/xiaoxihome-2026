@@ -22,7 +22,6 @@ async function check(){
   const root=find('.isles');
   root.classList.add('touch');
   const click=name=>[...doc.querySelectorAll('button')].find(b=>b.textContent.trim()===name).click();
-  click('Explore My City');
   await doc.fonts.ready;
   const issues=new Set();
   let checked=0;
@@ -31,6 +30,7 @@ async function check(){
       frame.width=w;frame.height=h;
       await tick();await tick();
       const nodes=[...doc.querySelectorAll('.isles :is(.bar button,.bar select,.pad,.corner button,.corner select,.fullscreen,.hint,.timing,.info),.hero__preview,.hero__back,[data-scene-pause]')];
+      if(name==='intro')nodes.push(...doc.querySelectorAll('.hero__actions .button'));
       const rects=[];
       for(const el of nodes){
         const r=el.getBoundingClientRect();
@@ -46,6 +46,8 @@ async function check(){
       checked++;
     }
   }
+  await sample('intro');
+  click('Explore My City');
   await sample('orbit');
   click('Walk');
   for(const stop of ['Pine ridge','Falls telescope','Home plate','Marina','Car park']){
