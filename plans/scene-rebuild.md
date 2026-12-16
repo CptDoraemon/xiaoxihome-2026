@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** All 12 bridge routes passed IAB and offline after 5822d4c. Next rendering pass and final review. Use 5186 dev, 4186 production. Physical phone and Lighthouse not available.
+**Current handover status.** Rink reflection and horizon verified after 3be8be0 in IAB on 5186/4186. Next complete upscaling, long-distance visibility and final review. Physical device and Lighthouse checks unavailable.
 
 ## Checkpoints before compaction
 
@@ -305,3 +305,8 @@ Append implementation results, browser observations, test coverage and the next 
 ### Continuous Equinox keyboard circuit
 
 - Built a single walk from Equinox through all twelve directed approaches. Unlike isolated deck rays this uses the actual W/A/S/D event handlers with substeps and checks each district arrival before moving on. A tree by the aquarium stopped the return crossing at x 6.05 z 6.83. Moved its planting to the west facade and rechecked in the offline suite and Bridge walkthrough. IAB showed 12 successful arrivals without any intermediate Travel. The last frame at Aquarium switches to first person near the wall. This is scripted keyboard input, not manual timing. DEUQjY-r builds passed.
+
+### Rink reflection and horizon
+
+- Matched 920 × 530 Dusk IAB views of Hiking Island, City Hall and a backward walk at the rink. The sunset disc and glow now blend into distant lake haze. Previously the lake cut a horizontal line through the sun. The ice now renders the plaza, visitor and skaters from a mirrored camera into a half-size target. It skips distant, hidden and offscreen views and shares the existing shadow cache. Lake highlights are still stylized.
+- Initial pass showed 729k walking and 726k aerial triangles on the HUD. Removed small trim and flower instances from the reflection pass. Rechecked at high quality, walking 320 draws/655k triangles and City Hall preset 249/643k. Both sampled 60 fps. Verified production night with shadows and AA off, then restored defaults. Offline tests cover layer exclusions, half size, camera height, distance, batch restoration and shadow state. Full suite and builds passed VmUKUtcC.

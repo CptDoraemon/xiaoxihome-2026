@@ -1,3 +1,4 @@
+import {iceReflection} from './ice-reflection.js';
 import {woods,fallsRegion,caveMouth,field} from './regions.js';
 import {chaseDistance} from './camera.js';
 import { battery, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
@@ -125,6 +126,7 @@ async function start(T,root,options,stage,abort){
   root.append(canvas);
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
+  const reflection=iceReflection(T,scene,map.ice,player,sky,sun);
   const target=new T.WebGLRenderTarget(1,1);
   const pass=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
   // Estimate the luminance gradient at the source pixel. Sample along
@@ -762,6 +764,7 @@ async function start(T,root,options,stage,abort){
   }
   function draw(){
     renderer.info.reset();
+    reflection.render(renderer,camera,target.width,target.height);
     const composite=target.samples||target.width!==canvas.width||target.height!==canvas.height;
     renderer.setRenderTarget(composite?target:null);
     renderer.render(scene,camera);
@@ -1188,6 +1191,7 @@ async function start(T,root,options,stage,abort){
         if(obj.material){resources.add(obj.material);if(obj.material.map)resources.add(obj.material.map);if(obj.material.emissiveMap)resources.add(obj.material.emissiveMap)}
       });
       for(const item of resources)item.dispose();
+      reflection.dispose();
       sun.shadow.dispose();target.dispose();renderer.dispose();renderer.forceContextLoss();
       root.remove();active=null;
     }

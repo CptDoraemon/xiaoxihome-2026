@@ -167,6 +167,37 @@ const city={x:-14,z:15.25};
 assert.ok(reached.has([city.x*4,city.z*4].join(',')),'City Hall lobby entrance disconnected');
 assert.equal(map.ground(-19,15.88),null,'Sign must block walking');
 assert.equal(map.ground(...places['City Hall']),.065,'Spawn must be on the ice');
+{
+  const {iceReflection}=await import('./src/ice-reflection.js');
+  const sky=new T.HemisphereLight(),sun=new T.DirectionalLight();
+  const mirror=iceReflection(T,scene,map.ice,map.player.body,sky,sun);
+  const camera=new T.PerspectiveCamera(47,16/9,.16,2600);
+  const counts=scene.children.filter(o=>o.isInstancedMesh).map(o=>[o,o.count]);
+  const planes=[],renderer={
+    clippingPlanes:planes,shadowMap:{needsUpdate:true},
+    getClearAlpha:()=>0,getClearColor(){},setClearColor(){},
+    setRenderTarget(target){assert.equal(target.width,640);assert.equal(target.height,360)},
+    render(world,eye){
+      assert.ok(!eye.layers.test(map.ice.layers),'Avoid reflection feedback');
+      assert.ok(eye.layers.test(scene.getObjectByName('City Hall skaters').layers));
+      assert.ok(Math.abs(eye.position.y+camera.position.y-.13)<.0001);
+      assert.ok(!renderer.shadowMap.needsUpdate);
+      assert.ok(counts.some(([mesh,n])=>mesh.count<n));
+      frames++;
+    }
+  };
+  let frames=0;
+  for(const [x,y,z] of [[-16,2,24],[-16,21,44],[102,8,-132]]){
+    camera.position.set(x,y,z);
+    camera.lookAt(-16,0,21);
+    mirror.render(renderer,camera,1280,720);
+    assert.ok(renderer.shadowMap.needsUpdate&&renderer.clippingPlanes===planes);
+    for(const [mesh,n] of counts)assert.equal(mesh.count,n);
+  }
+  assert.equal(frames,2);
+  assert.equal(map.ice.material.uniforms.reflectionAmount.value,0);
+  mirror.dispose();
+}
 const skaters=scene.getObjectByName('City Hall skaters');
 const matrix=new T.Matrix4();
 for(const [x,z] of [places['City Hall'],[-16,23.93],[-10.36,21]]){

@@ -159,3 +159,4 @@ version and gets a line in the change log below.
 - All preview menu trips now run a 1.6 second light-column transition unless reduced motion is enabled. Escape returns to orbit. Added walk and ride location labels and vertical telescope aiming with arrows. No change to external options or handle.
 - Preview adds Ice cream truck, Fountain bench and Island bench Travel stops, seating at Equinox and more plaza benches, and closer collision checks around planting, skaters and students.
 - Moved the aquarium planting away from the southeast Equinox approach. Verified all directed bridge crossings through the preview keyboard handlers.
+- Preview rink reflections now run at half the scene buffer dimensions, with local layer and distance culling. Lake and sky share sunset glow. No API change.

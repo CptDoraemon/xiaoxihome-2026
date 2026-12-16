@@ -317,7 +317,12 @@ export function lake(T,scene) {
         float path=pow(max(0.,sun),470.)*(1.-smoothstep(.25,.66,view.y));
         vec3 tint=mix(vec3(1.,.39,.08),vec3(.32,.63,1.),night);
         c+=tint*path*(.13+glint*2.7+smoothstep(.5,1.85,wave)*.64);
-        gl_FragColor=vec4(mix(c,hazeColor,smoothstep(hazeRange.x,hazeRange.y,range)),1.);
+        // Match the sky's solar glow where the finite lake meets the dome.
+        // Only the last haze band receives it, leaving the moving path crisp.
+        float alignment=dot(-view,solar);
+        vec3 halo=vec3(1.,.56,.22)*(pow(max(alignment,0.),18.)*.6+smoothstep(.998,.999,alignment));
+        vec3 haze=hazeColor+halo*smoothstep(.32,1.,range/hazeRange.y);
+        gl_FragColor=vec4(mix(c,haze,smoothstep(hazeRange.x,hazeRange.y,range)),1.);
         #include <colorspace_fragment>
       }`
   }));

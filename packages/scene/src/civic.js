@@ -72,15 +72,19 @@ export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water
     rod(gold,point(j,.14),point(j+1,.14),.042);
   }
   const ice=new T.Mesh(new T.PlaneGeometry(14,8),new T.ShaderMaterial({
-    uniforms:{...water,tracks:{value:tracks}},
+    uniforms:{...water,tracks:{value:tracks},reflectionMap:{value:null},reflectionAmount:{value:0}},
     vertexShader:`
       varying vec2 st;
-      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+      varying vec4 clipPoint;
+      void main(){st=uv;clipPoint=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=clipPoint;}
     `,
     fragmentShader:`
       varying vec2 st;
+      varying vec4 clipPoint;
       uniform float sunlight;
       uniform vec2 tracks[6];
+      uniform sampler2D reflectionMap;
+      uniform float reflectionAmount;
       void main(){
         vec2 p=st*vec2(14.,8.);
         float grain=fract(sin(dot(floor(p*32.),vec2(97.7,45.1)))*4711.);
@@ -99,6 +103,14 @@ export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water
           vec2 d=(p-tracks[i])*vec2(1.6,2.8);
           c*=1.-.51*exp(-dot(d,d));
         }
+        if(reflectionAmount>0.){
+          vec2 uv=.5+vec2(.5,-.5)*clipPoint.xy/clipPoint.w;
+          uv.y+=.002*scratch;
+          vec4 image=texture2D(reflectionMap,uv);
+          float remaining=clamp(1.-image.a,0.,1.);
+          float gloss=.28+.21*st.y+.058*grain;
+          c=mix(c,image.rgb+remaining*c,gloss*reflectionAmount);
+        }
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
@@ -106,4 +118,5 @@ export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water
   ice.position.set(-16,.065,21);
   ice.rotation.x=-PI/2;
   scene.add(ice);
+  return ice;
 }
