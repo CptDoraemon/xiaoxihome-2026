@@ -1,3 +1,4 @@
+import {field} from './regions.js';
 import {twinProp} from './twin-prop.js';
 import {airliner} from './airliner.js';
 import {terminal} from './terminal.js';
@@ -7,11 +8,11 @@ const {sin,cos,abs,hypot,PI}=Math;
 const cx=-54,cz=-40.63,heading=1.15,deck=.087;
 const asphalt=0x514f60;
 function runwayPoint(d,y=deck){
-  return [cx+d*sin(heading),y,cz+d*cos(heading)];
+  return [field.dx+cx+d*sin(heading),y,field.dz+cz+d*cos(heading)];
 }
 
 function airfield(api){
-  const {box,cyl,rock,tree,lamp,reflection,plank,paths}=api;
+  const {box,cyl,rock,tree,lamp,paths}=api;
   // A low meadow follows the superellipse of the island, leaving a
   // narrow limestone walk along the shore.
   for(let i=-14;i<=14;i++){
@@ -95,18 +96,22 @@ function airfield(api){
   box(asphalt,-47.45,.049,-41.17,4.68,.04,2.72);
   for(let j=0;j<5;j++)box(cream,-48.8,.074,-42.16+j*.49,.65,.009,.212);
   for(let j=0;j<9;j++)box(0xf2cc9f,-48.8-j*.268,.046,-42.8-j*.5,1.06,.048,.57).rotation.y=.49;
-  // The west end of the ring meets the road at its outside edge.
-  const road=t=>[-31.48-14.03*t,0,-30.32-10.98*t+1.4*sin(t*tau)];
-  for(let i=0;i<24;i++){
-    const a=road(i/24),b=road((i+1)/24);
+}
+
+function approach({box,cyl,lamp,reflection,plank}){
+  const [endX,endZ]=field.point(-45.51,-41.3);
+  const road=t=>[-31.48+(endX+31.48)*t,0,-30.32+(endZ+30.32)*t+2.4*sin(t*tau)];
+  const count=72;
+  for(let i=0;i<count;i++){
+    const a=road(i/count),b=road((i+1)/count);
     const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz),yaw=Math.atan2(dx,dz);
     plank(a,b,false,3.27);
     const shift=(r,h)=>[(a[0]+b[0])/2+r*cos(yaw),h,(a[2]+b[2])/2-r*sin(yaw)];
-    box(asphalt,...shift(0,.027),3.27,.025,len+.37).rotation.y=yaw;
+    box(asphalt,...shift(0,.027),3.27,.025,len+.008).rotation.y=yaw;
     if(i%2===0)box(white,...shift(0,.046),.056,.012,len*.79).rotation.y=yaw;
     for(const s of [-1,1]){
-      box(cream,...shift(1.57*s,.05),.143,.11,len+.37).rotation.y=yaw;
-      if(i%5===2&&i<16){
+      box(cream,...shift(1.57*s,.05),.143,.11,len+.008).rotation.y=yaw;
+      if(i%5===2&&i<count-4){
         const [x,,z]=shift(1.54*s,0);
         lamp(x,z);
         reflection(x,z);
@@ -157,66 +162,74 @@ function windsock({group,cyl,rod,animate}){
   animate.push(t=>sock.rotation.set(0,.18*sin(t*1.7),.072*sin(t*4),'YXZ'));
 }
 
-function flight(api,plane){
-  const {T,animate,scene}=api;
+// A jet arriving on the northwest heading brakes to the departure mark.
+// The next aircraft approaches from the northeast, clear of downtown.
+function service({T,animate,scene},jets){
+  const dwell=12,roll=2,leg=21,gap=10,cycle=dwell+leg*2+gap;
   const shade=new T.Mesh(new T.CircleGeometry(1,28),new T.MeshBasicMaterial({
     color:0x332744,transparent:true,depthWrite:false,opacity:.32
   }));
   shade.scale.set(1.03,3.76,1);
   shade.rotation.set(-PI/2,heading,0,'YXZ');
   scene.add(shade);
-  // Join a level takeoff and landing roll to a long, banked circuit.
-  // Reparameterize by arc length to avoid speeding up between control points.
-  const route=new T.CatmullRomCurve3([
-    runwayPoint(0),runwayPoint(6),runwayPoint(10,.53),runwayPoint(19,5.4),
-    [-21,17,-24],[2,22,-35],[36,24,-36],[55,20,-11],
-    [45,17,26],[15,18,45],[-29,19,44],[-58,24,22],[-77,24,-13],
-    [-98,18,-52],[-89,10,-59.55],runwayPoint(-24,4.6),runwayPoint(-14,1.27),
-    runwayPoint(-9,.22),runwayPoint(-7),runwayPoint(-3),runwayPoint(0)
-  ].map(p=>new T.Vector3(...p)));
-  route.arcLengthDivisions=1200;
-  const length=route.getLength(),speed=10,roll=1.5;
-  const duration=length/speed+roll,cycle=8+duration;
-  const ahead=new T.Vector3(),behind=new T.Vector3(),tangent=new T.Vector3();
-  let start=0,last=0;
+  const rig={cycle,plane:jets[0],boarding:true};
+  function position(t,inbound,out){
+    const distance=t<roll?4.5*t*t:18*(t-roll/2);
+    const d=4+(inbound?distance:-distance);
+    const lift=Math.max(0,distance-(inbound?3:9));
+    // Keep the initial climb gentle over the runway.
+    const altitude=deck+.24*lift*lift/(lift+8);
+    const [x,y,z]=runwayPoint(d,altitude);
+    const bend=inbound?Math.max(0,distance-18):0;
+    return out.set(x,y,z-1.23*bend*bend/(bend+43));
+  }
+  const tangent=new T.Vector3();
   function update(t){
-    last=t;
-    const time=Math.max(0,(t-start)%cycle-8);
-    const d=time<roll?speed*time*time/(2*roll):
-      time>duration-roll?length-speed*(duration-time)**2/(2*roll):speed*(time-roll/2);
-    const f=Math.min(1,d/length);
-    route.getPointAt(f,plane.position);
-    plane.position.y=Math.max(deck,plane.position.y);
-    route.getTangentAt(f,tangent);
-    route.getTangentAt(Math.min(1,f+.009),ahead);
-    route.getTangentAt(Math.max(0,f-.009),behind);
-    const turn=behind.z*ahead.x-behind.x*ahead.z;
-    const bank=T.MathUtils.clamp(turn*1.15,-.42,.42);
-    const pitch=-Math.asin(tangent.y)*T.MathUtils.smoothstep(plane.position.y,deck,.55);
-    plane.rotation.set(pitch,Math.atan2(tangent.x,tangent.z),bank,'YXZ');
-    shade.visible=plane.position.y<.61;
+    const elapsed=t%cycle,inbound=elapsed>=dwell+leg+gap;
+    const hidden=elapsed>=dwell+leg&&!inbound;
+    const jet=jets[(Math.floor(t/cycle)+Number(inbound))%2];
+    rig.plane=jet;
+    rig.boarding=elapsed<dwell;
+    for(const other of jets)other.visible=other===jet&&!hidden;
+    shade.visible=false;
+    if(hidden)return;
+    const time=inbound?cycle-elapsed:Math.max(0,elapsed-dwell);
+    position(time,inbound,jet.position);
+    position(time+.01,inbound,tangent).sub(jet.position).normalize();
+    if(inbound)tangent.negate();
+    const lift=T.MathUtils.smoothstep(jet.position.y,deck,deck+1.1);
+    const pitch=inbound?-.052*lift:-Math.asin(tangent.y)*lift;
+    jet.rotation.set(pitch,Math.atan2(tangent.x,tangent.z),0,'YXZ');
+    jet.userData.gear.visible=jet.position.y<4;
+    shade.visible=jet.position.y<.61;
     if(shade.visible){
-      shade.position.set(plane.position.x,.109,plane.position.z);
-      shade.material.opacity=.34*(1-T.MathUtils.smoothstep(plane.position.y,.12,.61));
+      shade.position.set(jet.position.x,.114,jet.position.z);
+      shade.material.opacity=.34*(1-T.MathUtils.smoothstep(jet.position.y,.12,.61));
     }
-    if(plane.userData.gear)plane.userData.gear.visible=plane.position.y<4;
   }
   update(0);
   animate.push(update);
-  return {cycle,depart(){start=last-6;update(last)}};
+  return rig;
 }
 
 export function airport(api){
-  airfield(api);
-  controlTower(api);
-  windsock(api);
-  const lounge=terminal(api),plane=airliner(api);
-  const tour=flight(api,plane);
+  const local=field.local(api);
+  airfield(local);
+  approach(api);
+  controlTower(local);
+  windsock(local);
+  const lounge=terminal(local);
+  const jets=[airliner(api),airliner(api,0x14788a)];
+  jets.forEach(jet=>jet.traverse(o=>o.castShadow=false));
+  const flights=service(api,jets);
   function occupied(x,z){
-    if(plane.position.y>2)return false;
+    const plane=flights.plane;
+    if(!plane.visible||plane.position.y>2)return false;
     const dx=x-plane.position.x,dz=z-plane.position.z,a=plane.rotation.y;
     const u=abs(dx*cos(a)-dz*sin(a)),v=dx*sin(a)+dz*cos(a);
     return u<.92&&abs(v)<3.96||u<4&&abs(v+.35*u)<1;
   }
-  return {...lounge,...tour,plane,occupied};
+  return Object.assign(flights,{jets,occupied,indoors:field.query(lounge.indoors),
+    gate:field.point(...lounge.gate),destinations:field.stops(lounge.destinations),
+    apron:field.query((x,z)=>x<-43&&x>-66&&z<-35&&z>-48)});
 }

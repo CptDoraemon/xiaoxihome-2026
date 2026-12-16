@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Next step.** Move the northwest airport and separate the city tour from the jet service. Northeast ridge and southwest Niagara implemented.
+**Next step.** Verify final mobile wing margins and panorama. Walk all main islands, inspect York driveway and fix camera occlusions and overlapping surfaces.
 
 ## Checkpoints before compaction
 
@@ -239,3 +239,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Niagara focus moved to (−434, 230). Relocated the lake opening, station, cave trail, statues and cameras. Both lanes, train and shuttle follow the new alignment, with the submerged section ending at x=−410. Train travel time scales with length. Segmented the tunnel meshes, faded remote lights and adjusted the water lip after inspection. Full offline suite passed including both driving directions, stops and shuttle corners. Standalone, handoff and Vite builds passed.
 - IAB production Dusk covered boarding at Mimico, the complete GO trip, turned window view through glass and the cave platform exit. Reviewed balcony, both statue directions, and the final downstream view without distant floating lamp halos. The northern rock still slightly overhangs the lip. No physical device or Lighthouse check.
+
+### Airport and Centre Island flights
+
+- Airport moved to (−120, −106) with a longer walkable connection. Alternating red and teal jets wait 12 seconds, take off northwest, leave for 10 seconds between flight legs and approach from the northeast. Gate 1 follows the departing jet until it leaves the scene. Fly joins the independent island twin-prop loop. Island airstrip starts that tour from the runway. Both support C.
+- Offline bridge, terminal, two jet periods, gear and wing clearance, all four tour quadrants and return, builds and docs passed. IAB showed red departure, empty runway and teal approach, landing and boarding. Verified twin takeoff, cockpit and chase. Angled chase toward town after viewing the western turn and increased portrait distance after wingtip crop at 390 × 844. Recheck the final framing.

@@ -1,4 +1,4 @@
-import { woods,fallsRegion } from './regions.js';
+import { woods,fallsRegion,field } from './regions.js';
 import { shuttle } from './shuttle.js';
 import { airport as buildAirport } from './airport.js';
 import { transit } from './transit.js';
@@ -24,7 +24,7 @@ import { outskirts } from './travels.js';
 export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
-  Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(4.54,-63),
+  Airport:field.point(-54,-45.61), 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(4.54,-63),
   'GO Station':[-42.25,9.5], Niagara:fallsRegion.point(-163.55,-13.45), 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
@@ -428,7 +428,7 @@ export function world(T,scene) {
   const game=baseball(southeast,park);
 
   const api={...s,T,scene,random,actions,animate,tree,lamp,island,plank,floor,block,paths};
-  centreIsland({...api,barriers});
+  const tour=centreIsland({...api,barriers});
   island(...woods.point(0,-60),13,true);
   const forest=hiking(woods.local({...api,barriers,lanterns}));
   outskirts(api);
@@ -440,7 +440,7 @@ export function world(T,scene) {
     guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};
   const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
-  const {plane}=airport;
+  const {plane}=tour;
   paving(T,slabs,lanterns,water,animate);
   skaters(T,scene,animate,tracks);
   scene.userData.lanterns=lanterns;
@@ -454,7 +454,7 @@ export function world(T,scene) {
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
-  return {traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
+  return {tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
     water.clock.value=t;
     for(const tick of animate) tick(t,p);
   }};

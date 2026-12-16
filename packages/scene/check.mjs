@@ -1,4 +1,4 @@
-import {woods,fallsRegion,tunnelEnd} from './src/regions.js';
+import {woods,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -73,7 +73,7 @@ const reached=new Set(['0,0']),queue=[[0,0]];
 for(const [x,z] of queue){
   for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
     const key=u+','+v;
-    if(reached.has(key)||u < -268||u>168||v < -220||v>160)continue;
+    if(reached.has(key)||u < -540||u>168||v < -495||v>160)continue;
     const h=map.ground(u/4,v/4);
     if(h==null||Math.abs(h-map.ground(x/4,z/4))>.55)continue;
     reached.add(key);
@@ -480,39 +480,69 @@ console.log('TTC platforms, boarding, cameras, driving and boat clearances passe
 
 const {airport,plane}=map;
 const lounge=airport.destinations['Departure lounge'];
-const entrance=[-54,-49.62];
+const entrance=field.point(-54,-49.62);
 checkPath([places.Airport,entrance,lounge,entrance,airport.gate]);
-assert.ok(reached.has('-216,-182'),'Airport approach from TTC loop');
-assert.equal(map.ground(-54,-52.6),null,'Rear glazing');
-assert.equal(map.ground(-51.83,-49.65),null,'Terminal seats');
-assert.equal(map.road(-54,-49.7,0,.07),null);
-const base=plane.position.clone();
+assert.ok(reached.has(field.point(-54,-45.5).map(v=>v*4).join(',')),'Airport approach from TTC loop');
+assert.equal(map.ground(...field.point(-54,-52.6)),null,'Rear glazing');
+assert.equal(map.ground(...field.point(-51.83,-49.65)),null,'Terminal seats');
+assert.equal(map.road(...field.point(-54,-49.7),0,.07),null);
 const airTime=t=>map.update(t,{x:0,z:0});
 airTime(0);
-base.copy(plane.position);
+const base=plane.position.clone();
 airTime(7.99);
-assert.ok(plane.position.equals(base));
-const bounds=[[-60.1,-50.36,1.26],[-45.32,-41.53,.13],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
-let top=0;
-const wing=new T.Vector3();
-for(let i=0;i<=720;i++){
-  airTime(i*airport.cycle/720);
+assert.ok(plane.position.equals(base)&&map.tour.occupied(8,66));
+const quadrants=new Set();
+for(const aspect of [16/9,390/844]){
+  for(const [distance,span] of [[Math.max(8,8.75/aspect),2.7],[Math.max(13,13.3/aspect),4]]){
+    const visibleWidth=distance*Math.tan(47*Math.PI/360)*aspect;
+    assert.ok(span<visibleWidth*.84,'Flight camera wingtip margin');
+  }
+}
+for(let i=0;i<=960;i++){
+  airTime(i*map.tour.cycle/960);
+  const {x,y,z}=plane.position;
   assert.ok(plane.quaternion.toArray().every(Number.isFinite));
-  assert.equal(plane.userData.gear.visible,plane.position.y<4);
-  top=Math.max(top,plane.position.y);
-  if(plane.position.y>6)continue;
+  assert.equal(plane.userData.gear.visible,y<3);
+  if(y>10)quadrants.add(Math.sign(x)+','+Math.sign(z));
+  if(y<3)assert.ok(Math.abs(z-66)<.3&&Math.hypot(x-9.5,z-62.68)>3,'Low approach '+[x,y,z]);
+  assert.ok(Math.hypot(x-16,z+16)>8,'Tower clearance');
+}
+assert.equal(quadrants.size,4);
+assert.ok(plane.position.distanceTo(base)<.01,'Return to island airstrip');
+map.tour.depart();
+assert.ok(plane.position.distanceTo(base)<.01);
+const bounds=[[-60.1,-50.36,1.26],[-45.32,-41.53,.13],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
+const wing=new T.Vector3();
+let hidden=0,maxRange=0;
+for(let i=0;i<=airport.cycle*40;i++){
+  airTime(i/20);
+  const jet=airport.plane;
+  assert.equal(airport.jets.filter(j=>j.visible).length,Number(jet.visible));
+  if(!jet.visible){hidden++;continue}
+  const range=Math.hypot(jet.position.x,jet.position.z);
+  assert.ok(range>115,'Jet must stay outside city');
+  maxRange=Math.max(maxRange,range);
+  assert.ok(jet.quaternion.toArray().every(Number.isFinite));
+  assert.equal(jet.userData.gear.visible,jet.position.y<4);
+  if(jet.position.y>6)continue;
+  for(const wheel of [-1.5,2.7]){
+    const contact=new T.Vector3(0,0,wheel).applyQuaternion(jet.quaternion).add(jet.position);
+    assert.ok(contact.y>=.086,'Jet wheels clear runway');
+  }
   for(const k of [-1,1])for(let j=0;j<=16;j++)for(const edge of [-1,1]){
     const u=j*3.95/16;
-    wing.set(k*u,1.3,-.41*u+edge*(1-.22*u)).applyQuaternion(plane.quaternion).add(plane.position);
-    const {x,z}=wing;
+    wing.set(k*u,1.3,-.41*u+edge*(1-.22*u)).applyQuaternion(jet.quaternion).add(jet.position);
+    const x=wing.x-field.dx,z=wing.z-field.dz;
     assert.ok(Math.abs(x+54)>4.84||z>-47.58,'Wing intersects terminal at '+[x,z]);
     for(const [a,b,r] of bounds)assert.ok(Math.hypot(x-a,z-b)>r,'Wing intersects obstacle at '+[a,b]);
   }
 }
-assert.ok(top>20&&plane.position.distanceTo(base)<.01,'Aircraft must land back at the runway');
-airport.depart();
-assert.ok(plane.position.distanceTo(base)<.01);
-console.log('Airport, terminal, full flight, gear and wing clearances passed');
+assert.ok(maxRange>450&&hidden===400);
+airTime(0);
+const departing=airport.plane;
+airTime(airport.cycle);
+assert.ok(airport.boarding&&airport.plane!==departing);
+console.log('Airport bridge, wing clearance, alternating jets and island air tour passed');
 
 // The player root remains at ground level even when the outfit is resized.
 avatar.rotation.y=0;
@@ -707,7 +737,7 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
   for(let i=0;i<=440;i++)assert.ok(Number.isFinite(map.ground(0,44+i*.05)),'Landing to strip '+i);
   for(let i=0;i<=120;i++)assert.ok(Number.isFinite(map.ground(i*.04,66)));
   assert.equal(map.ground(4,56.6),null);
-  assert.equal(map.ground(8,66),null);
+  assert.equal(map.ground(8,66),0);
   assert.equal(map.ground(2,62),null);
   console.log('Ferry round trip, gates, piers, green and airstrip passed');
   for(const start of [0,20]){

@@ -1,8 +1,9 @@
 import {steel,white,gold,tau} from './palette.js';
 
 // Shared by the flying club apron and the island airstrip. Nose along +Z.
-export function twinProp({T,group,box,cyl,ball,rod,barriers},x,y,z,yaw,size){
-  const body=group(x,y,z);
+export function twinProp({T,group,box,cyl,ball,rod,barriers},x,y,z,yaw,size,parent,mobile=false){
+  const body=group(x,y,z,parent),gear=group(0,0,0,body),props=[];
+  Object.assign(body.userData,{gear,props});
   body.name='Flying club twin';
   body.rotation.y=yaw;
   body.scale.setScalar(size);
@@ -40,10 +41,12 @@ export function twinProp({T,group,box,cyl,ball,rod,barriers},x,y,z,yaw,size){
     const u=s*.982;
     ball(paint,u,.784,.182,.33,.311,.737,body);
     cyl(ink,u,.784,.786,.234,.103,.234,body).rotation.x=Math.PI/2;
+    const rotor=group(u,.784,.915,body);
+    props.push(rotor);
     for(let j=0;j<3;j++){
       const a=j*tau/3+.13*s;
       for(const [r,l,c] of [[.352,.543,ink],[.66,.081,gold]]){
-        box(c,u+r*Math.sin(a),.784+r*Math.cos(a),.915,.119,l,.041,body).rotation.z=-a;
+        box(c,r*Math.sin(a),r*Math.cos(a),0,.119,l,.041,rotor).rotation.z=-a;
       }
     }
     ball(silver,u,.784,.955,.118,.118,.173,body);
@@ -69,11 +72,11 @@ export function twinProp({T,group,box,cyl,ball,rod,barriers},x,y,z,yaw,size){
   for(const u of [-.11,0,.11])box(gold,u,1.168,.541,.061,.044,.015,body);
   for(const s of [-1,0,1]){
     const d=s?-.179:1.137,u=s*1.18;
-    rod(silver,[s*.951,.655,d-.07],[u,.176,d],.055,body);
-    cyl(ink,u,.176,d,.176,.106,.176,body).rotation.z=Math.PI/2;
-    cyl(silver,u,.176,d,.093,.12,.093,body).rotation.z=Math.PI/2;
+    rod(silver,[s*.951,.655,d-.07],[u,.176,d],.055,gear);
+    cyl(ink,u,.176,d,.176,.106,.176,gear).rotation.z=Math.PI/2;
+    cyl(silver,u,.176,d,.093,.12,.093,gear).rotation.z=Math.PI/2;
   }
-  barriers.push((a,b)=>{
+  if(!mobile)barriers.push((a,b)=>{
     const u=((a-x)*Math.cos(yaw)-(b-z)*Math.sin(yaw))/size;
     const v=((a-x)*Math.sin(yaw)+(b-z)*Math.cos(yaw))/size;
     return Math.abs(u)<.65&&v>-2.5&&v<1.81||Math.abs(u)<3.07&&Math.abs(v)<.69;

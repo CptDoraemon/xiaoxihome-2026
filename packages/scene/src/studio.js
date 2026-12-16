@@ -1,4 +1,4 @@
-import {woods,fallsRegion} from './regions.js';
+import {woods,fallsRegion,field} from './regions.js';
 // All dimensions are in world units. Batch static shapes in their parent's local space.
 export function studio(T, scene) {
   const shapes = {
@@ -221,6 +221,7 @@ function reflections(T,scene,lights){
 export function lake(T,scene) {
   const uniforms={
     gorge:{value:new T.Vector2(fallsRegion.dx,fallsRegion.dz)},
+    airfield:{value:new T.Vector2(...field.point(-54,-42))},
     forest:{value:new T.Vector2(...woods.point(0,-60))},
     solar:{value:new T.Vector3(-1,0,0)},clock:{value:0}, sunlight:{value:1},
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
@@ -240,7 +241,7 @@ export function lake(T,scene) {
       varying vec3 point;
       uniform float clock,sunlight;
       uniform vec3 hazeColor,solar;
-      uniform vec2 hazeRange,forest,gorge;
+      uniform vec2 hazeRange,forest,gorge,airfield;
       // Match the fourth-power coastline of the walkable islands.
       float coast(vec2 p,float r){
         vec2 q=p*p;
@@ -260,7 +261,7 @@ export function lake(T,scene) {
         vec3 v=cameraPosition-point;
         vec3 view=normalize(v);
         float range=length(v);
-        float edge=min(min(coast(abs(p)-16.,14.),coast(p+vec2(54.,42.),12.)),
+        float edge=min(min(coast(abs(p)-16.,14.),coast(p-airfield,12.)),
                        min(coast(p-vec2(0.,53.),8.),coast(p-forest,13.)));
         float swell=sin(p.x*.41+p.y*.64+t)+cos(p.x*.73-p.y*.26+t);
         vec2 grid=mat2(.54,.54,-.97,.97)*p;

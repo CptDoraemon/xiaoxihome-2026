@@ -1,11 +1,11 @@
 // The nose points down local +Z. The wheel contact plane is y=0.
-export function airliner({T,group,box,cyl,rod,animate}){
+export function airliner({T,group,box,cyl,rod,animate},red=0xe81f31){
   const plane=group(),exterior=group(0,0,0,plane),cockpit=group(0,0,0,plane);
   const gear=group(0,0,0,exterior);
   plane.name='Island airliner';
   Object.assign(plane.userData,{exterior,cockpit,gear,eye:[0,1.61,2.71]});
   cockpit.visible=false;
-  const white=0xfffaf6,red=0xe81f31,navy=0x0c1d34,alloy=0xa1adbf,ink=0x151b29;
+  const white=0xfffaf6,navy=0x0c1d34,alloy=0xa1adbf,ink=0x151b29;
   const {cos,sin,PI}=Math;
   // Every adjacent station pair shares the same ring subdivision.
   const positions=[],colors=[];
@@ -109,7 +109,7 @@ export function airliner({T,group,box,cyl,rod,animate}){
     for(let i=0;i<fin.length;i++){
       const a=fin[i],b=fin[(i+1)%fin.length];
       tri([s*.065,1.933,-2.981],at(a,s),at(b,s),red);
-      if(s===1)quad(at(a,1),at(a,-1),at(b,-1),at(b,1),i===1?0xff4354:red);
+      if(s===1)quad(at(a,1),at(a,-1),at(b,-1),at(b,1),red);
     }
     const edge=[[0,.45],[.073,.278],[.149,.328],[.113,.083],[.221,.199],[.24,.132],
       [.334,.16],[.288,.021],[.339,-.014],[.146,-.148],[.186,-.219],[.014,-.19],[.023,-.364]];

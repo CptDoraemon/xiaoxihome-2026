@@ -238,10 +238,78 @@ export function centreIsland(s){
     }
   }
   for(let i=-2;i<=2;i++)box(white,-11,.012,66+i*.57,1.24,.018,.29);
-  cyl(steel,9.5,1.29,63.16,.05,2.58,.05);
+  cyl(steel,9.5,1.29,62.68,.05,2.58,.05);
   for(let i=0;i<6;i++){
-    const tip=j=>[9.5+j*.24,2.58-j*.047,63.16];
+    const tip=j=>[9.5+j*.24,2.58-j*.047,62.68];
     rod(i%2?cream:red,tip(i),tip(i+1),.22-.023*i);
   }
-  twinProp(s,8,.01,66,-1.17,.91);
+  return islandTour(s);
+}
+
+// The strip runs east-west. Join the apron to the same heading on both
+// ends of the tour so repeated flights never snap around at touchdown.
+function islandTour(s){
+  const {T,group,box,cyl,animate,scene}=s;
+  const plane=group(),exterior=twinProp(s,0,0,0,0,.91,plane,true);
+  const cockpit=group(0,0,0,plane);
+  plane.name='Centre Island sightseeing flight';
+  const {props,gear}=exterior.userData;
+  Object.assign(plane.userData,{exterior,cockpit,gear,eye:[0,1.275,.135]});
+  cockpit.visible=false;
+  box(steel,0,.948,.64,.94,.24,.16,cockpit);
+  for(let j=-2;j<=2;j++){
+    cyl(0x253448,j*.153,.99,.55,.064,.03,.064,cockpit).rotation.x=PI/2;
+    box(gold,j*.153,.992,.53,.01,.086,.007,cockpit).rotation.z=.51*j;
+  }
+  for(const side of [-1,1]){
+    box(white,side*.46,1.25,.56,.044,.57,.046,cockpit).rotation.z=side*.28;
+    box(red,side*1.19,.77,.05,1.72,.09,.54,cockpit);
+    cyl(red,side*.91,.8,.32,.25,.81,.25,cockpit).rotation.x=PI/2;
+  }
+  box(cream,0,1.52,.55,.81,.054,.064,cockpit);
+  const path=new T.CatmullRomCurve3([
+    [8,.01,66],[3,.01,66],[-3,.01,66],[-8,.39,66],[-15,3.3,66],
+    [-36,13,57],[-49,17,28],[-47,20,-13],[-27,25,-42],
+    [8,29,-47],[38,25,-32],[50,20,1],[45,15,38],[35,9,60],
+    [25,4.2,66],[21,3,66],[15,1.24,66],[11,.15,66],[10,.01,66],[8,.01,66]
+  ].map(v=>new T.Vector3(...v)));
+  path.arcLengthDivisions=1600;
+  const length=path.getLength(),speed=8,roll=1.65;
+  const duration=length/speed+roll,cycle=duration+8;
+  const tangent=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
+  const shade=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({
+    color:0x352435,transparent:true,opacity:.25,depthWrite:false
+  }));
+  shade.rotation.x=-PI/2;
+  shade.scale.set(1.46,.59,1);
+  scene.add(shade);
+  let last=0,start=0;
+  function update(t){
+    last=t;
+    const u=Math.max(0,(t-start)%cycle-8);
+    const d=u<roll?speed*u*u/(2*roll):u>duration-roll?
+      length-speed*(duration-u)**2/(2*roll):speed*(u-roll/2);
+    const f=Math.min(1,d/length);
+    path.getPointAt(f,plane.position);
+    plane.position.y=Math.max(.01,plane.position.y);
+    path.getTangentAt(f,tangent);
+    path.getTangentAt(Math.max(0,f-.012),a);
+    path.getTangentAt(Math.min(1,f+.012),b);
+    const bank=T.MathUtils.clamp((a.z*b.x-a.x*b.z)*.95,-.42,.42);
+    const lift=T.MathUtils.smoothstep(plane.position.y,.01,.7);
+    plane.rotation.set(-Math.asin(tangent.y)*lift,Math.atan2(tangent.x,tangent.z),bank*lift,'YXZ');
+    gear.visible=plane.position.y<3;
+    props.forEach((rotor,i)=>rotor.rotation.z=(i?1:-1)*t*28);
+    shade.visible=lift<1;
+    shade.material.opacity=.27*(1-lift);
+    shade.position.set(plane.position.x,.029,plane.position.z);
+  }
+  update(0);
+  animate.push(update);
+  function occupied(x,z){
+    if(plane.position.y>1.4)return false;
+    const dx=x-plane.position.x,dz=z-plane.position.z;
+    return abs(dx)<2.17&&abs(dz)<.65||abs(dx)<.69&&abs(dz)<2.91;
+  }
+  return {plane,cycle,occupied,depart(){start=last-6;update(last)}};
 }
