@@ -402,7 +402,7 @@ function pond({cyl,tree,lamp,rock,box,group,animate,barriers}){
       cyl(0x81c33d,x+1.03*sin(a),.18,z+1.03*cos(a),.17,.028,.17);
     }
   }
-  for(const [u,v] of [[5.44,20.98],[12.55,21.01],[5.81,7.35],[10.22,4.48]]){
+  for(const [u,v] of [[5.44,20.98],[12.55,21.01],[3.96,9.42],[10.22,4.48]]){
     tree(u,v,.95);
     barriers.push((a,b)=>hypot(u-a,v-b)<.58);
     for(let i=0;i<15;i++){

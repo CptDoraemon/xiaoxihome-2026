@@ -38,7 +38,7 @@ In Walk choose Car park or Marina and press E. Use W and S for forward and rever
 
 ## Preview diagnostics
 
-Open /packages/scene/walkthrough.html in Vite dev. Select a route to capture the scene through its movement and interaction controls. The test uses 50 ms simulation steps and only captures the canvas. Use the actual portfolio to assess controls, overlays and frame timing.
+Open /packages/scene/walkthrough.html in Vite dev. Select a route to capture the scene through its movement and interaction controls. Bridge starts at Equinox and uses a continuous W/A/S/D sequence between all four approaches, checking each district arrival. The test uses 50 ms simulation steps and only captures the canvas. Use the actual portfolio to assess controls, overlays and frame timing.
 
 With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal. It also checks keyboard focus, simulated fullscreen denial and WebGL context restoration when supported.
 

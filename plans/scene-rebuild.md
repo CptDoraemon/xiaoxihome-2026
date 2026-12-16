@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Plaza and seating pass verified after 3680e5a. Next verify bridge routes with movement handler and review day/night and distance rendering. IAB 5186/4186. Physical device and Lighthouse checks unavailable.
+**Current handover status.** All 12 bridge routes passed IAB and offline after 5822d4c. Next rendering pass and final review. Use 5186 dev, 4186 production. Physical phone and Lighthouse not available.
 
 ## Checkpoints before compaction
 
@@ -301,3 +301,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - The previous tower truck was a pink box inside the circular tree bed. Modelled a staffed ice cream truck with a nine-second serving loop on the promenade. Removed the conifer in front of the serving counter after the first IAB view. Rechecked Plaza and Campus in the walkthrough and both Fountain bench and Island bench via E, including a production York view. Only the vendor animation is modelled, no transaction.
 - Added collision at the round beds, roses, waterfront trees, lamp posts, glass bridge seats and rink-side furniture. A lamp occupied Lighthouse Travel and the truck had coplanar trim. Both corrected. The 19 fixed benches have solid seats and a tested approach. Skaters and York students use their posed centres to reject walking into them and allow walking away. Moving characters may still brush one another. Full suite and builds passed DfE6dLdW.
+
+### Continuous Equinox keyboard circuit
+
+- Built a single walk from Equinox through all twelve directed approaches. Unlike isolated deck rays this uses the actual W/A/S/D event handlers with substeps and checks each district arrival before moving on. A tree by the aquarium stopped the return crossing at x 6.05 z 6.83. Moved its planting to the west facade and rechecked in the offline suite and Bridge walkthrough. IAB showed 12 successful arrivals without any intermediate Travel. The last frame at Aquarium switches to first person near the wall. This is scripted keyboard input, not manual timing. DEUQjY-r builds passed.

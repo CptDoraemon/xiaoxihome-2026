@@ -1,3 +1,4 @@
+import {bridgeWalk} from './bridge-walk.mjs';
 import {chaseDistance} from './src/camera.js';
 import {woods,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
@@ -76,6 +77,22 @@ for(const [i,[from,a,k]] of approaches.entries()){
   }
 }
 console.log('All six Equinox pairs, ramps and glass passed in both directions');
+{
+  let x=0,z=0;
+  const pairs=new Set();
+  for(const step of bridgeWalk()){
+    if(!step.key){
+      assert.ok(Math.hypot(x-step.x,z-step.z)<.001,'Foot arrival '+step.name);
+      if(step.previous)pairs.add(step.previous+' to '+step.name);
+      continue;
+    }
+    const d=step.dt*4.75;
+    x+=step.key==='KeyA'?-d:step.key==='KeyD'?d:0;
+    z+=step.key==='KeyW'?-d:step.key==='KeyS'?d:0;
+    assert.ok(Number.isFinite(map.ground(x,z)),'Blocked bridge input at '+[x,z]);
+  }
+  assert.equal(pairs.size,12);
+}
 let triangles=0;
 scene.traverseVisible(m=>{
   if(!m.isInstancedMesh)return;

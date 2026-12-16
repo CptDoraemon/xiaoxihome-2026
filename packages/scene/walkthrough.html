@@ -16,6 +16,7 @@ main.portrait canvas {max-height:345px;object-fit:contain}
 <main></main>
 <script src="/scene/toronto.js"></script>
 <script type="module">
+import {bridgeWalk} from './bridge-walk.mjs';
 // Development only. Reproduce the same camera paths with real input handlers
 // and a fixed simulation clock. Frames here aren't performance measurements.
 const host=document.querySelector('#city'),out=document.querySelector('main');
@@ -38,12 +39,12 @@ function select(name,value){
 function key(code,down){
   window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
 }
-function tick(){
+function tick(milliseconds=50){
   const request=window.requestAnimationFrame;
   try {
     window.requestAnimationFrame=fn=>{next=fn;return 0};
     if(handle.paused)handle.resume();
-    next(time+=50);
+    next(time+=milliseconds);
   } finally {window.requestAnimationFrame=request}
 }
 function capture(title){
@@ -55,6 +56,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
+  Bridge:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -93,6 +95,23 @@ async function run(name){
     tick();
     select('Camera views','Overview');
     key('KeyG',true);key('KeyG',false);
+    if(name==='Bridge'){
+      select('Teleport','Equinox');
+      let count=0;
+      for(const step of bridgeWalk()){
+        if(step.key){
+          key(step.key,true);
+          tick(step.dt*1000);
+          key(step.key,false);
+          if(++count%80===0)await new Promise(requestAnimationFrame);
+          continue;
+        }
+        const actual=host.querySelector('.where').textContent;
+        if(actual!==step.name)throw Error('Expected '+step.name+', reached '+actual);
+        status.textContent='Walking · '+actual;
+        if(step.previous)capture(step.previous+' → '+actual);
+      }
+    }
     for(const [label,input,frames] of suites[name]){
       status.textContent='Checking '+label;
       if(name==='Aerial'){
