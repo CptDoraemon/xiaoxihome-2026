@@ -151,3 +151,4 @@ version and gets a line in the change log below.
 - York car park now exits directly north. Revised chase clearance and lamp halo scaling, stadium player avoidance and selected architectural faces. No public API changes.
 - Boat and rider bank together with reduced-motion support. Both raised crossings keep chase view. Equinox uses a bow view. Adjusted cave turnaround clearance. No API change.
 - Preview adds Pine ridge and Falls telescope lenses, cabin rest and bench views. E or Interact enters. Movement, Space or the exit action leaves. Travel locks while resting, viewing, riding TTC or moving in a lift or ladder. Public API unchanged.
+- Preview uses compact landscape hero CSS, coarse controls, mode-specific HUD, Settings focus restoration, interaction and reset hints and 0.6/0.8 car/boat exit thresholds. The preview still uses the same public API and original homepage default.

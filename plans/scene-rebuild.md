@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Lookout milestone verified after 89ed27b. Production 4186 and dev 5186 reachable from IAB. Next review interaction priority, compact touch HUD, lifecycle, full-frame cost and remaining city walking routes. No physical device or Lighthouse results.
+**Current handover status.** Controls verified after b891631, including 36 layout cases. Dev 5186 and production 4186 accessible in IAB. Next profile full-frame costs including renderer passes, review walking and travel. No physical device or Lighthouse.
 
 ## Checkpoints before compaction
 
@@ -259,3 +259,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Compared hiking_island-overview-1, hiking_island-cabin_interior-1, niagara_falls-cave_lookout-3, overview and night references with the preview. Production IAB Dusk, 1280 × 720 and 390 × 844. Pine ridge shows the full tower, waterfront and passing twin. The first falls aim showed a cropped statue, the second had foreground railing. Moved the scope onto the projecting deck and clipped the foreground inside the lens. Rechecked the clear waterfall view on desktop. Moved the portrait hint off the stats. Space and short W exits worked. Earlier bench and bed checks are in the local checkpoint.
 - COj5hGyX passed the full offline suite including the falls ray and blocked pedestal, standalone, multiplayer and production builds. No sampled browser errors. Baseline dev profile, Windows IAB 1280 × 720 DPR 1, Auto Dusk AA and upscaling on, six seconds after two settling. Mean 16.7 ms throughout. Overview, York, aquarium tunnel and falls p95 17.1/17.3/17.0/17.1 ms, draws 356/139/259/299 and triangles 422/387/602/321k. These scene-only counts omit shadow and resolve work. No physical touch, mobile GPU or Lighthouse coverage.
+
+### Responsive controls and lifecycle
+
+- At 568 × 320 the portfolio minimum height clipped Walk and pause. Scoped a shorter hero and compact intro to the preview. Fixed a narrow camera picker, batting meter and lens hint overlaps. Rechecked production BJI1ER6i in IAB. Dev controls.html passed 36 layout checks at 320 × 568, 390 × 844, 568 × 320, 844 × 390, 820 × 1180 and 1280 × 720. This forces the coarse layout, without emulating phone hardware. Pointer holds showed forward 17 km/h, stop, reverse 15 km/h, stop.
+- Lifecycle passed including fallback fullscreen entry and exit, duplicate init, missing host, heading suppression, input focus, settings Escape, reduced motion and hidden tab simulation, disposal and reinit. No sampled errors. Corrected the initial check that imposed car exit speed on both vehicles. Full offline suite and standalone and production builds passed. No physical multitouch or Lighthouse.

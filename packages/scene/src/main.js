@@ -16,11 +16,13 @@ let active;
 export function init(target,options={}){
   if(active) return active;
   const host=typeof target==='string'?document.getElementById(target):target;
-  if(!host) return Promise.reject(new Error('Missing scene container'));
+  if(!options||typeof options!=='object')options={};
+  if(!(host instanceof HTMLElement)) return Promise.reject(new Error('Missing scene container'));
   const root=document.createElement('div');
   root.className='isles';
   root.style.cssText='position:absolute;inset:0;overflow:hidden';
-  if(options.font) root.style.fontFamily=options.font;
+  if(options?.font===false)root.style.fontFamily='inherit';
+  else if(typeof options?.font==='string'&&options.font)root.style.fontFamily=options.font;
   host.append(root);
   const loader=document.createElement('div');
   loader.className='scene-loader';
@@ -146,7 +148,7 @@ async function start(T,root,options,stage){
     free:()=>{
       if(free) view('Overview');
       else{if(mode!=='walk')changeMode('walk');travel('City Hall');free=true}
-      ui.panel.hidden=true;
+      ui.setPanel(false);
     },
     tram:()=>{
       changeMode('walk');
@@ -168,7 +170,9 @@ async function start(T,root,options,stage){
     }
   });
   function reportFull(v){
-    if(full!==v){full=v;ui.setFullscreen(v);options.onFullscreenChange?.(v)}
+    if(full!==v){full=v;ui.setFullscreen(v);if(typeof options.onFullscreenChange==='function'){
+        try{options.onFullscreenChange(v)}catch(error){setTimeout(()=>{throw error})}
+      }}
   }
   on(document,'fullscreenchange',()=>reportFull(document.fullscreenElement===root));
   function leaveFull(){
@@ -295,6 +299,9 @@ async function start(T,root,options,stage){
     city.clear();
     tower.clear();
     free=firstPerson=false;
+    ui.reverse.hidden=true;
+    ui.dest.disabled=false;
+    ui.hint.setAttribute('aria-live','polite');
     const [x,z]=stops[name]||places[name]||[0,0];
     leaveVehicle();
     endLookout();
@@ -325,7 +332,7 @@ async function start(T,root,options,stage){
     canvas.focus({preventScroll:true});
   }
   function jump(){
-    if(game.active||tram.aboard||ferrySeat||lookout){interact();return}
+    if(game.active||spectator||tram.aboard||ferrySeat||lookout){interact();return}
     if(mode==='walk'&&p.x>caveMouth&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
   }
   function endLookout(){
@@ -373,7 +380,10 @@ async function start(T,root,options,stage){
     if(free||city.moving||tower.moving)return;
     if(riding?.drive){
       const stop=vehicleExit(map,riding,speed);
-      if(!stop)return;
+      if(!stop){
+        ui.notify(Math.abs(speed)>(riding.boat?.8:.6)?'Stop first to get out':'Move closer to a clear landing');
+        return;
+      }
       if(stop.returnToMarina){
         riding.v.position.copy(riding.berth);
         riding.v.rotation.y=riding.heading;
@@ -405,7 +415,7 @@ async function start(T,root,options,stage){
         arrival=-1;
       }
       else{yaw=action.go?PI-.21:0;pitch=action.go?-.14:.07}
-    }
+    }else ui.notify('Find a bench by the rink, on the ferry or at a lookout');
   }
   map.actions.push({points:[[3,66]],label:'Start city tour',run(){
     map.tour.depart();
@@ -512,10 +522,11 @@ async function start(T,root,options,stage){
         return;
       }
     }
+    if(spectator&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k)))leaveGame();
     if(game.active||spectator){
       ui.interact.hidden=false;
       ui.interact.textContent=spectator?'Stand':game.done?'Finish':'Swing';
-      ui.jump.textContent=game.active?'Swing':'Jump';
+      ui.jump.textContent=ui.interact.textContent;
       const label=spectator?'E · Return to field':game.label;
       if(ui.hint.textContent!==label)ui.hint.textContent=label;
       ui.marker.style.left=game.progress*100+'%';
@@ -859,7 +870,8 @@ async function start(T,root,options,stage){
   function clear(){keys.clear();pointers.clear();hover=clicked=false;steering=0}
   on(window,'blur',clear);
   on(window,'keydown',e=>{
-    if(paused||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;
+    if(paused||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
+      ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
     if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!riding?.drive)return;
     if(riding?.drive&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
@@ -867,9 +879,12 @@ async function start(T,root,options,stage){
       KeyG:()=>changeMode('walk'),KeyF:()=>changeMode('fly'),KeyE:interact,
       KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.dest.focus();ui.dest.showPicker?.()}},
       KeyC:toggleCockpit,Space:jump,
-      Escape:()=>{if(!ui.panel.hidden)ui.panel.hidden=true;else if(game.active||spectator)leaveGame();else if(mode!=='orbit')view('Overview');else leaveFull()}
+      Escape:()=>{if(!ui.panel.hidden)ui.setPanel(false,true);else if(game.active||spectator)leaveGame();else if(mode!=='orbit')view('Overview');else leaveFull()}
     };
-    if(lookout&&/^(Key[WASD]|ArrowUp|ArrowDown)$/.test(e.code))endLookout();
+    if(/^(Key[WASD]|ArrowUp|ArrowDown)$/.test(e.code)){
+      if(lookout)endLookout();
+      else if(ferrySeat||spectator||tram.aboard&&tram.ready)interact();
+    }
     if(shortcuts[e.code]){
       e.preventDefault();
       if(!e.repeat)shortcuts[e.code]();
@@ -879,10 +894,10 @@ async function start(T,root,options,stage){
   });
   on(window,'keyup',e=>keys.delete(e.code));
   on(canvas,'pointerenter',()=>hover=true);
-  on(canvas,'pointerleave',()=>{hover=clicked=false});
+  on(canvas,'pointerleave',()=>{hover=clicked=false;if(!root.contains(document.activeElement))clear()});
   let tapStart=null;
   on(canvas,'pointerup',e=>{
-    if(!tapStart||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
+    if(!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
       hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)>8)return;
     const bounds=canvas.getBoundingClientRect();
     for(const spot of map.overlooks){
@@ -903,7 +918,7 @@ async function start(T,root,options,stage){
     pointers.set(e.pointerId,e);
   });
   on(canvas,'lostpointercapture',e=>{pointers.delete(e.pointerId);steering=0});
-  on(canvas,'dblclick',()=>{if(mode==='fly')yaw=0});
+  on(canvas,'dblclick',()=>{if(mode==='fly'){yaw=0;pitch=cockpit?.09:.29}});
   function zoom(scale){
     if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,70);return}
     if(mode==='orbit'&&!followTram)ui.views.value='Custom';
@@ -931,7 +946,8 @@ async function start(T,root,options,stage){
     pointers.set(e.pointerId,e);
   });
   on(canvas,'wheel',e=>{
-    if(paused||mode==='fly'||(options.wheel==='modifier'&&!e.ctrlKey&&!e.metaKey)||(options.wheel==='after-click'&&!clicked))return;
+    if(paused||mode==='fly'||(options.wheel==='after-click'&&!clicked))return;
+    if(options.wheel==='modifier'&&!e.ctrlKey&&!e.metaKey){ui.notify('Hold Ctrl or ⌘ while scrolling to zoom');return}
     e.preventDefault();
     zoom(Math.exp(e.deltaY*.001));
   },{passive:false});

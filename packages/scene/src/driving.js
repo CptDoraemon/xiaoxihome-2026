@@ -4,7 +4,7 @@ const axis=n=>min(1,max(-1,n));
 // A stopped boat outside walking range can always return to its berth.
 // Keep the search side-first, clear of the bow, stern and passing transit.
 export function vehicleExit(map,ride,speed){
-  if(abs(speed)>.9)return null;
+  if(abs(speed)>(ride.boat?.8:.6))return null;
   const {position:p,rotation}=ride.v;
   for(const offset of [0,1,-1,2,-2,3,-3]){
     for(const side of [-1,1]){

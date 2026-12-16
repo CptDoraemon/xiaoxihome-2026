@@ -505,7 +505,7 @@ for(let i=0;i<=512;i++){
 }
 const boat=map.actions.find(a=>a.boat).v;
 for(const ride of [car,map.actions.find(a=>a.boat)]){
-  assert.equal(vehicleExit(map,ride,-2),null);
+  assert.equal(vehicleExit(map,ride,ride.boat?-.81:-.61),null);
   assert.equal(vehicleExit(map,ride,2),null);
   const {point:[x,h,z]}=vehicleExit(map,ride,0);
   assert.equal(map.ground(x,z),h);
@@ -742,6 +742,7 @@ function followRoute(ride,points){
   }
   route.push([44,0]);
   followRoute({v,boat:true},route);
+  assert.equal(vehicleExit(map,{v,boat:true},.81),null);
   assert.ok(vehicleExit(map,{v,boat:true},0).returnToMarina);
   // Turn around on open water, pass under both bridges toward the
   // west, then loop back through the western opening to the marina.

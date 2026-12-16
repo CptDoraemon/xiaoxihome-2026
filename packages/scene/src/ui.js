@@ -10,7 +10,7 @@ export function controls(root,options,on,commands){
   .isles.scope .hint{top:12px;bottom:auto;width:max-content;max-width:80%}
   @media(max-width:1050px){.isles.scope .hint{top:auto;bottom:86px}}
   @media(max-width:680px){.isles.scope .hint{bottom:130px}}
-  @media(max-height:520px){.isles.scope .hint{top:60px;bottom:auto;left:14px;transform:none;max-width:22%}}
+
   .isles.scope::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent min(40vw,40vh),#252a2c min(40.4vw,40.4vh),#090d12 min(41vw,41vh));pointer-events:none}
   .isles canvas{display:block;touch-action:none;width:100%;height:100%;outline-offset:-4px}
   .isles.full{position:fixed;z-index:9999;background:#18426a}
@@ -25,7 +25,7 @@ export function controls(root,options,on,commands){
   .isles button.fullscreen{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;padding:0}
   .isles .fullscreen .exit,.isles .fullscreen[aria-pressed=true] .enter{display:none}
   .isles .fullscreen[aria-pressed=true] .exit{display:block}
-  @media(max-width:680px){.isles .info,.isles:has(.hero__preview) .info{right:14px}.isles .corner{max-width:calc(100% - 126px)}.isles .corner select{min-width:0}}
+  @media(max-width:680px){.isles .info,.isles:has(.hero__preview) .info{right:14px}.isles .corner{max-width:calc(100% - 126px)}.isles .corner label{min-width:0}.isles .corner select{min-width:0;max-width:100%}}
   .isles .info output{font-family:monospace;max-width:min(85vw,340px);text-align:right}
   .isles .info>*{font-size:12px;margin:0}
   .isles .panel{padding:12px;background:#122b42f5;border-radius:15px;position:absolute;left:14px;top:60px;width:236px;max-height:calc(100% - 140px);overflow:auto;z-index:1}
@@ -34,8 +34,51 @@ export function controls(root,options,on,commands){
   .isles .timing{position:absolute;bottom:132px;left:50%;transform:translateX(-50%);width:min(240px,60%);height:10px;border:2px solid white;border-radius:6px;background:linear-gradient(90deg,#183554 60%,#32be89 60% 90%,#183554 90%)}
   .isles .timing i{position:absolute;width:4px;height:18px;top:-6px;background:white;box-shadow:0 1px 4px #111;border-radius:3px}
   .isles .hint:empty,.isles [hidden],.isles .pad{display:none}
-  @media(pointer:coarse){.isles .pad{display:block;position:absolute;bottom:96px;width:76px;height:76px;border-radius:50%;background:#162f49bd}}
-  @media(max-width:680px){.isles .bar{bottom:68px;max-width:98%;white-space:normal}.isles .bar select{max-width:36vw}.isles .timing{bottom:210px}.isles .hint{bottom:128px}.isles :is(button,select){padding:7px 9px}.isles .info{top:58px}.isles .pad{bottom:166px}}
+
+  @media(max-width:680px){.isles :is(button,select){padding:7px 9px}}
+
+  .isles .notice{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#122b42ef;border-radius:14px;padding:9px 16px;text-align:center;pointer-events:none}
+  .isles .notice:empty{display:none}
+  .isles .panel a{color:#aff0ff}
+  .isles .bar label{min-width:0}
+  .isles .bar select{min-width:0;max-width:100%;text-overflow:ellipsis}
+  .isles .bar button{white-space:nowrap}
+  .isles .bar:has(select:not([hidden])){width:max-content;max-width:96%}
+  .isles .bar:has(select:not([hidden])) select{width:10em}
+  .isles .pad{--diameter:clamp(72px,24vw,96px);position:absolute;bottom:92px;width:var(--diameter);height:var(--diameter);border-radius:50%;background:#162f49e8;user-select:none;-webkit-user-select:none}
+  .isles.touch .pad:not([hidden]){display:block}
+  .isles .pad:active{background:#156578}
+  .isles .reverse{left:calc(20px + var(--diameter))}
+  .isles .pad{padding:0}
+  .isles .hint{width:max-content;max-width:60%}
+  .isles.touch .hint{max-width:min(60%,calc(100% - 450px))}
+  @media(max-width:790px){
+    .isles .info,.isles:has(.hero__preview) .info{top:58px;right:14px}
+    .isles .bar{bottom:84px}
+    .isles .hint,.isles.touch .hint,.isles.scope .hint{bottom:134px;max-width:88%}
+    .isles .pad{bottom:190px}
+    .isles .timing{bottom:200px;width:36%}
+    .isles .bar :is(button,select){padding-inline:8px;min-height:40px}
+    .isles .bar:has(.leave:not([hidden])) select{width:6em}
+  }
+  @media(max-height:540px) and (min-width:480px){
+    .isles .bar{bottom:20px}.isles .bar:has(.leave:not([hidden])) select{width:6.5em}
+    .isles .bar:has(select:not([hidden])) select{width:7em}
+    .isles .pad{bottom:86px;--diameter:76px}
+    .isles .reverse{bottom:168px;left:16px}
+    .isles .hint,.isles.touch .hint,.isles.scope .hint{top:auto;left:50%;transform:translateX(-50%);bottom:68px;max-width:48%}
+    .isles .timing{bottom:145px;width:40%}
+    .isles .info output{max-width:46vw}
+    .isles.scope .info output{max-width:22vw;font-size:10px}
+    .isles.scope .hint{left:8px;top:56px;bottom:auto;transform:none;max-width:22vw;padding:5px;font-size:11px}
+    .isles.scope .pad:not([hidden]){display:none}
+    .isles .panel{max-height:calc(100% - 150px);z-index:2}
+  }
+  @media(max-height:540px) and (max-width:479px){
+    .isles .pad{bottom:116px;--diameter:68px}
+    .isles .hint,.isles.touch .hint,.isles.scope .hint{top:auto;bottom:190px;left:50%;transform:translateX(-50%);max-width:86%}
+    .isles .timing{bottom:244px}
+  }
   `;
   root.append(style);
   function add(parent,tag,cls='',value=''){
@@ -51,6 +94,18 @@ export function controls(root,options,on,commands){
     on(b,'click',click);
     return b;
   }
+  const touch=matchMedia('(any-pointer: coarse)');
+  const layout=()=>root.classList.toggle('touch',touch.matches);
+  layout();
+  on(touch,'change',layout);
+  const notice=add(root,'div','notice');
+  notice.setAttribute('role','status');
+  let timer;
+  function notify(text,duration=1600){
+    clearTimeout(timer);
+    notice.textContent=text;
+    timer=setTimeout(()=>notice.textContent='',duration);
+  }
   const info=add(root,'div','info');
   if(options.title!==false) add(info,'h'+([1,2,3,4,5,6].includes(options.title?.level)?options.title.level:2),'','XiaoxiHome - Toronto');
   const stats=add(info,'output'),hint=add(root,'div','hint');
@@ -59,7 +114,20 @@ export function controls(root,options,on,commands){
   const corner=add(root,'div','corner'),bar=add(root,'div','bar');
   const panel=add(root,'div','panel');
   panel.hidden=true;
-  button(corner,'Settings',()=>panel.hidden=!panel.hidden);
+  const gear=button(corner,'Settings',()=>setPanel(panel.hidden));
+  function setPanel(open,restore=false){
+    panel.hidden=!open;
+    gear.setAttribute('aria-expanded',String(open));
+    if(open)panel.querySelector('select').focus({preventScroll:true});
+    else if(restore)gear.focus({preventScroll:true});
+  }
+  setPanel(false);
+  on(document,'pointerdown',e=>{
+    if(!panel.hidden&&!panel.contains(e.target)&&!gear.contains(e.target))setPanel(false);
+  });
+  on(panel,'keydown',e=>{
+    if(e.code==='Escape'){e.stopPropagation();setPanel(false,true)}
+  });
   const fullscreen=button(root,'',commands.full,'fullscreen');
   fullscreen.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="exit" d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/></svg>';
   function setFullscreen(active){
@@ -99,10 +167,13 @@ export function controls(root,options,on,commands){
       try{localStorage.removeItem('tor3d.'+key)}catch{}
     }
     commands.configure();
+    notify('Settings reset',1500);
   });
   add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, Space to jump, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
-  button(panel,'Xiaoxi Yu · XiaoxiHome',()=>{
+  const home=add(panel,'a','','xiaoxihome.com');
+  home.href='https://xiaoxihome.com/';
+  button(panel,'Crafted by Xiaoxi Yu and Claude',()=>{
     const now=performance.now();
     count=now-lastClick<600?count+1:1;
     lastClick=now;
@@ -124,13 +195,13 @@ export function controls(root,options,on,commands){
   dest.setAttribute('aria-label','Teleport');
   const interact=button(bar,'Interact',commands.interact);
   const timing=add(root,'div','timing'),marker=add(timing,'i');
-  const leave=button(bar,'Leave',commands.leave);
+  const leave=button(bar,'Leave',commands.leave,'leave');
   timing.hidden=leave.hidden=true;
   const cockpit=button(bar,'Cockpit',commands.cockpit);
   const move=button(root,'Move',()=>{},'pad'),jump=button(root,'Jump',commands.jump,'pad');
   const reverse=button(root,'Reverse',()=>{},'pad');
   reverse.hidden=true;
-  reverse.style.left='100px';
+  reverse.classList.add('reverse');
   move.style.left=jump.style.right='16px';
   on(reverse,'pointerdown',e=>{reverse.setPointerCapture(e.pointerId);commands.reverse(true)});
   on(reverse,'lostpointercapture',()=>commands.reverse(false));
@@ -138,8 +209,12 @@ export function controls(root,options,on,commands){
   on(move,'lostpointercapture',()=>commands.move(false));
   on(jump,'pointerdown',e=>{jump.setPointerCapture(e.pointerId);commands.brake(true)});
   on(jump,'lostpointercapture',()=>commands.brake(false));
-  return {setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
+  return {notify,setPanel,setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
     reverse.hidden=true;
+    info.querySelector('h1,h2,h3,h4,h5,h6')?.toggleAttribute('hidden',mode!=='orbit');
+    dest.disabled=false;
+    hint.setAttribute('aria-live','polite');
+    views.hidden=mode!=='orbit';
     views.value='Overview';
     tram.hidden=mode!=='orbit';
     fly.hidden=mode==='walk';

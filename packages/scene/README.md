@@ -42,6 +42,8 @@ Open /packages/scene/walkthrough.html in Vite dev. Select a route to capture the
 
 With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal.
 
+Open /packages/scene/controls.html to check the actual hero and a simulated coarse pointer at six viewport sizes. It compares control bounds for orbit, both lenses, batting, driving and sailing. It leaves the sedan ready for pointer input. This does not emulate a phone GPU or multitouch.
+
 Open /packages/scene/profile.html for a four-view browser sample. Keep the tab visible. Each view gets two seconds to settle followed by six seconds of animation-frame measurements. The report shows mean and p95 intervals and the last HUD sample for each view. Draw calls and triangles cover the scene pass, excluding the fullscreen resolve. Automatic settings can change during a sample. These pages are for development and stay outside the production build.
 
 Students walk around the York fountain. Look west of the path on Centre Island for geese. A green shuttle circulates between the stations on the shared road. It yields to the visitor and the sedan. It is ambient traffic and cannot be boarded.
