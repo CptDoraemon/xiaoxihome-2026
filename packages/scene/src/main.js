@@ -213,6 +213,8 @@ async function start(T,root,options,stage){
     ui.cockpit.textContent=cockpit?'Chase':'Cockpit';
     yaw=0;pitch=cockpit?.09:.29;
   }
+  const parkingBay=map.car.position.clone();
+  const onRails=()=>riding?.v===map.car&&tram.blocksTrack(map.car.position.x,map.car.position.z);
   function leaveVehicle(){
     if(riding?.boat){
       const {v,berth,heading}=riding;
@@ -220,6 +222,9 @@ async function start(T,root,options,stage){
         v.position.copy(berth);
         v.rotation.y=heading;
       }
+    }else if(onRails()){
+      map.car.position.copy(parkingBay);
+      map.car.rotation.set(0,0,0);
     }
     riding=null;
   }
@@ -541,7 +546,7 @@ async function start(T,root,options,stage){
     const movingVehicle=riding?.drive&&!available;
     const live=movingVehicle?'off':'polite';
     if(ui.hint.getAttribute('aria-live')!==live)ui.hint.setAttribute('aria-live',live);
-    const hint=exit?.returnToMarina?'E · Return to marina':movingVehicle
+    const hint=exit&&onRails()?'E · Exit and send car to York':exit?.returnToMarina?'E · Return to marina':movingVehicle
       ?[riding.label,speed<0?'R':'',Math.round(Math.abs(speed)*3.6)+' km/h'].filter(Boolean).join(' · ')
       :riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;

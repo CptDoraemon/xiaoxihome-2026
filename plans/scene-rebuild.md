@@ -20,8 +20,8 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the ferry clearance review.** Continue acceptance and
-refinements across 1–9. Prioritize traffic conflicts and camera clearance,
+**Resume here after the TTC clearance review.** Continue acceptance and
+refinements across 1–9. Prioritize camera clearance and the York driveway,
 then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
@@ -196,3 +196,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Both boats check projected hull clearance. The ferry holds its position and timetable while blocked. Leaving the speedboat in the crossing returns it to its berth. The ferry stops abruptly and uses conservative bounds. Tested both directions at 30 Hz with a stationary obstacle, a passenger, removal and arrival without a position jump. The full offline suite, standalone scene, multiplayer handoff and Vite production builds passed.
 - At dusk in production IAB walked aboard at the city pier, watched the arrival countdown and walked ashore on Centre Island. No sampled console errors or warnings. A direct click on Explore kept the page at scrollTop 0. The automated locator had scrolled before clicking and caused the intro to reappear, so left the page unchanged. No manual two-boat encounter, physical touch, GPU profile or Lighthouse run.
 - Next review interactions between the streetcar and sedan on the narrow ring, then chase camera obstructions near the western station, moving traffic and remaining art checks. The TTC timetable is currently absolute and the road is only 3.92 units wide, so avoid blocking passengers indefinitely behind an abandoned car.
+
+### 2026-12-16 • TTC clearance
+
+- The sedan and streetcar test both oriented footprints. A blocked streetcar waits and resumes its local schedule. Drivers can reverse or exit. Leaving a car within 3.75 units of the rail centreline returns it to the York bay, including on mode changes. The exit hint explains the reset. This is a conservative margin, including some pavement beside the road.
+- Passed a 30 Hz head-on encounter, clearance on every step, stopped service, resumption and next scheduled stop. The separate steering calibration on the ring clears the lane of transit during that test. Full world fixture, scene, handoff and production builds passed. IAB production showed City Hall to York University from the driver seat, the raised approach, and E exit to the York boarding prompt. No errors sampled. No manual encounter, physical device test, lifecycle or Lighthouse in this pass.
+- Remaining issues include abrupt stops, the single shared lane, pedestrian conflicts and automatic return of parked vehicles. Check the York parking exit and street-level chase camera, both approaches to the western tunnel, lighting and device coverage. The project thread handoff was rejected by automatic approval review. Continue in this conversation unless the user explicitly requests a new thread in chat.

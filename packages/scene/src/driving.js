@@ -38,7 +38,7 @@ export function driveStep(map,{v,boat},speed,dt,{throttle,steer,brake}){
       position.set(x,-.5,z);
     }else{
       const h=map.road(x,z,yaw,position.y);
-      if(h===null)return 0;
+      if(h===null||map.tram.conflicts(x,z,yaw))return 0;
       for(let j=-1;j<=1;j++)if(map.traffic.occupied(x+j*sin(yaw),z+j*cos(yaw),.94))return 0;
       position.set(x,h,z);
       const grade=end=>x<-40?map.west.section(x+sin(yaw)*end).y:map.tram.level(x+sin(yaw)*end,z+cos(yaw)*end);

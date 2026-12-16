@@ -432,7 +432,7 @@ export function world(T,scene) {
   const forest=hiking({...api,barriers,lanterns});
   outskirts(api);
   const ferry=ferryRoute(api);
-  const tram=transit({...api,barriers});
+  const tram=transit({...api,barriers,car});
   const west=western(api);
   const falls=niagara(api);
   const traffic=shuttle(api,west.section);

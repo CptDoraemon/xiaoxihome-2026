@@ -562,8 +562,33 @@ for(let j=0;j<=48;j++){
 }
 console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera trees and vehicle turns passed');
 
-// Exercise actual drive inputs and collision responses, independent of
-// the parked meshes used by later pedestrian and ferry checks.
+// Meet the streetcar head-on, then leave the tracks and verify that its
+// timetable resumes without a jump or a skipped stop.
+{
+  const saved=map.car.position.clone(),start=track(6);
+  map.car.position.set(start.x-2,start.y,start.z);
+  map.car.rotation.y=start.yaw;
+  transitTime(0);
+  let speed=0;
+  for(let i=1;i<=600;i++){
+    transitTime(i/30);
+    if(i<=120)speed=driveStep(map,car,speed,1/30,{steer:0,throttle:1});
+    assert.ok(!tram.conflicts(map.car.position.x,map.car.position.z,map.car.rotation.y));
+  }
+  assert.equal(speed,0);
+  assert.match(tram.label,/Waiting for car/);
+  const held=tram.v.position.clone();
+  map.car.position.copy(saved);
+  map.car.rotation.set(0,0,0);
+  transitTime(20+1/30);
+  assert.ok(tram.v.position.distanceTo(held)<.25);
+  transitTime(35);
+  assert.ok(tram.ready);
+  console.log('Streetcar and sedan stop before contact and service resumes');
+}
+// Clear the shared lane for the isolated steering and road tests.
+const tramPosition=tram.v.position.clone();
+tram.v.position.set(0,0,0);
 for(const hz of [15,60,120]){
   const v=new T.Group(),dt=1/hz,start=track(0);
   v.position.set(start.x,start.y,start.z);
@@ -592,6 +617,7 @@ for(const hz of [15,60,120]){
   assert.ok(speed===0&&v.position.z>car.v.position.z&&v.position.z< -22.7,'Stop before rear facade');
 }
 console.log('Driven ring, braking, reversing and collision at 15, 60 and 120 Hz passed');
+tram.v.position.copy(tramPosition);
 
 function followRoute(ride,points){
   const {v}=ride;

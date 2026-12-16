@@ -9,6 +9,18 @@ const rise=z=>abs(z)<10?2.78*cos(z*PI/20)**2:0;
 const ring=(x,z)=>hypot(Math.max(0,abs(x)-21),Math.max(0,abs(z)-21))-14;
 const level=(x,z)=>abs(x)>32?rise(z):0;
 
+// Separating axes of the streetcar and sedan footprints. Test both
+// headings so the corners remain protected at the driveway and bends.
+function overlap(tx,tz,angle,x,z,yaw){
+  const dx=x-tx,dz=z-tz;
+  if(dx*dx+dz*dz>49)return false;
+  const c=abs(cos(angle-yaw)),s=abs(sin(angle-yaw));
+  return abs(dx*cos(angle)-dz*sin(angle))<1.24+.87*c+1.78*s&&
+    abs(dx*sin(angle)+dz*cos(angle))<4.18+1.78*c+.87*s&&
+    abs(dx*cos(yaw)-dz*sin(yaw))<.87+1.24*c+4.18*s&&
+    abs(dx*sin(yaw)+dz*cos(yaw))<1.78+4.18*c+1.24*s;
+}
+
 // Measure distance from City Hall. Local -Z follows the rails, +X faces
 // the islands. Both the road cross sections and bogies use this sampler.
 export function track(distance){
@@ -105,15 +117,24 @@ export function transit(api){
   }
   let current,next,open=false,seat=null,door=0,phase=0;
   const ease=t=>t*t*(3-2*t);
-  function update(t){
-    const part=t/(dwell+run),i=Math.floor(part)%4;
-    phase=t%(dwell+run);
-    const f=Math.max(0,(phase-dwell)/run);
+  let delay=0,last=0,waiting=false;
+  function update(time){
+    if(time<last)delay=0;
+    const t=time-delay,part=t/(dwell+run),i=Math.floor(part)%4;
+    const elapsed=t%(dwell+run);
+    const f=Math.max(0,(elapsed-dwell)/run);
     const d=quarter*(i+ease(f));
     const front=track(d+2.45),rear=track(d-2.45),mid=track(d);
     // Follow the chord between the two wheel sets. Keep the skirt above
     // the crown when the axles straddle a raised boat passage.
-    v.position.set((front.x+rear.x)/2,Math.max(mid.y-.1,(front.y+rear.y)/2),(front.z+rear.z)/2);
+    const x=(front.x+rear.x)/2,z=(front.z+rear.z)/2;
+    const car=api.car;
+    waiting=overlap(x,z,mid.yaw,car.position.x,car.position.z,car.rotation.y);
+    if(waiting)delay+=time-last;
+    last=time;
+    if(waiting)return;
+    phase=elapsed;
+    v.position.set(x,Math.max(mid.y-.1,(front.y+rear.y)/2),z);
     v.rotation.set(Math.atan2(front.y-rear.y,hypot(front.x-rear.x,front.z-rear.z)),mid.yaw,0,'YXZ');
     shadow.visible=!mid.y&&!front.y&&!rear.y;
     current=stops[i];
@@ -150,11 +171,12 @@ export function transit(api){
     drive(){door=-2.45;seat=driver;if(operator)operator.visible=false},
     get aboard(){return !!seat},
     get ready(){return open},
-    get label(){return open?current.name+' · E to exit':'Next stop · '+next.name},
+    get label(){return waiting?'Waiting for car to clear':open?current.name+' · E to exit':'Next stop · '+next.name},
     wait(p){
       for(let i=0;i<4;i++){
         const stop=stops[i];
         if(hypot(p.x-stop.x,p.z-stop.z)>5.8)continue;
+        if(waiting)return 'Streetcar waiting for car to clear';
         const n=(i-stops.indexOf(current)+4)%4;
         if(!n&&phase<dwell)return 'Board at either door';
         return stop.name+' · Streetcar in '+Math.ceil((n||4)*(dwell+run)-phase)+' s';
@@ -176,6 +198,8 @@ export function transit(api){
       const dx=x-v.position.x,dz=z-v.position.z,a=v.rotation.y;
       return abs(dx*cos(a)-dz*sin(a))<1.24&&abs(dx*sin(a)+dz*cos(a))<4.18;
     },
+    conflicts:(x,z,yaw)=>overlap(v.position.x,v.position.z,v.rotation.y,x,z,yaw),
+    blocksTrack:(x,z)=>abs(ring(x,z))<3.75,
     onTrack:(x,z)=>abs(ring(x,z))<1.78,
     spans:(x,z)=>abs(ring(x,z))<2.1,
     underpass:(x,z)=>abs(x)>32&&abs(x)<38&&abs(z)<3.1,
