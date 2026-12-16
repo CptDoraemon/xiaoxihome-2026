@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Renderer milestone verified after ac66e42. Next fix the extended scan conflicts, review Lumi summit sightline, walking collision with parked sedan and orbit inputs. Desktop before captures 760 × 458 Dusk at Lumi summit, Cave station and Island airstrip. Production 4186, dev 5186. No phone or Lighthouse.
+**Current handover status.** Surface and vehicle pass verified after d9755ef. Next refine orbit inputs and transitions, light dark night statues and compare preview and original entry paths. Production 4186 and dev 5186. No phone or Lighthouse.
 
 ## Checkpoints before compaction
 
@@ -271,3 +271,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Frames 3600/3599/3599. Means and medians 16.7 ms, p95 17.2/17.2/17.1 ms, maxima 19.3/19.7/22.2 ms. Last Niagara samples 262/259/262 draws and 321k triangles, 1280 × 720 internal and output, high shadows, 58 textures and 146 geometries each time. Renderer counters now include resolve and any shadow redraw in the sampled frame. Values are object counts, not memory bytes.
 
 - Restoring immediately inside loss dispatch timed out. Requesting restoration the next animation frame passed, including fresh HUD updates after five return trips. Production DDVK4_Xp, standalone build, suite and diff passed. Four-view quick check at 1280 × 720 p95 17.1/17.4/17.2/17.2 ms and 328/140/245/259 draws with 422/387/602/321k triangles. Same order as previous baseline. Reduced distant sign submissions and prewarmed textures and shaders. Internal 640 × 360 for overview, native for the others. The first startup crash was still in tab history, with no repeat after the fix.
+
+### Outer surface clearance and walking review
+
+- Extended differently coloured axis-aligned box checks down to −10 and out to the whole map. Found eight overlaps and separated the summit lining, lower gorge wall, station platform and crossing edges and runway fascia. Rechecked all six continuous bridge pairs both ways for walkable height, timber, rail and cable clearance. Added the parked sedan footprint to walking, camera and landing probes. Tested its exit and arrival search and simulated battery consumption and charging near both chargers. No charger cable animation.
+- Production Dusk 760 × 458 IAB before and after at Lumi summit. Moved the visitor closer to the corner and leaned the view forward over the rail to see the falls. Rechecked cave and island runway in dev. The coordinated camera and collision checks cover the sampled surfaces, not every transparent or angled face.
+- Dev walkthrough used real handlers at fixed time steps across Civic, Campus, Waterfront, Southeast, Remote, Crossings, Transport, Portrait and Lighting. West roof faced the lift doors. Redirected both arrivals, reran Civic and saw the other wing, sunset and tower. Day, Dusk and Night at the ridge, falls and rink retained their silhouettes. Statues are dark at night. 36 control layouts, full offline suite and builds passed (DHtViCvK). Physical touch and Lighthouse not run.

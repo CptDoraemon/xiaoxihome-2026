@@ -28,11 +28,11 @@ const segments=Array.from({length:cables.count},(_,i)=>{
   return new T.Line3(...[-.5,.5].map(y=>new T.Vector3(0,y,0).applyMatrix4(m)));
 });
 const centre=t=>[12*t-6+4.18*Math.sin(t*2*Math.PI),7-14*t+3.575*Math.sin(t*2*Math.PI)];
-function walkDeck(route,label){
+function walkDeck(route,label,steps=160){
   for(const direction of [1,-1]){
     let last;
-    for(let i=0;i<=160;i++){
-      const [x,z]=route(direction===1?i/160:1-i/160);
+    for(let i=0;i<=steps;i++){
+      const [x,z]=route(direction===1?i/steps:1-i/steps);
       const h=map.ground(x,z);
       const where=label+' at '+[x,z];
       assert.ok(Number.isFinite(h),where+' blocked');
@@ -57,12 +57,25 @@ function walkDeck(route,label){
     }
   }
 }
-walkDeck(t=>centre(.001+.998*t),'City Hall ↔ CN Tower');
-for(const k of [-1,1]){
-  const [x,z]=centre(.5-k*.185);
-  walkDeck(t=>[x+(7*k-x)*t*.999,z+(7*k-z)*t*.999],k===1?'Rogers Centre':'York');
+// Join each pair of approaches continuously, including the two bends
+// where a branch meets the spine. Sample every leg in both directions.
+const approaches=[
+  ['City Hall',.001,0],['Rogers Centre',.315,1],
+  ['York',.685,-1],['CN Tower',.999,0]
+];
+for(const [i,[from,a,k]] of approaches.entries()){
+  for(const [to,b,l] of approaches.slice(i+1)){
+    const legs=[];
+    if(k)legs.push(t=>centre(a).map(v=>v+(7*k-v)*(1-t)*.999));
+    legs.push(t=>centre(a+(b-a)*t));
+    if(l)legs.push(t=>centre(b).map(v=>v+(7*l-v)*t*.999));
+    walkDeck(t=>{
+      const n=Math.min(legs.length-1,Math.floor(t*legs.length));
+      return legs[n](t*legs.length-n);
+    },from+' ↔ '+to,legs.length*200);
+  }
 }
-console.log('Equinox deck, ramps and glass passed in both directions');
+console.log('All six Equinox pairs, ramps and glass passed in both directions');
 let triangles=0;
 scene.traverseVisible(m=>{
   if(!m.isInstancedMesh)return;
@@ -72,7 +85,7 @@ scene.traverseVisible(m=>{
 console.log(triangles,'instanced triangles');
 
 // Catch large overlapping faces of different colours before they flicker.
-// This covers axis-aligned instanced boxes in the city, excluding buried bases.
+// This covers axis-aligned instanced boxes across the map, excluding buried bases.
 // Curved surfaces and thin trims still need the browser walk-through.
 {
   const planes=new Map(),matrix=new T.Matrix4(),tint=new T.Color();
@@ -83,7 +96,7 @@ console.log(triangles,'instanced triangles');
       matrix.premultiply(mesh.matrixWorld);
       if([1,2,4,6,8,9].some(j=>Math.abs(matrix.elements[j])>1e-5))continue;
       const box=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
-      if(box.max.x<-40||box.min.x>40||box.min.z>40||box.max.z<-40||box.max.y<0)continue;
+      if(box.max.y< -10)continue;
       mesh.getColorAt(i,tint);
       const color=tint.getHex();
       for(const [axis,u,v] of ['xyz','yzx','zxy']){
@@ -104,7 +117,7 @@ console.log(triangles,'instanced triangles');
       }
     }
   });
-  console.log('City box face overlap check passed');
+  console.log('City and outer region box face overlap check passed');
 }
 const reached=new Set(['0,0']),queue=[[0,0]];
 for(const [x,z] of queue){
@@ -448,7 +461,7 @@ assert.ok(!game.active&&!game.done);
 console.log('Tower clearance, aquarium, stadium, roof and batting checks passed');
 
 import {track} from './src/transit.js';
-import {driveStep,vehicleExit} from './src/driving.js';
+import {battery,insideCar,parkedArrival,driveStep,vehicleExit} from './src/driving.js';
 const {tram}=map;
 const operator=tram.v.getObjectByName('TTC operator');
 const passenger=new T.Vector3();
@@ -502,6 +515,25 @@ for(let i=0;i<=512;i++){
     const hit=ray.intersectObject(rails)[0];
     assert.ok(hit&&Math.abs(hit.point.y-y)<.01,'Causeway mesh mismatch');
   }
+}
+{
+  const car=map.car;
+  const visitor=car.position.clone();
+  assert.ok(insideCar(car,visitor.x,visitor.z));
+  parkedArrival(map,visitor);
+  assert.ok(!insideCar(car,visitor.x,visitor.z)&&visitor.distanceTo(car.position)<3,'Arrival beside parked sedan');
+  const power=battery(map.chargers);
+  power.update(car.position,570000,1);
+  assert.equal(power.range,0);
+  for(const [x,z] of map.chargers){
+    const spot={x,z:z+(x<-100?-2.5:2.5)};
+    assert.ok(map.ground(spot.x,spot.z)!==null,'Charging bay');
+    power.update(spot,0,1);
+    assert.ok(power.charging);
+  }
+  power.update(car.position,0,10);
+  assert.equal(power.range,48);
+  assert.ok(!power.charging);
 }
 const boat=map.actions.find(a=>a.boat).v;
 for(const ride of [car,map.actions.find(a=>a.boat)]){

@@ -11,7 +11,7 @@ The client loads Three.js 0.160 from the existing jsDelivr origin. The package h
 
 ## Explore
 
-Drag to orbit and pinch or scroll to zoom. The camera menu includes individual landmarks and Spin. G enters walking mode, WASD moves, arrows turn, Space jumps, E interacts, and T opens travel. The car is in the York car park and the boat is at the marina. Use W/S and A/D to drive. Stop near a walkable surface to exit. F starts a plane tour and C switches the camera. Escape returns to the overview. Five quick clicks on the credit in Settings enable free flight.
+Drag to orbit and pinch or scroll to zoom. The camera menu includes individual landmarks and Spin. G enters walking mode, WASD moves, arrows turn, Space jumps, E interacts, and T opens travel. The car is in the York car park and the boat is at the marina. Stop beside the York or cave charger to replenish the sedan’s estimated 570 km range. Use W/S and A/D to drive. Stop near a walkable surface to exit. F starts a plane tour and C switches the camera. Escape returns to the overview. Five quick clicks on the credit in Settings enable free flight.
 
 ## Checks
 

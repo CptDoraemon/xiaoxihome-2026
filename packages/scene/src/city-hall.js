@@ -6,8 +6,8 @@ export const landings={
   'City Hall lobby':['Lobby',-16,0,14.11,0],
   'Council terrace':['Terrace',-11.4,3.4,13.35,1.65],
   'Council chamber':['Terrace',-16,3.4,13.97,0],
-  'West roof':['West roof',-22.47,8.08,13.68,.19],
-  'East roof':['East roof',-9.53,11.08,13.68,-.19]
+  'West roof':['West roof',-22.47,8.08,13.68,-1.15],
+  'East roof':['East roof',-9.53,11.08,13.68,1.15]
 };
 
 export function cityHall(s){

@@ -159,7 +159,7 @@ export function western(api){
   // Platforms sit on the north side of the track. The Toronto approach
   // wraps behind the buffer, leaving the south half open to road traffic.
   for(const [x,z,y,name] of [[-45,8.8,0,'MIMICO'],fallsRegion.point(-146,-26.2,-7.5,'NIAGARA')]){
-    box(cream,x,y-.16,z,12,.94,3.25);
+    box(cream,x,y-.16,z,y<0?11.92:12,.94,3.25);
     box(0xffbb38,x,y+.322,z+1.39,12,.035,.29);
     for(const dx of [-5,-2,2,5]){
       box(teal,x+dx,y+1.68,z-.99,.13,2.83,.13);
@@ -200,7 +200,10 @@ export function western(api){
 // until pedestrians can walk around the buffer on the west end.
 function cave({box,rock,sign,cyl,paths,block,random}){
   const stone=0x6a5661,y=-7.5;
-  box(0x504956,-149,y-.22,-18.1,18,.44,16.2);
+  // The crossing and road share a level, with a common edge instead of
+  // overlapping top faces. Keep the platform ends inset.
+  box(0x504956,-149,y-.22,-14.55,18,.44,9.1);
+  box(0x504956,-146,y-.22,-22.65,12,.44,7.1);
   box(0x95847f,-155,y-.18,-23.6,6,.36,9);
   for(let i=0;i<24;i++){
     const angle=i*PI/12;

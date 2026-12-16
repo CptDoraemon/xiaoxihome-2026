@@ -269,5 +269,5 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   }
   box(0x283036,0,.38,1.85,.78,.105,.11,car);
   actions.push({v:car,label:'Drive',drive:true});
-  return {car,parking:[-21.15,-24.25],garden:[-16,-25],plaza:[-13,-9.35]};
+  return {car,charger:[chargeX,chargeZ],parking:[-21.15,-24.25],garden:[-16,-25],plaza:[-13,-9.35]};
 }

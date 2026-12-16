@@ -401,7 +401,7 @@ export function world(T,scene) {
   gardens({...s,block,lamp,animate,lanterns});
 
   const york=yorkCampus({...s,T,animate,water});
-  const {car}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate});
+  const {car,charger}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate});
 
   const tower=cnTower({...s,T,water,animate,block});
   box(0xff9fb2,23,1,-11,3,2,1.6);
@@ -461,7 +461,8 @@ export function world(T,scene) {
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
-  return {overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
+  const chargers=[charger,fallsRegion.point(-152.45,-10.85)];
+  return {chargers,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
     water.clock.value=t;
     for(const tick of animate) tick(t,p);
   }};

@@ -101,14 +101,14 @@ export function niagara(api){
   // Keep the stairwell separate from the exterior ornament and hillside.
   // The portal cuts only the lowest east panel. No cap across the hatch.
   for(const k of [-1,1]){
-    box(0xaa593f,0,6,k*2.12,6.86,18,.14,g);
+    box(0xaa593f,0,5.94,k*2.12,6.86,17.88,.14,g);
     for(let i=0;i<6;i++){
       box(0xdb9263,0,.12+3*i,k*2.03,6.85,.14,.08,g);
       for(const u of [-2.72,0,2.72])box(0xba7250,u,-1.5+3*i,k*2.03,.12,2.91,.09,g);
     }
   }
-  box(0xc47650,-3.51,6,0,.12,18,3.96,g);
-  box(0xc47650,3.51,7.5,0,.12,15,3.96,g);
+  box(0xc47650,-3.51,5.94,0,.12,17.88,3.96,g);
+  box(0xc47650,3.51,7.44,0,.12,14.88,3.96,g);
   box(0xc47650,3.51,-1.5,1,.12,3,2.08,g);
 
   // Leave the entire last flight open to the sky.
@@ -136,7 +136,7 @@ export function niagara(api){
     }
     return null;
   }
-  const destinations={'Lumi entrance':[X+4.25,Z-1,PI/2,-3],'Lumi summit':[X+3,Z+2.8,-PI,15]};
+  const destinations={'Lumi entrance':[X+4.25,Z-1,PI/2,-3],'Lumi summit':[X+3.53,Z+3.37,-PI,15]};
   paths.push((x,z)=>x< -158.4?surface(x,z,-7.5):null);
   function guide(p){
     if(p.x> -158.4||p.z> -11||p.z< -22)return '';
@@ -192,7 +192,7 @@ function guardian({T,group,box,rock,rod,cyl,ball},x,z,lumi){
     for(let i=0;i<16;i++){
       const a=i*PI/8;
       const back=sin(a)<-.6;
-      rock(cream,back?-4.31:1.1+4.35*sin(a),12.71+2.12*sin(a),5.17*cos(a),back?.71:1.05,.87,1.12,g);
+      rock(cream,back?-4.31:1.1+4.35*sin(a),12.61+2.02*sin(a),5.17*cos(a),back?.71:1.05,.87,1.12,g);
     }
     for(const k of [-1,1])rock(pink,-5.11,9.81,k*1.13,1.1,1.47,1.39,g);
   }
@@ -246,7 +246,7 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
   }
   for(const side of [-1,1]){
     const north=side<0;
-    box(0x645264,-209,-10,side*23,104,12, north?5:24,g);
+    box(0x645264,-209,-10,side*23,104,12, north?4.92:24,g);
     for(let i=0;i<54;i++){
       const x=-159-i*1.91,z=side*(north&&i<12?29.4:16+random()*3);
       const y=random()*5+1;

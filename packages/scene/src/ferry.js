@@ -223,7 +223,7 @@ export function centreIsland(s){
   }
   floor(-2,66,20,4);
   paths.push((a,b)=>hypot(a-8,b-66)<3.54?0:null);
-  box(cream,-2,-.24,66,20,.43,4.34);
+  box(cream,-2,-.24,66,20.08,.43,4.34);
   box(steel,-2,-.07,66,20,.14,4);
   cyl(cream,8,-.25,66,3.89,.44,3.89);
   cyl(0xffc137,8,-.079,66,3.71,.145,3.71);

@@ -1,6 +1,6 @@
 import {woods,fallsRegion,caveMouth,field} from './regions.js';
 import {chaseDistance} from './camera.js';
-import { driveStep, vehicleExit } from './driving.js';
+import { battery, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
 import { neighbours } from './neighbours.js';
 import { quality } from './quality.js';
@@ -222,6 +222,7 @@ async function start(T,root,options,stage){
     ui.cockpit.textContent=cockpit?'Chase':'Cockpit';
     yaw=0;pitch=cockpit?.09:.29;
   }
+  const charge=battery(map.chargers);
   const parkingBay=map.car.position.clone();
   const onRails=()=>riding?.v===map.car&&tram.blocksTrack(map.car.position.x,map.car.position.z);
   function leaveVehicle(){
@@ -310,6 +311,7 @@ async function start(T,root,options,stage){
     ferrySeat=action=null;
     height=velocity=0;
     p.set(x,map.falls.destinations[name]?.[3]??map.ground(x,z)??0,z);
+    if(!landings[name]&&!towerTravel.includes(name)&&!yorkLandings[name])parkedArrival(map,p);
     const cityYaw=landings[name]?city.teleport(name):null;
     const towerYaw=towerTravel.includes(name)?tower.teleport(name):null;
     const yorkStop=yorkLandings[name];
@@ -326,7 +328,7 @@ async function start(T,root,options,stage){
     if(name==='Pine ridge'){pitch=-.026;arrival=-1}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13;arrival=-1}
-    if(name==='Lumi summit'){yaw=-2.37;pitch=.47}
+    if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -466,6 +468,7 @@ async function start(T,root,options,stage){
   function surface(x,z){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
+    if(insideCar(map.car,x,z)&&!insideCar(map.car,p.x,p.z))return null;
     if(map.traffic.occupied(x,z,.24)&&!map.traffic.occupied(p.x,p.z,.24))return null;
     if(x <caveMouth)return map.falls.surface(x,z,p.y-height);
     if(map.tour.occupied(x,z)&&!map.tour.occupied(p.x,p.z))return null;
@@ -562,11 +565,13 @@ async function start(T,root,options,stage){
       height=velocity=0;
     }else if(riding?.drive){
       const {v,boat}=riding;
-      const previous=v.rotation.y;
+      const previous=v.rotation.y,oldX=v.position.x,oldZ=v.position.z;
+      if(!boat&&!charge.range)speed=clamp(speed,-1,1);
       speed=driveStep(map,riding,speed,dt,{
         throttle:-dz,steer:-dx+axis('ArrowLeft','ArrowRight')+steering,
         brake:keys.has('Space')||keys.has('TouchBrake')
       });
+      if(!boat)charge.update(v.position,hypot(v.position.x-oldX,v.position.z-oldZ),dt);
       yaw+=v.rotation.y-previous;
       player.visible=!!boat;
       if(boat){
@@ -641,9 +646,13 @@ async function start(T,root,options,stage){
     const movingVehicle=riding?.drive&&!available;
     const live=movingVehicle?'off':'polite';
     if(ui.hint.getAttribute('aria-live')!==live)ui.hint.setAttribute('aria-live',live);
-    const hint=exit&&onRails()?'E · Exit and send car to York':exit?.returnToMarina?'E · Return to marina':movingVehicle
+    let hint=exit&&onRails()?'E · Exit and send car to York':exit?.returnToMarina?'E · Return to marina':movingVehicle
       ?[riding.label,speed<0?'R':'',Math.round(Math.abs(speed)*3.6)+' km/h'].filter(Boolean).join(' · ')
       :riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
+    if(riding?.v===map.car){
+      const status=charge.charging?'Charging':Math.round(charge.range/5.7)+'%';
+      hint+=' · '+status+' · '+Math.round(charge.range)+' km';
+    }
     ui.dest.disabled=city.moving||tower.moving;
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
@@ -697,6 +706,7 @@ async function start(T,root,options,stage){
     player.visible=mode==='walk';
     beam.visible=player.visible&&clock-arrival<.55;
     if(beam.visible)beam.material.opacity=.27*(1-(clock-arrival)/.55);
+    if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
     if(mode==='walk')walk(dt);
     if(spin)yaw+=dt*.09;
     if(mode==='fly'&&!aircraft.visible)view('Airport');
@@ -735,6 +745,13 @@ async function start(T,root,options,stage){
       player.visible=false;
       d=.075;
       focus.y=p.y+(riding?.drive?1.44:1.12);
+      // Lean toward the edge on the open summit without moving the feet.
+      if(p.y>=15&&p.x<caveMouth&&!riding){
+        const lean=.36*T.MathUtils.smoothstep(pitch,0,.5);
+        focus.x-=sin(yaw)*lean;
+        focus.z-=cos(yaw)*lean;
+        focus.y+=.15;
+      }
     }else if(channel){
       player.visible=false;
       focus.y=p.y+.64;
