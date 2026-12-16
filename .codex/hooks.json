@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreCompact": [
+      {
+        "matcher": "^(auto|manual)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"require(require('node:child_process').execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim()+'/scripts/scene-checkpoint.cjs')\"",
+            "timeout": 15,
+            "statusMessage": "Saving the scene handover in plans/scene-checkpoint.md"
+          }
+        ]
+      }
+    ]
+  }
+}

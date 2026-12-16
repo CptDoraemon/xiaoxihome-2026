@@ -3,3 +3,5 @@ node_modules/
 Thumbs.db
 .handoff-tmp/
 packages/scene/dist/
+/plans/scene-checkpoint.md
+/plans/scene-checkpoint.md.*.tmp

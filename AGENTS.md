@@ -49,6 +49,7 @@ mocks/                  design references (not deployed)
 - **Accessibility:** use semantic landmarks, a single `h1` (the name), visible focus styles, and respect `prefers-reduced-motion`.
 
 ## Toronto and Niagara preview rebuild
+- After compaction, also read `plans/scene-checkpoint.md` if present. Check its timestamp, branch and commit against Git. The reviewed handover in `plans/scene-rebuild.md` and current working tree take precedence over stale snapshots.
 - For scene rebuild work, read `plans/scene-rebuild.md` first, including the resume note and latest milestone log. Check the current Git status and recent commits before continuing in `packages/scene/`. Keep the original scene as the default and do not publish preview work.
 - Keep the handover on disk throughout the task. Follow the checkpoint procedure in `plans/scene-rebuild.md` after each meaningful change or verification batch, before large captures or logs, and before compaction. Aim to have it current by 30% context used, leaving room before the 40% compaction target. When usage is unavailable, rely on these work checkpoints.
 

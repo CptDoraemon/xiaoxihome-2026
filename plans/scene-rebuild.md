@@ -25,6 +25,12 @@ log for remaining acceptance work, including physical devices and Lighthouse.
 
 ## Checkpoints before compaction
 
+The project PreCompact hook refreshes `plans/scene-checkpoint.md` on automatic and
+manual compaction once trusted in Codex. Read it alongside **Current handover**.
+It copies the last written handover, records Git state and lists plans to review.
+The snapshot is local and ignored by Git. It cannot recover unwritten decisions
+or verify tests. If missing or stale, use the reviewed plan and inspect Git directly.
+
 Continue in this thread through automatic compaction. Aim to finish the handover by
 30% of the usable context window used, leaving 10 percentage points before the 40%
 target. Usage may be unavailable and large results can cross the threshold in one step.
