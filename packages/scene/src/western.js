@@ -128,6 +128,7 @@ export function western(api){
         #include <colorspace_fragment>
       }`
   }));
+  backdrop.userData.horizon=true;
   backdrop.position.set(mid,-4.75,centerZ);
   details.add(backdrop);
   const school=group(0,0,0,details);

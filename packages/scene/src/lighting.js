@@ -39,6 +39,7 @@ export function lighting(T,scene,sun,sky,water){
         #include <colorspace_fragment>
       }`
   }));
+  dome.userData.horizon=true;
   dome.frustumCulled=false;
   scene.add(dome);
 
@@ -66,6 +67,7 @@ export function lighting(T,scene,sun,sky,water){
         gl_FragColor=vec4(1.,.44,.075,glow*fade*(.44+dark*1.32));
       }`
   }));
+  lamps.userData.horizon=true;
   scene.add(lamps);
   let phase=0,mode,start,end,elapsed;
   return (time,dt,reduced)=>{

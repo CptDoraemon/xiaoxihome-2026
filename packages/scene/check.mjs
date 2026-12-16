@@ -1,3 +1,5 @@
+import {viewRange} from './src/view-range.js';
+import {spatialResolve} from './src/resolve.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 import {chaseDistance} from './src/camera.js';
 import {woods,fallsRegion,tunnelEnd,field} from './src/regions.js';
@@ -6,6 +8,43 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {world,places} from './src/world.js';
 const T=await import(pathToFileURL(process.argv[2]));
+// Exercise the two rendering paths without requiring a GL context.
+{
+  const stage=new T.Scene(),moving=new T.Mesh(new T.BoxGeometry()),sky=new T.Mesh();
+  sky.userData.horizon=true;
+  moving.layers.enable(2);
+  moving.material.onBeforeCompile=shader=>{shader.previousHook=true;};
+  stage.add(moving,sky);
+  const cull=viewRange(T,stage),eye=new T.Vector3();
+  moving.position.x=sky.position.x=400;
+  cull(eye);
+  assert.equal(moving.layers.mask,0);
+  assert.equal(moving.visible,true);
+  assert.equal(sky.layers.mask,1);
+  moving.position.x=380;
+  cull(eye);
+  assert.equal(moving.layers.mask,5);
+  const shader={vertexShader:'void main(void){}',fragmentShader:'void main(){}'};
+  moving.material.onBeforeCompile(shader);
+  assert.ok(shader.previousHook);
+  assert.match(shader.vertexShader,/void lakeVertex/);
+  assert.match(shader.fragmentShader,/discard/);
+
+  const target=new T.WebGLRenderTarget(320,180),resolve=spatialResolve(T,target);
+  const draws=[],renderer={
+    setRenderTarget(t){this.size=t?[t.width,t.height]:null;},
+    render(){draws.push(this.size);}
+  };
+  resolve.resize(1280,720);
+  resolve.draw(renderer);
+  assert.deepEqual(draws,[[1280,720],null]);
+  draws.length=0;
+  resolve.resize(320,180);
+  resolve.draw(renderer);
+  assert.deepEqual(draws,[null]);
+  resolve.dispose();
+  target.dispose();
+}
 globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
 for(const [name,coords] of Object.entries(places)){

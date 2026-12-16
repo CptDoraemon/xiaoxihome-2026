@@ -1,3 +1,5 @@
+import {viewRange} from './view-range.js';
+import {spatialResolve} from './resolve.js';
 import {iceReflection} from './ice-reflection.js';
 import {woods,fallsRegion,caveMouth,field} from './regions.js';
 import {chaseDistance} from './camera.js';
@@ -128,39 +130,7 @@ async function start(T,root,options,stage,abort){
   renderer.shadowMap.autoUpdate=false;
   const reflection=iceReflection(T,scene,map.ice,player,sky,sun);
   const target=new T.WebGLRenderTarget(1,1);
-  const pass=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  // Estimate the luminance gradient at the source pixel. Sample along
-  // the edge, then limit the sharpening lobe to the local colour range.
-  const resolve=new T.ShaderMaterial({
-    uniforms:{source:{value:target.texture},pixel:{value:new T.Vector2()},strength:{value:0}},
-    vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`
-      varying vec2 st;
-      uniform sampler2D source;
-      uniform vec2 pixel;
-      uniform float strength;
-      void main(){
-        vec3 c=texture2D(source,st).rgb;
-        if(strength>0.){
-          vec3 a=texture2D(source,st+vec2(pixel.x,0.)).rgb;
-          vec3 b=texture2D(source,st-vec2(pixel.x,0.)).rgb;
-          vec3 d=texture2D(source,st+vec2(0.,pixel.y)).rgb;
-          vec3 e=texture2D(source,st-vec2(0.,pixel.y)).rgb;
-          vec3 luma=vec3(.2126,.7152,.0722);
-          vec2 gradient=vec2(dot(a-b,luma),dot(d-e,luma));
-          float contrast=length(gradient);
-          vec2 tangent=vec2(-gradient.y,gradient.x)/max(.001,contrast)*pixel*.55;
-          vec3 along=.5*(texture2D(source,st+tangent).rgb+texture2D(source,st-tangent).rgb);
-          vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
-          float weight=smoothstep(.02,.4,contrast);
-          vec3 edge=mix(c,along,.36*weight);
-          c=clamp(edge+(4.*edge-a-b-d-e)*strength/(1.+dot(hi-lo,luma)),lo,hi);
-        }
-        gl_FragColor=vec4(c,1.);
-        #include <colorspace_fragment>
-      }`
-  });
-  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),resolve));
+  const resolve=spatialResolve(T,target);
   const atmosphere=lighting(T,scene,sun,sky,map.water);
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,waterClock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
@@ -222,8 +192,7 @@ async function start(T,root,options,stage,abort){
     renderer.setSize(Math.floor(w*output),Math.floor(h*output),false);
     target.setSize(Math.max(1,Math.floor(w*ratio)),Math.max(1,Math.floor(h*ratio)));
     map.water.bufferHeight.value=target.height;
-    resolve.uniforms.pixel.value.set(1/target.width,1/target.height);
-    resolve.uniforms.strength.value=output>ratio?.14:0;
+    resolve.resize(canvas.width,canvas.height);
     renderer.shadowMap.needsUpdate=true;
     if(paused&&!disposed&&!lost) draw();
   }
@@ -764,14 +733,12 @@ async function start(T,root,options,stage,abort){
   }
   function draw(){
     renderer.info.reset();
+    cull(camera.position);
     reflection.render(renderer,camera,target.width,target.height);
     const composite=target.samples||target.width!==canvas.width||target.height!==canvas.height;
     renderer.setRenderTarget(composite?target:null);
     renderer.render(scene,camera);
-    if(composite){
-      renderer.setRenderTarget(null);
-      renderer.render(pass,screen);
-    }
+    if(composite)resolve.draw(renderer);
     triangles=renderer.info.render.triangles;
     return renderer.info.render.calls;
   }
@@ -994,7 +961,6 @@ async function start(T,root,options,stage,abort){
     }
     beam.visible=beam.visible&&player.visible;
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
-    map.tower.root.visible=camera.position.distanceToSquared(map.tower.root.position)<395**2;
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
     if(map.detail(camera.position,camera.projectionMatrix.elements[5])&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
@@ -1146,6 +1112,7 @@ async function start(T,root,options,stage,abort){
   const observer=new ResizeObserver(resize);
   observer.observe(root);
   abort.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+  const cull=viewRange(T,scene);
   const textures=new Set();
   scene.traverse(obj=>{
     if(obj.material?.map)textures.add(obj.material.map);
@@ -1185,12 +1152,13 @@ async function start(T,root,options,stage,abort){
       cancelAnimationFrame(frame);
       leaveFull();abort.abort();
       const resources=new Set();
-      for(const tree of [scene,pass])tree.traverse(obj=>{
+      scene.traverse(obj=>{
         if(obj.isInstancedMesh)resources.add(obj);
         if(obj.geometry)resources.add(obj.geometry);
         if(obj.material){resources.add(obj.material);if(obj.material.map)resources.add(obj.material.map);if(obj.material.emissiveMap)resources.add(obj.material.emissiveMap)}
       });
       for(const item of resources)item.dispose();
+      resolve.dispose();
       reflection.dispose();
       sun.shadow.dispose();target.dispose();renderer.dispose();renderer.forceContextLoss();
       root.remove();active=null;

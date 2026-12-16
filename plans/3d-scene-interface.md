@@ -160,3 +160,4 @@ version and gets a line in the change log below.
 - Preview adds Ice cream truck, Fountain bench and Island bench Travel stops, seating at Equinox and more plaza benches, and closer collision checks around planting, skaters and students.
 - Moved the aquarium planting away from the southeast Equinox approach. Verified all directed bridge crossings through the preview keyboard handlers.
 - Preview rink reflections now run at half the scene buffer dimensions, with local layer and distance culling. Lake and sky share sunset glow. No API change.
+- Preview CR92OaSc adds two-stage spatial upscaling at reduced resolution and a shared 380 m distance fade with reversible layer culling. No public handle changes.

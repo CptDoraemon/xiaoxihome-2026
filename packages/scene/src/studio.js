@@ -20,19 +20,6 @@ export function studio(T, scene) {
   }
   matte.vertexColors=true;
   const light = new T.MeshBasicMaterial();
-  // Dissolve the last 36 metres of the shared geometry. Use world distance
-  // rather than eye-space z so turning in place preserves the cut-off.
-  for(const material of [matte,light])material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying float rangeToEye;\n'+shader.vertexShader.replace(
-      '#include <project_vertex>',
-      '#include <project_vertex>\nrangeToEye = length(mvPosition.xyz);');
-    shader.fragmentShader='varying float rangeToEye;\n'+shader.fragmentShader.replace(
-      '#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-      if(rangeToEye>344.){
-        float threshold=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-        if(rangeToEye>=344.+36.*threshold)discard;
-      }`);
-  };
   const batches = new Map();
   const regions=[];
   const labels=[],labelPosition=new T.Vector3();
@@ -200,6 +187,7 @@ export function studio(T, scene) {
       });
       mesh.castShadow=mesh.receiveShadow=!lit;
       if(regional){
+        mesh.userData.regional=true;
         mesh.computeBoundingBox();
         mesh.computeBoundingSphere();
         regions.push({mesh,box:mesh.boundingBox,sizes:Float32Array.from(items,size)});
@@ -247,6 +235,7 @@ function reflections(T,scene,lights){
   }),lights.length);
   mesh.material.forceSinglePass=true;
   lights.forEach(([x,z],i)=>mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,-.667,z)));
+  mesh.userData.horizon=true;
   mesh.frustumCulled=false;
   scene.add(mesh);
 }
@@ -326,6 +315,7 @@ export function lake(T,scene) {
         #include <colorspace_fragment>
       }`
   }));
+  water.userData.horizon=true;
   water.rotation.x=-Math.PI/2;
   water.onBeforeRender=()=>{
     if(scene.fog) uniforms.hazeRange.value.set(scene.fog.near,scene.fog.far);

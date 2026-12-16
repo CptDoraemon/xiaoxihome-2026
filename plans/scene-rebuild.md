@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Rink reflection and horizon verified after 3be8be0 in IAB on 5186/4186. Next complete upscaling, long-distance visibility and final review. Physical device and Lighthouse checks unavailable.
+**Current handover status.** Pending CR92OaSc on main after 9dcecc3 passed geometry, builds, static and archive comparison, lifecycle, 42 layouts, sustained and per-view IAB tests, production switch both ways, ridge skyline and scope. Defaults reset. Check frame budgets against §8 then commit and finish acceptance inventory. Local 4186 and dev 5186. Physical devices and Lighthouse unavailable.
 
 ## Checkpoints before compaction
 
@@ -310,3 +310,10 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Matched 920 × 530 Dusk IAB views of Hiking Island, City Hall and a backward walk at the rink. The sunset disc and glow now blend into distant lake haze. Previously the lake cut a horizontal line through the sun. The ice now renders the plaza, visitor and skaters from a mirrored camera into a half-size target. It skips distant, hidden and offscreen views and shares the existing shadow cache. Lake highlights are still stylized.
 - Initial pass showed 729k walking and 726k aerial triangles on the HUD. Removed small trim and flower instances from the reflection pass. Rechecked at high quality, walking 320 draws/655k triangles and City Hall preset 249/643k. Both sampled 60 fps. Verified production night with shadows and AA off, then restored defaults. Offline tests cover layer exclusions, half size, camera height, distance, batch restoration and shadow state. Full suite and builds passed VmUKUtcC.
+
+### Distance fade, upscaling and final measured tour
+
+- Replaced the single sharpening shader with a custom FSR 1-style spatial resolve. Twelve samples reconstruct the edges, then a second pass applies contrast-adaptive sharpening. Native MSAA uses one copy and native output without MSAA draws directly. This is an independent implementation. Reviewed Low and Med with AA and upscaling toggles in IAB. World materials now dither from 344 to 380 m. Moving and static meshes restore their camera layers on return. The lake and sky retain their own horizon treatment. Offline checks exercise pass counts, render sizes, hook chaining and moving mesh masks.
+- CR92OaSc passed geometry, both builds, generated handoff and static checks. IAB lifecycle and 42 simulated coarse-pointer layouts passed. Both production switches worked, with a clear Toronto skyline at Pine ridge and through the scope at 900 × 540 Dusk. Reset settings and viewport. No new console errors. The reset itself briefly showed 466 draws and 725k triangles including shadow work.
+- IAB dev, 1280 × 720 DPR 1, Dusk, Auto resolution and shadows, MSAA 4, upscaling on. Three moving laps after 10 s warmup per lap, 60 s sampled per lap. Mean 16.7 ms each, p95 17.3 / 17.2 / 17.2 ms, max 116.2 / 19.6 / 20.4 ms. One first-lap hitch of uncertain cause. Each lap ended with 59 textures and 160 geometries.
+- Separate six-second samples following two seconds warmup per view averaged 16.7 ms. End counters and p95 were Overview 331 draws / 423k triangles / 17.1 ms at Med, York 141 / 388k / 17.1, glass tunnel 248 / 607k / 17.2 and Niagara 58 / 123k / 17.3 at High. These are browser frame intervals and snapshot counters, with no identified hardware or thermal data.
