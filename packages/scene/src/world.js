@@ -1,3 +1,11 @@
+import { airport as buildAirport } from './airport.js';
+import { transit } from './transit.js';
+import { stadium } from './stadium.js';
+import { aquarium as buildAquarium } from './aquarium.js';
+import { baseball } from './baseball.js';
+import { cnTower } from './cn-tower.js';
+import { yorkCampus } from './york.js';
+import { yorkGrounds } from './york-grounds.js';
 import { cityHall } from './city-hall.js';
 import { paving } from './paving.js';
 import { skaters } from './skaters.js';
@@ -5,13 +13,14 @@ import { civic } from './civic.js';
 import { gardens } from './gardens.js';
 import { studio, lake } from './studio.js';
 import { interiors } from './interiors.js';
-import { outskirts, traffic, explorer } from './travels.js';
+import { explorer } from './explorer.js';
+import { outskirts, traffic } from './travels.js';
 
 export const places={
-  'City Hall':[-16,22], 'York University':[-16,-6], 'CN Tower':[16,-9],
+  'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
-  Airport:[-53,-39], 'Centre Island':[0,57], 'Hiking Island':[6,-59],
-  'GO Station':[-39,13], Niagara:[-106,10], 'Car park':[-15,-25], Marina:[16,29]
+  Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':[6,-59],
+  'GO Station':[-39,13], Niagara:[-106,10], 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,abs,hypot}=Math;
@@ -26,7 +35,7 @@ export function world(T,scene) {
     paths.push((a,b)=>abs(a-x)<=w/2 && abs(b-z)<=d/2 ? h : null);
   }
   function block(x,z,w,d) {
-    barriers.push((a,b)=>abs(a-x)<w/2+.24 && abs(b-z)<d/2+.24);
+    barriers.push((a,b)=>abs(a-x)<w/2+.2 && abs(b-z)<d/2+.2);
   }
   function ground(x,z) {
     if(barriers.some(test=>test(x,z))) return null;
@@ -35,6 +44,40 @@ export function world(T,scene) {
       if(h!=null) return h;
     }
     return null;
+  }
+  function road(x,z,yaw,previousHeight){
+    const heading=sin(yaw),forward=cos(yaw);
+    const height=ground(x,z);
+    if(height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
+    for(const side of [-.87,.87])for(const end of [-1.78,1.78]){
+      const a=x+side*forward+end*heading,b=z-side*heading+end*forward;
+      const h=ground(a,b);
+      if(h===null||abs(h-height)>(tram.onTrack(a,b)&&tram.onTrack(x,z)?.91:.55)||airport.indoors(a,b)||aquarium.indoors(a,b)||hypot(a-21,b-15)<6.95||york.indoors(a,b))return null;
+    }
+    return height;
+  }
+  function navigable(x,z,yaw){
+    // Taper the bow and stern to match the hull, including when turning
+    // inside the channel between the shore and the causeway.
+    for(const end of [-1.93,-1.34,0,1.34,1.93])for(const k of [-1,1]){
+      const side=k*Math.sqrt(1-(end/2.15)**2);
+      const a=x+side*cos(yaw)+end*sin(yaw),b=z-side*sin(yaw)+end*cos(yaw);
+      if(tram.spans(a,b)){
+        if(!tram.underpass(a,b))return false;
+      }else{
+        const h=ground(a,b);
+        // Rails block feet on Equinox, but its high central spans leave
+        // a water channel underneath. Sample the deck before walk barriers.
+        const crossing=abs(a)<8&&abs(b)<9&&(
+          bridgeHeight(a,b)>1.12||rails.some(([x,z,dx,dz,l,y,dy])=>{
+            const t=Math.min(1,Math.max(0,((a-x)*dx+(b-z)*dz)/l));
+            const u=x+t*dx,v=z+t*dz;
+            return hypot(u-a,v-b)<.3&&y+t*dy>1.12;
+          }));
+        if(!crossing&&((h!==null&&h>=-.9)||barriers.some(test=>test(a,b))))return false;
+      }
+    }
+    return abs(x)<104&&abs(z)<95;
   }
   const tree=s.tree;
   const lanterns=[],slabs=[];
@@ -69,7 +112,7 @@ export function world(T,scene) {
       // Continuous cut-stone coping over darker, staggered armour stone.
       box(i%3?0xf3d6ac:0xf5dfc4,px+dx/2,-.075,pz+dz/2,span-.012,.17,.38).rotation.y=angle;
       rock([0xb78368,0xe1ae82,0x986d62][i%3],px,-.6,pz,span*.76,.34+random()*.25,.55+random()*.34).rotation.y=angle;
-      if(i%16>1 && i%16<14 && !(abs(px)<10 && abs(pz)<10)){
+      if(!autumn && i%16>1 && i%16<14 && !(abs(px)<10 && abs(pz)<10)){
         const gx=x+u*.9,gz=z+v*.9;
         cyl(0x97bc46,gx,.023,gz,1.58,.05,1.58);
         if(i%2===0) tree(gx,gz,.65+random()*.61,autumn);
@@ -81,8 +124,9 @@ export function world(T,scene) {
             sx+.36*cos(a),.41+random()*.12,sz+.29*sin(a),.115,.104,.115);
         }
       }
-      if(i%8===2){
-        lamp(x+u*.8,z+v*.8);
+      if(!autumn && i%8===2){
+        const ax=x+u*.8,az=z+v*.8;
+        if(!(x===16&&z===16&&ax>7&&ax<11&&az<8))lamp(ax,az);
         s.reflection(px,pz);
       }
     }
@@ -107,7 +151,6 @@ export function world(T,scene) {
   }
   for(const side of [-1,1]){
     for(const z of [-22,-10])bed(16+7*side,z,1.9);
-    for(const z of [-12,-8])bed(-16+8*side,z,1.42);
     bed(15+8*side,25.5,1.4);
     for(let j=0;j<3;j++){
       const x=-16+side*8.15,z=17+j*4;
@@ -116,7 +159,7 @@ export function world(T,scene) {
       lamp(x,z+1.6);
     }
   }
-  for(const [x,z,r] of [[16,-16,5.9],[-16,-10,3.3],[-6,20,2.35],[6,22,2.25]]){
+  for(const [x,z,r] of [[16,-16,5.9],[-6,20,2.35]]){
     cyl(0xb78b71,x,.012,z,r,.024,r);
     cyl(cream,x,.032,z,r-.15,.023,r-.15);
     for(let i=0;i<16;i++){
@@ -124,23 +167,12 @@ export function world(T,scene) {
       box(0xd8b28e,x+cos(a)*(r-.68),.05,z+sin(a)*(r-.68),1.1,.02,.12).rotation.y=-a;
     }
   }
-  for(const [x,z,w,d] of [[16,-6,3,7],[16,-26,3,7],[9,24,3,7],[21,25,3,7],[-16,-5,3,5]]){
+  for(const [x,z,w,d] of [[16,-6,3,7],[16,-26,3,7],[9,24,3,7],[21,25,3,7]]){
     box(0xf5dfba,x,.015,z,w,.03,d);
     for(const k of [-1,1])box(wood,x+k*w/2,.03,z,.09,.06,d);
   }
-  // North car park and garden
-  box(steel,-16,.03,-25,9,.06,5);
-  for(let i=0;i<=3;i++)box(white,-20.5+i*3,.07,-25,.08,.02,4.8);
-  box(white,-19,1,-26.8,.8,2,.4);
-  box(red,-19,1.23,-26.58,.5,1,.06);
-  const car=group(-13,0,-25);
-  box(0xbbc7d0,0,.55,0,1.84,.63,3.9,car);
-  ball(steel,0,.86,0,.86,.62,1.46,car);
-  for(const k of [-1,1])box(gold,k*.54,.66,1.97,.53,.15,.05,car);
-  for(const k of [-1,1])for(const j of [-1,1])
-    cyl(steel,k*.84,.36,j*1.29,.32,.28,.32,car).rotation.z=PI/2;
-  actions.push({v:car,label:'Drive',drive:true});
   const boat=group(16,-.5,31.5);
+  boat.rotation.y=-PI/2;
   ball(white,0,0,0,1,.56,2.15,boat);
   box(wood,0,.48,0,1.43,.13,2.16,boat);
   box(blue,0,.8,.85,1.57,.61,.13,boat);
@@ -209,14 +241,15 @@ export function world(T,scene) {
       return s>=-1e-6&&t>=-1e-6&&s+t<=1.000001?y+s*h1+t*h2:null;
     });
   }
-  paths.push((x,z)=>{
+  function bridgeHeight(x,z){
     if(abs(x)>8||abs(z)>9)return null;
     for(const height of faces){
       const h=height(x,z);
       if(h!==null)return h;
     }
     return null;
-  });
+  }
+  paths.push(bridgeHeight);
   const rails=[];
   function rail(a,b,post){
     const top=([x,y,z])=>[x,y+.72,z];
@@ -224,7 +257,7 @@ export function world(T,scene) {
     rod(cream,top(a),top(b),.025);
     if(post)rod(steel,a,top(a),.022);
     const dx=b[0]-a[0],dz=b[2]-a[2];
-    rails.push([a[0],a[2],dx,dz,dx*dx+dz*dz]);
+    rails.push([a[0],a[2],dx,dz,dx*dx+dz*dz,a[1],b[1]-a[1]]);
   }
   barriers.push((x,z)=>abs(x)<8 && abs(z)<9 && rails.some(([u,v,dx,dz,len2])=>{
     if(abs(x-u)>1.4||abs(z-v)>1.4)return false;
@@ -349,60 +382,10 @@ export function world(T,scene) {
   civic({...s,tracks,T,scene,block,entry,lanterns,water,floor});
   gardens({...s,block,lamp,animate,lanterns});
 
-  // Vari Hall, glass links and colonnades.
-  block(-16,-19,21,6);
-  for(const side of [-1,1]) {
-    const x=-16+side*7;
-    box(blue,x,3.1,-19,8,6.2,5.5);
-    for(let f=0;f<3;f++)for(let j=-4;j<4;j++){
-      const lit=(f*7+j*3+side)%5===0;
-      box(lit?gold:0x378aab,x+j+.5,1+f*2,-16.22,.78,1.36,.09);
-      box(cream,x+j+.5,.28+f*2,-16.05,.91,.1,.4);
-    }
-    for(let i=-3;i<=3;i++) box(cream,x+i,3,-16.16,.22,6,.45);
-    for(let i=0;i<=3;i++) box(0xe7ae75,x,2*i,-19,8.3,.25,6);
-    for(let i=0;i<3;i++) for(let j=0;j<4;j++)
-      for(let k=0;k<4;k++) box(wood,x-2+j,2*i+.59,-18+k*.45,.64,.1,.34);
-  }
-  cyl(0xb95936,-16,3.44,-19,4,6.88,4);
-  for(let i=0;i<32;i++){
-    const a=i*tau/32;
-    for(const y of [4.84,6.21]){
-      box(i%4===1?gold:blue,-16+4*sin(a),y,-19+4*cos(a),.67,.94,.12).rotation.y=a;
-    }
-    rod(0x82ada4,[-16+4.42*sin(a),6.8,-19+4.42*cos(a)],[-16,9.2,-19],.05);
-  }
-  cyl(cream,-16,6.79,-19,4.35,.23,4.35);
-  cyl(gold,-16,4.11,-19,4.08,.13,4.08);
-  cone(0x528987,-16,8,-19,4.42,2.4,4.42);
-  sign('YORK',-16,5,-14.78,4);
-  for(let i=-2;i<=2;i++) cyl(cream,-16+i,2,-15,.23,4,.23);
-  entry(-16,-14.7,2.62,2.67);
-  cyl(cream,-16,.25,-10,2.6,.5,2.6);
-  cyl(0x39c6da,-16,.53,-10,2.35,.08,2.35);
-  for(let i=0;i<12;i++) rod(0xadeafa,[-16,2,-10],[-16+cos(i)*1.55,.54,-10+sin(i)*1.55],.044);
-  cyl(steel,-20,2.5,-10,.06,5,.06);
-  box(red,-19.15,4.5,-10,1.7,1,.05);
-  box(white,-19.15,4.5,-10,.86,1,.07);
-  rock(red,-19.15,4.5,-9.95,.32,.35,.06);
+  const york=yorkCampus({...s,T,animate,water});
+  yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate});
 
-  // CN Tower tripod and observation rings.
-  block(16,-16,5,5);
-  cyl(blue,16,1,-16,3.2,2,3.2);
-  cyl(cream,16,2,-16,3.45,.29,3.45);
-  for(let i=0;i<3;i++){
-    const a=i*tau/3;
-    rod(white,[16+2.2*cos(a),2,-16+2.2*sin(a)],[16,24,-16],.54);
-  }
-  cyl(0xa7bfd1,16,16,-16,.7,32,.7);
-  for(const [y,r] of [[23,3],[31,1.28]]){
-    for(const [dy,f,c] of [[-1,.7,steel],[-.7,1,white],[-.48,1.01,gold],[0,.96,blue],[.52,1,cream],[.73,.91,red]])
-      cyl(c,16,y+dy,-16,r*f,dy===0?.86:.26,r*f);
-  }
-  for(let i=0;i<10;i++) cyl(i%2?red:white,16,32+i*.65,-16,.27-i*.018,.66,.27-i*.018);
-  ball('!#ff4539',16,38,-16,.2,.2,.2);
-  entry(16,-12.78,2.2,1.94);
-  sign('CN TOWER',16,2.45,-12.22,3.4);
+  const tower=cnTower({...s,T,water,animate,block});
   box(0xff9fb2,23,1,-11,3,2,1.6);
   cone(wood,23,2.24,-11,.34,.81,.34).rotation.z=PI;
   ball(white,23,2.6,-11,.65,.65,.65);
@@ -420,96 +403,33 @@ export function world(T,scene) {
     if(i%4===0)lamp(x,z);
     for(let j=0;j<5;j++)rock([0xff5977,0xffc3ce,0xffba37][(i>>2)%3],x+.39*sin(j*4),.73+.09*cos(j),z+.39*cos(j*4),.18,.16,.18);
   }
-  for(let i=0;i<32;i++){
-    const a=i*tau/32;
-    for(const [y,r,h] of [[23,2.89,.93],[1,3.2,1.95],[31,1.24,.9]]){
-      if(y===1&&(i<2||i>30))continue;
-      box(i%5===2?gold:cream,16+r*sin(a),y,-16+r*cos(a),.075,h,.1).rotation.y=a;
-    }
-  }
 
-  // Retractable shell over the diamond.
-  const roof=group(21,3,15);
-  for(let i=0;i<48;i++){
-    const a=i*tau/48;
-    if(abs(a)<.2 || a>tau-.2) continue;
-    const x=21+sin(a)*6,z=15+cos(a)*6;
-    box(blue,x,1.45,z,.86,2.9,.6).rotation.y=a;
-    box(cream,x+.35*sin(a),1.46,z+.35*cos(a),.13,2.92,.21).rotation.y=a;
-    for(const y of [.2,1.59,2.65])box(y===1.59?gold:cream,x+.32*sin(a),y,z+.32*cos(a),.87,.13,.16).rotation.y=a;
-    box(cream,x,2.9,z,.92,.32,.94).rotation.y=a;
-    for(let j=0;j<4;j++) box(0x2157af,x-sin(a)*(.5+j*.46),2.1-j*.45,z-cos(a)*(.5+j*.46),.84,.52,.58).rotation.y=a;
-    block(x,z,.53,.53);
-  }
-  // Front leaves travel on nested elliptical tracks, stacking over the rear half.
-  const leaves=[group(0,0,0,roof),group(0,0,0,roof),group(0,0,0,roof)];
-  roof.scale.y=.68;
-  for(let i=-8;i<=8;i++){
-    for(let j=0;j<28;j++){
-      const leaf=j<7?0:j<14?1:2;
-      const r=Math.sqrt(43-i*i*.57)+(2-leaf)*.28;
-      const a=(j+.5)*PI/28;
-      const tile=box(i%4?white:0xbdd5e3,i*.76,r*sin(a),r*cos(a),.77,.18,r*.116,leaves[leaf]);
-      tile.rotation.x=PI/2-a;
-    }
-  }
-  let opening=.81;
-  animate.push((t,p)=>{
-    const near=hypot(p.x-21,p.z-15)<9;
-    opening+=((near?1:.81)-opening)*.035;
-    leaves[0].rotation.x=-opening*PI*.5;
-    leaves[1].rotation.x=-opening*PI*.25;
-  });
-  cyl(0x64ae56,21,.04,15,5,.08,5);
-  box(0xdd9859,21,.1,16,3,.04,3).rotation.y=PI/4;
-  for(let i=0;i<9;i++){
-    const z=11.4+i*.9,w=Math.sqrt(22-(z-15)**2);
-    box(i%2?0x76ba42:0x61ac42,21,.085,z,w*2,.009,.9);
-  }
-  for(const k of [-1,1]){
-    box(white,21+k*1.54,.135,15.97,.065,.02,4.36).rotation.y=-k*PI/4;
-    box(white,21+k*2.1,.14,16,.32,.035,.32).rotation.y=PI/4;
-  }
-  sign('ROGERS CENTRE',21,2.81,21.6,5);
-  sign('TOR  3 – 2',21,2.5,10,3);
-  for(let i=0;i<7;i++){
-    const x=21+sin(i*3)*3,z=15+cos(i*3)*3;
-    cyl(i%2?white:blue,x,.55,z,.18,.87,.18);
-    ball(0xf4af72,x,1.1,z,.18,.2,.18);
-  }
-  block(9,15,8,9);
-  box(blue,9,1.65,15,8,3.3,9);
-  for(let i=0;i<3;i++) for(let j=0;j<12;j++){
-    const a=j*PI/6;
-    box(j===5?blue:white,5.15+j*.7,3.65+.52*sin(a),12+i*3,.84,.24,3.1).rotation.z=.39*cos(a);
-  }
-  for(let i=-5;i<=5;i++){
-    const x=9+i*.72;
-    box(0x1e5278,x,1.41,19.55,.085,2.82,.12);
-    if(abs(i)>2)box(0x50aed2,x+.28,1.44,19.51,.51,2.59,.03);
-  }
-  entry(9,19.68,2.88,2.02);
-  sign('AQUARIUM',9,2.78,19.91,5);
-  ball(0x668fac,9,3.78,20,1.55,.46,.46);
-  cone(blue,9,4.3,20,.32,.79,.19);
-  cone(blue,7.5,3.8,20,.45,1,.15).rotation.z=-1;
-  cyl(0x38bac8,6,.08,22,1.75,.16,1.75);
-  for(let i=0;i<6;i++) ball(i%2?red:white,6+cos(i),.18,22+sin(i),.23,.08,.1);
+  const southeast={...s,T,scene,random,actions,animate,tree,lamp,block,paths,barriers};
+  const park=stadium(southeast);
+  const aquarium=buildAquarium(southeast);
+  const game=baseball(southeast,park);
 
   const api={...s,T,scene,random,actions,animate,tree,lamp,island,plank,floor,block,paths};
   outskirts(api);
-  const plane=traffic(api);
+  const tram=transit({...api,barriers});
+  traffic({...api,barriers});
+  const airport=buildAirport({...api,barriers});
+  const {plane}=airport;
   paving(T,slabs,lanterns,water,animate);
   skaters(T,scene,animate,tracks);
   scene.userData.lanterns=lanterns;
   // The cabin is controlled exclusively by circulation during a lift ride.
   // Restoring the outdoor world must never enable its private camera layer.
   const outdoor=scene.children.filter(obj=>!obj.isLight && obj!==city.cabin);
-  const player=explorer(s);
+  const player=explorer({...s,T});
   const rooms=interiors(api);
   s.finish();
+  player.body.traverse(o=>o.castShadow=false);
+  // The sun map is cached. A mobile car should not leave a parked shadow.
+  tram.v.traverse(o=>o.castShadow=false);
+  plane.traverse(o=>o.castShadow=false);
   outdoor.push(...scene.children.filter(obj=>obj.isInstancedMesh));
-  return {city,ground,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
+  return {sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
     for(const obj of outdoor)obj.visible=!room;
     for(const r of Object.values(rooms))r.g.visible=r===room;
     return room;

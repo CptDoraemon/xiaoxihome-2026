@@ -79,7 +79,7 @@ const reached=new Set(['0,0']),queue=[[0,0]];
 for(const [x,z] of queue){
   for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
     const key=u+','+v;
-    if(reached.has(key)||Math.abs(u)>168||Math.abs(v)>160)continue;
+    if(reached.has(key)||u < -268||u>168||v < -220||v>160)continue;
     const h=map.ground(u/4,v/4);
     if(h==null||Math.abs(h-map.ground(x/4,z/4))>.55)continue;
     reached.add(key);
@@ -172,3 +172,355 @@ for(const side of [-1,1]){
 walkTo(-14,13.8);
 ride('Exit',true);
 console.log('Lobby, terrace, chamber and both roof round trips passed');
+
+import {yorkLandings} from './src/york.js';
+function yorkStep(x,z,y){
+  const result=map.york.surface(x,z,y);
+  return result===undefined?map.ground(x,z):result;
+}
+function yorkRoute(start,points,label){
+  let [x,y,z]=start;
+  for(const [targetX,targetZ,targetY] of points){
+    const distance=Math.hypot(targetX-x,targetZ-z);
+    const count=Math.max(1,Math.ceil(distance/.06));
+    for(let i=1;i<=count;i++){
+      const u=x+(targetX-x)*i/count,v=z+(targetZ-z)*i/count;
+      y=yorkStep(u,v,y);
+      assert.notEqual(y,null,label+' blocked at '+[u,v]);
+    }
+    assert.ok(Math.abs(y-targetY)<.01,label+' wrong height at '+[targetX,targetZ,y]);
+    [x,z]=[targetX,targetZ];
+  }
+  return [x,y,z];
+}
+for(const [name,[x,y,z]] of Object.entries(yorkLandings)){
+  assert.equal(yorkStep(x,z,y),y,name+' must land on its intended floor');
+}
+yorkRoute([-16,0,-12.45],[[-16,-23.1,0]],'York plaza through the rotunda to rear garden');
+assert.equal(yorkStep(-14.7,-14.72,0),null,'Rotunda facade must block walking beside the door');
+assert.equal(yorkStep(-16,-18,5.3),null,'Upper atrium edge must prevent a fall');
+assert.equal(yorkStep(-16,-18,7.95),null,'Central rotunda roof must be inaccessible');
+assert.equal(yorkStep(-20.04,-18,7.95),null,'Glass connector roof must be inaccessible');
+
+for(const side of [-1,1]){
+  const x=u=>-16+side*u,z=v=>-18+v;
+  const path=[[x(4.05),z(2.91),0],[x(4.05),z(-2.91),2.65],
+    [x(7.05),z(-2.91),2.65],[x(5.4),z(-2.91),2.65],
+    [x(5.4),z(2.91),5.3],[x(0),z(2.91),5.3],
+    [x(7.05),z(2.91),5.3],[x(4.05),z(2.91),5.3],
+    [x(4.05),z(-2.91),7.95],[x(7.35),z(-2.91),7.95]];
+  const start=[x(.9),0,z(2.91)];
+  const end=yorkRoute(start,path,'York stairs and wing '+side);
+  yorkRoute(end,[...path.slice(0,-1).reverse(),[start[0],start[2],start[1]]],'York return '+side);
+  yorkRoute(start,[[x(7.05),z(2.91),0]],'York ground-floor classroom '+side);
+  assert.equal(yorkStep(x(6.11),z(2.89),7.95),null,'Roof bay must block access to the link cap');
+}
+const car=map.actions.find(a=>a.drive&&!a.boat);
+assert.ok(car&&Math.hypot(car.v.position.x-places['Car park'][0],car.v.position.z-places['Car park'][1])<3,
+  'Parking arrival must be within driving interaction range');
+console.log('York entrance, garden, six classrooms, gallery, stair and roof round trips passed');
+assert.equal(map.road(car.v.position.x,car.v.position.z,0,0),0,'Parked car has clearance');
+assert.equal(map.road(car.v.position.x,car.v.position.z+1.45,0,0),0,'Car can leave its bay');
+assert.equal(map.road(car.v.position.x,-22.7,0,0),null,'Car nose cannot pass through the rear facade');
+assert.equal(map.road(-27.85,-28.35,0,0),null,'Car cannot overhang the waterfront');
+
+import {towerCirculation,towerTravel} from './src/cn-tower.js';
+const towerVisitor=new T.Vector3();
+const towerRoute=towerCirculation(map.tower,towerVisitor);
+for(const name of towerTravel){
+  assert.ok(Number.isFinite(towerRoute.teleport(name)));
+  assert.equal(towerRoute.surface(towerVisitor.x,towerVisitor.z),towerVisitor.y,name);
+  assert.equal(map.tower.cabin.position.y,name==='CN Tower lobby'?0:22.15);
+}
+towerRoute.clear();
+function towerRide(label,reduced=false){
+  const action=towerRoute.prompt();
+  assert.ok(action?.label.includes(label),label+' unavailable at '+towerVisitor.toArray());
+  action.run();
+  assert.equal(towerRoute.moving,true);
+  let frames=0;
+  while(towerRoute.moving){
+    assert.ok(towerRoute.advance(1/60,reduced).every(Number.isFinite));
+    assert.ok(towerVisitor.toArray().every(Number.isFinite));
+    assert.ok(++frames<420);
+  }
+  assert.equal(frames===1,reduced);
+  assert.equal(towerRoute.active?towerRoute.surface(towerVisitor.x,towerVisitor.z):
+    map.ground(towerVisitor.x,towerVisitor.z),towerVisitor.y,label+' landing');
+}
+function towerWalk(x,z){
+  const y=towerVisitor.y;
+  const grid=new Set(),queue=[[Math.round(towerVisitor.x*10),Math.round(towerVisitor.z*10)]];
+  for(const [a,b] of queue){
+    if(Math.hypot(a/10-x,b/10-z)<.075){
+      assert.equal(towerRoute.surface(x,z),y);
+      towerVisitor.set(x,y,z);
+      return;
+    }
+    for(const [u,v] of [[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){
+      const key=u+','+v;
+      if(!grid.has(key)&&towerRoute.surface(u/10,v/10)===y){
+        queue.push([u,v]);
+        grid.add(key);
+      }
+    }
+  }
+  assert.fail('Tower walkway missing from '+towerVisitor.toArray()+' to '+[x,z]);
+}
+towerVisitor.set(16,0,-11.53);
+towerRide('Enter CN Tower');
+towerWalk(16,-13.63);
+towerRide('Glass lift to Centre Pod');
+assert.equal(map.tower.cabin.position.y,towerVisitor.y,'Cabin follows passenger to the pod');
+towerWalk(16,-17.85);
+towerRide('Climb to patio');
+assert.equal(towerRoute.surface(16,-17.13),null,'Patio hatch must prevent falls');
+assert.equal(towerRoute.surface(16,-13),null,'Patio railing must stop the visitor');
+towerWalk(16,-14.47);
+towerRide('Climb to SkyPod');
+assert.equal(towerRoute.surface(16,-15.13),null,'SkyPod hatch must prevent falls');
+towerRide('Descend to patio',true);
+towerWalk(16,-17.85);
+towerRide('Descend to Centre Pod');
+towerWalk(16,-13.64);
+towerRide('Glass lift to lobby');
+towerWalk(16,-12.92);
+towerRide('Exit CN Tower',true);
+towerRoute.teleport('CN Tower patio');
+towerRoute.prompt()?.run();
+towerRoute.clear();
+assert.equal(towerRoute.active,false);
+assert.equal(towerRoute.moving,false);
+assert.equal(map.tower.cabin.position.y,0);
+console.log('CN Tower entrance, glass lift, both ladders, deck edges and return routes passed');
+
+// Cast both ways to catch even single-sided floor caps across a hatch.
+for(const [lo,hi,z] of [[22.15,24.84,-1.26],[24.84,31.55,1.12]]){
+  for(const x of [-.31,0,.31])for(const dz of [-.29,0,.29])for(const dir of [1,-1]){
+    const r=new T.Raycaster(new T.Vector3(16+x,dir===1?lo+.05:hi+1.93,-16+z+dz),
+      new T.Vector3(0,dir,0),0,hi+1.88-lo);
+    assert.equal(r.intersectObject(map.tower.cabin.parent,true).length,0,'Ladder clearance');
+  }
+}
+
+const {park,aquarium,game}=map;
+function checkPath(points){
+  let last;
+  for(let i=1;i<points.length;i++){
+    const [x,z]=points[i-1],[a,b]=points[i];
+    const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-z)*24));
+    for(let j=0;j<=n;j++){
+      const u=x+(a-x)*j/n,v=z+(b-z)*j/n,h=map.ground(u,v);
+      assert.ok(Number.isFinite(h)&&(last===undefined||Math.abs(last-h)<.55),'Blocked at '+[u,v]);
+      last=h;
+    }
+  }
+}
+for(const [name,point] of Object.entries({...park.destinations,...aquarium.destinations}))
+  assert.ok(Number.isFinite(map.ground(...point)),name);
+for(const sign of [-1,1]){
+  const route=aquarium.route.map(([x,z])=>[9+sign*(x-9),z]);
+  checkPath(route);
+  checkPath(route.reverse());
+}
+assert.equal(map.ground(9,16.5),null);
+assert.equal(map.ground(10.3,12),null);
+assert.equal(map.road(9,19,0,0),null);
+assert.equal(map.road(21,16,0,0),null);
+const polar=(r,a)=>[21+r*Math.sin(a),15+r*Math.cos(a)];
+const aisle=Math.PI/11;
+const stands=[places['Rogers Centre'],park.home,[21,15],polar(5.65,aisle)];
+for(let i=1;i<=180;i++)stands.push(polar(5.65,aisle+i*(2*Math.PI-2*aisle)/180));
+checkPath(stands);
+checkPath(stands.reverse());
+assert.equal(map.ground(27.3,15),null);
+const dome=scene.getObjectByName('SkyDome');
+function covered(z){
+  dome.updateMatrixWorld(true);
+  return new T.Raycaster(new T.Vector3(21,.5,z),new T.Vector3(0,1,0)).intersectObject(dome,true).length>0;
+}
+let t=1000;
+const advance=seconds=>map.update(t+=seconds,{x:21,z:18});
+advance(0);
+park.reset();
+assert.ok(!covered(12)&&covered(20));
+advance(67.5);
+assert.equal(park.opening,.5);
+advance(7.5);
+assert.ok(covered(12));
+advance(75);
+assert.equal(park.opening,1);
+park.toggle();
+advance(8);
+assert.ok(park.opening>0&&park.opening<.5);
+park.open(true);
+assert.equal(park.opening,1);
+park.toggle(true);
+assert.ok(covered(12));
+park.reset();
+game.start();
+for(const delay of [1.78,1.54,1.66,1.85,1.48]){
+  advance(delay);
+  game.swing();
+  game.swing();
+  advance(1.9);
+}
+assert.ok(game.done&&game.label.includes('5 of 5'),game.label);
+game.reset();
+game.start();
+game.swing();
+advance(2.1);
+assert.ok(game.label.includes('Too early'),game.label);
+game.reset();
+assert.ok(!game.active&&!game.done);
+console.log('Tower clearance, aquarium, stadium, roof and batting checks passed');
+
+import {track} from './src/transit.js';
+const {tram}=map;
+const operator=tram.v.getObjectByName('TTC operator');
+const passenger=new T.Vector3();
+const rails=scene.getObjectByName('TTC causeway');
+const transitTime=time=>map.update(time,passenger);
+for(const [i,stop] of tram.stops.entries()){
+  const point=(x,z)=>[stop.x+x*Math.cos(stop.yaw)+z*Math.sin(stop.yaw),
+    stop.z-x*Math.sin(stop.yaw)+z*Math.cos(stop.yaw)];
+  const arrival=i*22;
+  transitTime(arrival);
+  assert.equal(tram.ready,false);
+  transitTime(arrival+.5);
+  assert.ok(tram.ready&&tram.v.position.distanceTo(new T.Vector3(stop.x,0,stop.z))<.001);
+  const access=point(6.49,0);
+  assert.ok(reached.has(access.map(x=>Math.round(4*x)).join(',')),stop.name+' station disconnected');
+  for(const z of [-2.45,2.45]){
+    checkPath([access,point(2.1,0),point(2.1,z)]);
+    const [x,b]=point(2.1,z);
+    passenger.set(x,.36,b);
+    const board=tram.board(passenger);
+    assert.ok(board,stop.name+' door '+z);
+    board.run();
+    assert.ok(tram.aboard&&operator.visible);
+    tram.eye(passenger);
+    assert.ok(passenger.distanceTo(tram.v.position)<4.2);
+    assert.ok(Number.isFinite(tram.exit(passenger)));
+    assert.equal(map.ground(passenger.x,passenger.z),passenger.y);
+    assert.ok(!tram.occupied(passenger.x,passenger.z));
+  }
+  tram.drive();
+  assert.equal(operator.visible,false);
+  transitTime(arrival+7.5);
+  assert.ok(tram.ready);
+  transitTime(arrival+8.5);
+  assert.equal(tram.exit(passenger),null);
+  assert.equal(tram.board(passenger),null);
+  for(let j=1;j<=120;j++){
+    transitTime(arrival+8+j*14/120);
+    tram.eye(passenger);
+    assert.ok(passenger.toArray().every(Number.isFinite));
+  }
+  tram.clear();
+  assert.ok(!tram.aboard&&operator.visible);
+}
+for(let i=0;i<=512;i++){
+  const {x,y,z,yaw}=track(i*(42+7*Math.PI)/128);
+  assert.ok(Math.abs(map.ground(x,z)-y)<.001,'Track surface '+[i,x,y,z]);
+  assert.ok(map.road(x,z,yaw,y)!==null,'Sedan clearance '+[i,x,y,z]);
+  if(i%4===0){
+    ray.set(new T.Vector3(x,y+1,z),new T.Vector3(0,-1,0));
+    const hit=ray.intersectObject(rails)[0];
+    assert.ok(hit&&Math.abs(hit.point.y-y)<.01,'Causeway mesh mismatch');
+  }
+}
+const boat=map.actions.find(a=>a.boat).v;
+assert.ok(map.navigable(boat.position.x,boat.position.z,boat.rotation.y),'Marina clearance');
+for(let x=16;x>=0;x-=.125)assert.ok(map.navigable(x,31.5,-Math.PI/2),'South channel '+x);
+for(let z=30;z>=0;z-=.125)assert.ok(map.navigable(0,z,Math.PI),'Equinox south channel '+z);
+for(const sign of [-1,1]){
+  for(let i=0;i<42;i+=.2)assert.ok(map.navigable(i*sign,0,Math.PI/2),'Boat blocked at '+i*sign);
+  assert.equal(map.navigable(35*sign,7,Math.PI/2),false);
+  ray.set(new T.Vector3(35*sign,-.5,0),new T.Vector3(0,1,0));
+  assert.ok(ray.intersectObject(rails)[0].distance>2.7,'Boat bridge headroom');
+}
+console.log('TTC platforms, boarding, cameras, driving and boat clearances passed');
+
+const {airport,plane}=map;
+const lounge=airport.destinations['Departure lounge'];
+const entrance=[-54,-49.62];
+checkPath([places.Airport,entrance,lounge,entrance,airport.gate]);
+assert.ok(reached.has('-216,-182'),'Airport approach from TTC loop');
+assert.equal(map.ground(-54,-52.6),null,'Rear glazing');
+assert.equal(map.ground(-51.83,-49.65),null,'Terminal seats');
+assert.equal(map.road(-54,-49.7,0,.07),null);
+const base=plane.position.clone();
+const airTime=t=>map.update(t,{x:0,z:0});
+airTime(0);
+base.copy(plane.position);
+airTime(7.99);
+assert.ok(plane.position.equals(base));
+const bounds=[[-60.1,-50.36,1.26],[-45.32,-41.53,.13],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
+let top=0;
+const wing=new T.Vector3();
+for(let i=0;i<=720;i++){
+  airTime(i*airport.cycle/720);
+  assert.ok(plane.quaternion.toArray().every(Number.isFinite));
+  assert.equal(plane.userData.gear.visible,plane.position.y<4);
+  top=Math.max(top,plane.position.y);
+  if(plane.position.y>6)continue;
+  for(const k of [-1,1])for(let j=0;j<=16;j++)for(const edge of [-1,1]){
+    const u=j*3.95/16;
+    wing.set(k*u,1.3,-.41*u+edge*(1-.22*u)).applyQuaternion(plane.quaternion).add(plane.position);
+    const {x,z}=wing;
+    assert.ok(Math.abs(x+54)>4.84||z>-47.58,'Wing intersects terminal at '+[x,z]);
+    for(const [a,b,r] of bounds)assert.ok(Math.hypot(x-a,z-b)>r,'Wing intersects obstacle at '+[a,b]);
+  }
+}
+assert.ok(top>20&&plane.position.distanceTo(base)<.01,'Aircraft must land back at the runway');
+airport.depart();
+assert.ok(plane.position.distanceTo(base)<.01);
+console.log('Airport, terminal, full flight, gear and wing clearances passed');
+
+// The player root remains at ground level even when the outfit is resized.
+const avatar=map.player.body;
+avatar.position.set(0,0,0);
+map.player.pose(0);
+avatar.updateMatrixWorld(true);
+// Transform individual vertices. A rotated box overestimates the cap.
+function explorerBounds(){
+  const box=new T.Box3(),vertex=new T.Vector3(),matrix=new T.Matrix4();
+  avatar.traverseVisible(m=>{
+    if(!m.isMesh)return;
+    const pos=m.geometry.attributes.position;
+    for(let i=0;i<(m.isInstancedMesh?m.count:1);i++){
+      if(m.isInstancedMesh)m.getMatrixAt(i,matrix);
+      else matrix.identity();
+      matrix.premultiply(m.matrixWorld);
+      for(let j=0;j<pos.count;j++)box.expandByPoint(vertex.fromBufferAttribute(pos,j).applyMatrix4(matrix));
+    }
+  });
+  return box;
+}
+const boundsStanding=explorerBounds();
+assert.ok(Math.abs(boundsStanding.min.y)<.006,'Boot soles at ground');
+assert.ok(boundsStanding.max.y>1.31&&boundsStanding.max.y<1.4,'Standing height '+boundsStanding.max.y);
+for(let n=0;n<60;n++){
+  map.player.pose(1.63/60);
+  avatar.updateMatrixWorld(true);
+  avatar.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+}
+map.player.pose(0,true);
+avatar.updateMatrixWorld(true);
+assert.ok(explorerBounds().max.y<boundsStanding.max.y-.2);
+map.player.pose(0);
+const trees=new Map();
+for(const mesh of scene.children)if(mesh.isInstancedMesh)trees.set(mesh,mesh.instanceMatrix.array.slice());
+const target=new T.Vector3(21,1.05,24.7);
+map.sightline(new T.Vector3(21,2.31,29.6),target,.36);
+assert.ok([...trees.keys()].some(m=>m.instanceMatrix.array.includes(-900)),'Tree should clear camera');
+map.sightline(target,target,0);
+for(const [mesh,before] of trees)assert.deepEqual(mesh.instanceMatrix.array,before,'Restore tree batch');
+for(let j=0;j<=48;j++){
+  const a=j*Math.PI/96;
+  assert.ok(map.navigable(3-3*Math.sin(a),28.5+3*Math.cos(a),-Math.PI/2-a),'Boat turn into central channel');
+  const x=-13-3*Math.cos(a),z=-32-3*Math.sin(a);
+  assert.equal(map.road(x,z,Math.PI-a,0),0,'York driveway onto the ring');
+}
+console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera trees and vehicle turns passed');

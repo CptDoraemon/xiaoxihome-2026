@@ -20,6 +20,27 @@ export function studio(T, scene) {
   matte.vertexColors=true;
   const light = new T.MeshBasicMaterial();
   const batches = new Map();
+  const trees=[];
+  let planting;
+  // Keep a tree in the shared static batches. When a crown is between
+  // the camera and its subject, move the entire tree out of view together.
+  function sightline(eye,target,width=0){
+    const dx=eye.x-target.x,dz=eye.z-target.z,dy=eye.y-target.y;
+    const length=Math.max(.001,dx*dx+dz*dz);
+    for(const tree of trees){
+      const u=tree.x-target.x,v=tree.z-target.z;
+      const t=Math.min(1,(u*dx+v*dz)/length);
+      const hide=width>0&&t>0&&target.y+t*dy<tree.top+.34&&
+        (u-t*dx)**2+(v-t*dz)**2<(tree.radius+width+(tree.hidden?.28:0))**2;
+      if(tree.hidden===hide)continue;
+      tree.hidden=hide;
+      for(const [attribute,i,y] of tree.parts){
+        attribute.array[i]=hide?-900:y;
+        attribute.addUpdateRange(i,1);
+        attribute.needsUpdate=true;
+      }
+    }
+  }
   function group(x=0,y=0,z=0,parent=scene) {
     const g = new T.Group();
     g.position.set(x,y,z);
@@ -33,6 +54,7 @@ export function studio(T, scene) {
     if (!batch.has(key)) batch.set(key,[]);
     const p = new T.Object3D();
     p.position.set(x,y,z);
+    if(planting)p.planting=planting;
     p.scale.set(w,h,d);
     batch.get(key).push([p,new T.Color(key.endsWith('*') ? c.slice(1) : c)]);
     return p;
@@ -51,12 +73,15 @@ export function studio(T, scene) {
     const seed=Math.sin(x*67.47+z*18.37)*4358.55;
     const f=seed-Math.floor(seed), a=f*31;
     const h=size*(.88+.24*f);
+    planting={x,z,top:y+3.45*h,radius:h*1.32,hidden:false,parts:[]};
+    trees.push(planting);
     cyl(0x74412e,x,y+.83*h,z,.115*h,1.66*h,.115*h);
     if(!autumn && f<.16){
       for(let j=0;j<3;j++){
         const w=(.93-j*.18)*h;
         cone([0x176a50,0x389749,0x80bb39][j],x,y+(1.52+j*.64)*h,z,w,1.63*h,w).rotation.y=a+j;
       }
+      planting=null;
       return;
     }
     const colors=autumn
@@ -70,6 +95,7 @@ export function studio(T, scene) {
       if(j%2===0) rock(colors[2],x+dx,top+.48*h,z+dz,.56*h,.52*h,.54*h).rotation.y=angle;
     }
     rock(colors[2],x,y+2.48*h,z,.84*h,(.68+.37*f)*h,.78*h).rotation.set(.18,a,.12);
+    planting=null;
   }
   const lights=[];
   function reflection(x,z){ lights.push([x,z]); }
@@ -99,6 +125,7 @@ export function studio(T, scene) {
       items.forEach(([p,c],i)=>{
         p.updateMatrix();
         mesh.setMatrixAt(i,p.matrix);
+        if(p.planting)p.planting.parts.push([mesh.instanceMatrix,16*i+13,p.position.y]);
         mesh.setColorAt(i,c);
       });
       mesh.castShadow=mesh.receiveShadow=!lit;
@@ -106,7 +133,7 @@ export function studio(T, scene) {
     }
     batches.clear();
   }
-  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection};
+  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection,sightline};
 }
 
 // Camera-facing ribbons laid flat on the lake. One additive draw for all lamps.

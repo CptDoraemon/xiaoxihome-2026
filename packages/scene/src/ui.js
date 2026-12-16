@@ -1,3 +1,5 @@
+import { towerTravel } from './cn-tower.js';
+import { yorkLandings } from './york.js';
 import { landings } from './city-hall.js';
 import {places} from './world.js';
 
@@ -13,14 +15,21 @@ export function controls(root,options,on,commands){
   .isles .bar,.isles .corner,.isles .info{position:absolute;display:flex;gap:5px;align-items:center}
   .isles .bar{bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap}
   .isles .corner{top:14px;left:14px;align-items:flex-start}
-  .isles .info{top:14px;right:14px;flex-direction:column;align-items:flex-end;text-shadow:0 1px 4px #16253b}
+  .isles .info{top:14px;right:60px;flex-direction:column;align-items:flex-end;text-shadow:0 1px 4px #16253b}
+  .isles:has(.hero__preview) .info{right:112px}
+  .isles button.fullscreen{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;padding:0}
+  .isles .fullscreen .exit,.isles .fullscreen[aria-pressed=true] .enter{display:none}
+  .isles .fullscreen[aria-pressed=true] .exit{display:block}
+  @media(max-width:680px){.isles .info,.isles:has(.hero__preview) .info{right:14px}.isles .corner{max-width:calc(100% - 126px)}.isles .corner select{min-width:0}}
   .isles .info>*{font-size:12px;margin:0}
   .isles .panel{padding:12px;background:#122b42f5;border-radius:15px;position:absolute;left:14px;top:60px;width:236px;max-height:calc(100% - 140px);overflow:auto;z-index:1}
   .isles label{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
   .isles .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;text-align:center;background:#132e43de;border-radius:16px;padding:7px 12px;pointer-events:none}
+  .isles .timing{position:absolute;bottom:132px;left:50%;transform:translateX(-50%);width:min(240px,60%);height:10px;border:2px solid white;border-radius:6px;background:linear-gradient(90deg,#183554 60%,#32be89 60% 90%,#183554 90%)}
+  .isles .timing i{position:absolute;width:4px;height:18px;top:-6px;background:white;box-shadow:0 1px 4px #111;border-radius:3px}
   .isles .hint:empty,.isles [hidden],.isles .pad{display:none}
   @media(pointer:coarse){.isles .pad{display:block;position:absolute;bottom:96px;width:76px;height:76px;border-radius:50%;background:#162f49bd}}
-  @media(max-width:680px){.isles .bar{bottom:68px}.isles .hint{bottom:128px}.isles :is(button,select){padding:7px 9px}.isles .info{top:58px}.isles .pad{bottom:166px}}
+  @media(max-width:680px){.isles .bar{bottom:68px;max-width:98%;white-space:normal}.isles .bar select{max-width:36vw}.isles .timing{bottom:210px}.isles .hint{bottom:128px}.isles :is(button,select){padding:7px 9px}.isles .info{top:58px}.isles .pad{bottom:166px}}
   `;
   root.append(style);
   function add(parent,tag,cls='',value=''){
@@ -45,7 +54,14 @@ export function controls(root,options,on,commands){
   const panel=add(root,'div','panel');
   panel.hidden=true;
   button(corner,'Settings',()=>panel.hidden=!panel.hidden);
-  button(corner,'Full screen',commands.full);
+  const fullscreen=button(root,'',commands.full,'fullscreen');
+  fullscreen.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="exit" d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/></svg>';
+  function setFullscreen(active){
+    fullscreen.title=active?'Exit full screen':'Full screen';
+    fullscreen.setAttribute('aria-label',fullscreen.title);
+    fullscreen.setAttribute('aria-pressed',String(active));
+  }
+  setFullscreen(false);
   const defaults={time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===false?'Off':'On',aa:'On',fsr:'On'};
   const settings={},inputs={};
   function select(parent,label,values,change){
@@ -78,7 +94,7 @@ export function controls(root,options,on,commands){
     }
     commands.configure();
   });
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, Space to jump, E to interact, T to travel. F for a flight, C for cockpit.');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, Space to jump, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for a flight, C for cockpit.');
   let lastClick=0,count=0;
   button(panel,'Xiaoxi Yu · XiaoxiHome',()=>{
     const now=performance.now();
@@ -86,7 +102,7 @@ export function controls(root,options,on,commands){
     lastClick=now;
     if(count===5){count=0;commands.free()}
   });
-  const views=select(corner,'',['Overview','Spin',...Object.keys(places)],v=>{
+  const views=select(corner,'',['Overview','Spin','TTC loop',...Object.keys(places)],v=>{
     commands.view(v);
     views.value=v;
   });
@@ -95,12 +111,15 @@ export function controls(root,options,on,commands){
   const walk=button(bar,'Walk',()=>commands.mode('walk'));
   const fly=button(bar,'Fly',()=>commands.mode('fly'));
   const tram=button(bar,'Streetcar',commands.tram);
-  const dest=select(bar,'',['Travel',...Object.keys(places),...Object.keys(landings)],v=>{
-    if(places[v]||landings[v])commands.travel(v);
+  const dest=select(bar,'',['Travel',...Object.keys(places),...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)],v=>{
+    if(places[v]||landings[v]||yorkLandings[v]||towerTravel.includes(v)||commands.stops[v])commands.travel(v);
     dest.value='Travel';
   });
   dest.setAttribute('aria-label','Teleport');
   const interact=button(bar,'Interact',commands.interact);
+  const timing=add(root,'div','timing'),marker=add(timing,'i');
+  const leave=button(bar,'Leave',commands.leave);
+  timing.hidden=leave.hidden=true;
   const cockpit=button(bar,'Cockpit',commands.cockpit);
   const move=button(root,'Move',()=>{},'pad'),jump=button(root,'Jump',commands.jump,'pad');
   move.style.left=jump.style.right='16px';
@@ -108,7 +127,7 @@ export function controls(root,options,on,commands){
   on(move,'lostpointercapture',()=>commands.move(false));
   on(jump,'pointerdown',e=>{jump.setPointerCapture(e.pointerId);commands.brake(true)});
   on(jump,'lostpointercapture',()=>commands.brake(false));
-  return {settings,views,panel,stats,hint,interact,dest,jump,update(mode){
+  return {setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,update(mode){
     views.value='Overview';
     tram.hidden=mode!=='orbit';
     fly.hidden=mode==='walk';

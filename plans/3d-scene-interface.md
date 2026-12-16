@@ -1,7 +1,12 @@
 # 3D scene interface
 
-The portfolio consumes the classic global exported by the `xh-scene` npm workspace.
-The previous external script in `public/scene/` is archived and excluded from production.
+The portfolio defaults to the unchanged `/scene/toronto-202612135.js` from `scene.src`.
+Technical Preview opens `/?scene=preview` and loads the `xh-scene` workspace from
+`scene.previewSrc`. Exit Technical Preview removes the parameter. Each navigation loads
+one classic script because both define the same global. After initialization the page inserts
+the flask link just before the fullscreen control (`#fsBtn` or `.isles .fullscreen`) so it remains
+available in explore and fullscreen modes. The link stays hidden until the loading overlay
+(`#msg` or `.scene-loader`) is removed after its fade. The contract below describes the preview.
 
 - **Scene source** lives in `packages/scene/src/`. Vite compiles the package in memory for dev and production.
 - **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
@@ -124,3 +129,7 @@ version and gets a line in the change log below.
 - 2026-12-14 • Aerial rendering pass in packages/scene. Added a shared time cycle, sky and lake lighting, updated Equinox and landmark details, and adjusted the overview lens. The desktop film offset follows the enclosing hero is-exploring class. Standalone embeds centre the view. The public init options and lifecycle handle are unchanged.
 - 2026-12-14 • Equinox and City Hall exterior pass. The City Hall destination now starts inside the skating oval. Named camera selections persist until a manual orbit change or mode switch. The public scene handle is unchanged.
 - 2026-12-15 • City Hall now uses world-space rooms, an escalator, two roof lifts and five Travel stops. The lift cabin uses an isolated camera layer only during transit. Restored both original loading images, orientation-based preloads and a staged progress display. The page renders a responsive picture before scene startup. The scene handles the transition to WebGL.
+- 2026-12-16 • York University now uses continuous world-space walking surfaces for the rotunda, two galleries, six classrooms and both wing terraces. The Travel menu includes York interior, rooftop and garden stops. The existing Drive interaction operates the campus sedan and checks the car footprint before advancing. The public init options, lifecycle handle and responsive loading images are unchanged.
+- 2026-12-16 • CN Tower now has a connected plaza entrance, glass lift, Centre Pod, patio and SkyPod. The two ladder transitions and lift work in both directions and reset when leaving Walk or selecting Travel. The public init options and handle are unchanged.
+- 2026-12-16 • Connected stadium and aquarium with five additional Travel stops. E or Interact at the gate controls the roof. On the field it toggles spectating or starts batting near home. E, Space and Swing time a swing. Escape or Leave exits practice. Travel and camera or mode changes clear the activity. The tower lift now follows direct arrivals. Verified routes and roof geometry offline and sampled desktop browser interactions. Physical touch remains unverified. Public init, lifecycle and loading assets are unchanged.
+- 2026-12-16 • Added a TTC loop camera, four platform stops, scheduled door boarding, separate passenger and driver cameras, and two raised passages. Departure lounge replaces the detached room. Gate 1 starts a runway departure, Fly joins the circuit, and C swaps cockpit and chase. The smaller explorer uses revised walk framing and temporary tree occlusion handling. Verified desktop and narrow previews and automated transit, airport and character checks. No public option, lifecycle, loader or multiplayer changes.

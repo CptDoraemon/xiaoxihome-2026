@@ -1,0 +1,296 @@
+const x0=16,z0=-16;
+const {PI,abs,sin,cos,hypot}=Math;
+const floors={lobby:0,pod:22.15,patio:24.84,sky:31.55};
+const radius={lobby:3.72,pod:3.24,patio:2.83,sky:1.91};
+const lift=[0,1.37],lowerLadder=[0,-.86],upperLadder=[0,.72];
+// Keep the climber on the outer side of the rungs, inside both slab cutouts.
+const lowerClimb=lowerLadder[1]-.40,upperClimb=upperLadder[1]+.40;
+const lowerHole=[0,-1.21,.46,.46],upperHole=[0,1.04,.46,.43];
+const labels={lobby:'CN Tower lobby',pod:'Centre Pod',patio:'CN Tower patio',sky:'SkyPod'};
+const stops={
+  lobby:[-1.43,2.38,-.47],pod:[1.9,1.14,1.04],patio:[-1.82,.92,-1.06],sky:[1.14,-.86,1.74]
+};
+export const towerTravel=Object.values(labels);
+
+const hatch=(x,z,[a,b],w,d)=>abs(x-a)<w&&abs(z-b)<d;
+
+export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,block}){
+  const tower=group(x0,0,z0);
+  tower.name='CN Tower connected decks';
+  const shell=0xf0d9be,trim=0xa88165,steel=0x39464d,gold=0xc28c42;
+  const warm='!#ffce83',red=0xaf434b,stone=0xddb8a1;
+  const cabin=group(0,0,0,tower);
+  const B=(c,x,y,z,w,h,d,g=tower)=>box(c,x,y,z,w,h,d,g);
+  // The shared drum has independent X/Z radii. Batch the circular frusta
+  // separately so the shaft, antenna and crown taper along their height.
+  const positions=[],normals=[],colors=[];
+  function C(c,x,y,z,r,h,top=r,g=tower){
+    if(r===top)return cyl(c,x,y,z,r,h,r,g);
+    const geometry=new T.CylinderGeometry(top,r,h,24).translate(x,y,z);
+    const {position,normal}=geometry.attributes,tint=new T.Color(c);
+    for(const i of geometry.index.array){
+      positions.push(position.getX(i),position.getY(i),position.getZ(i));
+      normals.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+      colors.push(tint.r,tint.g,tint.b);
+    }
+    geometry.dispose();
+  }
+  const rail=(c,a,b,r,g=tower)=>rod(c,a,b,r,g);
+  const glass=new T.MeshStandardMaterial({color:0x7aafca,emissive:0xffa655,roughness:.23,
+    transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
+  glass.forceSinglePass=true;
+  animate.push(()=>{glass.emissiveIntensity=.01+.88*(1-water.sunlight.value)});
+  const panes=new Map();
+  function curtain(radius,y,height,count,{parent=tower,x=0,z=0,opening=0,posts=steel}={}){
+    const list=panes.get(parent)||[];
+    panes.set(parent,list);
+    for(let i=0;i<count;i++){
+      const a=(i+.5)*2*PI/count;
+      if(abs(sin(a))<opening&&cos(a)>0)continue;
+      list.push([x+radius*sin(a),y+height/2,z+radius*cos(a),2*radius*sin(PI/count)-.02,height,a]);
+      B(posts,x+radius*sin(a-PI/count),y+height/2,z+radius*cos(a-PI/count),.048,height,.061,parent).rotation.y=a;
+    }
+  }
+  function ring(color,r,y,parent=tower){
+    part('ring',color,0,y,0,r,r,.038,parent).rotation.x=-PI/2;
+  }
+  function slab(r,y,depth,color,holes=[],base=r){
+    const shape=new T.Shape();
+    shape.absarc(0,0,base,0,2*PI);
+    for(const [x,z,w,d] of holes){
+      const p=new T.Path();
+      p.moveTo(x-w,-z-d);p.lineTo(x+w,-z-d);p.lineTo(x+w,-z+d);
+      p.lineTo(x-w,-z+d);p.closePath();
+      shape.holes.push(p);
+    }
+    const geometry=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:32});
+    if(base!==r){
+      // Extrude from the narrower face, then flare the upper rim. Build
+      // each cap at its final radius so triangles never fold over the hatch.
+      const top=new T.Shape();
+      top.absarc(0,0,r,0,2*PI);
+      top.holes=shape.holes;
+      const cap=new T.ExtrudeGeometry(top,{depth,bevelEnabled:false,curveSegments:32});
+      const p=geometry.attributes.position;
+      const end=geometry.groups[0].count;
+      for(let i=end/2;i<end;i++)p.copyAt(i,cap.attributes.position,i);
+      cap.dispose();
+      for(let i=end;i<p.count;i++){
+        const x=p.getX(i),z=p.getY(i);
+        if(p.getZ(i)>0&&hypot(x,z)>base-.001)p.setXY(i,x*r/base,z*r/base);
+      }
+      geometry.computeVertexNormals();
+    }
+    const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.55}));
+    mesh.rotation.x=-PI/2;
+    mesh.position.y=y-depth;
+    mesh.receiveShadow=mesh.castShadow=true;
+    tower.add(mesh);
+  }
+  // The exposed lift stays in front of the shaft as the three legs taper inward.
+  C(shell,0,11.9,0,.65,20.2,.58);
+  for(let i=0;i<3;i++){
+    const a=(i+.5)*2*PI/3;
+    const profile=[[2.76,2.65],[1.71,6.8],[1.25,13],[.88,21.72]];
+    for(let j=1;j<profile.length;j++){
+      const [r1,y1]=profile[j-1],[r2,y2]=profile[j],axis=new T.Vector3((r2-r1)*sin(a),y2-y1,(r2-r1)*cos(a));
+      const r=(r1+r2)/2;
+      const beam=B(i===1?shell:0xf5e2ce,r*sin(a),(y1+y2)/2,r*cos(a),1.27-j*.16,axis.length()+.055,1.26-j*.19);
+      beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+      beam.rotateY(a);
+    }
+  }
+  for(const x of [-.58,.58])rail(steel,[x,0,1.39],[x,floors.pod+2.18,1.39],.043);
+  for(let y=3;y<21;y+=1.22)B(steel,0,y,.68,1.28,.055,.095);
+  curtain(.655,3,18.3,12,{z:1.37,opening:.21,posts:0x68818a});
+
+  const liftHole=[...lift,.69,.69];
+  slab(3.78,0,.19,stone);
+  slab(3.93,2.76,.25,shell,[liftHole]);
+  slab(3.59,2.98,.22,shell,[liftHole]);
+  curtain(3.72,.09,2.39,32,{opening:.26});
+  ring(trim,3.71,.1);
+  ring(warm,3.33,2.46);
+  for(const x of [-.9,.9]){
+    B(steel,x,1.06,3.64,.064,2.13,.14);
+    B(gold,x,1.12,3.48,.044,.37,.045);
+  }
+  B(steel,0,2.15,3.66,1.87,.07,.13);
+  sign('CN TOWER',0,2.64,3.95,2.54,tower);
+  ring(0xa88573,1.49,.012);
+  ring(0xbc9983,2.03,.012);
+  for(let i=0;i<12;i++){
+    const a=2*PI*i/12;
+    C(warm,3.13*sin(a),2.487,3.13*cos(a),.071,.025);
+  }
+  for(let i=0;i<7;i++){
+    const z=-.78+i*.235,x=2.6+.12*cos(i*.5);
+    B(0xc68d58,x,.43,z,.72,.86,.247).rotation.y=(i-3)*.07;
+    B(shell,x,.897,z,.83,.095,.252).rotation.y=(i-3)*.07;
+    B(warm,x-.368,.117,z,.014,.038,.232).rotation.y=(i-3)*.07;
+  }
+  B(steel,2.67,1.12,.06,.08,.39,.51);
+  for(const [x,z] of [[2.62,-.59],[-2.41,-1.83],[-2.59,1.6]]){
+    C(shell,x,.14,z,.23,.28,.33);
+    C(0x6e5140,x,.29,z,.27,.033);
+    for(let i=0;i<7;i++){
+      const a=i*2.4;
+      ball(i%2?0xdf739c:0xffb7d3,x+.22*sin(a),.4+.065*(i%3),z+.22*cos(a),.12,.11,.12,tower);
+    }
+  }
+  sign('TICKETS',2.99,1.85,-.23,1.5,tower).rotation.y=-PI/2;
+  B(trim,-1.14,1.12,2.48,.29,.23,.08);
+  sign('↑',-1.14,1.12,2.528,.16,tower);
+
+  C(trim,0,-.057,0,.61,.114,.61,cabin);
+  C(shell,0,2.13,0,.63,.154,.63,cabin);
+  curtain(.585,.06,2.0,10,{parent:cabin,opening:.64,posts:gold});
+  ring(warm,.49,2.04,cabin);
+  ring(warm,.55,.035,cabin);
+  for(const x of [-.48,.48]) B(gold,x,1.04,.42,.055,2.08,.072,cabin);
+
+  slab(2.42,21.87,.34,shell,[liftHole]);
+  slab(3.29,floors.pod,.28,shell,[liftHole]);
+  slab(3.23,24.57,.22,shell,[lowerHole]);
+  slab(2.86,floors.patio,.27,stone,[lowerHole]);
+  curtain(3.2,floors.pod+.11,2.14,40);
+  ring(red,3.22,24.34);
+  ring(trim,3.22,22.24);
+  curtain(2.8,floors.patio+.09,.75,36,{posts:trim});
+  ring(gold,2.8,floors.patio+.86);
+  ring(0xae8a71,1.85,floors.patio+.01);
+  C(shell,0,27.98,0,.67,6.32,.48);
+  slab(1.89,floors.sky-.19,.43,0xdbbca1,[upperHole],1.58);
+  slab(1.97,floors.sky,.19,stone,[upperHole]);
+  curtain(1.91,floors.sky+.08,1.95,28);
+  ring(trim,1.93,floors.sky+.11);
+  ring(red,1.95,33.56);
+  C(shell,0,33.7,0,1.99,.23,1.42);
+  C(shell,0,32.51,0,.52,2.28,.39);
+  C(trim,0,34,0,.63,.41,.4);
+  for(let i=0;i<10;i++)C(i===5||i===6?red:shell,0,34.31+i*.54,0,.32-i*.023,.56,.295-i*.023);
+  const profile=new T.BufferGeometry();
+  profile.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  profile.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+  profile.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const tapers=new T.Mesh(profile,new T.MeshStandardMaterial({vertexColors:true,roughness:.76}));
+  tapers.castShadow=tapers.receiveShadow=true;
+  tower.add(tapers);
+  ball('!#ff443b',0,39.53,0,.095,.095,.095,tower);
+  function ladder([x,z],low,high){
+    for(const side of [-.25,.25])rail(gold,[x+side,low+.03,z],[x+side,high+.64,z],.039);
+    for(let y=low+.24;y<high+.55;y+=.28)B(trim,x,y,z,.5,.037,.053);
+  }
+  ladder(lowerLadder,floors.pod,floors.patio);
+  ladder(upperLadder,floors.patio,floors.sky);
+  const furniture=[];
+  for(const [level,a] of [['pod',.42],['pod',2.43],['pod',4.6],['patio',1.14],['patio',4.24]]){
+    const y=floors[level],r=radius[level]-.5;
+    const x=r*sin(a),z=r*cos(a);
+    for(let j=-1;j<=1;j++){
+      B(shell,x+.34*j*cos(a),y+.376,z-.34*j*sin(a),.39,.13,.38).rotation.y=a;
+      B(trim,x+.34*j*cos(a),y+.16,z-.34*j*sin(a),.39,.32,.34).rotation.y=a;
+    }
+    furniture.push([level,x,z,a]);
+  }
+  for(const [level,a] of [['pod',1.67],['pod',5.43],['sky',4.47]]){
+    const y=floors[level],r=radius[level]-.38,x=r*sin(a),z=r*cos(a);
+    C(trim,x,y+.07,z,.15,.14);
+    C(steel,x,y+.54,z,.058,.96);
+    B(steel,x,y+1.12,z,.34,.22,.31).rotation.y=a;
+    furniture.push([level,x,z,a]);
+  }
+  ring(warm,2.67,24.33);
+  ring(warm,1.57,33.56);
+  for(const [r,y,n] of [[2.84,24.325,18],[1.49,33.55,12]]){
+    for(let i=0;i<n;i++){
+      const a=2*PI*i/n;
+      C(warm,r*sin(a),y,r*cos(a),.058,.025);
+    }
+  }
+  for(const [parent,list] of panes){
+    const mesh=new T.InstancedMesh(new T.PlaneGeometry(),glass,list.length);
+    const o=new T.Object3D();
+    list.forEach(([x,y,z,w,h,a],i)=>{
+      o.position.set(x,y,z);o.rotation.y=a;o.scale.set(w,h,1);
+      o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+    });
+    parent.add(mesh);
+  }
+
+  block(x0,z0,7.18,7.18);
+  function surface(x,z,level){
+    x-=x0;z-=z0;
+    const r=hypot(x,z);
+    if(r>radius[level]-.15||r<(level==='patio'?.72:level==='sky'?.59:level==='pod'?.69:.25))return null;
+    if(level==='lobby'&&(hatch(x,z,lift,.72,.72)||x>2.12&&abs(z)<1.04
+      ||hatch(x,z,[-2.41,-1.83],.34,.34)||hatch(x,z,[-2.59,1.6],.34,.34)))return null;
+    if(level==='pod'&&(hatch(x,z,lift,.75,.75)||hatch(x,z,lowerLadder,.38,.17))
+      ||level==='patio'&&(hatch(x,z,lowerHole,.56,.56)||hatch(x,z,upperLadder,.38,.17))
+      ||level==='sky'&&hatch(x,z,upperHole,.56,.49))return null;
+    for(const [floor,a,b,angle] of furniture){
+      if(level!==floor)continue;
+      const dx=x-a,dz=z-b;
+      if(abs(dx*cos(angle)-dz*sin(angle))<.54&&abs(dx*sin(angle)+dz*cos(angle))<.25)return null;
+    }
+    return floors[level];
+  }
+  return {cabin,surface};
+}
+
+export function towerCirculation(tower,p){
+  let level=null,trip=null;
+  const at=(x,z,r=.65)=>hypot(p.x-x0-x,p.z-z0-z)<r;
+  function clear(){level=trip=null;tower.cabin.position.set(lift[0],0,lift[1])}
+  clear();
+  function teleport(name){
+    clear();
+    level=Object.keys(labels).find(id=>labels[id]===name);
+    if(level!=='lobby')tower.cabin.position.y=floors.pod;
+    const [x,z,yaw]=stops[level];
+    p.set(x+x0,floors[level],z+z0);
+    return yaw;
+  }
+  function route(label,destination,x,z,path,duration,face=0,endFace=face){
+    return {label,run(){
+      trip={destination,duration,time:0,face,endFace,
+        points:[[p.x-x0,p.y,p.z-z0],...path,[x,floors[destination]??0,z]]};
+    }};
+  }
+  function prompt(){
+    if(trip)return null;
+    if(!level&&at(0,4.47,.93))return route('Enter CN Tower','lobby',0,2.99,[],1.05);
+    if(!level)return null;
+    if(level==='lobby'&&at(0,3.06,.64))return route('Exit CN Tower',null,0,4.58,[],1.05,PI);
+    if(level==='lobby'&&at(0,2.4,.66)||level==='pod'&&at(0,2.33,.68)){
+      const up=level==='lobby',destination=up?'pod':'lobby';
+      return route(up?'Glass lift to Centre Pod':'Glass lift to lobby',destination,0,2.36,
+        [[0,floors[level],1.37],[0,floors[destination],1.37]],6.1,PI);
+    }
+    if(level==='pod'&&at(0,-1.85,.7))return route('Climb to patio','patio',0,-1.85,
+      [[0,floors.pod,lowerClimb],[0,floors.patio,lowerClimb]],3.2,PI);
+    if(level==='patio'&&at(0,-1.85,.7))return route('Descend to Centre Pod','pod',0,-1.85,
+      [[0,floors.patio,lowerClimb],[0,floors.pod,lowerClimb]],3.2,PI);
+    if(level==='patio'&&at(0,1.53,.68))return route('Climb to SkyPod','sky',0,1.56,
+      [[0,floors.patio,upperClimb],[0,floors.sky,upperClimb]],5.4,0,PI);
+    if(level==='sky'&&at(0,1.56,.66))return route('Descend to patio','patio',0,1.53,
+      [[0,floors.sky,upperClimb],[0,floors.patio,upperClimb]],5.4);
+    return null;
+  }
+  function advance(dt,reduced){
+    trip.time+=dt;
+    const f=reduced?1:Math.min(1,trip.time/trip.duration);
+    const count=trip.points.length;
+    const phase=count===2?f:f<.16?f/.16:f<=.84?1+(f-.16)/.68:2+(f-.84)/.16;
+    const i=Math.min(count-2,Math.floor(phase)),t=Math.min(1,phase-i);
+    const a=trip.points[i],b=trip.points[i+1];
+    const mix=(u,v)=>u+(v-u)*t;
+    p.set(x0+mix(a[0],b[0]),mix(a[1],b[1]),z0+mix(a[2],b[2]));
+    if(trip.duration===6.1)tower.cabin.position.y=p.y;
+    const pose=[f===1?trip.endFace:trip.face,trip.duration===6.1?.24:.04];
+    if(f===1){level=trip.destination;trip=null}
+    return pose;
+  }
+  return {clear,teleport,prompt,advance,surface:(x,z)=>tower.surface(x,z,level),
+    get moving(){return !!trip},get active(){return !!(level||trip)},get label(){return labels[level]||''}};
+}
