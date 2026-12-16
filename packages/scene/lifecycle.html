@@ -35,6 +35,14 @@ async function test(){
   check(!host.querySelector('.scene-loader'),'No animated loader remains');
   button.click();
   check(!handle.paused,'Play resumes');
+  const walk=[...host.querySelectorAll('button')].find(node=>node.textContent==='Walk');
+  walk.click();
+  const destination=host.querySelector('[aria-label="Teleport"]');
+  destination.value='Pine ridge';
+  destination.dispatchEvent(new Event('change'));
+  await frame();
+  check(!destination.disabled&&!host.querySelector('.travelling')&&host.querySelector('.hint').textContent.includes('View Toronto'),'Reduced motion skips the transfer');
+  walk.click();
   function hidden(value){
     Object.defineProperty(document,'hidden',{configurable:true,value});
     document.dispatchEvent(new Event('visibilitychange'));

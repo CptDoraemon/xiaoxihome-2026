@@ -11,6 +11,10 @@ export function controls(root,options,on,commands){
   @media(max-width:1050px){.isles.scope .hint{top:auto;bottom:86px}}
   @media(max-width:680px){.isles.scope .hint{bottom:130px}}
 
+  .isles.travelling canvas{pointer-events:none}
+  .isles.scope .where{display:none}
+  .isles.travelling .pad,.isles.travelling .timing,.isles.travelling .leave{visibility:hidden}
+  .isles.travelling::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--light,0);background:linear-gradient(90deg,#ffdc8b66,#fff9d8 47%,#fff 50%,#fff9d8 53%,#ffdc8b66)}
   .isles.scope::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent min(40vw,40vh),#252a2c min(40.4vw,40.4vh),#090d12 min(41vw,41vh));pointer-events:none}
   .isles canvas{display:block;touch-action:none;width:100%;height:100%;outline-offset:-4px}
   .isles.full{position:fixed;z-index:9999;background:#18426a}
@@ -39,6 +43,13 @@ export function controls(root,options,on,commands){
 
   @media(max-width: 680px) and (orientation:portrait){
     .hero:not(.is-exploring) .isles .bar:has(select[hidden]){bottom:30px}
+  }
+  .isles .where{background:#142c43e8;border-radius:18px;padding:8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .isles .where:empty{display:none}
+  @media(max-width:520px){.isles .where{font-size:11px;padding:8px}}
+  @media(prefers-reduced-motion:no-preference){
+    .isles .offer{animation:isles-prompt 2.2s ease-in-out infinite}
+    @keyframes isles-prompt{50%{box-shadow:0 0 0 4px #8ff3ff55}}
   }
   .isles .notice{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#122b42ef;border-radius:14px;padding:9px 16px;text-align:center;pointer-events:none}
   .isles .notice:empty{display:none}
@@ -188,6 +199,7 @@ export function controls(root,options,on,commands){
   });
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
+  const where=add(corner,'div','where');
   const walk=button(bar,'Walk',()=>commands.mode('walk'));
   const fly=button(bar,'Fly',()=>commands.mode('fly'));
   const tram=button(bar,'Streetcar',commands.tram);
@@ -196,7 +208,7 @@ export function controls(root,options,on,commands){
     dest.value='Travel';
   });
   dest.setAttribute('aria-label','Teleport');
-  const interact=button(bar,'Interact',commands.interact);
+  const interact=button(bar,'Interact',commands.interact,'offer');
   const timing=add(root,'div','timing'),marker=add(timing,'i');
   const leave=button(bar,'Leave',commands.leave,'leave');
   timing.hidden=leave.hidden=true;
@@ -212,11 +224,12 @@ export function controls(root,options,on,commands){
   on(move,'lostpointercapture',()=>commands.move(false));
   on(jump,'pointerdown',e=>{jump.setPointerCapture(e.pointerId);commands.brake(true)});
   on(jump,'lostpointercapture',()=>commands.brake(false));
-  return {notify,setPanel,setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
+  return {where,notify,setPanel,setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
     reverse.hidden=true;
     info.querySelector('h1,h2,h3,h4,h5,h6')?.toggleAttribute('hidden',mode!=='orbit');
     dest.disabled=false;
     hint.setAttribute('aria-live','polite');
+    where.textContent=mode==='fly'?'Centre Island tour':'';
     views.hidden=mode!=='orbit';
     views.value='Overview';
     tram.hidden=mode!=='orbit';

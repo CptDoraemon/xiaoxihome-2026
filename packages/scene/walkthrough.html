@@ -26,9 +26,14 @@ handle.pause();
 let next,time=100;
 function select(name,value){
   const el=host.querySelector('select[aria-label="'+name+'"]');
+  if(el.disabled)throw Error('Locked '+name+' while selecting '+value);
   el.value=value;
   if(el.value!==value)throw Error('Unknown destination '+value);
   el.dispatchEvent(new Event('change'));
+  if(name==='Teleport'){
+    for(let i=0;i<35&&host.querySelector('.travelling');i++)tick();
+    if(host.querySelector('.travelling'))throw Error('Travel timed out at '+value);
+  }
 }
 function key(code,down){
   window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
@@ -140,7 +145,13 @@ async function run(name){
         tick();
       }
       if(code)key(code,false);
+      if(name==='Lookouts'){
+        const lens=host.querySelector('.scope');
+        if(!!lens!==(label!=='Cabin'))throw Error('Wrong view at '+label);
+        if(!host.querySelector('[aria-label="Teleport"]').disabled)throw Error('Missing travel lock');
+      }
       capture(label);
+      if(name==='Lookouts'){key('Space',true);key('Space',false);tick()}
     }
     status.textContent=name+' complete';
   } catch(error){

@@ -11,7 +11,7 @@ The client loads Three.js 0.160 from the existing jsDelivr origin. The package h
 
 ## Explore
 
-Drag to orbit and pinch or scroll to zoom. The camera menu includes individual landmarks and Spin. G enters walking mode, WASD moves, arrows turn, Space jumps, E interacts, and T opens travel. The car is in the York car park and the boat is at the marina. Stop beside the York or cave charger to replenish the sedan’s estimated 570 km range. Use W/S and A/D to drive. Stop near a walkable surface to exit. F starts a plane tour and C switches the camera. Escape returns to the overview. Five quick clicks on the credit in Settings enable free flight.
+Drag to orbit and pinch or scroll to zoom. The camera menu includes individual landmarks and Spin. G enters walking mode, WASD moves, arrows turn, Space jumps, E interacts, and T opens travel. Travel takes 1.6 seconds and locks interaction while the light column is visible. Reduced motion skips the transition. The car is in the York car park and the boat is at the marina. Stop beside the York or cave charger to replenish the sedan’s estimated 570 km range. Use W/S and A/D to drive. Stop near a walkable surface to exit. F starts a plane tour and C switches the camera. Escape returns to the overview. Five quick clicks on the credit in Settings enable free flight.
 
 ## Checks
 
@@ -27,7 +27,7 @@ The vehicle and crowd simulations are simplified. Baseball is a batting activity
 
 For the ferry, use Walk → Travel → City ferry pier or Island ferry pier. Walk through the open gate onto the lower deck. Move down the aisle toward a red bench and press E or Interact to sit. Use E, Space, Stand or movement to return to the aisle. Walk off through the opposite gate at arrival. The path past the lighthouse leads across a footbridge to the island airstrip.
 
-Choose Hiking Island at Dusk for the view from the east. Walk → Travel → Hiking Island starts on the jetty facing the cabin. Follow the loop across the porch to Pine ridge for a view of Toronto to the southwest, then continue to Forest dock. Cabin starts indoors facing the jetty. Press E to rest by the bed. Pine ridge and Falls telescope both offer a telescope with E. Drag to aim and scroll or pinch to zoom. E, Space or movement steps away. Walk up to a rink, ridge or falls bench and press E to sit.
+Choose Hiking Island at Dusk for the view from the east. Walk → Travel → Hiking Island starts on the jetty facing the cabin. Follow the loop across the porch to Pine ridge for a view of Toronto to the southwest, then continue to Forest dock. Cabin starts indoors facing the jetty. Press E to rest by the bed. Pine ridge and Falls telescope both offer a telescope with E. Drag or use the arrow keys to aim and scroll or pinch to zoom. E, Space or movement steps away. Walk up to a rink, ridge or falls bench and press E to sit.
 
 Walk → Travel → GO Station starts beside a Mimico door. Press E or Interact while the doors are open to ride to Cave station. Look around from the lower deck by dragging. E exits during a stop. Each stop lasts 18 seconds and travel time depends on the length of the southwest tunnel. The car route leaves the west side of the streetcar loop south of the raised crossing. The station platform and track are separate from the road. The offline checks include both road lanes, the train schedule, door landings and the crossing to the cave mouth.
 

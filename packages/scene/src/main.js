@@ -168,13 +168,14 @@ async function start(T,root,options,stage,abort){
   const hero=root.closest(".hero");
   const focus=new T.Vector3(),keys=new Set(),pointers=new Map();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let free=false,arrival=-1,firstPerson=false,followTram=false;
+  let free=false,transfer=null,firstPerson=false,followTram=false;
   const beam=new T.Mesh(new T.CylinderGeometry(.73,.73,9,16),
     new T.MeshBasicMaterial({color:0xffe8a1,transparent:true,depthWrite:false}));
   scene.add(beam);
   const ui=controls(root,options,on,{
-    stops,leave:leaveGame,mode:changeMode,view,travel,interact,configure,jump,
+    stops,leave:leaveGame,mode:changeMode,view,travel:beginTravel,interact,configure,jump,
     free:()=>{
+      if(transfer)return;
       if(free) view('Overview');
       else{if(mode!=='walk')changeMode('walk');travel('City Hall');free=true}
       ui.setPanel(false);
@@ -182,7 +183,6 @@ async function start(T,root,options,stage,abort){
     tram:()=>{
       changeMode('walk');
       tram.drive();
-      arrival=-1;
       yaw=0;pitch=.14;
     },
     brake:down=>down&&riding?.drive?keys.add('TouchBrake'):keys.delete('TouchBrake'),
@@ -270,12 +270,12 @@ async function start(T,root,options,stage,abort){
   }
   let orbitMove=null,portraitSetback=0;
   function changeMode(next,focusCanvas=true){
+    finishTravel();
     orbitMove=null;
     portraitSetback=0;
     leaveGame();
     park.reset();
     tram.clear();
-    arrival=-1;
     speed=steering=height=velocity=0;
     keys.clear();
     city.clear();
@@ -342,11 +342,52 @@ async function start(T,root,options,stage,abort){
     pitch=from.pitch+(tilt-from.pitch)*blend;
     if(blend===1)orbitMove=null;
   }
+  // Only the visitor's Travel choice runs the effect. Internal mode changes
+  // and the reduced-motion path place the visitor immediately.
+  function beginTravel(name){
+    if(mode!=='walk'||ui.dest.disabled||transfer||city.moving||tower.moving||tram.aboard)return;
+    if(reduced.matches){travel(name);return}
+    transfer={name,start:clock,arrived:false};
+    keys.clear();
+    action=null;
+    ui.dest.disabled=true;
+    ui.interact.hidden=true;
+    ui.hint.textContent='Travelling to '+name;
+    root.classList.add('travelling');
+    canvas.focus({preventScroll:true});
+  }
+  function finishTravel(){
+    if(!transfer)return;
+    transfer=null;
+    keys.clear();
+    player.scale.setScalar(1);
+    ui.dest.disabled=false;
+    root.classList.remove('travelling');
+    root.style.removeProperty('--light');
+  }
+  function advanceTravel(){
+    if(!transfer)return;
+    const progress=reduced.matches?1:clamp((clock-transfer.start)/1.6,0,1);
+    if(!transfer.arrived&&progress>=.5){
+      transfer.arrived=true;
+      travel(transfer.name);
+    }
+    if(progress>=1){finishTravel();return}
+    const amount=1-Math.abs(2*progress-1);
+    root.style.setProperty('--light',String(amount**4*.9));
+    if(!riding&&!ferrySeat&&!spectator&&!game.active&&!lookout){
+      const stretch=T.MathUtils.smoothstep(amount,.42,.98);
+      player.scale.set(1-.97*stretch,1+2*stretch,1-.97*stretch);
+      beam.scale.set(.65+.35*amount,amount, .65+.35*amount);
+      beam.position.set(p.x,p.y+4.5*amount,p.z);
+      beam.material.opacity=.38*amount;
+      beam.visible=true;
+    }
+  }
   function travel(name){
     leaveGame();
     park.reset();
     tram.clear();
-    arrival=-1;
     speed=steering=height=velocity=0;
     keys.clear();
     city.clear();
@@ -367,17 +408,15 @@ async function start(T,root,options,stage,abort){
     const yorkStop=yorkLandings[name];
     if(yorkStop)p.set(...yorkStop.slice(0,3));
     const inYork=!!yorkStop&&map.york.indoors(p.x,p.z);
-    arrival=stops[name]||reduced.matches||city.active||tower.active||inYork?-1:clock;
-    beam.position.set(p.x,p.y+4.5,p.z);
     yaw=stops[name]?.[2]??cityYaw??towerYaw??yorkStop?.[3]??(name==='Niagara'?PI/2:0);
     pitch=name==='Vari Hall lobby'?-.22:city.active||tower.active||inYork?.085:.24;
     if(stops[name])pitch=inPark(x,z)?.22:name==='Koi garden'?.35:-.045;
     if(ferry.hint(p)||name==='Island airstrip')pitch=.1;
     if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
-    if(name==='Cabin'){yaw=-PI/2;pitch=-.04;arrival=-1}
-    if(name==='Pine ridge'){pitch=-.026;arrival=-1}
+    if(name==='Cabin'){yaw=-PI/2;pitch=-.04}
+    if(name==='Pine ridge'){pitch=-.026}
     if(name==='GO Station'){yaw=PI;pitch=.05}
-    if(name==='Niagara'){yaw=-2.49;pitch=-.13;arrival=-1}
+    if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
@@ -386,6 +425,7 @@ async function start(T,root,options,stage,abort){
     canvas.focus({preventScroll:true});
   }
   function jump(){
+    if(transfer)return;
     if(game.active||spectator||tram.aboard||ferrySeat||lookout){interact();return}
     if(free)return;
     if(mode==='walk'&&p.x>caveMouth&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
@@ -403,13 +443,12 @@ async function start(T,root,options,stage,abort){
     lookout={...spot,previous:[yaw,pitch]};
     yaw=spot.yaw;pitch=spot.pitch;
     keys.clear();
-    arrival=-1;
     root.classList.toggle('scope',!!spot.fov);
     ui.dest.disabled=!!(spot.fov||spot.rest);
     canvas.focus({preventScroll:true});
   }
   function interact(){
-    if(mode!=='walk'||paused||lost)return;
+    if(mode!=='walk'||paused||lost||transfer)return;
     // A boarding prompt can disappear as soon as the vehicle moves.
     // Keep the next keyboard command in the scene when its button hides.
     canvas.focus({preventScroll:true});
@@ -467,7 +506,6 @@ async function start(T,root,options,stage,abort){
       if(action.drive){
         yaw=action.v.rotation.y+PI;
         pitch=action.boat?.24:.33;
-        arrival=-1;
       }
       else{yaw=action.go?PI-.21:0;pitch=action.go?-.14:.07}
     }else ui.notify('Find a bench by the rink, on the ferry or at a lookout');
@@ -516,6 +554,19 @@ async function start(T,root,options,stage,abort){
       park.open(reduced.matches);
     }};
   }
+  function district({x,z}){
+    if(x<caveMouth)return 'Niagara Falls';
+    if(x<-410)return 'Cave station';
+    if(hypot(x-places.Airport[0],z-places.Airport[1])<20)return 'Airport';
+    if(x<-52&&z>0)return 'Lake tunnel';
+    if(x<-39&&z>0)return 'Mimico';
+    if(hypot(x-woods.dx,z-woods.dz+60)<20)return 'Hiking Island';
+    if(z>=39)return ferry.hint(p)?.startsWith('On the ferry')?'Ferry':'Centre Island';
+    if(Math.max(Math.abs(x),Math.abs(z))>30)return 'Waterfront';
+    if(Math.abs(x)<7&&Math.abs(z)<8)return 'Equinox';
+    if(x<0)return z<0?'York University':'City Hall';
+    return z<0?'CN Tower':x<15?'Aquarium':'Rogers Centre';
+  }
   function surface(x,z){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
@@ -531,14 +582,14 @@ async function start(T,root,options,stage,abort){
   }
   function walk(dt){
     if(lookout){
-      if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k)))endLookout();
+      if(['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||(!lookout.fov&&(keys.has('ArrowUp')||keys.has('ArrowDown'))))endLookout();
       else{
         const spot=lookout;
         const limit=spot.fov?.44:1.4;
         if(spot.rest){yaw=spot.yaw;pitch=spot.pitch}
         else{
           yaw=clamp(yaw+(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*(spot.fov?.35:1.4),spot.yaw-limit,spot.yaw+limit);
-          pitch=clamp(pitch,-.53,.53);
+          pitch=clamp(pitch+(Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')))*dt*.35,-.53,.53);
         }
         focus.set(...spot.eye);
         if(spot.rest&&!reduced.matches)focus.y+=.008*sin(clock*1.7);
@@ -662,7 +713,6 @@ async function start(T,root,options,stage,abort){
       action={label:board.label,run(){
         board.run();
         if(!tram.aboard)return;
-        arrival=-1;
         keys.clear();
         height=velocity=yaw=0;pitch=.12;
         canvas.focus({preventScroll:true});
@@ -706,7 +756,7 @@ async function start(T,root,options,stage,abort){
       hint+=' · '+status+' · '+Math.round(charge.range)+' km';
     }
     ui.dest.disabled=city.moving||tower.moving;
-    if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
+    if(!transfer&&ui.hint.textContent!==hint)ui.hint.textContent=hint;
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
   }
   function draw(){
@@ -757,13 +807,27 @@ async function start(T,root,options,stage,abort){
       renderer.shadowMap.needsUpdate=true;
     }
     player.visible=mode==='walk';
-    beam.visible=player.visible&&clock-arrival<.55;
-    if(beam.visible)beam.material.opacity=.27*(1-(clock-arrival)/.55);
+    beam.visible=false;
+    advanceTravel();
     if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
-    if(mode==='walk')walk(dt);
+    if(mode==='walk'){
+      if(transfer)keys.clear();
+      walk(dt);
+      if(transfer){
+        ui.dest.disabled=true;
+        ui.interact.hidden=true;
+        action=null;
+      }
+    }
     animateView();
     if(spin&&!orbitMove)yaw+=dt*.09;
     if(mode==='fly'&&!aircraft.visible)view('Airport');
+    if(mode!=='orbit'){
+      const location=mode==='fly'?(aircraft===map.plane?'Centre Island tour':'Outbound jet'):
+        tram.aboard?'Streetcar':riding?.go?'GO train':riding?.boat?'Speedboat':riding?.drive?'York sedan':
+        free?'Free flight':city.label||tower.label||district(p);
+      if(ui.where.textContent!==location)ui.where.textContent=location;
+    }
     let angle=yaw,d=distance;
     const inYork=mode==='walk'&&!riding&&!free&&map.york.indoors(p.x,p.z);
     const southeast=mode==='walk'&&!riding&&!free&&enclosed(p.x,p.z);
@@ -924,6 +988,7 @@ async function start(T,root,options,stage,abort){
       camera.rotation.set(-pitch,yaw+PI,0,'YXZ');
       camera.quaternion.premultiply(aircraft.quaternion);
     }
+    beam.visible=beam.visible&&player.visible;
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
     map.tower.root.visible=camera.position.distanceToSquared(map.tower.root.position)<395**2;
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
@@ -954,6 +1019,10 @@ async function start(T,root,options,stage,abort){
     if(paused||lost||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
       ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
+    if(transfer&&!['Escape','KeyF','KeyG'].includes(e.code)){
+      if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+      return;
+    }
     if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!riding?.drive)return;
     if((riding?.drive||free)&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
     const shortcuts={
@@ -962,8 +1031,8 @@ async function start(T,root,options,stage,abort){
       KeyC:toggleCockpit,Space:jump,
       Escape:()=>{if(!ui.panel.hidden)ui.setPanel(false,true);else if(game.active||spectator)leaveGame();else if(mode!=='orbit')view('Overview');else leaveFull()}
     };
-    if(/^(Key[WASD]|ArrowUp|ArrowDown)$/.test(e.code)){
-      if(lookout)endLookout();
+    if(!transfer&&/^(Key[WASD]|ArrowUp|ArrowDown)$/.test(e.code)){
+      if(lookout&&(!lookout.fov||!e.code.startsWith('Arrow')))endLookout();
       else if(ferrySeat||spectator||tram.aboard&&tram.ready)interact();
     }
     if(shortcuts[e.code]){
@@ -983,7 +1052,7 @@ async function start(T,root,options,stage,abort){
         yaw=0;pitch=cockpit?.09:.29;lastTap=null;
       }else lastTap=e;
     }
-    if(lost||paused||!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
+    if(transfer||lost||paused||!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
       hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)>8)return;
     const bounds=canvas.getBoundingClientRect();
     for(const spot of map.overlooks){
