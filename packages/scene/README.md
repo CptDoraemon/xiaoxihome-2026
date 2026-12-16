@@ -28,3 +28,5 @@ The guide's continuous multi-storey layouts, animated lift and ladder traversal,
 For the ferry, use Walk → Travel → City ferry pier or Island ferry pier. Walk through the open gate onto the lower deck. Stay aboard for the crossing, then walk off through the opposite gate. The path past the lighthouse leads across a footbridge to the island airstrip.
 
 Choose Hiking Island at Dusk for the view from the east. Walk → Travel → Hiking Island starts on the jetty facing the cabin. Follow the loop across the porch to Pine ridge and Forest dock. Cabin starts indoors facing the jetty.
+
+Walk → Travel → GO Station starts beside a Mimico door. Press E or Interact while the doors are open to ride to Cave station. Look around from the lower deck by dragging. E exits during a stop. Each stop lasts 18 seconds and each leg takes 24 seconds. The car route leaves the west side of the streetcar loop south of the raised crossing. The station platform and track are separate from the road. The offline checks include both road lanes, the train schedule, door landings and the crossing to the cave mouth.

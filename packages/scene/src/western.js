@@ -1,0 +1,233 @@
+import {cream,steel,gold,white,wood} from './palette.js';
+import {goTrain} from './go-train.js';
+
+const {abs,cos,sin,PI,hypot}=Math;
+const teal=0x125865,green=0x23965e;
+const clamp=t=>Math.max(0,Math.min(1,t));
+// Take cross sections at constant X. Expand their Z span in the bend
+// so the perpendicular lane width stays constant, including at 45 degrees.
+export function section(x){
+  const t=clamp((-x-80)/60),slope=3.5*t*(1-t);
+  const d=clamp((-x-51)/34)*34;
+  const y=d===0?0:-(d<4?d*d/8:d>30?30-(34-d)**2/8:d-2)/4;
+  const z=14.5-35*t*t*(3-2*t),scale=hypot(1,slope);
+  return {x,y,z,scale,point:(r,h=0)=>[x,y+h,z+scale*r]};
+}
+
+export function western(api){
+  const {T,scene,box,group,rock,cone,sign,paths,block,animate,random}=api;
+  const ballast=0x625861,asphalt=0x464b5a;
+  const solid=[],colors=[],glass=[];
+  function quad(a,b,c,d,color){
+    const tint=color&&new T.Color(color);
+    for(const v of [a,b,c,a,c,d]){
+      if(tint){solid.push(...v);colors.push(...tint.toArray())}
+      else glass.push(...v);
+    }
+  }
+  function finish(points,material,name){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    if(material.vertexColors)g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    g.computeVertexNormals();
+    const mesh=new T.Mesh(g,material);
+    mesh.name=name;
+    mesh.receiveShadow=true;
+    scene.add(mesh);
+  }
+  // Straight retaining walls end at the submerged portal. The arch
+  // begins above vertical jambs to clear the outboard upper windows.
+  const arch=i=>[5.6*cos(i*PI/12),2.9+2.76*sin(i*PI/12)];
+  for(let i=0;i<206;i++){
+    const x=-37-i*.5,a=section(x),b=section(x-.5);
+    const strip=(r,h,s,k,c)=>quad(a.point(r,h),a.point(s,k),b.point(s,k),b.point(r,h),c);
+    strip(-5.6,0,-1,0,ballast);
+    strip(-1,0,5.6,0,asphalt);
+    strip(-5.6,-.42,5.6,-.42,steel);
+    strip(-4.24,.024,-1.76,.024,0x534b46);
+    for(const r of [-3.68,-2.32]){
+      strip(r-.065,.11,r+.065,.11,0xc7d6de);
+      for(const k of [-.05,.05])strip(r+k,0,r+k,.11,steel);
+    }
+    for(const r of [-.56,5.18])strip(r,.017,r+.065,.017,white);
+    if(i%6<3)strip(2.16,.02,2.26,.02,0xffbb43);
+    for(const r of [-1.16,5.36,-5.62]){
+      if(x>-39&&r<0)continue;
+      for(const k of [0,.25])strip(r+k,0,r+k,.46,0x907e76);
+      strip(r,.46,r+.25,.46,cream);
+    }
+    if(x>-51)continue;
+    for(const k of [-1,1]){
+      const r=5.6*k;
+      if(x>-79){
+        quad(a.point(r,0),a.point(r,.45-a.y),b.point(r,.45-b.y),b.point(r,0),0x998882);
+        box(cream,x-.25,.44,14.5+r,.51,.15,.4);
+        if(i%8===0&&a.y<-.8)box(gold,x,a.y+1.1,14.5+5.5*k,.52,.18,.13);
+      }else strip(r,0,r,2.9,x<=-130?0x725969:null);
+    }
+    if(x>-79)continue;
+    for(let j=0;j<12;j++)strip(...arch(j),...arch(j+1),x<=-130?(j%2?0x635160:0x745f69):null);
+  }
+  finish(solid,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),'GO corridor');
+  finish(glass,new T.MeshBasicMaterial({color:0x4adfff,transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide}),'Lake glazing');
+  const details=group();
+  // Rectangular struts keep the repeated rib geometry inexpensive.
+  function bar(c,a,b,w,h=w){
+    const start=new T.Vector3(...a),end=new T.Vector3(...b);
+    const mid=start.clone().lerp(end,.5);
+    box(c,...mid,w,h,start.distanceTo(end)+.045,details).quaternion
+      .setFromUnitVectors(new T.Vector3(0,0,1),end.sub(start).normalize());
+  }
+  for(let x=-37;x>=-140;x-=.5){
+    const a=section(x);
+
+    const yaw=-Math.atan((section(x+.1).point(-3)[2]-section(x-.1).point(-3)[2])/.2);
+    box(wood,...a.point(-3,.044),.22,.078,2.24,x>-79?scene:details).rotation.y=yaw;
+    if(x>-79||((x+79)%3&&x!==-140))continue;
+    const pts=[[-5.6,0],...Array.from({length:13},(_,j)=>arch(12-j)),[5.6,0]];
+    for(let j=1;j<pts.length;j++)bar(teal,a.point(...pts[j-1]),a.point(...pts[j]),.22);
+    for(const k of [-1,1]){
+      box(0xbb8344,...a.point(k*5.6,2.9),.34,.38,.37,details);
+      box(gold,...a.point(k*5.47,1.86),.19,.86,.16,details);
+      box(gold,...a.point(k>0?-.88:-1.19,.24),.35,.13,.07,details);
+    }
+  }
+  box(steel,-79,.03,14.5,.38,1.45,11.55);
+  box(0x237f88,-106,-8.74,-3,76,.8,78,details);
+  // The surface is one-sided. Close the underwater horizon behind the reef.
+  const waterTime={value:0};
+  const backdrop=new T.Mesh(new T.BoxGeometry(65,8,80),new T.ShaderMaterial({
+    side:T.BackSide,uniforms:{time:waterTime},
+    vertexShader:`
+      varying vec3 pos;
+      void main(){
+        pos=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 pos;
+      uniform float time;
+      void main(){
+        float depth=smoothstep(-3.,4.,pos.y);
+        vec2 p=pos.xz+pos.y*.4;
+        float ripples=sin(p.x*3.+sin(p.y*3.+time))+cos(p.y*4.+sin(p.x*2.-time));
+        float light=pow(.5+.25*ripples,6.);
+        vec3 c=mix(vec3(.004,.055,.14),vec3(.015,.56,.72),depth*depth);
+        c+=vec3(.35,.53,.48)*light*depth;
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  backdrop.position.set(-109,-4.75,-3);
+  details.add(backdrop);
+  const school=group(0,0,0,details);
+  for(let i=0;i<160;i++){
+    const x=-79-random()*59,k=i%2?1:-1,a=section(x);
+    const r=k*(6.75+random()*4.8),size=.23+random()*.85;
+    const [u,y,v]=a.point(r);
+    rock(i%3?0x426476:0x81918c,u,-8.1,v,size,size*.87,size,details);
+    if(x<-123||abs(r)>10){
+      rock(x<-130?0x735f69:0x234a60,u,y+1,v+k*2,2.25,2+random()*4,2.3,details);
+    }else{
+      for(let j=-1;j<=1;j++)cone(j?0x62b946:0x20a574,u+j*.2,-7.22,v,.14,1.8+random(),.14,details).rotation.z=.3*j;
+      if(i%3===0){
+        const h=y+1+random()*3;
+        rock(i%4?0xffbd49:0x87f4eb,u,h,v,.39,.18,.1,school);
+        cone(0xff8843,u+.35,h,v,.16,.22,.16,school).rotation.z=PI/2;
+      }
+    }
+  }
+  animate.push((t,p)=>{
+    details.visible=p.x<-43&&p.z>-35&&p.z<25;
+    backdrop.visible=p.x<-76&&p.x>-139&&p.y< -2;
+    waterTime.value=t;
+    school.position.set(.65*sin(t),.18*sin(2*t),0);
+  });
+  // Platforms sit on the north side of the track. The Toronto approach
+  // wraps behind the buffer, leaving the south half open to road traffic.
+  for(const [x,z,y,name] of [[-45,8.8,0,'MIMICO'],[-146,-26.2,-7.5,'NIAGARA']]){
+    box(cream,x,y-.16,z,12,.94,3.25);
+    box(0xffbb38,x,y+.322,z+1.39,12,.035,.29);
+    for(const dx of [-5,-2,2,5]){
+      box(teal,x+dx,y+1.68,z-.99,.13,2.83,.13);
+      block(x+dx,z-.99,.14,.14);
+      box(gold,x+dx,y+2.91,z,.12,.09,2.66);
+    }
+    for(let j=-3;j<=3;j++){
+      const a=j*.22;
+      box(j%2?green:0x36b982,x,y+1.07+2.25*cos(a),z+2.25*sin(a),11.3,.095,.51).rotation.x=a;
+    }
+    sign(name+'  •  GO',x,y+2.36,z-.87,3.25);
+    for(const k of [-1,1]){
+      box(wood,x+k*3.5,y+.65,z-.86,1.8,.17,.52);
+      box(wood,x+k*3.5,y+.95,z-1.1,1.8,.63,.1);
+      block(x+k*3.5,z-.86,1.8,.52);
+    }
+  }
+  box(cream,-38,-.15,11.15,2.24,.38,7.95);
+  box(asphalt,-37,-.14,16.7,.56,.27,6.6);
+  box(steel,-39.3,.41,11.5,.24,.82,2.2);
+  box(gold,-39.3,.85,11.5,.26,.08,2.2);
+  paths.push((x,z)=>{
+    if(x<=-36.7&&x>=-39&&z>7.4&&z<14)return .04;
+    if(x<=-39&&x>=-51&&z>7.4&&z<10.2)return .31;
+    if(x<=-140&&x>=-152&&z>-27.6&&z<-24.8)return -7.19;
+    if(x> -36.7||x< -140)return null;
+    const a=section(x),r=(z-a.z)/a.scale;
+    return r>-.69&&r<5.14?a.y:null;
+  });
+  cave(api);
+  const train=goTrain(api,section);
+  return {train,section,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||x<=-140&&x>=-152&&z>-28&&z<-24.6};
+}
+
+// The road stops before the pedestrian crossing. Keep the track separate
+// until pedestrians can walk around the buffer on the west end.
+function cave({box,rock,sign,cyl,paths,block,random}){
+  const stone=0x6a5661,y=-7.5;
+  box(0x504956,-149,y-.22,-18.1,18,.44,16.2);
+  box(0x95847f,-155,y-.18,-23.6,6,.36,9);
+  for(let i=0;i<24;i++){
+    const angle=i*PI/12;
+    box(0xfbb545,-148+4.52*cos(angle),y+.012,-18.3+3.27*sin(angle),.07,.02,.56).rotation.y=-angle;
+    box(cream,-148+2*cos(angle),y+.12,-18.3+1.3*sin(angle),.21,.24,.6).rotation.y=-angle;
+    rock(i%2?0x569142:0x88b53e,-148+1.48*cos(angle),y+.3,-18.3+sin(angle),.55,.51,.54);
+  }
+  cyl(0x45613c,-148,y+.09,-18.3,1.38,.2,1.38).scale.x=2;
+  rock(stone,-148,y+.58,-18.3,1.26,1,.87);
+  for(let i=0;i<4;i++)box(white,-154+i*3.15,y+.012,-12.45,.08,.02,4.55);
+  box(white,-149.28,y+.014,-10.27,9.55,.02,.085);
+  box(white,-152.45,y+.86,-10.85,.95,1.72,.41);
+  box(0xdb2834,-152.45,y+.98,-11.08,.61,.95,.1);
+  block(-152.45,-10.85,.95,.5);
+  for(let i=0;i<26;i++)box(wood,-140-i*.5,y+.04,-23.5,.23,.08,2.3);
+  for(const r of [-1,1])box(steel,-146.5,y+.09,-23.5+r*.68,13,.12,.12);
+  box(steel,-152.6,y+.43,-23.5,.32,.86,2.38);
+  for(let i=-3;i<=3;i++)box(gold,-152.42,y+.66,-23.5+i*.33,.08,.23,.14).rotation.x=.5;
+  block(-152.6,-23.5,.32,2.38);
+  for(let i=0;i<6;i++)box(cream,-154.5,y+.012,-20.75+i,1.65,.02,.44);
+  sign('FALLS  →',-157.5,y+2.8,-18.3,3.8).rotation.y=PI/2;
+  // Rock vault above the entire turning circle, with a single west opening.
+  box(stone,-149,.48,-19,19,2.1,21);
+  for(const z of [-29,-9]){
+    box(stone,-149,-4,z,18,8,1.7);
+    for(let i=0;i<=9;i++){
+      const x=-140-i*2;
+      rock(i%2?0x816965:stone,x,-3.4,z,2,5,1.31+random()*.4);
+      if(i%2)box(gold,x,-5.5,z+(z<-19?1.61:-1.61),.22,.84,.19);
+      rock(stone,x,-1,-19+random()*3,3.6,1.1+random(),9.6);
+    }
+  }
+  for(const k of [-1,1]){
+    box(stone,-158,-4,-18.5+k*6.1,.7,8,8.2);
+    box(stone,-140,-4,-20.5+k*8.1,.36,8,5);
+  }
+  paths.push((x,z)=>{
+    if(x< -158.4||x> -140||z< -27.56||z> -10.42)return null;
+    if(x< -157.25&&abs(z+18.5)>1.65)return null;
+    if(x> -140.5&&abs(z+20.5)>5.3)return null;
+    if(z< -21.3&&(x>=-152||x> -153.05&&z> -24.95))return null;
+    if(((x+148)/2.35)**2+((z+18.3)/1.66)**2<1)return null;
+    return y;
+  });
+}

@@ -65,7 +65,7 @@ async function start(T,root,options,stage){
   const map=world(T,scene),player=map.player.body,p=player.position;
   const {park,game,aquarium,tram,airport,ferry}=map;
   const flightDeck=airport.plane.userData;
-  const stops={...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
+  const stops={'Cave station':[-143.32,-25.5,PI],...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
   let spectator=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
   const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
@@ -246,7 +246,8 @@ async function start(T,root,options,stage){
       if(name==='Airport'){yaw=.08;pitch=.79;focus.set(-54,1.12,-42);distance=32}
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
-      if(name==='Niagara'){yaw=-1.8;focus.set(-120,1,0);distance=41}
+      if(name==='GO Station'){yaw=.75;pitch=.57;focus.set(-50,.25,14);distance=32}
+      if(name==='Niagara'){yaw=-1.8;focus.set(-166,1,0);distance=41}
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
@@ -280,6 +281,7 @@ async function start(T,root,options,stage){
     if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04;arrival=-1}
     if(name==='Pine ridge')pitch=.35;
+    if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -310,6 +312,12 @@ async function start(T,root,options,stage){
       if(!stop)return;
       p.set(...stop);
       riding=null;
+    }else if(riding?.go){
+      if(!riding.go.ready)return;
+      const exit=map.actions.find(a=>a.go===riding.go&&a.available(...a.points[0]));
+      p.set(...exit.landing);
+      riding=null;
+      yaw=PI;pitch=.08;
     }else if(riding){
       const stop=riding.points.find(([x,z])=>hypot(x-p.x,z-p.z)<2);
       if(!stop)return;
@@ -322,11 +330,11 @@ async function start(T,root,options,stage){
       riding=action;
       speed=steering=height=velocity=0;
       if(action.drive)yaw=action.v.rotation.y+PI;
-      else{yaw=0;pitch=.07}
+      else{yaw=action.go?PI-.21:0;pitch=action.go?-.14:.07}
     }
   }
   const lookouts={
-    summit:[-119,14,-13]
+    summit:[-165,14,-13]
   };
   function enter(id){
     const previous=room;
@@ -466,9 +474,9 @@ async function start(T,root,options,stage){
         v.position.set(u,boat?-.5:h,b);
         v.rotation.y=heading;
         if(!boat){
-          const grade=end=>tram.level(u+sin(heading)*end,b+cos(heading)*end);
+          const grade=end=>u<-40?map.west.section(u+sin(heading)*end).y:tram.level(u+sin(heading)*end,b+cos(heading)*end);
           v.rotation.order='YXZ';
-          v.rotation.x=tram.onTrack(u,b)?Math.atan2(grade(-1.3)-grade(1.3),2.6):0;
+          v.rotation.x=u<-40||tram.onTrack(u,b)?Math.atan2(grade(-1.3)-grade(1.3),2.6):0;
         }
         yaw+=turn;
       }
@@ -508,15 +516,15 @@ async function start(T,root,options,stage){
         canvas.focus({preventScroll:true});
       }};
     }else if(!riding&&(city.active||tower.active))action=city.active?city.prompt():tower.prompt();
-    else action=(!riding&&(city.prompt()||tower.prompt()||ballparkAction()))||map.actions.find(a=>a.drive?a.v.position.distanceTo(p)<3:near(a)&&(!a.available||a.available(p.x,p.z))&&(a.run||a.v.position.distanceTo(p)<3));
-    const available=riding?.drive?!!landing():riding?near(riding):!!action;
+    else action=(!riding&&(city.prompt()||tower.prompt()||ballparkAction()))||map.actions.find(a=>a.drive?a.v.position.distanceTo(p)<3:near(a)&&(!a.available||a.available(p.x,p.z))&&(a.run||a.go||a.v.position.distanceTo(p)<3));
+    const available=riding?.drive?!!landing():riding?.go?riding.go.ready:riding?near(riding):!!action;
     ui.interact.hidden=!available;
     ui.jump.textContent=riding?.drive?'Brake':'Jump';
     ui.interact.textContent=riding?'Exit':'Interact';
     const guide=airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
       ?p.z>17.4?'Pass either side of the tank to reach the tunnel':p.z<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
-    const hint=riding?(available?'E · Exit':riding.label):action?'E · '+action.label:room?.name||city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
+    const hint=riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:room?.name||city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
     focus.copy(p);focus.y+=riding?1.3:1.05;
   }
@@ -557,6 +565,7 @@ async function start(T,root,options,stage){
     const apron=mode==='walk'&&!riding&&!room&&!free&&p.x<-43&&p.x>-66&&p.z<-35&&p.z>-48;
     const atFerry=mode==='walk'&&!free&&!riding&&!!ferry.hint(p);
     const onPlatform=mode==='walk'&&!room&&!riding&&!free&&!tram.aboard&&!!tram.wait(p);
+    const west=mode==='walk'&&!riding?.boat&&p.x<-39&&p.x>-159&&p.z>-32&&p.z<24&&!room&&!free;
     const channel=riding?.boat&&Math.abs(p.x)<11&&Math.abs(p.z)<12;
     const sailing=channel||riding?.boat&&Math.abs(p.x)>28&&Math.abs(p.x)<42&&Math.abs(p.z)<7;
     if(followTram){
@@ -565,6 +574,10 @@ async function start(T,root,options,stage){
     }
     if(tram.aboard){
       d=.015;
+    }else if(west){
+      player.visible=false;
+      d=.075;
+      focus.y=p.y+(riding?.drive?1.44:1.12);
     }else if(sailing){
       player.visible=false;
       focus.y=p.y+(channel?.86:1.23);
@@ -613,13 +626,14 @@ async function start(T,root,options,stage){
     const yorkFill=inYork&&p.y<7.9;
     const towerFill=tower.active&&tower.label!=='CN Tower patio';
     fill.color.setHex(tank&&p.z<14.5?0x60dfff:0xffda9c);
-    fill.intensity=hut?4.1:lounge?2.42:tram.aboard?1.22:tank?(p.z<14.5?.6:2.6):southeast?1.15:inLift?2.2:city.level==='Lobby'?4.6:inCouncil?3.6:towerFill?2.8:yorkFill?2.15:0;
-    if(hut)fill.position.set(7,2.51,-63);
+    fill.intensity=west?3.4:hut?4.1:lounge?2.42:tram.aboard?1.22:tank?(p.z<14.5?.6:2.6):southeast?1.15:inLift?2.2:city.level==='Lobby'?4.6:inCouncil?3.6:towerFill?2.8:yorkFill?2.15:0;
+    if(west)fill.position.set(p.x,p.y+1.64,p.z);
+    else if(hut)fill.position.set(7,2.51,-63);
     else if(tram.aboard)fill.position.set(p.x,p.y+.56,p.z);
     else if(inLift)fill.position.set(p.x,p.y+1.94,p.z-.32);
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
-    camera.fov=hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
     d*=1+1.01*wide;
     camera.far=380+d;
     camera.near=mode==='orbit'?Math.max(.08,d*.006):.055;
@@ -635,6 +649,11 @@ async function start(T,root,options,stage){
       camera.position.copy(p);
       camera.rotation.set(-pitch,yaw+tram.facing,0,'YXZ');
       camera.quaternion.premultiply(tram.v.quaternion);
+    }
+    if(riding?.go){
+      camera.position.set(-.12,1.53,.83).applyQuaternion(riding.v.quaternion).add(riding.v.position);
+      camera.rotation.set(-pitch,yaw,0,'YXZ');
+      camera.quaternion.premultiply(riding.v.quaternion);
     }
     if(pilot){
       camera.position.set(...flightDeck.eye).applyQuaternion(map.plane.quaternion).add(map.plane.position);

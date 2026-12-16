@@ -20,9 +20,9 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the local northern trail commit.** Start milestone 8 with the western
-station, underwater road and GO train. Continue to Niagara, life/performance and outstanding
-acceptance across 1�9. Recheck the hiking views when IAB is available. Do not publish.
+**Resume here after the local western corridor commit.** Continue milestone 8 at the cave
+mouth with the gorge, lookout and continuous Lumi trail to the summit. Follow with life,
+performance and outstanding acceptance across 1–9. Read the latest log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
 `node packages/scene/check.mjs "C:/Users/yxx08/AppData/Local/Temp/xh-three-0.160.0-publish.mjs"` (pinned module
@@ -35,7 +35,7 @@ Restart if necessary. Use `?scene=preview` for dev too. Root URL loads the origi
 
 Continue development on `main` in `packages/scene/`. Open `/?scene=preview` in dev or production
 to test the rebuild. The homepage defaults to the unchanged original scene. Test both directions
-of the hero switch after loader changes. The next world milestone remains the northern hiking island.
+of the hero switch after loader changes. See the latest log for the next world milestone.
 
 ## Starting point · 2026-12-14
 
@@ -133,3 +133,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Replaced the north proxy with a continuous ridge and forest loop, pond, bench, two docks, lanterns and east-facing red A-frame. The Cabin Travel stop looks east through the opening toward the jetty. Hiking Island starts on the jetty looking west. Added Pine ridge and Forest dock. Adjusted the shared solar direction and lake glints. Used hiking_island-overview-1.webp and hiking_island-cabin_interior-1.webp for layout.
 - The world fixture passed both directions around the trail and through the cabin, terrain raycasts, pond and furniture barriers and glazing rays after moving two planters off the path. Checked projection of the sun, roof peak and jetty at 16:9 and 390×844. Fixture counted 701,143 visible instanced triangles, excluding terrain and other regular meshes. Standalone, handoff and Vite production builds passed via Node.
 - IAB reported unavailable with no browsers listed. No live captures, console, Lighthouse, physical touch or performance results in this pass. Check both presets at dusk, day and night including actual sun visibility, roof and walking camera clearances and lake highlights elsewhere. No bikes, bed interaction, puppy, campfire or canoe yet. The pond has static ripples. Next implement the western station and curved underwater corridor, then replace the cave room and summit teleport with a continuous route.
+
+### 2026-12-16 • Western corridor and cave terminal
+
+- Replaced the short straight railway with a Mimico platform, open trench, shared curved road and rail geometry, underwater glass vault and a terminal with three bays, charger, turnaround and platform. One bilevel car shuttles on an 84 second cycle. Both stops have sliding doors. Walk → Travel → GO Station or Cave station, then E at an open door. The view is from a lower seat. The aisle and stairs are decorative, without walking or seat selection.
+- Reviewed west_tunnel-go_station-1.webp, go_interior, the underwater tunnel, niagara_falls-tunnel_transition-1.webp and cave_station concepts. In the built-in browser the earlier canopy intersected an arch and the railway entered solid water. Checked production station before and after, boarding, descending, seeing the bends and fish through the window and exiting onto the cave platform. Moved the eye closer to the window, adjusted the seats and replaced the angular backdrop. Also reviewed both northern presets in the automatic sunset cycle. Cabin, jetty and sun were visible. No physical device, full manual drive, touch, sustained profiling or Lighthouse check. Night and daytime hiking still need review.
+- Passed offline fixture (685,299 visible instanced triangles), both road lanes in both headings, 84 seconds of rail and door samples, platform walk to cave mouth, standalone scene, handoff and production builds via Node. The cave platform initially stopped short of the crossing. Added a test and connected it.
+- The cave mouth is at x=-158.4, y=-7.5, z=-18.5, facing west. Connect it to a protected lookout. The proxy falls, detached room and floating platform moved 46 units west to avoid the new corridor. Replace these in travels.js, interiors.js, main.js and world.js. Adjust the lake cutout in studio.js, keep the road blocked beyond the crossing, replace the blanket western camera and car bounds, and check the cave roof against the new terrain. Cut an opening through the existing north-bank rocks for the lookout. Revisit the train exterior, platform lights, underwater vegetation, portal seam and tunnel car camera. Do not mark milestone 8 complete yet.

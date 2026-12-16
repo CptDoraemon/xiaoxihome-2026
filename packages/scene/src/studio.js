@@ -208,7 +208,8 @@ export function lake(T,scene) {
       }
       void main(){
         vec2 p=point.xz;
-        if(p.x < -119. && abs(p.y)<19. && p.x > -186.) discard;
+        if(p.x < -165. && abs(p.y)<19. && p.x > -232.) discard;
+        if(p.x < -51. && p.x > -79. && abs(p.y-14.5)<5.61) discard;
         float t=clock*.65;
         vec3 v=cameraPosition-point;
         vec3 view=normalize(v);

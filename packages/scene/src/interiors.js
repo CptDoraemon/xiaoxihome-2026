@@ -41,7 +41,7 @@ export function interiors(s){
     if(!links.length)sign(name,0,3.52,-9.61,6,g);
     return room;
   }
-  const cave=hall('cave','Lumi lookout',-109,6.5,[['Summit','summit']],'cave');
+  const cave=hall('cave','Lumi lookout',-155,6.5,[['Summit','summit']],'cave');
   for(const k of [-1,1])for(let i=0;i<12;i++)
     rock(0x655465,k*6,2,i*1.5-8,2,3,1.8,cave.g);
   return rooms;

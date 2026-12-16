@@ -613,3 +613,37 @@ console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera tre
     }
   }
 }
+
+{
+  const {section,train}=map.west;
+  const doors=map.actions.filter(a=>a.go===train);
+  assert.equal(doors.length,4);
+  for(let i=0;i<=840;i++){
+    const t=i/10;
+    map.update(t,{x:-92,z:10});
+    const {x,y,z}=train.v.position;
+    const a=section(x);
+    assert.ok(Math.abs((z-a.z)/a.scale+3)<.001&&Math.abs(y-a.y)<.001);
+    const open=doors.filter(d=>d.available(...d.points[0]));
+    assert.equal(open.length,t%42>=.5&&t%42<=17.5?2:0);
+    for(const d of open){
+      const [u,h,w]=d.landing;
+      assert.equal(map.ground(u,w),h);
+      assert.equal(map.road(u,w,0,h),null);
+    }
+  }
+  for(const r of [.78,3.65]){
+    for(let i=0;i<=1050;i++){
+      const x=-35.2-i/10;
+      const [u,y,z]=section(x).point(r);
+      const yaw=Math.atan2(.2,section(x+.1).point(r)[2]-section(x-.1).point(r)[2]);
+      for(const angle of [yaw,yaw+Math.PI])assert.equal(map.road(u,z,angle,y),y,'GO lane '+[u,y,z]);
+    }
+  }
+  assert.equal(map.ground(-148,-18.3),null);
+  assert.equal(map.ground(-152.6,-23.5),null);
+  for(let i=0;i<=110;i++)assert.ok(map.ground(-143.32-i*.1,-25.5)!=null,'platform to crossing');
+  for(let i=0;i<=70;i++)assert.equal(map.ground(-154.32,-25.5+i*.1),-7.5);
+  for(let i=0;i<=40;i++)assert.equal(map.ground(-154.32-i*.1,-18.5),-7.5);
+  console.log('GO doors, curved rail, both road lanes and cave crossing passed');
+}

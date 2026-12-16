@@ -16,13 +16,14 @@ import { interiors } from './interiors.js';
 import { explorer } from './explorer.js';
 import { centreIsland, ferryRoute } from './ferry.js';
 import { hiking } from './hiking.js';
-import { outskirts, traffic } from './travels.js';
+import { western } from './western.js';
+import { outskirts } from './travels.js';
 
 export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
   Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':[17,-63], Cabin:[4.54,-63],
-  'GO Station':[-39,13], Niagara:[-106,10], 'Car park':[-21.15,-24.25], Marina:[16,29]
+  'GO Station':[-42.25,9.5], Niagara:[-152,10], 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,abs,hypot}=Math;
@@ -50,11 +51,11 @@ export function world(T,scene) {
   function road(x,z,yaw,previousHeight){
     const heading=sin(yaw),forward=cos(yaw);
     const height=ground(x,z);
-    if(z>37||height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
+    if(x< -155.5||west.station(x,z)||z>37||height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
     for(const side of [-.87,.87])for(const end of [-1.78,1.78]){
       const a=x+side*forward+end*heading,b=z-side*heading+end*forward;
       const h=ground(a,b);
-      if(h===null||abs(h-height)>(tram.onTrack(a,b)&&tram.onTrack(x,z)?.91:.55)||airport.indoors(a,b)||aquarium.indoors(a,b)||hypot(a-21,b-15)<6.95||york.indoors(a,b))return null;
+      if(a< -155.5||west.station(a,b)||h===null||abs(h-height)>(tram.onTrack(a,b)&&tram.onTrack(x,z)?.91:.55)||airport.indoors(a,b)||aquarium.indoors(a,b)||hypot(a-21,b-15)<6.95||york.indoors(a,b))return null;
     }
     return height;
   }
@@ -65,6 +66,7 @@ export function world(T,scene) {
       const side=k*Math.sqrt(1-(end/2.15)**2);
       const a=x+side*cos(yaw)+end*sin(yaw),b=z-side*sin(yaw)+end*cos(yaw);
       if(abs(a-ferry.v.position.x)<4.35&&abs(b-41)<1.54)return false;
+      if(a<-37&&a>-79.5&&b>7&&b<20.4)return false;
       if(tram.spans(a,b)){
         if(!tram.underpass(a,b))return false;
       }else{
@@ -419,7 +421,7 @@ export function world(T,scene) {
   outskirts(api);
   const ferry=ferryRoute(api);
   const tram=transit({...api,barriers});
-  traffic({...api,barriers});
+  const west=western(api);
   const airport=buildAirport({...api,barriers});
   const {plane}=airport;
   paving(T,slabs,lanterns,water,animate);
@@ -433,11 +435,12 @@ export function world(T,scene) {
   s.finish();
   player.body.traverse(o=>o.castShadow=false);
   // The sun map is cached. A mobile car should not leave a parked shadow.
+  west.train.v.traverse(o=>o.castShadow=false);
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
   outdoor.push(...scene.children.filter(obj=>obj.isInstancedMesh));
-  return {forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
+  return {west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
     for(const obj of outdoor)obj.visible=!room;
     for(const r of Object.values(rooms))r.g.visible=r===room;
     return room;

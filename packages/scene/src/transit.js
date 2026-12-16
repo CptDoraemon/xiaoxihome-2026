@@ -51,7 +51,7 @@ function causeway({T,scene,paths,box,cyl,reflection}){
       strip(a,b,k*1.61,k*1.66,.009,.009,0xffe1a0);
       const [x,z]=offset(a,k*1.84,0);
       const junction=k>0?(abs(d-j*quarter)<5.5||z<-32&&abs(x+16)<3.3):
-        (x<-32&&abs(z-13)<3||z>32&&abs(x+24)<2||x<-28&&z<-26&&x>-34);
+        (x<-32&&abs(z-15)<5.2||z>32&&abs(x+24)<2||x<-28&&z<-26&&x>-34);
       if(junction)continue;
       strip(a,b,k*1.75,k*1.96,.08,.08,i%4?cream:edge);
       strip(a,b,k*1.75,k*1.75,0,.08,edge);
