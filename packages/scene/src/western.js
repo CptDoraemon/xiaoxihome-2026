@@ -204,12 +204,12 @@ function cave({box,rock,sign,cyl,paths,block,random}){
   box(0x95847f,-155,y-.18,-23.6,6,.36,9);
   for(let i=0;i<24;i++){
     const angle=i*PI/12;
-    box(0xfbb545,-148+4.52*cos(angle),y+.012,-17.91+3.27*sin(angle),.07,.02,.56).rotation.y=-angle;
-    box(cream,-148+2*cos(angle),y+.12,-17.91+1.3*sin(angle),.21,.24,.6).rotation.y=-angle;
-    rock(i%2?0x569142:0x88b53e,-148+1.48*cos(angle),y+.3,-17.91+sin(angle),.55,.51,.54);
+    box(0xfbb545,-148+4.52*cos(angle),y+.012,-17.57+3.27*sin(angle),.07,.02,.56).rotation.y=-angle;
+    box(cream,-148+2*cos(angle),y+.12,-17.57+1.13*sin(angle),.21,.24,.6).rotation.y=-angle;
+    rock(i%2?0x569142:0x88b53e,-148+1.48*cos(angle),y+.3,-17.57+sin(angle),.55,.51,.54);
   }
-  cyl(0x45613c,-148,y+.09,-17.91,1.38,.2,1.38).scale.x=2;
-  rock(stone,-148,y+.58,-17.91,1.26,1,.87);
+  cyl(0x45613c,-148,y+.09,-17.57,1.15,.2,1.15).scale.x=2;
+  rock(stone,-148,y+.58,-17.57,1.26,1,.87);
   for(let i=0;i<4;i++)box(white,-154+i*3.15,y+.012,-12.45,.08,.02,4.55);
   box(white,-149.28,y+.014,-10.27,9.55,.02,.085);
   box(white,-152.45,y+.86,-10.85,.95,1.72,.41);
@@ -241,8 +241,8 @@ function cave({box,rock,sign,cyl,paths,block,random}){
     if(x< -158.4||x> -140||z< -27.56||z> -10.42)return null;
     if(x< -157.25&&abs(z+18.5)>1.65)return null;
     if(x> -140.5&&abs(z+20.5)>5.3)return null;
-    if(z< -21.3&&(x>=-152||x> -153.05&&z> -24.95))return null;
-    if(((x+148)/2.35)**2+((z+17.91)/1.66)**2<1)return null;
+    if(z< -21.58&&(x>=-152||x> -153.05&&z> -24.95))return null;
+    if(((x+148)/2.35)**2+((z+17.57)/1.43)**2<1)return null;
     return y;
   });
 }

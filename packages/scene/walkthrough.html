@@ -50,6 +50,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
+  Crossings:[['West','A'],['East','D']],
   Lighting:[['Day'],['Dusk'],['Night']],
   Civic:[['City Hall','W',18],['City Hall lobby','W',9],['Council terrace','W',16],
     ['Council chamber','W',8],['West roof','W',14],['Equinox','W',9]],
@@ -85,6 +86,31 @@ async function run(name){
     key('KeyG',true);key('KeyG',false);
     for(const [label,input,frames] of suites[name]){
       status.textContent='Checking '+label;
+      if(name==='Crossings'){
+        select('Teleport','Marina');
+        tick();
+        function hold(codes,n){
+          for(const code of codes)key(code,true);
+          for(let i=0;i<n;i++)tick();
+          for(const code of codes)key(code,false);
+        }
+        hold(['KeyE'],1);
+        hold(['KeyW'],36);
+        hold(['Space'],8);
+        hold(['KeyW','KeyD'],16);
+        hold(['KeyW'],input==='A'?34:35);
+        hold(['Space'],11);
+        hold(['KeyW','Key'+input],16);
+        capture(label+' · Equinox');
+        hold(['KeyW'],48);
+        capture(label+' · underpass');
+        hold(['KeyW'],19);
+        capture(label+' · open lake');
+        // Return the boat to the marina for the next leg.
+        hold(['Space'],18);
+        hold(['KeyE'],1);
+        continue;
+      }
       if(name==='Lighting'){
         setTime(label);
         for(let i=0;i<62;i++)tick();

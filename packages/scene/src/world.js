@@ -178,7 +178,7 @@ export function world(T,scene) {
     box(0xf5dfba,x,.015,z,w,.03,d);
     for(const k of [-1,1])box(wood,x+k*w/2,.03,z,.09,.06,d);
   }
-  const boat=group(16,-.5,31.5);
+  const boat=group(16,-.635,31.5);
   boat.rotation.y=-PI/2;
   ball(white,0,0,0,1,.53,2.15,boat);
   box(wood,0,.48,0,1.43,.13,2.16,boat);

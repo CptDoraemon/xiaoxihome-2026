@@ -27,7 +27,7 @@ review are implemented. Check the latest session logs for tests and limitations.
 Production preview on 4176, dev on 5182. Use the development walkthrough for fixed-step
 comparisons when the built-in browser throttles background rendering.
 
-**Next step.** Check remaining interaction and rendering acceptance including western junctions, touch control layout and performance. Keep physical devices and Lighthouse explicitly open when unavailable.
+**Next step.** Review remaining scene interactions, navigation, device layout and performance after the continuous vehicle checks.
 
 ## Checkpoints before compaction
 
@@ -254,3 +254,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Walked at the rink, Equinox and CN plaza, drove out of the York bay, braked and left the sedan beside the tracks in production. New forward parking exit, separate walkway and two turning arcs. Added static obstacle indexing, actual pitch to chase probes and ground clearance for cars, boats and walking. Adjusted car field of view and separated overlapping trim and floors at City Hall, York, aquarium and stadium. Added a fixture for large coplanar differently coloured box faces. It excludes buried bases, thin strips, curved geometry and rotated pieces. No claim of zero flicker at every angle.
 - In the IAB development walkthrough reviewed 39 camera samples including 30 landmark views on seven routes and nine lighting comparisons. Adjusted halo size after low-resolution flare, widened the banked view, and kept the visitor clear of baseball players. Rechecked panoramic skyline, arrival, braking, the southeast route and 390 × 844 framing. The lifecycle page passed. No sampled console errors. Production and offline checks passed, 739,711 instanced triangles before adaptive culling. Fixed steps are for visual inspection only. No physical devices or Lighthouse.
+
+### Continuous drives and both underpasses
+
+- The extended drive failed at the cave median. Narrowed and shifted the raised planting, adjusted the approach and verified York bay → west ring → Mimico → Niagara turnaround → west crossing → north ring with live steering code. Isolated the lane from the parked transit fixtures. Live shuttle and TTC conflicts tested separately. The boat route now passes both outer bridges both ways, including two open-water turns and the marina return.
+- Lowered the hull to keep the seated head below Equinox, banked the boat and passenger together, and allowed chase cameras below the two high bridges. IAB Crossings replay showed the Equinox bow view, both raised crossings from behind the driver and open lake beyond. Full offline suite and builds passed. No new physical device or Lighthouse test.

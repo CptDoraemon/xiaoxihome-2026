@@ -1,3 +1,4 @@
+import {chaseDistance} from './src/camera.js';
 import {woods,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
 import assert from 'node:assert/strict';
@@ -619,10 +620,18 @@ for(let n=0;n<60;n++){
 map.player.pose(0,true);
 avatar.updateMatrixWorld(true);
 assert.ok(explorerBounds().max.y<boundsStanding.max.y-.2);
-const soles=map.actions.find(a=>a.boat).seatHeight+explorerBounds().min.y;
+const driver=map.actions.find(a=>a.boat);
+const soles=driver.seatHeight+explorerBounds().min.y;
+assert.ok(driver.berth.y+driver.seatHeight+explorerBounds().max.y+.022<1.17,'Explorer head below Equinox');
+for(const side of [-1,1])for(const heading of [-Math.PI/2,Math.PI/2]){
+  for(let i=-6;i<=6;i+=.25){
+    const focus=new T.Vector3(35*side+i,driver.berth.y+driver.seatHeight+.82,0);
+    const d=chaseDistance(map,focus,heading,.14,4.7,()=>false,true);
+    assert.equal(d,4.7,'Keep chase camera under causeway at '+focus.x);
+  }
+}
 assert.ok(soles>=.545&&soles<.58,'Boat deck to boot clearance '+(soles-.545));
 map.player.pose(0);
-import {chaseDistance} from './src/camera.js';
 {
   const range=(x,y,z,yaw,pitch)=>chaseDistance(map,new T.Vector3(x,y,z),yaw,pitch,5,()=>false);
   assert.ok(range(-16,1.11,22,0,-1.1)<1.2,'Rink camera stays above ice');
@@ -714,7 +723,7 @@ function followRoute(ride,points){
     while(Math.hypot(x-v.position.x,z-v.position.z)>1){
       const turn=Math.atan2(x-v.position.x,z-v.position.z)-v.rotation.y;
       speed=driveStep(map,ride,speed,1/60,{steer:Math.sin(turn)*6,throttle:speed<4?1:0});
-      assert.ok(speed>0&&++frames<10000,'Vehicle stalled at '+v.position.toArray()+' toward '+[x,z]);
+      assert.ok(speed>0&&++frames<18000,'Vehicle stalled at '+v.position.toArray()+' toward '+[x,z]);
     }
   }
 }
@@ -734,17 +743,62 @@ function followRoute(ride,points){
   route.push([44,0]);
   followRoute({v,boat:true},route);
   assert.ok(vehicleExit(map,{v,boat:true},0).returnToMarina);
-  for(const direction of [-1,1]){
-    const lane=direction<0?.78:3.65,start=direction<0?-44:tunnelEnd;
-    v.position.set(...map.west.section(start).point(lane));
-    v.rotation.set(0,direction*Math.PI/2,0);
-    followRoute({v},Array.from({length:-44-tunnelEnd},(_,i)=>{
-      const [x,,z]=map.west.section(start+direction*(i+1)).point(lane);
-      return [x,z];
-    }));
+  // Turn around on open water, pass under both bridges toward the
+  // west, then loop back through the western opening to the marina.
+  function turn(x,z,r,from,to){
+    for(let j=0;j<=32;j++){
+      const a=from+(to-from)*j/32;
+      route.push([x+r*Math.cos(a),z+r*Math.sin(a)]);
+    }
   }
+  const pi=Math.PI;
+  route.length=0;
+  turn(48,3,3,-pi/2,pi/2);
+  turn(46,3,3,pi/2,pi);
+  turn(40,3,3,0,-pi/2);
+  route.push([-48,0]);
+  turn(-48,3,3,-pi/2,-1.5*pi);
+  turn(-46,3,3,pi/2,0);
+  turn(-40,3,3,pi,1.5*pi);
+  route.push([-3,0]);
+  turn(-3,3,3,-pi/2,0);
+  route.push([0,28.5]);
+  turn(3,28.5,3,pi,pi/2);
+  route.push([16,31.5]);
+  followRoute({v,boat:true},route);
+  assert.ok(vehicleExit(map,{v,boat:true},0).point,'Back at the marina');
+  route.length=0;
+
+  // Exercise the two junctions in one uninterrupted drive from the bay.
+  // The stationary shuttle and TTC obstruction cases have separate tests.
+  const shuttle=map.traffic.vehicle,parked=shuttle.position.clone();
+  shuttle.position.set(0,0,0);
+  tram.v.position.set(0,0,0);
+  v.position.copy(car.v.position);
+  v.rotation.copy(car.v.rotation);
+  route.push([-20.47,-32.85]);
+  turn(-22.62,-32.85,2.15,0,-pi/2);
+  turn(-21,-21,14,-pi/2-.12,-pi);
+  route.push([-35,12.48]);
+  turn(-37.8,12.48,2.8,0,pi/2);
+  function lane(x,r){
+    const [u,,z]=map.west.section(x).point(r);
+    route.push([u,z]);
+  }
+  for(let x=-38;x>=tunnelEnd;x--)lane(x,.78);
+  for(const point of [[-144,-20.09],[-149,-20.21],[-151,-20.1]])route.push(fallsRegion.point(...point));
+  turn(-151+fallsRegion.dx,-17.48+fallsRegion.dz,2.62,-pi/2,-1.5*pi);
+  route.push(fallsRegion.point(-147,-14.86),fallsRegion.point(-143,-16.35));
+  for(let x=tunnelEnd;x<=-38;x++)lane(x,3.65);
+  turn(-38,15.15,3,pi/2,0);
+  route.push([-35,-21]);
+  turn(-21,-21,14,pi,1.5*pi);
+  route.push([-19,-35]);
+  followRoute({v},route);
+  shuttle.position.copy(parked);
+  tram.v.position.copy(tramPosition);
 }
-console.log('Driven marina to east underpass and both tunnel directions passed');
+console.log('Driven both underpasses and York to Niagara and back passed');
 
 // Board on foot at each berth and ride both directions without a seat action.
 {

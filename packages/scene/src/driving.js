@@ -35,7 +35,7 @@ export function driveStep(map,{v,boat},speed,dt,{throttle,steer,brake}){
     const x=position.x+sin(yaw)*speed*step,z=position.z+cos(yaw)*speed*step;
     if(boat){
       if(!map.navigable(x,z,yaw))return 0;
-      position.set(x,-.5,z);
+      position.set(x,position.y,z);
     }else{
       const h=map.road(x,z,yaw,position.y);
       if(h===null||map.tram.conflicts(x,z,yaw))return 0;

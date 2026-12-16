@@ -221,6 +221,9 @@ async function start(T,root,options,stage){
   function leaveVehicle(){
     if(riding?.boat){
       const {v,berth,heading}=riding;
+      v.position.y=berth.y;
+      v.rotation.set(0,v.rotation.y,0);
+      player.rotation.set(0,player.rotation.y,0);
       if(ferryConflict(v.position.x,v.position.z,v.rotation.y)){
         v.position.copy(berth);
         v.rotation.y=heading;
@@ -510,10 +513,20 @@ async function start(T,root,options,stage){
         brake:keys.has('Space')||keys.has('TouchBrake')
       });
       yaw+=v.rotation.y-previous;
-      p.copy(v.position);
-      p.y+=boat?riding.seatHeight:.74;
       player.visible=!!boat;
-      player.rotation.y=v.rotation.y;
+      if(boat){
+        const motion=reduced.matches?0:clamp(Math.abs(speed)/7,0,1);
+        const bank=-.14*motion*clamp((v.rotation.y-previous)/Math.max(.001,2*dt),-1,1);
+        v.rotation.order='YXZ';
+        v.rotation.z+=(bank-v.rotation.z)*(1-Math.exp(-6*dt));
+        v.position.y=riding.berth.y+.022*motion*sin(clock*3.7);
+        p.set(0,riding.seatHeight,0).applyQuaternion(v.quaternion).add(v.position);
+        player.quaternion.copy(v.quaternion);
+      }else{
+        p.copy(v.position);
+        p.y+=.74;
+        player.rotation.y=v.rotation.y;
+      }
     }else if(riding){
       p.copy(riding.v.position);
       p.y+=.46;
@@ -630,7 +643,8 @@ async function start(T,root,options,stage){
     const onPlatform=mode==='walk'&&!riding&&!free&&!tram.aboard&&!!tram.wait(p);
     const west=mode==='walk'&&!riding?.boat&&map.west.near(p.x,p.z)&&!free;
     const channel=riding?.boat&&Math.abs(p.x)<11&&Math.abs(p.z)<12;
-    const sailing=channel||riding?.boat&&Math.abs(p.x)>28&&Math.abs(p.x)<42&&Math.abs(p.z)<7;
+    const crossing=riding?.boat&&Math.abs(Math.abs(p.x)-35)<8&&Math.abs(p.z)<4;
+    const viewPitch=crossing?clamp(pitch,-.17,.14):pitch;
     if(followTram){
       focus.copy(tram.v.position);focus.y+=1.29;
       angle+=tram.v.rotation.y;
@@ -646,7 +660,7 @@ async function start(T,root,options,stage){
       player.visible=false;
       d=.075;
       focus.y=p.y+(riding?.drive?1.44:1.12);
-    }else if(sailing){
+    }else if(channel){
       player.visible=false;
       focus.y=p.y+.64;
       d=.07;
@@ -669,7 +683,8 @@ async function start(T,root,options,stage){
     }else if(mode==='walk'&&(!riding||riding.drive)){
       // Follow the actual camera ray, including pitch. A downward drag
       // must stop above the ground, even on a hill or over open water.
-      d=chaseDistance(map,focus,yaw,pitch,d,enclosed);
+      if(crossing)d=Math.min(4.7,d);
+      d=chaseDistance(map,focus,yaw,viewPitch,d,enclosed,riding?.boat);
       firstPerson=d<(firstPerson?1.7:1.16);
       if(firstPerson){
         player.visible=false;
@@ -719,7 +734,7 @@ async function start(T,root,options,stage){
     else if(inLift)fill.position.set(p.x,p.y+1.94,p.z-.32);
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
-    camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||channel?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
     if(mode==='fly'&&!pilot&&aircraft===map.plane){
       camera.fov+=14*T.MathUtils.smoothstep(aircraft.position.y,3,15);
     }
@@ -744,7 +759,7 @@ async function start(T,root,options,stage){
     camera.projectionMatrix.elements[8] = hero && !hero.classList.contains("is-exploring") ? -wide*clamp((camera.aspect-.96)*.82,0,.32) : 0;
     camera.projectionMatrix.elements[9]=portrait?.29:-wide*.067;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    camera.position.set(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch)).multiplyScalar(d).add(focus);
+    camera.position.set(sin(angle)*cos(viewPitch),sin(viewPitch),cos(angle)*cos(viewPitch)).multiplyScalar(d).add(focus);
     camera.lookAt(focus);
     if(tram.aboard){
       camera.position.copy(p);
