@@ -1,3 +1,4 @@
+import { shuttle } from './shuttle.js';
 import { airport as buildAirport } from './airport.js';
 import { transit } from './transit.js';
 import { stadium } from './stadium.js';
@@ -388,7 +389,7 @@ export function world(T,scene) {
   gardens({...s,block,lamp,animate,lanterns});
 
   const york=yorkCampus({...s,T,animate,water});
-  yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate});
+  const {car}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate});
 
   const tower=cnTower({...s,T,water,animate,block});
   box(0xff9fb2,23,1,-11,3,2,1.6);
@@ -423,6 +424,7 @@ export function world(T,scene) {
   const tram=transit({...api,barriers});
   const west=western(api);
   const falls=niagara(api);
+  const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
   const {plane}=airport;
   paving(T,slabs,lanterns,water,animate);
@@ -432,11 +434,13 @@ export function world(T,scene) {
   s.finish();
   player.body.traverse(o=>o.castShadow=false);
   // The sun map is cached. A mobile car should not leave a parked shadow.
+  traffic.vehicle.traverse(o=>o.castShadow=false);
+  car.traverse(o=>o.castShadow=false);
   west.train.v.traverse(o=>o.castShadow=false);
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
-  return {falls,west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
+  return {traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
     water.clock.value=t;
     for(const tick of animate) tick(t,p);
   }};

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Toronto scene frame samples</title>
+<style>
+body {margin:0}
+#city {position:relative;height:100svh}
+pre {position:fixed;top:10%;background:#fff;color:#000;padding:8px;pointer-events:none}
+</style>
+<div id="city"></div>
+<pre id="report" role="status">Preparing scene</pre>
+<script src="/scene/toronto.js"></script>
+<script type="module">
+const host=document.getElementById('city'),report=document.getElementById('report');
+const handle=await window.xiaoxihomeToronto.init(host,{stats:true});
+const frame=()=>new Promise(requestAnimationFrame);
+const select=(name,value)=>{
+  const node=host.querySelector('select[aria-label="'+name+'"]');
+  node.value=value;
+  if(node.value!==value)throw Error('Unknown stop '+value);
+  node.dispatchEvent(new Event('change'));
+};
+const lines=[host.clientWidth+' × '+host.clientHeight+' DPR '+devicePixelRatio];
+lines.push([...host.querySelectorAll('label select')].filter(el=>el.parentNode.firstChild.nodeType===3)
+  .map(el=>el.parentNode.firstChild.textContent+' '+el.value).join(' · '));
+for(const name of ['Overview','York University','Glass tunnel','Niagara']){
+  if(name==='York University'){
+    [...host.querySelectorAll('button')].find(b=>b.textContent==='Walk').click();
+  }
+  select(['Overview','Niagara'].includes(name)?'Camera views':'Teleport',name);
+  report.textContent=lines.join('\n')+'\nSampling '+name;
+  const start=await frame();
+  let now=start,previous=start;
+  const samples=[];
+  while(now-start<8000){
+    now=await frame();
+    if(previous-start>=2000)samples.push(now-previous);
+    previous=now;
+  }
+  samples.sort((a,b)=>a-b);
+  const mean=samples.reduce((a,b)=>a+b,0)/samples.length;
+  lines.push(name+' · '+samples.length+' frames · mean '+mean.toFixed(1)+' ms · p95 '+
+    samples[Math.floor(samples.length*.95)]?.toFixed(1)+' ms · '+host.querySelector('output').textContent);
+}
+report.textContent=lines.join('\n')+'\nComplete';
+handle.pause();
+</script>
+</html>

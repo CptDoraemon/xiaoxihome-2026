@@ -19,7 +19,39 @@ export function studio(T, scene) {
   }
   matte.vertexColors=true;
   const light = new T.MeshBasicMaterial();
+  // Dissolve the last 36 metres of the shared geometry. Use world distance
+  // rather than eye-space z so turning in place preserves the cut-off.
+  for(const material of [matte,light])material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float rangeToEye;\n'+shader.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\nrangeToEye = length(mvPosition.xyz);');
+    shader.fragmentShader='varying float rangeToEye;\n'+shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(rangeToEye>344.){
+        float threshold=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        if(rangeToEye>=344.+36.*threshold)discard;
+      }`);
+  };
   const batches = new Map();
+  const regions=[];
+  function detail(eye){
+    let changed=false;
+    for(const {mesh,box,sizes} of regions){
+      const distance=box.distanceToPoint(eye);
+      // Largest instances first. Changing count never rewrites matrices or
+      // the tree occlusion indices. Keep the full bounds for the return trip.
+      let lo=0,hi=distance>=380?0:sizes.length;
+      const threshold=Math.max(0,distance-28)*.003;
+      while(lo<hi){
+        const mid=(lo+hi)>>1;
+        if(sizes[mid]>=threshold)lo=mid+1;else hi=mid;
+      }
+      if(lo!==mesh.count&&mesh.castShadow&&(!lo||!mesh.count))changed=true;
+      mesh.count=lo;
+      mesh.visible=lo>0;
+    }
+    return changed;
+  }
   const trees=[];
   let planting;
   // Keep a tree in the shared static batches. When a crown is between
@@ -50,7 +82,8 @@ export function studio(T, scene) {
   function part(kind,c,x,y,z,w,h,d,parent=scene) {
     if (!batches.has(parent)) batches.set(parent,new Map());
     const batch = batches.get(parent);
-    const key = kind + (typeof c==='string' && c.startsWith('!') ? '*' : '');
+    const region=parent===scene?Math.floor(x/34)+','+Math.floor(z/34):'';
+    const key = kind + ':' + region + (typeof c==='string' && c.startsWith('!') ? '*' : '');
     if (!batch.has(key)) batch.set(key,[]);
     const p = new T.Object3D();
     p.position.set(x,y,z);
@@ -121,7 +154,10 @@ export function studio(T, scene) {
     if(lights.length) reflections(T,scene,lights);
     for(const [parent,batch] of batches) for(const [key,items] of batch) {
       const lit=key.endsWith('*');
-      const mesh=new T.InstancedMesh(shapes[key.replace('*','')],lit?light:matte,items.length);
+      const regional=parent===scene;
+      const size=([p])=>Math.max(p.scale.x,p.scale.y,p.scale.z);
+      if(regional)items.sort((a,b)=>size(b)-size(a));
+      const mesh=new T.InstancedMesh(shapes[key.split(':')[0]],lit?light:matte,items.length);
       items.forEach(([p,c],i)=>{
         p.updateMatrix();
         mesh.setMatrixAt(i,p.matrix);
@@ -129,11 +165,16 @@ export function studio(T, scene) {
         mesh.setColorAt(i,c);
       });
       mesh.castShadow=mesh.receiveShadow=!lit;
+      if(regional){
+        mesh.computeBoundingBox();
+        mesh.computeBoundingSphere();
+        regions.push({mesh,box:mesh.boundingBox,sizes:Float32Array.from(items,size)});
+      }
       parent.add(mesh);
     }
     batches.clear();
   }
-  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection,sightline};
+  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection,sightline,detail};
 }
 
 // Camera-facing ribbons laid flat on the lake. One additive draw for all lamps.

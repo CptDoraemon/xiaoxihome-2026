@@ -23,10 +23,19 @@ This is an initial playable build. The main islands, Equinox bridge, outer desti
 
 Choose TTC loop to follow the car, or Streetcar to ride in the driver seat. Travel to a TTC platform and approach either door during a stop to board as a passenger. Use E or Interact to board, and E, Space or movement to get off at an open door. The airport terminal connects to the island road. Travel to Departure lounge and use E at Gate 1 to start a departure. Fly joins the scheduled tour. C switches cockpit and chase views.
 
-The guide's continuous multi-storey layouts, animated lift and ladder traversal, full vehicle systems, crowd simulation, full baseball simulation, detailed waterfall and underwater environments, and full graphics parity remain incomplete. Upscaling uses a custom sharpening pass. Shadow maps are updated on configuration changes. The desktop and narrow browser previews do not establish performance on physical phones. Multiplayer is not exposed by this build.
+The guide's continuous multi-storey layouts, animated lift and ladder traversal, full vehicle systems, crowd simulation, full baseball simulation, detailed waterfall and underwater environments, and full graphics parity remain incomplete. Upscaling uses a custom edge-aware sharpening pass. Shadow maps refresh on lighting, quality and roof changes. The desktop and narrow browser previews do not establish performance on physical phones. Multiplayer is not exposed by this build.
 
 For the ferry, use Walk → Travel → City ferry pier or Island ferry pier. Walk through the open gate onto the lower deck. Stay aboard for the crossing, then walk off through the opposite gate. The path past the lighthouse leads across a footbridge to the island airstrip.
 
 Choose Hiking Island at Dusk for the view from the east. Walk → Travel → Hiking Island starts on the jetty facing the cabin. Follow the loop across the porch to Pine ridge and Forest dock. Cabin starts indoors facing the jetty.
 
 Walk → Travel → GO Station starts beside a Mimico door. Press E or Interact while the doors are open to ride to Cave station. Look around from the lower deck by dragging. E exits during a stop. Each stop lasts 18 seconds and each leg takes 24 seconds. The car route leaves the west side of the streetcar loop south of the raised crossing. The station platform and track are separate from the road. The offline checks include both road lanes, the train schedule, door landings and the crossing to the cave mouth.
+
+
+## Preview diagnostics
+
+With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal.
+
+Open /packages/scene/profile.html for a four-view browser sample. Keep the tab visible. Each view gets two seconds to settle followed by six seconds of animation-frame measurements. The report shows mean and p95 intervals and the last HUD sample for each view. Draw calls and triangles cover the scene pass, excluding the fullscreen resolve. Automatic settings can change during a sample. These pages are for development and stay outside the production build.
+
+Students walk around the York fountain. Look west of the path on Centre Island for geese. A green shuttle circulates between the stations on the shared road. It yields to the visitor and the sedan. It is ambient traffic and cannot be boarded.

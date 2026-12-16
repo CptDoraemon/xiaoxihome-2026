@@ -105,7 +105,7 @@ version and gets a line in the change log below.
 
 ## Change log
 
-- 2026-12-16 � Preview only. Walk onto the south ferry through the open gate. Travel adds City ferry pier, Island ferry pier, Lighthouse and Island airstrip. No changes to init, the page switch or the original scene.
+- 2026-12-16 • Preview only. Walk onto the south ferry through the open gate. Travel adds City ferry pier, Island ferry pier, Lighthouse and Island airstrip. No changes to init, the page switch or the original scene.
 
 - 2026-12-14 · xh-scene 0.1.0. New workspace with procedurally modelled islands, transport,
   walk and flight modes, indoor transitions and an original lake shader. The public handle is
@@ -137,4 +137,5 @@ version and gets a line in the change log below.
 - 2026-12-16 • Added a TTC loop camera, four platform stops, scheduled door boarding, separate passenger and driver cameras, and two raised passages. Departure lounge replaces the detached room. Gate 1 starts a runway departure, Fly joins the circuit, and C swaps cockpit and chase. The smaller explorer uses revised walk framing and temporary tree occlusion handling. Verified desktop and narrow previews and automated transit, airport and character checks. No public option, lifecycle, loader or multiplayer changes.
 - 2026-12-16 • Preview adds Hiking Island and Cabin views from the east, a walkable forest circuit, Cabin, Pine ridge and Forest dock arrivals, and shared sky and lake solar direction. No page API change.
 - 2026-12-16 • Preview adds a Mimico to Cave station GO shuttle, curved underwater road and rail, and Cave station Travel stop. E boards and exits during stops. Niagara moved west to clear the corridor. No public API or default-scene change.
-- 2026-12-16 � Preview connects Cave station to the Niagara balcony, Lumi entrance and Lumi summit on foot. Niagara camera looks upstream. The detached room and summit interaction are retired. No change to the public API or default script.
+- 2026-12-16 • Preview connects Cave station to the Niagara balcony, Lumi entrance and Lumi summit on foot. Niagara camera looks upstream. The detached room and summit interaction are retired. No change to the public API or default script.
+- 2026-12-16 • Preview adds York students, Centre Island geese and a road shuttle, regional detail culling and scene triangle counts in the performance readout. Updated Auto quality, shadow refresh and upscaling. Vehicle interactions restore canvas focus. Public API, original script and multiplayer are unchanged.

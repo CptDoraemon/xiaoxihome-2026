@@ -1,3 +1,5 @@
+import { neighbours } from './neighbours.js';
+import { quality } from './quality.js';
 import { towerCirculation, towerTravel } from './cn-tower.js';
 import { circulation } from './circulation.js';
 import { yorkLandings } from './york.js';
@@ -57,12 +59,13 @@ async function start(T,root,options,stage){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.055,380);
   const sun=new T.DirectionalLight(0xffd19b,2.2),sky=new T.HemisphereLight(0xfff4f1,0xffcabb,1.5);
   sun.position.set(-42,65,32);
-  Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,far:170});
+  Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:260});
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sky,sun);
   scene.background=new T.Color();
   scene.fog=new T.Fog(0xffcba2,120,310);
   const map=world(T,scene),player=map.player.body,p=player.position;
+  const life=neighbours(T,scene),absent=new T.Vector3(Infinity,Infinity,Infinity);
   const {park,game,aquarium,tram,airport,ferry}=map;
   const flightDeck=airport.plane.userData;
   const stops={...map.falls.destinations,'Cave station':[-143.32,-25.5,PI],...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
@@ -85,11 +88,12 @@ async function start(T,root,options,stage){
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label','Toronto islands. Drag to orbit, G to walk, F to fly.');
   root.append(canvas);
-  renderer.shadowMap.type=T.PCFShadowMap;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
   const target=new T.WebGLRenderTarget(1,1);
   const pass=new T.Scene(),screen=new T.OrthographicCamera(-1,1,1,-1,0,1);
-  // Contrast-limited sharpening after the hardware bilinear upscale.
+  // Estimate the luminance gradient at the source pixel. Sample along
+  // the edge, then limit the sharpening lobe to the local colour range.
   const resolve=new T.ShaderMaterial({
     uniforms:{source:{value:target.texture},pixel:{value:new T.Vector2()},strength:{value:0}},
     vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -100,12 +104,22 @@ async function start(T,root,options,stage){
       uniform float strength;
       void main(){
         vec3 c=texture2D(source,st).rgb;
-        vec3 a=texture2D(source,st+vec2(pixel.x,0.)).rgb;
-        vec3 b=texture2D(source,st-vec2(pixel.x,0.)).rgb;
-        vec3 d=texture2D(source,st+vec2(0.,pixel.y)).rgb;
-        vec3 e=texture2D(source,st-vec2(0.,pixel.y)).rgb;
-        vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
-        gl_FragColor=vec4(clamp(c+(4.*c-a-b-d-e)*strength,lo,hi),1.);
+        if(strength>0.){
+          vec3 a=texture2D(source,st+vec2(pixel.x,0.)).rgb;
+          vec3 b=texture2D(source,st-vec2(pixel.x,0.)).rgb;
+          vec3 d=texture2D(source,st+vec2(0.,pixel.y)).rgb;
+          vec3 e=texture2D(source,st-vec2(0.,pixel.y)).rgb;
+          vec3 luma=vec3(.2126,.7152,.0722);
+          vec2 gradient=vec2(dot(a-b,luma),dot(d-e,luma));
+          float contrast=length(gradient);
+          vec2 tangent=vec2(-gradient.y,gradient.x)/max(.001,contrast)*pixel*.55;
+          vec3 along=.5*(texture2D(source,st+tangent).rgb+texture2D(source,st-tangent).rgb);
+          vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
+          float weight=smoothstep(.02,.4,contrast);
+          vec3 edge=mix(c,along,.36*weight);
+          c=clamp(edge+(4.*edge-a-b-d-e)*strength/(1.+dot(hi-lo,luma)),lo,hi);
+        }
+        gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
   });
@@ -114,15 +128,14 @@ async function start(T,root,options,stage){
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
   let action=null,riding=null,hover=false,clicked=false,full=false;
-  let level=1,frames=0,elapsed=0,res,shadow,levels;
-  let speed=0,steering=0,cooldown=0,stable=0;
-  const blocked=[],penalty=[];
+  let frames=0,elapsed=0,res,shadow,adaptive,firstDrag=true,triangles=0;
+  let speed=0,steering=0;
   function landing(){
     if(Math.abs(speed)>.9)return null;
     for(let i=0;i<16;i++){
       const a=i*PI/8+riding.v.rotation.y+PI/2;
       const x=p.x+sin(a)*2.1,z=p.z+cos(a)*2.1,h=map.ground(x,z);
-      if(h!==null&&!ferry.aboard({x,z})&&!map.york.indoors(x,z)&&Math.abs(h-p.y)<2)return [x,h,z];
+      if(h!==null&&!map.traffic.occupied(x,z,.25)&&!ferry.aboard({x,z})&&!map.york.indoors(x,z)&&Math.abs(h-p.y)<2)return [x,h,z];
     }
     return null;
   }
@@ -172,7 +185,8 @@ async function start(T,root,options,stage){
     const w=root.clientWidth||1,h=root.clientHeight||1;
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
-    const native=Math.min(devicePixelRatio,2),ratio=native*[.77,.9,1][res];
+    const still=paused&&reduced.matches&&ui.settings.res==='Auto';
+    const native=Math.min(devicePixelRatio,2),ratio=native*[.25,.5,1][still?2:res];
     const output=ui.settings.fsr==='On'?native:ratio;
     renderer.setSize(Math.floor(w*output),Math.floor(h*output),false);
     target.setSize(Math.max(1,Math.floor(w*ratio)),Math.max(1,Math.floor(h*ratio)));
@@ -182,21 +196,21 @@ async function start(T,root,options,stage){
     if(paused&&!disposed) draw();
   }
   function configure(reset=true){
-    const {time,shadows,res:resolution,aa,stats}=ui.settings;
-    const r=['Low','Med','High'].indexOf(resolution),s=['Off','Low','Med','High'].indexOf(shadows);
-    levels=r<0&&s<0?[[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]]:
-      r<0?[0,1,2].map(i=>[i,s]):s<0?[0,1,2,3].map(i=>[r,i]):[[r,s]];
-    if(reset){level=s<0?1:0;blocked.length=penalty.length=0}
-    [res,shadow]=levels[level];
+    const {shadows,res:resolution,aa,stats}=ui.settings;
+    if(reset)adaptive=quality(resolution,shadows);
+    const previous=shadow;
+    [res,shadow]=adaptive.current;
     ui.stats.hidden=stats==='Off';
-    sun.castShadow=renderer.shadowMap.enabled=shadow>0;
-    sun.shadow.normalBias=.049;
-    sun.shadow.bias=-.00016;
-    sun.shadow.mapSize.setScalar(512*2**Math.max(0,shadow-1));
-    sun.shadow.map?.dispose();
-    sun.shadow.map=null;
-    target.samples=aa==='On'?4:0;
-    target.dispose();
+    if(previous!==shadow){
+      sun.castShadow=renderer.shadowMap.enabled=shadow>0;
+      sun.shadow.normalBias=.03;
+      sun.shadow.bias=-.0004;
+      sun.shadow.mapSize.setScalar(1024*Math.max(1,shadow));
+      sun.shadow.map?.dispose();
+      sun.shadow.map=null;
+    }
+    const samples=aa==='On'?4:0;
+    if(target.samples!==samples){target.samples=samples;target.dispose()}
     resize();
   }
   function toggleCockpit(){
@@ -294,6 +308,9 @@ async function start(T,root,options,stage){
   }
   function interact(){
     if(mode!=='walk')return;
+    // A boarding prompt can disappear as soon as the vehicle moves.
+    // Keep the next keyboard command in the scene when its button hides.
+    canvas.focus({preventScroll:true});
     if(tram.aboard){
       const exit=tram.exit(p);
       if(exit!==null){
@@ -375,6 +392,7 @@ async function start(T,root,options,stage){
   function surface(x,z){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
+    if(map.traffic.occupied(x,z,.24)&&!map.traffic.occupied(p.x,p.z,.24))return null;
     if(x < -158.4)return map.falls.surface(x,z,p.y-height);
     if(airport.occupied(x,z)&&!airport.occupied(p.x,p.z))return null;
     if(tram.occupied(x,z)&&!tram.occupied(p.x,p.z))return null;
@@ -438,7 +456,8 @@ async function start(T,root,options,stage){
       speed=clamp(speed-dz*dt*8,-5,13)*Math.exp(-dt*(keys.has('Space')?12:dz?.35:2));
       const u=v.position.x+sin(heading)*speed*dt,b=v.position.z+cos(heading)*speed*dt;
       const h=boat?null:map.road(u,b,heading,v.position.y);
-      const valid=boat?map.navigable(u,b,heading):h!==null;
+      const valid=boat?map.navigable(u,b,heading):h!==null&&
+        ![-1,0,1].some(i=>map.traffic.occupied(u+i*sin(heading),b+i*cos(heading),.94));
       if(valid){
         v.position.set(u,boat?-.5:h,b);
         v.rotation.y=heading;
@@ -486,7 +505,7 @@ async function start(T,root,options,stage){
     const available=riding?.drive?!!landing():riding?.go?riding.go.ready:riding?near(riding):!!action;
     ui.interact.hidden=!available;
     ui.jump.textContent=riding?.drive?'Brake':'Jump';
-    ui.interact.textContent=riding?'Exit':'Interact';
+    ui.interact.textContent=riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):'Interact';
     const guide=airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
       ?p.z>17.4?'Pass either side of the tank to reach the tunnel':p.z<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
@@ -499,18 +518,30 @@ async function start(T,root,options,stage){
     renderer.setRenderTarget(composite?target:null);
     renderer.render(scene,camera);
     const calls=renderer.info.render.calls;
+    triangles=renderer.info.render.triangles;
     if(composite){
       renderer.setRenderTarget(null);
       renderer.render(pass,screen);
     }
     return calls;
   }
-  let shadowRoof=park.opening;
+  let shadowRoof=park.opening,shadowTime=-1;
+  const shadowDirection=new T.Vector3();
   function tick(now){
     const delta=last?(now-last)/1000:0,dt=Math.min(.05,delta);
     last=now;clock+=dt;
-    atmosphere(ui.settings.time,dt,reduced.matches,false);
+    const transitioning=atmosphere(ui.settings.time,dt,reduced.matches);
+    const direction=map.water.solar.value;
+    if(clock-shadowTime>=(transitioning?.1:.5)&&shadowDirection.distanceToSquared(direction)>1e-7){
+      shadowTime=clock;
+      shadowDirection.copy(direction);
+      sun.position.copy(direction).multiplyScalar(direction.y<-.1?-1:1);
+      sun.position.y=Math.max(.36,sun.position.y);
+      sun.position.normalize().multiplyScalar(122);
+      if(shadow)renderer.shadowMap.needsUpdate=true;
+    }
     ferry.update(clock,mode==='walk'&&!riding&&!free?p:null);
+    map.traffic.advance(dt,mode==='walk'&&!riding&&!free?p:absent,map.car);
     map.update(clock,mode==='walk'?p:{x:Infinity,z:Infinity});
     // Keep the static shadow cache, refreshing it in steps during roof travel.
     if(shadow&&shadowRoof!==park.opening&&(Math.abs(shadowRoof-park.opening)>.055||park.opening===park.openingTarget)){
@@ -600,9 +631,18 @@ async function start(T,root,options,stage){
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
     camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    // Portrait framing backs the orbit camera away. Keep it inside the
+    // distance fade and complete the framing with the field of view.
     d*=1+1.01*wide;
-    camera.far=380+d;
-    camera.near=mode==='orbit'?Math.max(.08,d*.006):.055;
+    if(mode==='orbit'&&d>270){
+      camera.fov=360/PI*Math.atan(Math.tan(camera.fov*PI/360)*d/270);
+      d=270;
+    }
+    if(mode==='orbit'&&focus.x< -130&&camera.aspect<.86){
+      camera.fov+=Math.min(9,(.86-camera.aspect)*24);
+    }
+    camera.far=2600;
+    camera.near=mode==='orbit'?clamp(d*.011,.3,3):.055;
     camera.updateProjectionMatrix();
     scene.fog.near+=d*.62*wide;
     scene.fog.far+=d*.62*wide;
@@ -627,29 +667,20 @@ async function start(T,root,options,stage){
       camera.quaternion.premultiply(map.plane.quaternion);
     }
     const behindPlayer=mode==='walk'&&player.visible;
+    if(map.detail(camera.position)&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);
+    life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
-    if(clock>=cooldown){elapsed+=delta;frames++}
-    if(delta>.25){elapsed=frames=0}
-    if(elapsed>=1){
+    if(delta>0){elapsed+=delta;frames++}
+    if(elapsed>=.5){
       const fps=frames/elapsed;
       ui.stats.textContent=Math.round(fps)+' fps  '+(1000/fps).toFixed(1)+' ms · '+calls+' draws · '+
-        ['low','med','high'][res]+' res · shadows '+['off','low','med','high'][shadow];
-      if(clock-stable>=30)penalty[level]=8;
-      if(fps<38||elapsed>=2){
-        const next=clamp(level+(fps<38?-1:fps>=52?1:0),0,levels.length-1);
-        if(next!==level&&(next<level||!(blocked[next]>clock))){
-          if(next<level){
-            blocked[level]=clock+(penalty[level]||8);
-            penalty[level]=Math.min(60,(penalty[level]||8)*2);
-          }
-          cooldown=clock+((levels[next][1]===0)!==(shadow===0)?1.5:1);
-          stable=clock;level=next;configure(false);
-        }
-        frames=elapsed=0;
-      }
+        Math.round(triangles/1000)+'k tris · '+['low','med','high'][res]+' res'+
+        (res<2&&ui.settings.fsr==='On'?' ↑':'')+' · shadows '+['off','low','med','high'][shadow];
+      frames=elapsed=0;
     }
+    if(adaptive.sample(delta))configure(false);
     frame=requestAnimationFrame(tick);
   }
 
@@ -688,6 +719,10 @@ async function start(T,root,options,stage){
   on(canvas,'pointermove',e=>{
     const prev=pointers.get(e.pointerId);
     if(!prev)return;
+    if(firstDrag&&(prev.clientX!==e.clientX||prev.clientY!==e.clientY)){
+      firstDrag=false;
+      if(ui.settings.res==='Auto'||ui.settings.shadows==='Auto')configure();
+    }
     const other=[...pointers.values()].find(v=>v.pointerId!==e.pointerId);
     if(other){
       const gap=v=>Math.max(1,hypot(v.clientX-other.clientX,v.clientY-other.clientY));
@@ -721,10 +756,12 @@ async function start(T,root,options,stage){
       paused=root.inert=true;
       clear();
       cancelAnimationFrame(frame);
+      if(reduced.matches&&ui.settings.res==='Auto')resize();
     },
     resume(){
       if(!paused||disposed)return;
       paused=root.inert=false;last=0;
+      resize();
       frame=requestAnimationFrame(tick);
     },
     dispose(){

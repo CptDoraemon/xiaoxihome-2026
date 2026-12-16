@@ -1,7 +1,6 @@
 const presets={Night:0,Day:10/24,Dusk:.745,Auto:.35};
 
-// Keep the shadow caster fixed so a changing sky does not invalidate the
-// cached depth map. The visible sun follows the clock along the horizon.
+// The renderer samples the visible sun for the cached shadow map.
 export function lighting(T,scene,sun,sky,water){
   const smooth=T.MathUtils.smoothstep;
   const colors=new Map();
@@ -65,8 +64,7 @@ export function lighting(T,scene,sun,sky,water){
   }));
   scene.add(lamps);
   let phase=0,mode,start,end,elapsed;
-  return (time,dt,reduced,inside)=>{
-    lamps.visible=!inside;
+  return (time,dt,reduced)=>{
     if(mode!==time){
       start=phase;
       end=presets[time];
@@ -92,5 +90,6 @@ export function lighting(T,scene,sun,sky,water){
     sun.intensity=3.1+.17*day-2.34*night;
     sky.intensity=1.73-.16*day-.93*night;
     water.sunlight.value=.82+.18*day-.66*night;
+    return elapsed<3;
   };
 }

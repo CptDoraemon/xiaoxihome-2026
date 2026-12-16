@@ -20,9 +20,9 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the local Niagara commit.** Start milestone 9 with location-specific
-pedestrians and animals, distance culling and profiling. Follow with the open acceptance
-work across 1�9, including the Niagara issues in the latest log. Do not publish.
+**Resume here after the first life and performance commit.** Continue acceptance and
+refinements across 1–9. Prioritize cave-to-summit manual movement, water seams and terrain,
+then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
 `node packages/scene/check.mjs "C:/Users/yxx08/AppData/Local/Temp/xh-three-0.160.0-publish.mjs"` (pinned module
@@ -141,9 +141,26 @@ Append implementation results, browser observations, test coverage and the next 
 - Passed offline fixture (685,299 visible instanced triangles), both road lanes in both headings, 84 seconds of rail and door samples, platform walk to cave mouth, standalone scene, handoff and production builds via Node. The cave platform initially stopped short of the crossing. Added a test and connected it.
 - The cave mouth is at x=-158.4, y=-7.5, z=-18.5, facing west. Connect it to a protected lookout. The proxy falls, detached room and floating platform moved 46 units west to avoid the new corridor. Replace these in travels.js, interiors.js, main.js and world.js. Adjust the lake cutout in studio.js, keep the road blocked beyond the crossing, replace the blanket western camera and car bounds, and check the cave roof against the new terrain. Cut an opening through the existing north-bank rocks for the lookout. Revisit the train exterior, platform lights, underwater vegetation, portal seam and tunnel car camera. Do not mark milestone 8 complete yet.
 
-### 2026-12-16 � Niagara gorge and Lumi trail
+### 2026-12-16 • Niagara gorge and Lumi trail
 
 - Removed the last detached room and summit teleport. The cave opens onto a timber lookout. Follow the cliff stairs west and keep turning at each landing through six flights to the summit deck. Travel includes Niagara, Lumi entrance and Lumi summit. Use Niagara in Camera views to see both statues from downstream. Drag horizontally half a turn to see the raised palms from the lake.
 - Used niagara_falls-cave_lookout-3.webp, falls_overview-1 and -3, region_overview-1, lulu_front, lumi_front, lumi_cutaway and lumi_stair_exit. IAB production before showed detached arms, clipped heads and a floating deck. Reviewed both directions, the arrival views, dusk and night. Adjusted framing, extended the balcony, curved the lip, removed a solid strip across it and replaced the distant flat wall with overlapping spurs. The balcony now shows the falling sheet. No console errors or warnings sampled. The Day transition did not settle in the sample. Recheck daylight, the final upstream backdrop and the whole climb manually.
 - Passed offline surface checks from the cave to the summit and back, including a summit loop, balcony link, edge samples, hatch and overhead rays. Rays caught a bonnet crossing the stairwell, now corrected. Fixture counted 728,787 visible instanced triangles. Standalone build, multiplayer handoff and Vite production passed via Node. No physical touch, sustained GPU, Lighthouse or full lifecycle test in this pass.
 - Remaining issues include the straight cliff edges and repeated conifers, exposed station roof, a rock projecting into the north end of the falls, shader seams, simplified palms and feet, dark statues at night, possible edge clipping off the tested centreline and limited mist. The telescope and bench are decorative. The first-person stairs use continuous walking heights. Test foot clearance at turns and improve the summit view. Start the next pass with life and performance per milestone 9. Review the existing instancing in studio.js before adding detail.
+
+### 2026-12-16 • Life, quality, profiling and browser regression
+
+- Added York students with visitor avoidance, grazing and swimming Centre Island geese, and a green shuttle running both lanes between Mimico and Niagara. Moved the planted median 0.39 units after a clearance failure. Verified the shuttle and train together at GO Station. Mixed button and keyboard boarding now focuses the canvas. Checked E exits from the sedan and boat after clicking Interact.
+- Split static geometry by area and sorted by size. Shared studio materials dissolve over 344–380 units and regional batches beyond 380 skip drawing. Custom meshes and moving objects do not all use the dissolve. The portrait overview initially lost buildings beyond 380. Reframed with a wider lens and verified the tower, islands and Niagara at 390 × 844, then reset IAB. Checked daylight after reload. A bright gap beside Lulu and a rock at the station edge need further review.
+- Updated resolution steps, first drag, timing and backoff, 1024/2048/3072 soft shadows with solar refresh, and an edge-aware upscaler with local contrast limits. This is a custom approximation of FSR. Tested low resolution with MSAA, shadows and upscaling disabled. Restored Auto quality, AA and upscaling on and Dusk. Time persisted on reload. Desktop spot checks at 1158 × 901 DPR 1 showed overview 725k → 421k triangles and 273 → 333 draws, York 623k → 426k and 97 → 139, glass tunnel 697k → 619k and 140 → 204, Niagara 780k → 488k and 291 → 358. More draws are the cost of regional batches. Comparisons preceded the final shuttle and resolve changes.
+- Dev /packages/scene/profile.html in IAB, Windows desktop, 1280 × 720 DPR 1, Dusk, Auto resolution and shadows, MSAA and upscaling on. Six seconds after two seconds of warmup per view. Intervals are requestAnimationFrame. Counts are from the last HUD sample.
+
+| View | Frames | Mean ms | p95 ms | Draws | Triangles | Resolution / shadows |
+|---|---:|---:|---:|---:|---:|---|
+| Overview | 324 | 17.8 | 17.0 | 338 | 422k | med / med |
+| York | 360 | 16.7 | 17.0 | 152 | 441k | high / high |
+| Glass tunnel | 358 | 16.8 | 16.9 | 237 | 636k | high / high |
+| Niagara | 360 | 16.7 | 16.9 | 366 | 489k | high / high |
+
+- Dev /packages/scene/lifecycle.html passed simulated reduced motion, visibility changes and manual pause priority, disposal twice and fresh initialization. Production preview switched both ways and passed Explore, intro, fullscreen, manual pause, flight camera and interaction checks. No console errors or warnings in the samples. Offline checks passed with 729,515 instanced triangles before runtime culling and separate crowd setup. Includes quality transitions, culling restoration, flock and student paths, shuttle corners over 90 seconds and yielding to a pedestrian and sedan. Standalone, multiplayer and production builds passed via Node. Verified headings, links and experience content in static output after stripping scripts.
+- Open work includes physical touch and phone GPU testing, Lighthouse, sustained thermal behavior, complete manual routes, richer character interactions and the previously listed visual gaps. A moving visitor can intercept a pedestrian. The shuttle waits behind a blockage and does not overtake. Review ladder hand contact, seating, pedestrian clearance, and full car, ferry and boat circuits.

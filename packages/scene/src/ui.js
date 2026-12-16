@@ -21,6 +21,7 @@ export function controls(root,options,on,commands){
   .isles .fullscreen .exit,.isles .fullscreen[aria-pressed=true] .enter{display:none}
   .isles .fullscreen[aria-pressed=true] .exit{display:block}
   @media(max-width:680px){.isles .info,.isles:has(.hero__preview) .info{right:14px}.isles .corner{max-width:calc(100% - 126px)}.isles .corner select{min-width:0}}
+  .isles .info output{font-family:monospace;max-width:min(85vw,340px);text-align:right}
   .isles .info>*{font-size:12px;margin:0}
   .isles .panel{padding:12px;background:#122b42f5;border-radius:15px;position:absolute;left:14px;top:60px;width:236px;max-height:calc(100% - 140px);overflow:auto;z-index:1}
   .isles label{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}

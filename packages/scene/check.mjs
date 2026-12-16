@@ -681,3 +681,98 @@ console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera tre
   assert.equal(map.road(-158,-18.5,0,-7.5),null);
   console.log('Lumi trail, six flights, summit loop, clearance and return passed');
 }
+
+{
+  const {quality}=await import('./src/quality.js');
+  const auto=quality('Auto','Auto');
+  const run=(q,frames,fps)=>{for(let i=0;i<frames;i++)q.sample(1/fps)};
+  assert.deepEqual(auto.current,[0,1]);
+  run(auto,110,60);
+  auto.sample(.31);
+  run(auto,100,60);
+  assert.deepEqual(auto.current,[0,1],'Ignore stalls and restart the two-second window');
+  run(auto,24,60);
+  assert.deepEqual(auto.current,[1,1]);
+  run(auto,45,20);
+  assert.deepEqual(auto.current,[0,1]);
+  run(auto,420,60);
+  assert.deepEqual(auto.current,[0,1],'Failed level blocked for eight seconds');
+  run(auto,720,60);
+  assert.deepEqual(auto.current,[2,3]);
+  for(const [r,s,result] of [['High','Auto',[2,3]],['Auto','Off',[2,0]],['Med','Low',[1,1]]]){
+    const q=quality(r,s);
+    run(q,900,60);
+    assert.deepEqual(q.current,result);
+  }
+  const {neighbours}=await import('./src/neighbours.js');
+  const district=new T.Scene(),update=neighbours(T,district);
+  const eye=new T.Vector3(0,2,10),visitor=new T.Vector3(-12.54,0,-9.35);
+  const [students,geese,swimmers]=district.children;
+  const m=new T.Matrix4(),position=new T.Vector3();
+  for(let i=0;i<520;i++){
+    update(eye,i*.05,visitor);
+    for(const [batch,size] of [[students,16],[geese,11],[swimmers,11]]){
+      for(let j=0;j<batch.count;j+=size){
+        batch.getMatrixAt(j,m);
+        position.setFromMatrixPosition(m);
+        const {x,z}=position;
+        if(batch===swimmers)assert.equal(map.ground(x,z),null);
+        else assert.ok(map.ground(x,z)!=null,batch.name+' at '+[x,z]);
+        if(batch===students)assert.ok(Math.hypot(x-visitor.x,z-visitor.z)>.52);
+      }
+    }
+  }
+  update(new T.Vector3(-164,2,0),31,visitor);
+  assert.ok(district.children.every(o=>!o.visible));
+  update(eye,32,visitor);
+  assert.ok(district.children.every(o=>o.visible));
+  console.log('Auto and fixed quality, York pedestrians, geese and distance checks passed');
+}
+
+{
+  const regional=scene.children.filter(m=>m.isInstancedMesh&&m.boundingBox);
+  const counts=regional.map(m=>m.count);
+  assert.ok(regional.length>10);
+  map.detail(new T.Vector3(0,800,0));
+  assert.ok(regional.every(m=>m.count===0));
+  for(let i=0;i<regional.length;i++){
+    map.detail(regional[i].boundingBox.getCenter(new T.Vector3()));
+    assert.equal(regional[i].count,counts[i]);
+    assert.ok(regional[i].visible);
+  }
+  console.log('Regional detail culling and restoration passed');
+}
+
+{
+  const {vehicle,advance,occupied}=map.traffic;
+  const empty=new T.Vector3(999,0,999);
+  const angles=new Set();
+  let minX=0,maxX=-200;
+  for(let i=0;i<1800;i++){
+    advance(.05,empty,map.car);
+    const {x,y,z}=vehicle.position;
+    minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+    if(x< -90&&x> -91)angles.add(Math.sign(Math.sin(vehicle.rotation.y)));
+    assert.ok(occupied(x,z,.1));
+    for(const dx of [-.58,.58])for(const dz of [-1.29,1.29]){
+      const corner=new T.Vector3(dx,0,dz).applyQuaternion(vehicle.quaternion);
+      const h=map.ground(x+corner.x,z+corner.z);
+      assert.ok(h!==null&&Math.abs(h-y-corner.y)<.18,'Shuttle corner '+[x,y,z,dx,dz,h]);
+    }
+  }
+  assert.ok(minX< -151&&maxX> -38&&angles.size===2);
+  const ahead=new T.Vector3(0,0,4).applyQuaternion(vehicle.quaternion).add(vehicle.position);
+  for(let i=0;i<100;i++)advance(.05,ahead,map.car);
+  assert.ok(!occupied(ahead.x,ahead.z,.25));
+  const wait=vehicle.position.clone();
+  advance(.05,ahead,map.car);
+  assert.ok(wait.distanceTo(vehicle.position)<.002);
+  const parked=new T.Object3D();
+  parked.position.copy(ahead);
+  parked.quaternion.copy(vehicle.quaternion);
+  for(let i=0;i<60;i++)advance(.05,empty,parked);
+  assert.ok(wait.distanceTo(vehicle.position)<.002,'Wait behind a parked car');
+  for(let i=0;i<60;i++)advance(.05,empty,map.car);
+  assert.ok(wait.distanceTo(vehicle.position)>2,'Resume after the lane clears');
+  console.log('Shuttle lanes, turns, pedestrian and sedan yielding passed');
+}
