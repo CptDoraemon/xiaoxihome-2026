@@ -7,6 +7,11 @@ export function controls(root,options,on,commands){
   const style=document.createElement('style');
   style.textContent=`
   .isles{position:absolute;inset:0;overflow:hidden;color:#fff;font:500 13px/1.35 "DM Sans",sans-serif}
+  .isles.scope .hint{top:12px;bottom:auto;width:max-content;max-width:80%}
+  @media(max-width:1050px){.isles.scope .hint{top:auto;bottom:86px}}
+  @media(max-width:680px){.isles.scope .hint{bottom:130px}}
+  @media(max-height:520px){.isles.scope .hint{top:60px;bottom:auto;left:14px;transform:none;max-width:22%}}
+  .isles.scope::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent min(40vw,40vh),#252a2c min(40.4vw,40.4vh),#090d12 min(41vw,41vh));pointer-events:none}
   .isles canvas{display:block;touch-action:none;width:100%;height:100%;outline-offset:-4px}
   .isles.full{position:fixed;z-index:9999;background:#18426a}
   .isles :is(button,select,summary){background:#142c43e8;border:1px solid #ffffff45;border-radius:18px;padding:8px 13px;color:white;font:inherit;cursor:pointer;touch-action:none}

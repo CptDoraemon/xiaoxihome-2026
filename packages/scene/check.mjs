@@ -894,6 +894,11 @@ console.log('Driven both underpasses and York to Niagara and back passed');
       assert.ok(Math.abs(point.x)<1&&Math.abs(point.y)<.93,'Summit landmark framing');
     }
   }
+  assert.equal(map.overlooks.filter(s=>s.fov).length,2);
+  for(const spot of map.overlooks)assert.ok(spot.eye.every(Number.isFinite)&&Number.isFinite(spot.yaw));
+  const [x,z]=destinations['Pine ridge'];
+  const [u,,v]=map.forest.telescope.eye;
+  assert.ok(Math.hypot(u-x,v-z)<1.22&&map.ground(u,v)===null);
   const hill=scene.getObjectByName('Pine ridge');
   const pane=scene.getObjectByName('Cabin glazing');
   for(const [name,[x,z]] of Object.entries(destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
@@ -990,6 +995,16 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     if(i<5)route.push([-174+2.8*k,y,-17.5-k],[-174+2*k,y,-17.5-k]);
   }
   route.push([-171.2,15,-14.7],[-177,15,-14.7],[-177,15,-20.4],[-171.2,15,-20.4],[-171.2,15,-16.5]);
+  const scope=map.overlooks.find(s=>s.label==='View the falls');
+  const [ex,,ez]=scope.eye,[px,pz]=destinations['Falls telescope'];
+  assert.equal(map.falls.surface(px,pz,-7.5),-7.5);
+  assert.equal(map.falls.surface(ex,ez,-7.5),null);
+  assert.ok(Math.hypot(px-ex,pz-ez)<1.22);
+  // The centre ray should hit the water around the middle of the arc.
+  const shot=new T.Raycaster(new T.Vector3(...scope.eye),
+    new T.Vector3(-Math.sin(scope.yaw),-Math.tan(scope.pitch),-Math.cos(scope.yaw)).normalize(),scope.near,25);
+  const hit=shot.intersectObject(scene.getObjectByName('Niagara gorge'))[0];
+  assert.ok(hit?.object.material.isShaderMaterial&&Math.abs(hit.point.z-fallsRegion.dz)<3,'Falls lens aim');
   const balcony=[[-160.5,-18.5],[-159.8,-15],[-163.55,-13.45]];
   for(let i=1;i<balcony.length;i++)for(let j=0;j<=60;j++){
     const [x,z]=balcony[i-1].map((v,k)=>v+(balcony[i][k]-v)*j/60);

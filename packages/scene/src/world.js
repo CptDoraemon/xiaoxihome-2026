@@ -438,6 +438,13 @@ export function world(T,scene) {
   const fallsApi=fallsRegion.local(api),trail=niagara(fallsApi);
   const falls={root:fallsApi.scene,surface:fallsRegion.query(trail.surface),destinations:fallsRegion.stops(trail.destinations),
     guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};
+  const [tx,ty,tz]=trail.telescope.eye;
+  const lookout={...trail.telescope,eye:[tx+fallsRegion.dx,ty,tz+fallsRegion.dz]};
+  const overlooks=[forest.telescope,lookout,forest.bench,forest.bed,
+    {label:'Sit by the falls',eye:[fallsRegion.dx-160,-6.46,fallsRegion.dz-20.86],yaw:-Math.PI+.1,pitch:.02}];
+  for(const sign of [-1,1])for(const offset of [2.45,5.87]){
+    overlooks.push({label:'Sit by the rink',eye:[-16+sign*offset,1.1,26.55],yaw:0,pitch:.08});
+  }
   const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
   const {plane}=tour;
@@ -454,7 +461,7 @@ export function world(T,scene) {
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
-  return {tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
+  return {overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
     water.clock.value=t;
     for(const tick of animate) tick(t,p);
   }};

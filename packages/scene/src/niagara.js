@@ -59,19 +59,24 @@ export function niagara(api){
     slab(12.1,-7.5,2+v,2*Math.sqrt(12.25-v*v),.191,i%2?0xc78143:0xb86939);
   }
   rail([8.6,-7.5,2],[12,-7.5,2],4);
+  // Keep the sightline downstream of the near bank, across the falling sheet.
+  const sx=10,sz=2.6,aim=.45;
+  const clearScope=(u,v)=>hypot(u-sx,v-sz)>.39;
+  const telescope={label:'View the falls',eye:[X+sx,-6.33,Z+sz],yaw:-PI+aim,pitch:-.055,fov:41,near:4};
   floors.push((u,v)=>v>=1.75&&hypot(u-12.1,v-2)<3.25&&
-    (u>=12.22||v>=2.22)&&hypot(u-13,v-1.4)>.39?-7.5:null);
+    (u>=12.22||v>=2.22)&&clearScope(u,v)?-7.5:null);
   box(wood,14,-7.12,-3.45,1.9,.12,.5,g);
   box(wood,14,-6.87,-3.7,1.9,.55,.08,g);
   for(const x of [13.3,14.7])box(steel,x,-7.34,-3.45,.13,.35,.4,g);
-  cyl(steel,13,-7,1.4,.09,1,.09,g);
-  rod(steel,[13,-6.55,1.12],[13.12,-6.37,1.78],.15,g);
-  rod(cream,[13.12,-6.37,1.78],[13.13,-6.35,1.85],.17,g);
+  cyl(steel,sx,-7,sz,.09,1,.09,g);
+  const barrel=d=>[sx+d*sin(aim),-6.38+d*.055,sz+d*cos(aim)];
+  rod(steel,barrel(-.28),barrel(.38),.15,g);
+  rod(cream,barrel(.38),barrel(.45),.17,g);
   sign('LUMI ↑',X+11.96,-6.12,Z-2.55,1.62).rotation.y=PI/2;
   box(wood,12,-6.85,-2.55,.1,1.38,.1,g);
   floors.push((u,v)=>u>=12&&u<=15.6&&v>=-3.78&&v<=2.01&&
     (u<15.42||abs(v+1)<1.65)&&(u>12.2||abs(v+1)<=.65)&&
-    !(v< -2.96&&abs(u-14)<1.21)&&hypot(u-13,v-1.4)>.39?-7.5:null);
+    !(v< -2.96&&abs(u-14)<1.21)&&clearScope(u,v)?-7.5:null);
   stairs(12,4.5,-7.5,4.5,-1,25);
   for(const u of [6,9,12]){
     const y=-3-(u-4.5)*.6;
@@ -140,7 +145,8 @@ export function niagara(api){
     const flight=Math.min(6,1+Math.floor((p.y+3)/3));
     return 'Lumi · Flight '+flight+' of 6';
   }
-  return {surface,destinations,guide};
+  destinations['Falls telescope']=[X+sx+.85,Z+sz,telescope.yaw,-7.5];
+  return {surface,destinations,guide,telescope};
 }
 
 // Faceted shell with a missing sector at the foot entrance only.

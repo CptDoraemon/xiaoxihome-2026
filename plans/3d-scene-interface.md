@@ -150,3 +150,4 @@ version and gets a line in the change log below.
 - Fly now follows the Centre Island tour. E at Island airstrip starts it. Gate 1 offers boarding during a parked jet’s 12 s stop. Red and teal jets alternate with a 10 s absence, returning the viewer to Airport after departure. Public API unchanged.
 - York car park now exits directly north. Revised chase clearance and lamp halo scaling, stadium player avoidance and selected architectural faces. No public API changes.
 - Boat and rider bank together with reduced-motion support. Both raised crossings keep chase view. Equinox uses a bow view. Adjusted cave turnaround clearance. No API change.
+- Preview adds Pine ridge and Falls telescope lenses, cabin rest and bench views. E or Interact enters. Movement, Space or the exit action leaves. Travel locks while resting, viewing, riding TTC or moving in a lift or ladder. Public API unchanged.

@@ -102,7 +102,23 @@ export function hiking(s){
   cabin(s);
   const peak=woods.point(-6,-67);
   const view=Math.atan2(...peak);
-  return {loop,peak,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
+  // Stand just off the direct skyline sightline so walking to the
+  // summit still gives the full panorama without using the telescope.
+  const tx=-7.08,tz=-67.14,ty=ridge(tx,tz);
+  const scope=s.group(tx,ty,tz);
+  scope.rotation.y=view;
+  cyl(steel,0,.055,0,.19,.09,.22,scope);
+  cyl(steel,0,.55,0,.065,1,.065,scope);
+  box(gold,0,.89,0,.18,.27,.14,scope);
+  for(const [z,r,d,c] of [[0,.124,.58,steel],[-.285,.15,.105,gold],[-.353,.113,.032,0x34788b],[.32,.072,.1,steel]]){
+    cyl(c,0,1.124,z,r,d,r,scope).rotation.x=PI/2;
+  }
+  block(tx,tz,.15,.15);
+  const [u,v]=woods.point(tx,tz);
+  const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view-.018,pitch:-.075,fov:22};
+  const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.026};
+  const bed={label:'Rest in cabin',eye:[woods.dx+5.56,1.025,woods.dz-61.38],yaw:-PI/2+.32,pitch:-.054,rest:true};
+  return {loop,peak,telescope,bench,bed,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
     destinations:woods.stops({'Pine ridge':[-6,-67,view],'Forest dock':[15,-51,PI/2]})};
 }
 
