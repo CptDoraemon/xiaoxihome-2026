@@ -35,7 +35,14 @@ export function studio(T, scene) {
   };
   const batches = new Map();
   const regions=[];
-  function detail(eye){
+  const labels=[],labelPosition=new T.Vector3();
+  function detail(eye,projection=1){
+    // Skip tiny sign planes without losing them in a zoomed telescope.
+    for(const label of labels){
+      label.getWorldPosition(labelPosition);
+      const distance=eye.distanceTo(labelPosition);
+      label.visible=distance<380&&distance<Math.max(24,label.geometry.parameters.width*32*projection);
+    }
     let changed=false;
     for(const {mesh,box,sizes} of regions){
       const distance=box.distanceToPoint(eye);
@@ -172,6 +179,7 @@ export function studio(T, scene) {
     map.colorSpace=T.SRGBColorSpace;
     const mesh=new T.Mesh(new T.PlaneGeometry(width,width*96/canvas.width),new T.MeshBasicMaterial({map}));
     mesh.position.set(x,y,z);
+    labels.push(mesh);
     parent.add(mesh);
     return mesh;
   }

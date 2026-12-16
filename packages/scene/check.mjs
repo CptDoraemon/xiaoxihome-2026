@@ -1089,6 +1089,16 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 {
   const regional=scene.children.filter(m=>m.isInstancedMesh&&m.boundingBox);
   const counts=regional.map(m=>m.count);
+  const signs=[];
+  scene.traverse(o=>{if(o.material?.map?.isCanvasTexture&&o.geometry.type==='PlaneGeometry')signs.push(o)});
+  assert.ok(signs.length>10);
+  map.detail(new T.Vector3(0,220,0));
+  const hidden=signs.filter(o=>!o.visible);
+  assert.ok(hidden.length>=10,'Distant signs');
+  for(const sign of hidden){
+    map.detail(sign.getWorldPosition(new T.Vector3()));
+    assert.ok(sign.visible,'Sign restoration');
+  }
   assert.ok(regional.length>10);
   map.detail(new T.Vector3(0,800,0));
   assert.ok(regional.every(m=>m.count===0));

@@ -90,6 +90,8 @@ async function start(T,root,options,stage){
   stage('Preparing textures…',.58);
   await new Promise(requestAnimationFrame);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+  // Keep shadow, scene and resolve counters together until the next frame.
+  renderer.info.autoReset=false;
   const canvas=renderer.domElement;
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label','Toronto islands. Drag to orbit, G to walk, F to fly.');
@@ -194,7 +196,7 @@ async function start(T,root,options,stage){
     resolve.uniforms.pixel.value.set(1/target.width,1/target.height);
     resolve.uniforms.strength.value=output>ratio?.14:0;
     renderer.shadowMap.needsUpdate=true;
-    if(paused&&!disposed) draw();
+    if(paused&&!disposed&&!lost) draw();
   }
   function configure(reset=true){
     const {shadows,res:resolution,aa,stats}=ui.settings;
@@ -210,7 +212,7 @@ async function start(T,root,options,stage){
       sun.shadow.map?.dispose();
       sun.shadow.map=null;
     }
-    const samples=aa==='On'?4:0;
+    const samples=aa==='On'?Math.min(4,renderer.capabilities.maxSamples):0;
     if(target.samples!==samples){target.samples=samples;target.dispose()}
     resize();
   }
@@ -647,22 +649,24 @@ async function start(T,root,options,stage){
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
   }
   function draw(){
-    const composite=target.samples||target.width!==canvas.width;
+    renderer.info.reset();
+    const composite=target.samples||target.width!==canvas.width||target.height!==canvas.height;
     renderer.setRenderTarget(composite?target:null);
     renderer.render(scene,camera);
-    const calls=renderer.info.render.calls;
-    triangles=renderer.info.render.triangles;
     if(composite){
       renderer.setRenderTarget(null);
       renderer.render(pass,screen);
     }
-    return calls;
+    triangles=renderer.info.render.triangles;
+    return renderer.info.render.calls;
   }
   let shadowRoof=park.opening,shadowTime=-1;
   const shadowDirection=new T.Vector3();
   function tick(now){
-    const delta=last?(now-last)/1000:0,dt=Math.min(.05,delta);
-    last=now;clock+=dt;
+    // A queued RAF timestamp can precede the synchronous warm-up render.
+    // Never send a negative time to the alternating aircraft schedule.
+    const delta=last?Math.max(0,now-last)/1000:0,dt=Math.min(.05,delta);
+    last=Math.max(last,now);clock+=dt;
     const transitioning=atmosphere(ui.settings.time,dt,reduced.matches);
     const direction=map.water.solar.value;
     // Recenter the cached shadow frustum on remote destinations.
@@ -850,7 +854,7 @@ async function start(T,root,options,stage){
     }
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
-    if(map.detail(camera.position)&&shadow)renderer.shadowMap.needsUpdate=true;
+    if(map.detail(camera.position,camera.projectionMatrix.elements[5])&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
@@ -858,6 +862,9 @@ async function start(T,root,options,stage){
     if(delta>0){elapsed+=delta;frames++}
     if(elapsed>=.5){
       const fps=frames/elapsed;
+      const {textures,geometries}=renderer.info.memory;
+      ui.stats.title=target.width+'×'+target.height+' → '+canvas.width+'×'+canvas.height+
+        ' · MSAA '+target.samples+' · '+textures+' textures · '+geometries+' geometries';
       ui.stats.textContent=Math.round(fps)+' fps  '+(1000/fps).toFixed(1)+' ms · '+calls+' draws · '+
         Math.round(triangles/1000)+'k tris · '+['low','med','high'][res]+' res'+
         (res<2&&ui.settings.fsr==='On'?' ↑':'')+' · shadows '+['off','low','med','high'][shadow];
@@ -951,11 +958,37 @@ async function start(T,root,options,stage){
     e.preventDefault();
     zoom(Math.exp(e.deltaY*.001));
   },{passive:false});
+  let lost=false;
+  on(canvas,'webglcontextlost',()=>{
+    lost=true;
+    cancelAnimationFrame(frame);
+    clear();
+  });
+  on(canvas,'webglcontextrestored',()=>{
+    lost=false;
+    last=0;
+    renderer.info.autoReset=false;
+    renderer.shadowMap.autoUpdate=false;
+    configure(false);
+    if(!paused&&!disposed)frame=requestAnimationFrame(tick);
+  });
   const observer=new ResizeObserver(resize);
   observer.observe(root);
+  const textures=new Set();
+  scene.traverse(obj=>{
+    if(obj.material?.map)textures.add(obj.material.map);
+    if(obj.material?.emissiveMap)textures.add(obj.material.emissiveMap);
+  });
+  for(const texture of textures)renderer.initTexture(texture);
+  configure();
   stage('Preparing shaders…',.8);
   await new Promise(requestAnimationFrame);
-  configure();
+  let deadline;
+  try{
+    await Promise.race([renderer.compileAsync(scene,camera),
+      new Promise(resolve=>{deadline=setTimeout(resolve,15000)})]);
+  }finally{clearTimeout(deadline)}
+  stage('Almost there…',.95);
   changeMode('orbit',false);
   tick(performance.now());
   return {
@@ -970,6 +1003,7 @@ async function start(T,root,options,stage){
     resume(){
       if(!paused||disposed)return;
       paused=root.inert=false;last=0;
+      if(lost)return;
       resize();
       frame=requestAnimationFrame(tick);
     },

@@ -5,13 +5,14 @@
 <style>
 body {margin:0}
 #city {position:relative;height:100svh}
-pre {position:fixed;top:10%;background:#fff;color:#000;padding:8px;pointer-events:none}
+pre {position:fixed;top:10%;background:#fff;color:#000;padding:8px;pointer-events:none;max-width:96%;white-space:pre-wrap}
 </style>
 <div id="city"></div>
 <pre id="report" role="status">Preparing scene</pre>
 <script src="/scene/toronto.js"></script>
 <script type="module">
 const host=document.getElementById('city'),report=document.getElementById('report');
+const started=performance.now();
 const handle=await window.xiaoxihomeToronto.init(host,{stats:true});
 const frame=()=>new Promise(requestAnimationFrame);
 const select=(name,value)=>{
@@ -20,14 +21,56 @@ const select=(name,value)=>{
   if(node.value!==value)throw Error('Unknown stop '+value);
   node.dispatchEvent(new Event('change'));
 };
-const lines=[host.clientWidth+' × '+host.clientHeight+' DPR '+devicePixelRatio];
-lines.push([...host.querySelectorAll('label select')].filter(el=>el.parentNode.firstChild.nodeType===3)
-  .map(el=>el.parentNode.firstChild.textContent+' '+el.value).join(' · '));
-for(const name of ['Overview','York University','Glass tunnel','Niagara']){
+const lines=[host.clientWidth+' × '+host.clientHeight+' DPR '+devicePixelRatio+
+  ' · init '+Math.round(performance.now()-started)+' ms'];
+const tour=location.search==='?tour';
+const names=['Overview','York University','Glass tunnel','Niagara'];
+function view(name){
   if(name==='York University'){
     [...host.querySelectorAll('button')].find(b=>b.textContent==='Walk').click();
   }
   select(['Overview','Niagara'].includes(name)?'Camera views':'Teleport',name);
+}
+const stats=host.querySelector('output');
+window.addEventListener('error',event=>{report.textContent='FAIL '+event.message;handle.pause()});
+function summary(name,samples){
+  samples.sort((a,b)=>a-b);
+  const mean=samples.reduce((a,b)=>a+b,0)/samples.length;
+  const percentile=p=>samples[Math.floor(samples.length*p)]?.toFixed(1);
+  lines.push(name+' · '+samples.length+' frames · mean '+mean.toFixed(1)+' ms · median '+
+    percentile(.5)+' · p95 '+percentile(.95)+' · max '+samples.at(-1)?.toFixed(1)+
+    ' ms · '+stats.textContent+' · '+stats.title);
+}
+lines.push([...host.querySelectorAll('label select')].filter(el=>el.parentNode.firstChild.nodeType===3)
+  .map(el=>el.parentNode.firstChild.textContent+' '+el.value).join(' · '));
+if(tour){
+  // Three continuous laps. Use the same public inputs as the walking review.
+  for(let lap=1;lap<=3;lap++){
+    view('Overview');
+    select('Camera views','Spin');
+    const start=await frame();
+    let now=start,part=-1;
+    const samples=[];
+    while(now-start<70000){
+      const index=Math.floor((now-start-10000)/15000);
+      if(index!==part){
+        part=index;
+        if(part>0)view(names[part]);
+        report.textContent=lines.join('\n')+'\nLap '+lap+' · '+names[part];
+      }
+      const previous=now;
+      now=await frame();
+      if(part>=0)samples.push(now-previous);
+      if(handle.paused)throw Error('Render loop interrupted');
+      if(part>0){
+        const canvas=host.querySelector('canvas');
+        canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:Math.sin((now-start)/700)*5}));
+      }
+    }
+    summary('Lap '+lap,samples);
+  }
+}else for(const name of names){
+  view(name);
   report.textContent=lines.join('\n')+'\nSampling '+name;
   const start=await frame();
   let now=start,previous=start;
@@ -37,10 +80,7 @@ for(const name of ['Overview','York University','Glass tunnel','Niagara']){
     if(previous-start>=2000)samples.push(now-previous);
     previous=now;
   }
-  samples.sort((a,b)=>a-b);
-  const mean=samples.reduce((a,b)=>a+b,0)/samples.length;
-  lines.push(name+' · '+samples.length+' frames · mean '+mean.toFixed(1)+' ms · p95 '+
-    samples[Math.floor(samples.length*.95)]?.toFixed(1)+' ms · '+host.querySelector('output').textContent);
+  summary(name,samples);
 }
 report.textContent=lines.join('\n')+'\nComplete';
 handle.pause();

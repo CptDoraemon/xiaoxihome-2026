@@ -83,6 +83,41 @@ async function test(){
   again.pause();
   again.resume();
   check(!again.paused,'Second controller responds');
+  const canvas=host.querySelector('canvas');
+  const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+  const extension=gl?.getExtension('WEBGL_lose_context');
+  if(extension){
+    const event=name=>new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error(name+' timeout')),5000);
+      canvas.addEventListener(name,()=>{clearTimeout(timer);resolve()},{once:true});
+    });
+    const lost=event('webglcontextlost');
+    extension.loseContext();
+    await lost;
+    // Allow dispatch (including the renderer's preventDefault) to finish.
+    await frame();
+    const restored=event('webglcontextrestored');
+    extension.restoreContext();
+    await restored;
+    await frame();
+    check(!gl.isContextLost()&&!again.paused,'WebGL context restored');
+    const views=root.querySelector('[aria-label="Camera views"]');
+    for(let i=0;i<5;i++){
+      for(const name of ['York University','Niagara','Overview']){
+        views.value=name;
+        views.dispatchEvent(new Event('change'));
+        await frame();
+      }
+    }
+    const output=root.querySelector('output');
+    let count=0;
+    const observer=new MutationObserver(()=>count++);
+    observer.observe(output,{childList:true});
+    const startTime=performance.now();
+    while(count<2&&performance.now()-startTime<3000)await frame();
+    observer.disconnect();
+    check(count>=2&&output.textContent.includes('fps'),'Live frame counters after five round trips');
+  }else out.textContent+='SKIP  WebGL loss extension unavailable\n';
   again.dispose();
   out.textContent+='All checks passed';
 }
