@@ -14,6 +14,7 @@ import { gardens } from './gardens.js';
 import { studio, lake } from './studio.js';
 import { interiors } from './interiors.js';
 import { explorer } from './explorer.js';
+import { centreIsland, ferryRoute } from './ferry.js';
 import { outskirts, traffic } from './travels.js';
 
 export const places={
@@ -48,7 +49,7 @@ export function world(T,scene) {
   function road(x,z,yaw,previousHeight){
     const heading=sin(yaw),forward=cos(yaw);
     const height=ground(x,z);
-    if(height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
+    if(z>37||height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
     for(const side of [-.87,.87])for(const end of [-1.78,1.78]){
       const a=x+side*forward+end*heading,b=z-side*heading+end*forward;
       const h=ground(a,b);
@@ -62,6 +63,7 @@ export function world(T,scene) {
     for(const end of [-1.93,-1.34,0,1.34,1.93])for(const k of [-1,1]){
       const side=k*Math.sqrt(1-(end/2.15)**2);
       const a=x+side*cos(yaw)+end*sin(yaw),b=z-side*sin(yaw)+end*cos(yaw);
+      if(abs(a-ferry.v.position.x)<4.35&&abs(b-41)<1.54)return false;
       if(tram.spans(a,b)){
         if(!tram.underpass(a,b))return false;
       }else{
@@ -410,7 +412,9 @@ export function world(T,scene) {
   const game=baseball(southeast,park);
 
   const api={...s,T,scene,random,actions,animate,tree,lamp,island,plank,floor,block,paths};
+  centreIsland({...api,barriers});
   outskirts(api);
+  const ferry=ferryRoute(api);
   const tram=transit({...api,barriers});
   traffic({...api,barriers});
   const airport=buildAirport({...api,barriers});
@@ -427,9 +431,10 @@ export function world(T,scene) {
   player.body.traverse(o=>o.castShadow=false);
   // The sun map is cached. A mobile car should not leave a parked shadow.
   tram.v.traverse(o=>o.castShadow=false);
+  ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
   outdoor.push(...scene.children.filter(obj=>obj.isInstancedMesh));
-  return {sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
+  return {ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
     for(const obj of outdoor)obj.visible=!room;
     for(const r of Object.values(rooms))r.g.visible=r===room;
     return room;

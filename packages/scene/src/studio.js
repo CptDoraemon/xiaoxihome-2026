@@ -214,7 +214,7 @@ export function lake(T,scene) {
         vec3 view=normalize(v);
         float range=length(v);
         float edge=min(min(coast(abs(p)-16.,14.),coast(p+vec2(54.,42.),12.)),
-                       min(coast(p-vec2(0.,55.),11.),coast(p+vec2(0.,60.),13.)));
+                       min(coast(p-vec2(0.,53.),8.),coast(p+vec2(0.,60.),13.)));
         float swell=sin(p.x*.41+p.y*.64+t)+cos(p.x*.73-p.y*.26+t);
         vec2 grid=mat2(.54,.54,-.97,.97)*p;
         vec2 cell=floor(grid);

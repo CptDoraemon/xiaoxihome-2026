@@ -1,11 +1,43 @@
 # Toronto and Niagara rebuild
 
+## Active work order · overnight continuation on main
+
+If this path is the handoff prompt, start work immediately. The user requested autonomous
+implementation of this entire roadmap through review readiness, including Git commits for
+each milestone. Work sequentially in the existing local checkout on `main`. Preserve unrelated
+changes. Commit relevant source, plans and regenerated `docs/` locally at each verified milestone.
+Do not push, publish or replace the default scene. Use only Codex's built-in browser (IAB)
+for visual tests. No personal Chrome. Read AGENTS.md, this file including the latest log,
+plans/3d-scene-handoff.md, plans/3d-scene-interface.md, art_concept/design_guideline.md,
+relevant reference images and workspace code. The scene workspace supersedes the old external
+architecture. Never edit or reuse the original scene's visual implementation.
+
+The user explicitly requested fresh Codex sessions at roughly 30% context. After substantial
+implementation progress, as context fills, update this file with evidence, remaining work and
+the next concrete step. Use Codex App create_thread in the same local project with just the
+absolute path of this file as the prompt. Confirm the new thread started, then stop the old
+writer. Never run concurrent writers. If handoff is unavailable, keep working in the same
+session. Continue until all achievable work is implemented and reviewed. Report outstanding
+physical-device or other unavailable tests honestly. Avoid handoffs without progress.
+
+**Resume here after the local ferry commit.** Begin milestone 7's northern trail now.
+Replace the north proxy in travels.js with a walkable forest circuit, pond, ridge,
+east-facing A-frame and furnished interior connected to the jetty. Verify the sunset view
+from the east. Continue with the western corridor, Niagara, life/performance and outstanding
+acceptance across 1�9. Update this paragraph as work advances. Do not publish.
+
+Local tooling on this machine when npm is absent from PATH:
+`node packages/scene/check.mjs "C:/Users/yxx08/AppData/Local/Temp/xh-three-0.160.0-publish.mjs"` (pinned module
+downloaded and verified during publication), `node packages/scene/build.mjs`, then
+`node packages/multiplayer/scripts/build.mjs && node node_modules/vite/bin/vite.js build`.
+Vite preview was serving built docs on http://127.0.0.1:4175/?scene=preview outside the sandbox.
+Restart if necessary. Use `?scene=preview` for dev too. Root URL loads the original.
+
 ## Technical Preview · 2026-12-15
 
 Continue development on `main` in `packages/scene/`. Open `/?scene=preview` in dev or production
 to test the rebuild. The homepage defaults to the unchanged original scene. Test both directions
-of the hero switch after loader changes. The next world milestone remains the south ferry,
-Centre Island and lighthouse.
+of the hero switch after loader changes. The next world milestone remains the northern hiking island.
 
 ## Starting point · 2026-12-14
 
@@ -91,3 +123,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Checked TTC stops, both doors, passenger and operator state, all four platform links, track heights, sedan clearances, turns and the central and outer boat passages. Checked airport access from the ring, terminal entrance, seating barriers, a full flight, gear, wing envelope against selected structures, explorer height, seated and running poses, and tree restoration. Offline fixture counted 688,045 visible instanced triangles. This omits non-instanced geometry and depends on current visibility. Standalone build, handoff and Vite production passed.
 - Used Codex's built-in browser for the driver ride, York disembarkation and reboarding, streetcar tracking, airport and lounge, Gate 1 departure, cockpit and chase, and explorer checks by the rink and stadium. Corrected a duplicate runway aircraft, relocated the tower and removed the tree blocking a backward walk at the stadium. Both development and production rendered. Production desktop overview sampled 60 fps and 262 draws at medium resolution and low shadows. Checked the overview, explorer, TTC and airport at 390×844 and restored the viewport. No new console errors in the final samples.
 - Still open: full touch and sustained GPU testing, Lighthouse, dynamic vehicle traffic avoidance, manual boat and car circuit tests, visible ladder grips and rung contact, boarding animations, airport taxiing, and more character and crowd variation. Door boarding uses a discrete seat transition. The flight is a spline tour. No manual aircraft control. Tree visibility changes can be noticeable. Next major milestone is the south ferry, Centre Island and lighthouse, followed by hiking, GO and Niagara.
+
+### 2026-12-16 • Southern ferry and island
+
+- Replaced the wheeled ferry with a double-ended vessel on a straight crossing. Its lower deck carries walking visitors, with eight seconds alongside and twelve seconds underway per leg. Walk through the gate without E. The two piers link the southwest ring and the landing green. Added benches, a stone lighthouse with a lit gallery, a runway bridge, round apron, windsock, edge lights and the shared twin-prop.
+- Compared the production preview before and after against centre_island-overview-1.webp. The dedicated view now shows the runway beyond the green and the airplane clear of the centreline. Checked both pier arrivals, the closed barrier and walking aboard from the city in IAB. Added a setback at the gate and arrival countdown after the camera reached the edge. No console errors or warnings sampled. The browser advanced simulation time slowly during repeated key presses. Full manual disembarkation, return, dusk/night checks, touch, performance and Lighthouse remain open.
+- Offline checks passed both directions, passenger offset, closed gates, threshold safety, benches, route to the airstrip and blocked lighthouse and aircraft. Fixture counted 703,353 instanced triangles. Standalone scene, multiplayer handoff and Vite production builds passed. The upper deck and lighthouse interior are decorative. There are no passengers, geese or moving wake yet. The ferry does not evade the player's boat. Next implement the northern trail and cabin.

@@ -1,45 +1,10 @@
-import {twinProp} from './twin-prop.js';
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,hypot,abs}=Math;
 
 export function outskirts(s){
   const {group,box,cyl,cone,ball,rock,rod,sign,tree,island,random,plank,floor,animate,actions}=s;
   island(-54,-42,12,true);
-  island(0,55,11);
   island(0,-60,13);
-  for(let j=0;j<8;j++) cyl(j%2?red:white,-4,.5+j,52,1-j*.058,1,1-j*.058);
-  cyl(gold,-4,8.33,52,.71,.79,.71);
-  cone(red,-4,9.12,52,.94,.85,.94);
-  // Lighthouse gallery, keeper's cottage and the landing green.
-  cyl(steel,-4,7.98,52,1.21,.16,1.21);
-  for(let i=0;i<12;i++){
-    const a=i*PI/6;
-    cyl(cream,-4+sin(a)*1.13,8.33,52+cos(a)*1.13,.046,.72,.046);
-    box(steel,-4+sin(a)*1.13,8.7,52+cos(a)*1.13,.62,.065,.075).rotation.y=a;
-  }
-  for(const k of [-1,1]){
-    box(0x82b842,k*5,.025,54,6,.05,10);
-    box(cream,k*1.68,.06,54,.18,.12,12);
-    for(let j=0;j<5;j++){
-      tree(k*(6.8+.62*cos(j)),49+j*2.4,.83+.25*sin(j*4));
-      rock(0x669638,k*2.51,.29,50+j*2,.7,.47,.75);
-      rock(j%2?0xff819b:0xffcb55,k*2.51,.65,50+j*2,.38,.24,.47);
-      if(j%2===0)s.lamp(k*1.76,50+j*2);
-    }
-    box(red,4+k*.87,2.48,53,2.23,.17,3.77).rotation.z=-k*.56;
-  }
-  s.block(4,53,3.3,3.2);
-  s.block(-4,52,1.7,1.7);
-  box(cream,4,1,53,3.3,2,3.2);
-  box(steel,4,.81,54.64,.8,1.62,.1);
-  for(const k of [-1,1])box(gold,4+k,1.2,54.64,.6,.77,.1);
-  for(let i=-3;i<=3;i++){
-    box(i%2?white:0xdde1d7,i*2.36,.176,62,1.25,.025,.12);
-    for(const side of [-1,1])cyl(gold,i*2.36,.31,62+side*1.34,.072,.28,.072);
-  }
-  box(steel,0,.08,62,16,.16,2.8);
-  plank([0,0,46],[0,0,41],false,3);
-  plank([-24,0,34],[-24,0,41],false,3);
   // A-frame faces the city, with a clear trail from the southern landing.
   for(let i=0;i<60;i++){
     const x=random()*19-10,z=random()*18-69;
@@ -153,17 +118,12 @@ export function traffic(s){
     sign(name,0,.61,1.02,2.3,root);
     return root;
   }
-  const ferry=vehicle(white,2,'FERRY'),train=vehicle(0x399557,2,'GO');
-  box(red,0,3.78,0,5.6,.2,2.1,ferry);
-  for(const v of [ferry,train]) for(const side of [-1,1])
-    cyl(steel,side*1.65,.2,0,.32,2,.32,v).rotation.x=PI/2;
+  const train=vehicle(0x399557,2,'GO');
+  for(const side of [-1,1])
+    cyl(steel,side*1.65,.2,0,.32,2,.32,train).rotation.x=PI/2;
   animate.push(t=>{
-    const u=Math.min(1,Math.max(0,.5-.7*cos(t*.2)));
-    ferry.position.set(-24+24*u,-.46,41);
     const d=63*Math.min(1,Math.max(0,.5-.7*cos(t*.14)));
     train.position.set(-43-d,-6*Math.min(1,d/11,(63-d)/11),13);
   });
-  for(const [v,label,points] of [[ferry,'Ferry',[[-24,41],[0,41]]],[train,'GO train',[[-43,13],[-106,13]]]])
-    actions.push({v,label,points});
-  twinProp(s,2,.16,62,1.32,.84);
+  actions.push({v:train,label:'GO train',points:[[-43,13],[-106,13]]});
 }

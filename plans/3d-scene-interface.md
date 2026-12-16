@@ -105,6 +105,8 @@ version and gets a line in the change log below.
 
 ## Change log
 
+- 2026-12-16 • Preview only. Walk onto the south ferry through the open gate. Travel adds City ferry pier, Island ferry pier, Lighthouse and Island airstrip. No changes to init, the page switch or the original scene.
+
 - 2026-12-14 Â· xh-scene 0.1.0. New workspace with procedurally modelled islands, transport,
   walk and flight modes, indoor transitions and an original lake shader. The public handle is
   unchanged. See `packages/scene/README.md` for the implemented subset of the handoff.

@@ -524,3 +524,39 @@ for(let j=0;j<=48;j++){
   assert.equal(map.road(x,z,Math.PI-a,0),0,'York driveway onto the ring');
 }
 console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera trees and vehicle turns passed');
+
+// Board on foot at each berth and ride both directions without a seat action.
+{
+  const {ferry}=map;
+  const passenger=new T.Vector3(-24,0,41);
+  for(const [name,[x,z]] of Object.entries(ferry.destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
+  for(let leg=0;leg<2;leg++){
+    const start=leg*20,x=leg?0:-24,side=leg?1:-1;
+    ferry.update(start);
+    for(let i=0;i<=120;i++){
+      assert.equal(map.ground(x,41+side*i*.05),0,'Pier to deck '+i);
+    }
+    assert.equal(map.ground(x,41-side*1.3),null);
+    assert.equal(map.ground(x+1.5,42),null,'Bench');
+    assert.equal(map.ground(x+3,41),null,'End wall');
+    const waiting=new T.Vector3(x,0,41+side*1.51);
+    ferry.update(start+8,waiting);
+    assert.equal(map.ground(waiting.x,waiting.z),0);
+    assert.equal(map.ground(x,41+side*1.51),null);
+    ferry.update(start);
+    passenger.set(x+.43,0,41+side*1.48);
+    for(let i=0;i<=600;i++){
+      ferry.update(start+i/30,passenger);
+      assert.ok(Math.abs(passenger.x-ferry.v.position.x-.43)<1e-6);
+      assert.equal(map.ground(passenger.x,passenger.z),0,'Deck during travel');
+      if(i>=240&&i<600)assert.equal(map.ground(ferry.v.position.x,41+side*1.3),null);
+    }
+    assert.equal(ferry.v.position.x,leg?-24:0);
+  }
+  for(let i=0;i<=440;i++)assert.ok(Number.isFinite(map.ground(0,44+i*.05)),'Landing to strip '+i);
+  for(let i=0;i<=120;i++)assert.ok(Number.isFinite(map.ground(i*.04,66)));
+  assert.equal(map.ground(4,56.6),null);
+  assert.equal(map.ground(8,66),null);
+  assert.equal(map.ground(2,62),null);
+  console.log('Ferry round trip, gates, piers, green and airstrip passed');
+}
