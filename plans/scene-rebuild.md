@@ -35,7 +35,7 @@ The snapshot is local and ignored by Git. It cannot recover unwritten decisions
 or verify tests. If missing or stale, use the reviewed plan and inspect Git directly.
 
 Continue in this thread through automatic compaction. Aim to finish the handover by
-35% of the usable context window used, leaving 10 percentage points before the 45%
+30% of the usable context window used, leaving 10 percentage points before the 40%
 target. Usage may be unavailable and large results can cross the threshold in one step.
 
 1. Refresh **Current handover** after each meaningful edit or test batch, before

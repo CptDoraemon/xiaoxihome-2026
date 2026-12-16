@@ -51,7 +51,7 @@ mocks/                  design references (not deployed)
 ## Toronto and Niagara preview rebuild
 - After compaction, also read `plans/scene-checkpoint.md` if present. Check its timestamp, branch and commit against Git. The reviewed handover in `plans/scene-rebuild.md` and current working tree take precedence over stale snapshots.
 - For scene rebuild work, read `plans/scene-rebuild.md` first, including the resume note and latest milestone log. Check the current Git status and recent commits before continuing in `packages/scene/`. Keep the original scene as the default and do not publish preview work.
-- Keep the handover on disk throughout the task. Follow the checkpoint procedure in `plans/scene-rebuild.md` after each meaningful change or verification batch, before large captures or logs, and before compaction. Aim to have it current by 35% context used, leaving room before the 45% compaction target. When usage is unavailable, rely on these work checkpoints.
+- Keep the handover on disk throughout the task. Follow the checkpoint procedure in `plans/scene-rebuild.md` after each meaningful change or verification batch, before large captures or logs, and before compaction. Aim to have it current by 30% context used, leaving room before the 40% compaction target. When usage is unavailable, rely on these work checkpoints.
 
 ## Three.js scene (built outside this project)
 - **The interface lives in `plans/3d-scene-interface.md`:** the current contract, the requested additions with their status, and a change log. Update it whenever the scene file or the page's use of it changes.
