@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { renderPage } from './src/templates/page.mjs';
+import { compileScene } from './packages/scene/build.mjs';
+import { readdir } from 'node:fs/promises';
 
 const DATA_DIR = path.resolve('src/data');
 const TEMPLATES_DIR = path.resolve('src/templates');
@@ -15,14 +17,38 @@ const loadData = async () => ({ site: await readJson('site.json'), experience: a
 // in dev), so every word of content is in the static HTML for crawlers.
 function staticContent() {
   let server;
+  let scene;
   return {
     name: 'static-content',
+    async buildStart() {
+      if (server) return;
+      scene = await compileScene();
+      this.emitFile({ type: 'asset', fileName: 'scene/' + scene.fileName, source: scene.code });
+      // Leave the archived, externally maintained scene in place but never publish it.
+      for (const entry of await readdir('public', { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const file = path.join(entry.parentPath, entry.name);
+        const fileName = path.relative('public', file).split(path.sep).join('/');
+        if (fileName !== 'scene/toronto-202612135.js') this.emitFile({ type: 'asset', fileName, source: await readFile(file) });
+      }
+    },
 
     configureServer(s) {
       server = s;
+      s.middlewares.use('/scene/toronto.js', async (_, res, next) => {
+        try {
+          scene ??= await compileScene();
+          res.setHeader('Content-Type', 'text/javascript');
+          res.end(scene.code);
+        } catch (error) { next(error); }
+      });
       // Data and templates aren't part of the client module graph, so reload the page ourselves.
       s.watcher.on('change', (file) => {
         const f = path.resolve(file);
+        if (f.startsWith(path.resolve('packages/scene/src'))) {
+          scene = null;
+          s.ws.send({ type: 'full-reload' });
+        }
         if (f.startsWith(DATA_DIR) || f.startsWith(TEMPLATES_DIR)) s.ws.send({ type: 'full-reload' });
       });
     },
@@ -34,7 +60,9 @@ function staticContent() {
         const render = server
           ? (await server.ssrLoadModule('/src/templates/page.mjs')).renderPage
           : renderPage;
-        const { head, body } = render(await loadData());
+        const data = await loadData();
+        if (!server && data.site.scene.src) data.site.scene.src = '/scene/' + scene.fileName;
+        const { head, body } = render(data);
         return html.replace('<!--ssg:head-->', head).replace('<!--ssg:body-->', body);
       },
     },
@@ -98,6 +126,7 @@ export default defineConfig({
   build: {
     // GitHub Pages serves the committed docs/ folder on main (Settings → Pages → Deploy from branch → /docs).
     outDir: 'docs',
+    copyPublicDir: false,
     emptyOutDir: true,
   },
   server: {

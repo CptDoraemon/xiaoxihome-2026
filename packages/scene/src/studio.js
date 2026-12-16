@@ -1,0 +1,222 @@
+// All dimensions are in world units. Batch static shapes in their parent's local space.
+export function studio(T, scene) {
+  const shapes = {
+    block: new T.BoxGeometry(), drum: new T.CylinderGeometry(1,1,1,16),
+    cone: new T.CylinderGeometry(0,1,1,10), rock: new T.DodecahedronGeometry(),
+    ball: new T.SphereGeometry(1,14,9), letter: new T.TorusGeometry(1,.21,8,24), ring: new T.TorusGeometry(1,.045,6,48)
+  };
+  const matte = new T.MeshStandardMaterial({roughness:.76});
+  // A subtle baked gradient gives small forms depth even without shadow maps.
+  for(const shape of Object.values(shapes)){
+    const pos=shape.attributes.position, tint=[];
+    shape.computeBoundingBox();
+    const {min,max}=shape.boundingBox;
+    for(let i=0;i<pos.count;i++){
+      const h=(pos.getY(i)-min.y)/(max.y-min.y);
+      tint.push(.76+.24*h,.79+.21*h,.88+.12*h);
+    }
+    shape.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+  }
+  matte.vertexColors=true;
+  const light = new T.MeshBasicMaterial();
+  const batches = new Map();
+  function group(x=0,y=0,z=0,parent=scene) {
+    const g = new T.Group();
+    g.position.set(x,y,z);
+    parent.add(g);
+    return g;
+  }
+  function part(kind,c,x,y,z,w,h,d,parent=scene) {
+    if (!batches.has(parent)) batches.set(parent,new Map());
+    const batch = batches.get(parent);
+    const key = kind + (typeof c==='string' && c.startsWith('!') ? '*' : '');
+    if (!batch.has(key)) batch.set(key,[]);
+    const p = new T.Object3D();
+    p.position.set(x,y,z);
+    p.scale.set(w,h,d);
+    batch.get(key).push([p,new T.Color(key.endsWith('*') ? c.slice(1) : c)]);
+    return p;
+  }
+  const box = part.bind(null,'block'), cyl = part.bind(null,'drum'),
+    ball = part.bind(null,'ball'), rock = part.bind(null,'rock'), cone = part.bind(null,'cone');
+  function rod(c,a,b,r,parent) {
+    const v = new T.Vector3(...b), u = new T.Vector3(...a);
+    const mid = u.clone().lerp(v,.5);
+    const bar = cyl(c,...mid,r,u.distanceTo(v),r,parent);
+    bar.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.sub(u).normalize());
+    return bar;
+  }
+  function tree(x,z,size=1,autumn=false,y=0){
+    // Local seed keeps planting independent of build order.
+    const seed=Math.sin(x*67.47+z*18.37)*4358.55;
+    const f=seed-Math.floor(seed), a=f*31;
+    const h=size*(.88+.24*f);
+    cyl(0x74412e,x,y+.83*h,z,.115*h,1.66*h,.115*h);
+    if(!autumn && f<.16){
+      for(let j=0;j<3;j++){
+        const w=(.93-j*.18)*h;
+        cone([0x176a50,0x389749,0x80bb39][j],x,y+(1.52+j*.64)*h,z,w,1.63*h,w).rotation.y=a+j;
+      }
+      return;
+    }
+    const colors=autumn
+      ? f<.47?[0xb83b17,0xfa6314,0xff9d18]:[0xd26212,0xffae0d,0xffdd34]
+      : f<.37?[0xbe4575,0xff8bb0,0xffd0da]:f<.7?[0x458728,0x92bd21,0xc8df38]:[0x24703d,0x53a532,0x92cd40];
+    for(let j=0;j<4;j++){
+      const angle=a+j*2.4, dx=Math.cos(angle)*h*.57, dz=Math.sin(angle)*h*.57;
+      const top=y+(1.69+.13*j)*h;
+      if(j<3) rod(0x774637,[x,y+.82*h,z],[x+dx,top,z+dz],.064*h);
+      rock(colors[j%2],x+dx,top,z+dz,.74*h,.7*h,.74*h).rotation.set(.2*j,angle,.34);
+      if(j%2===0) rock(colors[2],x+dx,top+.48*h,z+dz,.56*h,.52*h,.54*h).rotation.y=angle;
+    }
+    rock(colors[2],x,y+2.48*h,z,.84*h,(.68+.37*f)*h,.78*h).rotation.set(.18,a,.12);
+  }
+  const lights=[];
+  function reflection(x,z){ lights.push([x,z]); }
+  function sign(label,x,y,z,width,parent=scene,color='#ffedb6') {
+    const canvas=document.createElement('canvas');
+    canvas.width=label.length===1?96:512;
+    canvas.height=96;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#163952';
+    ctx.fillRect(0,0,512,96);
+    ctx.font='bold 64px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillStyle=color;
+    ctx.fillText(label,canvas.width/2,71,490);
+    const map=new T.CanvasTexture(canvas);
+    map.colorSpace=T.SRGBColorSpace;
+    const mesh=new T.Mesh(new T.PlaneGeometry(width,width*96/canvas.width),new T.MeshBasicMaterial({map}));
+    mesh.position.set(x,y,z);
+    parent.add(mesh);
+    return mesh;
+  }
+  function finish() {
+    if(lights.length) reflections(T,scene,lights);
+    for(const [parent,batch] of batches) for(const [key,items] of batch) {
+      const lit=key.endsWith('*');
+      const mesh=new T.InstancedMesh(shapes[key.replace('*','')],lit?light:matte,items.length);
+      items.forEach(([p,c],i)=>{
+        p.updateMatrix();
+        mesh.setMatrixAt(i,p.matrix);
+        mesh.setColorAt(i,c);
+      });
+      mesh.castShadow=mesh.receiveShadow=!lit;
+      parent.add(mesh);
+    }
+    batches.clear();
+  }
+  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection};
+}
+
+// Camera-facing ribbons laid flat on the lake. One additive draw for all lamps.
+function reflections(T,scene,lights){
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms:scene.userData.lake,
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+    vertexShader:`
+      varying vec2 st;
+      varying float phase;
+      void main(){
+        vec3 p=instanceMatrix[3].xyz;
+        vec2 v=cameraPosition.xz-p.xz;
+        float stretch=clamp(length(v)/max(.1,cameraPosition.y-p.y),.15,3.);
+        vec2 dir=v/max(.001,length(v));
+        st=vec2(uv.x-.5,uv.y);
+        phase=p.x+p.z;
+        p.xz+=vec2(dir.y,-dir.x)*st.x*1.9+dir*st.y*stretch*4.;
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      varying float phase;
+      uniform float clock,sunlight;
+      void main(){
+        float t=phase+clock*2.;
+        float x=st.x+.048*sin(st.y*42.+t)+.035*cos(st.y*87.-t);
+        float wave=sin(st.y*69.+t+.7*sin(st.y*32.-t));
+        float flash=smoothstep(.3,1.,wave);
+        float w=.04+.17*flash+.046*cos(st.y*29.+t);
+        float glow=(.22+flash)*(1.-smoothstep(.01,max(.02,w),abs(x)));
+        gl_FragColor=vec4(vec3(1.,.58,.106),glow*(1.-st.y)*(1.55-.56*sunlight));
+        #include <colorspace_fragment>
+      }`
+  }),lights.length);
+  mesh.material.forceSinglePass=true;
+  lights.forEach(([x,z],i)=>mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(x,-.667,z)));
+  mesh.frustumCulled=false;
+  scene.add(mesh);
+}
+
+export function lake(T,scene) {
+  const uniforms={
+    clock:{value:0}, sunlight:{value:1},
+    hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
+    hazeRange:{value:new T.Vector2(120,310)}
+  };
+  scene.userData.lake=uniforms;
+  const water=new T.Mesh(new T.PlaneGeometry(840,840),new T.ShaderMaterial({
+    uniforms,
+    vertexShader:`
+      varying vec3 point;
+      void main(){
+        vec4 p=modelMatrix*vec4(position,1.);
+        point=p.xyz;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`
+      varying vec3 point;
+      uniform float clock,sunlight;
+      uniform vec3 hazeColor;
+      uniform vec2 hazeRange;
+      // Match the fourth-power coastline of the walkable islands.
+      float coast(vec2 p,float r){
+        vec2 q=p*p;
+        return sqrt(sqrt(dot(q,q)))-r;
+      }
+      float hash(vec2 p){
+        vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));
+        h+=dot(h,h.yzx+19.19);
+        return fract((h.x+h.y)*h.z);
+      }
+      void main(){
+        vec2 p=point.xz;
+        if(p.x < -119. && abs(p.y)<19. && p.x > -186.) discard;
+        float t=clock*.65;
+        vec3 v=cameraPosition-point;
+        vec3 view=normalize(v);
+        float range=length(v);
+        float edge=min(min(coast(abs(p)-16.,14.),coast(p+vec2(54.,42.),12.)),
+                       min(coast(p-vec2(0.,55.),11.),coast(p+vec2(0.,60.),13.)));
+        float swell=sin(p.x*.41+p.y*.64+t)+cos(p.x*.73-p.y*.26+t);
+        vec2 grid=mat2(.54,.54,-.97,.97)*p;
+        vec2 cell=floor(grid);
+        float facet=hash(cell+step(1.,dot(fract(grid),vec2(1.)))*.5);
+        float wave=sin(p.y*4.+sin(p.x*1.6+t)+t+swell)+cos(p.y*6.1+p.x*.8-t+2.*swell);
+        float detail=1.-smoothstep(.6,2.4,length(fwidth(p)));
+        float glint=smoothstep(1.74,2.,wave)*detail;
+        float shoal=1.-smoothstep(.6,5.4,edge+swell*.31);
+        float night=1.-smoothstep(.18,.72,sunlight);
+        vec3 c=mix(vec3(.004,.197,.57),vec3(.009,.58,.63),shoal);
+        c*=1.+.065*swell+detail*(.22*(facet-.5)+.033*wave);
+        c*=mix(vec3(sunlight),vec3(.115,.052,.124),night);
+        float foam=1.-smoothstep(.04,.24,abs(edge-.98-.13*wave));
+        c+=vec3(.40,.79,.86)*foam*smoothstep(-1.,1.,swell)*sunlight;
+        c+=glint*vec3(.36,.49,.53)*sunlight;
+        // Broad golden path toward the low western sun, broken by wave crests.
+        float sun=dot(normalize(view.xz+vec2(.00001)),normalize(vec2(.335,1.)));
+        float path=pow(max(0.,sun),470.)*(1.-smoothstep(.25,.66,view.y));
+        vec3 tint=mix(vec3(1.,.39,.08),vec3(.32,.63,1.),night);
+        c+=tint*path*(.13+glint*2.7+smoothstep(.5,1.85,wave)*.64);
+        gl_FragColor=vec4(mix(c,hazeColor,smoothstep(hazeRange.x,hazeRange.y,range)),1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  water.rotation.x=-Math.PI/2;
+  water.onBeforeRender=()=>{
+    if(scene.fog) uniforms.hazeRange.value.set(scene.fog.near,scene.fog.far);
+  };
+  water.position.set(0,-.68,0);
+  scene.add(water);
+  return uniforms;
+}

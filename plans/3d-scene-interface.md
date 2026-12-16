@@ -1,20 +1,19 @@
 # 3D scene interface
 
-The contract between the portfolio page (this repo) and the Toronto 3D scene, which is built and
-maintained separately. The page never edits the scene file: when it needs more control, the change
-is proposed here and the scene implements it.
+The portfolio consumes the classic global exported by the `xh-scene` npm workspace.
+The previous external script in `public/scene/` is archived and excluded from production.
 
-- **Scene file in use:** `public/scene/toronto-261213.js` (served as-is, not bundled)
+- **Scene source** lives in `packages/scene/src/`. Vite compiles the package in memory for dev and production.
 - **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
 - **Remake brief:** `plans/3d-scene-handoff.md` (controls, interactions, graphics settings to keep)
-- **New versions:** drop the file in `public/scene/` under a new dated name and point `scene.src` at it
-  (a new URL avoids stale browser and Cloudflare caches).
+- **Build** with `npm run build`. The development URL is `/scene/toronto.js`. The production HTML references
+  the content-hashed script in `docs/scene/`. The responsive loading picture uses the original loader-wide.webp and loader-tall.webp.
 
 ## Current contract
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto-202612135.js"></script> <!-- classic script, defines a global -->
+<script src="/scene/toronto.js"></script> <!-- dev URL -->
 <script>xiaoxihomeToronto.init('3d-scene-container');</script>
 ```
 
@@ -33,10 +32,8 @@ interface SceneOptions {
                                                     // 'after-click': zooms once the scene is clicked, until the pointer leaves it.
   font?: string | false;                            // CSS font-family for the HUD, or false to inherit the page's; either skips Google Fonts.
   loader?: { wide?: string; tall?: string } | false; // Loading-screen picture for landscape / portrait screens (portrait chosen once at start).
-                                                    // Default: loader-wide.webp / loader-tall.webp next to the script; false: gradient only.
-                                                    // A failed picture falls back to the copy next to the script, then to a CSS gradient.
-                                                    // (holdLoader is review-only: never pass it.)
-  onFullscreenChange?: (fullscreen: boolean) => void; // The scene's fullscreen button (top right) uses the Fullscreen API on the container;
+                                                    // No picture leaves the underlying hero background visible.
+  onFullscreenChange?: (fullscreen: boolean) => void; // The scene's fullscreen button uses the Fullscreen API on the scene root;
                                                     // without it (iPhone Safari) the container fills the window and this tells the page.
 }
 
@@ -48,11 +45,9 @@ interface SceneHandle {
 }
 ```
 
-What the scene does:
-- Loads three.js 0.160 (with OrbitControls, Reflector and ConvexGeometry) from jsDelivr as ES modules.
-- Injects its own stylesheet (`.xht …`). Unless `font` is given, it loads Archivo from Google Fonts.
-- Replaces the container's contents with its own canvas and on-screen controls (HUD): settings (top
-  left), the stats readout and a fullscreen button (top right), and a mode toolbar (bottom centre).
+The scene loads the Three.js 0.160 module from jsDelivr and uses the site's self-hosted font.
+It adds a scoped `.isles` root with its canvas and controls. Settings, fullscreen and camera views
+are at the top left, performance at the top right, and mode controls at the bottom.
 
 How the page uses it:
 - Loads the script after first paint (idle callback) and calls
@@ -60,7 +55,7 @@ How the page uses it:
   `scene.options` is `{ "loader": { … } }`.
 - Adds `<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>`.
 - The container is a full-bleed layer filling the whole first screen (`.hero .hero__scene`, `position: absolute; inset: 0`).
-  The extra specificity beats the scene's `.xht { position: relative }`. The hero is `height: 100svh`,
+  The hero is `height: 100svh`,
   so the container doesn't resize when a mobile browser's address bar shows or hides; it only resizes on
   real viewport changes (rotation, desktop window resize).
 - The page's hero text sits on a layer above the scene with `pointer-events: none`, so dragging
@@ -105,6 +100,10 @@ version and gets a line in the change log below.
 
 ## Change log
 
+- 2026-12-14 · xh-scene 0.1.0. New workspace with procedurally modelled islands, transport,
+  walk and flight modes, indoor transitions and an original lake shader. The public handle is
+  unchanged. See `packages/scene/README.md` for the implemented subset of the handoff.
+
 - **2026-12-12:** `toronto-261212.js` integrated with the one-argument `init`. Requests 1–7 written up.
 - **2026-12-12:** The scene now fills the whole first screen with the text layered on top. Request 8 (HUD insets) added.
 - **2026-12-12:** The page removed "Scroll to explore" and its fullscreen button, and hides its header over the hero. Request 8 withdrawn; request 9 (fullscreen in the scene, plus an optional callback) added.
@@ -121,3 +120,7 @@ version and gets a line in the change log below.
 - **2026-12-13:** Switched to `toronto-202612133.js` (874 KB). Interface change: the FPS/draw-call readout and its `stats` option are back, now defaulting to `true` (a choice saved in Settings still wins). The page shows it by relying on the default, so `site.json` is unchanged. `window.__ready` is still gone. The old `toronto-202612132.js` was removed.
 - **2026-12-13:** Switched to `toronto-202612134.js` (875 KB), same interface as `toronto-202612133.js`: content update from the scene maintainer. The old `toronto-202612133.js` was removed.
 - **2026-12-13:** Switched to `toronto-202612135.js` (876 KB), same interface as `toronto-202612134.js`: content update from the scene maintainer. The old `toronto-202612134.js` was removed.
+
+- 2026-12-14 • Aerial rendering pass in packages/scene. Added a shared time cycle, sky and lake lighting, updated Equinox and landmark details, and adjusted the overview lens. The desktop film offset follows the enclosing hero is-exploring class. Standalone embeds centre the view. The public init options and lifecycle handle are unchanged.
+- 2026-12-14 • Equinox and City Hall exterior pass. The City Hall destination now starts inside the skating oval. Named camera selections persist until a manual orbit change or mode switch. The public scene handle is unchanged.
+- 2026-12-15 • City Hall now uses world-space rooms, an escalator, two roof lifts and five Travel stops. The lift cabin uses an isolated camera layer only during transit. Restored both original loading images, orientation-based preloads and a staged progress display. The page renders a responsive picture before scene startup. The scene handles the transition to WebGL.

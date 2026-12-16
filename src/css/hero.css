@@ -44,6 +44,14 @@
   z-index: 0;
 }
 
+.hero__loading img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* The text layer lets pointer input through to the scene, except on its own links and buttons. */
 .hero__inner {
   position: relative;

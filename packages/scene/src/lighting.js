@@ -1,0 +1,96 @@
+const presets={Night:0,Day:10/24,Dusk:.745,Auto:.35};
+
+// Keep the shadow caster fixed so a changing sky does not invalidate the
+// cached depth map. The visible sun follows the clock along the horizon.
+export function lighting(T,scene,sun,sky,water){
+  const smooth=T.MathUtils.smoothstep;
+  const colors=new Map();
+  function color(n){
+    if(!colors.has(n))colors.set(n,new T.Color(n));
+    return colors.get(n);
+  }
+  const uniforms={
+    horizon:{value:scene.fog.color},zenith:{value:new T.Color()},
+    solar:{value:new T.Vector3()},dark:{value:0}
+  };
+  const dome=new T.Mesh(new T.SphereGeometry(1,32,16),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,uniforms,
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
+      }`,
+    fragmentShader:`
+      uniform vec3 horizon,zenith,solar;
+      uniform float dark;
+      varying vec3 ray;
+      void main(){
+        vec3 v=normalize(ray);
+        float y=smoothstep(-.03,.62,v.y);
+        vec3 c=mix(horizon,zenith,sqrt(y));
+        float s=dot(v,solar);
+        vec2 cell=v.xz/max(.08,v.y)*95.;
+        float seed=fract(sin(dot(floor(cell),vec2(41.7,33.8)))*2531.);
+        float star=step(.987,seed)*(1.-smoothstep(.02,.19,length(fract(cell)-.5)));
+        c+=dark*y*star;
+        c+=vec3(1.,.56,.22)*(pow(max(s,0.),18.)*.6+smoothstep(.998,.999,s));
+        c+=vec3(.59,.75,1.)*dark*(.18*pow(max(-s,0.),52.)+smoothstep(.999,.9993,-s));
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  dome.frustumCulled=false;
+  scene.add(dome);
+
+  // One additive batch, depth tested against architecture.
+  const points=new T.BufferGeometry();
+  points.setAttribute('position',new T.Float32BufferAttribute(scene.userData.lanterns,3));
+  const lamps=new T.Points(points,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        p.z+=.16;
+        gl_Position=projectionMatrix*p;
+        gl_PointSize=clamp(940.*projectionMatrix[1][1]/max(1.,-p.z),3.,145.);
+      }`,
+    fragmentShader:`
+      uniform float dark;
+      void main(){
+        float r=length(gl_PointCoord-.5)*2.;
+        float glow=pow(max(0.,1.-r),3.);
+        gl_FragColor=vec4(1.,.44,.075,glow*(.44+dark*1.32));
+      }`
+  }));
+  scene.add(lamps);
+  let phase=0,mode,start,end,elapsed;
+  return (time,dt,reduced,inside)=>{
+    lamps.visible=!inside;
+    if(mode!==time){
+      start=phase;
+      end=presets[time];
+      if(end<phase)end++;
+      elapsed=mode?0:3;
+      mode=time;
+    }
+    if(reduced)elapsed=3;
+    if(elapsed<3){
+      elapsed+=dt;
+      phase=(start+(end-start)*smooth(elapsed,0,3))%1;
+    }else phase=time==='Auto'?(phase+dt/120)%1:presets[time];
+    const angle=phase*Math.PI*2,alt=-Math.cos(angle);
+    const day=smooth(alt,0,.65),night=1-smooth(alt,-.38,.035);
+    const tint=(out,n,d,m)=>out.copy(color(d)).lerp(color(m),day).lerp(color(n),night);
+    tint(scene.fog.color,0x102953,0xffb493,0xbeedff);
+    tint(uniforms.zenith.value,0x060b28,0x525eac,0x2885eb);
+    uniforms.solar.value.set(Math.sin(angle)*.52,alt,-Math.abs(Math.sin(angle))).normalize();
+    uniforms.dark.value=night+.26*(1-day);
+    tint(sun.color,0xb1ceff,0xffc387,0xffedcb);
+    tint(sky.color,0x709aff,0xfff5ff,0xe1f5ff);
+    tint(sky.groundColor,0xcb809b,0xe8b0ab,0xffd3b2);
+    sun.intensity=3.1+.17*day-2.34*night;
+    sky.intensity=1.73-.16*day-.93*night;
+    water.sunlight.value=.82+.18*day-.66*night;
+  };
+}
