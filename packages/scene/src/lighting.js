@@ -11,7 +11,7 @@ export function lighting(T,scene,sun,sky,water){
   }
   const uniforms={
     horizon:{value:scene.fog.color},zenith:{value:new T.Color()},
-    solar:{value:new T.Vector3()},dark:{value:0}
+    solar:water.solar,dark:{value:0}
   };
   const dome=new T.Mesh(new T.SphereGeometry(1,32,16),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
@@ -84,7 +84,7 @@ export function lighting(T,scene,sun,sky,water){
     const tint=(out,n,d,m)=>out.copy(color(d)).lerp(color(m),day).lerp(color(n),night);
     tint(scene.fog.color,0x102953,0xffb493,0xbeedff);
     tint(uniforms.zenith.value,0x060b28,0x525eac,0x2885eb);
-    uniforms.solar.value.set(Math.sin(angle)*.52,alt,-Math.abs(Math.sin(angle))).normalize();
+    uniforms.solar.value.set(Math.sin(angle),alt,-.18*Math.abs(Math.sin(angle))).normalize();
     uniforms.dark.value=night+.26*(1-day);
     tint(sun.color,0xb1ceff,0xffc387,0xffedcb);
     tint(sky.color,0x709aff,0xfff5ff,0xe1f5ff);

@@ -15,12 +15,13 @@ import { studio, lake } from './studio.js';
 import { interiors } from './interiors.js';
 import { explorer } from './explorer.js';
 import { centreIsland, ferryRoute } from './ferry.js';
+import { hiking } from './hiking.js';
 import { outskirts, traffic } from './travels.js';
 
 export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
-  Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':[6,-59],
+  Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':[17,-63], Cabin:[4.54,-63],
   'GO Station':[-39,13], Niagara:[-106,10], 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
@@ -413,6 +414,8 @@ export function world(T,scene) {
 
   const api={...s,T,scene,random,actions,animate,tree,lamp,island,plank,floor,block,paths};
   centreIsland({...api,barriers});
+  island(0,-60,13,true);
+  const forest=hiking({...api,barriers,lanterns});
   outskirts(api);
   const ferry=ferryRoute(api);
   const tram=transit({...api,barriers});
@@ -434,7 +437,7 @@ export function world(T,scene) {
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
   outdoor.push(...scene.children.filter(obj=>obj.isInstancedMesh));
-  return {ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
+  return {forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
     for(const obj of outdoor)obj.visible=!room;
     for(const r of Object.values(rooms))r.g.visible=r===room;
     return room;

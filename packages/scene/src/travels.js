@@ -4,38 +4,6 @@ const {sin,cos,PI,hypot,abs}=Math;
 export function outskirts(s){
   const {group,box,cyl,cone,ball,rock,rod,sign,tree,island,random,plank,floor,animate,actions}=s;
   island(-54,-42,12,true);
-  island(0,-60,13);
-  // A-frame faces the city, with a clear trail from the southern landing.
-  for(let i=0;i<60;i++){
-    const x=random()*19-10,z=random()*18-69;
-    if(hypot((x+3)/5,(z+60)/4)<1 || (x>1&&z>-64) || (abs(x)<2&&z>-58))continue;
-    const h=2.25+random()*3.4;
-    cyl(wood,x,.57,z,.14,1.14,.14);
-    for(let j=0;j<3;j++)cone([0x17604b,0x268056,0x54a448][j],x,h*(.37+j*.22),z,h*(.29-j*.05),h*.55,h*(.29-j*.05));
-  }
-  for(let i=0;i<32;i++){
-    const a=i*PI/16;
-    rock(i%2?0x867d74:0xc6b7a1,-3+4*cos(a),.22,-60+3*sin(a),.59,.33,.52);
-  }
-  cyl(0x269eaf,-3,.11,-60,4,.22,3);
-  for(const side of [-1,1]){
-    box(0xb44834,5+side*1.53,2.22,-60,5.55,.24,6).rotation.z=-side*.98;
-    for(let j=-3;j<=3;j++)rod(wood,[5,.0+4.65,-60+j],[5+side*3.14,.02,-60+j],.1);
-    for(let i=0;i<4;i++)box(wood,5+side*(1.42-i*.31),.52+i,-57.1,2.65-i*.62,.98,.18);
-    box(gold,5+side*1.32,1.15,-56.96,.57,.89,.09);
-    s.lamp(5+side*2,-55.3);
-  }
-  box(steel,5,1,-56.93,1.28,2,.15);
-  box(0x894d2b,5,1,-56.82,1.08,1.8,.08);
-  box(wood,5,.08,-55.95,6,.16,2.2);
-  box(steel,6.4,3.29,-61.4,.61,2.62,.64);
-  for(let i=0;i<14;i++)rock(0xc69d78,5*(1-i/14),.037,-54.6+i*.51,.83,.05,.44);
-  box(wood,5,.5,-61.4,2,.8,1);
-  box(cream,5,.98,-61.4,2,.15,1);
-  box(steel,5,.7,-58.5,1,1.4,.72);
-  box(gold,5,.6,-58.9,.74,.64,.1);
-  plank([10,0,-60],[17,0,-60],false,2.8);
-
   // Railway to the gorge. The lake is clipped away over the low river.
   plank([-36.87,0,13],[-45,0,13],false,5);
   for(let i=0;i<4;i++){

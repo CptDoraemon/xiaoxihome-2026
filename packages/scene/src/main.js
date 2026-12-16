@@ -65,10 +65,10 @@ async function start(T,root,options,stage){
   const map=world(T,scene),player=map.player.body,p=player.position;
   const {park,game,aquarium,tram,airport,ferry}=map;
   const flightDeck=airport.plane.userData;
-  const stops={...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations};
+  const stops={...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
   let spectator=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
-  const enclosed=(x,z)=>inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
+  const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
   const city=circulation(map.city,p),tower=towerCirculation(map.tower,p);
   // Isolate the closed cabin while it passes through the podium floor.
   // The world stays live and the passenger follows its actual elevation.
@@ -241,6 +241,8 @@ async function start(T,root,options,stage){
       if(name==='City Hall'){yaw=.32;pitch=.54;focus.set(-16,3.45,17.8);distance=38}
       if(name==='Rogers Centre'){yaw=PI+.21;pitch=.75;focus.set(16,1.38,15);distance=33}
       if(name==='Centre Island'){yaw=.07;pitch=.65;focus.set(0,1.4,55);distance=37}
+      if(name==='Hiking Island'){yaw=PI/2;pitch=.305;focus.set(1,1.4,-60);distance=39}
+      if(name==='Cabin'){yaw=PI/2+.16;pitch=.135;focus.set(9,2.12,-63);distance=17}
       if(name==='Airport'){yaw=.08;pitch=.79;focus.set(-54,1.12,-42);distance=32}
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
@@ -275,6 +277,9 @@ async function start(T,root,options,stage){
     pitch=name==='Vari Hall lobby'?-.22:city.active||tower.active||inYork?.085:.24;
     if(stops[name])pitch=inPark(x,z)?.22:name==='Koi garden'?.35:-.045;
     if(ferry.hint(p)||name==='Island airstrip')pitch=.1;
+    if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
+    if(name==='Cabin'){yaw=-PI/2;pitch=-.04;arrival=-1}
+    if(name==='Pine ridge')pitch=.35;
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -546,6 +551,7 @@ async function start(T,root,options,stage){
     let angle=yaw,d=distance;
     const inYork=mode==='walk'&&!riding&&!free&&!room&&map.york.indoors(p.x,p.z);
     const southeast=mode==='walk'&&!room&&!riding&&!free&&enclosed(p.x,p.z);
+    const hut=southeast&&map.forest.indoors(p.x,p.z);
     const lounge=southeast&&airport.indoors(p.x,p.z);
     const tank=southeast&&aquarium.indoors(p.x,p.z);
     const apron=mode==='walk'&&!riding&&!room&&!free&&p.x<-43&&p.x>-66&&p.z<-35&&p.z>-48;
@@ -577,7 +583,7 @@ async function start(T,root,options,stage){
       // Probe the same collision surface used for movement, leaving space over open water.
       for(let sample=.25;sample<d;sample+=.2){
         const x=p.x+sin(yaw)*sample,z=p.z+cos(yaw)*sample;
-        if(map.obstructed(x,z)||enclosed(x,z)||map.york.indoors(x,z)){d=Math.max(.1,sample-.25);break}
+        if((p.z < -46 && (map.ground(x,z)??0)>focus.y+sample*sin(pitch)-.18)||map.obstructed(x,z)||enclosed(x,z)||map.york.indoors(x,z)){d=Math.max(.1,sample-.25);break}
       }
       firstPerson=d<(firstPerson?1.6:1.15);
       if(firstPerson){player.visible=false;focus.y+=.06;d=.1}
@@ -607,12 +613,13 @@ async function start(T,root,options,stage){
     const yorkFill=inYork&&p.y<7.9;
     const towerFill=tower.active&&tower.label!=='CN Tower patio';
     fill.color.setHex(tank&&p.z<14.5?0x60dfff:0xffda9c);
-    fill.intensity=lounge?2.42:tram.aboard?1.22:tank?(p.z<14.5?.6:2.6):southeast?1.15:inLift?2.2:city.level==='Lobby'?4.6:inCouncil?3.6:towerFill?2.8:yorkFill?2.15:0;
-    if(tram.aboard)fill.position.set(p.x,p.y+.56,p.z);
+    fill.intensity=hut?4.1:lounge?2.42:tram.aboard?1.22:tank?(p.z<14.5?.6:2.6):southeast?1.15:inLift?2.2:city.level==='Lobby'?4.6:inCouncil?3.6:towerFill?2.8:yorkFill?2.15:0;
+    if(hut)fill.position.set(7,2.51,-63);
+    else if(tram.aboard)fill.position.set(p.x,p.y+.56,p.z);
     else if(inLift)fill.position.set(p.x,p.y+1.94,p.z-.32);
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
-    camera.fov=pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    camera.fov=hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
     d*=1+1.01*wide;
     camera.far=380+d;
     camera.near=mode==='orbit'?Math.max(.08,d*.006):.055;

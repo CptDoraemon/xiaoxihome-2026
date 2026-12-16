@@ -68,7 +68,7 @@ export function studio(T, scene) {
     bar.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.sub(u).normalize());
     return bar;
   }
-  function tree(x,z,size=1,autumn=false,y=0){
+  function tree(x,z,size=1,autumn=false,y=0,conifer=false){
     // Local seed keeps planting independent of build order.
     const seed=Math.sin(x*67.47+z*18.37)*4358.55;
     const f=seed-Math.floor(seed), a=f*31;
@@ -76,7 +76,7 @@ export function studio(T, scene) {
     planting={x,z,top:y+3.45*h,radius:h*1.32,hidden:false,parts:[]};
     trees.push(planting);
     cyl(0x74412e,x,y+.83*h,z,.115*h,1.66*h,.115*h);
-    if(!autumn && f<.16){
+    if(conifer || (!autumn && f<.16)){
       for(let j=0;j<3;j++){
         const w=(.93-j*.18)*h;
         cone([0x176a50,0x389749,0x80bb39][j],x,y+(1.52+j*.64)*h,z,w,1.63*h,w).rotation.y=a+j;
@@ -177,7 +177,7 @@ function reflections(T,scene,lights){
 
 export function lake(T,scene) {
   const uniforms={
-    clock:{value:0}, sunlight:{value:1},
+    solar:{value:new T.Vector3(-1,0,0)},clock:{value:0}, sunlight:{value:1},
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
     hazeRange:{value:new T.Vector2(120,310)}
   };
@@ -194,7 +194,7 @@ export function lake(T,scene) {
     fragmentShader:`
       varying vec3 point;
       uniform float clock,sunlight;
-      uniform vec3 hazeColor;
+      uniform vec3 hazeColor,solar;
       uniform vec2 hazeRange;
       // Match the fourth-power coastline of the walkable islands.
       float coast(vec2 p,float r){
@@ -231,7 +231,7 @@ export function lake(T,scene) {
         c+=vec3(.40,.79,.86)*foam*smoothstep(-1.,1.,swell)*sunlight;
         c+=glint*vec3(.36,.49,.53)*sunlight;
         // Broad golden path toward the low western sun, broken by wave crests.
-        float sun=dot(normalize(view.xz+vec2(.00001)),normalize(vec2(.335,1.)));
+        float sun=dot(normalize(view.xz+vec2(.00001)),normalize(-solar.xz+vec2(.00001)));
         float path=pow(max(0.,sun),470.)*(1.-smoothstep(.25,.66,view.y));
         vec3 tint=mix(vec3(1.,.39,.08),vec3(.32,.63,1.),night);
         c+=tint*path*(.13+glint*2.7+smoothstep(.5,1.85,wave)*.64);

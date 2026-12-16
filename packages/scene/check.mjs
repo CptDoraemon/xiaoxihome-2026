@@ -560,3 +560,56 @@ console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera tre
   assert.equal(map.ground(2,62),null);
   console.log('Ferry round trip, gates, piers, green and airstrip passed');
 }
+
+{
+  const {loop,destinations}=map.forest;
+  const hill=scene.getObjectByName('Pine ridge');
+  const pane=scene.getObjectByName('Cabin glazing');
+  for(const [name,[x,z]] of Object.entries(destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
+  for(const sign of [1,-1]){
+    let last;
+    for(let i=0;i<=600;i++){
+      const t=sign===1?i/600:1-i/600;
+      const {x,z}=loop.getPointAt(t);
+      const h=map.ground(x,z);
+      assert.ok(h!=null&&(!i||Math.abs(h-last)<.24),'Trail at '+[x,z,h,last]);
+      last=h;
+      ray.set(new T.Vector3(x,8,z),new T.Vector3(0,-1,0));
+      const deck=(x>=4&&x<=12.2&&Math.abs(z+63)<=3.32)||(x>=5&&x<=16&&Math.abs(z+51)<=1.04);
+      const terrain=ray.intersectObject(hill)[0]?.point.y;
+      assert.ok(Math.abs(terrain-(deck?.025:h))<.05,'Ridge surface at '+[x,z,h]);
+    }
+    for(let i=0;i<145;i++){
+      const x=sign===1?4.5+i*.1:18.9-i*.1;
+      assert.ok(map.ground(x,-63)>.12,'Cabin to lake at '+x);
+    }
+  }
+  assert.equal(map.ground(-2,-58),null);
+  assert.ok(map.ground(-6,-67)>3);
+  for(const x of [4,6.2,8.4,10])assert.equal(map.ground(x,-61.7),null);
+  for(const [y,z,blocked] of [[1,-63,false],[1,-62,true],[3,-63,true]]){
+    ray.set(new T.Vector3(4.54,y,z),new T.Vector3(1,0,0));
+    assert.equal(ray.intersectObject(pane).length>0,blocked);
+  }
+  console.log('Forest circuit, ridge, pond barriers, cabin and jetty passed');
+}
+
+{
+  const {lighting}=await import('./src/lighting.js');
+  scene.fog=new T.Fog(0,103,337);
+  const sky=lighting(T,scene,new T.DirectionalLight(),new T.HemisphereLight(),map.water);
+  sky('Dusk',0,true,false);
+  const sun=map.water.solar.value;
+  assert.ok(sun.x<-.96&&sun.y>0&&sun.y<.05);
+  for(const aspect of [16/9,390/844]){
+    const cam=new T.PerspectiveCamera(47,aspect,.1,440);
+    const d=39*Math.max(1,.86/aspect);
+    cam.position.set(1+d*Math.cos(.305),1.4+d*Math.sin(.305),-60);
+    cam.lookAt(1,1.4,-60);
+    cam.updateMatrixWorld();
+    for(const point of [sun.clone().multiplyScalar(300).add(cam.position),new T.Vector3(10,5.6,-63),new T.Vector3(19,.145,-63)]){
+      point.project(cam);
+      assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<1,'Hiking Island sunset framing');
+    }
+  }
+}

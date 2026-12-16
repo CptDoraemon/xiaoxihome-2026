@@ -20,11 +20,9 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the local ferry commit.** Begin milestone 7's northern trail now.
-Replace the north proxy in travels.js with a walkable forest circuit, pond, ridge,
-east-facing A-frame and furnished interior connected to the jetty. Verify the sunset view
-from the east. Continue with the western corridor, Niagara, life/performance and outstanding
-acceptance across 1–9. Update this paragraph as work advances. Do not publish.
+**Resume here after the local northern trail commit.** Start milestone 8 with the western
+station, underwater road and GO train. Continue to Niagara, life/performance and outstanding
+acceptance across 1–9. Recheck the hiking views when IAB is available. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
 `node packages/scene/check.mjs "C:/Users/yxx08/AppData/Local/Temp/xh-three-0.160.0-publish.mjs"` (pinned module
@@ -129,3 +127,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Replaced the wheeled ferry with a double-ended vessel on a straight crossing. Its lower deck carries walking visitors, with eight seconds alongside and twelve seconds underway per leg. Walk through the gate without E. The two piers link the southwest ring and the landing green. Added benches, a stone lighthouse with a lit gallery, a runway bridge, round apron, windsock, edge lights and the shared twin-prop.
 - Compared the production preview before and after against centre_island-overview-1.webp. The dedicated view now shows the runway beyond the green and the airplane clear of the centreline. Checked both pier arrivals, the closed barrier and walking aboard from the city in IAB. Added a setback at the gate and arrival countdown after the camera reached the edge. No console errors or warnings sampled. The browser advanced simulation time slowly during repeated key presses. Full manual disembarkation, return, dusk/night checks, touch, performance and Lighthouse remain open.
 - Offline checks passed both directions, passenger offset, closed gates, threshold safety, benches, route to the airstrip and blocked lighthouse and aircraft. Fixture counted 703,353 instanced triangles. Standalone scene, multiplayer handoff and Vite production builds passed. The upper deck and lighthouse interior are decorative. There are no passengers, geese or moving wake yet. The ferry does not evade the player's boat. Next implement the northern trail and cabin.
+
+### 2026-12-16 â€¢ Northern trail and sunset
+
+- Replaced the north proxy with a continuous ridge and forest loop, pond, bench, two docks, lanterns and east-facing red A-frame. The Cabin Travel stop looks east through the opening toward the jetty. Hiking Island starts on the jetty looking west. Added Pine ridge and Forest dock. Adjusted the shared solar direction and lake glints. Used hiking_island-overview-1.webp and hiking_island-cabin_interior-1.webp for layout.
+- The world fixture passed both directions around the trail and through the cabin, terrain raycasts, pond and furniture barriers and glazing rays after moving two planters off the path. Checked projection of the sun, roof peak and jetty at 16:9 and 390Ã—844. Fixture counted 701,143 visible instanced triangles, excluding terrain and other regular meshes. Standalone, handoff and Vite production builds passed via Node.
+- IAB reported unavailable with no browsers listed. No live captures, console, Lighthouse, physical touch or performance results in this pass. Check both presets at dusk, day and night including actual sun visibility, roof and walking camera clearances and lake highlights elsewhere. No bikes, bed interaction, puppy, campfire or canoe yet. The pond has static ripples. Next implement the western station and curved underwater corridor, then replace the cave room and summit teleport with a continuous route.
