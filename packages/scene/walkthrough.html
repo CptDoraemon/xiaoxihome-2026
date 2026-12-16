@@ -50,6 +50,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
+  Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
   Lighting:[['Day'],['Dusk'],['Night']],
@@ -87,6 +88,12 @@ async function run(name){
     key('KeyG',true);key('KeyG',false);
     for(const [label,input,frames] of suites[name]){
       status.textContent='Checking '+label;
+      if(name==='Aerial'){
+        select('Camera views',label);
+        for(let i=0;i<32;i++)tick();
+        capture(label);
+        continue;
+      }
       if(name==='Crossings'){
         select('Teleport','Marina');
         tick();

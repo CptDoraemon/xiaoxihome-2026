@@ -236,7 +236,7 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,block}
     }
     return floors[level];
   }
-  return {cabin,surface};
+  return {root:tower,cabin,surface};
 }
 
 export function towerCirculation(tower,p){

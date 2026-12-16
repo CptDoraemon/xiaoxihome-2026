@@ -134,7 +134,7 @@ async function start(T,root,options,stage){
   pass.add(new T.Mesh(new T.PlaneGeometry(2,2),resolve));
   const atmosphere=lighting(T,scene,sun,sky,map.water);
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
-  let clock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
+  let clock=0,waterClock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
   let action=null,riding=null,hover=false,clicked=false,full=false;
   let frames=0,elapsed=0,res,shadow,adaptive,firstDrag=true,triangles=0;
   let speed=0,steering=0;
@@ -241,7 +241,10 @@ async function start(T,root,options,stage){
     }
     riding=null;
   }
+  let orbitMove=null,portraitSetback=0;
   function changeMode(next,focusCanvas=true){
+    orbitMove=null;
+    portraitSetback=0;
     leaveGame();
     park.reset();
     tram.clear();
@@ -269,6 +272,8 @@ async function start(T,root,options,stage){
     if(focusCanvas)canvas.focus({preventScroll:true});
   }
   function view(name){
+    const from=mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'
+      ?{point:focus.clone(),yaw,pitch,distance,portraitSetback}:null;
     changeMode('orbit');
     ui.views.value=name;
     spin=name==='Spin';
@@ -281,7 +286,7 @@ async function start(T,root,options,stage){
       if(name==='City Hall'){yaw=.32;pitch=.54;focus.set(-16,3.45,17.8);distance=38}
       if(name==='Rogers Centre'){yaw=PI+.21;pitch=.75;focus.set(16,1.38,15);distance=33}
       if(name==='Centre Island'){yaw=.07;pitch=.65;focus.set(0,1.4,55);distance=37}
-      if(name==='Hiking Island'){yaw=PI/2;pitch=.305;focus.set(1+woods.dx,2.6,-60+woods.dz);distance=39}
+      if(name==='Hiking Island'){yaw=PI/2-.12;pitch=.305;focus.set(1+woods.dx,2.6,-60+woods.dz);distance=39}
       if(name==='Cabin'){yaw=PI/2+.16;pitch=.135;focus.set(9+woods.dx,2.12,-63+woods.dz);distance=17}
       if(name==='Airport'){yaw=.08;pitch=.79;focus.set(-54+field.dx,1.12,-42+field.dz);distance=32}
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
@@ -291,6 +296,24 @@ async function start(T,root,options,stage){
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
+    portraitSetback=name==='Airport'||name==='Centre Island'?.15:0;
+    if(from){
+      const arc=Math.min(110,from.point.distanceTo(focus)*.65);
+      const turn=Math.atan2(sin(yaw-from.yaw),cos(yaw-from.yaw));
+      orbitMove={from,arc,turn,start:clock,to:focus.clone(),pitch,distance,portraitSetback};
+    }
+  }
+  function animateView(){
+    if(!orbitMove)return;
+    const {from,to,arc,start,turn,pitch:tilt,distance:range}=orbitMove;
+    const blend=reduced.matches?1:T.MathUtils.smoothstep(clock-start,0,1.4);
+    focus.lerpVectors(from.point,to,blend);
+    focus.y+=arc*sin(PI*blend);
+    portraitSetback=from.portraitSetback+(orbitMove.portraitSetback-from.portraitSetback)*blend;
+    distance=from.distance+(range-from.distance)*blend;
+    yaw=from.yaw+turn*blend;
+    pitch=from.pitch+(tilt-from.pitch)*blend;
+    if(blend===1)orbitMove=null;
   }
   function travel(name){
     leaveGame();
@@ -337,6 +360,7 @@ async function start(T,root,options,stage){
   }
   function jump(){
     if(game.active||spectator||tram.aboard||ferrySeat||lookout){interact();return}
+    if(free)return;
     if(mode==='walk'&&p.x>caveMouth&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
   }
   function endLookout(){
@@ -553,9 +577,10 @@ async function start(T,root,options,stage){
     const stride=dt*(p.x<caveMouth||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
     const x=(dx*cos(yaw)+dz*sin(yaw))*stride,z=(dz*cos(yaw)-dx*sin(yaw))*stride;
     if(free){
-      const amount=keys.has('ShiftLeft')||keys.has('ShiftRight')?6:2;
-      p.x+=x*amount;p.z+=z*amount;
-      p.y+=amount*stride*(dz*sin(pitch)+Number(keys.has('Space')));
+      const amount=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?42:14)/Math.max(1,hypot(dx,dz));
+      p.x+=amount*(dx*cos(yaw)+dz*cos(pitch)*sin(yaw));
+      p.z+=amount*(dz*cos(pitch)*cos(yaw)-dx*sin(yaw));
+      p.y+=amount*(dz*sin(pitch)+Number(keys.has('Space')));
       player.visible=false;
       focus.copy(p);
       ui.hint.textContent='Free flight · Esc to exit';
@@ -697,7 +722,8 @@ async function start(T,root,options,stage){
     }
     ferry.update(clock,mode==='walk'&&!riding&&!free?p:null,riding?.boat?riding.v:null);
     map.traffic.advance(dt,mode==='walk'&&!riding&&!free?p:absent,map.car);
-    map.update(clock,mode==='walk'?p:{x:Infinity,z:Infinity});
+    waterClock+=dt*(reduced.matches?.4:1);
+    map.update(clock,mode==='walk'?p:absent,waterClock);
     // Keep the static shadow cache, refreshing it in steps during roof travel.
     if(shadow&&shadowRoof!==park.opening&&(Math.abs(shadowRoof-park.opening)>.055||park.opening===park.openingTarget)){
       shadowRoof=park.opening;
@@ -708,7 +734,8 @@ async function start(T,root,options,stage){
     if(beam.visible)beam.material.opacity=.27*(1-(clock-arrival)/.55);
     if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
     if(mode==='walk')walk(dt);
-    if(spin)yaw+=dt*.09;
+    animateView();
+    if(spin&&!orbitMove)yaw+=dt*.09;
     if(mode==='fly'&&!aircraft.visible)view('Airport');
     let angle=yaw,d=distance;
     const inYork=mode==='walk'&&!riding&&!free&&map.york.indoors(p.x,p.z);
@@ -808,7 +835,8 @@ async function start(T,root,options,stage){
     scene.fog.far=337*framing;
     if(mode==='orbit'){
       d*=framing;
-      if(!followTram&&distance>85&&focus.x>-130)focus.x=0;
+      const narrow=1-T.MathUtils.smoothstep(camera.aspect,.5,.86);
+      d*=1+portraitSetback*narrow;
     }
     const portrait=mode==='orbit'&&camera.aspect<.86&&distance>85;
     // A longer lens keeps the tower upright and the near and far islands similar in size.
@@ -870,6 +898,7 @@ async function start(T,root,options,stage){
       camera.quaternion.premultiply(aircraft.quaternion);
     }
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
+    map.tower.root.visible=camera.position.distanceToSquared(map.tower.root.position)<395**2;
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
     if(map.detail(camera.position,camera.projectionMatrix.elements[5])&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
@@ -898,7 +927,7 @@ async function start(T,root,options,stage){
       ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
     if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!riding?.drive)return;
-    if(riding?.drive&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
+    if((riding?.drive||free)&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
     const shortcuts={
       KeyG:()=>changeMode('walk'),KeyF:()=>changeMode('fly'),KeyE:interact,
       KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.dest.focus();ui.dest.showPicker?.()}},
@@ -919,8 +948,13 @@ async function start(T,root,options,stage){
   on(window,'keyup',e=>keys.delete(e.code));
   on(canvas,'pointerenter',()=>hover=true);
   on(canvas,'pointerleave',()=>{hover=clicked=false;if(!root.contains(document.activeElement))clear()});
-  let tapStart=null;
+  let tapStart=null,lastTap=null;
   on(canvas,'pointerup',e=>{
+    if(mode==='fly'&&e.pointerType==='touch'&&tapStart&&hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)<8){
+      if(lastTap&&e.timeStamp-lastTap.timeStamp<350&&hypot(lastTap.clientX-e.clientX,lastTap.clientY-e.clientY)<32){
+        yaw=0;pitch=cockpit?.09:.29;lastTap=null;
+      }else lastTap=e;
+    }
     if(!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
       hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)>8)return;
     const bounds=canvas.getBoundingClientRect();
@@ -943,10 +977,29 @@ async function start(T,root,options,stage){
   });
   on(canvas,'lostpointercapture',e=>{pointers.delete(e.pointerId);steering=0});
   on(canvas,'dblclick',()=>{if(mode==='fly'){yaw=0;pitch=cockpit?.09:.29}});
-  function zoom(scale){
+  // Keep the same point on the target plane under a wheel or pinch.
+  const anchorRay=new T.Raycaster(),zoomPoint=new T.Vector3(),zoomPlane=new T.Plane();
+  function zoom(scale,x,y){
+    if(mode==='fly'||lookout?.rest||riding?.go||tram.aboard)return;
     if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,70);return}
-    if(mode==='orbit'&&!followTram)ui.views.value='Custom';
-    distance=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:145);
+    if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
+    const next=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:145);
+    if(mode==='orbit'&&!followTram&&x!==undefined){
+      const rect=canvas.getBoundingClientRect();
+      anchorRay.setFromCamera({x:2*(x-rect.left)/rect.width-1,y:1-2*(y-rect.top)/rect.height},camera);
+      zoomPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(zoomPoint),focus);
+      if(anchorRay.ray.intersectPlane(zoomPlane,zoomPoint)){
+        // The overview lens changes with range. Account for both camera
+        // setback and vertical FOV when computing the new plane extent.
+        const extent=r=>{
+          const wide=T.MathUtils.smoothstep(r,50,119);
+          return r*(1+1.01*wide)*Math.tan((47-20*wide)*PI/360);
+        };
+        focus.lerp(zoomPoint,1-extent(next)/extent(distance));
+        focus.y=clamp(focus.y,1,44);
+      }
+    }
+    distance=next;
   }
   on(canvas,'pointermove',e=>{
     const prev=pointers.get(e.pointerId);
@@ -958,12 +1011,12 @@ async function start(T,root,options,stage){
     const other=[...pointers.values()].find(v=>v.pointerId!==e.pointerId);
     if(other){
       const gap=v=>Math.max(1,hypot(v.clientX-other.clientX,v.clientY-other.clientY));
-      zoom(gap(prev)/gap(e));
+      zoom(gap(prev)/gap(e),(e.clientX+other.clientX)/2,(e.clientY+other.clientY)/2);
     }else{
       spin=false;
-      if(mode==='orbit'&&!followTram)ui.views.value='Custom';
-      if(riding?.drive&&e.pointerType==='touch') steering=clamp(steering-(e.clientX-prev.clientX)/70,-1,1);
-      else yaw-=(e.clientX-prev.clientX)*(lookout?.fov ? .0015 : .006);
+      if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
+      if(riding?.drive&&e.pointerType==='touch')steering=clamp(steering-(e.clientX-prev.clientX)/70,-1,1);
+      yaw-=(e.clientX-prev.clientX)*(lookout?.fov ? .0015 : .006);
       if(cockpit)yaw=clamp(yaw,-PI*5/6,PI*5/6);
       pitch=clamp(pitch+(e.clientY-prev.clientY)*(lookout?.fov ? .0015 : .005),mode==='orbit'?.06:-1.22,1.48);
     }
@@ -973,7 +1026,7 @@ async function start(T,root,options,stage){
     if(paused||mode==='fly'||(options.wheel==='after-click'&&!clicked))return;
     if(options.wheel==='modifier'&&!e.ctrlKey&&!e.metaKey){ui.notify('Hold Ctrl or ⌘ while scrolling to zoom');return}
     e.preventDefault();
-    zoom(Math.exp(e.deltaY*.001));
+    zoom(Math.exp(e.deltaY*.001),e.clientX,e.clientY);
   },{passive:false});
   let lost=false;
   on(canvas,'webglcontextlost',()=>{

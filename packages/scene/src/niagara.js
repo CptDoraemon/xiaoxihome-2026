@@ -150,7 +150,7 @@ export function niagara(api){
 }
 
 // Faceted shell with a missing sector at the foot entrance only.
-function guardian({T,group,box,rock,rod,cyl,ball},x,z,lumi){
+function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
   const g=group(x,0,z),side=lumi?1:-1;
   g.name=lumi?'Lumi':'Lulu';
   const positions=[],colors=[];
@@ -176,6 +176,13 @@ function guardian({T,group,box,rock,rod,cyl,ball},x,z,lumi){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
   const shell=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));
+  // Warm reflected light on the statue bands, without another point light.
+  shell.material.onBeforeCompile=shader=>{
+    shader.uniforms.sunlight=scene.userData.lake.sunlight;
+    shader.fragmentShader='uniform float sunlight;\n'+shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.21,.16,.12)*(1.-smoothstep(.34,.78,sunlight));');
+  };
   shell.castShadow=shell.receiveShadow=true;
   g.add(shell);
   cyl(steel,0,-10,0,4.58,14,4.58,g);
@@ -254,7 +261,9 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
       rock(0x82a83e,x,y,z,4.1,1.47,5.6,g);
       for(let j=0;j<3;j++){
         const h=2+random()*3;
-        cone(j===1?0x275749:0x388051,x+j-1,y+h*.5+.78,z+j*side,1.05,h,1.05,g);
+        const u=x+1.45*(j-1)+.52*sin(7*i+j),v=z+side*(j+.81*cos(i*5));
+        const width=.71+.37*(1+sin(i*3+j*4));
+        if((i+3*j)%7)cone([0x275749,0x388051,0x246952,0x54893d][(i+j)%4],u,y+h*.5+.78,v,width,h,width,g);
       }
       if(i>10)rock(0x594e68,x,-15.48,side*random()*11,1.3,random()*1.35,1.65,g);
     }
@@ -267,6 +276,12 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
   for(let i=0;i<15;i++){
     const z=-11.42-i*.26;
     rock(i%2?0x775967:0x936a61,-158.4,-9,z,1.28,8.46,1.1,g);
+  }
+  // Follow the exposed station vault rim with a broken strip of moss.
+  for(let i=0;i<12;i++){
+    const x=-157+i*1.49,z=-11.68+.29*sin(i*4);
+    rock(i%2?0x778f43:0x648339,x,1.51,z,1.94,.61+.22*cos(i),1.67,g);
+    if(i%3)cone(0x336949,x,3.14,z-.78,.83,2.72+cos(i),.83,g);
   }
   box(0x665265,-260,-8,0,6,19,50,g);
   // Overlapping spurs hide the end of the basin from the upper lake.
@@ -324,5 +339,35 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
     const z=random()*20-10;
     rock(i%3?0xf4ffff:0x8defed,-161+4.8*(1-z*z/100)-random()*3.5,-15.3+random(),z,r,r,r*1.15,spray);
   }
-  animate.push(t=>spray.position.y=.26*sin(t*3));
+  // Depth-tested spray wisps share the water clock and one draw call.
+  const mist=new T.BufferGeometry(),seeds=[];
+  for(let i=0;i<84;i++){
+    const z=18.8*((i*.618034)%1)-9.4;
+    seeds.push(-163+4.8*(1-z*z/100)+1.6*cos(i*8),-14.76,z);
+  }
+  mist.setAttribute('position',new T.Float32BufferAttribute(seeds,3));
+  const plume=new T.Points(mist,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:scene.userData.lake,
+    vertexShader:`
+      uniform float bufferHeight,clock;
+      varying float fade;
+      void main(){
+        float phase=fract(clock*.29+position.z*2.34);
+        vec3 offset=vec3(-phase*3.,phase*4.,sin(position.z+clock)*.6);
+        vec4 eye=modelViewMatrix*vec4(position+offset,1.);
+        fade=sin(phase*3.14159);
+        gl_PointSize=clamp((1.6+phase)*projectionMatrix[1][1]*bufferHeight/max(1.,-eye.z),1.,160.);
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      uniform float sunlight;
+      varying float fade;
+      void main(){
+        float strength=1.-smoothstep(.03,.5,length(gl_PointCoord-.5));
+        gl_FragColor=vec4(vec3(.71,.94,1.)*(.35+.65*sunlight),strength*fade*.15);
+        #include <colorspace_fragment>
+      }`
+  }));
+  g.add(plume);
+  animate.push(()=>spray.position.y=.26*sin(scene.userData.lake.clock.value*3));
 }

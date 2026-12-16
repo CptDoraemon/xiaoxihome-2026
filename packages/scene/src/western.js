@@ -226,18 +226,24 @@ function cave({box,rock,sign,cyl,paths,block,random}){
   for(let i=0;i<6;i++)box(cream,-154.5,y+.012,-20.75+i,1.65,.02,.44);
   sign('FALLS  →',-157.5,y+2.8,-18.3,3.8).rotation.y=PI/2;
   // Rock vault above the entire turning circle, with a single west opening.
-  box(stone,-149,.48,-19,19,2.1,21);
+  box(stone,-149,.48,-19.8,19,2.1,19.4);
   for(const z of [-29,-9]){
-    box(stone,-149,-4,z,18,8,1.7);
+    box(stone,-149,-5.1,z,18,5.8,1.7);
+    box(stone,-149,-1.3,z===-9?-11:z,18,2.6,1.7);
     for(let i=0;i<=9;i++){
       const x=-140-i*2;
-      rock(i%2?0x816965:stone,x,-3.4,z,i===9&&z===-9?.58:2,5,1.31+random()*.4);
+      // Keep the end buttress on the cliff side of the curved spillway.
+      const depth=1.31+random()*.4;
+      if(z===-9){
+        rock(stone,x,-5.46,i===9?-11.55:z,i===9?.58:1.96,3.54,depth);
+        rock(i%2?0x816965:stone,x,-.69,-11.63,1.95,2.19,depth);
+      }else rock(i%2?0x816965:stone,x,-3.4,z,2,5,depth);
       if(i%2)box(gold,x,-5.5,z+(z<-19?1.61:-1.61),.22,.84,.19);
       rock(stone,x,-1,-19+random()*1.1,3.6,1.1+random(),7.72);
     }
   }
   for(const k of [-1,1]){
-    box(stone,-158,-4,-18.5+k*6.1,.7,8,8.2);
+    box(stone,-158,-4,k<0?-24.6:-13.35,.7,8,k<0?8.2:6.3);
     box(stone,-140,-4,-20.5+k*8.1,.36,8,5);
   }
   paths.push((x,z)=>{

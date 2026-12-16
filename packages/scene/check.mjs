@@ -1034,6 +1034,17 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   assert.equal(map.falls.surface(ex,ez,-7.5),null);
   assert.ok(Math.hypot(px-ex,pz-ez)<1.22);
   // The centre ray should hit the water around the middle of the arc.
+  // Cast from the downstream preset over the north edge. Ignore the
+  // lake plane because its shader cuts out the gorge at draw time.
+  const origin=new T.Vector3(fallsRegion.dx-164,2,fallsRegion.dz);
+  origin.addScaledVector(new T.Vector3(Math.sin(-1.55)*Math.cos(.24),Math.sin(.24),Math.cos(-1.55)*Math.cos(.24)),62);
+  const bank=scene.children.filter(o=>o.isInstancedMesh);
+  bank.push(scene.getObjectByName('Niagara gorge'));
+  for(let z=-9;z<=-6;z+=.5)for(const [x,y] of [[-159.54,-1.65],[-160.23,-4],[-161,-9]]){
+    const target=new T.Vector3(fallsRegion.dx+x+4.8*(1-z*z/100),y,fallsRegion.dz+z);
+    const ray=new T.Raycaster(origin,target.sub(origin).normalize());
+    assert.ok(ray.intersectObjects(bank)[0]?.object.material.isShaderMaterial,'Waterfall blocked at '+[x,y,z]);
+  }
   const shot=new T.Raycaster(new T.Vector3(...scope.eye),
     new T.Vector3(-Math.sin(scope.yaw),-Math.tan(scope.pitch),-Math.cos(scope.yaw)).normalize(),scope.near,25);
   const hit=shot.intersectObject(scene.getObjectByName('Niagara gorge'))[0];
