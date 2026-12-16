@@ -1,4 +1,4 @@
-import {woods} from './regions.js';
+import {woods,fallsRegion,caveMouth} from './regions.js';
 import { driveStep, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
 import { neighbours } from './neighbours.js';
@@ -71,7 +71,7 @@ async function start(T,root,options,stage){
   const life=neighbours(T,scene),absent=new T.Vector3(Infinity,Infinity,Infinity);
   const {park,game,aquarium,tram,airport,ferry}=map;
   const flightDeck=airport.plane.userData;
-  const stops={...map.falls.destinations,'Cave station':[-143.32,-25.5,PI],...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
+  const stops={...map.falls.destinations,'Cave station':fallsRegion.point(-143.32,-25.5,PI),...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
   let spectator=null,ferrySeat=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
   const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
@@ -271,7 +271,7 @@ async function start(T,root,options,stage){
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
       if(name==='GO Station'){yaw=.75;pitch=.57;focus.set(-50,.25,14);distance=32}
-      if(name==='Niagara'){yaw=-1.55;pitch=.24;focus.set(-164,2,0);distance=62}
+      if(name==='Niagara'){yaw=-1.55;pitch=.24;focus.set(-164+fallsRegion.dx,2,fallsRegion.dz);distance=62}
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
@@ -316,7 +316,7 @@ async function start(T,root,options,stage){
   }
   function jump(){
     if(game.active||tram.aboard||ferrySeat){interact();return}
-    if(mode==='walk'&&p.x>-158&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
+    if(mode==='walk'&&p.x>caveMouth&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
   }
   function interact(){
     if(mode!=='walk')return;
@@ -416,7 +416,7 @@ async function start(T,root,options,stage){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
     if(map.traffic.occupied(x,z,.24)&&!map.traffic.occupied(p.x,p.z,.24))return null;
-    if(x < -158.4)return map.falls.surface(x,z,p.y-height);
+    if(x <caveMouth)return map.falls.surface(x,z,p.y-height);
     if(airport.occupied(x,z)&&!airport.occupied(p.x,p.z))return null;
     if(tram.occupied(x,z)&&!tram.occupied(p.x,p.z))return null;
     const campus=map.york.surface(x,z,p.y-height);
@@ -473,7 +473,7 @@ async function start(T,root,options,stage){
     let dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp');
     if(riding?.drive&&keys.has('TouchReverse'))dz=1;
     const platform=tram.wait(p);
-    const stride=dt*(p.x< -158.4||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
+    const stride=dt*(p.x<caveMouth||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
     const x=(dx*cos(yaw)+dz*sin(yaw))*stride,z=(dz*cos(yaw)-dx*sin(yaw))*stride;
     if(free){
       const amount=keys.has('ShiftLeft')||keys.has('ShiftRight')?6:2;
@@ -541,7 +541,7 @@ async function start(T,root,options,stage){
     ui.reverse.hidden=!riding?.drive;
     ui.jump.textContent=riding?.drive?'Brake':'Jump';
     ui.interact.textContent=exit?.returnToMarina?'Return to marina':riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):'Interact';
-    const guide=p.x< -158.4?map.falls.guide(p):airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
+    const guide=p.x<caveMouth?map.falls.guide(p):airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
       ?p.z>17.4?'Pass either side of the tank to reach the tunnel':p.z<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
     const movingVehicle=riding?.drive&&!available;
@@ -611,7 +611,7 @@ async function start(T,root,options,stage){
     const apron=mode==='walk'&&!riding&&!free&&p.x<-43&&p.x>-66&&p.z<-35&&p.z>-48;
     const atFerry=mode==='walk'&&!free&&!riding&&!!ferry.hint(p);
     const onPlatform=mode==='walk'&&!riding&&!free&&!tram.aboard&&!!tram.wait(p);
-    const west=mode==='walk'&&!riding?.boat&&p.x<-39&&p.z>-32&&p.z<24&&!free;
+    const west=mode==='walk'&&!riding?.boat&&map.west.near(p.x,p.z)&&!free;
     const channel=riding?.boat&&Math.abs(p.x)<11&&Math.abs(p.z)<12;
     const sailing=channel||riding?.boat&&Math.abs(p.x)>28&&Math.abs(p.x)<42&&Math.abs(p.z)<7;
     if(followTram){
@@ -729,6 +729,7 @@ async function start(T,root,options,stage){
       camera.quaternion.premultiply(map.plane.quaternion);
     }
     const behindPlayer=mode==='walk'&&player.visible;
+    map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
     if(map.detail(camera.position)&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);

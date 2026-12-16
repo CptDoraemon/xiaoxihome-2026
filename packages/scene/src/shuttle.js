@@ -1,3 +1,4 @@
+import {fallsRegion,tunnelEnd} from './regions.js';
 import {steel,cream} from './palette.js';
 
 const {sin,cos,PI,abs,hypot}=Math;
@@ -5,17 +6,17 @@ const {sin,cos,PI,abs,hypot}=Math;
 // A compact park shuttle follows both lanes. Sample by arc length so it
 // does not accelerate in the glass bends. Turn before the pedestrian crossing.
 export function shuttle({T,group,box,cyl},section){
-  const points=[];
-  for(let i=0;i<=404;i++)points.push(new T.Vector3(...section(-39-i/4).point(.78)));
+  const points=[],steps=(-39-tunnelEnd)*4;
+  for(let i=0;i<=steps;i++)points.push(new T.Vector3(...section(-39-i/4).point(.78)));
   for(const [x,z] of [[-142,-19.91],[-145,-20.24],[-148,-20.29],[-150,-20.26],[-151.9,-19.71],[-152.65,-17.95],
-    [-151,-15.85],[-148,-15.14],[-145,-15.78],[-142,-16.85]])points.push(new T.Vector3(x,-7.5,z));
-  for(let i=404;i>=0;i--)points.push(new T.Vector3(...section(-39-i/4).point(3.65)));
+    [-151,-15.85],[-148,-15.14],[-145,-15.78],[-142,-16.85]])points.push(new T.Vector3(x+fallsRegion.dx,-7.5,z+fallsRegion.dz));
+  for(let i=steps;i>=0;i--)points.push(new T.Vector3(...section(-39-i/4).point(3.65)));
   for(let j=1;j<16;j++){
     const a=j*PI/16;
     points.push(new T.Vector3(-39+1.435*sin(a),0,16.715+1.435*cos(a)));
   }
   const path=new T.CatmullRomCurve3(points,true);
-  path.arcLengthDivisions=2400;
+  path.arcLengthDivisions=steps*6;
   const length=path.getLength(),vehicle=group();
   vehicle.name='Niagara park shuttle';
   vehicle.scale.x=.84;
@@ -42,7 +43,7 @@ export function shuttle({T,group,box,cyl},section){
     return abs(a*dir.x+b*dir.z)<1.34+r&&abs(a*dir.z-b*dir.x)<.71+r;
   }
   function advance(dt,p,car){
-    let limit=distance<4||distance>length-6||abs(vehicle.position.x+148)<9?2.15:6.4;
+    let limit=distance<4||distance>length-6||abs(vehicle.position.x+148-fallsRegion.dx)<9?2.15:6.4;
     // Check a row of discs along the sedan so adjacent lanes can pass.
     const u=sin(car.rotation.y),v=cos(car.rotation.y);
     const {x:cx,z:cz}=vehicle.position;

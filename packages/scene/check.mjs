@@ -1,4 +1,4 @@
-import {woods} from './src/regions.js';
+import {woods,fallsRegion,tunnelEnd} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -627,7 +627,7 @@ function followRoute(ride,points){
     while(Math.hypot(x-v.position.x,z-v.position.z)>1){
       const turn=Math.atan2(x-v.position.x,z-v.position.z)-v.rotation.y;
       speed=driveStep(map,ride,speed,1/60,{steer:Math.sin(turn)*6,throttle:speed<4?1:0});
-      assert.ok(speed>0&&++frames<6000,'Vehicle stalled at '+v.position.toArray()+' toward '+[x,z]);
+      assert.ok(speed>0&&++frames<10000,'Vehicle stalled at '+v.position.toArray()+' toward '+[x,z]);
     }
   }
 }
@@ -648,10 +648,10 @@ function followRoute(ride,points){
   followRoute({v,boat:true},route);
   assert.ok(vehicleExit(map,{v,boat:true},0).returnToMarina);
   for(const direction of [-1,1]){
-    const lane=direction<0?.78:3.65,start=direction<0?-44:-140;
+    const lane=direction<0?.78:3.65,start=direction<0?-44:tunnelEnd;
     v.position.set(...map.west.section(start).point(lane));
     v.rotation.set(0,direction*Math.PI/2,0);
-    followRoute({v},Array.from({length:96},(_,i)=>{
+    followRoute({v},Array.from({length:-44-tunnelEnd},(_,i)=>{
       const [x,,z]=map.west.section(start+direction*(i+1)).point(lane);
       return [x,z];
     }));
@@ -808,14 +808,14 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
   const {section,train}=map.west;
   const doors=map.actions.filter(a=>a.go===train);
   assert.equal(doors.length,4);
-  for(let i=0;i<=840;i++){
+  for(let i=0;i<=train.legTime*20;i++){
     const t=i/10;
     map.update(t,{x:-92,z:10});
     const {x,y,z}=train.v.position;
     const a=section(x);
     assert.ok(Math.abs((z-a.z)/a.scale+3)<.001&&Math.abs(y-a.y)<.001);
     const open=doors.filter(d=>d.available(...d.points[0]));
-    assert.equal(open.length,t%42>=.5&&t%42<=17.5?2:0);
+    assert.equal(open.length,t%train.legTime>=.5&&t%train.legTime<=17.5?2:0);
     for(const d of open){
       const [u,h,w]=d.landing;
       assert.equal(map.ground(u,w),h);
@@ -823,23 +823,25 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
     }
   }
   for(const r of [.78,3.65]){
-    for(let i=0;i<=1050;i++){
+    for(let i=0;i<=(-35-tunnelEnd)*10;i++){
       const x=-35.2-i/10;
       const [u,y,z]=section(x).point(r);
       const yaw=Math.atan2(.2,section(x+.1).point(r)[2]-section(x-.1).point(r)[2]);
       for(const angle of [yaw,yaw+Math.PI])assert.equal(map.road(u,z,angle,y),y,'GO lane '+[u,y,z]);
     }
   }
-  assert.equal(map.ground(-148,-18.3),null);
-  assert.equal(map.ground(-152.6,-23.5),null);
-  for(let i=0;i<=110;i++)assert.ok(map.ground(-143.32-i*.1,-25.5)!=null,'platform to crossing');
-  for(let i=0;i<=70;i++)assert.equal(map.ground(-154.32,-25.5+i*.1),-7.5);
-  for(let i=0;i<=40;i++)assert.equal(map.ground(-154.32-i*.1,-18.5),-7.5);
+  const atCave=(x,z)=>map.ground(...fallsRegion.point(x,z));
+  assert.equal(atCave(-148,-18.3),null);
+  assert.equal(atCave(-152.6,-23.5),null);
+  for(let i=0;i<=110;i++)assert.ok(atCave(-143.32-i*.1,-25.5)!=null,'platform to crossing');
+  for(let i=0;i<=70;i++)assert.equal(atCave(-154.32,-25.5+i*.1),-7.5);
+  for(let i=0;i<=40;i++)assert.equal(atCave(-154.32-i*.1,-18.5),-7.5);
   console.log('GO doors, curved rail, both road lanes and cave crossing passed');
 }
 
 {
-  const {surface,destinations}=map.falls;
+  const {destinations}=map.falls;
+  const surface=(x,z,y)=>map.falls.surface(...fallsRegion.point(x,z),y);
   const route=[[-158.3,-7.5,-18.5],[-162,-7.5,-18.5],[-169.5,-3,-18.5],[-172,-3,-18.5]];
   for(let i=0;i<6;i++){
     const k=i%2?1:-1,y=i*3;
@@ -847,7 +849,7 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
     if(i<5)route.push([-174+2.8*k,y,-17.5-k],[-174+2*k,y,-17.5-k]);
   }
   route.push([-171.2,15,-14.7],[-177,15,-14.7],[-177,15,-20.4],[-171.2,15,-20.4],[-171.2,15,-16.5]);
-  const balcony=[[-160.5,-18.5],[-159.8,-15],places.Niagara];
+  const balcony=[[-160.5,-18.5],[-159.8,-15],[-163.55,-13.45]];
   for(let i=1;i<balcony.length;i++)for(let j=0;j<=60;j++){
     const [x,z]=balcony[i-1].map((v,k)=>v+(balcony[i][k]-v)*j/60);
     assert.equal(surface(x,z,-7.5),-7.5,'Balcony connection at '+[x,z]);
@@ -861,22 +863,22 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
       const a=points[i-1],b=points[i];
       for(let step=1;step<=48;step++){
         const [x,h,z]=a.map((v,j)=>v+(b[j]-v)*step/48);
-        y=x< -158.4?surface(x,z,y):map.ground(x,z);
+        y=x< -158.4?surface(x,z,y):map.ground(...fallsRegion.point(x,z));
         assert.ok(y!==null&&Math.abs(y-h)<.001,'Lumi floor '+[x,h,z,y]);
         if(step%4===0&&points===route){
-          ray.set(new T.Vector3(x,h+.21,z),new T.Vector3(0,1,0));
+          ray.set(new T.Vector3(x+fallsRegion.dx,h+.21,z+fallsRegion.dz),new T.Vector3(0,1,0));
           const hit=ray.intersectObjects(objects)[0];
           assert.ok(!hit,'Lumi clearance '+[x,h,z,hit?.object.parent.name,hit?.distance]);
         }
       }
     }
   }
-  for(const [name,[x,z,,y]] of Object.entries(destinations))assert.equal(surface(x,z,y),y,name);
+  for(const [name,[x,z,,y]] of Object.entries(destinations))assert.equal(map.falls.surface(x,z,y),y,name);
   assert.equal(surface(-174,-17.5,1.5),null);
   assert.equal(surface(-174,-16.5,15),null);
   assert.equal(surface(-174,-18.87,15),null);
   assert.equal(surface(-160,-11,-7.5),null);
-  assert.equal(map.road(-158,-18.5,0,-7.5),null);
+  assert.equal(map.road(...fallsRegion.point(-158,-18.5),0,-7.5),null);
   console.log('Lumi trail, six flights, summit loop, clearance and return passed');
 }
 
@@ -946,7 +948,7 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
   const empty=new T.Vector3(999,0,999);
   const angles=new Set();
   let minX=0,maxX=-200;
-  for(let i=0;i<1800;i++){
+  for(let i=0;i<3800;i++){
     advance(.05,empty,map.car);
     const {x,y,z}=vehicle.position;
     minX=Math.min(minX,x);maxX=Math.max(maxX,x);
@@ -958,7 +960,7 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
       assert.ok(h!==null&&Math.abs(h-y-corner.y)<.18,'Shuttle corner '+[x,y,z,dx,dz,h]);
     }
   }
-  assert.ok(minX< -151&&maxX> -38&&angles.size===2);
+  assert.ok(minX<tunnelEnd-11&&maxX> -38&&angles.size===2);
   const ahead=new T.Vector3(0,0,4).applyQuaternion(vehicle.quaternion).add(vehicle.position);
   for(let i=0;i<100;i++)advance(.05,ahead,map.car);
   assert.ok(!occupied(ahead.x,ahead.z,.25));

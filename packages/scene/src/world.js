@@ -1,4 +1,4 @@
-import { woods } from './regions.js';
+import { woods,fallsRegion } from './regions.js';
 import { shuttle } from './shuttle.js';
 import { airport as buildAirport } from './airport.js';
 import { transit } from './transit.js';
@@ -25,7 +25,7 @@ export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
   Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(4.54,-63),
-  'GO Station':[-42.25,9.5], Niagara:[-163.55,-13.45], 'Car park':[-21.15,-24.25], Marina:[16,29]
+  'GO Station':[-42.25,9.5], Niagara:fallsRegion.point(-163.55,-13.45), 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,abs,hypot}=Math;
@@ -53,11 +53,11 @@ export function world(T,scene) {
   function road(x,z,yaw,previousHeight){
     const heading=sin(yaw),forward=cos(yaw);
     const height=ground(x,z);
-    if(x< -155.5||west.station(x,z)||z>37||height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
+    if(x<fallsRegion.dx-155.5||west.station(x,z)||z>37&&x>-79||height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-21,z-15)<6.95||york.indoors(x,z))return null;
     for(const side of [-.87,.87])for(const end of [-1.78,1.78]){
       const a=x+side*forward+end*heading,b=z-side*heading+end*forward;
       const h=ground(a,b);
-      if(a< -155.5||west.station(a,b)||h===null||abs(h-height)>(tram.onTrack(a,b)&&tram.onTrack(x,z)?.91:.55)||airport.indoors(a,b)||aquarium.indoors(a,b)||hypot(a-21,b-15)<6.95||york.indoors(a,b))return null;
+      if(a<fallsRegion.dx-155.5||west.station(a,b)||h===null||abs(h-height)>(tram.onTrack(a,b)&&tram.onTrack(x,z)?.91:.55)||airport.indoors(a,b)||aquarium.indoors(a,b)||hypot(a-21,b-15)<6.95||york.indoors(a,b))return null;
     }
     return height;
   }
@@ -435,7 +435,9 @@ export function world(T,scene) {
   const ferry=ferryRoute(api);
   const tram=transit({...api,barriers,car});
   const west=western(api);
-  const falls=niagara(api);
+  const fallsApi=fallsRegion.local(api),trail=niagara(fallsApi);
+  const falls={root:fallsApi.scene,surface:fallsRegion.query(trail.surface),destinations:fallsRegion.stops(trail.destinations),
+    guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};
   const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
   const {plane}=airport;

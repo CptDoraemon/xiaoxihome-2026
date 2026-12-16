@@ -274,7 +274,7 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
 
   // Sweep a continuous water sheet from the lake over a rounded lip.
   const points=[],uv=[];
-  const profile=[[-153,-.65],[-158,-.65],[-158.93,-.91],[-159.54,-1.65],[-160.23,-4],[-161,-9],[-161.74,-15.34],[-205,-15.44],[-259,-15.44]];
+  const profile=[[-153,-.71],[-158,-.674],[-158.93,-.91],[-159.54,-1.65],[-160.23,-4],[-161,-9],[-161.74,-15.34],[-205,-15.44],[-259,-15.44]];
   function vertex(i,j){
     const [x,y]=profile[j],z=i*.5-10;
     const bend=j<7?4.8*(1-z*z/100):0;

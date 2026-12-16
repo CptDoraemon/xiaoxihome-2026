@@ -48,18 +48,21 @@ export function lighting(T,scene,sun,sky,water){
   const lamps=new T.Points(points,new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
+      varying float fade;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
+        fade=1.-smoothstep(260.,345.,length(p.xyz));
         p.z+=.16;
         gl_Position=projectionMatrix*p;
         gl_PointSize=clamp(940.*projectionMatrix[1][1]/max(1.,-p.z),3.,145.);
       }`,
     fragmentShader:`
       uniform float dark;
+      varying float fade;
       void main(){
         float r=length(gl_PointCoord-.5)*2.;
         float glow=pow(max(0.,1.-r),3.);
-        gl_FragColor=vec4(1.,.44,.075,glow*(.44+dark*1.32));
+        gl_FragColor=vec4(1.,.44,.075,glow*fade*(.44+dark*1.32));
       }`
   }));
   scene.add(lamps);

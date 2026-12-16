@@ -1,3 +1,4 @@
+import {fallsRegion,tunnelEnd} from './regions.js';
 import {cream,steel,gold,white,wood} from './palette.js';
 import {goTrain} from './go-train.js';
 
@@ -7,10 +8,11 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 // Take cross sections at constant X. Expand their Z span in the bend
 // so the perpendicular lane width stays constant, including at 45 degrees.
 export function section(x){
-  const t=clamp((-x-80)/60),slope=3.5*t*(1-t);
+  const span=-80-tunnelEnd,drift=fallsRegion.dz-35;
+  const t=clamp((-x-80)/span),slope=-6*drift*t*(1-t)/span;
   const d=clamp((-x-51)/34)*34;
   const y=d===0?0:-(d<4?d*d/8:d>30?30-(34-d)**2/8:d-2)/4;
-  const z=14.5-35*t*t*(3-2*t),scale=hypot(1,slope);
+  const z=14.5+drift*t*t*(3-2*t),scale=hypot(1,slope);
   return {x,y,z,scale,point:(r,h=0)=>[x,y+h,z+scale*r]};
 }
 
@@ -38,7 +40,15 @@ export function western(api){
   // Straight retaining walls end at the submerged portal. The arch
   // begins above vertical jambs to clear the outboard upper windows.
   const arch=i=>[5.6*cos(i*PI/12),2.9+2.76*sin(i*PI/12)];
-  for(let i=0;i<206;i++){
+  const lining=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true});
+  const glazing=new T.MeshBasicMaterial({color:0x4adfff,transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide});
+  function flush(){
+    if(solid.length)finish(solid,lining,'GO corridor');
+    if(glass.length)finish(glass,glazing,'Lake glazing');
+    solid.length=glass.length=colors.length=0;
+  }
+  for(let i=0;i<2*(-37-tunnelEnd);i++){
+    if(i%96===0)flush();
     const x=-37-i*.5,a=section(x),b=section(x-.5);
     const strip=(r,h,s,k,c)=>quad(a.point(r,h),a.point(s,k),b.point(s,k),b.point(r,h),c);
     strip(-5.6,0,-1,0,ballast);
@@ -63,13 +73,12 @@ export function western(api){
         quad(a.point(r,0),a.point(r,.45-a.y),b.point(r,.45-b.y),b.point(r,0),0x998882);
         box(cream,x-.25,.44,14.5+r,.51,.15,.4);
         if(i%8===0&&a.y<-.8)box(gold,x,a.y+1.1,14.5+5.5*k,.52,.18,.13);
-      }else strip(r,0,r,2.9,x<=-130?0x725969:null);
+      }else strip(r,0,r,2.9,x<=tunnelEnd+10?0x725969:null);
     }
     if(x>-79)continue;
-    for(let j=0;j<12;j++)strip(...arch(j),...arch(j+1),x<=-130?(j%2?0x635160:0x745f69):null);
+    for(let j=0;j<12;j++)strip(...arch(j),...arch(j+1),x<=tunnelEnd+10?(j%2?0x635160:0x745f69):null);
   }
-  finish(solid,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),'GO corridor');
-  finish(glass,new T.MeshBasicMaterial({color:0x4adfff,transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide}),'Lake glazing');
+  flush();
   const details=group();
   // Rectangular struts keep the repeated rib geometry inexpensive.
   function bar(c,a,b,w,h=w){
@@ -78,12 +87,12 @@ export function western(api){
     box(c,...mid,w,h,start.distanceTo(end)+.045,details).quaternion
       .setFromUnitVectors(new T.Vector3(0,0,1),end.sub(start).normalize());
   }
-  for(let x=-37;x>=-140;x-=.5){
+  for(let x=-37;x>=tunnelEnd;x-=.5){
     const a=section(x);
 
     const yaw=-Math.atan((section(x+.1).point(-3)[2]-section(x-.1).point(-3)[2])/.2);
     box(wood,...a.point(-3,.044),.22,.078,2.24,x>-79?scene:details).rotation.y=yaw;
-    if(x>-79||((x+79)%3&&x!==-140))continue;
+    if(x>-79||((x+79)%3&&x!==tunnelEnd))continue;
     const pts=[[-5.6,0],...Array.from({length:13},(_,j)=>arch(12-j)),[5.6,0]];
     for(let j=1;j<pts.length;j++)bar(teal,a.point(...pts[j-1]),a.point(...pts[j]),.22);
     for(const k of [-1,1]){
@@ -93,10 +102,11 @@ export function western(api){
     }
   }
   box(steel,-79,.03,14.5,.38,1.45,11.55);
-  box(0x237f88,-106,-8.74,-3,76,.8,78,details);
+  const span=-79-tunnelEnd,mid=(tunnelEnd-79)/2,centerZ=section(mid).z;
+  box(0x237f88,mid,-8.74,centerZ,span+12,.8,fallsRegion.dz+30,details);
   // The surface is one-sided. Close the underwater horizon behind the reef.
   const waterTime={value:0};
-  const backdrop=new T.Mesh(new T.BoxGeometry(65,8,80),new T.ShaderMaterial({
+  const backdrop=new T.Mesh(new T.BoxGeometry(span+4,8,fallsRegion.dz+30),new T.ShaderMaterial({
     side:T.BackSide,uniforms:{time:waterTime},
     vertexShader:`
       varying vec3 pos;
@@ -118,16 +128,16 @@ export function western(api){
         #include <colorspace_fragment>
       }`
   }));
-  backdrop.position.set(-109,-4.75,-3);
+  backdrop.position.set(mid,-4.75,centerZ);
   details.add(backdrop);
   const school=group(0,0,0,details);
-  for(let i=0;i<160;i++){
-    const x=-79-random()*59,k=i%2?1:-1,a=section(x);
+  for(let i=0;i<span*2;i++){
+    const x=-79-random()*(span-2),k=i%2?1:-1,a=section(x);
     const r=k*(6.75+random()*4.8),size=.23+random()*.85;
     const [u,y,v]=a.point(r);
     rock(i%3?0x426476:0x81918c,u,-8.1,v,size,size*.87,size,details);
-    if(x<-123||abs(r)>10){
-      rock(x<-130?0x735f69:0x234a60,u,y+1,v+k*2,2.25,2+random()*4,2.3,details);
+    if(x<tunnelEnd+17||abs(r)>10){
+      rock(x<tunnelEnd+10?0x735f69:0x234a60,u,y+1,v+k*2,2.25,2+random()*4,2.3,details);
     }else{
       for(let j=-1;j<=1;j++)cone(j?0x62b946:0x20a574,u+j*.2,-7.22,v,.14,1.8+random(),.14,details).rotation.z=.3*j;
       if(i%3===0){
@@ -137,15 +147,18 @@ export function western(api){
       }
     }
   }
+  function near(x,z){
+    return x<-39&&Math.abs(z-section(x).z)<(x<tunnelEnd?56:13);
+  }
   animate.push((t,p)=>{
-    details.visible=p.x<-43&&p.z>-35&&p.z<25;
-    backdrop.visible=p.x<-76&&p.x>-139&&p.y< -2;
+    details.visible=near(p.x,p.z)&&p.x<-43&&p.x>tunnelEnd-8;
+    backdrop.visible=p.x<-76&&p.x>tunnelEnd+1&&p.y< -2;
     waterTime.value=t;
     school.position.set(.65*sin(t),.18*sin(2*t),0);
   });
   // Platforms sit on the north side of the track. The Toronto approach
   // wraps behind the buffer, leaving the south half open to road traffic.
-  for(const [x,z,y,name] of [[-45,8.8,0,'MIMICO'],[-146,-26.2,-7.5,'NIAGARA']]){
+  for(const [x,z,y,name] of [[-45,8.8,0,'MIMICO'],fallsRegion.point(-146,-26.2,-7.5,'NIAGARA')]){
     box(cream,x,y-.16,z,12,.94,3.25);
     box(0xffbb38,x,y+.322,z+1.39,12,.035,.29);
     for(const dx of [-5,-2,2,5]){
@@ -168,17 +181,19 @@ export function western(api){
   box(asphalt,-37,-.14,16.7,.56,.27,6.6);
   box(steel,-39.3,.41,11.5,.24,.82,2.2);
   box(gold,-39.3,.85,11.5,.26,.08,2.2);
+  const end=fallsRegion.local(api);
+  end.paths.push((x,z)=>x<=-140&&x>=-152&&z>-27.6&&z<-24.8?-7.19:null);
   paths.push((x,z)=>{
     if(x<=-36.7&&x>=-39&&z>7.4&&z<14)return .04;
     if(x<=-39&&x>=-51&&z>7.4&&z<10.2)return .31;
-    if(x<=-140&&x>=-152&&z>-27.6&&z<-24.8)return -7.19;
-    if(x> -36.7||x< -140)return null;
+    if(x> -36.7||x<tunnelEnd)return null;
     const a=section(x),r=(z-a.z)/a.scale;
     return r>-.69&&r<5.14?a.y:null;
   });
-  cave(api);
+  cave(end);
   const train=goTrain(api,section);
-  return {train,section,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||x<=-140&&x>=-152&&z>-28&&z<-24.6};
+  const remoteStation=fallsRegion.query((x,z)=>x<=-140&&x>=-152&&z>-28&&z<-24.6);
+  return {train,section,near,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
 }
 
 // The road stops before the pedestrian crossing. Keep the track separate

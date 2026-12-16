@@ -1,3 +1,4 @@
+import {fallsRegion,tunnelEnd} from './regions.js';
 import {cream,steel,white,gold} from './palette.js';
 const {PI,atan2,hypot}=Math;
 
@@ -44,17 +45,18 @@ export function goTrain({group,box,cyl,sign,animate,actions},section){
   // Parameterize by travelled distance so the speed is independent of bend.
   const samples=[];
   let length=0;
-  for(let i=0;i<=1010;i++){
+  for(let i=0;i<=(-39-tunnelEnd)*10;i++){
     const p=section(-45-i/10).point(-3);
     if(i)length+=hypot(...p.map((n,j)=>n-samples[i-1].p[j]));
     samples.push({p,length});
   }
-  const stops=[[-45,9.5],[-146,-25.5]];
-  const train={v,label:'GO train',points:[],ready:false};
+  const stops=[[-45,9.5],fallsRegion.point(-146,-25.5)];
+  const run=Math.ceil(length/10)+2,legTime=18+run;
+  const train={v,legTime,label:'GO train',points:[],ready:false};
   function update(t){
-    const leg=t%84,back=leg>=42,time=leg%42;
+    const leg=t%(2*legTime),back=leg>=legTime,time=leg%legTime;
     const u=Math.max(0,time-18);
-    const progress=(u<2?u*u/4:u>22?22-(24-u)**2/4:u-1)/22;
+    const progress=(u<2?u*u/4:u>run-2?run-2-(run-u)**2/4:u-1)/(run-2);
     const d=length*(back?1-progress:progress);
     let lo=0,hi=samples.length-1;
     while(hi-lo>1){

@@ -146,3 +146,4 @@ version and gets a line in the change log below.
 - 2026-12-16 • The preview ferry waits for the speedboat to clear its path. Leaving a boat in the crossing returns it to the marina. Unobstructed timetable and public API unchanged.
 - 2026-12-16 • The preview streetcar waits when the sedan blocks its path. Leaving the sedan on or close to the tracks sends it back to York parking. No public API change.
 - Preview moves Hiking Island northeast. Walk → Travel → Pine ridge looks southwest toward Toronto. No API change.
+- Niagara moves southwest with the connected road, shuttle and GO railway. GO keeps the 18 s dwell and scales travel time with distance. The old 84 s cycle no longer applies.

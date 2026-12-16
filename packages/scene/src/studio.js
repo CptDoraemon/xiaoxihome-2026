@@ -1,4 +1,4 @@
-import {woods} from './regions.js';
+import {woods,fallsRegion} from './regions.js';
 // All dimensions are in world units. Batch static shapes in their parent's local space.
 export function studio(T, scene) {
   const shapes = {
@@ -185,7 +185,7 @@ function reflections(T,scene,lights){
     transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
     vertexShader:`
       varying vec2 st;
-      varying float phase;
+      varying float phase,fade;
       void main(){
         vec3 p=instanceMatrix[3].xyz;
         vec2 v=cameraPosition.xz-p.xz;
@@ -193,12 +193,13 @@ function reflections(T,scene,lights){
         vec2 dir=v/max(.001,length(v));
         st=vec2(uv.x-.5,uv.y);
         phase=p.x+p.z;
+        fade=1.-smoothstep(260.,345.,length(v));
         p.xz+=vec2(dir.y,-dir.x)*st.x*1.9+dir*st.y*stretch*4.;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
       varying vec2 st;
-      varying float phase;
+      varying float phase,fade;
       uniform float clock,sunlight;
       void main(){
         float t=phase+clock*2.;
@@ -207,7 +208,7 @@ function reflections(T,scene,lights){
         float flash=smoothstep(.3,1.,wave);
         float w=.04+.17*flash+.046*cos(st.y*29.+t);
         float glow=(.22+flash)*(1.-smoothstep(.01,max(.02,w),abs(x)));
-        gl_FragColor=vec4(vec3(1.,.58,.106),glow*(1.-st.y)*(1.55-.56*sunlight));
+        gl_FragColor=vec4(vec3(1.,.58,.106),glow*fade*(1.-st.y)*(1.55-.56*sunlight));
         #include <colorspace_fragment>
       }`
   }),lights.length);
@@ -219,13 +220,14 @@ function reflections(T,scene,lights){
 
 export function lake(T,scene) {
   const uniforms={
+    gorge:{value:new T.Vector2(fallsRegion.dx,fallsRegion.dz)},
     forest:{value:new T.Vector2(...woods.point(0,-60))},
     solar:{value:new T.Vector3(-1,0,0)},clock:{value:0}, sunlight:{value:1},
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
     hazeRange:{value:new T.Vector2(120,310)}
   };
   scene.userData.lake=uniforms;
-  const water=new T.Mesh(new T.PlaneGeometry(840,840),new T.ShaderMaterial({
+  const water=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShaderMaterial({
     uniforms,
     vertexShader:`
       varying vec3 point;
@@ -238,7 +240,7 @@ export function lake(T,scene) {
       varying vec3 point;
       uniform float clock,sunlight;
       uniform vec3 hazeColor,solar;
-      uniform vec2 hazeRange,forest;
+      uniform vec2 hazeRange,forest,gorge;
       // Match the fourth-power coastline of the walkable islands.
       float coast(vec2 p,float r){
         vec2 q=p*p;
@@ -251,7 +253,8 @@ export function lake(T,scene) {
       }
       void main(){
         vec2 p=point.xz;
-        if(p.x < -158.+max(0.,4.8*(1.-p.y*p.y/100.)) && abs(p.y)<24. && p.x > -260.) discard;
+        vec2 falls=p-gorge;
+        if(falls.x < -158.+max(0.,4.8*(1.-falls.y*falls.y/100.)) && abs(falls.y)<24. && falls.x > -260.) discard;
         if(p.x < -51. && p.x > -79. && abs(p.y-14.5)<5.61) discard;
         float t=clock*.65;
         vec3 v=cameraPosition-point;

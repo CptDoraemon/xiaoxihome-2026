@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Next step.** Extend the western tunnel southwest and move the entire Niagara region. Ridge checks passed.
+**Next step.** Move the northwest airport and separate the city tour from the jet service. Northeast ridge and southwest Niagara implemented.
 
 ## Checkpoints before compaction
 
@@ -234,3 +234,8 @@ Append implementation results, browser observations, test coverage and the next 
 ### Northeast ridge and skyline
 
 - Moved Hiking Island to (102, −132), raised the summit to 7.625 and cleared trees in the Toronto sightline. The new regional helpers keep local architecture aligned with paths, collision and lighting. IAB Dusk showed all four islands, both pods, the antenna, bridge and stadium, and a clear cabin view out to the jetty. Widened the headroom after inspection. Full world suite including two aspect ratios for the summit, builds and generated docs passed. No physical touch or Lighthouse test. Recheck after the flight change.
+
+### Southwest Niagara and extended tunnel
+
+- Niagara focus moved to (−434, 230). Relocated the lake opening, station, cave trail, statues and cameras. Both lanes, train and shuttle follow the new alignment, with the submerged section ending at x=−410. Train travel time scales with length. Segmented the tunnel meshes, faded remote lights and adjusted the water lip after inspection. Full offline suite passed including both driving directions, stops and shuttle corners. Standalone, handoff and Vite builds passed.
+- IAB production Dusk covered boarding at Mimico, the complete GO trip, turned window view through glass and the cave platform exit. Reviewed balcony, both statue directions, and the final downstream view without distant floating lamp halos. The northern rock still slightly overhangs the lip. No physical device or Lighthouse check.
