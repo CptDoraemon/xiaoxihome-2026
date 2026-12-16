@@ -1,3 +1,4 @@
+import { woods } from './regions.js';
 import { shuttle } from './shuttle.js';
 import { airport as buildAirport } from './airport.js';
 import { transit } from './transit.js';
@@ -23,7 +24,7 @@ import { outskirts } from './travels.js';
 export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
-  Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':[17,-63], Cabin:[4.54,-63],
+  Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(4.54,-63),
   'GO Station':[-42.25,9.5], Niagara:[-163.55,-13.45], 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
@@ -83,7 +84,7 @@ export function world(T,scene) {
         if(!crossing&&((h!==null&&h>=-.9)||barriers.some(test=>test(a,b))))return false;
       }
     }
-    return abs(x)<104&&abs(z)<95;
+    return abs(x)<190&&abs(z)<180;
   }
   const tree=s.tree;
   const lanterns=[],slabs=[];
@@ -428,8 +429,8 @@ export function world(T,scene) {
 
   const api={...s,T,scene,random,actions,animate,tree,lamp,island,plank,floor,block,paths};
   centreIsland({...api,barriers});
-  island(0,-60,13,true);
-  const forest=hiking({...api,barriers,lanterns});
+  island(...woods.point(0,-60),13,true);
+  const forest=hiking(woods.local({...api,barriers,lanterns}));
   outskirts(api);
   const ferry=ferryRoute(api);
   const tram=transit({...api,barriers,car});

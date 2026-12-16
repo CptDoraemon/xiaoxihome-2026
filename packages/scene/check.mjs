@@ -1,3 +1,4 @@
+import {woods} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -739,6 +740,19 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
 
 {
   const {loop,destinations}=map.forest;
+  const [px,pz,yaw]=destinations['Pine ridge'];
+  assert.ok(px>0&&pz<0&&Math.abs(Math.hypot(px-16,pz+16)/Math.hypot(16,44)-3)<.25);
+  const eye=new T.Vector3(px,map.ground(px,pz)+1.14,pz);
+  for(const aspect of [16/9,390/844]){
+    const camera=new T.PerspectiveCamera(Math.max(27,2*Math.atan(.226/aspect)*180/Math.PI),aspect,.055,380);
+    camera.position.copy(eye);
+    camera.rotation.set(.026,yaw,0,'YXZ');
+    camera.updateMatrixWorld();
+    for(const x of [-16,16])for(const z of [-16,16]){
+      const point=new T.Vector3(x,x===16&&z===-16?39.53:4,z).project(camera);
+      assert.ok(Math.abs(point.x)<1&&Math.abs(point.y)<.93,'Summit landmark framing');
+    }
+  }
   const hill=scene.getObjectByName('Pine ridge');
   const pane=scene.getObjectByName('Cabin glazing');
   for(const [name,[x,z]] of Object.entries(destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
@@ -747,24 +761,24 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
     for(let i=0;i<=600;i++){
       const t=sign===1?i/600:1-i/600;
       const {x,z}=loop.getPointAt(t);
-      const h=map.ground(x,z);
+      const h=map.ground(...woods.point(x,z));
       assert.ok(h!=null&&(!i||Math.abs(h-last)<.24),'Trail at '+[x,z,h,last]);
       last=h;
-      ray.set(new T.Vector3(x,8,z),new T.Vector3(0,-1,0));
+      ray.set(new T.Vector3(x+woods.dx,10,z+woods.dz),new T.Vector3(0,-1,0));
       const deck=(x>=4&&x<=12.2&&Math.abs(z+63)<=3.32)||(x>=5&&x<=16&&Math.abs(z+51)<=1.04);
       const terrain=ray.intersectObject(hill)[0]?.point.y;
       assert.ok(Math.abs(terrain-(deck?.025:h))<.05,'Ridge surface at '+[x,z,h]);
     }
     for(let i=0;i<145;i++){
       const x=sign===1?4.5+i*.1:18.9-i*.1;
-      assert.ok(map.ground(x,-63)>.12,'Cabin to lake at '+x);
+      assert.ok(map.ground(...woods.point(x,-63))>.12,'Cabin to lake at '+x);
     }
   }
-  assert.equal(map.ground(-2,-58),null);
-  assert.ok(map.ground(-6,-67)>3);
-  for(const x of [4,6.2,8.4,10])assert.equal(map.ground(x,-61.7),null);
+  assert.equal(map.ground(...woods.point(-2,-58)),null);
+  assert.ok(map.ground(...woods.point(-6,-67))>7);
+  for(const x of [4,6.2,8.4,10])assert.equal(map.ground(...woods.point(x,-61.7)),null);
   for(const [y,z,blocked] of [[1,-63,false],[1,-62,true],[3,-63,true]]){
-    ray.set(new T.Vector3(4.54,y,z),new T.Vector3(1,0,0));
+    ray.set(new T.Vector3(4.54+woods.dx,y,z+woods.dz),new T.Vector3(1,0,0));
     assert.equal(ray.intersectObject(pane).length>0,blocked);
   }
   console.log('Forest circuit, ridge, pond barriers, cabin and jetty passed');
@@ -780,10 +794,10 @@ console.log('Driven marina to east underpass and both tunnel directions passed')
   for(const aspect of [16/9,390/844]){
     const cam=new T.PerspectiveCamera(47,aspect,.1,440);
     const d=39*Math.max(1,.86/aspect);
-    cam.position.set(1+d*Math.cos(.305),1.4+d*Math.sin(.305),-60);
-    cam.lookAt(1,1.4,-60);
+    cam.position.set(woods.dx+1+d*Math.cos(.305),2.6+d*Math.sin(.305),woods.dz-60);
+    cam.lookAt(woods.dx+1,2.6,woods.dz-60);
     cam.updateMatrixWorld();
-    for(const point of [sun.clone().multiplyScalar(300).add(cam.position),new T.Vector3(10,5.6,-63),new T.Vector3(19,.145,-63)]){
+    for(const point of [sun.clone().multiplyScalar(300).add(cam.position),new T.Vector3(woods.dx+10,5.6,woods.dz-63),new T.Vector3(woods.dx+19,.145,woods.dz-63)]){
       point.project(cam);
       assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<1,'Hiking Island sunset framing');
     }

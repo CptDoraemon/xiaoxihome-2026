@@ -1,3 +1,4 @@
+import {woods} from './regions.js';
 import {cream,steel,wood,gold,tau} from './palette.js';
 const {abs,sin,cos,hypot,PI}=Math;
 const pine=0x603722,cedar=0xda9153;
@@ -17,7 +18,7 @@ export function hiking(s){
   }
   const shore=(x,z)=>(x**4+(z+60)**4)**.25;
   const pond=(x,z)=>hypot((x+2)/4.35,(z+58)/3.55);
-  const ridge=(x,z)=>.025+3.42*T.MathUtils.smoothstep(8-hypot(x+6,z+67),0,6.8)
+  const ridge=(x,z)=>.025+7.6*T.MathUtils.smoothstep(9-hypot(x+6,z+67),0,7.5)
     *T.MathUtils.smoothstep(13-shore(x,z),0,3);
   const pos=[],colors=[],index=[];
   const n=104;
@@ -65,6 +66,9 @@ export function hiking(s){
   const trunks=[];
   for(let i=0;i<400;i++){
     const x=rand()*25-12.5,z=rand()*25-72.5;
+    // Keep a wedge open toward Toronto from the crest.
+    const along=-(x+6)*.57+(z+67)*.82;
+    if(along>0&&abs((x+6)*.82+(z+67)*.57)<1.25+along*.36)continue;
     if(shore(x,z)>12.42||margin(x,z)<1.28||pond(x,z)<1.2||
       (x>2.9&&abs(z+63)<4.6)||hypot(x+6,z+67)<2.3||
       (x>3&&abs(z+51)<1.6)||trunks.some(([u,v])=>hypot(x-u,z-v)<1.52))continue;
@@ -96,8 +100,10 @@ export function hiking(s){
   dock(5,12,-51,2.3);
   dock(12,16,-51,2.3);
   cabin(s);
-  return {loop,indoors:(x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46,
-    destinations:{'Pine ridge':[-6,-67,Math.PI+.62],'Forest dock':[15,-51,PI/2]}};
+  const peak=woods.point(-6,-67);
+  const view=Math.atan2(...peak);
+  return {loop,peak,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
+    destinations:woods.stops({'Pine ridge':[-6,-67,view],'Forest dock':[15,-51,PI/2]})};
 }
 
 function cabin({T,scene,box,cyl,cone,rock,block,floor,barriers,lanterns}){

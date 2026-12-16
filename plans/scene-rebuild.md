@@ -14,14 +14,15 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-**Resume after TTC clearance** (`7e6b4b8`). No scene edits pending at this checkpoint.
-The full offline suite and production build passed. IAB covered City Hall to York and
-the platform exit. The head-on encounter was tested offline only.
+**New user priorities after TTC clearance** (`7e6b4b8`). These supersede older
+placement and flight requirements. Keep all of the following on the acceptance list.
 
-**Next step.** Open `/?scene=preview`, choose Walk → Travel → Car park and drive from
-the York bay toward the ring. Check clearance through the turn and watch for chase
-camera obstructions. Then inspect both western tunnel approaches. See the latest session
-log for remaining acceptance work, including physical devices and Lighthouse.
+1. Move Hiking Island northeast to about three times the original distance from the main islands. Give the summit a clear view back across Toronto.
+2. Move Niagara much farther southwest and extend the underwater road and railway to it.
+3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
+4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
+
+**Next step.** Extend the western tunnel southwest and move the entire Niagara region. Ridge checks passed.
 
 ## Checkpoints before compaction
 
@@ -229,3 +230,7 @@ Append implementation results, browser observations, test coverage and the next 
 - The sedan and streetcar test both oriented footprints. A blocked streetcar waits and resumes its local schedule. Drivers can reverse or exit. Leaving a car within 3.75 units of the rail centreline returns it to the York bay, including on mode changes. The exit hint explains the reset. This is a conservative margin, including some pavement beside the road.
 - Passed a 30 Hz head-on encounter, clearance on every step, stopped service, resumption and next scheduled stop. The separate steering calibration on the ring clears the lane of transit during that test. Full world fixture, scene, handoff and production builds passed. IAB production showed City Hall to York University from the driver seat, the raised approach, and E exit to the York boarding prompt. No errors sampled. No manual encounter, physical device test, lifecycle or Lighthouse in this pass.
 - Remaining issues include abrupt stops, the single shared lane, pedestrian conflicts and automatic return of parked vehicles. Check the York parking exit and street-level chase camera, both approaches to the western tunnel, lighting and device coverage. The project thread handoff was rejected by automatic approval review. Continue in this conversation unless the user explicitly requests a new thread in chat.
+
+### Northeast ridge and skyline
+
+- Moved Hiking Island to (102, −132), raised the summit to 7.625 and cleared trees in the Toronto sightline. The new regional helpers keep local architecture aligned with paths, collision and lighting. IAB Dusk showed all four islands, both pods, the antenna, bridge and stadium, and a clear cabin view out to the jetty. Widened the headroom after inspection. Full world suite including two aspect ratios for the summit, builds and generated docs passed. No physical touch or Lighthouse test. Recheck after the flight change.

@@ -1,3 +1,4 @@
+import {woods} from './regions.js';
 import { driveStep, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
 import { neighbours } from './neighbours.js';
@@ -63,7 +64,7 @@ async function start(T,root,options,stage){
   sun.position.set(-42,65,32);
   Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:260});
   sun.shadow.camera.updateProjectionMatrix();
-  scene.add(sky,sun);
+  scene.add(sky,sun,sun.target);
   scene.background=new T.Color();
   scene.fog=new T.Fog(0xffcba2,120,310);
   const map=world(T,scene),player=map.player.body,p=player.position;
@@ -264,8 +265,8 @@ async function start(T,root,options,stage){
       if(name==='City Hall'){yaw=.32;pitch=.54;focus.set(-16,3.45,17.8);distance=38}
       if(name==='Rogers Centre'){yaw=PI+.21;pitch=.75;focus.set(16,1.38,15);distance=33}
       if(name==='Centre Island'){yaw=.07;pitch=.65;focus.set(0,1.4,55);distance=37}
-      if(name==='Hiking Island'){yaw=PI/2;pitch=.305;focus.set(1,1.4,-60);distance=39}
-      if(name==='Cabin'){yaw=PI/2+.16;pitch=.135;focus.set(9,2.12,-63);distance=17}
+      if(name==='Hiking Island'){yaw=PI/2;pitch=.305;focus.set(1+woods.dx,2.6,-60+woods.dz);distance=39}
+      if(name==='Cabin'){yaw=PI/2+.16;pitch=.135;focus.set(9+woods.dx,2.12,-63+woods.dz);distance=17}
       if(name==='Airport'){yaw=.08;pitch=.79;focus.set(-54,1.12,-42);distance=32}
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
@@ -303,7 +304,7 @@ async function start(T,root,options,stage){
     if(ferry.hint(p)||name==='Island airstrip')pitch=.1;
     if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04;arrival=-1}
-    if(name==='Pine ridge')pitch=.35;
+    if(name==='Pine ridge'){pitch=-.026;arrival=-1}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13;arrival=-1}
     if(name==='Lumi summit'){yaw=-2.37;pitch=.47}
@@ -571,12 +572,21 @@ async function start(T,root,options,stage){
     last=now;clock+=dt;
     const transitioning=atmosphere(ui.settings.time,dt,reduced.matches);
     const direction=map.water.solar.value;
+    // Recenter the cached shadow frustum on remote destinations.
+    const remote=mode==='walk'?p:focus;
+    const anchor=mode==='fly'||Math.hypot(remote.x,remote.z)<83?0:1;
+    const sx=anchor*Math.round(remote.x/55)*55,sz=anchor*Math.round(remote.z/55)*55;
+    if(sun.target.position.x!==sx||sun.target.position.z!==sz){
+      sun.target.position.set(sx,0,sz);
+      shadowDirection.set(0,0,0);
+      shadowTime=-1;
+    }
     if(clock-shadowTime>=(transitioning?.1:.5)&&shadowDirection.distanceToSquared(direction)>1e-7){
       shadowTime=clock;
       shadowDirection.copy(direction);
       sun.position.copy(direction).multiplyScalar(direction.y<-.1?-1:1);
       sun.position.y=Math.max(.36,sun.position.y);
-      sun.position.normalize().multiplyScalar(122);
+      sun.position.normalize().multiplyScalar(122).add(sun.target.position);
       if(shadow)renderer.shadowMap.needsUpdate=true;
     }
     ferry.update(clock,mode==='walk'&&!riding&&!free?p:null,riding?.boat?riding.v:null);
@@ -608,7 +618,12 @@ async function start(T,root,options,stage){
       focus.copy(tram.v.position);focus.y+=1.29;
       angle+=tram.v.rotation.y;
     }
-    if(tram.aboard){
+    const ridge=mode==='walk'&&!free&&hypot(p.x-map.forest.peak[0],p.z-map.forest.peak[1])<2.15;
+    if(ridge){
+      player.visible=false;
+      d=.06;
+      focus.y=p.y+1.14;
+    }else if(tram.aboard){
       d=.015;
     }else if(west){
       player.visible=false;
@@ -653,7 +668,7 @@ async function start(T,root,options,stage){
       if(cockpit)d=.1;else d*=Math.max(1,.93/camera.aspect);
     }
     const framing=mode==='orbit'?Math.min(2.25,Math.max(1,.86/camera.aspect)):1;
-    scene.fog.near=103*framing;
+    scene.fog.near=ridge?155:103*framing;
     scene.fog.far=337*framing;
     if(mode==='orbit'){
       d*=framing;
@@ -670,12 +685,13 @@ async function start(T,root,options,stage){
     fill.color.setHex(tank&&p.z<14.5?0x60dfff:0xffda9c);
     fill.intensity=west?3.4:hut?4.1:lounge?2.42:tram.aboard?1.22:tank?(p.z<14.5?.6:2.6):southeast?1.15:inLift?2.2:city.level==='Lobby'?4.6:inCouncil?3.6:towerFill?2.8:yorkFill?2.15:0;
     if(west)fill.position.set(p.x,p.y+1.64,p.z);
-    else if(hut)fill.position.set(7,2.51,-63);
+    else if(hut)fill.position.set(7+woods.dx,2.51,-63+woods.dz);
     else if(tram.aboard)fill.position.set(p.x,p.y+.56,p.z);
     else if(inLift)fill.position.set(p.x,p.y+1.94,p.z-.32);
     else if(southeast||yorkFill||towerFill)fill.position.set(p.x,p.y+2.31,p.z+.38);
     else fill.position.set(-16,inCouncil?5.56:2.44,inCouncil?10.78:10.15);
     camera.fov=west?82:hut?84:pilot||atFerry||apron||lounge||tram.aboard||onPlatform||sailing?79:game.active?65:tank?80+12*T.MathUtils.smoothstep(p.z,17,19.9):southeast?73:inLift?84:city.active?80:47-20*wide;
+    if(ridge)camera.fov=Math.max(27,2*Math.atan(.226/camera.aspect)*180/PI);
     if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the
     // distance fade and complete the framing with the field of view.
