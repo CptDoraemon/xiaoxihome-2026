@@ -8,14 +8,7 @@ const scene=new T.Scene(),map=world(T,scene);
 for(const [name,coords] of Object.entries(places)){
   assert.ok(Number.isFinite(map.ground(...coords)),name);
 }
-for(const room of Object.values(map.rooms)){
-  assert.ok(Number.isFinite(map.ground(room.x,room.z)),room.name);
-  map.inside(room);
-  assert.equal(Object.values(map.rooms).filter(r=>r.g.visible).length,1);
-  assert.equal(map.plane.visible,false);
-}
-map.inside(null);
-assert.equal(map.city.cabin.visible,false,'Overview must render the world after a room change');
+assert.equal(map.city.cabin.visible,false,'Overview must render the world at startup');
 for(let i=0;i<=150;i++){
   map.update(i,{x:0,z:0});
   assert.ok(Number.isFinite(map.plane.position.length()));
@@ -152,7 +145,6 @@ function walkTo(x,z){
   assert.fail(tag);
 }
 route.clear();
-map.inside(null);
 assert.equal(map.city.cabin.visible,false,'Initial orbit must not activate the lift camera');
 visitor.set(-14,0,15.25);
 ride('Enter');
@@ -646,4 +638,46 @@ console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera tre
   for(let i=0;i<=70;i++)assert.equal(map.ground(-154.32,-25.5+i*.1),-7.5);
   for(let i=0;i<=40;i++)assert.equal(map.ground(-154.32-i*.1,-18.5),-7.5);
   console.log('GO doors, curved rail, both road lanes and cave crossing passed');
+}
+
+{
+  const {surface,destinations}=map.falls;
+  const route=[[-158.3,-7.5,-18.5],[-162,-7.5,-18.5],[-169.5,-3,-18.5],[-172,-3,-18.5]];
+  for(let i=0;i<6;i++){
+    const k=i%2?1:-1,y=i*3;
+    route.push([-174+2*k,y,-17.5+k],[-174+2.8*k,y,-17.5+k]);
+    if(i<5)route.push([-174+2.8*k,y,-17.5-k],[-174+2*k,y,-17.5-k]);
+  }
+  route.push([-171.2,15,-14.7],[-177,15,-14.7],[-177,15,-20.4],[-171.2,15,-20.4],[-171.2,15,-16.5]);
+  const balcony=[[-160.5,-18.5],[-159.8,-15],places.Niagara];
+  for(let i=1;i<balcony.length;i++)for(let j=0;j<=60;j++){
+    const [x,z]=balcony[i-1].map((v,k)=>v+(balcony[i][k]-v)*j/60);
+    assert.equal(surface(x,z,-7.5),-7.5,'Balcony connection at '+[x,z]);
+  }
+  const objects=['Lumi trail','Lumi','Niagara gorge'].map(name=>scene.getObjectByName(name));
+  const ray=new T.Raycaster();
+  ray.far=1.55;
+  for(const points of [route,route.slice().reverse()]){
+    let y=points[0][1];
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      for(let step=1;step<=48;step++){
+        const [x,h,z]=a.map((v,j)=>v+(b[j]-v)*step/48);
+        y=x< -158.4?surface(x,z,y):map.ground(x,z);
+        assert.ok(y!==null&&Math.abs(y-h)<.001,'Lumi floor '+[x,h,z,y]);
+        if(step%4===0&&points===route){
+          ray.set(new T.Vector3(x,h+.21,z),new T.Vector3(0,1,0));
+          const hit=ray.intersectObjects(objects)[0];
+          assert.ok(!hit,'Lumi clearance '+[x,h,z,hit?.object.parent.name,hit?.distance]);
+        }
+      }
+    }
+  }
+  for(const [name,[x,z,,y]] of Object.entries(destinations))assert.equal(surface(x,z,y),y,name);
+  assert.equal(surface(-174,-17.5,1.5),null);
+  assert.equal(surface(-174,-16.5,15),null);
+  assert.equal(surface(-174,-18.87,15),null);
+  assert.equal(surface(-160,-11,-7.5),null);
+  assert.equal(map.road(-158,-18.5,0,-7.5),null);
+  console.log('Lumi trail, six flights, summit loop, clearance and return passed');
 }

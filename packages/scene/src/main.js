@@ -65,7 +65,7 @@ async function start(T,root,options,stage){
   const map=world(T,scene),player=map.player.body,p=player.position;
   const {park,game,aquarium,tram,airport,ferry}=map;
   const flightDeck=airport.plane.userData;
-  const stops={'Cave station':[-143.32,-25.5,PI],...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
+  const stops={...map.falls.destinations,'Cave station':[-143.32,-25.5,PI],...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
   let spectator=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
   const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
@@ -113,7 +113,7 @@ async function start(T,root,options,stage){
   const atmosphere=lighting(T,scene,sun,sky,map.water);
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
-  let action=null,riding=null,room=null,hover=false,clicked=false,full=false;
+  let action=null,riding=null,hover=false,clicked=false,full=false;
   let level=1,frames=0,elapsed=0,res,shadow,levels;
   let speed=0,steering=0,cooldown=0,stable=0;
   const blocked=[],penalty=[];
@@ -215,7 +215,6 @@ async function start(T,root,options,stage){
     city.clear();
     tower.clear();
     free=firstPerson=false;
-    room=map.inside(null);
     mode=mode===next?'orbit':next;
     followTram=spin=cockpit=false;
     riding=action=null;
@@ -247,7 +246,7 @@ async function start(T,root,options,stage){
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
       if(name==='GO Station'){yaw=.75;pitch=.57;focus.set(-50,.25,14);distance=32}
-      if(name==='Niagara'){yaw=-1.8;focus.set(-166,1,0);distance=41}
+      if(name==='Niagara'){yaw=-1.55;pitch=.24;focus.set(-164,2,0);distance=62}
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
@@ -262,11 +261,10 @@ async function start(T,root,options,stage){
     city.clear();
     tower.clear();
     free=firstPerson=false;
-    room=map.inside(null);
     const [x,z]=stops[name]||places[name]||[0,0];
     riding=action=null;
     height=velocity=0;
-    p.set(x,map.ground(x,z)??0,z);
+    p.set(x,map.falls.destinations[name]?.[3]??map.ground(x,z)??0,z);
     const cityYaw=landings[name]?city.teleport(name):null;
     const towerYaw=towerTravel.includes(name)?tower.teleport(name):null;
     const yorkStop=yorkLandings[name];
@@ -282,6 +280,8 @@ async function start(T,root,options,stage){
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04;arrival=-1}
     if(name==='Pine ridge')pitch=.35;
     if(name==='GO Station'){yaw=PI;pitch=.05}
+    if(name==='Niagara'){yaw=-2.49;pitch=-.13;arrival=-1}
+    if(name==='Lumi summit'){yaw=-2.37;pitch=.47}
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -290,7 +290,7 @@ async function start(T,root,options,stage){
   }
   function jump(){
     if(game.active||tram.aboard){interact();return}
-    if(mode==='walk'&&!enclosed(p.x,p.z)&&!riding&&!room&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
+    if(mode==='walk'&&p.x>-158&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
   }
   function interact(){
     if(mode!=='walk')return;
@@ -333,34 +333,6 @@ async function start(T,root,options,stage){
       else{yaw=action.go?PI-.21:0;pitch=action.go?-.14:.07}
     }
   }
-  const lookouts={
-    summit:[-165,14,-13]
-  };
-  function enter(id){
-    const previous=room;
-    room=map.inside(map.rooms[id]||null);
-    action=null;
-    height=velocity=yaw=0;
-    pitch=.15;distance=5;
-    if(room){
-      p.set(0,0,7);
-      player.rotation.y=PI;
-    }else if(lookouts[id]){
-      const [x,y,z]=lookouts[id];
-      const v=new T.Group();
-      v.position.set(x,y-2,z);
-      riding={v,points:[[x,z]],label:id,elevated:true,
-        returnTo:previous?[previous.x,0,previous.z]:[21,0,19]};
-      yaw=PI/2;
-      pitch=.39;
-      distance=2;
-    }else{
-      p.set(previous.x,0,previous.z);
-      yaw=PI;
-    }
-  }
-  const cave=map.rooms.cave;
-  map.actions.push({points:[[cave.x,cave.z]],label:'Enter '+cave.name,run:()=>enter('cave')});
   map.actions.push({points:[airport.gate],label:'Board flight',available:airport.indoors,run(){
     airport.depart();
     changeMode('fly');
@@ -403,14 +375,11 @@ async function start(T,root,options,stage){
   function surface(x,z){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
-    if(!room){
-      if(airport.occupied(x,z)&&!airport.occupied(p.x,p.z))return null;
-      if(tram.occupied(x,z)&&!tram.occupied(p.x,p.z))return null;
-      const campus=map.york.surface(x,z,p.y-height);
-      return campus===undefined?map.ground(x,z):campus;
-    }
-    if(Math.abs(x)>8.45||Math.abs(z)>9.23)return null;
-    return room.walls.some(([a,b,w,d])=>Math.abs(a-x)<w&&Math.abs(b-z)<d)?null:0;
+    if(x < -158.4)return map.falls.surface(x,z,p.y-height);
+    if(airport.occupied(x,z)&&!airport.occupied(p.x,p.z))return null;
+    if(tram.occupied(x,z)&&!tram.occupied(p.x,p.z))return null;
+    const campus=map.york.surface(x,z,p.y-height);
+    return campus===undefined?map.ground(x,z):campus;
   }
   function walk(dt){
     if(tram.aboard){
@@ -448,7 +417,7 @@ async function start(T,root,options,stage){
     const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
     if(!riding?.drive)yaw+=axis('ArrowLeft','ArrowRight')*2*dt;
     let dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp');
-    const platform=!room&&tram.wait(p);
+    const platform=tram.wait(p);
     const stride=dt*(platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
     const x=(dx*cos(yaw)+dz*sin(yaw))*stride,z=(dz*cos(yaw)-dx*sin(yaw))*stride;
     if(free){
@@ -487,7 +456,7 @@ async function start(T,root,options,stage){
       player.rotation.y=v.rotation.y;
     }else if(riding){
       p.copy(riding.v.position);
-      p.y+=riding.elevated?2:.46;
+      p.y+=.46;
     }else{
       for(const [a,b] of [[x,0],[0,z]]){
         const h=surface(p.x+a,p.z+b);
@@ -499,14 +468,11 @@ async function start(T,root,options,stage){
       p.y+=height;
       if(x||z)player.rotation.y=Math.atan2(x,z);
     }
-    const travelDistance=room||city.active||tower.active||riding?0:hypot(p.x-startX,p.z-startZ);
+    const travelDistance=city.active||tower.active||riding?0:hypot(p.x-startX,p.z-startZ);
     map.player.pose(travelDistance,!!riding,height,reduced.matches);
     const near=({points})=>points.some(([x,z])=>hypot(p.x-x,p.z-z)<2);
     const board=!riding&&platform&&tram.board(p);
-    if(room){
-      const door=room.doors.find(d=>hypot(d.x-p.x,d.z-p.z)<2.45);
-      action=door&&{label:door.label,run:()=>enter(door.to)};
-    }else if(board){
+    if(board){
       action={label:board.label,run(){
         board.run();
         if(!tram.aboard)return;
@@ -524,7 +490,7 @@ async function start(T,root,options,stage){
     const guide=airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
       ?p.z>17.4?'Pass either side of the tank to reach the tunnel':p.z<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
-    const hint=riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:room?.name||city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
+    const hint=riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
     focus.copy(p);focus.y+=riding?1.3:1.05;
   }
@@ -543,8 +509,8 @@ async function start(T,root,options,stage){
   function tick(now){
     const delta=last?(now-last)/1000:0,dt=Math.min(.05,delta);
     last=now;clock+=dt;
-    atmosphere(ui.settings.time,dt,reduced.matches,!!room);
-    ferry.update(clock,mode==='walk'&&!room&&!riding&&!free?p:null);
+    atmosphere(ui.settings.time,dt,reduced.matches,false);
+    ferry.update(clock,mode==='walk'&&!riding&&!free?p:null);
     map.update(clock,mode==='walk'?p:{x:Infinity,z:Infinity});
     // Keep the static shadow cache, refreshing it in steps during roof travel.
     if(shadow&&shadowRoof!==park.opening&&(Math.abs(shadowRoof-park.opening)>.055||park.opening===park.openingTarget)){
@@ -552,20 +518,20 @@ async function start(T,root,options,stage){
       renderer.shadowMap.needsUpdate=true;
     }
     player.visible=mode==='walk';
-    beam.visible=player.visible&&!room&&clock-arrival<.55;
+    beam.visible=player.visible&&clock-arrival<.55;
     if(beam.visible)beam.material.opacity=.7*(1-(clock-arrival)/.55);
     if(mode==='walk')walk(dt);
     if(spin)yaw+=dt*.09;
     let angle=yaw,d=distance;
-    const inYork=mode==='walk'&&!riding&&!free&&!room&&map.york.indoors(p.x,p.z);
-    const southeast=mode==='walk'&&!room&&!riding&&!free&&enclosed(p.x,p.z);
+    const inYork=mode==='walk'&&!riding&&!free&&map.york.indoors(p.x,p.z);
+    const southeast=mode==='walk'&&!riding&&!free&&enclosed(p.x,p.z);
     const hut=southeast&&map.forest.indoors(p.x,p.z);
     const lounge=southeast&&airport.indoors(p.x,p.z);
     const tank=southeast&&aquarium.indoors(p.x,p.z);
-    const apron=mode==='walk'&&!riding&&!room&&!free&&p.x<-43&&p.x>-66&&p.z<-35&&p.z>-48;
+    const apron=mode==='walk'&&!riding&&!free&&p.x<-43&&p.x>-66&&p.z<-35&&p.z>-48;
     const atFerry=mode==='walk'&&!free&&!riding&&!!ferry.hint(p);
-    const onPlatform=mode==='walk'&&!room&&!riding&&!free&&!tram.aboard&&!!tram.wait(p);
-    const west=mode==='walk'&&!riding?.boat&&p.x<-39&&p.x>-159&&p.z>-32&&p.z<24&&!room&&!free;
+    const onPlatform=mode==='walk'&&!riding&&!free&&!tram.aboard&&!!tram.wait(p);
+    const west=mode==='walk'&&!riding?.boat&&p.x<-39&&p.z>-32&&p.z<24&&!free;
     const channel=riding?.boat&&Math.abs(p.x)<11&&Math.abs(p.z)<12;
     const sailing=channel||riding?.boat&&Math.abs(p.x)>28&&Math.abs(p.x)<42&&Math.abs(p.z)<7;
     if(followTram){
@@ -582,13 +548,13 @@ async function start(T,root,options,stage){
       player.visible=false;
       focus.y=p.y+(channel?.86:1.23);
       d=.07;
-    }else if(riding&&!riding.elevated&&!riding.drive){
+    }else if(riding&&!riding.drive){
       player.visible=false;
       const direction=sin(clock*.14)>0?1:-1;
       angle+=riding.v.rotation.y+direction*PI/2;
       focus.y-=.21;
       d=.1;
-    }else if(atFerry||apron||onPlatform||southeast||room||city.active||tower.active||inYork||riding?.elevated||free){
+    }else if(atFerry||apron||onPlatform||southeast||city.active||tower.active||inYork||free){
       player.visible=false;
       d=.085;
       if(!spectator&&!game.active)focus.y+=riding?.22:southeast&&!tank&&!lounge?-.06:.085;
@@ -615,7 +581,7 @@ async function start(T,root,options,stage){
     scene.fog.far=337*framing;
     if(mode==='orbit'){
       d*=framing;
-      if(!followTram&&distance>85)focus.x=0;
+      if(!followTram&&distance>85&&focus.x>-130)focus.x=0;
     }
     const portrait=mode==='orbit'&&camera.aspect<.86&&distance>85;
     // A longer lens keeps the tower upright and the near and far islands similar in size.
@@ -660,7 +626,7 @@ async function start(T,root,options,stage){
       camera.rotation.set(-pitch,yaw+PI,0,'YXZ');
       camera.quaternion.premultiply(map.plane.quaternion);
     }
-    const behindPlayer=mode==='walk'&&player.visible&&!room;
+    const behindPlayer=mode==='walk'&&player.visible;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);
     const calls=draw();

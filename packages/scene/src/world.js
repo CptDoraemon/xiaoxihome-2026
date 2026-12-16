@@ -12,7 +12,7 @@ import { skaters } from './skaters.js';
 import { civic } from './civic.js';
 import { gardens } from './gardens.js';
 import { studio, lake } from './studio.js';
-import { interiors } from './interiors.js';
+import { niagara } from './niagara.js';
 import { explorer } from './explorer.js';
 import { centreIsland, ferryRoute } from './ferry.js';
 import { hiking } from './hiking.js';
@@ -23,7 +23,7 @@ export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
   Airport:[-54,-45.61], 'Centre Island':[0,57], 'Hiking Island':[17,-63], Cabin:[4.54,-63],
-  'GO Station':[-42.25,9.5], Niagara:[-152,10], 'Car park':[-21.15,-24.25], Marina:[16,29]
+  'GO Station':[-42.25,9.5], Niagara:[-163.55,-13.45], 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,abs,hypot}=Math;
@@ -422,16 +422,13 @@ export function world(T,scene) {
   const ferry=ferryRoute(api);
   const tram=transit({...api,barriers});
   const west=western(api);
+  const falls=niagara(api);
   const airport=buildAirport({...api,barriers});
   const {plane}=airport;
   paving(T,slabs,lanterns,water,animate);
   skaters(T,scene,animate,tracks);
   scene.userData.lanterns=lanterns;
-  // The cabin is controlled exclusively by circulation during a lift ride.
-  // Restoring the outdoor world must never enable its private camera layer.
-  const outdoor=scene.children.filter(obj=>!obj.isLight && obj!==city.cabin);
   const player=explorer({...s,T});
-  const rooms=interiors(api);
   s.finish();
   player.body.traverse(o=>o.castShadow=false);
   // The sun map is cached. A mobile car should not leave a parked shadow.
@@ -439,12 +436,7 @@ export function world(T,scene) {
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
-  outdoor.push(...scene.children.filter(obj=>obj.isInstancedMesh));
-  return {west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,rooms,obstructed:(x,z)=>barriers.some(test=>test(x,z)),inside(room){
-    for(const obj of outdoor)obj.visible=!room;
-    for(const r of Object.values(rooms))r.g.visible=r===room;
-    return room;
-  },update(t,p){
+  return {falls,west,forest,ferry,sightline:s.sightline,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z)=>barriers.some(test=>test(x,z)),update(t,p){
     water.clock.value=t;
     for(const tick of animate) tick(t,p);
   }};
