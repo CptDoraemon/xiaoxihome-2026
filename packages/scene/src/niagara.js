@@ -93,6 +93,19 @@ export function niagara(api){
     box(light,k*3.34,y+4.46,0,.12,.4,.2,g);
   }
 
+  // Keep the stairwell separate from the exterior ornament and hillside.
+  // The portal cuts only the lowest east panel. No cap across the hatch.
+  for(const k of [-1,1]){
+    box(0xaa593f,0,6,k*2.12,6.86,18,.14,g);
+    for(let i=0;i<6;i++){
+      box(0xdb9263,0,.12+3*i,k*2.03,6.85,.14,.08,g);
+      for(const u of [-2.72,0,2.72])box(0xba7250,u,-1.5+3*i,k*2.03,.12,2.91,.09,g);
+    }
+  }
+  box(0xc47650,-3.51,6,0,.12,18,3.96,g);
+  box(0xc47650,3.51,7.5,0,.12,15,3.96,g);
+  box(0xc47650,3.51,-1.5,1,.12,3,2.08,g);
+
   // Leave the entire last flight open to the sky.
   for(let i=0;i<30;i++){
     const z=(i-14.5)*.25;
@@ -120,7 +133,14 @@ export function niagara(api){
   }
   const destinations={'Lumi entrance':[X+4.25,Z-1,PI/2,-3],'Lumi summit':[X+3,Z+2.8,-PI,15]};
   paths.push((x,z)=>x< -158.4?surface(x,z,-7.5):null);
-  return {surface,destinations};
+  function guide(p){
+    if(p.x> -158.4||p.z> -11||p.z< -22)return '';
+    if(p.y>=14.99)return 'Lumi summit';
+    if(p.x>X+4.5)return p.y<=-7.5?'Niagara · Follow the sign to Lumi':'Lumi cliff trail';
+    const flight=Math.min(6,1+Math.floor((p.y+3)/3));
+    return 'Lumi · Flight '+flight+' of 6';
+  }
+  return {surface,destinations,guide};
 }
 
 // Faceted shell with a missing sector at the foot entrance only.
@@ -165,7 +185,8 @@ function guardian({T,group,box,rock,rod,cyl,ball},x,z,lumi){
     for(const k of [-1,1])box(0xd6966a,4.52,-2.26,-1+k*1.14,.51,1.54,.38,g);
     for(let i=0;i<16;i++){
       const a=i*PI/8;
-      rock(cream,1.1+3.93*sin(a),12.71+2.12*sin(a),5.09*cos(a),1.05,.87,1.12,g);
+      const back=sin(a)<-.6;
+      rock(cream,back?-4.31:1.1+4.35*sin(a),12.71+2.12*sin(a),5.17*cos(a),back?.71:1.05,.87,1.12,g);
     }
     for(const k of [-1,1])rock(pink,-5.11,9.81,k*1.13,1.1,1.47,1.39,g);
   }
@@ -197,13 +218,31 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
   const g=group();
   g.name='Niagara gorge';
   box(0x137e9e,-210,-16,0,106,1,49,g);
+  // Shaded boulders break up the straight banks near the spray.
+  for(let j=0;j<22;j++){
+    const a=j*2.4,x=-163-j*1.76;
+    for(const side of [-1,1]){
+      const z=side*(11.8+1.82*cos(a));
+      rock(j%3?0x675867:0x807071,x,-15.1,z,2.4,1.6+sin(a),1.85,g);
+      rock(0x7bcbc6,x-.46,-15.37,z-side*1.1,2.31,.19,1.62,g);
+    }
+  }
   box(0x685268,-158,-12,-18,1,10,20,g);
+  box(0x795664,-158.41,-8.2,-11.66,1.08,16.3,3.44,g);
   box(0x574557,-151,-9,0,2,16,22,g);
+  // Close the thin strip between the lip and the south bank. The upper
+  // lake ends here so a vertical cliff must reach the plunge pool.
+  box(0x655263,-156,-8.3,11.48,10,16,3.05,g);
+  for(let i=0;i<12;i++){
+    const x=-152-i*.91;
+    rock(i%2?0x947267:0x725565,x,-8.4,11.48,1.64,8.86,1.82,g);
+    rock(0x91a63f,x,-.31,11.75,1.52,.45,1.46,g);
+  }
   for(const side of [-1,1]){
     const north=side<0;
     box(0x645264,-209,-10,side*23,104,12, north?5:24,g);
     for(let i=0;i<54;i++){
-      const x=-159-i*1.91,z=side*(north&&i<12?27:16+random()*3);
+      const x=-159-i*1.91,z=side*(north&&i<12?29.4:16+random()*3);
       const y=random()*5+1;
       rock([0x73586a,0x88665e,0x574862][i%3],x,y-11,z,4.6,13,6.6,g);
       rock(0x82a83e,x,y,z,4.1,1.47,5.6,g);
@@ -220,7 +259,7 @@ function gorge({T,scene,box,rock,cone,random,group,animate}){
     cone(i%2?0x31664b:0x598338,x,3.6,z,1.03,3+random()*3,1.03,g);
   }
   for(let i=0;i<15;i++){
-    const z=-11-i*.3;
+    const z=-11.42-i*.26;
     rock(i%2?0x775967:0x936a61,-158.4,-9,z,1.28,8.46,1.1,g);
   }
   box(0x665265,-260,-8,0,6,19,50,g);

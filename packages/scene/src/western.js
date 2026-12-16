@@ -213,9 +213,9 @@ function cave({box,rock,sign,cyl,paths,block,random}){
     box(stone,-149,-4,z,18,8,1.7);
     for(let i=0;i<=9;i++){
       const x=-140-i*2;
-      rock(i%2?0x816965:stone,x,-3.4,z,2,5,1.31+random()*.4);
+      rock(i%2?0x816965:stone,x,-3.4,z,i===9&&z===-9?.58:2,5,1.31+random()*.4);
       if(i%2)box(gold,x,-5.5,z+(z<-19?1.61:-1.61),.22,.84,.19);
-      rock(stone,x,-1,-19+random()*3,3.6,1.1+random(),9.6);
+      rock(stone,x,-1,-19+random()*1.1,3.6,1.1+random(),7.72);
     }
   }
   for(const k of [-1,1]){

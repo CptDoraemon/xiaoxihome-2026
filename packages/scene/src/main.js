@@ -436,7 +436,7 @@ async function start(T,root,options,stage){
     if(!riding?.drive)yaw+=axis('ArrowLeft','ArrowRight')*2*dt;
     let dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp');
     const platform=tram.wait(p);
-    const stride=dt*(platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
+    const stride=dt*(p.x< -158.4||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
     const x=(dx*cos(yaw)+dz*sin(yaw))*stride,z=(dz*cos(yaw)-dx*sin(yaw))*stride;
     if(free){
       const amount=keys.has('ShiftLeft')||keys.has('ShiftRight')?6:2;
@@ -506,7 +506,7 @@ async function start(T,root,options,stage){
     ui.interact.hidden=!available;
     ui.jump.textContent=riding?.drive?'Brake':'Jump';
     ui.interact.textContent=riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):'Interact';
-    const guide=airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
+    const guide=p.x< -158.4?map.falls.guide(p):airport.indoors(p.x,p.z)?'Departures · Board at Gate 1':aquarium.indoors(p.x,p.z)
       ?p.z>17.4?'Pass either side of the tank to reach the tunnel':p.z<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
     const hint=riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);

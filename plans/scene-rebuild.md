@@ -20,8 +20,8 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the first life and performance commit.** Continue acceptance and
-refinements across 1–9. Prioritize cave-to-summit manual movement, water seams and terrain,
+**Resume here after the Niagara walking review.** Continue acceptance and
+refinements across 1–9. Prioritize remaining vehicle and character checks,
 then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
@@ -164,3 +164,9 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Dev /packages/scene/lifecycle.html passed simulated reduced motion, visibility changes and manual pause priority, disposal twice and fresh initialization. Production preview switched both ways and passed Explore, intro, fullscreen, manual pause, flight camera and interaction checks. No console errors or warnings in the samples. Offline checks passed with 729,515 instanced triangles before runtime culling and separate crowd setup. Includes quality transitions, culling restoration, flock and student paths, shuttle corners over 90 seconds and yielding to a pedestrian and sedan. Standalone, multiplayer and production builds passed via Node. Verified headings, links and experience content in static output after stripping scripts.
 - Open work includes physical touch and phone GPU testing, Lighthouse, sustained thermal behavior, complete manual routes, richer character interactions and the previously listed visual gaps. A moving visitor can intercept a pedestrian. The shuttle waits behind a blockage and does not overtake. Review ladder hand contact, seating, pedestrian clearance, and full car, ferry and boat circuits.
+
+### 2026-12-16 • Walking review and Niagara banks
+
+- In IAB, used keyboard movement from Lumi entrance up all six flights, through the hatch and back down to the cave mouth. Walked back up the cliff through the arch. No Travel between those steps. Slowed the walking pace here and added flight and trail hints. At some turns the first-person view faces the wall until the visitor turns. The interior exposed foliage and bonnet trim. Lined the shaft and checked the second landing again. The six flights and hatch passed the automated round trip after the lining change.
+- Reworked both banks, station vault rocks and lower gorge. Final production Niagara view showed the southern gap closed. Some rock still overhangs the northern lip, the station roof looks rectangular and the river material has a visible edge. No sampled console errors. Offline checks reported 734,207 instanced triangles before runtime detail and the separate crowds. Standalone scene, multiplayer handoff and production builds passed.
+- Remaining acceptance includes physical touch, mobile GPU and Lighthouse, manual ferry and vehicle circuits, character grip and seating, additional life interactions and art polish across earlier entries. The local development server was available at 127.0.0.1:5173 and production preview at 127.0.0.1:4175.
