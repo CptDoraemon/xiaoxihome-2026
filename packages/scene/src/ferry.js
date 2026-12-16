@@ -35,7 +35,7 @@ function vessel({group,box,cyl,ball,part}){
   const gates=[];
   for(const k of [-1,1]){
     cyl(red,k*3.16,-.38,0,1.08,.62,1.47,v);
-    cyl(white,k*3.16,-.07,0,1.1,.14,1.48,v);
+    cyl(white,k*3.16,-.084,0,1.1,.14,1.48,v);
     cyl(white,k*2.55,2.32,0,.68,.52,.68,v);
     cyl(steel,k*2.55,2.87,0,.73,.6,.73,v);
     cyl(white,k*2.55,3.21,0,.82,.12,.82,v);
@@ -126,7 +126,21 @@ export function ferryRoute(s){
     }
     return '';
   }
-  return {v,update,aboard,hint,destinations:{
+  // Store a seat in vessel coordinates so standing up always leads to
+  // the aisle, even when the ferry has changed berths.
+  function seat(p){
+    if(!aboard(p)||p.y!==0)return null;
+    const x=p.x-v.position.x,z=p.z-channel;
+    if(abs(x)<1.1||abs(x)>2.82||abs(z)>.66)return null;
+    const u=Math.sign(x)*Math.min(2.53,Math.max(1.45,abs(x)));
+    const side=z<0?-1:1;
+    return {
+      yaw:side<0?PI:0,
+      sit(){p.set(v.position.x+u,.46,channel+side*.99)},
+      stand(){p.set(v.position.x+u,0,channel+side*.24)}
+    };
+  }
+  return {v,update,aboard,hint,seat,destinations:{
     'City ferry pier':[-24,37.6,PI],'Island ferry pier':[0,44.7,0],
     Lighthouse:[4,59,0],'Island airstrip':[3,66,-PI/2]
   }};

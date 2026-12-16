@@ -69,7 +69,7 @@ async function start(T,root,options,stage){
   const {park,game,aquarium,tram,airport,ferry}=map;
   const flightDeck=airport.plane.userData;
   const stops={...map.falls.destinations,'Cave station':[-143.32,-25.5,PI],...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
-  let spectator=null;
+  let spectator=null,ferrySeat=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
   const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
   const city=circulation(map.city,p),tower=towerCirculation(map.tower,p);
@@ -231,7 +231,7 @@ async function start(T,root,options,stage){
     free=firstPerson=false;
     mode=mode===next?'orbit':next;
     followTram=spin=cockpit=false;
-    riding=action=null;
+    ferrySeat=riding=action=null;
     yaw=0;pitch=mode==='orbit'?.62:.28;
     distance=mode==='orbit'?119:mode==='walk'?5:13;
     ui.cockpit.textContent='Cockpit';
@@ -276,7 +276,7 @@ async function start(T,root,options,stage){
     tower.clear();
     free=firstPerson=false;
     const [x,z]=stops[name]||places[name]||[0,0];
-    riding=action=null;
+    ferrySeat=riding=action=null;
     height=velocity=0;
     p.set(x,map.falls.destinations[name]?.[3]??map.ground(x,z)??0,z);
     const cityYaw=landings[name]?city.teleport(name):null;
@@ -303,7 +303,7 @@ async function start(T,root,options,stage){
     canvas.focus({preventScroll:true});
   }
   function jump(){
-    if(game.active||tram.aboard){interact();return}
+    if(game.active||tram.aboard||ferrySeat){interact();return}
     if(mode==='walk'&&p.x>-158&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
   }
   function interact(){
@@ -311,6 +311,11 @@ async function start(T,root,options,stage){
     // A boarding prompt can disappear as soon as the vehicle moves.
     // Keep the next keyboard command in the scene when its button hides.
     canvas.focus({preventScroll:true});
+    if(ferrySeat){
+      ferrySeat.stand();
+      ferrySeat=action=null;
+      return;
+    }
     if(tram.aboard){
       const exit=tram.exit(p);
       if(exit!==null){
@@ -400,6 +405,19 @@ async function start(T,root,options,stage){
     return campus===undefined?map.ground(x,z):campus;
   }
   function walk(dt){
+    if(ferrySeat){
+      if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k)))interact();
+      else{
+        yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*2*dt;
+        ferrySeat.sit();
+        focus.copy(p);focus.y+=.56;
+        ui.interact.hidden=false;
+        ui.jump.textContent=ui.interact.textContent='Stand';
+        const label='E · Stand · '+ferry.hint(p);
+        if(ui.hint.textContent!==label)ui.hint.textContent=label;
+        return;
+      }
+    }
     if(tram.aboard){
       yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*2*dt;
       if(tram.ready&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k))){
@@ -470,7 +488,7 @@ async function start(T,root,options,stage){
       }
       else speed=0;
       p.copy(v.position);
-      p.y+=boat?.57:.74;
+      p.y+=boat?riding.seatHeight:.74;
       player.visible=!!boat;
       player.rotation.y=v.rotation.y;
     }else if(riding){
@@ -502,6 +520,13 @@ async function start(T,root,options,stage){
       }};
     }else if(!riding&&(city.active||tower.active))action=city.active?city.prompt():tower.prompt();
     else action=(!riding&&(city.prompt()||tower.prompt()||ballparkAction()))||map.actions.find(a=>a.drive?a.v.position.distanceTo(p)<3:near(a)&&(!a.available||a.available(p.x,p.z))&&(a.run||a.go||a.v.position.distanceTo(p)<3));
+    const seat=!riding&&!action&&ferry.seat(p);
+    if(seat)action={label:'Sit on ferry',run(){
+      ferrySeat=seat;
+      keys.clear();
+      yaw=seat.yaw;pitch=.06;
+      map.player.pose(0,true);
+    }};
     const available=riding?.drive?!!landing():riding?.go?riding.go.ready:riding?near(riding):!!action;
     ui.interact.hidden=!available;
     ui.jump.textContent=riding?.drive?'Brake':'Jump';
@@ -511,7 +536,7 @@ async function start(T,root,options,stage){
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
     const hint=riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
-    focus.copy(p);focus.y+=riding?1.3:1.05;
+    focus.copy(p);focus.y+=riding?.boat ? .82 : riding ? 1.3 : 1.05;
   }
   function draw(){
     const composite=target.samples||target.width!==canvas.width;
@@ -577,7 +602,7 @@ async function start(T,root,options,stage){
       focus.y=p.y+(riding?.drive?1.44:1.12);
     }else if(sailing){
       player.visible=false;
-      focus.y=p.y+(channel?.86:1.23);
+      focus.y=p.y+.64;
       d=.07;
     }else if(riding&&!riding.drive){
       player.visible=false;
@@ -588,7 +613,7 @@ async function start(T,root,options,stage){
     }else if(atFerry||apron||onPlatform||southeast||city.active||tower.active||inYork||free){
       player.visible=false;
       d=.085;
-      if(!spectator&&!game.active)focus.y+=riding?.22:southeast&&!tank&&!lounge?-.06:.085;
+      if(!spectator&&!game.active&&!ferrySeat)focus.y+=riding?.22:southeast&&!tank&&!lounge?-.06:.085;
     }else if(mode==='walk'&&!riding){
       // Probe the same collision surface used for movement, leaving space over open water.
       for(let sample=.25;sample<d;sample+=.2){

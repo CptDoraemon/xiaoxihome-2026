@@ -140,3 +140,4 @@ version and gets a line in the change log below.
 - 2026-12-16 • Preview connects Cave station to the Niagara balcony, Lumi entrance and Lumi summit on foot. Niagara camera looks upstream. The detached room and summit interaction are retired. No change to the public API or default script.
 - 2026-12-16 • Preview adds York students, Centre Island geese and a road shuttle, regional detail culling and scene triangle counts in the performance readout. Updated Auto quality, shadow refresh and upscaling. Vehicle interactions restore canvas focus. Public API, original script and multiplayer are unchanged.
 - 2026-12-16 • Added western trail and stair progress hints to Walk, reduced the pace on that route and revised Niagara terrain. No public API change.
+- 2026-12-16 • Preview ferry benches support E or Interact to sit and E, Stand, Space or movement to stand. Adjusted the speedboat seat and chase view. Public API and default scene unchanged.

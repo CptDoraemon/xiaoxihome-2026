@@ -25,7 +25,7 @@ Choose TTC loop to follow the car, or Streetcar to ride in the driver seat. Trav
 
 The guide's continuous multi-storey layouts, animated lift and ladder traversal, full vehicle systems, crowd simulation, full baseball simulation, detailed waterfall and underwater environments, and full graphics parity remain incomplete. Upscaling uses a custom edge-aware sharpening pass. Shadow maps refresh on lighting, quality and roof changes. The desktop and narrow browser previews do not establish performance on physical phones. Multiplayer is not exposed by this build.
 
-For the ferry, use Walk → Travel → City ferry pier or Island ferry pier. Walk through the open gate onto the lower deck. Stay aboard for the crossing, then walk off through the opposite gate. The path past the lighthouse leads across a footbridge to the island airstrip.
+For the ferry, use Walk → Travel → City ferry pier or Island ferry pier. Walk through the open gate onto the lower deck. Move down the aisle toward a red bench and press E or Interact to sit. Use E, Space, Stand or movement to return to the aisle. Walk off through the opposite gate at arrival. The path past the lighthouse leads across a footbridge to the island airstrip.
 
 Choose Hiking Island at Dusk for the view from the east. Walk → Travel → Hiking Island starts on the jetty facing the cabin. Follow the loop across the porch to Pine ridge and Forest dock. Cabin starts indoors facing the jetty.
 

@@ -20,8 +20,8 @@ writer. Never run concurrent writers. If handoff is unavailable, keep working in
 session. Continue until all achievable work is implemented and reviewed. Report outstanding
 physical-device or other unavailable tests honestly. Avoid handoffs without progress.
 
-**Resume here after the Niagara walking review.** Continue acceptance and
-refinements across 1–9. Prioritize remaining vehicle and character checks,
+**Resume here after the ferry seating review.** Continue acceptance and
+refinements across 1–9. Prioritize CN Tower ladder hand contact and manual driving,
 then the outstanding traffic, character, camera and device checks in the log. Do not publish.
 
 Local tooling on this machine when npm is absent from PATH:
@@ -170,3 +170,10 @@ Append implementation results, browser observations, test coverage and the next 
 - In IAB, used keyboard movement from Lumi entrance up all six flights, through the hatch and back down to the cave mouth. Walked back up the cliff through the arch. No Travel between those steps. Slowed the walking pace here and added flight and trail hints. At some turns the first-person view faces the wall until the visitor turns. The interior exposed foliage and bonnet trim. Lined the shaft and checked the second landing again. The six flights and hatch passed the automated round trip after the lining change.
 - Reworked both banks, station vault rocks and lower gorge. Final production Niagara view showed the southern gap closed. Some rock still overhangs the northern lip, the station roof looks rectangular and the river material has a visible edge. No sampled console errors. Offline checks reported 734,207 instanced triangles before runtime detail and the separate crowds. Standalone scene, multiplayer handoff and production builds passed.
 - Remaining acceptance includes physical touch, mobile GPU and Lighthouse, manual ferry and vehicle circuits, character grip and seating, additional life interactions and art polish across earlier entries. The local development server was available at 127.0.0.1:5173 and production preview at 127.0.0.1:4175.
+
+### 2026-12-16 • Ferry seating and speedboat clearance
+
+- Compared main_character-sit-1.webp with the Marina. The boat had no cushion and the boots intersected the deck. Added a seat, gunwales and trim, lowered the bow screen, aligned the driver and adjusted the camera. Verified the new seat from behind, then lowered the white hull slightly to clear the planks. The side profile and final hull change still need visual inspection.
+- Added four usable ferry benches and aisle exits. In production IAB at Dusk (1158 × 901 reported initially), walked from City ferry pier, pressed E beside the bench and rode to Centre Island and back. Moved to stand and walked onto the city pier. Fixed a flickering white patch on the floor from overlapping end caps, rechecked from the same seat and used Space to stand. No console errors or warnings sampled. If the browser alias fails, list browsers and use the registered ID for type iab. Use getScreenshot for the canvas as clipped screenshots sometimes showed the loading photo. The page was partly scrolled after interacting with bottom controls. Check scroll behavior independently.
+- Passed offline checks including seated boot clearance and aisle exits at 30 Hz on four benches over a round trip, 734,303 instanced triangles. Scene, multiplayer and production builds passed via Node. No new physical device, touch, Lighthouse, lifecycle or full lighting sweep. Full manual driving and boat routes remain open.
+- Next examine CN Tower grip and boot placement. The camera hides the avatar during the climb, the body stays .40 from the rungs and the arms reach only about .32. Coordinate changes with both slab openings and test the full rig against the rendered geometry. Preserve safe first-person visibility. Continue earlier outstanding work.

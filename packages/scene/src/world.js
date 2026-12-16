@@ -179,11 +179,21 @@ export function world(T,scene) {
   }
   const boat=group(16,-.5,31.5);
   boat.rotation.y=-PI/2;
-  ball(white,0,0,0,1,.56,2.15,boat);
+  ball(white,0,0,0,1,.53,2.15,boat);
   box(wood,0,.48,0,1.43,.13,2.16,boat);
-  box(blue,0,.8,.85,1.57,.61,.13,boat);
+  // The seated rig is anchored at the cushion, with soles .21 below it.
+  const seatHeight=.775;
+  box(steel,0,.63,-.07,.45,.17,.23,boat);
+  box(blue,0,seatHeight-.04,-.08,.67,.08,.36,boat);
+  box(white,0,.83,-.27,.66,.19,.055,boat);
+  box(blue,0,.71,.85,1.43,.33,.13,boat);
+  box(white,0,.896,.85,1.44,.043,.15,boat);
+  for(const side of [-1,1]){
+    box(blue,side*.69,.65,0,.08,.21,2.14,boat);
+    box(white,side*.69,.77,0,.09,.04,2.14,boat);
+  }
   box(red,0,.44,-1.87,.58,1,.52,boat);
-  actions.push({v:boat,label:'Sail',drive:true,boat:true});
+  actions.push({v:boat,label:'Sail',drive:true,boat:true,seatHeight});
 
   // Equinox. Project onto each plank's centre line for the walk surface.
   function surface(a,b,width){

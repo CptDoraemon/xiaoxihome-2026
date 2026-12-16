@@ -501,6 +501,8 @@ for(let n=0;n<60;n++){
 map.player.pose(0,true);
 avatar.updateMatrixWorld(true);
 assert.ok(explorerBounds().max.y<boundsStanding.max.y-.2);
+const soles=map.actions.find(a=>a.boat).seatHeight+explorerBounds().min.y;
+assert.ok(soles>=.545&&soles<.58,'Boat deck to boot clearance '+(soles-.545));
 map.player.pose(0);
 const trees=new Map();
 for(const mesh of scene.children)if(mesh.isInstancedMesh)trees.set(mesh,mesh.instanceMatrix.array.slice());
@@ -521,6 +523,23 @@ console.log('Explorer height',boundsStanding.max.y.toFixed(3),'poses, camera tre
 {
   const {ferry}=map;
   const passenger=new T.Vector3(-24,0,41);
+  for(const side of [-1,1])for(const end of [-1,1]){
+    ferry.update(0);
+    passenger.set(-24,0,41);
+    assert.equal(ferry.seat(passenger),null,'Gate remains clear');
+    passenger.set(-24+end*2,0,41+side*.4);
+    const chair=ferry.seat(passenger);
+    for(let i=0;i<=1200;i++){
+      ferry.update(i/30,passenger);
+      chair.sit();
+      assert.ok(ferry.aboard(passenger));
+      assert.equal(passenger.x,ferry.v.position.x+end*2);
+      assert.equal(passenger.y,.46);
+      assert.equal(passenger.z,41+side*.99);
+      chair.stand();
+      assert.equal(map.ground(passenger.x,passenger.z),0);
+    }
+  }
   for(const [name,[x,z]] of Object.entries(ferry.destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
   for(let leg=0;leg<2;leg++){
     const start=leg*20,x=leg?0:-24,side=leg?1:-1;
