@@ -48,6 +48,9 @@ mocks/                  design references (not deployed)
 - **CSS:** use design tokens from `src/css/tokens.css` and BEM-ish class names (`block__element--modifier`). Fonts are self-hosted woff2 in `public/fonts/`.
 - **Accessibility:** use semantic landmarks, a single `h1` (the name), visible focus styles, and respect `prefers-reduced-motion`.
 
+## Toronto and Niagara preview rebuild
+- For scene rebuild work, read `plans/scene-rebuild.md` first, including the resume note and latest milestone log. Check the current Git status and recent commits before continuing in `packages/scene/`. Keep the original scene as the default and do not publish preview work.
+
 ## Three.js scene (built outside this project)
 - **The interface lives in `plans/3d-scene-interface.md`:** the current contract, the requested additions with their status, and a change log. Update it whenever the scene file or the page's use of it changes.
 - The scene script is `public/scene/toronto-202612135.js`, served as-is (not bundled). **Never edit it**: it is maintained separately. If the page needs more control, propose an interface change to the user instead.

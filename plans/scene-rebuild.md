@@ -12,13 +12,12 @@ plans/3d-scene-handoff.md, plans/3d-scene-interface.md, art_concept/design_guide
 relevant reference images and workspace code. The scene workspace supersedes the old external
 architecture. Never edit or reuse the original scene's visual implementation.
 
-The user explicitly requested fresh Codex sessions at roughly 30% context. After substantial
-implementation progress, as context fills, update this file with evidence, remaining work and
-the next concrete step. Use Codex App create_thread in the same local project with just the
-absolute path of this file as the prompt. Confirm the new thread started, then stop the old
-writer. Never run concurrent writers. If handoff is unavailable, keep working in the same
-session. Continue until all achievable work is implemented and reviewed. Report outstanding
-physical-device or other unavailable tests honestly. Avoid handoffs without progress.
+Continue in the same thread through automatic compaction. At each milestone, update this
+file with evidence, remaining work and the next concrete step. After compaction or when
+resuming in a new thread, reread the resume note and latest log, then check Git status
+and recent commits. Only open a new thread if the user explicitly requests one in chat.
+Include the absolute path of this plan in any such handoff. Never run concurrent writers.
+Report outstanding physical-device or other unavailable tests honestly.
 
 **Resume here after the TTC clearance review.** Continue acceptance and
 refinements across 1–9. Prioritize camera clearance and the York driveway,
