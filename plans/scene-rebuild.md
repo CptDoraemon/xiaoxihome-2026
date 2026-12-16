@@ -12,16 +12,38 @@ plans/3d-scene-handoff.md, plans/3d-scene-interface.md, art_concept/design_guide
 relevant reference images and workspace code. The scene workspace supersedes the old external
 architecture. Never edit or reuse the original scene's visual implementation.
 
-Continue in the same thread through automatic compaction. At each milestone, update this
-file with evidence, remaining work and the next concrete step. After compaction or when
-resuming in a new thread, reread the resume note and latest log, then check Git status
-and recent commits. Only open a new thread if the user explicitly requests one in chat.
-Include the absolute path of this plan in any such handoff. Never run concurrent writers.
-Report outstanding physical-device or other unavailable tests honestly.
+## Current handover
 
-**Resume here after the TTC clearance review.** Continue acceptance and
-refinements across 1–9. Prioritize camera clearance and the York driveway,
-then the outstanding traffic, character, camera and device checks in the log. Do not publish.
+**Resume after TTC clearance** (`7e6b4b8`). No scene edits pending at this checkpoint.
+The full offline suite and production build passed. IAB covered City Hall to York and
+the platform exit. The head-on encounter was tested offline only.
+
+**Next step.** Open `/?scene=preview`, choose Walk → Travel → Car park and drive from
+the York bay toward the ring. Check clearance through the turn and watch for chase
+camera obstructions. Then inspect both western tunnel approaches. See the latest session
+log for remaining acceptance work, including physical devices and Lighthouse.
+
+## Checkpoints before compaction
+
+Continue in this thread through automatic compaction. Aim to finish the handover by
+30% of the usable context window used, leaving 10 percentage points before the 40%
+target. Usage may be unavailable and large results can cross the threshold in one step.
+
+1. Refresh **Current handover** after each meaningful edit or test batch, before
+   large captures or logs and before any planned compaction. Do this even mid-milestone.
+   Replace stale notes. Record the last verified commit, pending files, decisions,
+   failures, checks passed or skipped and the next action with enough detail to repeat it.
+2. Update the relevant plans in the same pass. Keep milestone evidence in the session
+   log below, scene and integration changes in `plans/3d-scene-interface.md`, and any
+   agreed changes to requirements or multiplayer behavior in `plans/3d-scene-handoff.md`
+   or `plans/multiplayer.md` respectively. Leave unrelated plans untouched.
+3. Check the saved notes against `git status --short`, `git diff` and recent commits.
+   Save work in progress on disk without claiming it passed. Commit verified milestones
+   as described above. Keep the handover current if further work changes it.
+4. After compaction or in a fresh thread, reread this handover and the latest log.
+   Reconcile them with the working tree and recent commits before editing. Only open
+   a new thread on explicit request in chat. Include this plan's absolute path in
+   that handoff and never run concurrent writers.
 
 Local tooling on this machine when npm is absent from PATH:
 `node packages/scene/check.mjs "C:/Users/yxx08/AppData/Local/Temp/xh-three-0.160.0-publish.mjs"` (pinned module
