@@ -7,6 +7,8 @@ The portfolio, `xh-scene`, and `xh-multiplayer` share the root npm lockfile. Run
 - `npm run build` runs the multiplayer checks, compiles the scene, renders static HTML and writes the complete site to `docs/`. The site build compiles from source independently of the standalone build.
 - `npm run preview` serves that build. GitHub Pages continues to serve `main /docs`.
 
+Before the opening view, the hidden canvas renders City Hall and the skyline from Hiking Island with a widened horizontal field of view. These frames exercise the current graphics settings without advancing simulation time or contributing samples to Auto quality. WebGL 2 polls a GPU fence for up to two seconds. WebGL 1 yields one frame. The scene then renders the intended Hiking Island view. In Vite dev, open /packages/scene/first-turn.html to compare GPU allocations and peak frame intervals during two identical portrait turns. Browser scheduling and device speed affect timings.
+
 The client loads Three.js 0.160 from the existing jsDelivr origin. The package has no additional npm dependencies. The loader uses the original wide and tall WebP images in `public/scene/`. All scene geometry, surface colours, canvas signs, sky lighting, lake shading and character parts are generated in this package.
 
 ## Explore

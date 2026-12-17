@@ -85,6 +85,20 @@ export function init(target,options={}){
   return active;
 }
 
+// Poll once per frame so mobile drivers can finish queued work while the
+// loader remains responsive. Bound the wait if a driver stalls.
+async function waitForDraws(gl){
+  const fence=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(!fence)return new Promise(requestAnimationFrame);
+  const until=performance.now()+2000;
+  try{
+    gl.flush();
+    do{
+      await new Promise(requestAnimationFrame);
+    }while(performance.now()<until&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED);
+  }finally{gl.deleteSync(fence)}
+}
+
 async function start(T,root,options,stage,abort){
   const {sin,cos,hypot,PI}=Math;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -126,6 +140,8 @@ async function start(T,root,options,stage,abort){
 
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label','Toronto islands. Drag to orbit, G to walk, F to fly.');
+  // The standalone loader can be transparent. Never show preparation views.
+  canvas.style.visibility='hidden';
   root.append(canvas);
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
@@ -780,7 +796,7 @@ async function start(T,root,options,stage,abort){
   }
   let shadowRoof=park.opening,shadowTime=-1;
   const shadowDirection=new T.Vector3();
-  function tick(now){
+  function tick(now,warming=false){
     // A queued RAF timestamp can precede the synchronous warm-up render.
     // Never send a negative time to the alternating aircraft schedule.
     const delta=last?Math.max(0,now-last)/1000:0,dt=Math.min(.05,delta);
@@ -991,6 +1007,8 @@ async function start(T,root,options,stage,abort){
     const cabin=cabinFrame?(1-wide):0;
     camera.projectionMatrix.elements[8]=intro?-(.69*cabin+wide)*clamp((camera.aspect-.96)*.82,0,.32):0;
     camera.projectionMatrix.elements[9]=portrait?.29:intro&&camera.aspect<.86?.36*cabin:-wide*.067;
+    // Cover the entire skyline even when the actual display is narrow.
+    if(warming)camera.projectionMatrix.elements[0]=camera.projectionMatrix.elements[5]/2.4;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.position.set(sin(angle)*cos(viewPitch),sin(viewPitch),cos(angle)*cos(viewPitch)).multiplyScalar(d).add(focus);
     camera.lookAt(focus);
@@ -1020,6 +1038,7 @@ async function start(T,root,options,stage,abort){
     map.forest.pit.visible=map.forest.animals.visible;
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
+    if(warming)return;
     if(delta>0){elapsed+=delta;frames++}
     if(elapsed>=.5){
       const fps=frames/elapsed;
@@ -1147,7 +1166,7 @@ async function start(T,root,options,stage,abort){
     e.preventDefault();
     zoom(Math.exp(e.deltaY*.001),e.clientX,e.clientY);
   },{passive:false});
-  let lost=false;
+  let lost=false,starting=true;
   on(canvas,'webglcontextlost',()=>{
     lost=true;
     cancelAnimationFrame(frame);
@@ -1159,7 +1178,7 @@ async function start(T,root,options,stage,abort){
     renderer.info.autoReset=false;
     renderer.shadowMap.autoUpdate=false;
     configure(false);
-    if(!paused&&!disposed)frame=requestAnimationFrame(tick);
+    if(!starting&&!paused&&!disposed)frame=requestAnimationFrame(tick);
   });
   const observer=new ResizeObserver(resize);
   observer.observe(root);
@@ -1179,9 +1198,25 @@ async function start(T,root,options,stage,abort){
     await Promise.race([renderer.compileAsync(scene,camera),
       new Promise(resolve=>{deadline=setTimeout(resolve,15000)})]);
   }finally{clearTimeout(deadline)}
-  stage('Almost there…',.95);
+  // compileAsync prepares materials, but buffers, vertex layouts and target-
+  // specific programs are created on first use. Exercise the real passes
+  // at simulation time zero, without starting another animation loop.
+  stage('Preparing downtown…',.87);
+  await new Promise(requestAnimationFrame);
+  view('City Hall',true);
+  ui.views.value='Hiking Island';
+  tick(0,true); // Plaza reflection and shadow passes.
+  stage('Preparing the skyline…',.94);
+  await new Promise(requestAnimationFrame);
+  islandFrame();
+  yaw=Math.atan2(focus.x,focus.z);
+  tick(0,true); // Same distance and detail levels as the first orbit.
+  stage('Almost there…',.98);
+  await waitForDraws(context);
   view('Hiking Island',true);
+  starting=false;
   tick(performance.now());
+  canvas.style.visibility='';
   return {
     get paused(){return paused},
     pause(){

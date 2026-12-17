@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** City Hall chamber d2e0a96 and four-island pedestrian review finished locally on main. Preview BuWtyIxS and regenerated docs ready for user review. Eight IAB walks plus Council, Bridge and Tunnel completed. Geometry and production builds passed. Physical devices untested. Default and archive untouched. No push for this review.
+**Current handover status.** Local preview CCnie3q9 warms downtown during loading. IAB first-turn and lifecycle checks, geometry, standalone, multiplayer and production builds passed. Physical mobile performance untested. Original and default preserved. No publication.
 
 ## Checkpoints before compaction
 
@@ -425,3 +425,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Extended the outer shores to 29.5 × 29.5 m in the north and 29.5 × 28.3 m in the south. Kept channels, transit and vehicle turning clearances. Linked the cream paving through landmark approaches, rear paths and bridges. Separated the ballpark and aquarium, opened the tower garden, shifted the rink and York fountain, and regrouped planting and seating. Lower obstacles no longer force the camera forward. Adjusted platform detection and added gradual camera recovery.
 - IAB walked MarketLoop, Rink, College, Fountain, NorthLoop, PlazaLoop, Pier and Waterside with timed keyboard controls after one initial Travel selection each. Fixed the missed Rogers gate by clearing its corner and keeping passing pedestrians out of platform mode. All eight finished at their expected interaction prompts. Repeated Council, Bridge, Tunnel, Benches, Civic, Campus, Southeast and Transport. No new logged errors on the final pass. No hardware mobile test.
 - Added clearance checks every 0.1 m along 502 m of path segments with radial samples at 0.6 m (0.4 m at the narrow Equinox railing). Geometry, scene, multiplayer and Vite production builds passed. Verified both original and BuWtyIxS references in generated HTML. Local only.
+
+### Warm the downtown view during startup
+
+- Added two hidden draws for the plaza reflection, shadows and skyline at the first orbit distance. The active settings are preserved and startup frames are excluded from quality sampling. WebGL 2 waits on a fence for up to two seconds. WebGL 1 yields a frame. Restored Hiking Island before revealing the canvas.
+- IAB first-turn.html 390 × 844 before warm-up measured 647 buffers, 104 vertex arrays and 23 program links on first turn, 50 ms worst frame. After warm-up four runs measured zero of each and 17–18 ms worst frame. Ready times measured 473 ms before and 496–599 ms after, subject to scheduling and caching. This desktop browser test does not establish physical phone performance. Both homepage layouts checked. Repaired the stale Cabin assertion in lifecycle.html and passed the whole suite including context restoration. Geometry and builds passed CCnie3q9.

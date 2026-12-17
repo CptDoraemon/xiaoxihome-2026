@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First downtown turn</title>
+<style>
+body{margin:0;background:#142337;color:white;font:14px monospace}
+#city{position:relative;width:390px;height:844px}
+pre{position:absolute;top:70px;left:4px;background:#132334eb;padding:6px;z-index:4;pointer-events:none}
+</style>
+<div id="city"></div><pre role="log"></pre>
+<script src="/scene/toronto.js"></script>
+<script type="module">
+// Development fixture only. Count actual GL allocations during two identical
+// touch turns. Timings include browser scheduling and are device-specific.
+const host=document.querySelector('#city'),report=document.querySelector('pre');
+const frame=()=>new Promise(requestAnimationFrame);
+const counts={createBuffer:0,createVertexArray:0,linkProgram:0,createTexture:0};
+const api=window.WebGL2RenderingContext?.prototype;
+const original={};
+for(const key in counts){
+  if(!api?.[key])continue;
+  original[key]=api[key];
+  api[key]=function(...args){counts[key]++;return original[key].apply(this,args)};
+}
+const start=performance.now();
+const handle=await window.xiaoxihomeToronto.init(host);
+const canvas=host.querySelector('canvas');
+const line=text=>report.textContent+=text+'\n';
+line('Ready '+Math.round(performance.now()-start)+' ms · '+host.querySelector('[aria-label="Camera views"]').value);
+line('Turn   buffers VAOs links textures max Δ');
+const drag=(type,x)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:2,pointerType:'touch',clientX:x,clientY:390}));
+canvas.setPointerCapture=()=>{};
+try{
+  for(const label of ['First','Back','Repeat']){
+    const from=label==='Back'?50:310,to=360-from;
+    let previous=await frame(),peak=0;
+    for(const key in counts)counts[key]=0;
+    drag('pointerdown',from);
+    for(let j=1;j<=24;j++){
+      drag('pointermove',from+(to-from)*j/24);
+      const now=await frame();
+      peak=Math.max(peak,now-previous);
+      previous=now;
+    }
+    drag('lostpointercapture',to);
+    line(label.padEnd(7)+Object.values(counts).map(v=>String(v).padEnd(6)).join('')+Math.round(peak)+'ms');
+  }
+}finally{
+  delete canvas.setPointerCapture;
+  Object.assign(api||{},original);
+  handle.pause();
+}
+</script>
