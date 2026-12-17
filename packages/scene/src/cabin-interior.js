@@ -66,22 +66,8 @@ export function furnishCabin(s){
   stove(s);
 }
 
-function photography({T,group,box,cyl},shelf,y){
+function photography({group,box,cyl},shelf,y){
   const rubber=0x101319,graphite=0x343946,metal=0x777e89;
-  function badge(parent,caption,x,y,z,w,h){
-    const canvas=document.createElement('canvas');
-    canvas.width=384;canvas.height=96;
-    const g=canvas.getContext('2d');
-    g.fillStyle='#14171e';g.fillRect(0,0,384,96);
-    g.font='italic bold 78px sans-serif';
-    g.textAlign='center';g.fillStyle='#ffffff';g.fillText(caption,192,77,368);
-    const map=new T.CanvasTexture(canvas);
-    map.colorSpace=T.SRGBColorSpace;
-    const label=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
-    label.position.set(x,y,z);
-    parent.add(label);
-    return label;
-  }
   const body=group(-.405,y,-.075,shelf);
   body.name='Nikon Z6 II + NIKKOR Z 24-120mm f/4 S';
   body.rotation.y=.87;
@@ -92,8 +78,6 @@ function photography({T,group,box,cyl},shelf,y){
   box(metal,.02,.297,0,.085,.015,.08,body);
   for(const k of [-1,1])cyl(rubber,.15*k,.249,0,.043,.028,.043,body);
   cyl(metal,-.15,.244,.093,.026,.02,.026,body);
-  badge(body,'Nikon',.02,.255,.08,.144,.052);
-  badge(body,'Z 6II',.157,.197,.076,.069,.024);
   function ring(d,r,length,color){
     cyl(color,.024,.121,d,r,length,r,body).rotation.x=PI/2;
   }
@@ -101,7 +85,6 @@ function photography({T,group,box,cyl},shelf,y){
   ring(.22,.101,.25,black);
   for(const d of [.12,.14,.22,.24,.26,.28,.30])ring(d,.109,.015,rubber);
   ring(.18,.103,.009,metal);
-  badge(body,'24–120 f/4',-.089,.121,.222,.186,.041).rotation.y=-PI/2;
   ring(.344,.114,.04,graphite);
   ring(.366,.095,.009,rubber);
   ring(.372,.077,.006,0x194962);
@@ -121,7 +104,6 @@ function photography({T,group,box,cyl},shelf,y){
   cyl(graphite,0,.572,0,.135,.066,.135,tele);
   cyl(rubber,0,.609,0,.126,.014,.126,tele);
   cyl(0x28475b,0,.618,0,.103,.008,.103,tele);
-  badge(tele,'100–400',0,.333,.115,.164,.039);
 }
 
 function stove({T,group,box,cyl,block,animate,lanterns}){

@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local main through the Niagara portal and water review. Gait 9512ea7, east portal c572e33, flights b1b04c4, puppy acd6468, cockpit 1da7f64 and island 11dd4fc. Built Bwx94ue_. Default unchanged. No new publication.
+**Current handover status.** Local main through 774fbb5 plus cabin camera lettering removal. Shelf walkthrough and builds passed DWdIEBB4. Default unchanged. No publication.
 
 ## Checkpoints before compaction
 
@@ -403,3 +403,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Lumi descent and underwater visibility
 
 - Replayed walking inputs from Lumi summit down six flights, along the cliff and into the lake tunnel. Saw sky through the arch corners and the sudden appearance of the rail ties and ribs after the crossing. Extended the visibility range past the trail and fitted the rock above the arch. Added distance haze through glazing, softened the lake ceiling into moving broad bands and eased the distant road into blue fog. IAB Lumi and Through completed after the changes with no logged errors. Geometry, standalone scene, multiplayer and Vite production builds passed Bwx94ue_.
+
+### Cabin photography shelf
+
+- Removed four text labels and their textures while preserving the models. Checked the bookcase and close-up in the IAB Shelf walkthrough. Geometry and builds passed DWdIEBB4.

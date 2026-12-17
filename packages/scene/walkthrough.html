@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Through:[],Lumi:[],Jets:[],Puppy:[],
+  Bridge:[],Tunnel:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -190,6 +190,17 @@ async function run(name){
           capture('Return '+u);
         }
       }
+    }
+    if(name==='Shelf'){
+      select('Teleport','Cabin');
+      hold('ArrowLeft',Math.PI/2);
+      tilt(-48);
+      tick();
+      capture('Bookcase');
+      hold('KeyW',.14);
+      tilt(-32);
+      tick();
+      capture('Camera and lenses');
     }
     if(name==='Puppy'){
       select('Teleport','Hiking Island');
