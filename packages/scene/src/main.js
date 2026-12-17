@@ -385,7 +385,7 @@ async function start(T,root,options,stage,abort){
     if(ferry.hint(p)||name==='Island airstrip')pitch=.1;
     if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04}
-    if(name==='Pine ridge'){pitch=-.026}
+    if(name==='Pine ridge'){pitch=-.066}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
@@ -921,7 +921,7 @@ async function start(T,root,options,stage,abort){
       camera.fov+=14*T.MathUtils.smoothstep(aircraft.position.y,3,15);
     }
     if(riding?.drive&&d>1)camera.fov=Math.max(62,2*Math.atan(.46/camera.aspect)*180/PI);
-    if(ridge)camera.fov=Math.max(27,2*Math.atan(.226/camera.aspect)*180/PI);
+    if(ridge)camera.fov=Math.max(40,2*Math.atan(.32/camera.aspect)*180/PI);
     if(lookout?.fov)camera.fov=2*Math.atan(Math.tan(lookout.fov*PI/360)/Math.min(1,camera.aspect))*180/PI;
     if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the

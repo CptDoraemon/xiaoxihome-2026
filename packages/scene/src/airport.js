@@ -101,7 +101,7 @@ function airfield(api){
 function approach({box,cyl,lamp,reflection,plank}){
   const [endX,endZ]=field.point(-45.51,-41.3);
   const road=t=>[-31.48+(endX+31.48)*t,0,-30.32+(endZ+30.32)*t+2.4*sin(t*tau)];
-  const count=72;
+  const count=Math.ceil(hypot(endX+31.48,endZ+30.32)/1.5);
   for(let i=0;i<count;i++){
     const a=road(i/count),b=road((i+1)/count);
     const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz),yaw=Math.atan2(dx,dz);

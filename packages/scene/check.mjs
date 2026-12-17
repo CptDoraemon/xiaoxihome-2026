@@ -226,7 +226,7 @@ assert.equal(map.ground(...places['City Hall']),.065,'Spawn must be on the ice')
     }
   };
   let frames=0;
-  for(const [x,y,z] of [[-16,2,24],[-16,21,44],[102,8,-132]]){
+  for(const [x,y,z] of [[-16,2,24],[-16,21,44],[woods.dx,8,woods.dz-60]]){
     camera.position.set(x,y,z);
     camera.lookAt(-16,0,21);
     mirror.render(renderer,camera,1280,720);
@@ -656,6 +656,8 @@ for(const sign of [-1,1]){
 console.log('TTC platforms, boarding, cameras, driving and boat clearances passed');
 
 const {airport,plane}=map;
+const [airportX,airportZ]=field.point(-54,-42);
+assert.ok(airportX<0&&airportZ<0&&Math.hypot(airportX,airportZ)<115,'Closer northwest airport');
 const lounge=airport.destinations['Departure lounge'];
 const entrance=field.point(-54,-49.62);
 checkPath([places.Airport,entrance,lounge,entrance,airport.gate]);
@@ -690,15 +692,16 @@ map.tour.depart();
 assert.ok(plane.position.distanceTo(base)<.01);
 const bounds=[[-60.1,-50.36,1.26],[-45.32,-41.53,.13],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
 const wing=new T.Vector3();
-let hidden=0,maxRange=0;
+let hidden=0,maxDeparture=0;
 for(let i=0;i<=airport.cycle*40;i++){
   airTime(i/20);
   const jet=airport.plane;
   assert.equal(airport.jets.filter(j=>j.visible).length,Number(jet.visible));
   if(!jet.visible){hidden++;continue}
   const range=Math.hypot(jet.position.x,jet.position.z);
-  assert.ok(range>115,'Jet must stay outside city');
-  maxRange=Math.max(maxRange,range);
+  assert.ok(range>64,'Jet must stay outside city');
+  assert.ok(Math.hypot(jet.position.x-woods.dx,jet.position.z-woods.dz+60)>22,'Jet clear of Hiking Island');
+  if(!hidden)maxDeparture=Math.max(maxDeparture,Math.hypot(jet.position.x-airportX,jet.position.z-airportZ));
   assert.ok(jet.quaternion.toArray().every(Number.isFinite));
   assert.equal(jet.userData.gear.visible,jet.position.y<4);
   if(jet.position.y>6)continue;
@@ -714,7 +717,7 @@ for(let i=0;i<=airport.cycle*40;i++){
     for(const [a,b,r] of bounds)assert.ok(Math.hypot(x-a,z-b)>r,'Wing intersects obstacle at '+[a,b]);
   }
 }
-assert.ok(maxRange>450&&hidden===400);
+assert.ok(maxDeparture>350&&hidden===400);
 airTime(0);
 const departing=airport.plane;
 airTime(airport.cycle);
@@ -1015,12 +1018,12 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 {
   const {loop,destinations}=map.forest;
   const [px,pz,yaw]=destinations['Pine ridge'];
-  assert.ok(px>0&&pz<0&&Math.abs(Math.hypot(px-16,pz+16)/Math.hypot(16,44)-3)<.25);
+  assert.ok(px>0&&pz<0&&Math.hypot(px-16,pz+16)<100);
   const eye=new T.Vector3(px,map.ground(px,pz)+1.14,pz);
   for(const aspect of [16/9,390/844]){
-    const camera=new T.PerspectiveCamera(Math.max(27,2*Math.atan(.226/aspect)*180/Math.PI),aspect,.055,380);
+    const camera=new T.PerspectiveCamera(Math.max(40,2*Math.atan(.32/aspect)*180/Math.PI),aspect,.055,380);
     camera.position.copy(eye);
-    camera.rotation.set(.026,yaw,0,'YXZ');
+    camera.rotation.set(.066,yaw,0,'YXZ');
     camera.updateMatrixWorld();
     for(const x of [-16,16])for(const z of [-16,16]){
       const point=new T.Vector3(x,x===16&&z===-16?39.53:4,z).project(camera);

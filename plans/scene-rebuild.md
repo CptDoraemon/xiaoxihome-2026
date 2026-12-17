@@ -17,12 +17,12 @@ architecture. Never edit or reuse the original scene's visual implementation.
 **New user priorities after TTC clearance** (`7e6b4b8`). These supersede older
 placement and flight requirements. Keep all of the following on the acceptance list.
 
-1. Move Hiking Island northeast to about three times the original distance from the main islands. Give the summit a clear view back across Toronto.
+1. Bring Hiking Island closer to downtown while keeping it northeast. Give the summit a clear view back across Toronto.
 2. Move Niagara much farther southwest and extend the underwater road and railway to it.
-3. Move the airport farther northwest. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
+3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Ready for local review on main. Verified implementation commit `03caa24` includes `toronto-CR92OaSc.js` and regenerated docs. The following documentation commit records the acceptance inventory under [Review status](#review-status). The final log contains the latest frame timings. No known pending local implementation step. Physical-device, cold-network and Lighthouse checks remain open. The archived scene is unchanged and remains the default. Nothing pushed or published. Production preview [4186](http://127.0.0.1:4186/?scene=preview), dev 5186. For a quick skyline check use Explore My City → Walk → Travel → Pine ridge, then E.
+**Current handover status.** Local preview B6YUnAwF brings both northern islands closer. Geometry suite, builds and IAB checks passed. See the latest log. Published main was b493f4b before this adjustment. The archive remains the default. Dev preview [5186](http://127.0.0.1:5186/?scene=preview). Physical device and Lighthouse checks remain open.
 
 ## Checkpoints before compaction
 
@@ -341,3 +341,8 @@ Append implementation results, browser observations, test coverage and the next 
 - CR92OaSc passed geometry, both builds, generated handoff and static checks. IAB lifecycle and 42 simulated coarse-pointer layouts passed. Both production switches worked, with a clear Toronto skyline at Pine ridge and through the scope at 900 × 540 Dusk. Reset settings and viewport. No new console errors. The reset itself briefly showed 466 draws and 725k triangles including shadow work.
 - IAB dev, 1280 × 720 DPR 1, Dusk, Auto resolution and shadows, MSAA 4, upscaling on. Three moving laps after 10 s warmup per lap, 60 s sampled per lap. Mean 16.7 ms each, p95 17.3 / 17.2 / 17.2 ms, max 116.2 / 19.6 / 20.4 ms. One first-lap hitch of uncertain cause. Each lap ended with 59 textures and 160 geometries.
 - Separate six-second samples following two seconds warmup per view averaged 16.7 ms. End counters and p95 were Overview 331 draws / 423k triangles / 17.1 ms at Med, York 141 / 388k / 17.1, glass tunnel 248 / 607k / 17.2 and Niagara 58 / 123k / 17.3 at High. These are browser frame intervals and snapshot counters, with no identified hardware or thermal data.
+
+### 2026-12-16 · Closer northern islands
+
+- Supersedes the earlier threefold hiking distance and farther airport. Airport centre moved from (−120, −106) to (−80, −72), Hiking Island from (102, −132) to (68, −90). Shortened the bridge and scaled its segment count. Widened the ridge and telescope views and raised their aim. Niagara unchanged.
+- B6YUnAwF passed geometry including airport access, jet clearance from downtown and Hiking Island, departure distance, trail and two skyline aspect ratios. Standalone, multiplayer and production builds passed. In IAB at dusk the airport road connected to the runway and Pine ridge showed the full CN Tower with and without the telescope. No console errors. Local only.

@@ -115,8 +115,8 @@ export function hiking(s){
   }
   block(tx,tz,.15,.15);
   const [u,v]=woods.point(tx,tz);
-  const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view-.018,pitch:-.075,fov:22};
-  const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.026};
+  const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view-.018,pitch:-.12,fov:34};
+  const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.066};
   const bed={label:'Rest in cabin',eye:[woods.dx+5.56,1.025,woods.dz-61.38],yaw:-PI/2+.32,pitch:-.054,rest:true};
   return {loop,peak,telescope,bench,bed,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
     destinations:woods.stops({'Pine ridge':[-6,-67,view],'Forest dock':[15,-51,PI/2]})};
