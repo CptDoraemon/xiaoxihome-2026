@@ -240,7 +240,7 @@ assert.equal(map.ground(...places['City Hall']),.065,'Spawn must be on the ice')
 const skaters=scene.getObjectByName('City Hall skaters');
 const matrix=new T.Matrix4();
 for(const [x,z] of [places['City Hall'],[-16,23.93],[-10.36,21]]){
-  for(let i=0;i<=120;i++){
+  for(let i=0;i<=900;i++){
     map.update(i/10,{x,z});
     for(let actor=0;actor<5;actor++){
       skaters.getMatrixAt(actor*skaters.count/5,matrix);
@@ -1212,30 +1212,37 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   const {neighbours}=await import('./src/neighbours.js');
   const district=new T.Scene(),update=neighbours(T,district);
   const eye=new T.Vector3(0,2,10),visitor=new T.Vector3(-12.54,0,-9.35);
-  const [students,geese,swimmers]=district.children;
+  const [pigeons,geese,swimmers,west]=district.children;
+  assert.equal(district.getObjectByName('York students'),undefined);
+  const boards=[];
+  scene.traverse(o=>{if(o.name.endsWith(' seminar whiteboard'))boards.push(o.material.map)});
+  assert.equal(new Set(boards).size,6);
+  const lecture=scene.getObjectByName('Econometrics seminar');
+  map.york.updateView(new T.Vector3(-16,1,21));
+  assert.equal(lecture.visible,false);
+  map.york.updateView(new T.Vector3(-24.55,3.9,-16));
+  assert.equal(lecture.visible,true);
   const m=new T.Matrix4(),position=new T.Vector3();
+  let height=0;
   for(let i=0;i<520;i++){
     update(eye,i*.05,visitor);
-    for(const [batch,size] of [[students,16],[geese,11],[swimmers,11]]){
+    for(const [batch,size] of [[pigeons,12],[geese,11],[swimmers,11],[west,11]]){
       for(let j=0;j<batch.count;j+=size){
         batch.getMatrixAt(j,m);
         position.setFromMatrixPosition(m);
-        const {x,z}=position;
-        if(batch===swimmers)assert.equal(map.ground(x,z),null);
-        else assert.ok(map.ground(x,z)!=null,batch.name+' at '+[x,z]);
-        if(batch===students){
-          assert.ok(update.blocks({x:x-.66,z},x-.41,z));
-          assert.ok(!update.blocks(position,x+.31,z));
-        }
-        if(batch===students)assert.ok(Math.hypot(x-visitor.x,z-visitor.z)>.52);
+        const {x,y,z}=position;
+        if(batch===pigeons)height=Math.max(height,y);
+        if(batch===swimmers||batch===west)assert.equal(map.ground(x,z),null);
+        else if(y<.4)assert.ok(map.ground(x,z)!=null,batch.name+' at '+[x,z]);
       }
     }
   }
+  assert.ok(height>2.5,'Pigeons take off near visitor');
   update(new T.Vector3(-164,2,0),31,visitor);
   assert.ok(district.children.every(o=>!o.visible));
   update(eye,32,visitor);
   assert.ok(district.children.every(o=>o.visible));
-  console.log('Auto and fixed quality, York pedestrians, geese and distance checks passed');
+  console.log('Auto and fixed quality, six York boards, pigeons, geese and distance checks passed');
 }
 
 {

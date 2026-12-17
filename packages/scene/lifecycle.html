@@ -77,6 +77,7 @@ async function test(){
   check(promise===api.init(host),'Repeated init shares a promise');
   const again=await promise;
   const root=host.querySelector('.isles');
+  check(root.querySelector('[aria-label="Camera views"]').value==='Cabin','Initial view is Cabin');
   check(!host.querySelector('.scene-error'),'Successful retry clears the error');
   check(!root.querySelector('h1,h2'),'Heading suppressed');
   root.requestFullscreen=()=>Promise.reject(new Error('Simulated denial'));

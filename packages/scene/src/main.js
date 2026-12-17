@@ -543,7 +543,7 @@ async function start(T,root,options,stage,abort){
   function surface(x,z){
     if(city.active)return city.surface(x,z);
     if(tower.active)return tower.surface(x,z);
-    if(p.y<1.5&&p.y>-.5&&(map.rink.blocks(p,x,z)||life.blocks(p,x,z)))return null;
+    if(p.y<1.5&&p.y>-.5&&map.rink.blocks(p,x,z))return null;
     if(insideCar(map.car,x,z)&&!insideCar(map.car,p.x,p.z))return null;
     if(map.traffic.occupied(x,z,.24)&&!map.traffic.occupied(p.x,p.z,.24))return null;
     if(x <caveMouth)return map.falls.surface(x,z,p.y-height);
@@ -978,6 +978,7 @@ async function start(T,root,options,stage,abort){
     if(map.detail(camera.position,camera.projectionMatrix.elements[5])&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);
+    map.york.updateView(camera.position);
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
     if(delta>0){elapsed+=delta;frames++}

@@ -1,3 +1,4 @@
+import {seminar,lesson} from './seminar.js';
 const maple=0xd58d51, birch=0xf2c18a, stone=0xe9d9c7;
 const red=0xba2634, dark=0x343538, brass=0xb98752;
 const lamp='!#ffe5ae';
@@ -99,38 +100,17 @@ export function yorkInterior(s,g,obstacle){
     rail(brass,[sin(a)*1.1,6.65,cos(a)*1.1],[sin(a)*.47,8.12,cos(a)*.47],.015);
   }
 
-  // Whiteboards are shared across rooms as original artwork drawn on a canvas.
-  const board=plaque(0,0,0,2.58,.92,'#fcf5e7',ctx=>{
-    const points=[[146,40],[88,83],[204,83],[59,133],[117,133],[175,133],[233,133]];
-    const values=[8,3,12,1,6,10,14];
-    points.forEach(([x,y],i)=>{
-      if(i){
-        const [px,py]=points[Math.floor((i-1)/2)];
-        const steps=28;
-        for(let j=0;j<=steps;j++){
-          ctx.fillStyle='#41628d';
-          ctx.fillRect(px+(x-px)*j/steps,py+(y-py)*j/steps,2,2);
-        }
-      }
-    });
-    points.forEach(([x,y],i)=>{
-      ctx.fillStyle='#fcf5e7';
-      ctx.fillRect(x-15,y-13,30,24);
-      text(ctx,String(values[i]),x-(values[i]>9?12:6),y+6,20,'#315787');
-    });
-    text(ctx,'Binary search trees',278,63,20,'#315787');
-    text(ctx,'Search: O(log n)',278,97,18,'#315787');
-    text(ctx,'In-order traversal',278,130,18,'#315787');
-  });
-  g.remove(board);
+  const classes=[];
   for(const side of [-1,1])for(const y of [0,2.65,5.3]){
     const x=side*8.55;
     b(maple,x,y+1.23,-3.39,4.47,2.43,.095);
     for(let i=1;i<=9;i++)b(0xbd7544,x,y+i*.25,-3.339,4.44,.012,.01);
     b(brass,x,y+1.51,-3.307,2.66,.995,.065);
-    const whiteboard=board.clone();
-    whiteboard.position.set(x,y+1.51,-3.269);
-    g.add(whiteboard);
+    const index=classes.length;
+    const room=seminar(s,g,x,y,side,index,obstacle);
+    const board=plaque(x,y+1.51,-3.269,2.58,.92,'#fffdf5',ctx=>lesson(ctx,text,index));
+    classes.push({room,board});
+    board.name=room.name+' whiteboard';
     b(0xa88969,x,y+1.022,-3.225,2.55,.045,.14);
     const lectern=x+side*1.52;
     b(maple,lectern,y+.41,-2.66,.52,.82,.43);
@@ -161,4 +141,11 @@ export function yorkInterior(s,g,obstacle){
       b(lamp,x+dx,y+2.427,dz,.59,.019,.98);
     }
   }
+  // The occupants and lettering disappear behind the glass at street scale.
+  return eye=>{
+    for(const {room,board} of classes){
+      const x=g.position.x+room.position.x,z=g.position.z;
+      room.visible=board.visible=Math.hypot(eye.x-x,eye.y-room.position.y-1,eye.z-z)<25;
+    }
+  };
 }

@@ -1,8 +1,8 @@
 import {personalSpace} from './neighbours.js';
 import {steel,white,tau} from './palette.js';
 
-// One moving batch. Each skater has a local pose and follows the same oval,
-// a fixed phase apart, so the group always leaves a lane down the middle.
+// Bounded independent changes of pace keep the skaters in order. Vary
+// each line through the turns, then face the tangent of the actual path.
 export function skaters(T,scene,animate,tracks){
   const coats=[0xcd204d,0x1f5cc9,0x009074,0xe78821,0x923fba];
   const pieces=17;
@@ -31,9 +31,16 @@ export function skaters(T,scene,animate,tracks){
     if(!mesh.visible)return;
     index=0;
     for(let i=0;i<coats.length;i++){
-      const a=t*.54+i*tau/coats.length,step=Math.sin(t*4.32+i),coat=coats[i];
+      const phase=1.91*i,f=.57+.089*i,g=.31+.046*i;
+      const a=t*.49+i*tau/coats.length+.25*Math.sin(f*t+phase)+.11*Math.cos(g*t-phase);
+      const speed=.49+.25*f*Math.cos(f*t+phase)-.11*g*Math.sin(g*t-phase);
+      const glide=.5+.5*Math.sin(t*.93+phase);
+      const step=Math.sin(t*(3.6+.31*i)+i)*(.25+.75*glide),coat=coats[i];
       const face=[0xf6bc86,0xc27651,0x945538][i%3];
-      const dx=5.64*Math.cos(a),dz=2.93*Math.sin(a);
+      const wobble=t*(.72+.051*i)+phase;
+      const r=.84+.125*Math.sin(wobble)+.055*Math.cos(2*a+phase);
+      const dr=.125*(.72+.051*i)*Math.cos(wobble)-.11*speed*Math.sin(2*a+phase);
+      const dx=5.64*r*Math.cos(a),dz=2.93*r*Math.sin(a);
       // Pick a passing side once per encounter, avoiding a sudden lane
       // reversal as the visitor crosses the oval.
       let offset=0;
@@ -41,15 +48,25 @@ export function skaters(T,scene,animate,tracks){
         const x=player.x+16,z=player.z-21;
         const range=Math.hypot(x-dx,z-dz);
         if(range<2.1){
-          if(!lane[i])lane[i]=Math.hypot(x/5.64,z/2.93)>.96?-1:.77;
-          offset=lane[i]*(1-T.MathUtils.smoothstep(range,.72,2.1));
+          if(!lane[i])lane[i]=x*dx+z*dz>=dx*dx+dz*dz?-1:.84;
+          // Resolve the closest point on the radial passing line. A changing
+          // radius can move across the visitor after a lane was chosen.
+          const length=Math.hypot(dx,dz);
+          const along=(x*dx+z*dz)/length-length;
+          const across=(x*dz-z*dx)/length;
+          const clearance=Math.sqrt(Math.max(0,.74**2-across**2));
+          const sign=Math.sign(lane[i]);
+          offset=sign*Math.max(Math.abs(lane[i])*(1-T.MathUtils.smoothstep(range,.72,2.1)),
+            clearance+sign*along*(1-T.MathUtils.smoothstep(Math.abs(across),.72,1.6)));
         }else lane[i]=0;
       }else lane[i]=0;
       const scale=1+offset/Math.hypot(dx,dz);
       body.position.set(-16+dx*scale,.069,21+dz*scale);
       skaters.track(i,body.position);
       tracks[i].set(body.position.x+23,25-body.position.z);
-      body.rotation.y=Math.atan2(-5.64*Math.sin(a),2.93*Math.cos(a));
+      body.rotation.y=Math.atan2(5.64*(dr*Math.cos(a)-r*speed*Math.sin(a)),
+        2.93*(dr*Math.sin(a)+r*speed*Math.cos(a)));
+      if(i===2)body.rotation.y+=tau*T.MathUtils.smoothstep(t%21,8,9.6);
       body.scale.setScalar(i===3?.79:.94);
       body.updateMatrix();
       piece(coat,0,.76,.06,.239,.33,.2,.09*step,.24);
