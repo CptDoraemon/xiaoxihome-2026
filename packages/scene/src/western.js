@@ -43,7 +43,8 @@ export function western(api){
   const arch=i=>[5.6*cos(i*PI/12),2.9+2.76*sin(i*PI/12)];
   const lining=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true});
   const reef=new T.Scene();
-  const glassPass=lakeGlass(T,reef);
+  const light={time:api.water.clock,solar:api.water.solar};
+  const glassPass=lakeGlass(T,reef,light);
   const {glazing}=glassPass;
   function flush(){
     if(solid.length)finish(solid,lining,'GO corridor');
@@ -119,7 +120,6 @@ export function western(api){
   details.add(reef);
   box(0x237f88,mid,-8.74,centerZ,span+12,.8,fallsRegion.dz+30,reef);
   // The surface is one-sided. Close the underwater horizon behind the reef.
-  const waterTime={value:0};
   // Build an open-ended volume. Its ceiling ends exactly at the same
   // waterline as the lake cutout, independent of which way we travel.
   const depth=fallsRegion.dz+30;
@@ -130,19 +130,19 @@ export function western(api){
   shell.setIndex(Array.from(index.slice(shell.groups[2].start)));
   shell.clearGroups();
   const backdrop=new T.Mesh(shell,new T.ShaderMaterial({
-    side:T.BackSide,uniforms:{time:waterTime},
+    side:T.BackSide,uniforms:light,
     vertexShader:`
       varying vec3 pos;
       void main(){
-        pos=position;
+        pos=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
       varying vec3 pos;
-      uniform float time;
+      ${lakeSun}
       void main(){
         // Broad bands of diffuse skylight across the underside of the lake.
-        float surface=smoothstep(-3.,4.,pos.y);
+        float surface=smoothstep(-7.68,-.68,pos.y);
         vec2 p=mat2(.8,-.6,.6,.8)*pos.xz;
         float t=time*.43;
         float swell=sin(.47*p.x+.32*p.y+t)+.55*sin(.79*p.y-.36*p.x-t);
@@ -151,6 +151,13 @@ export function western(api){
         float sheen=smoothstep(.46,1.,wave)*(1.-smoothstep(.2,1.,length(fwidth(p))));
         vec3 sky=mix(vec3(.006,.128,.22),vec3(.043,.41,.49),veil);
         sky+=vec3(.08,.13,.12)*sheen*veil;
+        // Ripple crests break up the refracted sun into drifting highlights.
+        vec3 view=normalize(pos-cameraPosition);
+        float crest=sin(4.1*p.y+1.5*swell-t)+.63*sin(3.1*p.x+2.*wave+t)
+                   +.41*cos(8.3*p.y-2.7*p.x+t);
+        float glints=smoothstep(.91,1.25,crest)*(1.-smoothstep(.13,.68,length(fwidth(p))));
+        float flecks=glints*(.22+.53*veil);
+        sky+=daylight()*vec3(.91,.98,1.)*(flecks+.14*litBands(pos.xz))*smoothstep(.04,.62,view.y);
         vec3 c=mix(vec3(.002,.025,.062),sky,surface*surface);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -190,7 +197,6 @@ export function western(api){
   }
   animate.push((t,p)=>{
     details.visible=p.x< -29&&p.x>tunnelEnd-48&&abs(p.z-section(p.x).z)<22;
-    waterTime.value=t;
     if(details.visible)swim(t);
   });
   // Platforms sit on the north side of the track. The Toronto approach
@@ -293,9 +299,29 @@ function cave({box,rock,sign,cyl,paths,block,random}){
   });
 }
 
+// Parallel ribbons project moving patches of surface light down through
+// the lake. World coordinates keep the pattern fixed as the viewer turns.
+const lakeSun=`
+  uniform float time;
+  uniform vec3 solar;
+  float litBands(vec2 p){
+    float t=time*.34;
+    float u=.83*p.x+.56*p.y;
+    float v=.83*p.y-.56*p.x;
+    float a=3.3*u+.83*sin(1.4*v+t)+.5*sin(.75*u-t);
+    float b=5.2*v-1.25*u+.66*cos(u+t);
+    float patchiness=.5+.5*sin(.91*u+.72*v+sin(.63*v-t)+t);
+    float broad=pow(.5+.5*cos(a),5.)*(.25+.75*patchiness);
+    float fine=pow(.5+.5*sin(b),9.)*(1.-.7*patchiness);
+    float detail=1.-smoothstep(.55,2.,fwidth(a)+fwidth(b));
+    return mix(.14,broad+.64*fine,detail);
+  }
+  float daylight(){return smoothstep(-.16,.12,solar.y);}
+`;
+
 // Render only submerged scenery to a linear range map. The visible pane
 // subtracts its own range along the same ray, excluding the air in the tube.
-function lakeGlass(T,reef){
+function lakeGlass(T,reef,light){
   const ranges=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
   const size=new T.Vector2();
   const measure=new T.ShaderMaterial({
@@ -318,23 +344,24 @@ function lakeGlass(T,reef){
       }`
   });
   const glazing=new T.ShaderMaterial({
-    uniforms:{ranges:{value:ranges.texture},size:{value:size}},
+    uniforms:{...light,ranges:{value:ranges.texture},size:{value:size}},
     transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:`
       varying vec3 eye;
-      varying float height;
+      varying vec3 pane;
       void main(){
         eye=(modelViewMatrix*vec4(position,1.)).xyz;
-        height=position.y;
+        pane=position;
         gl_Position=projectionMatrix*vec4(eye,1.);
       }`,
     fragmentShader:`
       varying vec3 eye;
-      varying float height;
+      varying vec3 pane;
+      ${lakeSun}
       uniform sampler2D ranges;
       uniform vec2 size;
       void main(){
-        float surface=smoothstep(-6.8,-1.2,height);
+        float surface=smoothstep(-6.8,-1.2,pane.y);
         vec3 water=mix(vec3(.002,.043,.085),vec3(.014,.235,.32),surface);
         float distanceInWater=0.;
         if(size.x>0.){
@@ -342,6 +369,11 @@ function lakeGlass(T,reef){
           float range=dot(code,vec2(510.,2.));
           distanceInWater=range>0.?max(0.,range-length(eye)):510.;
         }
+        float depth=max(0.,-.68-pane.y);
+        vec2 source=pane.xz+solar.xz*depth*.26;
+        float shafts=litBands(source);
+        float light=daylight()*smoothstep(-6.9,-1.6,pane.y);
+        water+=vec3(.48,.74,.79)*light*(.035+.54*shafts);
         gl_FragColor=vec4(water,1.-exp(-.35*distanceInWater));
         #include <colorspace_fragment>
       }`

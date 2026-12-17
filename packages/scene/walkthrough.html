@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Fish:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
+  Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -140,7 +140,7 @@ async function run(name){
       const district=host.querySelector('.where').textContent;
       if(district!=='Lake tunnel')throw Error('Stopped in '+district);
     }
-    if(['Tunnel','Through','Fish'].includes(name)){
+    if(['Tunnel','Through','Fish','Sunlight'].includes(name)){
       select('Teleport','Hot dog stand');
       capture('Hot dog stand');
       // Walk round the south side and cross after the streetcar leaves.
@@ -168,7 +168,20 @@ async function run(name){
         await new Promise(requestAnimationFrame);
       }
       if(host.querySelector('.where').textContent!=='Lake tunnel')throw Error('Missed lake tunnel');
-      if(name==='Fish'){
+      if(name==='Sunlight'){
+        tilt(-135);
+        for(const preset of ['Dusk','Day','Night']){
+          setTime(preset);
+          for(let i=0;i<64;i++)tick();
+          capture(preset+' through the arch');
+          hold('ArrowLeft',Math.PI/4);
+          capture(preset+' side window');
+          hold('ArrowLeft',Math.PI/4);
+          capture(preset+' east');
+          hold('ArrowRight',Math.PI/2);
+          await new Promise(requestAnimationFrame);
+        }
+      }else if(name==='Fish'){
         hold('KeyW',1.25);
         hold('ArrowLeft',Math.PI/4);
         tilt(-44);

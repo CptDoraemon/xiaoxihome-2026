@@ -451,7 +451,7 @@ export function world(T,scene) {
   outskirts(api);
   const ferry=ferryRoute(api);
   const tram=transit({...api,barriers,car});
-  const west=western(api);
+  const west=western({...api,water});
   const fallsApi=fallsRegion.local(api),trail=niagara(fallsApi);
   const falls={root:fallsApi.scene,surface:fallsRegion.query(trail.surface),destinations:fallsRegion.stops(trail.destinations),
     guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};

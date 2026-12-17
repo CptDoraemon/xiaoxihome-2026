@@ -1194,6 +1194,10 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 {
   const {section,train}=map.west;
   const waterShell=scene.getObjectByName('Underwater horizon');
+  for(const mesh of [waterShell,scene.getObjectByName('Lake glazing')]){
+    assert.equal(mesh.material.uniforms.solar,map.water.solar,'Lake and shafts share sun direction');
+    assert.equal(mesh.material.uniforms.time,map.water.clock,'Underwater light follows reduced water motion');
+  }
   for(const x of [-58,-75.9,-76.1,-78,-82,-90,tunnelEnd+2,tunnelEnd-18,tunnelEnd-32]){
     const {y,z}=section(x);
     map.update(1,{x,y,z});

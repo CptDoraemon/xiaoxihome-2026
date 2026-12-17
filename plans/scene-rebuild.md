@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local main after 24420b6 plus lake attenuation and independent tunnel fish. Geometry and production builds passed lTvVrVKq. Default unchanged, no publication.
+**Current handover status.** Local main after 5e291f1 with distributed underwater daylight. Removed the initial sun disk, halo and radial pattern before committing. Geometry and builds passed BxHB8-2C. No publication.
 
 ## Checkpoints before compaction
 
@@ -411,3 +411,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Lake attenuation and independent fish
 
 - Replaced glass distance haze, fixed curtain and tunnel-wide fog with exp(−0.35 × metres in water). A separate render of submerged scenery supplies distance to the visible surface behind each pane. No additional fog on road or rails. Reused the aquarium fish geometry with independent seeded paths, directions, swimming speeds and depth changes. IAB Through, Lumi and Fish passed. Geometry sampled 158 fish over 45 seconds. Standalone, multiplayer and production builds passed lTvVrVKq. No physical mobile performance test.
+
+### Diffuse tunnel daylight
+
+- Replaced the rejected point source with moving patches across the surface, projecting soft bands into the water. No underwater sun disk or halo. The effect follows the lake motion clock and disappears at night. IAB Sunlight checked west, side and east views at dusk, day and night after revision. No logged errors. Exponential visibility preserved and transport lanes clear. Geometry, standalone, multiplayer and production builds passed BxHB8-2C.
