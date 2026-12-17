@@ -25,10 +25,10 @@ export function region(dx,dz){
   return {dx,dz,point,query,stops,local};
 }
 
-export const woods=region(68,-30);
+export const woods=region(42,-26.2);
 
 export const fallsRegion=region(-270,230);
 export const tunnelEnd=fallsRegion.dx-140;
 export const caveMouth=fallsRegion.dx-158.4;
 
-export const field=region(-26,-30);
+export const field=region(-14,-19.25);

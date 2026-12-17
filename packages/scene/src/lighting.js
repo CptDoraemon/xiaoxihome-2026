@@ -10,7 +10,7 @@ export function lighting(T,scene,sun,sky,water){
   }
   const uniforms={
     horizon:{value:scene.fog.color},zenith:{value:new T.Color()},
-    bufferHeight:water.bufferHeight,solar:water.solar,dark:{value:0}
+    bufferHeight:water.bufferHeight,solar:water.solar,sunDisk:water.sunDisk,dark:{value:0}
   };
   const dome=new T.Mesh(new T.SphereGeometry(1,32,16),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms,
@@ -21,7 +21,7 @@ export function lighting(T,scene,sun,sky,water){
         gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
       }`,
     fragmentShader:`
-      uniform vec3 horizon,zenith,solar;
+      uniform vec3 horizon,zenith,solar,sunDisk;
       uniform float dark;
       varying vec3 ray;
       void main(){
@@ -33,7 +33,7 @@ export function lighting(T,scene,sun,sky,water){
         float seed=fract(sin(dot(floor(cell),vec2(41.7,33.8)))*2531.);
         float star=step(.987,seed)*(1.-smoothstep(.02,.19,length(fract(cell)-.5)));
         c+=dark*y*star;
-        c+=vec3(1.,.56,.22)*(pow(max(s,0.),18.)*.6+smoothstep(.998,.999,s));
+        c+=vec3(1.,.56,.22)*(pow(max(s,0.),18.)*.6+(1.-smoothstep(.94,1.02,distance(gl_FragCoord.xy,sunDisk.xy)/sunDisk.z)));
         c+=vec3(.59,.75,1.)*dark*(.18*pow(max(-s,0.),52.)+smoothstep(.999,.9993,-s));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>

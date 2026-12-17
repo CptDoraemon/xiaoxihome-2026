@@ -162,3 +162,4 @@ version and gets a line in the change log below.
 - Preview rink reflections now run at half the scene buffer dimensions, with local layer and distance culling. Lake and sky share sunset glow. No API change.
 - Preview CR92OaSc adds two-stage spatial upscaling at reduced resolution and a shared 380 m distance fade with reversible layer culling. No public handle changes.
 - Preview B6YUnAwF brings the northwest airport and northeast Hiking Island closer to downtown, shortens the airport bridge and reframes Pine ridge. Travel names and public API unchanged.
+- DQbuUzgK opens at Cabin, updates the two northern islands and fixes apparent sun size across orbit zoom. No handle changes.

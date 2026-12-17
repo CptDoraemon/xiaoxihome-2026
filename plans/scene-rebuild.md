@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local preview B6YUnAwF brings both northern islands closer. Geometry suite, builds and IAB checks passed. See the latest log. Published main was b493f4b before this adjustment. The archive remains the default. Dev preview [5186](http://127.0.0.1:5186/?scene=preview). Physical device and Lighthouse checks remain open.
+**Current handover status.** Verified DQbuUzgK after a9afa67. Cabin opening, solar size, terrain, dog, Starlink and both islands done. Next York classrooms, fountain birds, Canada geese and skaters. Local only.
 
 ## Checkpoints before compaction
 
@@ -346,3 +346,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Supersedes the earlier threefold hiking distance and farther airport. Airport centre moved from (−120, −106) to (−80, −72), Hiking Island from (102, −132) to (68, −90). Shortened the bridge and scaled its segment count. Widened the ridge and telescope views and raised their aim. Niagara unchanged.
 - B6YUnAwF passed geometry including airport access, jet clearance from downtown and Hiking Island, departure distance, trail and two skyline aspect ratios. Standalone, multiplayer and production builds passed. In IAB at dusk the airport road connected to the runway and Pine ridge showed the full CN Tower with and without the telescope. No console errors. Local only.
+
+### Cabin home view and shorter routes
+
+- Latest request moves airport to (−68, −61.25) and Hiking Island to (42, −86.2), both 15% closer to Equinox. Bent inbound aircraft farther north. Broadened ridge and cut peak rise to 3.35. Compared the standard opening in IAB. Restored dark A-frame, sand, teal kennel, a running tan puppy with a bowl, and a roof dish. Kept the preview palette, boardwalk lights and glass. Moved trail after a collision and cleared trees hiding the kennel.
+- DQbuUzgK passed geometry and builds. Checked desktop and portrait openings, Toronto views from the crest and telescope, and desktop zoom. Orbit changes FOV from 47 to 27 degrees. The sky and lake now use the same projected solar centre and screen radius. Physical devices untested.

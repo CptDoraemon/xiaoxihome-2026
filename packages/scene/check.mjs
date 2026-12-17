@@ -657,7 +657,7 @@ console.log('TTC platforms, boarding, cameras, driving and boat clearances passe
 
 const {airport,plane}=map;
 const [airportX,airportZ]=field.point(-54,-42);
-assert.ok(airportX<0&&airportZ<0&&Math.hypot(airportX,airportZ)<115,'Closer northwest airport');
+assert.ok(airportX<0&&airportZ<0&&Math.abs(Math.hypot(airportX,airportZ)-.85*Math.hypot(80,72))<.1,'Closer northwest airport');
 const lounge=airport.destinations['Departure lounge'];
 const entrance=field.point(-54,-49.62);
 checkPath([places.Airport,entrance,lounge,entrance,airport.gate]);
@@ -699,7 +699,7 @@ for(let i=0;i<=airport.cycle*40;i++){
   assert.equal(airport.jets.filter(j=>j.visible).length,Number(jet.visible));
   if(!jet.visible){hidden++;continue}
   const range=Math.hypot(jet.position.x,jet.position.z);
-  assert.ok(range>64,'Jet must stay outside city');
+  assert.ok(range>54,'Jet must stay outside city');
   assert.ok(Math.hypot(jet.position.x-woods.dx,jet.position.z-woods.dz+60)>22,'Jet clear of Hiking Island');
   if(!hidden)maxDeparture=Math.max(maxDeparture,Math.hypot(jet.position.x-airportX,jet.position.z-airportZ));
   assert.ok(jet.quaternion.toArray().every(Number.isFinite));
@@ -1017,13 +1017,15 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 
 {
   const {loop,destinations}=map.forest;
+  assert.ok(woods.dx<50&&Math.abs(Math.hypot(...woods.point(0,-60))-.85*Math.hypot(68,90))<.1);
+  for(const name of ['Cabin puppy','Starlink','Doghouse'])assert.ok(scene.getObjectByName(name),name);
   const [px,pz,yaw]=destinations['Pine ridge'];
-  assert.ok(px>0&&pz<0&&Math.hypot(px-16,pz+16)<100);
+  assert.ok(px>0&&pz<0&&Math.hypot(px-16,pz+16)<82);
   const eye=new T.Vector3(px,map.ground(px,pz)+1.14,pz);
   for(const aspect of [16/9,390/844]){
-    const camera=new T.PerspectiveCamera(Math.max(40,2*Math.atan(.32/aspect)*180/Math.PI),aspect,.055,380);
+    const camera=new T.PerspectiveCamera(Math.max(43,2*Math.atan(.35/aspect)*180/Math.PI),aspect,.055,380);
     camera.position.copy(eye);
-    camera.rotation.set(.066,yaw,0,'YXZ');
+    camera.rotation.set(.145,yaw,0,'YXZ');
     camera.updateMatrixWorld();
     for(const x of [-16,16])for(const z of [-16,16]){
       const point=new T.Vector3(x,x===16&&z===-16?39.53:4,z).project(camera);
@@ -1044,7 +1046,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
       const t=sign===1?i/600:1-i/600;
       const {x,z}=loop.getPointAt(t);
       const h=map.ground(...woods.point(x,z));
-      assert.ok(h!=null&&(!i||Math.abs(h-last)<.24),'Trail at '+[x,z,h,last]);
+      assert.ok(h!=null&&(!i||Math.abs(h-last)<.18),'Trail at '+[x,z,h,last]);
       last=h;
       ray.set(new T.Vector3(x+woods.dx,10,z+woods.dz),new T.Vector3(0,-1,0));
       const deck=(x>=4&&x<=12.2&&Math.abs(z+63)<=3.32)||(x>=5&&x<=16&&Math.abs(z+51)<=1.04);
@@ -1057,7 +1059,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     }
   }
   assert.equal(map.ground(...woods.point(-2,-58)),null);
-  assert.ok(map.ground(...woods.point(-6,-67))>7);
+  assert.ok(Math.abs(map.ground(...woods.point(-6,-67))-3.375)<.01);
   for(const x of [4,6.2,8.4,10])assert.equal(map.ground(...woods.point(x,-61.7)),null);
   for(const [y,z,blocked] of [[1,-63,false],[1,-62,true],[3,-63,true]]){
     ray.set(new T.Vector3(4.54+woods.dx,y,z+woods.dz),new T.Vector3(1,0,0));

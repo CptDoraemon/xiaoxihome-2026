@@ -1,3 +1,4 @@
+import {cabinYard} from './cabin-yard.js';
 import {woods} from './regions.js';
 import {cream,steel,wood,gold,tau} from './palette.js';
 const {abs,sin,cos,hypot,PI}=Math;
@@ -7,7 +8,7 @@ const pine=0x603722,cedar=0xda9153;
 export function hiking(s){
   const {T,scene,paths,barriers,box,cyl,cone,rock,tree,block,lanterns,reflection}=s;
   const loop=new T.CatmullRomCurve3([
-    [11.65,-63],[11.25,-67.8],[4,-70],[-1,-68],[-6,-67],[-9.5,-64],
+    [11.65,-63],[11.57,-66],[9.1,-68.95],[4,-70],[-1,-68],[-6,-67],[-9.5,-64],
     [-10,-58],[-7,-52],[-2,-50],[5,-51],[9,-54],[11.55,-58]
   ].map(([x,z])=>new T.Vector3(x,0,z)),true);
   const points=loop.getSpacedPoints(180);
@@ -18,14 +19,19 @@ export function hiking(s){
   }
   const shore=(x,z)=>(x**4+(z+60)**4)**.25;
   const pond=(x,z)=>hypot((x+2)/4.35,(z+58)/3.55);
-  const ridge=(x,z)=>.025+7.6*T.MathUtils.smoothstep(9-hypot(x+6,z+67),0,7.5)
-    *T.MathUtils.smoothstep(13-shore(x,z),0,3);
+  const ridge=(x,z)=>.025+3.35*T.MathUtils.smoothstep(11.4-hypot(x+6,(z+67)*1.06),0,10)
+    *T.MathUtils.smoothstep(13-shore(x,z),0,5.15)
+    *T.MathUtils.smoothstep(pond(x,z),1.02,1.96)
+    *T.MathUtils.smoothstep(4-x,0,3);
   const pos=[],colors=[],index=[];
   const n=104;
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
     const x=i/4-13,z=j/4-73,k=j*(n+1)+i;
     pos.push(x,ridge(x,z),z);
     const c=new T.Color(0x80aa3c).lerp(new T.Color(0xb6c94a),.5+.5*sin(x*1.7)*cos(z*1.2));
+    const sand=Math.max(T.MathUtils.smoothstep(shore(x,z)+.27*sin(3*x+z),11.25,12.62),
+      T.MathUtils.smoothstep(x,9.4,11.8)*T.MathUtils.smoothstep(-z,63,66));
+    c.lerp(new T.Color(0xf5d59e),sand);
     c.lerp(new T.Color(0xeeb671),1-T.MathUtils.smoothstep(margin(x,z),.59,.83));
     colors.push(c.r,c.g,c.b);
     if(i*j&&shore(x-.125,z-.125)<12.88)index.push(k-n-2,k-1,k,k-n-2,k,k-n-1);
@@ -64,17 +70,17 @@ export function hiking(s){
   let seed=726;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
   const trunks=[];
-  for(let i=0;i<400;i++){
+  for(let i=0;i<680;i++){
     const x=rand()*25-12.5,z=rand()*25-72.5;
     // Keep a wedge open toward Toronto from the crest.
-    const along=-(x+6)*.57+(z+67)*.82;
-    if(along>0&&abs((x+6)*.82+(z+67)*.57)<1.25+along*.36)continue;
+    const along=-(x+6)*.36+(z+67)*.93;
+    if(along>0&&abs((x+6)*.93+(z+67)*.36)<1.6+along*.52)continue;
     if(shore(x,z)>12.42||margin(x,z)<1.28||pond(x,z)<1.2||
-      (x>2.9&&abs(z+63)<4.6)||hypot(x+6,z+67)<2.3||
-      (x>3&&abs(z+51)<1.6)||trunks.some(([u,v])=>hypot(x-u,z-v)<1.52))continue;
-    const y=ridge(x,z),h=.82+rand()*.72;
+      (x>2.9&&abs(z+63)<5.5)||(x>8&&z< -66)||hypot(x+6,z+67)<2.3||
+      (x>3&&abs(z+51)<1.6)||trunks.some(([u,v])=>hypot(x-u,z-v)<1.29))continue;
+    const y=ridge(x,z),h=.48+rand()*.5;
     trunks.push([x,z]);
-    tree(x,z,h,false,y,true);
+    tree(x,z,h,false,y,i%4!==0);
     block(x,z,.32,.32);
     rock(0x567d31,x,y+.07,z,.64,.28,.58);
     for(let k=0;k<4;k++)rock(k%2?cream:0xffb539,x+.3*sin(k),y+.32,z+.29*cos(k),.083,.095,.079);
@@ -100,6 +106,7 @@ export function hiking(s){
   dock(5,12,-51,2.3);
   dock(12,16,-51,2.3);
   cabin(s);
+  cabinYard(s);
   const peak=woods.point(-6,-67);
   const view=Math.atan2(...peak);
   // Stand just off the direct skyline sightline so walking to the
@@ -115,8 +122,8 @@ export function hiking(s){
   }
   block(tx,tz,.15,.15);
   const [u,v]=woods.point(tx,tz);
-  const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view-.018,pitch:-.12,fov:34};
-  const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.066};
+  const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view+.062,pitch:-.19,fov:40};
+  const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.145};
   const bed={label:'Rest in cabin',eye:[woods.dx+5.56,1.025,woods.dz-61.38],yaw:-PI/2+.32,pitch:-.054,rest:true};
   return {loop,peak,telescope,bench,bed,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
     destinations:woods.stops({'Pine ridge':[-6,-67,view],'Forest dock':[15,-51,PI/2]})};
@@ -129,11 +136,11 @@ function cabin({T,scene,box,cyl,cone,rock,block,floor,barriers,lanterns}){
   const slope=Math.atan2(5.4,3.4);
   for(const k of [-1,1]){
     const v=z+k*1.7;
-    box(0xc73622,7,2.89,v,6.86,.18,6.44).rotation.x=k*slope;
+    box(0x343851,7,2.89,v,6.86,.18,6.44).rotation.x=k*slope;
     box(cedar,7,2.76,v,6.75,.108,6.44).rotation.x=k*slope;
     for(let i=0;i<=8;i++){
       const x=3.61+i*.85;
-      box(0x982f21,x,2.98,v+k*.07,.055,.07,6.44).rotation.x=k*slope;
+      box(0x202438,x,2.98,v+k*.07,.055,.07,6.44).rotation.x=k*slope;
       if(!(i%2))box(pine,x,2.64,v,.15,.16,6.4).rotation.x=k*slope;
     }
     block(7,z+k*2.55,6.72,1.84);

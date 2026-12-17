@@ -181,7 +181,7 @@ function service({T,animate,scene},jets){
     const altitude=deck+.24*lift*lift/(lift+8);
     const [x,y,z]=runwayPoint(d,altitude);
     const bend=inbound?Math.max(0,distance-18):0;
-    return out.set(x,y,z-1.23*bend*bend/(bend+43));
+    return out.set(x,y,z-1.72*bend*bend/(bend+43));
   }
   const tangent=new T.Vector3();
   function update(t){

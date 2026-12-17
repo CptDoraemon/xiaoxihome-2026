@@ -246,7 +246,7 @@ export function lake(T,scene) {
     airfield:{value:new T.Vector2(...field.point(-54,-42))},
     bufferHeight:{value:720},
     forest:{value:new T.Vector2(...woods.point(0,-60))},
-    solar:{value:new T.Vector3(-1,0,0)},clock:{value:0}, sunlight:{value:1},
+    sunDisk:{value:new T.Vector3(-10000,-10000,1)},solar:{value:new T.Vector3(-1,0,0)},clock:{value:0}, sunlight:{value:1},
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
     hazeRange:{value:new T.Vector2(120,310)}
   };
@@ -263,7 +263,7 @@ export function lake(T,scene) {
     fragmentShader:`
       varying vec3 point;
       uniform float clock,sunlight;
-      uniform vec3 hazeColor,solar;
+      uniform vec3 hazeColor,solar,sunDisk;
       uniform vec2 hazeRange,forest,gorge,airfield;
       // Match the fourth-power coastline of the walkable islands.
       float coast(vec2 p,float r){
@@ -309,7 +309,7 @@ export function lake(T,scene) {
         // Match the sky's solar glow where the finite lake meets the dome.
         // Only the last haze band receives it, leaving the moving path crisp.
         float alignment=dot(-view,solar);
-        vec3 halo=vec3(1.,.56,.22)*(pow(max(alignment,0.),18.)*.6+smoothstep(.998,.999,alignment));
+        vec3 halo=vec3(1.,.56,.22)*(pow(max(alignment,0.),18.)*.6+(1.-smoothstep(.94,1.02,distance(gl_FragCoord.xy,sunDisk.xy)/sunDisk.z)));
         vec3 haze=hazeColor+halo*smoothstep(.32,1.,range/hazeRange.y);
         gl_FragColor=vec4(mix(c,haze,smoothstep(hazeRange.x,hazeRange.y,range)),1.);
         #include <colorspace_fragment>

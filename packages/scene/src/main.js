@@ -239,9 +239,10 @@ async function start(T,root,options,stage,abort){
     }
     riding=null;
   }
-  let orbitMove=null,portraitSetback=0;
+  let orbitMove=null,portraitSetback=0,cabinFrame=false;
   function changeMode(next,focusCanvas=true){
     finishTravel();
+    cabinFrame=false;
     orbitMove=null;
     portraitSetback=0;
     leaveGame();
@@ -269,11 +270,12 @@ async function start(T,root,options,stage,abort){
     if(mode==='walk') travel('City Hall');
     if(focusCanvas)canvas.focus({preventScroll:true});
   }
-  function view(name){
-    const from=mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'
+  function view(name,instant=false){
+    const from=!instant&&mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'
       ?{point:focus.clone(),yaw,pitch,distance,portraitSetback}:null;
-    changeMode('orbit');
+    changeMode('orbit',!instant);
     ui.views.value=name;
+    cabinFrame=name==='Cabin';
     spin=name==='Spin';
     followTram=name==='TTC loop';
     if(followTram){yaw=1.81;pitch=.39;distance=14.4}
@@ -285,7 +287,7 @@ async function start(T,root,options,stage,abort){
       if(name==='Rogers Centre'){yaw=PI+.21;pitch=.75;focus.set(16,1.38,15);distance=33}
       if(name==='Centre Island'){yaw=.07;pitch=.65;focus.set(0,1.4,55);distance=37}
       if(name==='Hiking Island'){yaw=PI/2-.12;pitch=.305;focus.set(1+woods.dx,2.6,-60+woods.dz);distance=39}
-      if(name==='Cabin'){yaw=PI/2+.16;pitch=.135;focus.set(9+woods.dx,2.12,-63+woods.dz);distance=17}
+      if(name==='Cabin'){yaw=PI/2-.12;pitch=.21;focus.set(9+woods.dx,2.03,-63+woods.dz);distance=22}
       if(name==='Airport'){yaw=.08;pitch=.79;focus.set(-54+field.dx,1.12,-42+field.dz);distance=32}
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
@@ -385,7 +387,7 @@ async function start(T,root,options,stage,abort){
     if(ferry.hint(p)||name==='Island airstrip')pitch=.1;
     if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04}
-    if(name==='Pine ridge'){pitch=-.066}
+    if(name==='Pine ridge'){pitch=-.145}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
@@ -731,7 +733,16 @@ async function start(T,root,options,stage,abort){
     if(!transfer&&ui.hint.textContent!==hint)ui.hint.textContent=hint;
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
   }
+  const solarPoint=new T.Vector3();
   function draw(){
+    // Both the dome and lake use the same disk in render-target pixels.
+    camera.updateMatrixWorld();
+    solarPoint.copy(map.water.solar.value).transformDirection(camera.matrixWorldInverse);
+    const disk=map.water.sunDisk.value;
+    if(solarPoint.z<-.001){
+      solarPoint.applyMatrix4(camera.projectionMatrix);
+      disk.set((solarPoint.x+1)*target.width/2,(solarPoint.y+1)*target.height/2,Math.min(target.width,target.height)*.052);
+    }else disk.set(-10000,-10000,1);
     renderer.info.reset();
     cull(camera.position);
     reflection.render(renderer,camera,target.width,target.height);
@@ -921,7 +932,7 @@ async function start(T,root,options,stage,abort){
       camera.fov+=14*T.MathUtils.smoothstep(aircraft.position.y,3,15);
     }
     if(riding?.drive&&d>1)camera.fov=Math.max(62,2*Math.atan(.46/camera.aspect)*180/PI);
-    if(ridge)camera.fov=Math.max(40,2*Math.atan(.32/camera.aspect)*180/PI);
+    if(ridge)camera.fov=Math.max(43,2*Math.atan(.35/camera.aspect)*180/PI);
     if(lookout?.fov)camera.fov=2*Math.atan(Math.tan(lookout.fov*PI/360)/Math.min(1,camera.aspect))*180/PI;
     if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the
@@ -939,8 +950,10 @@ async function start(T,root,options,stage,abort){
     camera.updateProjectionMatrix();
     scene.fog.near+=d*.62*wide;
     scene.fog.far+=d*.62*wide;
-    camera.projectionMatrix.elements[8] = hero && !hero.classList.contains("is-exploring") ? -wide*clamp((camera.aspect-.96)*.82,0,.32) : 0;
-    camera.projectionMatrix.elements[9]=portrait?.29:-wide*.067;
+    const intro=hero&&!hero.classList.contains('is-exploring');
+    const cabin=cabinFrame?(1-wide):0;
+    camera.projectionMatrix.elements[8]=intro?-(.69*cabin+wide)*clamp((camera.aspect-.96)*.82,0,.32):0;
+    camera.projectionMatrix.elements[9]=portrait?.29:intro&&camera.aspect<.86?.36*cabin:-wide*.067;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.position.set(sin(angle)*cos(viewPitch),sin(viewPitch),cos(angle)*cos(viewPitch)).multiplyScalar(d).add(focus);
     camera.lookAt(focus);
@@ -1128,7 +1141,7 @@ async function start(T,root,options,stage,abort){
       new Promise(resolve=>{deadline=setTimeout(resolve,15000)})]);
   }finally{clearTimeout(deadline)}
   stage('Almost there…',.95);
-  changeMode('orbit',false);
+  view('Cabin',true);
   tick(performance.now());
   return {
     get paused(){return paused},
