@@ -52,11 +52,11 @@ export function gardens({box,cyl,rod,cone,ball,rock,group,block,animate,lanterns
   ball(red,-26.61,2.026,19.24,.31,.168,.32);
   ball(red,-26.61,2,19.52,.29,.055,.21);
 
-  block(-6,20,2.32,2.32);
-  cyl(cream,-6,.1,20,1.4,.19,1.4);
-  cyl(0x568329,-6,.2,20,1.31,.065,1.31);
+  block(-5.8,19.46,2.32,2.32);
+  cyl(cream,-5.8,.1,19.46,1.4,.19,1.4);
+  cyl(0x568329,-5.8,.2,19.46,1.31,.065,1.31);
   for(let i=0;i<26;i++){
-    const a=i*PI/13,x=-6+1.04*cos(a),z=20+1.04*sin(a);
+    const a=i*PI/13,x=-5.8+1.04*cos(a),z=19.46+1.04*sin(a);
     rock(i%2?0x789b20:0x548438,x,.315,z,.31,.23,.32);
     for(let k=0;k<5;k++){
       const b=k*PI*.4;
@@ -64,13 +64,13 @@ export function gardens({box,cyl,rod,cone,ball,rock,group,block,animate,lanterns
     }
     rock(gold,x,.551,z,.051,.034,.051);
   }
-  box(0xa76f54,-6,.57,20,1.17,.85,1.17).rotation.y=.46;
-  box(0xe6ad85,-6,.99,20,1.26,.14,1.26).rotation.y=.46;
-  for(let j=0;j<3;j++)cyl(0x713925,-6,1.11+j*.066,20,.37+j*.09,.077,.37+j*.09);
-  cyl(gold,-6,1.28,20,.49,.05,.49);
-  lanterns.push(-6,1.6,20);
+  box(0xa76f54,-5.8,.57,19.46,1.17,.85,1.17).rotation.y=.46;
+  box(0xe6ad85,-5.8,.99,19.46,1.26,.14,1.26).rotation.y=.46;
+  for(let j=0;j<3;j++)cyl(0x713925,-5.8,1.11+j*.066,19.46,.37+j*.09,.077,.37+j*.09);
+  cyl(gold,-5.8,1.28,19.46,.49,.05,.49);
+  lanterns.push(-5.8,1.6,19.46);
   for(let i=0;i<3;i++){
-    const fire=group(-6,1.29,20);
+    const fire=group(-5.8,1.29,19.46);
     for(let j=0;j<4;j++){
       const a=j*PI/2+i,r=.31-.117*i,h=.69+.28*i+.16*cos(a);
       const c=['!#ff5316','!#ffae0c','!#fff69a'][i];
@@ -83,16 +83,12 @@ export function gardens({box,cyl,rod,cone,ball,rock,group,block,animate,lanterns
       fire.rotation.z=.085*sin(t*6+i);
     });
   }
-  for(const s of [-1,1]){
-    const x=-6+2.03*s;
-    box(cream,x,.4,20,.46,.14,1.61);
-    for(const k of [-1,1]){
-      box(0xbe967b,x,.175,20+k*.55,.36,.35,.23);
-      const u=-6+1.24*s,z=20+1.82*k;
-      cyl(steel,u,.23,z,.075,.46,.075);
-      box(gold,u,.57,z,.19,.29,.19);
-      box(steel,u,.74,z,.26,.07,.26);
-      lanterns.push(u,.57,z);
-    }
+  // Low lanterns sit on the rim instead of in the walking lane.
+  for(const s of [-1,1])for(const k of [-1,1]){
+    const u=-5.8+.91*s,z=19.46+.91*k;
+    cyl(steel,u,.38,z,.075,.43,.075);
+    box(gold,u,.67,z,.19,.29,.19);
+    box(steel,u,.84,z,.26,.07,.26);
+    lanterns.push(u,.67,z);
   }
 }

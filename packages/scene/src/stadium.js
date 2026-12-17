@@ -1,7 +1,8 @@
 import {cream,white,gold,wood,steel,tau} from './palette.js';
 
 const {PI,sin,cos,hypot,abs,atan2}=Math;
-const cx=21,cz=15,step=tau/44;
+export const ballparkX=21.75;
+const cx=ballparkX,cz=15,step=tau/44;
 const navy=0x163775,blue=0x215cbb,trim=0xe2c3ad;
 const radius=(x,z)=>hypot(x-cx,z-cz);
 
@@ -368,7 +369,7 @@ function promenade({tree,box,lamp,block,rock,cyl}){
       }
     }
     lamp(cx+side*1.76,22.32);
-    lamp(cx+side*5.17,23.22);
+    lamp(cx+side*4.98,23.94);
     for(const d of [-.57,.57]){
       box(steel,x+d,.19,z+1.54,.079,.38,.43);
       box(steel,x+d,.44,z+1.31,.079,.74,.087);
@@ -410,8 +411,8 @@ export function stadium(api){
   const a=6*step;
   const seat=[cx+5.6*sin(a),cz+5.6*cos(a),a];
   return Object.assign(roof,{
-    destinations:{'Home plate':[21,17.65,0],'Stadium seat':seat},
-    home:[21,17.65],mound:[21,16.05],seat,score,
+    destinations:{'Home plate':[cx,17.65,0],'Stadium seat':seat},
+    home:[cx,17.65],mound:[cx,16.05],seat,score,
     field:(x,z)=>radius(x,z)<3.95
   });
 }

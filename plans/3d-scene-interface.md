@@ -179,3 +179,4 @@ version and gets a line in the change log below.
 - Preview now applies exponential attenuation beyond the tunnel glazing and animates fish separately. Controls unchanged.
 - Underwater daylight now filters through scattered moving surface patches without a visible solar disk. No control changes.
 - Preview council chamber and terrace stops now face the east landing route with wider chamber doors.
+- Preview only · BuWtyIxS expands four downtown shores, adds contrasting pedestrian paving and improves chase camera clearance. Updated landmark, TTC and Travel positions. No public API or default scene change.

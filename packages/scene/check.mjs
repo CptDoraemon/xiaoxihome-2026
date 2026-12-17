@@ -1,6 +1,7 @@
 import {cabinPuppy} from './src/puppy.js';
 import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
+import {walks} from './src/promenades.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 import {chaseDistance} from './src/camera.js';
 import {woods,islandView,fallsRegion,tunnelEnd,field} from './src/regions.js';
@@ -193,7 +194,7 @@ for(const dest of ['City Hall','CN Tower','Rogers Centre','York University','GO 
 }
 assert.equal(map.ground(21.45,-5.86),null,'Truck body');
 assert.ok(reached.has('86,-14'),'Truck queue accessible from Equinox');
-assert.equal(map.ground(23,-10),null,'Planted bed');
+assert.equal(map.ground(25.75,-11.1),null,'Planted bed');
 const benches=map.overlooks.filter(spot=>!spot.fov&&!spot.rest);
 assert.equal(benches.length,19);
 for(const {eye:[x,y,z],yaw,label} of benches){
@@ -205,7 +206,7 @@ console.log('World, truck, 19 benches, interiors, transit and walking checks pas
 
 const city={x:-14,z:15.25};
 assert.ok(reached.has([city.x*4,city.z*4].join(',')),'City Hall lobby entrance disconnected');
-assert.equal(map.ground(-19,15.88),null,'Sign must block walking');
+assert.equal(map.ground(-19,17.05),null,'Sign must block walking');
 assert.equal(map.ground(...places['City Hall']),.065,'Spawn must be on the ice');
 {
   const {iceReflection}=await import('./src/ice-reflection.js');
@@ -250,7 +251,7 @@ for(const [x,z] of [places['City Hall'],[-16,23.93],[-10.36,21]]){
       assert.ok(map.rink.blocks(away,torso.x-.48,torso.z));
       assert.ok(!map.rink.blocks(torso,torso.x-.35,torso.z));
       assert.ok(Math.hypot(torso.x-x,torso.z-z)>.53,'Skater blocked stationary visitor');
-      assert.ok(Math.abs(torso.x+16)<7&&Math.abs(torso.z-21)<4,'Skater left ice');
+      assert.ok(Math.abs(torso.x+16)<7&&Math.abs(torso.z-21.75)<3.5,'Skater left ice');
     }
   }
 }
@@ -513,28 +514,28 @@ function checkPath(points){
 for(const [name,point] of Object.entries({...park.destinations,...aquarium.destinations}))
   assert.ok(Number.isFinite(map.ground(...point)),name);
 for(const sign of [-1,1]){
-  const route=aquarium.route.map(([x,z])=>[9+sign*(x-9),z]);
+  const route=aquarium.route.map(([x,z])=>[places.Aquarium[0]+sign*(x-places.Aquarium[0]),z]);
   checkPath(route);
   checkPath(route.reverse());
 }
-assert.equal(map.ground(9,16.5),null);
-assert.equal(map.ground(10.3,12),null);
+assert.equal(map.ground(places.Aquarium[0],18.5),null);
+assert.equal(map.ground(places.Aquarium[0]+1.3,12),null);
 assert.equal(map.road(9,19,0,0),null);
 assert.equal(map.road(21,16,0,0),null);
-const polar=(r,a)=>[21+r*Math.sin(a),15+r*Math.cos(a)];
+const polar=(r,a)=>[park.home[0]+r*Math.sin(a),15+r*Math.cos(a)];
 const aisle=Math.PI/11;
-const stands=[places['Rogers Centre'],park.home,[21,15],polar(5.65,aisle)];
+const stands=[places['Rogers Centre'],park.home,[park.home[0],15],polar(5.65,aisle)];
 for(let i=1;i<=180;i++)stands.push(polar(5.65,aisle+i*(2*Math.PI-2*aisle)/180));
 checkPath(stands);
 checkPath(stands.reverse());
-assert.equal(map.ground(27.3,15),null);
+assert.equal(map.ground(park.home[0]+6.3,15),null);
 const dome=scene.getObjectByName('SkyDome');
 function covered(z){
   dome.updateMatrixWorld(true);
-  return new T.Raycaster(new T.Vector3(21,.5,z),new T.Vector3(0,1,0)).intersectObject(dome,true).length>0;
+  return new T.Raycaster(new T.Vector3(park.home[0],.5,z),new T.Vector3(0,1,0)).intersectObject(dome,true).length>0;
 }
 let t=1000;
-const advance=seconds=>map.update(t+=seconds,{x:21,z:18});
+const advance=seconds=>map.update(t+=seconds,{x:park.home[0],z:18});
 advance(0);
 park.reset();
 assert.ok(!covered(12)&&covered(20));
@@ -584,7 +585,7 @@ for(const [i,stop] of tram.stops.entries()){
   assert.equal(tram.ready,false);
   transitTime(arrival+.5);
   assert.ok(tram.ready&&tram.v.position.distanceTo(new T.Vector3(stop.x,0,stop.z))<.001);
-  const access=point(6.49,0);
+  const access=point(stop.name==='Rogers Centre'?5.96:6.49,0);
   assert.ok(reached.has(access.map(x=>Math.round(4*x)).join(',')),stop.name+' station disconnected');
   for(const z of [-2.45,2.45]){
     checkPath([access,point(2.1,0),point(2.1,z)]);
@@ -836,10 +837,37 @@ map.player.pose(0);
   assert.ok(range(-20.47,2.04,-25.52,0,.33)>3,'Car remains visible in front of glazing');
   assert.ok(range(-16,1.11,22,0,.24)>3.8,'Clear rink sightline');
 }
+// Sample both sides of every marked route, including junctions and diagonal
+// turns. The bridge throat is constrained by its two handrails.
+{
+  let length=0;
+  for(const [name,path] of Object.entries(walks)){
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],[u,v]=path[i];
+      const span=Math.hypot(u-x,v-z),steps=Math.ceil(span/.1);
+      length+=span;
+      const clearance=name==='Square'&&i<=2?.4:.6;
+      for(let j=0;j<=steps;j++){
+        const a=x+(u-x)*j/steps,b=z+(v-z)*j/steps;
+        assert.ok(!map.tram.wait({x:a,z:b}),name+' enters platform mode at '+[a,b]);
+        for(let k=-1;k<8;k++){
+          const r=k<0?0:clearance;
+          const px=a+r*Math.cos(k*Math.PI/4),pz=b+r*Math.sin(k*Math.PI/4);
+          const h=map.york.surface(px,pz,0);
+          assert.ok(Number.isFinite(h===undefined?map.ground(px,pz):h),
+            name+' blocked near '+[px,pz]);
+        }
+      }
+    }
+  }
+  assert.equal(map.ground(-23.89,18.05),null);
+  assert.ok(!map.obstructed(-23.89,18.05,1.42),'Camera clears bench');
+  console.log(Math.round(length)+' m of downtown promenade segments and side clearances passed');
+}
 const trees=new Map();
 for(const mesh of scene.children)if(mesh.isInstancedMesh)trees.set(mesh,mesh.instanceMatrix.array.slice());
-const target=new T.Vector3(21,1.05,24.7);
-map.sightline(new T.Vector3(21,2.31,29.6),target,.36);
+const target=new T.Vector3(27.1,1.05,23.71);
+map.sightline(new T.Vector3(27.1,2.31,28.6),target,.36);
 assert.ok([...trees.keys()].some(m=>m.instanceMatrix.array.includes(-900)),'Tree should clear camera');
 map.sightline(target,target,0);
 for(const [mesh,before] of trees)assert.deepEqual(mesh.instanceMatrix.array,before,'Restore tree batch');

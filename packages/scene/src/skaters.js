@@ -1,3 +1,4 @@
+import {rinkZ,halfIce} from './civic.js';
 import {personalSpace} from './neighbours.js';
 import {steel,white,tau} from './palette.js';
 
@@ -8,7 +9,7 @@ export function skaters(T,scene,animate,tracks){
   const pieces=17;
   const mesh=new T.InstancedMesh(new T.DodecahedronGeometry(),new T.MeshStandardMaterial({roughness:.87}),pieces*coats.length);
   mesh.name='City Hall skaters';
-  mesh.boundingSphere=new T.Sphere(new T.Vector3(-16,1,21),8);
+  mesh.boundingSphere=new T.Sphere(new T.Vector3(-16,1,rinkZ),8);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(mesh);
   const pose=new T.Object3D(),body=new T.Object3D(),matrix=new T.Matrix4(),color=new T.Color();
@@ -25,9 +26,9 @@ export function skaters(T,scene,animate,tracks){
     index++;
   }
   function frame(t,player){
-    const onIce=player&&Math.abs(player.x+16)<7&&Math.abs(player.z-21)<4;
-    tracks[5].set(onIce?player.x+23:100,onIce?25-player.z:100);
-    mesh.visible=!player||!Number.isFinite(player.x)||Math.hypot(player.x+16,player.z-21)<98;
+    const onIce=player&&Math.abs(player.x+16)<7&&Math.abs(player.z-rinkZ)<halfIce;
+    tracks[5].set(onIce?player.x+23:100,onIce?(rinkZ+halfIce-player.z)*4/halfIce:100);
+    mesh.visible=!player||!Number.isFinite(player.x)||Math.hypot(player.x+16,player.z-rinkZ)<98;
     if(!mesh.visible)return;
     index=0;
     for(let i=0;i<coats.length;i++){
@@ -40,12 +41,12 @@ export function skaters(T,scene,animate,tracks){
       const wobble=t*(.72+.051*i)+phase;
       const r=.84+.125*Math.sin(wobble)+.055*Math.cos(2*a+phase);
       const dr=.125*(.72+.051*i)*Math.cos(wobble)-.11*speed*Math.sin(2*a+phase);
-      const dx=5.64*r*Math.cos(a),dz=2.93*r*Math.sin(a);
+      const dx=5.64*r*Math.cos(a),dz=2.43*r*Math.sin(a);
       // Pick a passing side once per encounter, avoiding a sudden lane
       // reversal as the visitor crosses the oval.
       let offset=0;
       if(onIce){
-        const x=player.x+16,z=player.z-21;
+        const x=player.x+16,z=player.z-rinkZ;
         const range=Math.hypot(x-dx,z-dz);
         if(range<2.1){
           if(!lane[i])lane[i]=x*dx+z*dz>=dx*dx+dz*dz?-1:.84;
@@ -61,11 +62,11 @@ export function skaters(T,scene,animate,tracks){
         }else lane[i]=0;
       }else lane[i]=0;
       const scale=1+offset/Math.hypot(dx,dz);
-      body.position.set(-16+dx*scale,.069,21+dz*scale);
+      body.position.set(-16+dx*scale,.069,rinkZ+dz*scale);
       skaters.track(i,body.position);
-      tracks[i].set(body.position.x+23,25-body.position.z);
+      tracks[i].set(body.position.x+23,(rinkZ+halfIce-body.position.z)*4/halfIce);
       body.rotation.y=Math.atan2(5.64*(dr*Math.cos(a)-r*speed*Math.sin(a)),
-        2.93*(dr*Math.sin(a)+r*speed*Math.cos(a)));
+        2.43*(dr*Math.sin(a)+r*speed*Math.cos(a)));
       if(i===2)body.rotation.y+=tau*T.MathUtils.smoothstep(t%21,8,9.6);
       body.scale.setScalar(i===3?.79:.94);
       body.updateMatrix();

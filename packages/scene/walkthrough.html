@@ -16,6 +16,7 @@ main.portrait canvas {max-height:345px;object-fit:contain}
 <main></main>
 <script src="/scene/toronto.js"></script>
 <script type="module">
+import {walks} from './src/promenades.js';
 import {section} from './src/western.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 // Development only. Reproduce the same camera paths with real input handlers
@@ -57,6 +58,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
+  NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -88,6 +90,7 @@ async function run(name){
   }
   host.style.width=portrait?'390px':'720px';
   host.style.height=portrait?'844px':'432px';
+  status.textContent='Walking '+name;
   out.replaceChildren();
   out.classList.toggle('portrait',portrait);
   for(const button of document.querySelectorAll('nav button'))button.disabled=true;
@@ -108,6 +111,44 @@ async function run(name){
         for(const [type,clientY] of [['pointerdown',100],['pointermove',100+amount],['lostpointercapture',100+amount]])
           canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY}));
       }finally{delete canvas.setPointerCapture}
+    }
+    const {Hall,Square,Lobby,Campus,Tower,TowerEast,TowerWest,NorthEast,NorthWest,Garden,Harbour,Marina,Pond}=walks;
+    const routes={
+      NorthLoop:['CN Tower',[16,-9],...Tower.slice(3,6),TowerWest[1],
+        ...NorthWest.slice(1),...NorthEast.slice(1),TowerEast[0],...Tower.slice(10),
+        [16,-11.55],'Enter CN Tower'],
+      Fountain:['York University',[-16,-12.5],...Campus.slice(5,7),...Garden,
+        Campus[2],Campus[1],...Campus.slice(2,6),[-16,-15.4],'Vari Hall lobby'],
+      MarketLoop:['Hot dog stand',[-26,21.5],...Hall.slice(8),...Square.slice(1,5),
+        ...Lobby.slice(0,4),'Enter City Hall'],
+      Rink:['Hot dog stand',[-26,21.5],...Hall.slice(1,7).reverse(),
+        ...Square.slice(4,7).reverse(),...Lobby.slice(0,4),'Enter City Hall'],
+      College:['York University',[-16,-12.5],...Campus.slice(5,16),[-16,-19.7],'Vari Hall lobby'],
+      PlazaLoop:['CN Tower',[16,-9],...Tower.slice(2,6),...TowerWest.slice(1),
+        ...Tower.slice(1,3),...TowerEast.slice(2,-1).reverse(),TowerEast[1],TowerEast[0],
+        ...Tower.slice(10),[16,-11.55],'Enter CN Tower'],
+      Pier:['Aquarium',[8.5,25],...Harbour.slice(1,6).reverse(),...Pond.slice(1),
+        ...Harbour.slice(9),[21.75,21.18],'roof'],
+      Waterside:['Marina',[16,29],...Marina.slice(1,4).reverse(),Harbour[6],
+        ...Harbour.slice(7,10),...Pond.slice().reverse(),[8.5,8.66],[8.5,11.55],'Glass tunnel']
+    };
+    if(routes[name]){
+      const [stop,start,...route]=routes[name],expected=route.pop();
+      select('Teleport',stop);
+      capture(stop);
+      let [x,z]=start,yaw=0;
+      if(stop==='Hot dog stand')tilt(30);
+      for(const [i,[u,v]] of route.entries()){
+        const angle=Math.atan2(x-u,z-v),turn=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
+        hold(turn>0?'ArrowLeft':'ArrowRight',Math.abs(turn)/2);
+        if(Math.hypot(x-u,z-v)>2.6||i===route.length-1)capture('Approach '+(i+1));
+        hold('KeyW',Math.hypot(x-u,z-v)/4.75);
+        yaw=angle;x=u;z=v;
+        await new Promise(requestAnimationFrame);
+      }
+      const hint=host.querySelector('.hint').textContent;
+      capture(hint||'End');
+      if(!hint.includes(expected))throw Error('Missed '+expected+' at '+stop+' ('+hint+')');
     }
     if(name==='Council'){
       select('Teleport','Council terrace');

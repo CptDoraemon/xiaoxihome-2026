@@ -53,16 +53,16 @@ export function neighbours(T,scene){
     });
   }
   const flushed=Array(8).fill(-10);
-  zone('Fountain pigeons',-16,-9.35,6,8,12,(t,i,p)=>{
+  zone('Fountain pigeons',-16,-8.92,6,8,12,(t,i,p)=>{
     const home=i*tau/8+.13*sin(i*4),a=home+.094*sin(.91*t+i);
-    const near=abs(p.y)<1&&hypot(p.x+16-3.4*cos(a),p.z+9.35-3.4*sin(a))<1.8;
+    const near=abs(p.y)<1&&hypot(p.x+16-3.4*cos(a),p.z+8.92-3.4*sin(a))<1.8;
     if(near&&t-flushed[i]>4.5)flushed[i]=t;
     const phase=Math.min(1,Math.max(0,(t-flushed[i])/4.2));
     const lift=sin(Math.PI*phase),angle=a+tau*phase;
     const r=3.4+.13*sin(i+1.7*t)+.68*lift;
     const flap=lift>0?sin(23*t+i):0;
     const peck=lift>0?0:Math.max(0,sin(4*t+i))**4;
-    body.position.set(-16+r*cos(angle),.057+lift*2.68,-9.35+r*sin(angle));
+    body.position.set(-16+r*cos(angle),.057+lift*2.68,-8.92+r*sin(angle));
     body.rotation.y=-angle+(lift>0?0:1.25*sin(.83*t+i));
     body.updateMatrix();
     const gray=i%3?0x7c869d:0xb9b8c2;

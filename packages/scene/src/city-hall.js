@@ -96,7 +96,9 @@ export function cityHall(s){
       }
       // The wing starts above the occupied lobby. Leave a shaft through
       // the middle, with continuous outer and inner facade bands.
-      const base=11+7*sin(a)<4.52?0:3.4;
+      // Both wings cantilever over the rear promenade at terrace level.
+      const base=3.4;
+      if(11+7*sin(a)<6.25)bay(cream,7,3.34,2.06,.12,.43);
       for(const r of [5.97,8.03])bay(cream,r,(base+h)/2,.29,h-base,r*.062);
       // A full landing under each cabin keeps the roof surface continuous.
       for(let j=0;j<4;j++){

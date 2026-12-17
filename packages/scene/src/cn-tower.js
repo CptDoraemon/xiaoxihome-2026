@@ -15,7 +15,7 @@ export const towerTravel=Object.values(labels);
 
 const hatch=(x,z,[a,b],w,d)=>abs(x-a)<w&&abs(z-b)<d;
 
-export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,block}){
+export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barriers}){
   const tower=group(x0,0,z0);
   tower.name='CN Tower connected decks';
   const shell=0xf0d9be,trim=0xa88165,steel=0x39464d,gold=0xc28c42;
@@ -219,7 +219,7 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,block}
     parent.add(mesh);
   }
 
-  block(x0,z0,7.18,7.18);
+  barriers.push((x,z)=>hypot(x-x0,z-z0)<3.92);
   function surface(x,z,level){
     x-=x0;z-=z0;
     const r=hypot(x,z);

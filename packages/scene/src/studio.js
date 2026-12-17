@@ -1,4 +1,4 @@
-import {woods,fallsRegion,field} from './regions.js';
+import {woods,fallsRegion,field,cityRadius,southRadius} from './regions.js';
 // All dimensions are in world units. Batch static shapes in their parent's local space.
 export function studio(T, scene) {
   const shapes = {
@@ -284,7 +284,9 @@ export function lake(T,scene) {
         vec3 v=cameraPosition-point;
         vec3 view=normalize(v);
         float range=length(v);
-        float edge=min(min(coast(abs(p)-16.,14.),coast(p-airfield,12.)),
+        vec2 radii=vec2(${cityRadius},p.y<0.?${cityRadius}:${southRadius});
+        vec2 city=(abs(p)-2.-radii)/radii;
+        float edge=min(min(coast(city,1.)*radii.x,coast(p-airfield,12.)),
                        min(coast(p-vec2(0.,53.),8.),coast(p-forest,13.)));
         float swell=sin(p.x*.41+p.y*.64+t)+cos(p.x*.73-p.y*.26+t);
         vec2 grid=mat2(.54,.54,-.97,.97)*p;

@@ -25,6 +25,9 @@ export function region(dx,dz){
   return {dx,dz,point,query,stops,local};
 }
 
+// Preserve the four-metre central channels and the marina turning lane.
+export const cityRadius=14.75,southRadius=14.15;
+export const aquariumSite=region(-.5,2);
 export const woods=region(42,-42.2);
 
 // Keep the sunset to the left of the ridge as the viewport widens.

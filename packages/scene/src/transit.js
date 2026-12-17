@@ -188,7 +188,11 @@ export function transit(api){
     wait(p){
       for(let i=0;i<4;i++){
         const stop=stops[i];
-        if(hypot(p.x-stop.x,p.z-stop.z)>5.8)continue;
+        // Only enter platform mode on the actual platform or its ramp.
+        // Passers-by alongside the shelter keep their walking speed.
+        const dx=p.x-stop.x,dz=p.z-stop.z;
+        const u=dx*cos(stop.yaw)-dz*sin(stop.yaw);
+        if(hypot(dx,dz)>5.8||u>4.6&&(stop.name==='Rogers Centre'||abs(dx*sin(stop.yaw)+dz*cos(stop.yaw))>1.08))continue;
         if(waiting)return 'Streetcar waiting for car to clear';
         const n=(i-stops.indexOf(current)+4)%4;
         if(!n&&phase<dwell)return 'Board at either door';

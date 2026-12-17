@@ -1,6 +1,9 @@
 import {cream,steel,gold,white} from './palette.js';
 const {cos,sin,PI}=Math;
 
+// Keep the south curb near the seats while opening the City Hall forecourt.
+export const rinkZ=21.75,halfIce=3.5;
+
 // Nathan Phillips Square and the skating rink in front of City Hall.
 export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water,floor}){
   // Flowering cherries frame the two sides of the terrace.
@@ -23,18 +26,18 @@ export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water
     }
     for(let j=0;j<2;j++){
       const bx=-16+side*(2.45+j*3.42);
-      box(cream,bx,.42,26.55,2.88,.18,.61);
-      for(const k of [-1,1])box(0xb48f78,bx+k*1.08,.19,26.55,.25,.38,.53);
-      block(bx,26.55,2.82,.55);
+      box(cream,bx,.42,26.96,2.88,.18,.61);
+      for(const k of [-1,1])box(0xb48f78,bx+k*1.08,.19,26.96,.25,.38,.53);
+      block(bx,26.96,2.82,.55,1);
     }
   }
 
   // Freestanding illuminated letters, readable from either side.
   const letters=['!#ff4245','!#ff8e23','!#ffd646','!#72d452','!#35ead9','!#499aff','!#ad69fa'];
-  box(steel,-19,.1,15.88,7.58,.2,.6);
-  block(-19,15.88,7.4,.49);
+  box(steel,-19.32,.1,17.05,7.58,.2,.6);
+  block(-19.32,17.05,7.4,.49);
   for(const [i,ch] of [...'TORONTO'].entries()){
-    const x=-22.15+1.05*i,c=letters[i],z=15.88;
+    const x=-22.47+1.05*i,c=letters[i],z=17.05;
     const stroke=(dx,y,w,h)=>box(c,x+dx,y,z,w,h,.24);
     if(ch==='O'){
       part('letter',c,x,.77,z,.356,.45,.54);
@@ -55,23 +58,23 @@ export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water
     }
   }
 
-  floor(-16,21,14,8,.065);
+  floor(-16,rinkZ,14,2*halfIce,.065);
   for(const k of [-1,1]){
-    box(cream,-16+k*7.12,.075,21,.24,.15,8.36);
-    box(cream,-16,.075,21+k*4.09,14,.15,.18);
+    box(cream,-16+k*7.12,.075,rinkZ,.24,.15,2*halfIce+.36);
+    box(cream,-16,.075,rinkZ+k*(halfIce+.09),14,.15,.18);
     for(let i=0;i<3;i++){
-      const x=-14+i*2,z=21+k*4.52;
+      const x=-14+i*2,z=rinkZ+k*(halfIce+.52);
       box(white,x,.14,z,.63,.28,.58);
       block(x,z,.44,.42);
       lanterns.push(x,.35,z);
     }
   }
   for(let i=0;i<3;i++)for(let j=0;j<28;j++){
-    const point=(n,offset)=>[-14+i*2+offset,3.7*sin(PI*n/28),21-4.5*cos(PI*n/28)];
+    const point=(n,offset)=>[-14+i*2+offset,3.7*sin(PI*n/28),rinkZ-(halfIce+.5)*cos(PI*n/28)];
     rod(cream,point(j,0),point(j+1,0),.149);
     rod(gold,point(j,.14),point(j+1,.14),.042);
   }
-  const ice=new T.Mesh(new T.PlaneGeometry(14,8),new T.ShaderMaterial({
+  const ice=new T.Mesh(new T.PlaneGeometry(14,2*halfIce),new T.ShaderMaterial({
     uniforms:{...water,tracks:{value:tracks},reflectionMap:{value:null},reflectionAmount:{value:0}},
     vertexShader:`
       varying vec2 st;
@@ -115,7 +118,7 @@ export function civic({T,scene,tracks,box,cyl,rock,rod,block,lanterns,part,water
         #include <colorspace_fragment>
       }`
   }));
-  ice.position.set(-16,.065,21);
+  ice.position.set(-16,.065,rinkZ);
   ice.rotation.x=-PI/2;
   scene.add(ice);
   return ice;

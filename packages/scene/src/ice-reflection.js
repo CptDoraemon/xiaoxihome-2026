@@ -1,3 +1,4 @@
+import {rinkZ,halfIce} from './civic.js';
 // Reflect only the local plaza, skaters and visitor. Layer 2 excludes the
 // ice itself, lake, sky and unrelated scenery from the extra render.
 export function iceReflection(T,scene,ice,player,sky,sun){
@@ -27,7 +28,7 @@ export function iceReflection(T,scene,ice,player,sky,sun){
   player.traverse(part=>part.layers.enable(2));
   sky.layers.enable(2);
   sun.layers.enable(2);
-  const rinkArea=new T.Box3(new T.Vector3(-23,plane,17),new T.Vector3(-9,plane,25));
+  const rinkArea=new T.Box3(new T.Vector3(-23,plane,rinkZ-halfIce),new T.Vector3(-9,plane,rinkZ+halfIce));
   const frustum=new T.Frustum(),matrix=new T.Matrix4();
   const clip=[new T.Plane(new T.Vector3(0,1,0),-plane)];
   const clear=new T.Color(),invertUp=new T.Vector3(1,-1,1);

@@ -10,6 +10,10 @@ export function stations(api,stops){
   const panes=[],tints=[];
   for(const [index,{x,z,yaw,name}] of stops.entries()){
     const c=cos(yaw),s=sin(yaw);
+    // A broad, open stair at the ballpark leaves a through walk along
+    // the facade instead of trapping pedestrians behind ramp handrails.
+    const steps=name==='Rogers Centre';
+    const run=name==='City Hall'||name==='York University'?1.28:1.9;
     const world=(u,y,v)=>[x+c*u+s*v,y,z-s*u+c*v];
     function tile(color,u,y,v,w,h,d,roll=0){
       const part=box(color,...world(u,y,v),w,h,d);
@@ -26,14 +30,15 @@ export function stations(api,stops){
     paths.push((a,b)=>{
       const u=(a-x)*c-(b-z)*s,v=abs((a-x)*s+(b-z)*c);
       if(u>=1.25&&u<=4.6&&v<=5)return .36;
-      if(u>4.6&&u<=6.5&&v<1.08)return .36*(6.5-u)/1.9;
+      if(steps)return u>4.6&&u<5.5&&v<1.62 ? .09*(3-Math.floor((u-4.6)/.3)) : null;
+      if(u>4.6&&u<=4.6+run&&v<1.08)return .36*(4.6+run-u)/run;
       return null;
     });
     barriers.push((a,b)=>{
       const u=(a-x)*c-(b-z)*s;
-      if(u<2.66||u>6.64)return false;
+      if(u<2.66||u>4.74+run)return false;
       const v=(a-x)*s+(b-z)*c;
-      if(u>4.46)return abs(abs(v)-1.1)<.19;
+      if(u>4.46)return !steps&&abs(abs(v)-1.1)<.19;
       return (v>1.17&&v<4.7&&u>3.08)||
         (v<-3.41&&v>-4.64&&u>3.15)||
         (u>3.78&&abs(abs(v)-4.76)<.22);
@@ -47,18 +52,20 @@ export function stations(api,stops){
       tile(0xffae19,1.49,.365,v,.29,.014,.48);
       if(abs(v)>1.1)tile(0xffbd32,4.32,.365,v,.2,.014,.48);
     }
-    const slope=-Math.atan2(.36,1.9),span=hypot(.36,1.9);
-    tile(0xb89b82,5.55,.05,0,span+.04,.24,2.34,slope);
-    for(let i=0;i<6;i++){
+    const slope=-Math.atan2(.36,run),span=hypot(.36,run),mid=4.6+run/2;
+    if(steps){
+      for(let i=0;i<3;i++)tile(cream,4.75+.3*i,.21-.09*i,0,.3,.12,3.24);
+    }else tile(0xb89b82,mid,.05,0,span+.04,.24,2.34,slope);
+    if(!steps)for(let i=0;i<6;i++){
       const t=(i+.5)/6;
-      tile(cream,4.6+t*1.9,.36*(1-t)-.02,0,span/6-.009,.04,2.23,slope);
+      tile(cream,4.6+t*run,.36*(1-t)-.02,0,span/6-.009,.04,2.23,slope);
     }
     for(const k of [-1,1]){
       const v=k*1.1;
-      for(const h of [.13,.44,.76])
-        tile(h===.76?white:slate,5.55,h+.18,v,span,.062,.077,slope);
-      for(const t of [0,.5,1]){
-        const u=4.6+1.9*t,y=.36*(1-t);
+      if(!steps)for(const h of [.13,.44,.76])
+        tile(h===.76?white:slate,mid,h+.18,v,span,.062,.077,slope);
+      if(!steps)for(const t of [0,.5,1]){
+        const u=4.6+run*t,y=.36*(1-t);
         tile(cream,u,y+.4,v,.117,.8,.117);
         if(t!==.5){
           tile(slate,u,y+.072,v,.22,.144,.22);

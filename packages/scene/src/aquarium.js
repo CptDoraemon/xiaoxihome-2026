@@ -1,3 +1,4 @@
+import {aquariumSite} from './regions.js';
 const {sin,cos,PI,hypot,abs}=Math;
 const navy=0x163660, ivory=0xfff3ea, gold='!#ffcc73', aqua='!#49ebff';
 
@@ -83,7 +84,7 @@ function schools(api,parent){
       mesh.instanceMatrix.needsUpdate=true;
     };
     update(0);
-    animate.push((t,p)=>{if(hypot(p.x-9,p.z-14)<14)update(t)});
+    animate.push((t,p)=>{if(hypot(p.x-9-aquariumSite.dx,p.z-14-aquariumSite.dz)<14)update(t)});
   }
   // Separate orbits keep large swimmers above the arch, small schools along the walls.
   batch(shark,2,(i,t)=>{
@@ -386,7 +387,7 @@ function lobby(api,g){
 }
 
 function pond({cyl,tree,lamp,rock,box,group,animate,barriers}){
-  const x=11.7,z=6.3;
+  const x=11.7,z=5.17-aquariumSite.dz;
   cyl(0x2194aa,x,.082,z,1.39,.164,1.39);
   barriers.push((u,v)=>hypot(u-x,v-z)<1.65);
   const koi=group(x,.21,z);
@@ -402,7 +403,7 @@ function pond({cyl,tree,lamp,rock,box,group,animate,barriers}){
       cyl(0x81c33d,x+1.03*sin(a),.18,z+1.03*cos(a),.17,.028,.17);
     }
   }
-  for(const [u,v] of [[5.44,20.98],[12.55,21.01],[3.96,9.42],[10.22,4.48]]){
+  for(const [u,v] of [[5.44,20.98],[12.55,21.01],[19.4,1.56],[9,1.65]]){
     tree(u,v,.95);
     barriers.push((a,b)=>hypot(u-a,v-b)<.58);
     for(let i=0;i<15;i++){
@@ -422,7 +423,7 @@ function pond({cyl,tree,lamp,rock,box,group,animate,barriers}){
     for(let k=0;k<6;k++)rock(k%2?0xffb2cc:ivory,x+1.04*sin(a)+.07*cos(k),
       .22,z+1.04*cos(a)+.07*sin(k),.062,.059,.062);
   }
-  lamp(10.98,21.4);lamp(7,21.4);lamp(10.46,7.69);
+  lamp(10.98,21.4);lamp(7,21.4);lamp(12.5,5.48);
   box(ivory,9,.02,7,2,.04,2);
 }
 
@@ -435,7 +436,7 @@ export function aquarium(api){
   shell(api);pond(api);lobby(api,g);tunnel(api,g);schools(api,g);
   // A distant or overhead camera cannot see the tanks through the roof.
   function updateView(eye){
-    g.visible=eye.y<10&&hypot(eye.x-9,eye.z-14)<23;
+    g.visible=eye.y<10&&hypot(eye.x-9-aquariumSite.dx,eye.z-14-aquariumSite.dz)<23;
   }
   paths.push((x,z)=>indoors(x,z) ? .05 : null);
   for(const s of [-1,1]){
@@ -446,6 +447,6 @@ export function aquarium(api){
   }
   barriers.push((x,z)=>hypot(x-9,z-16.5)<1.12||
     (z>=7.73&&z<=14.29&&abs(x-9)>.87&&abs(x-9)<4));
-  return {indoors,updateView,route:[[9,23],[9,18.15],[10.35,17.8],[10.35,15.2],[9,14.85],[9,6.3]],
-    destinations:{'Aquarium lobby':[9,20.32,0],'Glass tunnel':[9,14.9,0],'Koi garden':[9,6.3,-PI/2]}};
+  return {indoors:aquariumSite.query(indoors),updateView,route:[[9,23],[9,18.15],[10.35,17.8],[10.35,15.2],[9,14.85],[9,6.3]].map(p=>aquariumSite.point(...p)),
+    destinations:aquariumSite.stops({'Aquarium lobby':[9,20.32,0],'Glass tunnel':[9,14.9,0],'Koi garden':[9,6.3,-PI/2]})};
 }

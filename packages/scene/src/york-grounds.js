@@ -32,7 +32,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
     }
     for(let i=0;i<4;i++) box(wood,0,.44,-.21+i*.13,1.64,.072,.112,frame);
     for(let i=0;i<3;i++) box(0xc78146,0,.61+i*.118,-.24-i*.02,1.64,.095,.058,frame);
-    block(x,z, Math.abs(Math.cos(angle))*1.6+.42,Math.abs(Math.sin(angle))*1.6+.42);
+    block(x,z, Math.abs(Math.cos(angle))*1.6+.42,Math.abs(Math.sin(angle))*1.6+.42,1.05);
   }
   function flowerBorder(x,z,w,d,count) {
     box(0x705034,x,.035,z,w,.07,d);
@@ -52,7 +52,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
       rock(autumn[(i+Math.floor(Math.abs(phase)))%autumn.length],x+span*Math.cos(a),y,z+span*Math.sin(a),
         size*(.32+.06*(i%3)),size*.31,size*.35).rotation.set(.25*i,a,.35);
     }
-    block(x,z,.23*size,.23*size);
+    block(x,z,.23*size,.23*size,.85);
   }
   function gardenLight(x,z) {
     lamp(x,z);
@@ -64,25 +64,28 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   for(const side of [-1,1]){
     const x=-16+side*8.9;
     box(lawn,x,.014,-8.5,6.92,.028,7.1);
-    paving(x,-5,6.9,1.05);
+    // Carry the stone walk around the bench backs into the fountain square.
+    paving(x+side*.75,-6.65,5.4,2.04);
+    paving(-16+side*6.66,-9.02,2.92,1.92);
+    paving(-16+side*7.15,-7.865,1.94,.39);
     flowerBorder(x,-11.76,6.2,.54,28);
     flowerBorder(x,-4.12,5.9,.49,24);
-    maple(x+side*1.85,-8.88,1.43);
-    maple(x-side*1.54,-11.05,.85);
-    bench(-16+side*5.62,-7.37,-side*Math.PI/2);
+    maple(x+side*1.35,-10.18,1.27);
+    maple(x-side*1.54,-10.48,.85);
+    bench(-16+side*5.87,-6.83,-side*Math.PI/2);
     gardenLight(-16+side*5.6,-10.64);
     gardenLight(-16+side*7.45,-4.46);
   }
-  for(const [x,z,size] of [[-29,-12,1.34],[-29,-17.5,1.55],[-28.2,-21.9,1.16],[-3.17,-13.8,1.44],
-    [-3.11,-18.3,1.69],[-3.07,-22.1,1.28],[-6,-26.6,1.45],[-8.2,-28.5,1.37],[-28,-28.3,1.21]]){
+  for(const [x,z,size] of [[-30.31,-10.11,1.1],[-30.45,-21.78,1.1],[-28.92,-24.67,.98],[-2.83,-11.3,1.23],
+    [-2.79,-18.3,1.25],[-3.07,-22.1,1.08],[-6,-26.6,1.45],[-8.2,-28.5,1.37],[-28,-28.1,1.01]]){
     maple(x,z,size);
     flowerBorder(x,z+.5,1.18,.48,9);
   }
   box(lawn,-11.55,.014,-25.38,6.2,.028,6.15);
   box(lawn,-18.1,.013,-25.38,1.22,.026,5.5);
   paving(-16,-26.586,2.52,6.57);
-  paving(-16,-22.8,14.6,1);
-  paving(-16,-21.9,2.52,.8);
+  paving(-16,-22.56,21.9,1.48);
+  paving(-16,-21.66,2.52,.32);
   paving(-11.35,-26.04,6.45,1.1);
   flowerBorder(-11.6,-28.44,6,.66,29);
   flowerBorder(-11.9,-23.48,5.55,.64,26);
@@ -116,7 +119,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   leaves.receiveShadow=true;
   scene.add(leaves);
 
-  const fountainX=-16,fountainZ=-9.35;
+  const fountainX=-16,fountainZ=-8.92;
   function basin(radius,y,height,segments) {
     const profile=[
       [0,-.5],[.76,-.5],[.87,-.36],[.94,.03],[.94,.22],[1,.28],
@@ -169,7 +172,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
     position.needsUpdate=true;
   });
 
-  const flagX=-16, flagZ=-4.64;
+  const flagX=-16, flagZ=-3.95;
   cyl(curb,flagX,.13,flagZ,.35,.26,.35);
   cyl(0xc3c6c4,flagX,1.98,flagZ,.039,3.78,.039);
   ball(0xe1ac59,flagX,3.89,flagZ,.075,.075,.075);
