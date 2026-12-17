@@ -1,3 +1,4 @@
+import {furnishCabin} from './cabin-interior.js';
 import {cabinYard} from './cabin-yard.js';
 import {woods} from './regions.js';
 import {cream,steel,wood,gold,tau} from './palette.js';
@@ -106,6 +107,7 @@ export function hiking(s){
   dock(5,12,-51,2.3);
   dock(12,16,-51,2.3);
   cabin(s);
+  furnishCabin(s);
   cabinYard(s);
   const peak=woods.point(-6,-67);
   const view=Math.atan2(...peak);
@@ -170,36 +172,12 @@ function cabin({T,scene,box,cyl,cone,rock,block,floor,barriers,lanterns}){
   cyl(gold,7,2.66,z,.36,.04,.36);
   lanterns.push(7,2.57,z);
   for(let i=0;i<6;i++)cyl(i%2?0xbc3928:0xd85734,7,.204+i*.004,z,.94-i*.115,.02,.94-i*.115);
-  // North wall, left when looking out to the lake.
-  box(pine,6.12,1.02,z-2.05,2.76,1.66,.32);
-  for(let j=0;j<4;j++){
-    const y=.32+j*.38;
-    box(cedar,6.12,y,z-1.96,2.8,.07,.47);
-    for(let i=0;i<19;i++)box([cream,0xb9432f,0x29716a,0xe9942e][(j*3+i)%4],
-      4.93+i*.132,y+.18,z-1.79,.115,.22+.08*sin(i*j)**2,.16);
-  }
-  block(6.12,z-1.95,2.8,.48);
-  box(steel,8.37,.72,z-1.66,1.13,1.03,.76);
-  cyl(steel,8.37,2.6,z-1.68,.14,3.1,.14);
-  cyl(steel,8.37,4.15,z-1.68,.23,.09,.23);
-  box('!#f65412',8.37,.73,z-1.27,.88,.6,.04);
-  for(let i=0;i<5;i++)cone(gold,8.05+i*.16,.67,z-1.23,.12,.33+.34*sin(i)**2,.08);
-  lanterns.push(8.37,.77,z-1.18);
-  block(8.37,z-1.64,1.15,.82);
-  // Single bed and coding desk.
+  // Bed on the left when viewed from the pier.
   box(pine,6.22,.37,z+1.69,2.42,.36,1.27);
   box(cream,6.22,.61,z+1.69,2.36,.23,1.24);
   box(0x226769,6.47,.677,z+1.69,1.88,.2,1.26);
   box(0xeb602c,7.04,.73,z+1.69,.45,.18,1.29);
   rock(cream,5.35,.79,z+1.69,.37,.17,.57);
   block(6.22,z+1.69,2.42,1.27);
-  box(cedar,8.74,.96,z+1.93,1.74,.13,.81);
-  for(const x of [7.98,9.5])box(wood,x,.56,z+1.93,.14,.75,.76);
-  box(steel,8.74,1.35,z+2,1.04,.62,.095);
-  box('!#163952',8.74,1.36,z+1.94,.95,.5,.015);
-  for(let i=0;i<8;i++)box(i%3?'!#84d8cc':gold,8.62,1.55-.056*i,z+1.92,.25+.41*cos(i)**2,.016,.012);
-  box(steel,8.74,1.04,z+1.65,.65,.043,.19);
-  box(pine,8.74,.57,z+1.31,.48,.75,.42);
-  block(8.74,z+1.78,1.74,1.33);
   barriers.push((x,v)=>x>4&&x<10&&abs(v-z)>1.46&&abs(v-z)<3.44);
 }

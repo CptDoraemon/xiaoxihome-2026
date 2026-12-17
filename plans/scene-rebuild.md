@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local preview DtS9uLcK on main includes the cabin and island work from 56acf1f, York courses, pigeons, Canada geese and skating changes. Dev [5186](http://127.0.0.1:5186/?scene=preview). All requested changes implemented locally. Full geometry suite, builds, IAB lifecycle and 42 simulated layouts passed. Physical devices and Lighthouse remain untested. No new publish. The homepage still defaults to the original.
+**Current handover status.** Cabin interior verified locally in BgAmazgd after 6e7115d. Next remove both sections of the secondary Hiking Island dock, retain the cabin pier, add deer and rabbits, and relocate Forest dock Travel onto land. Recheck routes and rebuild locally.
 
 ## Checkpoints before compaction
 
@@ -356,3 +356,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Replaced the fountain walkers with eight pigeons that fly a circuit when approached. Added Canada geese west of York and refined neck poses and visitor response. Six classrooms each have a distinct canvas lesson, seated students and a teacher gesturing at the board. The west wing teaches calculus, econometrics and accounting. The east wing teaches microeconomics, public economics and macroeconomics. The skaters use staggered speeds, varying lanes, glides and a spin rather than evenly spaced laps. Paths are reproducible. Adjusted passing clearance after a stationary visitor test failed.
 - IAB checked both classroom Travel stops, walking the aisle, fountain bench, Centre Island, rink, and phone cabin opening. Fixed a shoulder gap and skipped distant classroom detail beyond 25 m. Rink HUD went from 711k to 681k triangles at 1265 × 719. No new console errors. All 42 simulated pointer layouts and lifecycle checks passed. Offline tests include 90 seconds of skating at three visitor positions, separate board textures, distance restoration and flying pigeons. Standalone, multiplayer and Vite production builds passed DtS9uLcK. Archived script and original default unchanged.
+
+### Cabin interior
+
+- Looking into the entrance, the window desk is on the right and the plant on the left. Made the bookcase smaller and moved it against the back wall, with a stylized Nikon Z6 II and mounted 24–120 f/4 beside an upright 100–400. The rear-right stove now has animated flames and sparks. Moved the interior arrival to clear the shelf.
+- BgAmazgd geometry, scene, multiplayer and production builds passed. IAB checked the exterior, desk, shelf boundary, rug and fire. Turned the camera model for a clearer side view and replaced the first triangular flame pass with a single animated firebox shader. No console errors.

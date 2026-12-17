@@ -1037,6 +1037,18 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   const [x,z]=destinations['Pine ridge'];
   const [u,,v]=map.forest.telescope.eye;
   assert.ok(Math.hypot(u-x,v-z)<1.22&&map.ground(u,v)===null);
+  for(const [x,z] of [[4.4,-63],[5.06,-64.68],[9.46,-64.51],[8.75,-64.51],[9.38,-61.53]])
+    assert.equal(map.ground(...woods.point(x,z)),null,'Cabin furniture '+[x,z]);
+  for(const [x,z] of [[5,-63],[6.3,-64],[8.1,-64.1],[8.25,-61.8]])
+    assert.equal(map.ground(...woods.point(x,z)),.19,'Cabin clearance '+[x,z]);
+  const bookcase=scene.getObjectByName('Cabin bookcase');
+  assert.ok(bookcase.children.some(o=>o.name.includes('24-120mm')));
+  assert.ok(bookcase.children.some(o=>o.name.includes('100-400mm')));
+  const fire=scene.getObjectByName('Cabin fire').material.uniforms.time;
+  map.update(0,{x:0,z:0});
+  assert.equal(fire.value,0);
+  map.update(.25,{x:0,z:0});
+  assert.equal(fire.value,.25);
   const hill=scene.getObjectByName('Pine ridge');
   const pane=scene.getObjectByName('Cabin glazing');
   for(const [name,[x,z]] of Object.entries(destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
@@ -1053,14 +1065,14 @@ console.log('Driven both underpasses and York to Niagara and back passed');
       const terrain=ray.intersectObject(hill)[0]?.point.y;
       assert.ok(Math.abs(terrain-(deck?.025:h))<.05,'Ridge surface at '+[x,z,h]);
     }
-    for(let i=0;i<145;i++){
-      const x=sign===1?4.5+i*.1:18.9-i*.1;
+    for(let i=0;i<=139;i++){
+      const x=sign===1?5+i*.1:18.9-i*.1;
       assert.ok(map.ground(...woods.point(x,-63))>.12,'Cabin to lake at '+x);
     }
   }
   assert.equal(map.ground(...woods.point(-2,-58)),null);
   assert.ok(Math.abs(map.ground(...woods.point(-6,-67))-3.375)<.01);
-  for(const x of [4,6.2,8.4,10])assert.equal(map.ground(...woods.point(x,-61.7)),null);
+  for(const x of [4,6.2,9.38,10])assert.equal(map.ground(...woods.point(x,-61.7)),null);
   for(const [y,z,blocked] of [[1,-63,false],[1,-62,true],[3,-63,true]]){
     ray.set(new T.Vector3(4.54+woods.dx,y,z+woods.dz),new T.Vector3(1,0,0));
     assert.equal(ray.intersectObject(pane).length>0,blocked);

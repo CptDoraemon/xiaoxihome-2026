@@ -25,7 +25,7 @@ import { outskirts } from './travels.js';
 export const places={
   'City Hall':[-16,22], 'York University':[-13,-9.25], 'CN Tower':[16,-9],
   'Rogers Centre':[21,23], Aquarium:[9,23], Equinox:[0,0],
-  Airport:field.point(-54,-45.61), 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(4.54,-63),
+  Airport:field.point(-54,-45.61), 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(5.8,-63),
   'GO Station':[-42.25,9.5], Niagara:fallsRegion.point(-163.55,-13.45), 'Car park':[-21.15,-24.25], Marina:[16,29]
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
