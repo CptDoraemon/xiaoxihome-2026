@@ -1,3 +1,4 @@
+import {cabinPuppy} from './src/puppy.js';
 import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
 import {bridgeWalk} from './bridge-walk.mjs';
@@ -1080,6 +1081,27 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     assert.equal(map.ground(...woods.point(x,z)),null,'Cabin furniture '+[x,z]);
   for(const [x,z] of [[5,-63],[6.3,-64],[8.1,-64.1],[8.25,-61.8]])
     assert.equal(map.ground(...woods.point(x,z)),.19,'Cabin clearance '+[x,z]);
+  const pup=new T.Group(),animate=[];
+  cabinPuppy({T,group:()=>pup,animate});
+  let naps=0,asleep=false,doorCrossings=0;
+  const prior=new T.Vector3().copy(pup.position);
+  for(let i=0;i<=92*30;i++){
+    animate[0](i/30);
+    const {x,z}=pup.position;
+    assert.ok(pup.position.distanceTo(prior)<.11,'Puppy path continuity');
+    if((prior.x<10)!==(x<10)){
+      assert.ok(Math.abs(z+63)<.25,'Puppy clears doorway');
+      doorCrossings++;
+    }
+    if(x<10)assert.equal(map.ground(...woods.point(x,z)),.19,'Puppy clears furniture');
+    const down=pup.children[0].position.y<.145;
+    if(down&&!asleep)naps++;
+    if(down)assert.ok(Math.hypot(x-7,z+63)<.4);
+    asleep=down;
+    prior.copy(pup.position);
+  }
+  assert.equal(naps,2);
+  assert.equal(doorCrossings,4);
   const bookcase=scene.getObjectByName('Cabin bookcase');
   assert.ok(bookcase.children.some(o=>o.name.includes('24-120mm')));
   assert.ok(bookcase.children.some(o=>o.name.includes('100-400mm')));

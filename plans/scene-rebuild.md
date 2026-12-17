@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Gait, lake portals c572e33, west flights, Hiking Island startup and canvas focus complete locally. Next adapt only the standard puppy at user request.
+**Current handover status.** Through b1b04c4 plus standard puppy. Next improve northwest jet windshield and open the Centre Island cockpit.
 
 ## Checkpoints before compaction
 
@@ -387,3 +387,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Western flights and island opening
 
 - Approach from southwest and depart northwest with six seconds to taxi across the junction. IAB inspected western runway roll and approach and the selected Hiking Island opening. Canvas focus uses the location label when available. Controls retain focus rings. Two cycles of heading and clearance checks and builds passed BzEG3Nzu.
+
+### Cabin puppy visits
+
+- At explicit user request adapted only the standard five-mesh puppy and its pose animation. Added yard and doorway route, shorter and longer visits, closing eyes, breathing and sleeping on the rug. IAB followed entry, nap and departure. Adjusted resting direction and hind legs. Checked two naps and four doorway crossings at 30 Hz. Builds passed C2ASjHeT.

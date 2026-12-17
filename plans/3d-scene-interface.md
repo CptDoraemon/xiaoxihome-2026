@@ -171,3 +171,4 @@ version and gets a line in the change log below.
 - CGhO_Ekq revises the running pose with earlier heel recovery and a lower forward swing. Speed and inputs unchanged.
 - Preview adds Hot dog stand travel and open lake tunnel portals. No handle changes.
 - Preview opens on Hiking Island. Airport jets use western thresholds and turn before boarding. Canvas loses full perimeter highlight.
+- Preview uses the standard puppy model with rug naps and porch visits. No changes to the archived script.

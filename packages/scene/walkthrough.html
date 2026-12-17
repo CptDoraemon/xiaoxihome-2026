@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Through:[],Jets:[],
+  Bridge:[],Tunnel:[],Through:[],Jets:[],Puppy:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -150,6 +150,23 @@ async function run(name){
           hold('KeyW',(u-x)/4.75);x=u;
           capture('Return '+u);
         }
+      }
+    }
+    if(name==='Puppy'){
+      select('Teleport','Hiking Island');
+      for(let frame=1;frame<=800;frame++){
+        if(frame===240){
+          select('Teleport','Cabin');
+          // Synthetic pointers have no OS capture.
+          canvas.setPointerCapture=()=>{};
+          try{
+            for(const [type,clientY] of [['pointerdown',100],['pointermove',232],['lostpointercapture',232]])
+              canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY}));
+          }finally{delete canvas.setPointerCapture}
+        }
+        tick();
+        if(frame%80===0)await new Promise(requestAnimationFrame);
+        if([25,110,210,275,310,340,390,460,550,650,706,760].includes(frame))capture(frame/20+' s');
       }
     }
     if(name==='Jets'){
