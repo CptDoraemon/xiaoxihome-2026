@@ -1207,6 +1207,34 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     if(x< -79&&x>tunnelEnd)assert.ok(Math.abs(roof.point.y+.68)<.001,'Underwater ceiling at lake surface');
     else assert.equal(roof,undefined,'Open sky above ramp');
   }
+  const fish=scene.getObjectByName('Tunnel fish');
+  assert.ok(fish.count>20&&fish.parent===waterShell.parent);
+  assert.ok(scene.getObjectByName('GO corridor').parent!==fish.parent,'Exclude road and rails from underwater range pass');
+  const positions=Array.from({length:fish.count},()=>new T.Vector3());
+  const matrix=new T.Matrix4(),point=new T.Vector3();
+  for(let t=0;t<=45;t+=.5){
+    map.update(t,{x:-100,y:-7.5,z:18});
+    let east=0,west=0,rising=0,diving=0;
+    const speeds=new Set();
+    positions.forEach((previous,i)=>{
+      fish.getMatrixAt(i,matrix);
+      point.setFromMatrixPosition(matrix);
+      const a=section(point.x);
+      assert.ok(Math.abs(point.z-a.z)/a.scale>6.4&&point.y> -7&&point.y< -1,'Fish outside arch and below lake');
+      if(t){
+        const speed=point.distanceTo(previous)*2;
+        assert.ok(speed<4,'Continuous swim');
+        speeds.add(Math.round(speed*10));
+        if(point.x>previous.x+.04)east++;
+        if(point.x<previous.x-.04)west++;
+        if(point.y>previous.y+.02)rising++;
+        if(point.y<previous.y-.02)diving++;
+      }
+      previous.copy(point);
+    });
+    if(t)assert.ok(Math.min(east,west,rising,diving)>3&&speeds.size>5,'Independent fish paths');
+  }
+  console.log(fish.count+' tunnel fish, opposing directions, varied speeds and glass clearance passed');
   const doors=map.actions.filter(a=>a.go===train);
   assert.equal(doors.length,4);
   for(let i=0;i<=train.legTime*20;i++){

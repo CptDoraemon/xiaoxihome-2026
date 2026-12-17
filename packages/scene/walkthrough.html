@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
+  Bridge:[],Tunnel:[],Fish:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -140,7 +140,7 @@ async function run(name){
       const district=host.querySelector('.where').textContent;
       if(district!=='Lake tunnel')throw Error('Stopped in '+district);
     }
-    if(name==='Tunnel'||name==='Through'){
+    if(['Tunnel','Through','Fish'].includes(name)){
       select('Teleport','Hot dog stand');
       capture('Hot dog stand');
       // Walk round the south side and cross after the streetcar leaves.
@@ -168,7 +168,16 @@ async function run(name){
         await new Promise(requestAnimationFrame);
       }
       if(host.querySelector('.where').textContent!=='Lake tunnel')throw Error('Missed lake tunnel');
-      if(name==='Through'){
+      if(name==='Fish'){
+        hold('KeyW',1.25);
+        hold('ArrowLeft',Math.PI/4);
+        tilt(-44);
+        for(let i=0;i<6;i++){
+          capture('Lake window +'+i+' s');
+          for(let j=0;j<20;j++)tick();
+          await new Promise(requestAnimationFrame);
+        }
+      }else if(name==='Through'){
         // Steer along short chords of the curved road with the same walk keys.
         let angle=0;
         z=16.25;

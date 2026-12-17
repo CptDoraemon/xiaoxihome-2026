@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local main through 774fbb5 plus cabin camera lettering removal. Shelf walkthrough and builds passed DWdIEBB4. Default unchanged. No publication.
+**Current handover status.** Local main after 24420b6 plus lake attenuation and independent tunnel fish. Geometry and production builds passed lTvVrVKq. Default unchanged, no publication.
 
 ## Checkpoints before compaction
 
@@ -407,3 +407,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Cabin photography shelf
 
 - Removed four text labels and their textures while preserving the models. Checked the bookcase and close-up in the IAB Shelf walkthrough. Geometry and builds passed DWdIEBB4.
+
+### Lake attenuation and independent fish
+
+- Replaced glass distance haze, fixed curtain and tunnel-wide fog with exp(−0.35 × metres in water). A separate render of submerged scenery supplies distance to the visible surface behind each pane. No additional fog on road or rails. Reused the aquarium fish geometry with independent seeded paths, directions, swimming speeds and depth changes. IAB Through, Lumi and Fish passed. Geometry sampled 158 fish over 45 seconds. Standalone, multiplayer and production builds passed lTvVrVKq. No physical mobile performance test.

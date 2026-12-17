@@ -176,3 +176,4 @@ version and gets a line in the change log below.
 - Hiking Island opening adapts to aspect ratio and a more northerly island position.
 - Preview lake tunnel uses shorter underwater visibility and soft surface light. The Niagara portal stays visible from Lumi trail.
 - Preview cabin camera and lenses have no lettering. No API change.
+- Preview now applies exponential attenuation beyond the tunnel glazing and animates fish separately. Controls unchanged.

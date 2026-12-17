@@ -1,5 +1,6 @@
 import {fallsRegion,tunnelEnd} from './regions.js';
 import {cream,steel,gold,white,wood} from './palette.js';
+import {fishShape} from './aquarium.js';
 import {goTrain} from './go-train.js';
 
 const {abs,cos,sin,PI,hypot}=Math;
@@ -41,29 +42,9 @@ export function western(api){
   // begins above vertical jambs to clear the outboard upper windows.
   const arch=i=>[5.6*cos(i*PI/12),2.9+2.76*sin(i*PI/12)];
   const lining=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true});
-  // Restrict haze to the water seen through the arch. Long sight lines
-  // through the side panes fade first, leaving the road and rails clear.
-  const glazing=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,
-    vertexShader:`
-      varying vec3 eye;
-      varying float height;
-      void main(){
-        eye=(modelViewMatrix*vec4(position,1.)).xyz;
-        height=position.y;
-        gl_Position=projectionMatrix*vec4(eye,1.);
-      }`,
-    fragmentShader:`
-      varying vec3 eye;
-      varying float height;
-      void main(){
-        float surface=smoothstep(-6.8,-1.2,height);
-        float haze=smoothstep(4.,17.,length(eye));
-        vec3 water=mix(vec3(.002,.043,.085),vec3(.014,.235,.32),surface);
-        gl_FragColor=vec4(water,mix(.23,.98,haze));
-        #include <colorspace_fragment>
-      }`
-  });
+  const reef=new T.Scene();
+  const glassPass=lakeGlass(T,reef);
+  const {glazing}=glassPass;
   function flush(){
     if(solid.length)finish(solid,lining,'GO corridor');
     if(glass.length)finish(glass,glazing,'Lake glazing');
@@ -135,7 +116,8 @@ export function western(api){
   }
   box(steel,-79,.03,14.5,.38,1.45,11.55);
   const span=-79-tunnelEnd,mid=(tunnelEnd-79)/2,centerZ=section(mid).z;
-  box(0x237f88,mid,-8.74,centerZ,span+12,.8,fallsRegion.dz+30,details);
+  details.add(reef);
+  box(0x237f88,mid,-8.74,centerZ,span+12,.8,fallsRegion.dz+30,reef);
   // The surface is one-sided. Close the underwater horizon behind the reef.
   const waterTime={value:0};
   // Build an open-ended volume. Its ceiling ends exactly at the same
@@ -185,60 +167,31 @@ export function western(api){
       box(teal,x,-4.68,(edge+wall)/2,.08,8,abs(edge-wall),details);
     }
   }
-  details.add(backdrop);
-  // Fade the outer reef into deep water just beyond the nearby fish.
-  // Follow the bend to avoid closing either portal with a flat end wall.
-  const curtain=[];
-  for(let x=-79;x>tunnelEnd;x--)for(const side of [-1,1]){
-    const edge=u=>section(u).point(side*9.8);
-    const a=edge(x),b=edge(x-1);
-    const low=p=>[p[0],-8.6,p[2]],high=p=>[p[0],-.69,p[2]];
-    curtain.push(...low(a),...low(b),...high(b),...low(a),...high(b),...high(a));
-  }
-  const reef=new T.BufferGeometry();
-  reef.setAttribute('position',new T.Float32BufferAttribute(curtain,3));
-  const haze=new T.Mesh(reef,new T.ShaderMaterial({
-    side:T.DoubleSide,transparent:true,depthWrite:false,
-    vertexShader:`
-      varying float height;
-      void main(){
-        height=position.y;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`
-      varying float height;
-      void main(){
-        float sun=smoothstep(-8.,-.7,height);
-        gl_FragColor=vec4(mix(vec3(.002,.035,.08),vec3(.013,.221,.306),sun),.85);
-        #include <colorspace_fragment>
-      }`
-  }));
-  haze.renderOrder=-1;
-  details.add(haze);
-  const school=group(0,0,0,details);
+  reef.add(backdrop);
+  const homes=[];
   for(let i=0;i<span*2;i++){
     const x=-79-random()*(span-2),k=i%2?1:-1,a=section(x);
     const r=k*(6.75+random()*4.8),size=.23+random()*.85;
     const [u,y,v]=a.point(r);
-    rock(i%3?0x426476:0x81918c,u,-8.1,v,size,size*.87,size,details);
+    rock(i%3?0x426476:0x81918c,u,-8.1,v,size,size*.87,size,reef);
     if(x<tunnelEnd+17||abs(r)>10){
-      rock(x<tunnelEnd+10?0x735f69:0x234a60,u,y+1,v+k*2,2.25,2+random()*4,2.3,details);
+      rock(x<tunnelEnd+10?0x735f69:0x234a60,u,y+1,v+k*2,2.25,2+random()*4,2.3,reef);
     }else{
-      for(let j=-1;j<=1;j++)cone(j?0x62b946:0x20a574,u+j*.2,-7.22,v,.14,1.8+random(),.14,details).rotation.z=.3*j;
+      for(let j=-1;j<=1;j++)cone(j?0x62b946:0x20a574,u+j*.2,-7.22,v,.14,1.8+random(),.14,reef).rotation.z=.3*j;
       if(i%3===0){
         const h=y+1+random()*3;
-        rock(i%4?0xffbd49:0x87f4eb,u,h,v,.39,.18,.1,school);
-        cone(0xff8843,u+.35,h,v,.16,.22,.16,school).rotation.z=PI/2;
+        homes.push([x,k,h,i%4?0xffbd49:0x87f4eb]);
       }
     }
   }
+  const swim=lakeFish(T,reef,homes);
   function near(x,z){
     return x<-39&&Math.abs(z-section(x).z)<(x<tunnelEnd?56:13);
   }
   animate.push((t,p)=>{
     details.visible=p.x< -29&&p.x>tunnelEnd-48&&abs(p.z-section(p.x).z)<22;
     waterTime.value=t;
-    school.position.set(.65*sin(t),.18*sin(2*t),0);
+    if(details.visible)swim(t);
   });
   // Platforms sit on the north side of the track. The Toronto approach
   // wraps behind the buffer, leaving the south half open to road traffic.
@@ -277,7 +230,7 @@ export function western(api){
   cave(end);
   const train=goTrain(api,section);
   const remoteStation=fallsRegion.query((x,z)=>x<=-140&&x>=-152&&z>-28&&z<-24.6);
-  return {train,section,near,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
+  return {train,section,near,glassPass,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
 }
 
 // The road stops before the pedestrian crossing. Keep the track separate
@@ -338,4 +291,128 @@ function cave({box,rock,sign,cyl,paths,block,random}){
     if(((x+148)/2.35)**2+((z+17.57)/1.43)**2<1)return null;
     return y;
   });
+}
+
+// Render only submerged scenery to a linear range map. The visible pane
+// subtracts its own range along the same ray, excluding the air in the tube.
+function lakeGlass(T,reef){
+  const ranges=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+  const size=new T.Vector2();
+  const measure=new T.ShaderMaterial({
+    side:T.DoubleSide,
+    vertexShader:`
+      varying vec3 eye;
+      void main(){
+        vec4 p=vec4(position,1.);
+        #ifdef USE_INSTANCING
+          p=instanceMatrix*p;
+        #endif
+        eye=(modelViewMatrix*p).xyz;
+        gl_Position=projectionMatrix*vec4(eye,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 eye;
+      void main(){
+        float d=min(length(eye),510.);
+        gl_FragColor=vec4(floor(d*.5)/255.,fract(d*.5),0.,1.);
+      }`
+  });
+  const glazing=new T.ShaderMaterial({
+    uniforms:{ranges:{value:ranges.texture},size:{value:size}},
+    transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`
+      varying vec3 eye;
+      varying float height;
+      void main(){
+        eye=(modelViewMatrix*vec4(position,1.)).xyz;
+        height=position.y;
+        gl_Position=projectionMatrix*vec4(eye,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 eye;
+      varying float height;
+      uniform sampler2D ranges;
+      uniform vec2 size;
+      void main(){
+        float surface=smoothstep(-6.8,-1.2,height);
+        vec3 water=mix(vec3(.002,.043,.085),vec3(.014,.235,.32),surface);
+        float distanceInWater=0.;
+        if(size.x>0.){
+          vec2 code=texture2D(ranges,gl_FragCoord.xy/size).rg;
+          float range=dot(code,vec2(510.,2.));
+          distanceInWater=range>0.?max(0.,range-length(eye)):510.;
+        }
+        gl_FragColor=vec4(water,1.-exp(-.35*distanceInWater));
+        #include <colorspace_fragment>
+      }`
+  });
+  glazing.forceSinglePass=true;
+  function capture(renderer,camera,width,height){
+    size.set(0,0);
+    if(!reef.parent.visible||camera.position.y>2)return;
+    size.set(width,height);
+    ranges.setSize(width,height);
+    renderer.setRenderTarget(ranges);
+    reef.overrideMaterial=measure;
+    try{renderer.render(reef,camera)}
+    finally{reef.overrideMaterial=null}
+  }
+  function dispose(){
+    ranges.dispose();
+    measure.dispose();
+  }
+  return {glazing,capture,dispose};
+}
+
+// A separate seed keeps fish motion independent of scenery placement.
+function lakeFish(T,reef,homes){
+  let seed=2749;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  const pose=new T.Object3D(),point=new T.Vector3(),ahead=new T.Vector3();
+  const fish=new T.InstancedMesh(fishShape(T),new T.MeshBasicMaterial({
+    vertexColors:true,side:T.DoubleSide
+  }),homes.length);
+  fish.name='Tunnel fish';
+  fish.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const paths=homes.map(([x,side,y,color],i)=>{
+    fish.setColorAt(i,new T.Color(color));
+    const phase=random()*2*PI,spin=random()<.5?-1:1;
+    // Small reef loops, figure eights and longer runs along the tunnel.
+    const style=Math.floor(random()*3);
+    const radius=[1.1,3,5.5][style]*(.8+.4*random());
+    const speed=spin*(.55+random()*.76)/radius;
+    const wander=.38+random()*.43,depth=7.75+random()*.65;
+    const bend=random()*.45,rate=.35+.52*random();
+    const size=.26+random()*.15;
+    const center=Math.max(tunnelEnd+18+radius,Math.min(-80-radius,x));
+    const level=Math.max(-5.88,y);
+    function sample(t,out){
+      const a=phase+t*speed+.29*sin(t*speed*1.46+phase);
+      const u=center+radius*cos(a);
+      const turn=style===1?sin(2*a):style===2?Math.tanh(2.3*sin(a)):sin(a);
+      const lane=side*(depth+wander*turn+bend*sin(rate*t+phase));
+      const {z,scale}=section(u);
+      return out.set(u,level+.32*sin(rate*t+phase)+.13*sin(2*a),z+lane*scale);
+    }
+    return {sample,size,phase,rate};
+  });
+  function swim(t){
+    paths.forEach(({sample,size,phase,rate},i)=>{
+      sample(t,point);
+      sample(t+.04,ahead).sub(point);
+      pose.position.copy(point);
+      pose.rotation.set(0,-Math.atan2(ahead.z,ahead.x)+.09*sin(t*(6+rate*4)+phase),
+        Math.atan2(ahead.y,hypot(ahead.x,ahead.z)),'YXZ');
+      pose.scale.setScalar(size);
+      pose.updateMatrix();
+      fish.setMatrixAt(i,pose.matrix);
+    });
+    fish.instanceMatrix.needsUpdate=true;
+  }
+  swim(0);
+  fish.computeBoundingSphere();
+  // Include full excursions on the diagonal bend in the culling bound.
+  fish.boundingSphere.radius+=24;
+  reef.add(fish);
+  return swim;
 }

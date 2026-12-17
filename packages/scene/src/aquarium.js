@@ -22,7 +22,7 @@ function facets(T){
   return {tri,quad,geometry};
 }
 
-function fishShape(T,shark=false){
+export function fishShape(T,shark=false){
   const {tri,quad,geometry}=facets(T);
   const ink=shark?0x167fdb:0xffffff,belly=shark?0xfff4de:0xffedae;
   const stations=shark?[[-1,.05],[-.48,.19],[.22,.285],[.61,.24],[1,.065]]:
