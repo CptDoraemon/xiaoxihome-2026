@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Explorer running cycle</title>
+<style>
+body{background:#203246;color:white;font:15px system-ui}
+canvas{display:block;max-width:100%;margin-block:14px}
+button{padding:6px 12px}
+</style>
+<h1>Explorer running cycle</h1>
+<button type="button">Play</button>
+<label><input type="checkbox"> Reduced motion</label>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {studio} from './src/studio.js';
+import {explorer,strideLength} from './src/explorer.js';
+
+const scene=new T.Scene(),s=studio(T,scene),runner=explorer({...s,T});
+s.finish();
+const light=new T.DirectionalLight(0xffecd0,2);
+light.position.set(3,4,5);
+scene.add(new T.HemisphereLight(0xffffff,0xffdead,1.8),light);
+const camera=new T.OrthographicCamera(-.55,.55,.77,-.78,.01,10);
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setSize(1100,465);
+renderer.autoClear=false;
+renderer.setClearColor(0xb2d6e2);
+const floor=new T.GridHelper(4,20,0x405565,0x819fad);
+scene.add(floor);
+document.body.append(renderer.domElement);
+const reduced=document.querySelector('input'),button=document.querySelector('button');
+let last=0,frame=0;
+function render(t){
+  renderer.clear();
+  const distance=last?(t-last)*.00475:0;
+  last=t;
+  for(let row=0;row<2;row++){
+    camera.position.set(row===0?-4:-1,.7,row===0?0:-4);
+    camera.lookAt(0,.7,0);
+    for(let i=0;i<7;i++){
+      renderer.setViewport(i*157,(1-row)*232,157,232);
+      runner.pose(strideLength/7+(i===0&&row===0?distance:0),false,0,reduced.checked);
+      renderer.render(scene,camera);
+    }
+  }
+  if(button.textContent==='Pause')frame=requestAnimationFrame(render);
+}
+button.onclick=()=>{
+  if(frame){cancelAnimationFrame(frame);frame=0;button.textContent='Play'}
+  else{button.textContent='Pause';last=0;frame=requestAnimationFrame(render)}
+};
+reduced.onchange=()=>{if(!frame)render(0)};
+render(0);
+</script>
+</html>

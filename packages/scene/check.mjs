@@ -764,6 +764,13 @@ const {strideLength}=await import('./src/explorer.js');
 assert.ok(2*4.75/strideLength<4,'Running cadence below four footfalls per second');
 for(let n=0;n<60;n++){
   map.player.pose(strideLength/60);
+  for(const {hip,knee,ankle} of map.player.legs){
+    hip.updateWorldMatrix(true,true);
+    const delta=knee.getWorldPosition(new T.Vector3()).sub(hip.getWorldPosition(new T.Vector3()));
+    assert.ok(delta.y<-.077,'Knee must stay below the hip');
+    const toe=ankle.localToWorld(new T.Vector3(0,-.168,.249));
+    assert.ok(toe.y>-.005,'Running toe clipped ground');
+  }
   avatar.updateMatrixWorld(true);
   avatar.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
 }

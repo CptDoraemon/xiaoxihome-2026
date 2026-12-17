@@ -114,14 +114,14 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
     // Advance only for actual displacement. Pushing against a wall stops
     // the gait, and knees fold on the recovery half of each step.
     if(moving)phase=(phase+distance*2*PI/strideLength)%(2*PI);
-    const swing=moving?sin(phase):0;
+    const swing=moving?sin(phase-.82):0;
     const turn=phase/(2*PI);
     const support=(turn%.5)*2;
-    const lift=moving&&support>2*stance?sin((support-2*stance)*PI/(1-2*stance)):0;
-    rig.position.y=sit?-.393:moving?-.069+(reduced?0:.073*lift):0;
-    torso.rotation.x=moving?.135:0;
+    const lift=moving&&support>2*stance?sin((support-2*stance)*PI/(1-2*stance))**2:0;
+    rig.position.y=sit?-.393:moving?-.062+(reduced?0:.036*lift):0;
+    torso.rotation.x=moving?.16:0;
     head.rotation.x=-torso.rotation.x*.63;
-    torso.rotation.y=swing*.125;
+    torso.rotation.y=swing*.078;
     // Reverse the same cycle on descent. A planted limb counters the
     // root's rise exactly, then clears the bar on its way up two rungs.
     function target(side){
@@ -142,10 +142,15 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
         // A planted boot travels backwards by exactly the root displacement.
         // Solve the two bones for each ankle, lifting it on the return stroke.
         const reach=strideLength*stance*.5/explorerScale;
-        const z=f<stance?reach*(1-2*f/stance):-reach*cos(recovery*PI);
-        const down=.533+rig.position.y/explorerScale-.297*sin(recovery*PI);
+        // Curl the heel behind the hip just after push-off, then skim
+        // forward low. A symmetric lift peaks directly under the hip
+        // and folds the knee up against the jacket.
+        const arc=sin(PI*recovery);
+        const heel=arc*(1-recovery)**4;
+        const z=f<stance?reach*(1-2*f/stance):-reach*cos(recovery*PI)-.39*heel;
+        const down=.533+rig.position.y/explorerScale-.043*arc-.66*heel;
         aim(hip,knee,.269,.264,down,z,1);
-        ankle.rotation.x=-hip.rotation.x-knee.rotation.x+.47*sin(recovery*PI);
+        ankle.rotation.x=-hip.rotation.x-knee.rotation.x+2.09*heel;
       }else{
         hip.rotation.x=sit?-PI/2:height?-.67+s*.28:0;
         knee.rotation.x=sit?PI/2:height?.88:0;
@@ -161,8 +166,8 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
           (climb.reach-.08-.09*lift)/explorerScale,-1);
         continue;
       }
-      arm.rotation.x=sit?-.71:height?-1.24:s*swing*.84;
-      elbow.rotation.x=moving?-.92:-.16;
+      arm.rotation.x=sit?-.71:height?-1.24:s*swing*.57;
+      elbow.rotation.x=moving?-.76:-.16;
     }
     tails.forEach((tail,i)=>tail.rotation.x=moving?1.15+.11*sin(phase+i):.45);
     shadow.visible=!sit&&!climb;
