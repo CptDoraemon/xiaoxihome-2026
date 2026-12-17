@@ -388,13 +388,14 @@ async function start(T,root,options,stage,abort){
     if(name==='Hiking Island'){yaw=PI/2;pitch=.04}
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04}
     if(name==='Pine ridge'){pitch=-.145}
+    if(name==='Deer meadow')pitch=.16;
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
-    distance=5;
+    distance=name==='Deer meadow'?3:5;
     canvas.focus({preventScroll:true});
   }
   function jump(){
@@ -979,6 +980,7 @@ async function start(T,root,options,stage,abort){
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);
     map.york.updateView(camera.position);
+    map.forest.animals.visible=hypot(camera.position.x-woods.dx,camera.position.y,camera.position.z-woods.dz+60)<85;
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
     if(delta>0){elapsed+=delta;frames++}

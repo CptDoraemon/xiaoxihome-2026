@@ -1049,6 +1049,19 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   assert.equal(fire.value,0);
   map.update(.25,{x:0,z:0});
   assert.equal(fire.value,.25);
+  assert.equal(map.ground(...woods.point(15,-51)),null,'Removed dock is open water');
+  assert.equal(map.ground(...woods.point(15,-63)),.145,'Cabin pier retained');
+  assert.ok(destinations['Deer meadow']);
+  const wildlife=map.forest.animals.children;
+  assert.equal(wildlife.length,8);
+  for(let step=0;step<=90;step++){
+    map.update(step*.1,{x:0,z:0});
+    for(const animal of wildlife){
+      const {x,z}=animal.position;
+      if(animal.name.startsWith('Rabbit'))assert.ok(Number.isFinite(map.ground(...woods.point(x,z))),animal.name);
+      else assert.equal(map.ground(...woods.point(x,z)),null,animal.name);
+    }
+  }
   const hill=scene.getObjectByName('Pine ridge');
   const pane=scene.getObjectByName('Cabin glazing');
   for(const [name,[x,z]] of Object.entries(destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
@@ -1061,7 +1074,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
       assert.ok(h!=null&&(!i||Math.abs(h-last)<.18),'Trail at '+[x,z,h,last]);
       last=h;
       ray.set(new T.Vector3(x+woods.dx,10,z+woods.dz),new T.Vector3(0,-1,0));
-      const deck=(x>=4&&x<=12.2&&Math.abs(z+63)<=3.32)||(x>=5&&x<=16&&Math.abs(z+51)<=1.04);
+      const deck=x>=4&&x<=12.2&&Math.abs(z+63)<=3.32;
       const terrain=ray.intersectObject(hill)[0]?.point.y;
       assert.ok(Math.abs(terrain-(deck?.025:h))<.05,'Ridge surface at '+[x,z,h]);
     }

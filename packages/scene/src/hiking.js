@@ -1,3 +1,4 @@
+import {clearing,forestLife} from './forest-life.js';
 import {furnishCabin} from './cabin-interior.js';
 import {cabinYard} from './cabin-yard.js';
 import {woods} from './regions.js';
@@ -66,7 +67,7 @@ export function hiking(s){
   for(let i=4;i<180;i+=12){
     const p=points[i],t=loop.getTangentAt(i/180);
     const x=p.x-t.z*.98,z=p.z+t.x*.98;
-    if(shore(x,z)<12.55&&abs(z+63)>1.4)lamp(x,ridge(x,z),z);
+    if(shore(x,z)<12.55&&abs(z+63)>1.4&&!clearing(x,z))lamp(x,ridge(x,z),z);
   }
   let seed=726;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -78,7 +79,7 @@ export function hiking(s){
     if(along>0&&abs((x+6)*.93+(z+67)*.36)<1.6+along*.52)continue;
     if(shore(x,z)>12.42||margin(x,z)<1.28||pond(x,z)<1.2||
       (x>2.9&&abs(z+63)<5.5)||(x>8&&z< -66)||hypot(x+6,z+67)<2.3||
-      (x>3&&abs(z+51)<1.6)||trunks.some(([u,v])=>hypot(x-u,z-v)<1.29))continue;
+      clearing(x,z)||trunks.some(([u,v])=>hypot(x-u,z-v)<1.29))continue;
     const y=ridge(x,z),h=.48+rand()*.5;
     trunks.push([x,z]);
     tree(x,z,h,false,y,i%4!==0);
@@ -104,8 +105,7 @@ export function hiking(s){
     s.floor((a+b)/2,z,b-a,w-.22,.145);
   }
   dock(12.15,19,-63,2.25);
-  dock(5,12,-51,2.3);
-  dock(12,16,-51,2.3);
+  const animals=forestLife(s,ridge);
   cabin(s);
   furnishCabin(s);
   cabinYard(s);
@@ -127,8 +127,8 @@ export function hiking(s){
   const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view+.062,pitch:-.19,fov:40};
   const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.145};
   const bed={label:'Rest in cabin',eye:[woods.dx+5.56,1.025,woods.dz-61.38],yaw:-PI/2+.32,pitch:-.054,rest:true};
-  return {loop,peak,telescope,bench,bed,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
-    destinations:woods.stops({'Pine ridge':[-6,-67,view],'Forest dock':[15,-51,PI/2]})};
+  return {loop,peak,telescope,bench,bed,animals,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
+    destinations:woods.stops({'Pine ridge':[-6,-67,view],'Deer meadow':[4.65,-51,-PI/2]})};
 }
 
 function cabin({T,scene,box,cyl,cone,rock,block,floor,barriers,lanterns}){

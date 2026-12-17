@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Cabin interior verified locally in BgAmazgd after 6e7115d. Next remove both sections of the secondary Hiking Island dock, retain the cabin pier, add deer and rabbits, and relocate Forest dock Travel onto land. Recheck routes and rebuild locally.
+**Current handover status.** Hiking Island and cabin changes complete locally, BYQFNBet follows a6ed62c. Next user request is to halve distance from downtown to northwest airport and blend its ramp into the TTC loop. Use shore as the reference to avoid overlapping York. No push.
 
 ## Checkpoints before compaction
 
@@ -361,3 +361,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Looking into the entrance, the window desk is on the right and the plant on the left. Made the bookcase smaller and moved it against the back wall, with a stylized Nikon Z6 II and mounted 24–120 f/4 beside an upright 100–400. The rear-right stove now has animated flames and sparks. Moved the interior arrival to clear the shelf.
 - BgAmazgd geometry, scene, multiplayer and production builds passed. IAB checked the exterior, desk, shelf boundary, rug and fire. Turned the camera model for a clearer side view and replaced the first triangular flame pass with a single animated firebox shader. No console errors.
+
+### Deer meadow and rabbits
+
+- Removed the left dock, its pilings, lights, reflection streaks and surface. Kept the cabin pier. The former Forest dock destination is now Deer meadow on the shore. Added a grazing buck, doe and fawn and five rabbits near the forest paths. IAB reviewed the island, the new Travel stop and walking toward the deer. Removed a nearby lamp that lined up with the animals. BYQFNBet passed geometry, including clearance and nine seconds of rabbit positions, standalone and production builds.

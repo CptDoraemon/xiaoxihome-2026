@@ -165,3 +165,4 @@ version and gets a line in the change log below.
 - DQbuUzgK opens at Cabin, updates the two northern islands and fixes apparent sun size across orbit zoom. No handle changes.
 - DtS9uLcK adds six economics lectures at York, animated fountain pigeons, more Canada geese and varied skating paths. Cabin remains the preview opening. Public API unchanged.
 - BgAmazgd rearranges the cabin furniture, adds Nikon gear and animated fire, and moves the indoor arrival clear of the back shelf.
+- BYQFNBet replaces Forest dock Travel with Deer meadow and retains the cabin jetty.
