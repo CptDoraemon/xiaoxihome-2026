@@ -105,7 +105,7 @@ async function start(T,root,options,stage,abort){
   const life=neighbours(T,scene),absent=new T.Vector3(Infinity,Infinity,Infinity);
   const {park,game,aquarium,tram,airport,ferry}=map;
   let aircraft=map.plane;
-  const stops={'Ice cream truck':[20.43,-3.56,-.27],'Fountain bench':[-20.8,-7.37,Math.PI/2],'Island bench':[2.18,53,-Math.PI/2],...map.falls.destinations,'Cave station':fallsRegion.point(-143.32,-25.5,PI),...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
+  const stops={'Hot dog stand':[-26,21.5,0],'Ice cream truck':[20.43,-3.56,-.27],'Fountain bench':[-20.8,-7.37,Math.PI/2],'Island bench':[2.18,53,-Math.PI/2],...map.falls.destinations,'Cave station':fallsRegion.point(-143.32,-25.5,PI),...park.destinations,...aquarium.destinations,...tram.destinations,...airport.destinations,...ferry.destinations,...map.forest.destinations};
   let spectator=null,ferrySeat=null,lookout=null;
   const inPark=(x,z)=>hypot(x-21,z-15)<6.9;
   const enclosed=(x,z)=>map.forest.indoors(x,z)||inPark(x,z)||aquarium.indoors(x,z)||airport.indoors(x,z);
@@ -393,6 +393,7 @@ async function start(T,root,options,stage,abort){
     if(name==='Pine ridge'){pitch=-.145}
     if(name==='Deer meadow')pitch=.16;
     if(name==='Campfire')pitch=.056;
+    if(name==='Hot dog stand')pitch=.09;
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}

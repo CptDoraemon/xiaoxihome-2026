@@ -169,3 +169,4 @@ version and gets a line in the change log below.
 - CCeoXIqZ moves the airport halfway toward the downtown shoreline and replaces its approach and TTC junction. Flight and Travel controls unchanged.
 - uljzMfjv adds Campfire Travel, animated portal effects and repeat-on-hold jumping, slows the running cadence, removes rabbits and keeps Auto quality on first drag. Updated handoff §§3 and 8.
 - CGhO_Ekq revises the running pose with earlier heel recovery and a lower forward swing. Speed and inputs unchanged.
+- Preview adds Hot dog stand travel and open lake tunnel portals. No handle changes.

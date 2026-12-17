@@ -16,6 +16,7 @@ main.portrait canvas {max-height:345px;object-fit:contain}
 <main></main>
 <script src="/scene/toronto.js"></script>
 <script type="module">
+import {section} from './src/western.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 // Development only. Reproduce the same camera paths with real input handlers
 // and a fixed simulation clock. Frames here aren't performance measurements.
@@ -56,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],
+  Bridge:[],Tunnel:[],Through:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -95,6 +96,62 @@ async function run(name){
     tick();
     select('Camera views','Overview');
     key('KeyG',true);key('KeyG',false);
+    if(name==='Tunnel'||name==='Through'){
+      select('Teleport','Hot dog stand');
+      const hold=(code,seconds)=>{
+        key(code,true);
+        while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
+        key(code,false);
+      };
+      capture('Hot dog stand');
+      // Walk round the south side and cross after the streetcar leaves.
+      hold('KeyS',6/4.75);
+      hold('KeyD',11/4.75);
+      for(let n=0;n<180;n++){
+        tick();
+        if(n%60===0)await new Promise(requestAnimationFrame);
+      }
+      hold('KeyS',2.4);
+      hold('ArrowLeft',Math.PI/4);
+      capture('City Hall stop');
+      hold('KeyW',2.12526);
+      let x=-21,z=35;
+      for(let i=1;i<=13;i++){
+        const a=i*Math.PI/26,u=-21-14*Math.sin(a),v=21+14*Math.cos(a);
+        hold('KeyW',(x-u)/4.75);hold('KeyD',(z-v)/4.75);
+        x=u;z=v;
+      }
+      hold('KeyD',1);
+      capture('Western junction');
+      for(const [u,title] of [[-40,'Mimico'],[-52,'Ramp'],[-65,'Descent'],[-75.7,'Before'],[-76.5,'Threshold'],[-78.8,'Entrance'],[-80,'First rib'],[-85,'Inside'],[-94,'Bend']]){
+        hold('KeyW',(x-u)/4.75);x=u;
+        capture(title);
+        await new Promise(requestAnimationFrame);
+      }
+      if(host.querySelector('.where').textContent!=='Lake tunnel')throw Error('Missed lake tunnel');
+      if(name==='Through'){
+        // Steer along short chords of the curved road with the same walk keys.
+        let angle=0;
+        z=16.25;
+        for(let u=-100;u>=-414;u-=u===-410?4:10){
+          const v=section(u).point(2)[2],nextAngle=Math.atan2(v-z,x-u);
+          hold(nextAngle>angle?'ArrowLeft':'ArrowRight',Math.abs(nextAngle-angle)/2);
+          hold('KeyW',Math.hypot(x-u,v-z)/4.75);
+          angle=nextAngle;x=u;z=v;
+          if(u%100===0||u<=-410)capture('West '+u);
+          await new Promise(requestAnimationFrame);
+        }
+        const district=host.querySelector('.where').textContent;
+        if(district!=='Cave station')throw Error('Stopped in '+district);
+      }else{
+        hold('ArrowLeft',Math.PI/2);
+        capture('Facing the exit');
+        for(const u of [-82,-78,-75,-64,-52]){
+          hold('KeyW',(u-x)/4.75);x=u;
+          capture('Return '+u);
+        }
+      }
+    }
     if(name==='Bridge'){
       select('Teleport','Equinox');
       let count=0;

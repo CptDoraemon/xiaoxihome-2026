@@ -78,6 +78,13 @@ export function western(api){
     if(x>-79)continue;
     for(let j=0;j<12;j++)strip(...arch(j),...arch(j+1),x<=tunnelEnd+10?(j%2?0x635160:0x745f69):null);
   }
+  // Seal only the space above the entrance arch. The road and rail
+  // opening must stay clear when looking out from below lake level.
+  const portal=section(-79);
+  for(let j=0;j<12;j++){
+    const a=portal.point(...arch(j)),b=portal.point(...arch(j+1));
+    quad(a,b,[b[0],-.68,b[2]],[a[0],-.68,a[2]],j%2?0x4a6472:0x536d78);
+  }
   flush();
   const details=group();
   // Rectangular struts keep the repeated rib geometry inexpensive.
@@ -106,7 +113,16 @@ export function western(api){
   box(0x237f88,mid,-8.74,centerZ,span+12,.8,fallsRegion.dz+30,details);
   // The surface is one-sided. Close the underwater horizon behind the reef.
   const waterTime={value:0};
-  const backdrop=new T.Mesh(new T.BoxGeometry(span+4,8,fallsRegion.dz+30),new T.ShaderMaterial({
+  // Build an open-ended volume. Its ceiling ends exactly at the same
+  // waterline as the lake cutout, independent of which way we travel.
+  const depth=fallsRegion.dz+30;
+  const shell=new T.BoxGeometry(span,8,depth);
+  // BoxGeometry groups 0 and 1 are the two X faces. Keep the ceiling,
+  // floor and long sides, leaving the exits to the ramp and cave open.
+  const index=shell.getIndex().array;
+  shell.setIndex(Array.from(index.slice(shell.groups[2].start)));
+  shell.clearGroups();
+  const backdrop=new T.Mesh(shell,new T.ShaderMaterial({
     side:T.BackSide,uniforms:{time:waterTime},
     vertexShader:`
       varying vec3 pos;
@@ -121,7 +137,8 @@ export function western(api){
         float depth=smoothstep(-3.,4.,pos.y);
         vec2 p=pos.xz+pos.y*.4;
         float ripples=sin(p.x*3.+sin(p.y*3.+time))+cos(p.y*4.+sin(p.x*2.-time));
-        float light=pow(.5+.25*ripples,6.);
+        float light=pow(max(0.,.5+.25*ripples),6.);
+        light*=1.-smoothstep(.45,1.65,length(fwidth(p)));
         vec3 c=mix(vec3(.004,.055,.14),vec3(.015,.56,.72),depth*depth);
         c+=vec3(.35,.53,.48)*light*depth;
         gl_FragColor=vec4(c,1.);
@@ -129,7 +146,16 @@ export function western(api){
       }`
   }));
   backdrop.userData.horizon=true;
-  backdrop.position.set(mid,-4.75,centerZ);
+  backdrop.name='Underwater horizon';
+  backdrop.position.set(mid,-4.68,centerZ);
+  // Close the sides beside each exit, leaving the full 11.2 m corridor.
+  for(const x of [-79,tunnelEnd]){
+    const {z}=section(x);
+    for(const side of [-1,1]){
+      const edge=centerZ+side*depth/2,wall=z+side*5.6;
+      box(teal,x,-4.68,(edge+wall)/2,.08,8,abs(edge-wall),details);
+    }
+  }
   details.add(backdrop);
   const school=group(0,0,0,details);
   for(let i=0;i<span*2;i++){
@@ -152,8 +178,7 @@ export function western(api){
     return x<-39&&Math.abs(z-section(x).z)<(x<tunnelEnd?56:13);
   }
   animate.push((t,p)=>{
-    details.visible=near(p.x,p.z)&&p.x<-43&&p.x>tunnelEnd-8;
-    backdrop.visible=p.x<-76&&p.x>tunnelEnd+1&&p.y< -2;
+    details.visible=p.x< -29&&p.x>tunnelEnd-16&&abs(p.z-section(p.x).z)<22;
     waterTime.value=t;
     school.position.set(.65*sin(t),.18*sin(2*t),0);
   });

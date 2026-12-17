@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local CGhO_Ekq after 5ebb0a9. Revised run verified. Next walk from City Hall hot dog stand to western tunnel, investigate underwater transition, fix and recheck. No publish.
+**Current handover status.** Gait 9512ea7 and tunnel verified locally. Next route airport jets over western water in both directions and open on Hiking Island.
 
 ## Checkpoints before compaction
 
@@ -379,3 +379,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Running posture
 
 - Compared seven side and rear poses in the dev gait page before and after. Lowered knee and torso excursion, placed heel recovery just after toe-off and softened arm swing. Kept 2.55 m cycle, speed and stance travel. Knee-to-hip clearance and toe height pass over 60 samples. Geometry and builds passed CGhO_Ekq.
+
+### Lake tunnel portals
+
+- Added Hot dog stand travel and development Tunnel and Through keyboard walks. Replaced the threshold-switched closed water box with open portals and a fitted arch. IAB showed the road through the east portal both ways and completed the walk to Cave station. Geometry and builds passed G5nSYltm.
