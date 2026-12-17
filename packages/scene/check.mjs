@@ -657,11 +657,23 @@ console.log('TTC platforms, boarding, cameras, driving and boat clearances passe
 
 const {airport,plane}=map;
 const [airportX,airportZ]=field.point(-54,-42);
-assert.ok(airportX<0&&airportZ<0&&Math.abs(Math.hypot(airportX,airportZ)-.85*Math.hypot(80,72))<.1,'Closer northwest airport');
+// The midpoint between the old airport and York's northwest shoreline.
+const shoreX=2*airportX+68,shoreZ=2*airportZ+61.25;
+assert.ok(Math.abs(((shoreX+16)**4+(shoreZ+16)**4)**.25-14)<.01);
+const ramp=scene.getObjectByName('Airport ramp');
+for(const {x,y,z,yaw} of airport.ramp){
+  assert.ok(map.road(x,z,yaw,y)!==null,'Airport ramp driving clearance '+[x,z]);
+  const inset=y===0?.002:y>=.069?-.002:0;
+  ray.set(new T.Vector3(x+Math.sin(yaw)*inset,2,z+Math.cos(yaw)*inset),new T.Vector3(0,-1,0));
+  const top=ray.intersectObject(ramp)[0]?.point.y;
+  assert.ok(Math.abs(top-y)<.015,'Airport deck '+[x,z,top]);
+}
+assert.equal(map.ground(...field.point(-43.8,-43.02)),null,'Windsock protected');
+for(let x=-48;x<=-45.1;x+=.1)assert.ok(map.road(...field.point(x,-41.17),-Math.PI/2,.069)!==null,'Clear apron');
 const lounge=airport.destinations['Departure lounge'];
 const entrance=field.point(-54,-49.62);
 checkPath([places.Airport,entrance,lounge,entrance,airport.gate]);
-assert.ok(reached.has(field.point(-54,-45.5).map(v=>v*4).join(',')),'Airport approach from TTC loop');
+assert.ok(reached.has(field.point(-54,-45.5).map(v=>Math.round(v*4)).join(',')),'Airport approach from TTC loop');
 assert.equal(map.ground(...field.point(-54,-52.6)),null,'Rear glazing');
 assert.equal(map.ground(...field.point(-51.83,-49.65)),null,'Terminal seats');
 assert.equal(map.road(...field.point(-54,-49.7),0,.07),null);
@@ -690,7 +702,7 @@ assert.equal(quadrants.size,4);
 assert.ok(plane.position.distanceTo(base)<.01,'Return to island airstrip');
 map.tour.depart();
 assert.ok(plane.position.distanceTo(base)<.01);
-const bounds=[[-60.1,-50.36,1.26],[-45.32,-41.53,.13],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
+const bounds=[[-60.1,-50.36,1.26],[-43.8,-43.02,.18],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
 const wing=new T.Vector3();
 let hidden=0,maxDeparture=0;
 for(let i=0;i<=airport.cycle*40;i++){
@@ -699,7 +711,8 @@ for(let i=0;i<=airport.cycle*40;i++){
   assert.equal(airport.jets.filter(j=>j.visible).length,Number(jet.visible));
   if(!jet.visible){hidden++;continue}
   const range=Math.hypot(jet.position.x,jet.position.z);
-  assert.ok(range>54,'Jet must stay outside city');
+  const outside=Math.hypot(Math.max(0,Math.abs(jet.position.x)-21),Math.max(0,Math.abs(jet.position.z)-21));
+  assert.ok(range>47&&outside>18,'Jet must stay outside TTC loop');
   assert.ok(Math.hypot(jet.position.x-woods.dx,jet.position.z-woods.dz+60)>22,'Jet clear of Hiking Island');
   if(!hidden)maxDeparture=Math.max(maxDeparture,Math.hypot(jet.position.x-airportX,jet.position.z-airportZ));
   assert.ok(jet.quaternion.toArray().every(Number.isFinite));

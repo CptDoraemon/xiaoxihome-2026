@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Hiking Island and cabin changes complete locally, BYQFNBet follows a6ed62c. Next user request is to halve distance from downtown to northwest airport and blend its ramp into the TTC loop. Use shore as the reference to avoid overlapping York. No push.
+**Current handover status.** Local CCeoXIqZ after d5ef2f0. Airport and junction verified. Next remove rabbits, keep deer, add an animated campfire at the hilltop, slow the running cadence and upgrade teleport visuals. No push.
 
 ## Checkpoints before compaction
 
@@ -365,3 +365,8 @@ Append implementation results, browser observations, test coverage and the next 
 ### Deer meadow and rabbits
 
 - Removed the left dock, its pilings, lights, reflection streaks and surface. Kept the cabin pier. The former Forest dock destination is now Deer meadow on the shore. Added a grazing buck, doe and fawn and five rabbits near the forest paths. IAB reviewed the island, the new Travel stop and walking toward the deer. Removed a nearby lamp that lined up with the animals. BYQFNBet passed geometry, including clearance and nine seconds of rabbit positions, standalone and production builds.
+
+### Airport approach and TTC junction
+
+- Moved the airport centre from (−68, −61.25) to (−48.475, −43.663), halfway to the York shoreline along its downtown sightline. Halving the distance to Equinox itself would place the airfield on top of York and the loop. The new ramp shares the outer TTC boundary, flares toward an open curb, then levels and aligns to the airfield road. Reworked the inbound jet approach after the proximity test caught it passing over Hiking Island. Moved the windsock off the road after IAB inspection.
+- CCeoXIqZ passed geometry including ramp surface rays, car clearance, TTC access and jet tests. Verified airport in IAB before and after the windsock correction. Scene, multiplayer and production builds passed.

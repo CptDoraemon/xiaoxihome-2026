@@ -1,3 +1,4 @@
+import {airportMouth} from './transit.js';
 import {field} from './regions.js';
 import {twinProp} from './twin-prop.js';
 import {airliner} from './airliner.js';
@@ -98,27 +99,81 @@ function airfield(api){
   for(let j=0;j<9;j++)box(0xf2cc9f,-48.8-j*.268,.046,-42.8-j*.5,1.06,.048,.57).rotation.y=.49;
 }
 
-function approach({box,cyl,lamp,reflection,plank}){
-  const [endX,endZ]=field.point(-45.51,-41.3);
-  const road=t=>[-31.48+(endX+31.48)*t,0,-30.32+(endZ+30.32)*t+2.4*sin(t*tau)];
-  const count=Math.ceil(hypot(endX+31.48,endZ+30.32)/1.5);
-  for(let i=0;i<count;i++){
-    const a=road(i/count),b=road((i+1)/count);
-    const dx=b[0]-a[0],dz=b[2]-a[2],len=hypot(dx,dz),yaw=Math.atan2(dx,dz);
-    plank(a,b,false,3.27);
-    const shift=(r,h)=>[(a[0]+b[0])/2+r*cos(yaw),h,(a[2]+b[2])/2-r*sin(yaw)];
-    box(asphalt,...shift(0,.027),3.27,.025,len+.008).rotation.y=yaw;
-    if(i%2===0)box(white,...shift(0,.046),.056,.012,len*.79).rotation.y=yaw;
-    for(const s of [-1,1]){
-      box(cream,...shift(1.57*s,.05),.143,.11,len+.008).rotation.y=yaw;
-      if(i%5===2&&i<count-4){
-        const [x,,z]=shift(1.54*s,0);
-        lamp(x,z);
-        reflection(x,z);
-        cyl(steel,x,-.48,z,.158,.91,.158);
-      }
+function approach({T,scene,paths,cyl,lamp,reflection}){
+  // At the loop, share all 13 vertices of the outer curb opening.
+  // Ease the flared shoulders into the width and heading of the apron.
+  const mouth=airportMouth();
+  const start=mouth[6],end=field.point(-45.11,-41.17);
+  const curve=new T.CubicBezierCurve3(new T.Vector3(start[0],0,start[1]),
+    new T.Vector3(start[0]-3.1,0,start[1]-4.52),
+    new T.Vector3(end[0]+5.8,0,end[1]),new T.Vector3(end[0],0,end[1]));
+  const positions=[],colors=[],sections=[];
+  function strip(a,b,c,d,tint){
+    const color=new T.Color(tint);
+    for(const p of [a,b,c,a,c,d]){
+      positions.push(...p);colors.push(color.r,color.g,color.b);
     }
   }
+  const count=48;
+  for(let i=0;i<=count;i++){
+    const t=i/count,p=curve.getPointAt(t),v=curve.getTangentAt(t);
+    const flare=Math.max(0,1-t*4)**3;
+    const y=.069*T.MathUtils.smoothstep(t,0,.62);
+    const half=1.78-.42*T.MathUtils.smoothstep(t,.6,1);
+    function point(k,h=0){
+      const r=half*k/6;
+      let x=-v.z*r,z=v.x*r;
+      if(flare){
+        const a=Math.min(11,Math.floor(k+6)),blend=k+6-a;
+        const edge=mouth[a].map((u,j)=>u+blend*(mouth[a+1][j]-u));
+        x+=(edge[0]-start[0]-x)*flare;
+        z+=(edge[1]-start[1]-z)*flare;
+      }
+      return [p.x+x,y+h,p.z+z];
+    }
+    sections.push({point,x:p.x,z:p.z,y,yaw:Math.atan2(v.x,v.z)});
+    if(!i)continue;
+    const prev=sections[i-1].point;
+    for(let j=-6;j<6;j++){
+      const a=prev(j),b=prev(j+1),c=point(j+1),d=point(j);
+      strip(a,b,c,d,i<36?0x55566a:asphalt);
+    }
+    for(const k of [-6,6]){
+      strip(prev(k),point(k),point(k,-.36),prev(k,-.36),0xb89476);
+      const u=k*.935;
+      strip(prev(k,.078),point(k,.078),point(u,.078),prev(u,.078),cream);
+      for(const j of [u,k])strip(prev(j),point(j),point(j,.078),prev(j,.078),0xcca987);
+      if(i===14||i===29){
+        const [x,,z]=point(k);
+        lamp(x,z);reflection(x,z);
+        cyl(steel,x,-.47,z,.138,.91,.138);
+      }
+    }
+    if(i>7&&i<42&&i%6<3)strip(prev(-.12,.008),prev(.12,.008),point(.12,.008),point(-.12,.008),white);
+    if(i===7)strip(prev(-5,.009),prev(5,.009),point(5,.009),point(-5,.009),white);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+  mesh.name='Airport ramp';
+  mesh.receiveShadow=true;
+  scene.add(mesh);
+  // The walkable strip follows the curve. Extend the first segment into
+  // the TTC curb to meet the inset collision surface of the track.
+  paths.push((x,z)=>{
+    if(x<end[0]-1||x>start[0]+4||z<end[1]-3||z>start[1]+4)return null;
+    for(let j=1;j<sections.length;j++){
+      const a=sections[j-1],b=sections[j],dx=b.x-a.x,dz=b.z-a.z;
+      const f=((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz);
+      if(f<(j===1?-1.4:-.3)||f>1.3)continue;
+      const w=1.6-.38*T.MathUtils.smoothstep(j/count,.6,1)+1.5*Math.max(0,1-4*(j-1+f)/count)**3;
+      if((x-a.x-f*dx)**2+(z-a.z-f*dz)**2<w*w)return a.y+Math.max(0,f)*(b.y-a.y);
+    }
+    return null;
+  });
+  return sections.map(({x,y,z,yaw})=>({x,y,z,yaw}));
 }
 
 function controlTower({T,scene,cyl,box,rod,block,animate,group}){
@@ -149,8 +204,9 @@ function controlTower({T,scene,cyl,box,rod,block,animate,group}){
   animate.push(t=>beacon.scale.setScalar(.8+.34*sin(t*3)));
 }
 
-function windsock({group,cyl,rod,animate}){
-  const x=-45.32,z=-41.53;
+function windsock({group,cyl,rod,animate,block}){
+  const x=-43.8,z=-43.02;
+  block(x,z,.36,.36);
   cyl(steel,x,1.48,z,.044,2.96,.044);
   cyl(cream,x,.11,z,.181,.22,.181);
   const sock=group(x,2.9,z);
@@ -180,8 +236,8 @@ function service({T,animate,scene},jets){
     // Keep the initial climb gentle over the runway.
     const altitude=deck+.24*lift*lift/(lift+8);
     const [x,y,z]=runwayPoint(d,altitude);
-    const bend=inbound?Math.max(0,distance-18):0;
-    return out.set(x,y,z-1.72*bend*bend/(bend+43));
+    const bend=inbound?Math.max(0,distance-9):0;
+    return out.set(x,y,z-2.1*bend*bend/(bend+24));
   }
   const tangent=new T.Vector3();
   function update(t){
@@ -215,7 +271,7 @@ function service({T,animate,scene},jets){
 export function airport(api){
   const local=field.local(api);
   airfield(local);
-  approach(api);
+  const ramp=approach(api);
   controlTower(local);
   windsock(local);
   const lounge=terminal(local);
@@ -229,7 +285,7 @@ export function airport(api){
     const u=abs(dx*cos(a)-dz*sin(a)),v=dx*sin(a)+dz*cos(a);
     return u<.92&&abs(v)<3.96||u<4&&abs(v+.35*u)<1;
   }
-  return Object.assign(flights,{jets,occupied,indoors:field.query(lounge.indoors),
+  return Object.assign(flights,{ramp,jets,occupied,indoors:field.query(lounge.indoors),
     gate:field.point(...lounge.gate),destinations:field.stops(lounge.destinations),
     apron:field.query((x,z)=>x<-43&&x>-66&&z<-35&&z>-48)});
 }
