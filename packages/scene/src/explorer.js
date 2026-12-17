@@ -6,6 +6,10 @@ const leaf=0xffc433,strap=0x334635,pack=0x38613e;
 // Keep the root at the soles. Vehicle and ladder targets are in world
 // units, so scale the skeleton, never the movement or collision coordinates.
 export const explorerScale=.68;
+// One left-right cycle. Keep the contact distance within leg reach,
+// with more of the cycle spent gliding between footfalls.
+export const strideLength=2.55;
+const stance=.39/strideLength;
 export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
   const body=group(),rig=group(0,0,0,body),torso=group(0,.704,0,rig);
   body.name='Island explorer';
@@ -109,12 +113,12 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
     const moving=distance>0&&!sit&&!height;
     // Advance only for actual displacement. Pushing against a wall stops
     // the gait, and knees fold on the recovery half of each step.
-    if(moving)phase=(phase+distance*2*PI/1.63)%(2*PI);
+    if(moving)phase=(phase+distance*2*PI/strideLength)%(2*PI);
     const swing=moving?sin(phase):0;
     const turn=phase/(2*PI);
     const support=(turn%.5)*2;
-    const lift=moving&&support>.5?sin((support-.5)*2*PI):0;
-    rig.position.y=sit?-.393:moving?-.069+(reduced?0:.087*lift):0;
+    const lift=moving&&support>2*stance?sin((support-2*stance)*PI/(1-2*stance)):0;
+    rig.position.y=sit?-.393:moving?-.069+(reduced?0:.073*lift):0;
     torso.rotation.x=moving?.135:0;
     head.rotation.x=-torso.rotation.x*.63;
     torso.rotation.y=swing*.125;
@@ -130,15 +134,15 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
       if(climb){
         const [y,lift]=target(s);
         aim(hip,knee,.269,.264,.533-(y+.0185)/explorerScale,
-          (climb.reach-.15-.087*lift)/explorerScale,1);
+          (climb.reach-.15-.073*lift)/explorerScale,1);
         ankle.rotation.x=-hip.rotation.x-knee.rotation.x;
       }else if(moving){
         const f=(turn+(s>0?.5:0))%1;
-        const recovery=Math.max(0,(f-.25)/.75);
+        const recovery=Math.max(0,(f-stance)/(1-stance));
         // A planted boot travels backwards by exactly the root displacement.
         // Solve the two bones for each ankle, lifting it on the return stroke.
-        const reach=1.63*.125/explorerScale;
-        const z=f<.25?reach*(1-8*f):-reach*cos(recovery*PI);
+        const reach=strideLength*stance*.5/explorerScale;
+        const z=f<stance?reach*(1-2*f/stance):-reach*cos(recovery*PI);
         const down=.533+rig.position.y/explorerScale-.297*sin(recovery*PI);
         aim(hip,knee,.269,.264,down,z,1);
         ankle.rotation.x=-hip.rotation.x-knee.rotation.x+.47*sin(recovery*PI);

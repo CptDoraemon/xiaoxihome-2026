@@ -167,3 +167,4 @@ version and gets a line in the change log below.
 - BgAmazgd rearranges the cabin furniture, adds Nikon gear and animated fire, and moves the indoor arrival clear of the back shelf.
 - BYQFNBet replaces Forest dock Travel with Deer meadow and retains the cabin jetty.
 - CCeoXIqZ moves the airport halfway toward the downtown shoreline and replaces its approach and TTC junction. Flight and Travel controls unchanged.
+- uljzMfjv adds Campfire Travel, animated portal effects and repeat-on-hold jumping, slows the running cadence, removes rabbits and keeps Auto quality on first drag. Updated handoff §§3 and 8.

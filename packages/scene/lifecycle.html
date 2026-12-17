@@ -42,6 +42,35 @@ async function test(){
   destination.dispatchEvent(new Event('change'));
   await frame();
   check(!destination.disabled&&!host.querySelector('.travelling')&&host.querySelector('.hint').textContent.includes('View Toronto'),'Reduced motion skips the transfer');
+  // The scope prompt disappears while airborne. Observe two separate
+  // takeoffs from a single press, then wait past another landing.
+  const hint=host.querySelector('.hint');
+  const pad=[...host.querySelectorAll('button')].find(node=>node.textContent==='Jump');
+  const canvasKey=host.querySelector('canvas');
+  const keyboard=type=>canvasKey.dispatchEvent(new KeyboardEvent(type,{bubbles:true,code:'Space'}));
+  const touch=type=>pad.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'touch',bubbles:true}));
+  const grounded=()=>hint.textContent.includes('View Toronto');
+  async function hold(label,press,release){
+    canvasKey.focus();
+    press();
+    let launches=0,landed=true;
+    const begin=performance.now();
+    while(launches<2&&performance.now()-begin<3800){
+      await frame();
+      if(landed&&!grounded())launches++;
+      landed=grounded();
+    }
+    release();
+    check(launches===2,label+' repeats on landing');
+    const end=performance.now()+1100;
+    while(performance.now()<end)await frame();
+    check(grounded(),label+' stops after release');
+  }
+  await hold('Space',()=>keyboard('keydown'),()=>keyboard('keyup'));
+  // A synthetic pointer has no native capture target.
+  pad.setPointerCapture=()=>{};
+  await hold('Touch Jump',()=>touch('pointerdown'),()=>touch('pointerup'));
+  delete pad.setPointerCapture;
   walk.click();
   function hidden(value){
     Object.defineProperty(document,'hidden',{configurable:true,value});

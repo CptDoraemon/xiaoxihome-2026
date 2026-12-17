@@ -1,4 +1,5 @@
 import {clearing,forestLife} from './forest-life.js';
+import {campfire} from './campfire.js';
 import {furnishCabin} from './cabin-interior.js';
 import {cabinYard} from './cabin-yard.js';
 import {woods} from './regions.js';
@@ -78,7 +79,7 @@ export function hiking(s){
     const along=-(x+6)*.36+(z+67)*.93;
     if(along>0&&abs((x+6)*.93+(z+67)*.36)<1.6+along*.52)continue;
     if(shore(x,z)>12.42||margin(x,z)<1.28||pond(x,z)<1.2||
-      (x>2.9&&abs(z+63)<5.5)||(x>8&&z< -66)||hypot(x+6,z+67)<2.3||
+      (x>2.9&&abs(z+63)<5.5)||(x>8&&z< -66)||hypot(x+6,z+67)<2.3||hypot(x+4.72,z+65.93)<2.15||
       clearing(x,z)||trunks.some(([u,v])=>hypot(x-u,z-v)<1.29))continue;
     const y=ridge(x,z),h=.48+rand()*.5;
     trunks.push([x,z]);
@@ -105,7 +106,7 @@ export function hiking(s){
     s.floor((a+b)/2,z,b-a,w-.22,.145);
   }
   dock(12.15,19,-63,2.25);
-  const animals=forestLife(s,ridge);
+  const animals=forestLife(s,ridge),pit=campfire(s,ridge);
   cabin(s);
   furnishCabin(s);
   cabinYard(s);
@@ -127,8 +128,8 @@ export function hiking(s){
   const telescope={label:'View Toronto',eye:[u,ty+1.13,v],yaw:view+.062,pitch:-.19,fov:40};
   const bench={label:'Sit on ridge',eye:[peak[0]+.51,y+.99,peak[1]-.79],yaw:view,pitch:-.145};
   const bed={label:'Rest in cabin',eye:[woods.dx+5.56,1.025,woods.dz-61.38],yaw:-PI/2+.32,pitch:-.054,rest:true};
-  return {loop,peak,telescope,bench,bed,animals,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
-    destinations:woods.stops({'Pine ridge':[-6,-67,view],'Deer meadow':[4.65,-51,-PI/2]})};
+  return {loop,peak,telescope,bench,bed,animals,pit,indoors:woods.query((x,z)=>x>3.9&&x<10.68&&abs(z+63)<3.46),
+    destinations:woods.stops({'Pine ridge':[-6,-67,view],'Campfire':[-3.76,-68.1,2.73],'Deer meadow':[4.65,-51,-PI/2]})};
 }
 
 function cabin({T,scene,box,cyl,cone,rock,block,floor,barriers,lanterns}){

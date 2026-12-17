@@ -120,7 +120,7 @@ A fourth toolbar button, "Streetcar driver's view", starts walk mode and seats y
 | W / ↑, S / ↓ | — | forward / back | throttle / brake, then reverse | — |
 | A / D | — | strafe | steer | — |
 | ← / → | — | turn the camera | steer | — |
-| Space | — | jump | brake (handbrake) | — |
+| Space | — | jump, hold to repeat on landing | brake (handbrake) | — |
 | E | — | Interact / Exit interact (section 4) | get out (only when slow) | — |
 | T | — | open the teleport menu | — | — |
 | C | — | — | — | swap the chase and cockpit views |
@@ -139,7 +139,7 @@ orbit 35°, the cockpit 62°. Shift only matters in free flight (section 3.4).
 | One-finger drag | orbit | turn the camera | turn the camera; a sideways drag also steers (70 px = full lock) | turn the view |
 | Pinch | zoom | zooms the telescope while looking through one | — | — |
 | **Move button** (bottom left, 96 px round) | — | hold to walk the way the camera faces | throttle | — |
-| **Jump button** (bottom right, raised 96 px) | — | jump | hold to brake, then reverse once stopped | — |
+| **Jump button** (bottom right, raised 96 px) | — | jump, hold to repeat on landing | hold to brake, then reverse once stopped | — |
 | Tap | — | tap a coin telescope within ~7 m to walk up and look through it | — | — |
 | Double-tap | — | — | — | face forward again |
 
@@ -282,7 +282,7 @@ credit toggle free flight). Storage failures (private mode) are ignored.
 - A level it had to step down from is blocked for 8 s, doubling on each failure up to 60 s, and reset to 8 s once a
   level has held for 30 s.
 - A frame over 250 ms (a stall or a hidden tab) restarts the window instead of counting as slow.
-- The first camera drag after load drops Auto back to its start, since a still view runs faster than a moving one.
+- In the preview, moving the camera keeps the current Auto level and measurement history. Subsequent changes follow measured frame times.
 
 ### 8.4 Shadows and lights
 - One directional light (sun by day, moon by night) casts **PCF soft** shadows. Map size Low 1024 / Med 2048 /

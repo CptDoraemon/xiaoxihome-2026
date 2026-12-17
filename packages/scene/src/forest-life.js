@@ -1,21 +1,16 @@
 import {woods} from './regions.js';
 import {cream} from './palette.js';
 
-const {sin,cos,PI,hypot}=Math;
+const {sin,cos,hypot}=Math;
 const dark=0x30252a;
 const herd=[
   [9.65,-51.84,-.74,1,0xaa572e],
   [7.42,-49.85,2.16,.89,0xc36d36],
   [9.22,-50.24,1.43,.59,0xe5944c]
 ];
-const warren=[
-  [6.25,-52.98,1.73,0xb17b58],[8.04,-51.45,-1.24,0xe8c8a4],
-  [10.1,-58.67,1.37,0xb48263],[3.42,-56.18,.33,0xd8c8b7],
-  [-5.12,-52.74,2.53,0xab7556]
-];
 
 export function clearing(x,z){
-  return (x>3&&z> -53.7)||warren.some(([u,v])=>hypot(x-u,z-v)<1.25);
+  return x>3&&z> -53.7;
 }
 
 export function forestLife({T,group,rock,rod,block,animate},ridge){
@@ -78,36 +73,9 @@ export function forestLife({T,group,rock,rod,block,animate},ridge){
       head.rotation.y=.41*sin(t*1.07+2*i)*(1-dip);
     });
   });
-  const hops=warren.map(([x,z,yaw,coat],i)=>{
-    const rabbit=group(x,ridge(x,z),z,animals);
-    rabbit.name='Rabbit '+(i+1);
-    const head=group(0,.301,.137,rabbit);
-    rock(coat,0,.174,-.024,.139,.158,.214,rabbit);
-    rock(cream,0,.18,-.23,.083,.085,.079,rabbit);
-    rock(coat,0,0,0,.128,.115,.124,head);
-    rock(cream,0,-.034,.094,.084,.056,.051,head);
-    rock(0xcd796a,0,-.014,.145,.023,.018,.019,head);
-    for(const k of [-1,1]){
-      rock(coat,k*.092,.123,-.117,.079,.115,.121,rabbit);
-      rock(cream,k*.075,.049,.112,.046,.053,.093,rabbit);
-      rock(dark,k*.097,.014,.063,.022,.027,.024,head);
-      rock(coat,k*.06,.154,-.036,.041,.152,.049,head).rotation.z=-k*.19;
-      rock(0xe79f92,k*.06,.167,-.006,.022,.104,.021,head).rotation.z=-k*.19;
-    }
-    return t=>{
-      const phase=(t+i*1.81)%(6+i*.47),half=3+i*.235;
-      const back=phase>=half,u=Math.min(1,(phase%half)/.74);
-      const d=(back?-1:1)*.64*(u-.5);
-      const a=x+sin(yaw)*d,b=z+cos(yaw)*d;
-      rabbit.position.set(a,ridge(a,b)+.15*Math.abs(sin(2*PI*u)),b);
-      rabbit.rotation.y=yaw+(back?PI:0)+PI*T.MathUtils.smoothstep(phase%half,half-.6,half);
-      head.rotation.x=.25+.29*sin(t*3.7+i);
-    };
-  });
   animate.push((t,p)=>{
     if(!animals.visible)return;
     for(const pose of graze)pose(t,p);
-    for(const hop of hops)hop(t);
   });
   return animals;
 }

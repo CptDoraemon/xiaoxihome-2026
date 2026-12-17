@@ -1,3 +1,4 @@
+import {portal} from './portal.js';
 import {viewRange} from './view-range.js';
 import {spatialResolve} from './resolve.js';
 import {iceReflection} from './ice-reflection.js';
@@ -135,15 +136,13 @@ async function start(T,root,options,stage,abort){
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,waterClock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
   let action=null,riding=null,hover=false,clicked=false,full=false;
-  let frames=0,elapsed=0,res,shadow,adaptive,firstDrag=true,triangles=0;
+  let frames=0,elapsed=0,res,shadow,adaptive,triangles=0;
   let speed=0,steering=0;
   const hero=root.closest(".hero");
   const focus=new T.Vector3(),keys=new Set(),pointers=new Map();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let free=false,transfer=null,firstPerson=false,followTram=false;
-  const beam=new T.Mesh(new T.CylinderGeometry(.73,.73,9,16),
-    new T.MeshBasicMaterial({color:0xffe8a1,transparent:true,depthWrite:false}));
-  scene.add(beam);
+  const transferEffect=portal(T,scene);
   const ui=controls(root,options,on,{
     stops,leave:leaveGame,mode:changeMode,view,travel:beginTravel,interact,configure,jump,
     free:()=>{
@@ -157,7 +156,11 @@ async function start(T,root,options,stage,abort){
       tram.drive();
       yaw=0;pitch=.14;
     },
-    brake:down=>down&&riding?.drive?keys.add('TouchBrake'):keys.delete('TouchBrake'),
+    jumpPad:down=>{
+      if(!down){keys.delete('TouchBrake');keys.delete('TouchJump');return}
+      if(riding?.drive)keys.add('TouchBrake');
+      else jump('TouchJump');
+    },
     reverse:down=>down&&riding?.drive?keys.add('TouchReverse'):keys.delete('TouchReverse'),
     move:down=>down?keys.add('KeyW'):keys.delete('KeyW'),
     cockpit:toggleCockpit,
@@ -337,6 +340,8 @@ async function start(T,root,options,stage,abort){
     ui.dest.disabled=false;
     root.classList.remove('travelling');
     root.style.removeProperty('--light');
+    root.style.removeProperty('--wave');
+    transferEffect.root.visible=false;
   }
   function advanceTravel(){
     if(!transfer)return;
@@ -347,14 +352,12 @@ async function start(T,root,options,stage,abort){
     }
     if(progress>=1){finishTravel();return}
     const amount=1-Math.abs(2*progress-1);
-    root.style.setProperty('--light',String(amount**4*.9));
+    root.style.setProperty('--light',String(amount**3));
+    root.style.setProperty('--wave',(1-amount)*68+'%');
     if(!riding&&!ferrySeat&&!spectator&&!game.active&&!lookout){
       const stretch=T.MathUtils.smoothstep(amount,.42,.98);
-      player.scale.set(1-.97*stretch,1+2*stretch,1-.97*stretch);
-      beam.scale.set(.65+.35*amount,amount, .65+.35*amount);
-      beam.position.set(p.x,p.y+4.5*amount,p.z);
-      beam.material.opacity=.38*amount;
-      beam.visible=true;
+      player.scale.setScalar(1-.95*stretch);
+      transferEffect.update(p,amount);
     }
   }
   function travel(name){
@@ -389,6 +392,7 @@ async function start(T,root,options,stage,abort){
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04}
     if(name==='Pine ridge'){pitch=-.145}
     if(name==='Deer meadow')pitch=.16;
+    if(name==='Campfire')pitch=.056;
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
@@ -398,11 +402,16 @@ async function start(T,root,options,stage,abort){
     distance=name==='Deer meadow'?3:5;
     canvas.focus({preventScroll:true});
   }
-  function jump(){
-    if(transfer)return;
+  function canJump(){
+    return mode==='walk'&&!transfer&&!free&&!riding&&!city.active&&!tower.active&&
+      p.x>caveMouth&&!enclosed(p.x,p.z)&&!map.york.indoors(p.x,p.z);
+  }
+  function jump(source){
+    if(transfer||paused||lost)return;
     if(game.active||spectator||tram.aboard||ferrySeat||lookout){interact();return}
-    if(free)return;
-    if(mode==='walk'&&p.x>caveMouth&&!enclosed(p.x,p.z)&&!riding&&!city.active&&!tower.active&&!map.york.indoors(p.x,p.z)&&height===0) velocity=5.15;
+    if(!canJump())return;
+    if(source)keys.add(source);
+    if(!height)velocity=5.15;
   }
   function endLookout(){
     ui.dest.disabled=false;
@@ -673,6 +682,8 @@ async function start(T,root,options,stage,abort){
         const h=surface(p.x+a,p.z+b);
         if(h!==null&&(!inPark(p.x+a,p.z+b)||Math.abs(h-p.y+height)<.56)){p.x+=a;p.z+=b;p.y=h+height}
       }
+      // Check once per grounded frame, independent of OS key repeat.
+      if(!height&&(keys.has('JumpSpace')||keys.has('TouchJump'))&&canJump())velocity=5.15;
       p.y-=height;
       height=Math.max(0,height+(velocity-=16*dt)*dt);
       if(!height)velocity=0;
@@ -790,7 +801,7 @@ async function start(T,root,options,stage,abort){
       renderer.shadowMap.needsUpdate=true;
     }
     player.visible=mode==='walk';
-    beam.visible=false;
+    transferEffect.root.visible=false;
     advanceTravel();
     if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
     if(mode==='walk'){
@@ -828,6 +839,8 @@ async function start(T,root,options,stage,abort){
       focus.copy(tram.v.position);focus.y+=1.29;
       angle+=tram.v.rotation.y;
     }
+    const [campX,campZ]=stops.Campfire;
+    const camp=mode==='walk'&&!free&&!riding&&hypot(p.x-campX,p.z-campZ)<.83;
     const ridge=mode==='walk'&&!free&&hypot(p.x-map.forest.peak[0],p.z-map.forest.peak[1])<2.15;
     if(lookout){
       player.visible=false;
@@ -836,7 +849,7 @@ async function start(T,root,options,stage,abort){
         focus.z-=cos(yaw)*.53;
       }
       d=.015;
-    }else if(ridge){
+    }else if(ridge||camp){
       player.visible=false;
       d=.06;
       focus.y=p.y+1.14;
@@ -933,7 +946,8 @@ async function start(T,root,options,stage,abort){
       camera.fov+=14*T.MathUtils.smoothstep(aircraft.position.y,3,15);
     }
     if(riding?.drive&&d>1)camera.fov=Math.max(62,2*Math.atan(.46/camera.aspect)*180/PI);
-    if(ridge)camera.fov=Math.max(43,2*Math.atan(.35/camera.aspect)*180/PI);
+    if(camp)camera.fov=62;
+    else if(ridge)camera.fov=Math.max(43,2*Math.atan(.35/camera.aspect)*180/PI);
     if(lookout?.fov)camera.fov=2*Math.atan(Math.tan(lookout.fov*PI/360)/Math.min(1,camera.aspect))*180/PI;
     if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the
@@ -973,7 +987,7 @@ async function start(T,root,options,stage,abort){
       camera.rotation.set(-pitch,yaw+PI,0,'YXZ');
       camera.quaternion.premultiply(aircraft.quaternion);
     }
-    beam.visible=beam.visible&&player.visible;
+    transferEffect.root.visible=transferEffect.root.visible&&player.visible;
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
     if(map.detail(camera.position,camera.projectionMatrix.elements[5])&&shadow)renderer.shadowMap.needsUpdate=true;
@@ -981,6 +995,7 @@ async function start(T,root,options,stage,abort){
     aquarium.updateView(camera.position);
     map.york.updateView(camera.position);
     map.forest.animals.visible=hypot(camera.position.x-woods.dx,camera.position.y,camera.position.z-woods.dz+60)<85;
+    map.forest.pit.visible=map.forest.animals.visible;
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
     if(delta>0){elapsed+=delta;frames++}
@@ -1014,7 +1029,7 @@ async function start(T,root,options,stage,abort){
     const shortcuts={
       KeyG:()=>changeMode('walk'),KeyF:()=>changeMode('fly'),KeyE:interact,
       KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.dest.focus();ui.dest.showPicker?.()}},
-      KeyC:toggleCockpit,Space:jump,
+      KeyC:toggleCockpit,Space:()=>jump('JumpSpace'),
       Escape:()=>{if(!ui.panel.hidden)ui.setPanel(false,true);else if(game.active||spectator)leaveGame();else if(mode!=='orbit')view('Overview');else leaveFull()}
     };
     if(!transfer&&/^(Key[WASD]|ArrowUp|ArrowDown)$/.test(e.code)){
@@ -1028,7 +1043,10 @@ async function start(T,root,options,stage,abort){
       e.preventDefault();keys.add(e.code);
     }
   });
-  on(window,'keyup',e=>keys.delete(e.code));
+  on(window,'keyup',e=>{
+    keys.delete(e.code);
+    if(e.code==='Space')keys.delete('JumpSpace');
+  });
   on(canvas,'pointerenter',()=>hover=true);
   on(canvas,'pointerleave',()=>{hover=clicked=false;if(!root.contains(document.activeElement))clear()});
   let tapStart=null,lastTap=null;
@@ -1088,10 +1106,6 @@ async function start(T,root,options,stage,abort){
   on(canvas,'pointermove',e=>{
     const prev=pointers.get(e.pointerId);
     if(!prev)return;
-    if(firstDrag&&(prev.clientX!==e.clientX||prev.clientY!==e.clientY)){
-      firstDrag=false;
-      if(ui.settings.res==='Auto'||ui.settings.shadows==='Auto')configure();
-    }
     const other=[...pointers.values()].find(v=>v.pointerId!==e.pointerId);
     if(other){
       const gap=v=>Math.max(1,hypot(v.clientX-other.clientX,v.clientY-other.clientY));

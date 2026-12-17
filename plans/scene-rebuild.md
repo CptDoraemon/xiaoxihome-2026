@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local CCeoXIqZ after d5ef2f0. Airport and junction verified. Next remove rabbits, keep deer, add an animated campfire at the hilltop, slow the running cadence and upgrade teleport visuals. No push.
+**Current handover status.** Local review build uljzMfjv after cd3711f. Cabin, deer, revised airport junction and latest input, quality and summit requests verified. Rabbits removed by request. Dev [5186](http://127.0.0.1:5186/?scene=preview). Geometry and production builds passed. No new push or publication. Archive remains the default. Mobile input simulated in IAB. Physical devices and Lighthouse remain untested.
 
 ## Checkpoints before compaction
 
@@ -370,3 +370,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Moved the airport centre from (−68, −61.25) to (−48.475, −43.663), halfway to the York shoreline along its downtown sightline. Halving the distance to Equinox itself would place the airfield on top of York and the loop. The new ramp shares the outer TTC boundary, flares toward an open curb, then levels and aligns to the airfield road. Reworked the inbound jet approach after the proximity test caught it passing over Hiking Island. Moved the windsock off the road after IAB inspection.
 - CCeoXIqZ passed geometry including ramp surface rays, car clearance, TTC access and jet tests. Verified airport in IAB before and after the windsock correction. Scene, multiplayer and production builds passed.
+
+### Summit, travel and movement
+
+- Replaced rabbits with an animated campfire and rising sparks near Pine ridge. Kept buck, doe and fawn. Added Campfire Travel with a clear view of the skyline. Reframed after the first view cropped the antenna. Added cyan and gold rings, light trails, motes and a radial transition. Checked outgoing and incoming views, Escape and reduced motion. Full-speed stride now covers 2.55 m per cycle with 0.39 m of contact per step. The 4.75 m/s travel speed is unchanged.
+- Removed the first drag reset. Windows IAB Auto at 1143 × 900 kept High resolution and High shadows through the first drag, with a 40 fps sample then 60 fps. Quality can still adapt to measured frame time. Holding Space or touch Jump repeats on landing. Lifecycle tests observed two takeoffs and stopped repeats after release for both inputs. Pointer capture was stubbed for synthetic touch. All 42 simulated layouts passed. No new console errors. Geometry, standalone, multiplayer and Vite production builds passed uljzMfjv. Archived script unchanged.

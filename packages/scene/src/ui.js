@@ -14,7 +14,9 @@ export function controls(root,options,on,commands){
   .isles.travelling canvas{pointer-events:none}
   .isles.scope .where{display:none}
   .isles.travelling .pad,.isles.travelling .timing,.isles.travelling .leave{visibility:hidden}
-  .isles.travelling::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--light,0);background:linear-gradient(90deg,#ffdc8b66,#fff9d8 47%,#fff 50%,#fff9d8 53%,#ffdc8b66)}
+  .isles.travelling::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--light,0);background:radial-gradient(ellipse at center,#fffdf1 0%,#ffedc7 30%,#adf4ff 72%,#77c1ec 100%)}
+  .isles.travelling::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent var(--wave),#caffff88 calc(var(--wave) + 1%),#fff3be44 calc(var(--wave) + 3%),transparent calc(var(--wave) + 12%))}
   .isles.scope::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent min(40vw,40vh),#252a2c min(40.4vw,40.4vh),#090d12 min(41vw,41vh));pointer-events:none}
   .isles canvas{display:block;touch-action:none;width:100%;height:100%;outline-offset:-4px}
   .isles.full{position:fixed;z-index:9999;background:#18426a}
@@ -183,7 +185,7 @@ export function controls(root,options,on,commands){
     commands.configure();
     notify('Settings reset',1500);
   });
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, Space to jump, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
   const home=add(panel,'a','','xiaoxihome.com');
   home.href='https://xiaoxihome.com/';
@@ -213,7 +215,7 @@ export function controls(root,options,on,commands){
   const leave=button(bar,'Leave',commands.leave,'leave');
   timing.hidden=leave.hidden=true;
   const cockpit=button(bar,'Cockpit',commands.cockpit);
-  const move=button(root,'Move',()=>{},'pad'),jump=button(root,'Jump',commands.jump,'pad');
+  const move=button(root,'Move',()=>{},'pad'),jump=button(root,'Jump',e=>{if(e.detail===0)commands.jump()},'pad');
   const reverse=button(root,'Reverse',()=>{},'pad');
   reverse.hidden=true;
   reverse.classList.add('reverse');
@@ -222,8 +224,19 @@ export function controls(root,options,on,commands){
   on(reverse,'lostpointercapture',()=>commands.reverse(false));
   on(move,'pointerdown',e=>{move.setPointerCapture(e.pointerId);commands.move(true)});
   on(move,'lostpointercapture',()=>commands.move(false));
-  on(jump,'pointerdown',e=>{jump.setPointerCapture(e.pointerId);commands.brake(true)});
-  on(jump,'lostpointercapture',()=>commands.brake(false));
+  let jumpPointer=null;
+  on(jump,'pointerdown',e=>{
+    if(jumpPointer!==null||e.button!==0)return;
+    e.preventDefault();
+    jumpPointer=e.pointerId;
+    jump.setPointerCapture(jumpPointer);
+    commands.jumpPad(true);
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(jump,name,e=>{
+    if(e.pointerId!==jumpPointer)return;
+    jumpPointer=null;
+    commands.jumpPad(false);
+  });
   return {where,notify,setPanel,setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
     reverse.hidden=true;
     info.querySelector('h1,h2,h3,h4,h5,h6')?.toggleAttribute('hidden',mode!=='orbit');

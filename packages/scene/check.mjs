@@ -760,8 +760,10 @@ function explorerBounds(){
 const boundsStanding=explorerBounds();
 assert.ok(Math.abs(boundsStanding.min.y)<.006,'Boot soles at ground');
 assert.ok(boundsStanding.max.y>1.31&&boundsStanding.max.y<1.4,'Standing height '+boundsStanding.max.y);
+const {strideLength}=await import('./src/explorer.js');
+assert.ok(2*4.75/strideLength<4,'Running cadence below four footfalls per second');
 for(let n=0;n<60;n++){
-  map.player.pose(1.63/60);
+  map.player.pose(strideLength/60);
   avatar.updateMatrixWorld(true);
   avatar.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
 }
@@ -1066,15 +1068,13 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   assert.equal(map.ground(...woods.point(15,-63)),.145,'Cabin pier retained');
   assert.ok(destinations['Deer meadow']);
   const wildlife=map.forest.animals.children;
-  assert.equal(wildlife.length,8);
-  for(let step=0;step<=90;step++){
-    map.update(step*.1,{x:0,z:0});
-    for(const animal of wildlife){
-      const {x,z}=animal.position;
-      if(animal.name.startsWith('Rabbit'))assert.ok(Number.isFinite(map.ground(...woods.point(x,z))),animal.name);
-      else assert.equal(map.ground(...woods.point(x,z)),null,animal.name);
-    }
-  }
+  assert.deepEqual(wildlife.map(o=>o.name),['Buck','Doe','Fawn']);
+  for(const animal of wildlife)assert.equal(map.ground(...woods.point(animal.position.x,animal.position.z)),null,animal.name);
+  const pit=map.forest.pit;
+  assert.equal(map.ground(...woods.point(pit.position.x,pit.position.z)),null);
+  const flames=pit.getObjectByName('Campfire flames');
+  map.update(1.2,{x:0,z:0});
+  assert.equal(flames.material.uniforms.time.value,1.2);
   const hill=scene.getObjectByName('Pine ridge');
   const pane=scene.getObjectByName('Cabin glazing');
   for(const [name,[x,z]] of Object.entries(destinations))assert.ok(Number.isFinite(map.ground(x,z)),name);
