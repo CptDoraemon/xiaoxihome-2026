@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
+  Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -108,6 +108,28 @@ async function run(name){
         for(const [type,clientY] of [['pointerdown',100],['pointermove',100+amount],['lostpointercapture',100+amount]])
           canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY}));
       }finally{delete canvas.setPointerCapture}
+    }
+    if(name==='Council'){
+      select('Teleport','Council terrace');
+      capture('Escalator landing');
+      hold('KeyW',1);
+      hold('ArrowRight',Math.PI/4);
+      capture('East doors');
+      hold('KeyW',1.48);
+      capture('Centre aisle');
+      if(host.querySelector('.where').textContent!=='Council chamber')throw Error('Missed chamber');
+      hold('ArrowRight',Math.PI/2);
+      capture('Looking out');
+      hold('KeyW',1.48);
+      capture('Open landing');
+      hold('ArrowLeft',Math.PI/4);
+      hold('KeyW',1.33);
+      capture('Escalator return');
+      key('KeyE',true);key('KeyE',false);
+      for(let i=0;i<105;i++)tick();
+      const floor=host.querySelector('.where').textContent;
+      if(floor!=='Lobby')throw Error('Missed escalator to lobby, at '+floor);
+      capture('Lobby');
     }
     if(name==='Lumi'){
       select('Teleport','Lumi summit');

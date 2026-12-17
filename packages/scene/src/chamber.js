@@ -1,10 +1,20 @@
 import {cream,white,gold,steel,tau} from './palette.js';
 
+const bronze=0x76533d;
+
 // The chamber and terrace share the civic podium's world-space floor.
-export function chamber({T,scene,lanterns,box,cyl,rock,rod,sign}){
+export function chamber(api){
+  const {T,scene}=api;
   const {sin,cos,abs,hypot,PI}=Math;
   const X=-16,Y=3.4,Z=10.75,R=2.72,H=2.42;
-  const bronze=0x76533d,walnut=0x984e2c,oak=0xe19848,scarlet=0xa32036;
+  // Pivot the chamber east, toward the open escalator landing. Keep
+  // terrace furniture, balustrades and the podium in world coordinates.
+  const room=api.group(X-Z,0,Z+X);
+  room.name='Council chamber';
+  room.rotation.y=PI/2;
+  const inside=fn=>(...args)=>fn(...args,room);
+  const [box,cyl,rock,rod,sign]=[api.box,api.cyl,api.rock,api.rod,api.sign].map(inside);
+  const walnut=0x984e2c,oak=0xe19848,scarlet=0xa32036;
   const at=(a,r,h)=>[X+r*sin(a),Y+h,Z+r*cos(a)];
   function bay(c,a,r,h,w,height,d){
     box(c,...at(a,r,h),w,height,d).rotation.y=a;
@@ -14,14 +24,14 @@ export function chamber({T,scene,lanterns,box,cyl,rock,rod,sign}){
     const up=([x,y,z])=>[x,y+height,z];
     glass.push(...a,...b,...up(b),...a,...up(b),...up(a));
   }
-  function mesh(name,vertices,material,colors){
+  function mesh(name,vertices,material,colors,parent=room){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     if(colors)g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     g.computeVertexNormals();
     const m=new T.Mesh(g,material);
     m.name=name;
-    scene.add(m);
+    parent.add(m);
     return m;
   }
 
@@ -58,8 +68,8 @@ export function chamber({T,scene,lanterns,box,cyl,rock,rod,sign}){
       const h=H+.43*Math.sqrt(1-(r/2.76)**2)-.055;
       bay('!#fff3c2',mid,r*.997,h,r*.159,.028,.033);
     }
-    // Leave four bays clear for the double doors.
-    if(i<2||i>=N-2)continue;
+    // Leave six bays clear for the double doors.
+    if(i<3||i>=N-3)continue;
     if(i<18||i>=22)panel(at(a,R,0),at(b,R,0),H);
     const pier=i%8===0;
     bay(pier?walnut:steel,a,R,H/2,pier?.19:.036,H,pier?.18:.055);
@@ -67,22 +77,25 @@ export function chamber({T,scene,lanterns,box,cyl,rock,rod,sign}){
     if(pier){
       bay(bronze,a,2.61,1.52,.15,.38,.04);
       bay(gold,a,2.58,1.52,.11,.31,.04);
-      lanterns.push(...at(a,2.54,1.52));
+      api.lanterns.push(...at(a+PI/2,2.54,1.52));
     }
   }
   // Doors fold back beside the entrance so the terrace stays navigable.
   for(const k of [-1,1]){
-    const x=X+k*.84,z=Z+2.59;
+    const x=X+k*1.23,z=Z+2.43;
     box(bronze,x,Y+H/2,z,.075,H,.075);
-    panel([x,Y,z],[x+k*.73,Y,z+.34],2.14);
-    const end=x+k*.73;
-    box(bronze,end,Y+1.07,z+.34,.045,2.14,.055);
+    panel([x,Y,z],[x+k*.92,Y,z-.46],2.14);
+    const end=x+k*.92;
+    box(bronze,end,Y+1.07,z-.46,.045,2.14,.055);
     for(const h of [.07,2.1])
-      box(bronze,x+k*.365,Y+h,z+.17,.81,.09,.06).rotation.y=-k*.436;
-    box(gold,end-k*.12,Y+.95,z+.33,.033,.32,.04);
+      box(bronze,x+k*.46,Y+h,z-.23,1.03,.09,.06).rotation.y=k*.464;
+    box(gold,end-k*.12,Y+.95,z-.4,.033,.32,.04);
   }
-  box(bronze,X,Y+2.15,Z+2.59,1.71,.075,.09);
-  panel([X-.84,Y+2.15,Z+2.59],[X+.84,Y+2.15,Z+2.59],H-2.15);
+  box(bronze,X,Y+2.15,Z+2.43,2.48,.075,.09);
+  panel([X-1.23,Y+2.15,Z+2.43],[X+1.23,Y+2.15,Z+2.43],H-2.15);
+
+  sign('COUNCIL CHAMBER',X,Y+2.28,Z+2.49,1.34);
+  sign('←  LOBBY',X,Y+2.28,Z+2.37,1.14).rotation.y=PI;
 
   // Mayor's dais, civic crest, flags and clipped bay trees.
   box(0x163952,X,Y+1.21,Z-2.51,1.76,H,.11);
@@ -152,7 +165,31 @@ export function chamber({T,scene,lanterns,box,cyl,rock,rod,sign}){
       rock(steel,...at(a+.14/r,r+.013,.73),.023,.022,.029);
     }
   }
-  // Terrace balustrades use the same glass draw as the chamber.
+  // Bake the quarter-turn into the shared world-space glazing.
+  for(let i=0;i<glass.length;i+=3){
+    const x=glass[i],z=glass[i+2];
+    glass[i]=X+z-Z;
+    glass[i+2]=Z+X-x;
+  }
+  terraceFurniture(api,panel,X,Y);
+  mesh('Council and terrace glazing',glass,new T.MeshStandardMaterial({
+    color:0x83c6ef,roughness:.19,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide
+  }),null,scene);
+  return (x,z)=>{
+    if(z>13.57&&abs(x-X)>1.54&&abs(x-X)<5.96)return false;
+    // Inverse rotation into the chamber's original aisle coordinates.
+    const dx=abs(z-Z),dz=x-X,r=hypot(dx,dz);
+    if(dx>1.02&&dx<2.34&&abs(dz-(3.045-.5*dx))<.23)return false;
+    if(r>R+.16)return true;
+    if(r>R-.16)return dz>0&&dx<1.02;
+    if(dz<-.97&&dx<.88)return false;
+    if(r>1&&Math.atan2(dx,dz)>.69)return false;
+    return true;
+  };
+}
+
+function terraceFurniture({box,rock},panel,X,Y){
+  const {abs,hypot,sin,cos}=Math;
   function railing(x,z,u,v){
     const n=Math.ceil(hypot(u-x,v-z)/1.3);
     panel([x,Y,z],[u,Y,v],.72);
@@ -179,16 +216,4 @@ export function chamber({T,scene,lanterns,box,cyl,rock,rod,sign}){
       for(const k of [-1,1])box(0xb69277,u+k*.54,Y+.13,13.89,.17,.26,.28);
     }
   }
-  mesh('Council and terrace glazing',glass,new T.MeshStandardMaterial({
-    color:0x83c6ef,roughness:.19,transparent:true,opacity:.17,depthWrite:false,side:T.DoubleSide
-  }));
-  return (x,z)=>{
-    const dx=abs(x-X),dz=z-Z,r=hypot(dx,dz);
-    if(z>13.57 && dx>1.54 && dx<5.96)return false;
-    if(r>R+.16)return true;
-    if(r>R-.16)return dz>0&&dx<.68;
-    if(dz<-.97&&dx<.88)return false;
-    if(r>1 && Math.atan2(dx,dz)>.69)return false;
-    return true;
-  };
 }

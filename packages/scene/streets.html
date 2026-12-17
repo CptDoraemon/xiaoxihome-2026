@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Downtown walking clearance</title>
+<style>
+body{background:#162238;color:white;font:14px system-ui;margin:8px}
+canvas{display:block;max-width:100%;height:auto}
+</style>
+<p role="status">Mapping downtown…</p>
+<canvas width="1024" height="1024"></canvas>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {world} from './src/world.js';
+const map=world(T,new T.Scene());
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const n=512,span=64,unit=span/n;
+const clearance=new Float32Array(n*n);
+for(let i=0;i<clearance.length;i++){
+  const x=(i%n+.5)*unit-32,z=(Math.floor(i/n)+.5)*unit-32;
+  const campus=map.york.surface(x,z,0);
+  const floor=campus===undefined?map.ground(x,z):campus;
+  clearance[i]=floor===null||floor>.5?0:100;
+}
+// Two-pass chamfer approximation in eighths of a metre.
+for(const step of [1,-1]){
+  for(let i=step>0?n+1:n*n-n-2;i>n&&i<n*n-n-1;i+=step){
+    const j=i-n*step;
+    clearance[i]=Math.min(clearance[i],clearance[i-step]+1,clearance[j]+1,
+      clearance[j-1]+Math.SQRT2,clearance[j+1]+Math.SQRT2);
+  }
+}
+for(let i=0;i<clearance.length;i++){
+  const d=clearance[i]*unit;
+  ctx.fillStyle=!d?'#10162a':d<.5?'#b4554e':d<1?'#da9c46':d<1.5?'#44a99b':'#96dbb5';
+  ctx.fillRect(i%n*2,Math.floor(i/n)*2,2,2);
+}
+ctx.font='bold 12px system-ui';
+ctx.textAlign='center';
+for(let u=4;u<64;u+=4){
+  ctx.fillStyle='#0e20353b';
+  ctx.fillRect(u*16,0,1,1024);ctx.fillRect(0,u*16,1024,1);
+  ctx.fillStyle='white';
+  for(const v of [12,512,1016]){
+    ctx.fillText(u-32,u*16,v);ctx.fillText(u-32,v,16*u+4);
+  }
+}
+document.querySelector('p').textContent='Static clearance from a blocked point · red < 0.5 m · gold < 1 m · teal < 1.5 m · mint ≥ 1.5 m';
+</script>
+</html>

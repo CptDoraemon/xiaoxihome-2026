@@ -302,6 +302,14 @@ visitor.set(-14,0,15.25);
 ride('Enter');
 walkTo(-19.5,6.8);
 ride('terrace');
+for(let i=0;i<=40;i++){
+  const t=i/40;
+  for(const offset of [-.75,0,.75]){
+    assert.equal(route.surface(-12.32+offset,7.8+2.95*t),3.4,'Escalator landing clearance');
+    assert.equal(route.surface(-10.95-4.05*t,10.75+offset),3.4,'Wide east chamber entrance');
+  }
+}
+assert.equal(route.surface(-16,13.46),null,'Former front entrance is glazed');
 walkTo(-16,10.75);
 walkTo(-12.6,6.8);
 ride('lobby');

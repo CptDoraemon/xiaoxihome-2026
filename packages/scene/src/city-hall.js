@@ -4,8 +4,8 @@ import {chamber} from './chamber.js';
 const {abs,cos,sin,hypot,atan2,PI}=Math;
 export const landings={
   'City Hall lobby':['Lobby',-16,0,14.11,0],
-  'Council terrace':['Terrace',-11.4,3.4,13.35,1.65],
-  'Council chamber':['Terrace',-16,3.4,13.97,0],
+  'Council terrace':['Terrace',-12.32,3.4,7.95,PI],
+  'Council chamber':['Terrace',-11.54,3.4,10.75,PI/2],
   'West roof':['West roof',-22.47,8.08,13.68,-1.15],
   'East roof':['East roof',-9.53,11.08,13.68,1.15]
 };
