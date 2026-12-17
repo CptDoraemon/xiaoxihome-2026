@@ -174,3 +174,4 @@ version and gets a line in the change log below.
 - Preview uses the standard puppy model with rug naps and porch visits. No changes to the archived script.
 - Centre Island cockpit camera now uses the cutaway tour plane. Jet windshield follows a new nose profile. Controls unchanged.
 - Hiking Island opening adapts to aspect ratio and a more northerly island position.
+- Preview lake tunnel uses shorter underwater visibility and soft surface light. The Niagara portal stays visible from Lumi trail.

@@ -1194,15 +1194,17 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 {
   const {section,train}=map.west;
   const waterShell=scene.getObjectByName('Underwater horizon');
-  for(const x of [-58,-75.9,-76.1,-78,-82,-90,tunnelEnd+2]){
+  for(const x of [-58,-75.9,-76.1,-78,-82,-90,tunnelEnd+2,tunnelEnd-18,tunnelEnd-32]){
     const {y,z}=section(x);
     map.update(1,{x,y,z});
     assert.ok(waterShell.visible&&waterShell.parent.visible,'Water present on approach');
     ray.set(new T.Vector3(x,y+1.3,z+1.8),new T.Vector3(1,0,0));
     assert.equal(ray.intersectObject(waterShell).length,0,'No water wall across Toronto exit');
+    ray.ray.direction.set(-1,0,0);
+    assert.equal(ray.intersectObject(waterShell).length,0,'No water wall across Niagara exit');
     ray.ray.direction.set(0,1,0);
     const roof=ray.intersectObject(waterShell)[0];
-    if(x< -79)assert.ok(Math.abs(roof.point.y+.68)<.001,'Underwater ceiling at lake surface');
+    if(x< -79&&x>tunnelEnd)assert.ok(Math.abs(roof.point.y+.68)<.001,'Underwater ceiling at lake surface');
     else assert.equal(roof,undefined,'Open sky above ramp');
   }
   const doors=map.actions.filter(a=>a.go===train);

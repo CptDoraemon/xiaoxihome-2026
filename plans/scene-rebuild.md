@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** After 1da7f64 moved island north and tuned the opening. Next shorten underwater visibility and change the lake ceiling.
+**Current handover status.** Local main through the Niagara portal and water review. Gait 9512ea7, east portal c572e33, flights b1b04c4, puppy acd6468, cockpit 1da7f64 and island 11dd4fc. Built Bwx94ue_. Default unchanged. No new publication.
 
 ## Checkpoints before compaction
 
@@ -399,3 +399,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Responsive sunset framing
 
 - Moved Hiking Island 16 m north to (42, −102.2). IAB compared wide desktop and portrait framing with supplied references. Fine tuned yaw and range, replaced superseded radial-distance test with position and projection checks. Airport corners outside seven aspect ratios including 1883 × 900 and 374 × 816. Summit framing, geometry and builds passed C8MSy9SJ.
+
+### Lumi descent and underwater visibility
+
+- Replayed walking inputs from Lumi summit down six flights, along the cliff and into the lake tunnel. Saw sky through the arch corners and the sudden appearance of the rail ties and ribs after the crossing. Extended the visibility range past the trail and fitted the rock above the arch. Added distance haze through glazing, softened the lake ceiling into moving broad bands and eased the distant road into blue fog. IAB Lumi and Through completed after the changes with no logged errors. Geometry, standalone scene, multiplayer and Vite production builds passed Bwx94ue_.

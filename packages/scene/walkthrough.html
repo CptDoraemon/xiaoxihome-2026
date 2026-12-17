@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Through:[],Jets:[],Puppy:[],
+  Bridge:[],Tunnel:[],Through:[],Lumi:[],Jets:[],Puppy:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -96,13 +96,52 @@ async function run(name){
     tick();
     select('Camera views','Overview');
     key('KeyG',true);key('KeyG',false);
+    const hold=(code,seconds)=>{
+      key(code,true);
+      while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
+      key(code,false);
+    };
+    function tilt(amount){
+      // Synthetic pointers have no OS capture.
+      canvas.setPointerCapture=()=>{};
+      try{
+        for(const [type,clientY] of [['pointerdown',100],['pointermove',100+amount],['lostpointercapture',100+amount]])
+          canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY}));
+      }finally{delete canvas.setPointerCapture}
+    }
+    if(name==='Lumi'){
+      select('Teleport','Lumi summit');
+      capture('Summit');
+      hold('ArrowLeft',(2.54-Math.PI/2)/2);
+      const walk=(code,length)=>hold('Key'+code,length/2.8);
+      walk('S',.73);walk('A',2.37);
+      for(let flight=6;flight>0;flight--){
+        hold('ArrowLeft',Math.PI/2);
+        walk('W',5.6);
+        if(flight%2===0)capture('Flight '+flight);
+        if(flight>1)walk('D',2);
+      }
+      walk('W',1.7);
+      capture('Trail');
+      walk('W',6);
+      tilt(-96);
+      walk('W',1.5);
+      capture('Cliff');
+      walk('W',3.6);
+      capture('Mouth');
+      for(const [metres,title] of [[1,'Crossing'],[3,'Cave'],[2,'Station']]){
+        hold('KeyW',metres/4.75);capture(title);
+      }
+      hold('KeyA',1.35/4.75);
+      for(const [metres,title] of [[5,'Roundabout'],[4,'Rail'],[3,'Arch'],[3,'Rocks'],[5,'Ribs'],[2,'Water'],[5,'Glass'],[6,'Lake']]){
+        hold('KeyW',metres/4.75);capture(title);
+        await new Promise(requestAnimationFrame);
+      }
+      const district=host.querySelector('.where').textContent;
+      if(district!=='Lake tunnel')throw Error('Stopped in '+district);
+    }
     if(name==='Tunnel'||name==='Through'){
       select('Teleport','Hot dog stand');
-      const hold=(code,seconds)=>{
-        key(code,true);
-        while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
-        key(code,false);
-      };
       capture('Hot dog stand');
       // Walk round the south side and cross after the streetcar leaves.
       hold('KeyS',6/4.75);
@@ -157,12 +196,7 @@ async function run(name){
       for(let frame=1;frame<=800;frame++){
         if(frame===240){
           select('Teleport','Cabin');
-          // Synthetic pointers have no OS capture.
-          canvas.setPointerCapture=()=>{};
-          try{
-            for(const [type,clientY] of [['pointerdown',100],['pointermove',232],['lostpointercapture',232]])
-              canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY}));
-          }finally{delete canvas.setPointerCapture}
+          tilt(132);
         }
         tick();
         if(frame%80===0)await new Promise(requestAnimationFrame);

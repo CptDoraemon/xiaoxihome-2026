@@ -41,7 +41,29 @@ export function western(api){
   // begins above vertical jambs to clear the outboard upper windows.
   const arch=i=>[5.6*cos(i*PI/12),2.9+2.76*sin(i*PI/12)];
   const lining=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true});
-  const glazing=new T.MeshBasicMaterial({color:0x4adfff,transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide});
+  // Restrict haze to the water seen through the arch. Long sight lines
+  // through the side panes fade first, leaving the road and rails clear.
+  const glazing=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`
+      varying vec3 eye;
+      varying float height;
+      void main(){
+        eye=(modelViewMatrix*vec4(position,1.)).xyz;
+        height=position.y;
+        gl_Position=projectionMatrix*vec4(eye,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 eye;
+      varying float height;
+      void main(){
+        float surface=smoothstep(-6.8,-1.2,height);
+        float haze=smoothstep(4.,17.,length(eye));
+        vec3 water=mix(vec3(.002,.043,.085),vec3(.014,.235,.32),surface);
+        gl_FragColor=vec4(water,mix(.23,.98,haze));
+        #include <colorspace_fragment>
+      }`
+  });
   function flush(){
     if(solid.length)finish(solid,lining,'GO corridor');
     if(glass.length)finish(glass,glazing,'Lake glazing');
@@ -80,10 +102,13 @@ export function western(api){
   }
   // Seal only the space above the entrance arch. The road and rail
   // opening must stay clear when looking out from below lake level.
-  const portal=section(-79);
-  for(let j=0;j<12;j++){
-    const a=portal.point(...arch(j)),b=portal.point(...arch(j+1));
-    quad(a,b,[b[0],-.68,b[2]],[a[0],-.68,a[2]],j%2?0x4a6472:0x536d78);
+  for(const x of [-79,tunnelEnd]){
+    const portal=section(x),top=x===tunnelEnd?-.42:-.68;
+    for(let j=0;j<12;j++){
+      const a=portal.point(...arch(j)),b=portal.point(...arch(j+1));
+      const stone=j%2?0x635160:0x745f69;
+      quad(a,b,[x,top,b[2]],[x,top,a[2]],x===tunnelEnd?stone:j%2?0x4a6472:0x536d78);
+    }
   }
   flush();
   const details=group();
@@ -134,13 +159,17 @@ export function western(api){
       varying vec3 pos;
       uniform float time;
       void main(){
-        float depth=smoothstep(-3.,4.,pos.y);
-        vec2 p=pos.xz+pos.y*.4;
-        float ripples=sin(p.x*3.+sin(p.y*3.+time))+cos(p.y*4.+sin(p.x*2.-time));
-        float light=pow(max(0.,.5+.25*ripples),6.);
-        light*=1.-smoothstep(.45,1.65,length(fwidth(p)));
-        vec3 c=mix(vec3(.004,.055,.14),vec3(.015,.56,.72),depth*depth);
-        c+=vec3(.35,.53,.48)*light*depth;
+        // Broad bands of diffuse skylight across the underside of the lake.
+        float surface=smoothstep(-3.,4.,pos.y);
+        vec2 p=mat2(.8,-.6,.6,.8)*pos.xz;
+        float t=time*.43;
+        float swell=sin(.47*p.x+.32*p.y+t)+.55*sin(.79*p.y-.36*p.x-t);
+        float wave=sin(1.93*p.y+swell-t+.43*sin(p.x+t));
+        float veil=smoothstep(-1.45,1.5,swell+.35*wave);
+        float sheen=smoothstep(.46,1.,wave)*(1.-smoothstep(.2,1.,length(fwidth(p))));
+        vec3 sky=mix(vec3(.006,.128,.22),vec3(.043,.41,.49),veil);
+        sky+=vec3(.08,.13,.12)*sheen*veil;
+        vec3 c=mix(vec3(.002,.025,.062),sky,surface*surface);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
@@ -157,6 +186,35 @@ export function western(api){
     }
   }
   details.add(backdrop);
+  // Fade the outer reef into deep water just beyond the nearby fish.
+  // Follow the bend to avoid closing either portal with a flat end wall.
+  const curtain=[];
+  for(let x=-79;x>tunnelEnd;x--)for(const side of [-1,1]){
+    const edge=u=>section(u).point(side*9.8);
+    const a=edge(x),b=edge(x-1);
+    const low=p=>[p[0],-8.6,p[2]],high=p=>[p[0],-.69,p[2]];
+    curtain.push(...low(a),...low(b),...high(b),...low(a),...high(b),...high(a));
+  }
+  const reef=new T.BufferGeometry();
+  reef.setAttribute('position',new T.Float32BufferAttribute(curtain,3));
+  const haze=new T.Mesh(reef,new T.ShaderMaterial({
+    side:T.DoubleSide,transparent:true,depthWrite:false,
+    vertexShader:`
+      varying float height;
+      void main(){
+        height=position.y;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying float height;
+      void main(){
+        float sun=smoothstep(-8.,-.7,height);
+        gl_FragColor=vec4(mix(vec3(.002,.035,.08),vec3(.013,.221,.306),sun),.85);
+        #include <colorspace_fragment>
+      }`
+  }));
+  haze.renderOrder=-1;
+  details.add(haze);
   const school=group(0,0,0,details);
   for(let i=0;i<span*2;i++){
     const x=-79-random()*(span-2),k=i%2?1:-1,a=section(x);
@@ -178,7 +236,7 @@ export function western(api){
     return x<-39&&Math.abs(z-section(x).z)<(x<tunnelEnd?56:13);
   }
   animate.push((t,p)=>{
-    details.visible=p.x< -29&&p.x>tunnelEnd-16&&abs(p.z-section(p.x).z)<22;
+    details.visible=p.x< -29&&p.x>tunnelEnd-48&&abs(p.z-section(p.x).z)<22;
     waterTime.value=t;
     school.position.set(.65*sin(t),.18*sin(2*t),0);
   });

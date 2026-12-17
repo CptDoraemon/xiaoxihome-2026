@@ -2,7 +2,7 @@ import {portal} from './portal.js';
 import {viewRange} from './view-range.js';
 import {spatialResolve} from './resolve.js';
 import {iceReflection} from './ice-reflection.js';
-import {woods,islandView,fallsRegion,caveMouth,field} from './regions.js';
+import {woods,islandView,fallsRegion,caveMouth,tunnelEnd,field} from './regions.js';
 import {chaseDistance} from './camera.js';
 import { battery, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
@@ -755,6 +755,8 @@ async function start(T,root,options,stage,abort){
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
   }
   const solarPoint=new T.Vector3();
+  const tunnelFog=new T.Fog(0x164c60,16,72);
+  const lakeTint=tunnelFog.color.clone();
   function draw(){
     // Both the dome and lake use the same disk in render-target pixels.
     camera.updateMatrixWorld();
@@ -769,7 +771,18 @@ async function start(T,root,options,stage,abort){
     reflection.render(renderer,camera,target.width,target.height);
     const composite=target.samples||target.width!==canvas.width||target.height!==canvas.height;
     renderer.setRenderTarget(composite?target:null);
+    // Ease out the distant sunset fog under the lake without tinting
+    // the sky uniforms or changing visibility at either station.
+    const air=scene.fog,{x,y}=camera.position;
+    if(y<0&&x>tunnelEnd&&x< -79){
+      const fade=T.MathUtils.smoothstep(Math.min(x-tunnelEnd,-79-x),0,28);
+      tunnelFog.color.copy(air.color).lerp(lakeTint,Math.min(1,fade*3));
+      tunnelFog.near=T.MathUtils.lerp(air.near,16,fade);
+      tunnelFog.far=T.MathUtils.lerp(air.far,72,fade);
+      scene.fog=tunnelFog;
+    }
     renderer.render(scene,camera);
+    scene.fog=air;
     if(composite)resolve.draw(renderer);
     triangles=renderer.info.render.triangles;
     return renderer.info.render.calls;
