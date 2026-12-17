@@ -57,7 +57,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Bridge:[],Tunnel:[],Through:[],
+  Bridge:[],Tunnel:[],Through:[],Jets:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -150,6 +150,15 @@ async function run(name){
           hold('KeyW',(u-x)/4.75);x=u;
           capture('Return '+u);
         }
+      }
+    }
+    if(name==='Jets'){
+      select('Camera views','Airport');
+      // Start on a fresh load to follow the first service.
+      for(let frame=1;frame<=1420;frame++){
+        tick();
+        if(frame%80===0)await new Promise(requestAnimationFrame);
+        if([60,265,273,600,1242,1248,1260,1280,1320,1340,1360,1410].includes(frame))capture(frame/20+' s');
       }
     }
     if(name==='Bridge'){

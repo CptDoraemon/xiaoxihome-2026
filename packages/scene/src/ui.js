@@ -18,11 +18,13 @@ export function controls(root,options,on,commands){
   .isles.travelling::after{content:"";position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(ellipse at center,transparent var(--wave),#caffff88 calc(var(--wave) + 1%),#fff3be44 calc(var(--wave) + 3%),transparent calc(var(--wave) + 12%))}
   .isles.scope::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent min(40vw,40vh),#252a2c min(40.4vw,40.4vh),#090d12 min(41vw,41vh));pointer-events:none}
-  .isles canvas{display:block;touch-action:none;width:100%;height:100%;outline-offset:-4px}
+  .isles canvas{display:block;touch-action:none;width:100%;height:100%}
   .isles.full{position:fixed;z-index:9999;background:#18426a}
   .isles :is(button,select,summary){background:#142c43e8;border:1px solid #ffffff45;border-radius:18px;padding:8px 13px;color:white;font:inherit;cursor:pointer;touch-action:none}
   .isles button:hover,.isles button[aria-pressed=true]{background:#156578}
   .isles :focus-visible{outline:3px solid #ffcf71}
+  .isles canvas:focus-visible{outline:none;border-radius:0}
+  .isles:has(canvas:focus-visible) .where{text-decoration:underline 2px;text-underline-offset:3px}
   .isles .bar,.isles .corner,.isles .info{position:absolute;display:flex;gap:5px;align-items:center}
   .isles .bar{bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap}
   .isles .corner{top:14px;left:14px;align-items:flex-start}

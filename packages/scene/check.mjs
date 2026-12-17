@@ -704,12 +704,28 @@ map.tour.depart();
 assert.ok(plane.position.distanceTo(base)<.01);
 const bounds=[[-60.1,-50.36,1.26],[-43.8,-43.02,.18],[-55.69,-47.41,.14],[-52.31,-47.41,.14]];
 const wing=new T.Vector3();
-let hidden=0,maxDeparture=0;
+let hidden=0,maxDeparture=0,priorJet,previousPose;
+const jetTracks=new Set();
 for(let i=0;i<=airport.cycle*40;i++){
   airTime(i/20);
   const jet=airport.plane;
   assert.equal(airport.jets.filter(j=>j.visible).length,Number(jet.visible));
   if(!jet.visible){hidden++;continue}
+  if(jet===priorJet){
+    const step=jet.position.clone().sub(previousPose.position);
+    assert.ok(step.length()<1 && jet.quaternion.angleTo(previousPose.rotation)<.06,'Continuous jet turn');
+    if(step.length()>.001){
+      assert.ok(step.setY(0).normalize().dot(new T.Vector3(Math.sin(jet.rotation.y),0,Math.cos(jet.rotation.y)))>.999,'Forward taxi');
+      if(jet.position.y>.2){
+        const arrival=step.x>0;
+        assert.ok(jet.position.x<airportX-5,'Airborne west of runway crossing');
+        assert.ok((jet.position.z-airportZ-1.37)*(arrival?1:-1)>2,'Western runway direction');
+        jetTracks.add(arrival?'arrival':'departure');
+      }
+    }
+  }
+  priorJet=jet;
+  previousPose={position:jet.position.clone(),rotation:jet.quaternion.clone()};
   const range=Math.hypot(jet.position.x,jet.position.z);
   const outside=Math.hypot(Math.max(0,Math.abs(jet.position.x)-21),Math.max(0,Math.abs(jet.position.z)-21));
   assert.ok(range>47&&outside>18,'Jet must stay outside TTC loop');
@@ -730,6 +746,7 @@ for(let i=0;i<=airport.cycle*40;i++){
     for(const [a,b,r] of bounds)assert.ok(Math.hypot(x-a,z-b)>r,'Wing intersects obstacle at '+[a,b]);
   }
 }
+assert.equal(jetTracks.size,2);
 assert.ok(maxDeparture>350&&hidden===400);
 airTime(0);
 const departing=airport.plane;

@@ -1159,7 +1159,7 @@ async function start(T,root,options,stage,abort){
       new Promise(resolve=>{deadline=setTimeout(resolve,15000)})]);
   }finally{clearTimeout(deadline)}
   stage('Almost there…',.95);
-  view('Cabin',true);
+  view('Hiking Island',true);
   tick(performance.now());
   return {
     get paused(){return paused},

@@ -170,3 +170,4 @@ version and gets a line in the change log below.
 - uljzMfjv adds Campfire Travel, animated portal effects and repeat-on-hold jumping, slows the running cadence, removes rabbits and keeps Auto quality on first drag. Updated handoff §§3 and 8.
 - CGhO_Ekq revises the running pose with earlier heel recovery and a lower forward swing. Speed and inputs unchanged.
 - Preview adds Hot dog stand travel and open lake tunnel portals. No handle changes.
+- Preview opens on Hiking Island. Airport jets use western thresholds and turn before boarding. Canvas loses full perimeter highlight.
