@@ -678,6 +678,20 @@ assert.ok(reached.has(field.point(-54,-45.5).map(v=>Math.round(v*4)).join(',')),
 assert.equal(map.ground(...field.point(-54,-52.6)),null,'Rear glazing');
 assert.equal(map.ground(...field.point(-51.83,-49.65)),null,'Terminal seats');
 assert.equal(map.road(...field.point(-54,-49.7),0,.07),null);
+// The canopy covers a real opening. From above, the first opaque hull
+// surface in the seat well must be the floor, well below the sill.
+{
+  const shell=plane.getObjectByName('Twin shell');
+  const geometry=shell.geometry,copy=new T.Mesh(geometry,shell.material);
+  for(const z of [-.35,0,.43])for(const x of [-.15,0,.15]){
+    const ray=new T.Raycaster(new T.Vector3(x,2,z),new T.Vector3(0,-1,0));
+    const hit=ray.intersectObject(copy)[0];
+    assert.ok(hit&&Math.abs(hit.point.y-.758)<.001,'Open cockpit above floor');
+  }
+  const sight=new T.Raycaster(new T.Vector3(...plane.userData.eye).divideScalar(.91),new T.Vector3(0,0,1));
+  assert.equal(sight.intersectObject(copy).length,0,'Tour pilot horizon');
+  assert.ok(plane.getObjectByName('Tour canopy').material.transparent);
+}
 const airTime=t=>map.update(t,{x:0,z:0});
 airTime(0);
 const base=plane.position.clone();

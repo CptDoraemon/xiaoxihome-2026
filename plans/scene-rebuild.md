@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Through b1b04c4 plus standard puppy. Next improve northwest jet windshield and open the Centre Island cockpit.
+**Current handover status.** Aircraft and puppy complete locally after acd6468. Next tune Hiking Island opening to desktop and mobile screenshots and shift north to clear the airport.
 
 ## Checkpoints before compaction
 
@@ -391,3 +391,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### Cabin puppy visits
 
 - At explicit user request adapted only the standard five-mesh puppy and its pose animation. Added yard and doorway route, shorter and longer visits, closing eyes, breathing and sleeping on the rug. IAB followed entry, nap and departure. Adjusted resting direction and hind legs. Checked two naps and four doorway crossings at 30 Hz. Builds passed C2ASjHeT.
+
+### Windscreen and cockpit geometry
+
+- Rebuilt jet nose around six framed panes. Split door panels along hull facets after close inspection. Opened both club twins and used the physical seat well, instruments and canopy for Centre Island pilot mode. IAB aircraft sheet and pilot to chase test passed, then adjusted seat view and dials. Geometry rays through cutout and builds passed DTTtBnJa.

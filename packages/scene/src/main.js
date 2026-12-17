@@ -259,7 +259,7 @@ async function start(T,root,options,stage,abort){
     mode=mode===next?'orbit':next;
     followTram=spin=cockpit=false;
     aircraft.userData.exterior.visible=true;
-    aircraft.userData.cockpit.visible=false;
+    if(aircraft.userData.cockpit)aircraft.userData.cockpit.visible=false;
     aircraft=map.plane;
     leaveVehicle();
     endLookout();
@@ -901,8 +901,10 @@ async function start(T,root,options,stage,abort){
     }
     const flightDeck=aircraft.userData;
     const pilot=mode==='fly'&&cockpit;
-    flightDeck.exterior.visible=!pilot;
-    flightDeck.cockpit.visible=pilot;
+    if(flightDeck.cockpit){
+      flightDeck.exterior.visible=!pilot;
+      flightDeck.cockpit.visible=pilot;
+    }
     if(mode==='fly'){
       focus.copy(aircraft.position);
       focus.y+=1.05;

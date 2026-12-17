@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Aircraft geometry review</title>
+<style>body{margin:0;background:#16253b}canvas{display:block;width:100%}</style>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {studio} from './src/studio.js';
+import {airliner} from './src/airliner.js';
+import {twinProp} from './src/twin-prop.js';
+
+const scene=new T.Scene(),s={...studio(T,scene),T,animate:[]};
+const jet=airliner(s),twin=twinProp(s,0,0,0,0,1,scene,true);
+s.finish();
+const light=new T.DirectionalLight(0xffecd0,2);
+light.position.set(3,4,5);
+scene.add(new T.HemisphereLight(0xffffff,0xffdead,1.8),light);
+const camera=new T.PerspectiveCamera(38,1.5,.015,50);
+const renderer=new T.WebGLRenderer({antialias:true});
+renderer.setSize(1350,900);
+renderer.setClearColor(0x95cce7);
+renderer.setScissorTest(true);
+document.body.append(renderer.domElement);
+function shot(i,eye,target,fov=38){
+  jet.visible=i<3;
+  twin.visible=!jet.visible;
+  camera.position.set(...eye);
+  camera.lookAt(...target);
+  camera.fov=fov;
+  camera.updateProjectionMatrix();
+  const bounds=[i%3*450,600-300*Math.floor(i/3),450,300];
+  renderer.setViewport(...bounds);
+  renderer.setScissor(...bounds);
+  renderer.render(scene,camera);
+}
+shot(0,[0,1.84,5.7],[0,1.39,3]);
+shot(1,[2,2.31,5],[0,1.39,3]);
+shot(2,[3,1.8,3.25],[0,1.39,2.71]);
+shot(3,[1.67,2.08,1.49],[0,1.1,.1]);
+shot(4,[0,3.48,.19],[0,1,.1]);
+shot(5,[2,1.24,.13],[0,1.2,.13]);
+shot(6,[0,1.4,.067],[0,1.31,1.067],79);
+shot(7,[0,1.4,.067],[1,1.06,.8],74);
+shot(8,[0,1.4,.067],[0,.65,1.148],74);
+</script>
+</html>

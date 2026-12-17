@@ -252,22 +252,9 @@ export function centreIsland(s){
 function islandTour(s){
   const {T,group,box,cyl,animate,scene}=s;
   const plane=group(),exterior=twinProp(s,0,0,0,0,.91,plane,true);
-  const cockpit=group(0,0,0,plane);
   plane.name='Centre Island sightseeing flight';
   const {props,gear}=exterior.userData;
-  Object.assign(plane.userData,{exterior,cockpit,gear,eye:[0,1.275,.135]});
-  cockpit.visible=false;
-  box(steel,0,.948,.64,.94,.24,.16,cockpit);
-  for(let j=-2;j<=2;j++){
-    cyl(0x253448,j*.153,.99,.55,.064,.03,.064,cockpit).rotation.x=PI/2;
-    box(gold,j*.153,.992,.53,.01,.086,.007,cockpit).rotation.z=.51*j;
-  }
-  for(const side of [-1,1]){
-    box(white,side*.46,1.25,.56,.044,.57,.046,cockpit).rotation.z=side*.28;
-    box(red,side*1.19,.77,.05,1.72,.09,.54,cockpit);
-    cyl(red,side*.91,.8,.32,.25,.81,.25,cockpit).rotation.x=PI/2;
-  }
-  box(cream,0,1.52,.55,.81,.054,.064,cockpit);
+  Object.assign(plane.userData,{exterior,gear,eye:[0,1.275,.061]});
   const path=new T.CatmullRomCurve3([
     [8,.01,66],[3,.01,66],[-3,.01,66],[-8,.39,66],[-15,3.3,66],
     [-36,13,57],[-49,17,28],[-47,20,-13],[-27,25,-42],

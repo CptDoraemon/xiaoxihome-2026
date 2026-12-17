@@ -172,3 +172,4 @@ version and gets a line in the change log below.
 - Preview adds Hot dog stand travel and open lake tunnel portals. No handle changes.
 - Preview opens on Hiking Island. Airport jets use western thresholds and turn before boarding. Canvas loses full perimeter highlight.
 - Preview uses the standard puppy model with rug naps and porch visits. No changes to the archived script.
+- Centre Island cockpit camera now uses the cutaway tour plane. Jet windshield follows a new nose profile. Controls unchanged.

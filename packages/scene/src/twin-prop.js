@@ -22,6 +22,7 @@ export function twinProp({T,group,box,cyl,ball,rod,barriers},x,y,z,yaw,size,pare
     [1.36,.792,.272,.245],[1.65,.798,.013,.013]];
   const at=([d,h,w,r],a)=>[w*Math.cos(a),h+r*Math.sin(a),d];
   for(let j=0;j<sections.length-1;j++)for(let i=0;i<24;i++){
+    if((j===2||j===3)&&i>=2&&i<10)continue;
     const a=i*tau/24,b=(i+1)*tau/24,l=sections[j],r=sections[j+1];
     quad(at(l,a),at(r,a),at(r,b),at(l,b),i>=13&&i<=22||j<5&&(i===0||i===11)?paint:white);
   }
@@ -51,25 +52,68 @@ export function twinProp({T,group,box,cyl,ball,rod,barriers},x,y,z,yaw,size,pare
     }
     ball(silver,u,.784,.955,.118,.118,.173,body);
   }
+  // Remove the upper eight facets between the bulkheads. Carry their
+  // exact edges down to the cockpit floor and across the sliding canopy.
+  const arches=[],glass=[];
+  for(let i=2;i<=4;i++){
+    const rim=Array.from({length:9},(_,k)=>at(sections[i],(k+2)*tau/24));
+    const [x,y,z]=rim[0];
+    if(i!==3){
+      for(let j=0;j<8;j++)quad(rim[j],rim[j+1],[rim[j+1][0],y,z],[rim[j][0],y,z],white);
+      quad([x,y,z],[-x,y,z],[-x,.758,z],[x,.758,z],ink);
+    }
+    if(i>2){
+      const [a,b,c]=arches.at(-1)[0];
+      for(const s of [-1,1]){
+        quad([s*a,b,c],[s*x,y,z],[s*x,.758,z],[s*a,.758,c],steel);
+        rod(white,[s*a,b,c],[s*x,y,z],.019,body);
+      }
+      quad([a,.758,c],[x,.758,z],[-x,.758,z],[-a,.758,c],ink);
+    }
+    arches.push(rim);
+  }
+  const arch=(z,w,h,y)=>Array.from({length:9},(_,i)=>{
+    const a=i*Math.PI/8;
+    return [w*Math.cos(a),y+h*Math.sin(a),z];
+  });
+  const canopy=[arches[0],arch(-.32,.332,.508,.956),arch(.04,.383,.616,.976),
+    arch(.375,.375,.524,.981),arches[2]];
+  for(let i=1;i<canopy.length;i++)for(let j=0;j<8;j++){
+    const a=canopy[i-1],b=canopy[i];
+    glass.push(...a[j],...a[j+1],...b[j],...b[j],...a[j+1],...b[j+1]);
+    if(i===1||i===4)rod(white,b[j],b[j+1],.014,body);
+  }
+  const dome=new T.BufferGeometry();
+  dome.setAttribute('position',new T.Float32BufferAttribute(glass,3));
+  dome.computeVertexNormals();
+  const glazing=new T.Mesh(dome,new T.MeshStandardMaterial({
+    color:0x82cef2,transparent:true,opacity:.24,roughness:.18,depthWrite:false,side:T.DoubleSide
+  }));
+  glazing.name='Tour canopy';
+  body.add(glazing);
+  box(0x9b5637,0,.847,-.056,.397,.102,.345,body);
+  box(0xc07944,0,1.069,-.233,.403,.502,.102,body).rotation.x=-.21;
+  box(ink,0,1.318,-.284,.253,.125,.091,body);
+  box(steel,0,1.013,.61,.58,.256,.167,body);
+  for(let j=-2;j<=2;j++){
+    cyl(silver,j*.108,1.064,.518,.049,.015,.049,body).rotation.x=Math.PI/2;
+    cyl(ink,j*.108,1.064,.51,.044,.012,.044,body).rotation.x=Math.PI/2;
+    for(let k=-2;k<=2;k++){
+      const a=k*.87;
+      box(white,j*.108+.035*Math.sin(a),1.064+.035*Math.cos(a),.502,.004,.009,.003,body).rotation.z=-a;
+    }
+    box(gold,j*.108,1.074,.499,.005,.041,.004,body).rotation.z=.51*j;
+  }
+  rod(ink,[0,.818,.33],[0,1.008,.297],.016,body);
+  rod(ink,[-.103,1.008,.297],[.103,1.008,.297],.013,body);
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
   const shell=new T.Mesh(geometry,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}));
   shell.castShadow=shell.receiveShadow=true;
+  shell.name='Twin shell';
   body.add(shell);
-  const canopy=new T.Mesh(new T.SphereGeometry(1,18,8,0,tau,0,Math.PI/2),
-    new T.MeshStandardMaterial({color:0x69c7f4,transparent:true,opacity:.39,roughness:.18,depthWrite:false}));
-  canopy.position.set(0,1.022,.129);
-  canopy.scale.set(.373,.58,.843);
-  body.add(canopy);
-  for(let i=0;i<10;i++){
-    const arch=j=>[.354*Math.cos(j*Math.PI/10),1.02+.549*Math.sin(j*Math.PI/10),-.137];
-    rod(white,arch(i),arch(i+1),.017,body);
-  }
-  box(0xc07944,0,1.228,-.155,.409,.382,.109,body).rotation.x=-.23;
-  box(steel,0,1.129,.611,.41,.184,.133,body);
-  for(const u of [-.11,0,.11])box(gold,u,1.168,.541,.061,.044,.015,body);
   for(const s of [-1,0,1]){
     const d=s?-.179:1.137,u=s*1.18;
     rod(silver,[s*.951,.655,d-.07],[u,.176,d],.055,gear);

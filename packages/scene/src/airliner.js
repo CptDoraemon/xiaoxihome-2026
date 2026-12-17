@@ -17,10 +17,11 @@ export function airliner({T,group,box,cyl,rod,animate},red=0xe81f31){
     }
   }
   function quad(a,b,c,d,paint){tri(a,b,c,paint);tri(a,c,d,paint)}
-  function loft(stations,paint){
+  function loft(stations,paint,open=false){
     for(let i=1;i<stations.length;i++){
       const a=stations[i-1],b=stations[i];
       for(let j=0;j<a.length;j++){
+        if(open&&i>=7&&i<=9&&j>=1&&j<9)continue;
         const k=(j+1)%a.length;
         quad(a[j],a[k],b[k],b[j],paint(i,j));
       }
@@ -34,7 +35,8 @@ export function airliner({T,group,box,cyl,rod,animate},red=0xe81f31){
     [-1.99,1.32,.661,.63],[-1.41,1.29,.726,.693],[1.97,1.29,.726,.693],
     [2.45,1.28,.704,.679],[2.87,1.25,.637,.611],[3.3,1.16,.514,.443],
     [3.58,1.12,.36,.299],[3.74,1.115,.205,.173],[3.8,1.113,.009,.009]];
-  loft(hull.map(([z,y,w,h])=>section(0,y,z,w,h)),(_,j)=>j>=11&&j<=18?0xe0e5f0:white);
+  const rings=hull.map(([z,y,w,h])=>section(0,y,z,w,h));
+  loft(rings,(_,j)=>j>=11&&j<=18?0xe0e5f0:white,true);
   // Map decals to the exact faceted hull by interpolating between ring vertices.
   function skin(s,z,angle,lift=.008){
     const i=hull.findIndex(row=>row[0]>=z),a=hull[i-1],b=hull[i];
@@ -50,9 +52,15 @@ export function airliner({T,group,box,cyl,rod,animate},red=0xe81f31){
     }
     function panel(z,w,low,high,paint,lift){
       const p=(u,h)=>skin(s,z+w*u,h,lift);
-      const corners=[[-.5,low+.14],[-.37,low],[.37,low],[.5,low+.14],
-        [.5,high-.14],[.37,high],[-.37,high],[-.5,high-.14]];
-      for(let j=0;j<8;j++)tri(p(0,(low+high)/2),p(...corners[j]),p(...corners[(j+1)%8]),paint);
+      // Split at every hull facet so a tall door cannot cut through the skin.
+      const rows=[low,low+.14,high-.14,high];
+      for(let j=Math.ceil(low);j<high;j++)rows.push(j);
+      rows.sort((a,b)=>a-b);
+      const half=h=>.37+.13*Math.min(1,(h-low)/.14,(high-h)/.14);
+      for(let j=1;j<rows.length;j++){
+        const a=rows[j-1],b=rows[j];
+        quad(p(-half(a),a),p(half(a),a),p(half(b),b),p(-half(b),b),paint);
+      }
     }
     for(let i=0;i<8;i++){
       const z=-1.39+i*.419;
@@ -65,16 +73,34 @@ export function airliner({T,group,box,cyl,rod,animate},red=0xe81f31){
       panel(z,.319,-.69,1.697,white,.032);
       panel(z,.08,.48,1.01,navy,.052);
     }
-    // Broad dark glazing follows the nose taper, interrupted by narrow mullions.
-    for(const [start,end] of [[2.572,2.86],[2.884,3.299]]){
-      for(let i=0;i<6;i++){
-        const p=(j,h)=>skin(s,start+(end-start)*j/6,h,.019);
-        const edge=j=>start<2.8?1.69+.05*j:2+.48*j;
-        const low=j=>start<2.8?.395:.395+.058*j;
-        const mid=j=>(edge(j)+low(j))*.5;
-        for(const [a,b,c] of [[low,mid,navy],[mid,edge,0x1f416b]])
-          quad(p(i,a(i)),p(i+1,a(i+1)),p(i+1,b(i+1)),p(i,b(i)),c);
+    // Replace the upper nose skin with a continuous sill, three framed
+    // panes per side and a brow. No decal crosses the centre post.
+    const ring=(i,j)=>rings[i][s===1?j:10-j];
+    const sill=[[.676,1.485,2.56],[.622,1.47,2.87],[.486,1.453,3.18],[0,1.444,3.405]];
+    const brow=[[.586,1.652,2.56],[.525,1.706,2.78],[.365,1.744,2.96],[0,1.766,3.087]];
+    const mirror=([x,y,z])=>[s*x,y,z];
+    const lower=sill.map(mirror),upper=brow.map(mirror);
+    const roof=[ring(6,2),ring(6,3),ring(6,4),ring(6,5)];
+    const chin=[ring(7,1),ring(8,1),ring(9,2),ring(9,5)];
+    quad(ring(6,1),ring(7,1),lower[0],upper[0],white);
+    tri(ring(6,1),upper[0],roof[0],white);
+    tri(ring(8,1),ring(9,1),ring(9,2),white);
+    for(let j=2;j<5;j++)tri(ring(9,j),ring(9,j+1),lower[3],white);
+    for(let j=0;j<3;j++){
+      quad(roof[j],upper[j],upper[j+1],roof[j+1],white);
+      if(j<2)quad(chin[j],chin[j+1],lower[j+1],lower[j],white);
+      else tri(chin[j],lower[j+1],lower[j],white);
+      const mix=(a,b,t)=>a.map((v,k)=>v+t*(b[k]-v));
+      const point=(u,v)=>mix(mix(lower[j],lower[j+1],u),mix(upper[j],upper[j+1],u),v);
+      const frame=[lower[j],lower[j+1],upper[j+1],upper[j]];
+      const pane=[point(.046,.07),point(.954,.07),point(.954,.94),point(.046,.94)];
+      for(let k=0;k<4;k++){
+        const next=(k+1)%4;
+        quad(frame[k],frame[next],pane[next],pane[k],alloy);
       }
+      const a=point(.046,.64),b=point(.954,.72);
+      quad(pane[0],pane[1],b,a,navy);
+      quad(a,b,pane[2],pane[3],0x285579);
     }
     // A shallow cambered section folded up into a painted winglet.
     function wing(x,y,z,chord,h){
