@@ -3,7 +3,7 @@ import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 import {chaseDistance} from './src/camera.js';
-import {woods,fallsRegion,tunnelEnd,field} from './src/regions.js';
+import {woods,islandView,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -1071,10 +1071,10 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 
 {
   const {loop,destinations}=map.forest;
-  assert.ok(woods.dx<50&&Math.abs(Math.hypot(...woods.point(0,-60))-.85*Math.hypot(68,90))<.1);
+  assert.deepEqual(woods.point(0,-60),[42,-102.2]);
   for(const name of ['Cabin puppy','Starlink','Doghouse'])assert.ok(scene.getObjectByName(name),name);
   const [px,pz,yaw]=destinations['Pine ridge'];
-  assert.ok(px>0&&pz<0&&Math.hypot(px-16,pz+16)<82);
+  assert.ok(px>0&&pz<0&&Math.hypot(px-16,pz+16)<100);
   const eye=new T.Vector3(px,map.ground(px,pz)+1.14,pz);
   for(const aspect of [16/9,390/844]){
     const camera=new T.PerspectiveCamera(Math.max(43,2*Math.atan(.35/aspect)*180/Math.PI),aspect,.055,380);
@@ -1173,12 +1173,17 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   sky('Dusk',0,true,false);
   const sun=map.water.solar.value;
   assert.ok(sun.x<-.96&&sun.y>0&&sun.y<.05);
-  for(const aspect of [16/9,390/844]){
+  for(const aspect of [16/9,390/844,374/816,1883/900,4/3,21/9,32/9]){
     const cam=new T.PerspectiveCamera(47,aspect,.1,440);
-    const d=39*Math.max(1,.86/aspect);
-    cam.position.set(woods.dx+1+d*Math.cos(.305),2.6+d*Math.sin(.305),woods.dz-60);
-    cam.lookAt(woods.dx+1,2.6,woods.dz-60);
+    const {distance,focus,pitch,yaw,portraitSetback}=islandView(aspect);
+    const d=distance*Math.max(1,.86/aspect)*(1+portraitSetback*(1-T.MathUtils.smoothstep(aspect,.5,.86)));
+    cam.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(new T.Vector3(...focus));
+    cam.lookAt(...focus);
     cam.updateMatrixWorld();
+    for(const x of [-12,12])for(const z of [-12,12]){
+      const corner=new T.Vector3(airportX+x,0,airportZ+z).project(cam);
+      assert.ok(corner.x< -1,'Airport outside opening at '+aspect+' '+corner.x);
+    }
     for(const point of [sun.clone().multiplyScalar(300).add(cam.position),new T.Vector3(woods.dx+10,5.6,woods.dz-63),new T.Vector3(woods.dx+19,.145,woods.dz-63)]){
       point.project(cam);
       assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<1,'Hiking Island sunset framing');

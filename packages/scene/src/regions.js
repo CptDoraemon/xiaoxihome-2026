@@ -25,7 +25,14 @@ export function region(dx,dz){
   return {dx,dz,point,query,stops,local};
 }
 
-export const woods=region(42,-26.2);
+export const woods=region(42,-42.2);
+
+// Keep the sunset to the left of the ridge as the viewport widens.
+export function islandView(aspect){
+  const width=Math.min(3.6,aspect);
+  return {yaw:Math.PI/2-.15-.202*width-.098*Math.max(0,width-2),pitch:.21,distance:40.3,
+    focus:[woods.dx+1,2.6,woods.dz-60-Math.min(1,Math.max(0,width-.8))],portraitSetback:-.18};
+}
 
 export const fallsRegion=region(-270,230);
 export const tunnelEnd=fallsRegion.dx-140;

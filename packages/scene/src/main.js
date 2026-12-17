@@ -2,7 +2,7 @@ import {portal} from './portal.js';
 import {viewRange} from './view-range.js';
 import {spatialResolve} from './resolve.js';
 import {iceReflection} from './ice-reflection.js';
-import {woods,fallsRegion,caveMouth,field} from './regions.js';
+import {woods,islandView,fallsRegion,caveMouth,field} from './regions.js';
 import {chaseDistance} from './camera.js';
 import { battery, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
@@ -187,7 +187,9 @@ async function start(T,root,options,stage,abort){
   }
   function resize(){
     const w=root.clientWidth||1,h=root.clientHeight||1;
+    const changed=camera.aspect!==w/h;
     camera.aspect=w/h;
+    if(changed&&mode==='orbit'&&ui.views.value==='Hiking Island'&&!orbitMove)islandFrame();
     camera.updateProjectionMatrix();
     const still=paused&&reduced.matches&&ui.settings.res==='Auto';
     const native=Math.min(devicePixelRatio,2),ratio=native*[.25,.5,1][still?2:res];
@@ -273,6 +275,12 @@ async function start(T,root,options,stage,abort){
     if(mode==='walk') travel('City Hall');
     if(focusCanvas)canvas.focus({preventScroll:true});
   }
+  function islandFrame(){
+    const frame=islandView(camera.aspect);
+    yaw=frame.yaw;pitch=frame.pitch;distance=frame.distance;
+    focus.set(...frame.focus);
+    portraitSetback=frame.portraitSetback;
+  }
   function view(name,instant=false){
     const from=!instant&&mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'
       ?{point:focus.clone(),yaw,pitch,distance,portraitSetback}:null;
@@ -289,7 +297,6 @@ async function start(T,root,options,stage,abort){
       if(name==='City Hall'){yaw=.32;pitch=.54;focus.set(-16,3.45,17.8);distance=38}
       if(name==='Rogers Centre'){yaw=PI+.21;pitch=.75;focus.set(16,1.38,15);distance=33}
       if(name==='Centre Island'){yaw=.07;pitch=.65;focus.set(0,1.4,55);distance=37}
-      if(name==='Hiking Island'){yaw=PI/2-.12;pitch=.305;focus.set(1+woods.dx,2.6,-60+woods.dz);distance=39}
       if(name==='Cabin'){yaw=PI/2-.12;pitch=.21;focus.set(9+woods.dx,2.03,-63+woods.dz);distance=22}
       if(name==='Airport'){yaw=.08;pitch=.79;focus.set(-54+field.dx,1.12,-42+field.dz);distance=32}
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(9,2.31,15);distance=20}
@@ -300,6 +307,7 @@ async function start(T,root,options,stage,abort){
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
     portraitSetback=(name==='Airport'||name==='Centre Island') ? .15 : 0;
+    if(name==='Hiking Island')islandFrame();
     if(from){
       const arc=Math.min(110,from.point.distanceTo(focus)*.65);
       const turn=Math.atan2(sin(yaw-from.yaw),cos(yaw-from.yaw));
