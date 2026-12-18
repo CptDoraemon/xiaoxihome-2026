@@ -4,8 +4,8 @@ The portfolio defaults to the unchanged `/scene/toronto-202612135.js` from `scen
 Technical Preview opens `/?scene=preview` and loads the `xh-scene` workspace from
 `scene.previewSrc`. Exit Technical Preview removes the parameter. Each navigation loads
 one classic script because both define the same global. After initialization the page inserts
-the flask link just before the fullscreen control (`#fsBtn` or `.isles .fullscreen`) so it remains
-available in explore and fullscreen modes. The link stays hidden until the loading overlay
+the flask link before the original fullscreen control (`#fsBtn`) or in preview Settings
+(`.isles .previewSlot`). It remains available in explore and fullscreen modes. The link stays hidden until the loading overlay
 (`#msg` or `.scene-loader`) is removed after its fade. The contract below describes the preview.
 
 - **Scene source** lives in `packages/scene/src/`. Vite compiles the package in memory for dev and production.
@@ -30,12 +30,12 @@ declare const xiaoxihomeToronto: {
 };
 
 interface SceneOptions {
-  stats?: boolean;                                  // FPS/draw-call readout shown by default. Default true; a choice saved in the scene's Settings wins.
+  stats?: boolean;                                  // FPS and draw calls default to hidden. Saved Settings take priority.
   title?: { level: 1 | 2 | 3 | 4 | 5 | 6 } | false; // HUD heading level, or no heading. Default { level: 2 }.
   keyboard?: 'focus' | 'global';                    // 'focus' (default): shortcuts only while the scene has focus or the pointer is over it.
   wheel?: 'zoom' | 'modifier' | 'after-click';      // 'zoom' (default) always zooms; 'modifier': Ctrl/⌘ + wheel zooms, plain wheel scrolls the page;
                                                     // 'after-click': zooms once the scene is clicked, until the pointer leaves it.
-  font?: string | false;                            // CSS font-family for the HUD, or false to inherit the page's; either skips Google Fonts.
+  font?: string | false;                            // CSS font-family for the HUD. Defaults to self-hosted Oxanium. Use false to inherit.
   loader?: { wide?: string; tall?: string } | false; // Loading-screen picture for landscape / portrait screens (portrait chosen once at start).
                                                     // No picture leaves the underlying hero background visible.
   onFullscreenChange?: (fullscreen: boolean) => void; // The scene's fullscreen button uses the Fullscreen API on the scene root;
@@ -43,7 +43,7 @@ interface SceneOptions {
 }
 
 interface SceneHandle {
-  pause(): void;            // stops the render loop and all input, so the wheel scrolls the page
+  pause(): void;            // stops rendering and gameplay input. Play, settings and fullscreen remain available.
   resume(): void;           // picks up where it was
   readonly paused: boolean;
   dispose(): void;          // removes listeners, releases WebGL resources, empties the container
@@ -51,8 +51,10 @@ interface SceneHandle {
 ```
 
 The scene loads the Three.js 0.160 module from jsDelivr and uses the site's self-hosted font.
-It adds a scoped `.isles` root with its canvas and controls. Settings, fullscreen and camera views
-are at the top left, performance at the top right, and mode controls at the bottom.
+The scoped `.isles` root includes the canvas, a north-up walking map and a compass.
+Top left holds Home and either camera views or Travel. Pause, Settings and fullscreen are
+at top right. The lower dock selects Orbit, Walk, Fly and Streetcar. A separate amber hand
+shows the available action. Its pulsing brackets stay still with reduced motion.
 
 How the page uses it:
 - Loads the script after first paint (idle callback) and calls
@@ -70,10 +72,10 @@ How the page uses it:
 - Fullscreen is the scene's own button. `onFullscreenChange` toggles `html.scene-fullscreen`, which stops
   the page scrolling while the scene fills the window (the iPhone fallback).
 - "Explore My City" (`src/js/hero.js`) fades the intro out so nothing sits on top of the scene. "Back to intro"
-  (bottom-left; icon-only on phones, clear of the scene's centred toolbar) or scrolling away brings it back.
+  (Home at the top left in the preview) or scrolling away brings it back.
   "Explore My Work" is a link to `#experience`, below the scene.
 - Auto-pause: `scene-loader.js` calls `pause()` when the container leaves the viewport or the tab is
-  hidden, and `resume()` on return. The hero's pause button (bottom right) is a separate, manual pause,
+  hidden, and `resume()` on return. The hero's pause button (also triggered by the preview toolbar) is a separate, manual pause,
   so scrolling back doesn't undo it. Visitors who prefer reduced motion start paused.
 
 ## Requests
@@ -181,3 +183,4 @@ version and gets a line in the change log below.
 - Preview council chamber and terrace stops now face the east landing route with wider chamber doors.
 - Preview only · BuWtyIxS expands four downtown shores, adds contrasting pedestrian paving and improves chase camera clearance. Updated landmark, TTC and Travel positions. No public API or default scene change.
 - Preview CCnie3q9 prepares the downtown skyline and rink behind the loader before init resolves with Hiking Island selected. No change to the controller or original scene.
+- Rounded HUD BS79NImm integrates the page pause and intro actions, moves Exit Technical Preview to Settings and defaults the performance panel to off. Self-hosted Oxanium, compass, map and contextual action added.

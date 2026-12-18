@@ -20,8 +20,13 @@ async function check(){
     await tick();
   }
   const root=find('.isles');
-  root.classList.add('touch');
-  const click=name=>[...doc.querySelectorAll('button')].find(b=>b.textContent.trim()===name).click();
+  const touch=!new URLSearchParams(location.search).has('desktop');
+  root.classList.toggle('touch',touch);
+  const click=name=>{
+    const node=name==='Interact'?find('.offer'): [...doc.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name||b.textContent.trim()===name);
+    if(!node||!node.offsetWidth||node.disabled)throw Error('Unavailable '+name);
+    node.click();
+  };
   await doc.fonts.ready;
   const issues=new Set();
   let checked=0;
@@ -29,12 +34,12 @@ async function check(){
     for(const [w,h] of [[320,568],[390,844],[568,320],[844,390],[820,1180],[1280,720]]){
       frame.width=w;frame.height=h;
       await tick();await tick();
-      const nodes=[...doc.querySelectorAll('.isles :is(.bar button,.bar select,.pad,.corner button,.corner select,.where,.fullscreen,.hint,.timing,.info),.hero__preview,.hero__back,[data-scene-pause]')];
+      const nodes=[...doc.querySelectorAll('.isles :is(.bar button,.pad,.corner button,.district button,.cockpit,.offer,.offer span,.leave,.hint:not(.sr),.timing,.info,.compass,.radar),.hero__preview,.hero__back,[data-scene-pause]')];
       if(name==='intro')nodes.push(...doc.querySelectorAll('.hero__actions .button'));
       const rects=[];
       for(const el of nodes){
         const r=el.getBoundingClientRect();
-        if(!r.width||!r.height)continue;
+        if(!r.width||!r.height||doc.defaultView.getComputedStyle(el).visibility==='hidden')continue;
         const label=el.getAttribute('aria-label')||el.className||el.textContent;
         if(r.left<0||r.top<0||r.bottom>h||r.right>w)issues.add([name,w,label,'clipped'].join(' '));
         for(const [b,other] of rects){
@@ -53,15 +58,18 @@ async function check(){
   for(const stop of ['Pine ridge','Falls telescope','Home plate','Marina','Car park']){
     const travel=find('[aria-label="Teleport"]');
     if(travel.disabled)throw Error('Travel still locked');
-    travel.value=stop;
-    travel.dispatchEvent(new Event('change'));
+    click('Travel to');
+    const item=[...root.querySelectorAll('.choice')].find(b=>b.textContent===stop);
+    if(!item||!item.offsetWidth)throw Error('Missing '+stop);
+    item.click();
     await tick();await tick();
     const startTime=performance.now();
     while(root.classList.contains('travelling')&&performance.now()-startTime<6000){
-      if(!travel.disabled||find('.bar button:not([hidden])')?.textContent!=='Exit'||[...root.querySelectorAll('.bar button')].some(b=>!b.hidden&&b.textContent==='Interact'))throw Error('Travel lock failed');
+      if(!travel.disabled||!find('.offer').hidden)throw Error('Travel lock failed');
       await tick();
     }
     if(travel.disabled)throw Error(stop+' disabled');
+    await sample(stop+' approach');
     click('Interact');
     await tick();await tick();
     if(stop.includes('ridge')||stop.includes('telescope')){
@@ -69,14 +77,30 @@ async function check(){
       await sample(stop);
       click('Step back');
     }else{
-      if(stop==='Home plate'?!find('.timing').offsetWidth:!find('.reverse').offsetWidth)throw Error(stop+' action');
+      if(stop==='Home plate'?!find('.timing').offsetWidth:find('.reverse').hidden||touch&&!find('.reverse').offsetWidth)throw Error(stop+' action');
       await sample(stop);
       if(stop==='Home plate')click('Leave');
     }
     await tick();
   }
+  click('Fly');await sample('flight');
+  click('Streetcar');await sample('streetcar');
+  click('Walk');await sample('back on foot');
+  if(!find('.radar').offsetWidth)throw Error('Walk did not leave the streetcar');
+  click('Streetcar');await tick();await tick();
+  if(find('.tram').getAttribute('aria-pressed')!=='true')throw Error('Streetcar from Walk');
+  click('Orbit');await sample('return');
+  click('Pause animation');await tick();
+  click('Play animation');await tick();
+  click('Settings');
+  if(!find('.panel .hero__preview').offsetWidth)throw Error('Preview link missing');
+  click('Close');
+  click('Back to intro');
+  if(find('.hero').classList.contains('is-exploring'))throw Error('Home button');
+  click('Walk');await tick();await tick();
+  if(!find('.hero').classList.contains('is-exploring'))throw Error('Direct walk');
   frame.width=390;frame.height=650;
-  out.textContent=checked+' layouts, simulated coarse pointer. '+(issues.size?[...issues].join('\n'):'PASS');
+  out.textContent=checked+' layouts, '+(touch?'simulated coarse pointer':'desktop pointer')+'. '+(issues.size?[...issues].join('\n'):'PASS');
 }
 check().catch(error=>out.textContent='FAIL '+error.message);
 </script>

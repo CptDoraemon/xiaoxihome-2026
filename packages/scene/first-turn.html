@@ -26,7 +26,7 @@ const start=performance.now();
 const handle=await window.xiaoxihomeToronto.init(host);
 const canvas=host.querySelector('canvas');
 const line=text=>report.textContent+=text+'\n';
-line('Ready '+Math.round(performance.now()-start)+' ms · '+host.querySelector('[aria-label="Camera views"]').value);
+line('Ready '+Math.round(performance.now()-start)+' ms · '+host.querySelector('select[aria-label="Camera views"]').value);
 line('Turn   buffers VAOs links textures max Δ');
 const drag=(type,x)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:2,pointerType:'touch',clientX:x,clientY:390}));
 canvas.setPointerCapture=()=>{};

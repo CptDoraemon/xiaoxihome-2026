@@ -1,0 +1,35 @@
+// Original filled glyphs from the approved HUD. No icon font or runtime dependency.
+const marks={
+ brake:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M8 8h8v8H8z',
+ reverse:'M2 10V6l10 8 10-8v4L12 18z',
+ exit:'M2 2h10v3H5v14h7v3H2zM8 10h8V6l7 6-7 6v-4H8z',
+ house:'M1 11 12 2l11 9-2 2-1.5-1.2V22H14v-7h-4v7H4.5V11.8L3 13z',
+ 'map-pin':'M12 23C10 20 4 14 4 9a8 8 0 1 1 16 0c0 5-6 11-8 14M12 5.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 1 0 0-6.8',
+ 'chevron-down':'M2 7h5l5 5 5-5h5L12 18z',
+ pause:'M5 3h5v18H5zM14 3h5v18h-5z',
+ play:'M5 2 22 12 5 22z',
+ settings:'M10 1h4l.8 3 2 .9 2.8-1.5 2 3.6-2.1 2.2.3 1.4L23 12l-1 4-3.2.1-1.2 1.5.6 3-3.8 1.7-1.8-2.6h-1.2l-1.8 2.6-3.8-1.7.6-3-1.2-1.5L2 16l-1-4 3.2-1.4.3-1.4L2.4 7l2-3.6 2.8 1.5 2-.9zM12 7.7a4 4 0 1 0 0 8 4 4 0 1 0 0-8',
+ maximize:'M2 2h8v3H5v5H2zM14 2h8v8h-3V5h-5zM2 14h3v5h5v3H2zM19 14h3v8h-8v-3h5z',
+ minimize:'M7 2h3v8H2V7h5zM14 2h3v5h5v3h-8zM2 14h8v8H7v-5H2zM14 14h8v3h-5v5h-3z',
+ orbit:'M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-2.2-4.6L13 10h9V1l-3.9 4A9 9 0 0 0 12 3M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 1 0 0-6.4',
+ footprints:'M14.4 1a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 1 0 0-4.8M6 8.4 11.7 6l2.9 1 2.3 4.1 4.1 1-.5 2.2-5-1-2.1-2.7-1 4.2 4.1 2.4L18 23h-3l-1.2-4-5.6-3.6 1.3-6L7.7 10l-1.3 4H4zM8 16l2.5 1.6-2 3.1L3 23l-1-2.6L6.4 18z',
+ plane:'M22.4 1.6c-1.7-1-4 .6-5.6 2.2l-4.1 4.1L2.5 5.8.6 7.7l8.3 4.6-4.1 5.1-3.4-.3L0 18.5l4.2 1.3L5.5 24l1.4-1.4-.3-3.4 5.1-4.1 4.6 8.3 1.9-1.9-2.1-10.2 4.1-4.1c1.6-1.6 3.2-3.9 2.2-5.6',
+ 'tram-front':'M7 1h10v2h-4v1h5l2 2v11l-2 2h-1l3 4h-3l-1-1.5H8L7 23H4l3-4H6l-2-2V6l2-2h5V3H7zM6.5 7v5h11V7zM7 14v2h2v-2zM15 14v2h2v-2zM9.5 19 9 20h6l-.5-1z',
+ hand:'M7.5 14.5V5a1.25 1.25 0 0 1 2.5 0v6h1V2.6a1.3 1.3 0 1 1 2.6 0V11h1V4a1.25 1.25 0 0 1 2.5 0v8h1V7a1.25 1.25 0 0 1 2.5 0v8.5l-2.4 6.9H9.4L2 13a1.6 1.6 0 0 1 2.4-2zM11 18h6v-1.6h-6z',
+ 'chevrons-up':'M2 10 12 2l10 8v4L12 6 2 14zM2 18l10-8 10 8v4l-10-8-10 8z',
+ 'arrow-up-from-line':'M12 1 1.5 12H9v5h6v-5h7.5zM3 19h18v3H3z',
+ view:'M1 12Q12-5 23 12 12 29 1 12M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5',
+ camera:'M2 6h5l2-3h6l2 3h5v14H2zM12 8a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9',
+ x:'M3 5.5 5.5 3 12 9.5 18.5 3 21 5.5 14.5 12l6.5 6.5-2.5 2.5-6.5-6.5L5.5 21 3 18.5 9.5 12z'
+};
+
+export function glyph(name){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('fill-rule','evenodd');
+  path.setAttribute('d',marks[name]);
+  svg.append(path);
+  return svg;
+}

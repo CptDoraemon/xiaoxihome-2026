@@ -14,7 +14,7 @@ export function initHero() {
     backBtn.hidden = !on;
     // Hidden intro: take it out of the tab order and the accessibility tree too.
     text?.toggleAttribute('inert', on);
-    if (focus) (on ? backBtn : exploreBtn).focus({ preventScroll: true });
+    if (focus) (on ? hero.querySelector('.isles .home') ?? backBtn : exploreBtn).focus({ preventScroll: true });
   };
 
   exploreBtn.addEventListener('click', () => setExploring(true));

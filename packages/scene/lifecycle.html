@@ -45,7 +45,7 @@ async function test(){
   // The scope prompt disappears while airborne. Observe two separate
   // takeoffs from a single press, then wait past another landing.
   const hint=host.querySelector('.hint');
-  const pad=[...host.querySelectorAll('button')].find(node=>node.textContent==='Jump');
+  const pad=[...host.querySelectorAll('button')].find(node=>node.getAttribute('aria-label')==='Jump');
   const canvasKey=host.querySelector('canvas');
   const keyboard=type=>canvasKey.dispatchEvent(new KeyboardEvent(type,{bubbles:true,code:'Space'}));
   const touch=type=>pad.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'touch',bubbles:true}));
@@ -106,7 +106,7 @@ async function test(){
   check(promise===api.init(host),'Repeated init shares a promise');
   const again=await promise;
   const root=host.querySelector('.isles');
-  check(root.querySelector('[aria-label="Camera views"]').value==='Hiking Island','Initial view is Hiking Island');
+  check(root.querySelector('select[aria-label="Camera views"]').value==='Hiking Island','Initial view is Hiking Island');
   check(!host.querySelector('.scene-error'),'Successful retry clears the error');
   check(!root.querySelector('h1,h2'),'Heading suppressed');
   root.requestFullscreen=()=>Promise.reject(new Error('Simulated denial'));
@@ -116,7 +116,7 @@ async function test(){
   check(root.classList.contains('full')&&changes.join()==='true','Fallback fullscreen reports entry');
   full.click();
   check(changes.join()==='true,false','Fallback fullscreen reports exit');
-  const settings=root.querySelector('.corner button');
+  const settings=root.querySelector('.corner .settings');
   settings.click();
   document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,code:'Escape'}));
   check(document.activeElement===settings&&settings.getAttribute('aria-expanded')==='false','Settings Escape restores focus');
@@ -148,7 +148,7 @@ async function test(){
     await restored;
     await frame();
     check(!gl.isContextLost()&&!again.paused,'WebGL context restored');
-    const views=root.querySelector('[aria-label="Camera views"]');
+    const views=root.querySelector('select[aria-label="Camera views"]');
     for(let i=0;i<5;i++){
       for(const name of ['York University','Niagara','Overview']){
         views.value=name;

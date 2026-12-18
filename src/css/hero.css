@@ -24,7 +24,7 @@
 /* Blue-hour veil: a soft indigo wash behind the intro only, fading out well before the middle of the
    screen, so the text reads as part of the scene's sky. It sits between the scene and the text, takes
    no input, and fades away with the intro when exploring the city. */
-.hero::after {
+.hero::after, .hero .isles .intro-veil {
   content: "";
   position: absolute;
   inset: 0;
@@ -35,7 +35,7 @@
     linear-gradient(180deg, rgb(var(--hero-veil) / 0.35) 0%, transparent 22%);
   transition: opacity 0.35s var(--ease);
 }
-.hero.is-exploring::after { opacity: 0; }
+.hero.is-exploring::after, .hero.is-exploring .isles .intro-veil { opacity: 0; }
 
 /* Two classes deep so the scene's own `.xht { position: relative }` (injected later) can't override it. */
 .hero .hero__scene {
@@ -230,7 +230,7 @@ html:not(.js) [data-explore-city] { display: none; }
   .hero__role { margin-top: 0.75rem; font-size: clamp(1.25rem, 5.4vw, 1.625rem); }
   .hero__location { margin-top: 0.625rem; font-size: 1.0625rem; }
   /* On phones the intro sits at the top, so the veil runs top-down instead of left-right. */
-  .hero::after {
+  .hero::after, .hero .isles .intro-veil {
     background: linear-gradient(180deg, rgb(var(--hero-veil) / 0.6) 0%, rgb(var(--hero-veil) / 0.42) 38%, rgb(var(--hero-veil) / 0.1) 56%, transparent 66%);
   }
   .hero__controls { bottom: 1.75rem; }
@@ -245,7 +245,7 @@ html:not(.js) [data-explore-city] { display: none; }
   .scene-placeholder { padding: 40% 0 0; }
 }
 
-/* The preview needs room for the travel toolbar on landscape phones. */
+/* Leave room for the preview dock on landscape phones. */
 @media (max-height: 34rem) and (min-width: 30rem) {
   .hero:has(.isles) {
     min-height: 0;

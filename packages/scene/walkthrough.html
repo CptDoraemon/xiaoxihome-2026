@@ -384,7 +384,7 @@ async function run(name){
         if(!!lens!==(label!=='Cabin'))throw Error('Wrong view at '+label);
         if(!host.querySelector('[aria-label="Teleport"]').disabled)throw Error('Missing travel lock');
       }
-      if(name==='Benches'&&![...host.querySelectorAll('.bar button')].some(b=>!b.hidden&&b.textContent==='Stand'))throw Error('Seat unavailable at '+label);
+      if(name==='Benches'&&!host.querySelector('.offer:not([hidden])[aria-label="Stand"]'))throw Error('Seat unavailable at '+label);
       capture(label);
       if(name==='Lookouts'||name==='Benches'){key('Space',true);key('Space',false);tick()}
     }

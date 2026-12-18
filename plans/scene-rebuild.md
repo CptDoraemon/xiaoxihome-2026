@@ -22,7 +22,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local preview CCnie3q9 warms downtown during loading. IAB first-turn and lifecycle checks, geometry, standalone, multiplayer and production builds passed. Physical mobile performance untested. Original and default preserved. No publication.
+**Current handover status.** HUD implemented and verified. Latest user request supersedes old preview-only restriction. Next remove preview switch, promote the rebuilt scene to default, build, verify, commit and publish to origin/main. Keep archived files unchanged.
 
 ## Checkpoints before compaction
 
@@ -430,3 +430,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Added two hidden draws for the plaza reflection, shadows and skyline at the first orbit distance. The active settings are preserved and startup frames are excluded from quality sampling. WebGL 2 waits on a fence for up to two seconds. WebGL 1 yields a frame. Restored Hiking Island before revealing the canvas.
 - IAB first-turn.html 390 × 844 before warm-up measured 647 buffers, 104 vertex arrays and 23 program links on first turn, 50 ms worst frame. After warm-up four runs measured zero of each and 17–18 ms worst frame. Ready times measured 473 ms before and 496–599 ms after, subject to scheduling and caching. This desktop browser test does not establish physical phone performance. Both homepage layouts checked. Repaired the stale Cabin assertion in lifecycle.html and passed the whole suite including context restoration. Geometry and builds passed CCnie3q9.
+
+### Rounded tactical controls and live navigation
+
+- Implemented the approved Oxanium HUD with custom filled icons, compass, north-up schematic, common camera and travel picker, four mode buttons and a separate pulsing amber action. No crosshair. Reduced motion keeps brackets steady. Added self-hosted Oxanium and license.
+- IAB passed 96 simulated touch and 96 desktop layouts across six sizes, lifecycle including held jump, fullscreen fallback and context restoration, Council, Benches, Lookouts and Transport. First turn reported no new GPU buffers or links. No physical device test. Geometry and production builds passed BS79NImm.

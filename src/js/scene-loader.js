@@ -96,7 +96,9 @@ export function initScene(elementId) {
         // Keep the switch inside the scene's fullscreen element, even in explore mode.
         const fullscreen = el.querySelector('#fsBtn, .isles .fullscreen');
         if (toggle && fullscreen) {
-          fullscreen.before(toggle);
+          const slot = preview && el.querySelector('.previewSlot');
+          if (slot) slot.append(toggle);
+          else fullscreen.before(toggle);
           toggle.hidden = false;
         }
         // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.

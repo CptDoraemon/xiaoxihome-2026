@@ -13,6 +13,10 @@ The client loads Three.js 0.160 from the existing jsDelivr origin. The package h
 
 ## Explore
 
+The preview uses the self-hosted Oxanium Latin variable font in public/fonts with its SIL Open Font License. The top-left menu switches between camera views and walking destinations. The top-right controls pause playback, open Settings (including Exit Technical Preview) and toggle fullscreen. Performance counters default to off. The lower dock switches between Orbit, Walk, Fly and Streetcar. Home restores the island introduction.
+
+In Walk, the north-up minimap follows the visitor and opens Travel. The pointer and compass reflect the camera heading. The map shows approximate paths and landmarks. A gold hand appears beside the available action. Tap it or press E. The brackets remain steady with reduced motion. Hold the left chevrons to move on touchscreens and drag to steer. The right jump control becomes a brake while driving. Short screens hide the map and narrow landscape screens also hide the compass.
+
 Drag to orbit and pinch or scroll to zoom. The camera menu includes individual landmarks and Spin. G enters walking mode, WASD moves, arrows turn, Space or the mobile Jump button jumps once when tapped and repeats on landing when held, E interacts, and T opens travel. Travel takes 1.6 seconds and locks interaction while rings and sparks rise around the visitor. Reduced motion skips the transition. The car is in the York car park and the boat is at the marina. Stop beside the York or cave charger to replenish the sedan’s estimated 570 km range. Use W/S and A/D to drive. Stop near a walkable surface to exit. F starts a plane tour and C switches the camera. Escape returns to the overview. Five quick clicks on the credit in Settings enable free flight.
 
 ## Checks
@@ -46,7 +50,7 @@ Open /packages/scene/walkthrough.html in Vite dev. Select a route to capture the
 
 With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal. It also checks keyboard focus, simulated fullscreen denial and WebGL context restoration when supported.
 
-Open /packages/scene/controls.html to check the actual hero and a simulated coarse pointer at six viewport sizes. It compares control bounds for the intro, orbit, both lenses, batting, driving and sailing. It leaves the sedan ready for pointer input. This does not emulate a phone GPU or multitouch.
+Open /packages/scene/controls.html for simulated touch or /packages/scene/controls.html?desktop for desktop controls at six viewport sizes. It compares control bounds for the intro, orbit, both lenses, batting, driving and sailing. It leaves the sedan ready for pointer input. This does not emulate a phone GPU or multitouch.
 
 Open /packages/scene/profile.html for a four-view browser sample. Keep the tab visible. Each view gets two seconds to settle followed by six seconds of animation-frame measurements. The report shows median, mean, p95, maximum and the last HUD sample for each view. Draw calls and triangles include the scene, shadow redraws and fullscreen resolve. Hover the readout for internal and output pixel sizes, MSAA and renderer resource counts. Use /packages/scene/profile.html?tour for three one-minute passes with ten-second warmups. Automatic settings can change during a sample. These pages are for development and stay outside the production build.
 

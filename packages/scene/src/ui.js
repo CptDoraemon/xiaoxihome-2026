@@ -1,104 +1,14 @@
-import { towerTravel } from './cn-tower.js';
-import { yorkLandings } from './york.js';
-import { landings } from './city-hall.js';
+import {towerTravel} from './cn-tower.js';
+import {yorkLandings} from './york.js';
+import {landings} from './city-hall.js';
 import {places} from './world.js';
+import {glyph} from './hud-icons.js';
+import {instruments} from './hud-map.js';
+import css from './hud.css?raw';
 
 export function controls(root,options,on,commands){
-  const style=document.createElement('style');
-  style.textContent=`
-  .isles{position:absolute;inset:0;overflow:hidden;color:#fff;font:500 13px/1.35 "DM Sans",sans-serif}
-  .isles.scope .hint{top:12px;bottom:auto;width:max-content;max-width:80%}
-  @media(max-width:1050px){.isles.scope .hint{top:auto;bottom:86px}}
-  @media(max-width:680px){.isles.scope .hint{bottom:130px}}
-
-  .isles.travelling canvas{pointer-events:none}
-  .isles.scope .where{display:none}
-  .isles.travelling .pad,.isles.travelling .timing,.isles.travelling .leave{visibility:hidden}
-  .isles.travelling::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--light,0);background:radial-gradient(ellipse at center,#fffdf1 0%,#ffedc7 30%,#adf4ff 72%,#77c1ec 100%)}
-  .isles.travelling::after{content:"";position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(ellipse at center,transparent var(--wave),#caffff88 calc(var(--wave) + 1%),#fff3be44 calc(var(--wave) + 3%),transparent calc(var(--wave) + 12%))}
-  .isles.scope::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent min(40vw,40vh),#252a2c min(40.4vw,40.4vh),#090d12 min(41vw,41vh));pointer-events:none}
-  .isles canvas{display:block;touch-action:none;width:100%;height:100%}
-  .isles.full{position:fixed;z-index:9999;background:#18426a}
-  .isles :is(button,select,summary){background:#142c43e8;border:1px solid #ffffff45;border-radius:18px;padding:8px 13px;color:white;font:inherit;cursor:pointer;touch-action:none}
-  .isles button:hover,.isles button[aria-pressed=true]{background:#156578}
-  .isles :focus-visible{outline:3px solid #ffcf71}
-  .isles canvas:focus-visible{outline:none;border-radius:0}
-  .isles:has(canvas:focus-visible) .where{text-decoration:underline 2px;text-underline-offset:3px}
-  .isles .bar,.isles .corner,.isles .info{position:absolute;display:flex;gap:5px;align-items:center}
-  .isles .bar{bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap}
-  .isles .corner{top:14px;left:14px;align-items:flex-start}
-  .isles .info{top:14px;right:60px;flex-direction:column;align-items:flex-end;text-shadow:0 1px 4px #16253b}
-  .isles:has(.hero__preview) .info{right:112px}
-  .isles button.fullscreen{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;padding:0}
-  .isles .fullscreen .exit,.isles .fullscreen[aria-pressed=true] .enter{display:none}
-  .isles .fullscreen[aria-pressed=true] .exit{display:block}
-  @media(max-width:680px){.isles .info,.isles:has(.hero__preview) .info{right:14px}.isles .corner{max-width:calc(100% - 126px)}.isles .corner label{min-width:0}.isles .corner select{min-width:0;max-width:100%}}
-  .isles .info output{font-family:monospace;max-width:min(85vw,340px);text-align:right}
-  .isles .info>*{font-size:12px;margin:0}
-  .isles .panel{padding:12px;background:#122b42f5;border-radius:15px;position:absolute;left:14px;top:60px;width:236px;max-height:calc(100% - 140px);overflow:auto;z-index:1}
-  .isles label{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
-  .isles .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;text-align:center;background:#132e43de;border-radius:16px;padding:7px 12px;pointer-events:none}
-  .isles .timing{position:absolute;bottom:132px;left:50%;transform:translateX(-50%);width:min(240px,60%);height:10px;border:2px solid white;border-radius:6px;background:linear-gradient(90deg,#183554 60%,#32be89 60% 90%,#183554 90%)}
-  .isles .timing i{position:absolute;width:4px;height:18px;top:-6px;background:white;box-shadow:0 1px 4px #111;border-radius:3px}
-  .isles .hint:empty,.isles [hidden],.isles .pad{display:none}
-
-  @media(max-width:680px){.isles :is(button,select){padding:7px 9px}}
-
-  @media(max-width: 680px) and (orientation:portrait){
-    .hero:not(.is-exploring) .isles .bar:has(select[hidden]){bottom:30px}
-  }
-  .isles .where{background:#142c43e8;border-radius:18px;padding:8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-  .isles .where:empty{display:none}
-  @media(max-width:520px){.isles .where{font-size:11px;padding:8px}}
-  @media(prefers-reduced-motion:no-preference){
-    .isles .offer{animation:isles-prompt 2.2s ease-in-out infinite}
-    @keyframes isles-prompt{50%{box-shadow:0 0 0 4px #8ff3ff55}}
-  }
-  .isles .notice{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#122b42ef;border-radius:14px;padding:9px 16px;text-align:center;pointer-events:none}
-  .isles .notice:empty{display:none}
-  .isles .panel a{color:#aff0ff}
-  .isles .bar label{min-width:0}
-  .isles .bar select{min-width:0;max-width:100%;text-overflow:ellipsis}
-  .isles .bar button{white-space:nowrap}
-  .isles .bar:has(select:not([hidden])){width:max-content;max-width:96%}
-  .isles .bar:has(select:not([hidden])) select{width:10em}
-  .isles .pad{--diameter:clamp(72px,24vw,96px);position:absolute;bottom:92px;width:var(--diameter);height:var(--diameter);border-radius:50%;background:#162f49e8;user-select:none;-webkit-user-select:none}
-  .isles.touch .pad:not([hidden]){display:block}
-  .isles .pad:active{background:#156578}
-  .isles .reverse{left:calc(20px + var(--diameter))}
-  .isles .pad{padding:0}
-  .isles .hint{width:max-content;max-width:60%}
-  .isles.touch .hint{max-width:min(60%,calc(100% - 450px))}
-  @media(max-width:790px){
-    .isles .info,.isles:has(.hero__preview) .info{top:58px;right:14px}
-    .isles .bar{bottom:84px}
-    .isles .hint,.isles.touch .hint,.isles.scope .hint{bottom:134px;max-width:88%}
-    .isles .pad{bottom:190px}
-    .isles .timing{bottom:200px;width:36%}
-    .isles .bar :is(button,select){padding-inline:8px;min-height:40px}
-    .isles .bar:has(.leave:not([hidden])) select{width:6em}
-  }
-  @media(max-height:540px) and (min-width:480px){
-    .isles .bar{bottom:20px}.isles .bar:has(.leave:not([hidden])) select{width:6.5em}
-    .isles .bar:has(select:not([hidden])) select{width:7em}
-    .isles .pad{bottom:86px;--diameter:76px}
-    .isles .reverse{bottom:168px;left:16px}
-    .isles .hint,.isles.touch .hint,.isles.scope .hint{top:auto;left:50%;transform:translateX(-50%);bottom:68px;max-width:48%}
-    .isles .timing{bottom:145px;width:40%}
-    .isles .info output{max-width:46vw}
-    .isles.scope .info output{max-width:22vw;font-size:10px}
-    .isles.scope .hint{left:8px;top:56px;bottom:auto;transform:none;max-width:22vw;padding:5px;font-size:11px}
-    .isles.scope .pad:not([hidden]){display:none}
-    .isles .panel{max-height:calc(100% - 150px);z-index:2}
-  }
-  @media(max-height:540px) and (max-width:479px){
-    .isles .pad{bottom:116px;--diameter:68px}
-    .isles .hint,.isles.touch .hint,.isles.scope .hint{top:auto;bottom:190px;left:50%;transform:translateX(-50%);max-width:86%}
-    .isles .timing{bottom:244px}
-  }
-  `;
-  root.append(style);
+  const canvas=root.querySelector('canvas');
+  const hero=root.closest('.hero');
   function add(parent,tag,cls='',value=''){
     const el=document.createElement(tag);
     el.textContent=value;
@@ -106,11 +16,23 @@ export function controls(root,options,on,commands){
     parent.append(el);
     return el;
   }
-  function button(parent,label,click,cls=''){
-    const b=add(parent,'button',cls,label);
+  add(root,'style','',css);
+  if(hero)add(root,'div','intro-veil');
+  function button(parent,label,click,cls='',icon){
+    const b=add(parent,'button',cls,icon?'':label);
     b.type='button';
+    if(icon){
+      b.append(glyph(icon));
+      b.title=label;
+      b.setAttribute('aria-label',label);
+    }
     on(b,'click',click);
     return b;
+  }
+  function toggleIcon(b,label,name){
+    b.title=label;
+    b.setAttribute('aria-label',label);
+    b.replaceChildren(glyph(name));
   }
   const touch=matchMedia('(any-pointer: coarse)');
   const layout=()=>root.classList.toggle('touch',touch.matches);
@@ -125,41 +47,84 @@ export function controls(root,options,on,commands){
     timer=setTimeout(()=>notice.textContent='',duration);
   }
   const info=add(root,'div','info');
-  if(options.title!==false) add(info,'h'+([1,2,3,4,5,6].includes(options.title?.level)?options.title.level:2),'','XiaoxiHome - Toronto');
+  if(options.title!==false)add(info,'h'+([1,2,3,4,5,6].includes(options.title?.level)?options.title.level:2),'sr','XiaoxiHome - Toronto');
   const stats=add(info,'output'),hint=add(root,'div','hint');
   stats.setAttribute('aria-live','off');
   hint.setAttribute('aria-live','polite');
-  const corner=add(root,'div','corner'),bar=add(root,'div','bar');
-  const panel=add(root,'div','panel');
-  panel.hidden=true;
-  const gear=button(corner,'Settings',()=>setPanel(panel.hidden));
-  function setPanel(open,restore=false){
-    panel.hidden=!open;
-    gear.setAttribute('aria-expanded',String(open));
-    if(open)panel.querySelector('select').focus({preventScroll:true});
-    else if(restore)gear.focus({preventScroll:true});
-  }
-  setPanel(false);
-  on(document,'pointerdown',e=>{
-    if(!panel.hidden&&!panel.contains(e.target)&&!gear.contains(e.target))setPanel(false);
-  });
-  on(panel,'keydown',e=>{
-    if(e.code==='Escape'){e.stopPropagation();setPanel(false,true)}
-  });
-  const fullscreen=button(root,'',commands.full,'fullscreen');
-  fullscreen.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="enter" d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class="exit" d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/></svg>';
+  const left=add(root,'div','district strip'),right=add(root,'div','corner strip');
+  button(left,hero?'Back to intro':'Hiking Island',()=>{
+    commands.view('Hiking Island');
+    hero?.querySelector('[data-show-intro]')?.click();
+  },'home','house');
+  const picker=button(left,'Camera views',()=>openPlaces(),'picker','map-pin');
+  const where=add(picker,'span','where');
+  picker.append(glyph('chevron-down'));
+  const pause=button(right,'Pause animation',commands.pause,'pause','pause');
+  const gear=button(right,'Settings',()=>setPanel(panel.hidden),'settings','settings');
+  const fullscreen=button(right,'Full screen',commands.full,'fullscreen','maximize');
   function setFullscreen(active){
-    fullscreen.title=active?'Exit full screen':'Full screen';
-    fullscreen.setAttribute('aria-label',fullscreen.title);
+    toggleIcon(fullscreen,active?'Exit full screen':'Full screen',active?'minimize':'maximize');
     fullscreen.setAttribute('aria-pressed',String(active));
   }
   setFullscreen(false);
-  const defaults={time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===false?'Off':'On',aa:'On',fsr:'On'};
+  const panel=add(root,'div','panel'),locations=add(root,'div','panel locations');
+  const radar=button(root,'',()=>openPlaces(),'radar');
+  radar.setAttribute('aria-label','Choose destination');
+  radar.title='Choose destination';
+  const updateMap=instruments(root,radar,commands);
+  let current='orbit',opener;
+  for(const [box,trigger] of [[panel,gear],[locations,picker]]){
+    box.hidden=true;
+    box.setAttribute('role','dialog');
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.setAttribute('aria-expanded','false');
+    const head=add(box,'div','panelHead');
+    add(head,'strong','',trigger.title);
+    button(head,'Close',()=>close(true),'close','x');
+  }
+  panel.setAttribute('aria-label','Settings');
+  function close(restore=false){
+    if(!opener)return;
+    panel.hidden=locations.hidden=true;
+    gear.setAttribute('aria-expanded','false');
+    picker.setAttribute('aria-expanded','false');
+    if(restore)opener.focus({preventScroll:true});
+    opener=null;
+  }
+  function show(box,trigger){
+    close();
+    commands.clear();
+    opener=trigger;
+    trigger.setAttribute('aria-expanded','true');
+    box.hidden=false;
+    box.scrollTop=0;
+    box.querySelector('button').focus({preventScroll:true});
+  }
+  function setPanel(open,restore=false){
+    if(open)show(panel,gear);
+    else close(restore);
+  }
+  on(document,'pointerdown',e=>{
+    if(opener&&![panel,locations,gear,picker,radar].some(el=>el.contains(e.target)))close();
+  });
+  on(root,'keydown',e=>{
+    if(!opener)return;
+    e.stopPropagation();
+    if(e.key==='Escape'||e.code==='Escape'){e.preventDefault();close(true)}
+    if(e.key==='Tab'){
+      const items=[...(!panel.hidden?panel:locations).querySelectorAll('button,select,a[href]')].filter(el=>el.offsetWidth&&!el.disabled);
+      if(e.target===items[e.shiftKey?0:items.length-1]){
+        e.preventDefault();
+        items[e.shiftKey?items.length-1:0].focus();
+      }
+    }
+  });
+  const defaults={time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===true?'On':'Off',aa:'On',fsr:'On'};
   const settings={},inputs={};
   function select(parent,label,values,change){
     const row=add(parent,'label','',label);
     const input=add(row,'select');
-    for(const value of values) add(input,'option','',value);
+    for(const value of values)add(input,'option','',value);
     on(input,'change',()=>change(input.value));
     return input;
   }
@@ -169,6 +134,7 @@ export function controls(root,options,on,commands){
     ['shadows','Shadows',['Auto','Off','Low','Med','High']],
     ['stats','Performance',['On','Off']],['aa','Anti-aliasing',['On','Off']],['fsr','Upscaling',['On','Off']]
   ]){
+    if(key==='time'||key==='res')add(panel,'h3','',key==='time'?'Environment':'Graphics');
     let value;
     try{value=localStorage.getItem('tor3d.'+key)}catch{}
     settings[key]=values.includes(value)?value:defaults[key];
@@ -187,41 +153,102 @@ export function controls(root,options,on,commands){
     commands.configure();
     notify('Settings reset',1500);
   });
+  add(panel,'h3','','Controls');
   add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
+  add(panel,'div','previewSlot');
   let lastClick=0,count=0;
-  const home=add(panel,'a','','xiaoxihome.com');
-  home.href='https://xiaoxihome.com/';
+  const credit=add(panel,'a','','xiaoxihome.com');
+  credit.href='https://xiaoxihome.com/';
   button(panel,'Crafted by Xiaoxi Yu and Claude',()=>{
     const now=performance.now();
     count=now-lastClick<600?count+1:1;
     lastClick=now;
     if(count===5){count=0;commands.free()}
   });
-  const views=select(corner,'',['Overview','Spin','TTC loop',...Object.keys(places)],v=>{
-    commands.view(v);
-    views.value=v;
-  });
+
+  // Keep one selection path for keyboard, menu choices and review fixtures.
+  const data=add(root,'div');
+  data.hidden=true;
+  const views=select(data,'',['Overview','Spin','TTC loop',...Object.keys(places)],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
-  const where=add(corner,'div','where');
-  const walk=button(bar,'Walk',()=>commands.mode('walk'));
-  const fly=button(bar,'Fly',()=>commands.mode('fly'));
-  const tram=button(bar,'Streetcar',commands.tram);
-  const dest=select(bar,'',['Travel',...Object.keys(places),...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)],v=>{
-    if(places[v]||landings[v]||yorkLandings[v]||towerTravel.includes(v)||commands.stops[v])commands.travel(v);
+  const names=[...Object.keys(places),...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)];
+  const dest=select(data,'',['Travel',...new Set(names)],v=>{
+    if(v!=='Travel')commands.travel(v);
     dest.value='Travel';
   });
   dest.setAttribute('aria-label','Teleport');
-  const interact=button(bar,'Interact',commands.interact,'offer');
+  const list=add(locations,'div');
+  const viewGroups={Overview:'Camera','City Hall':'Landmarks'};
+  const travelGroups={
+    'City Hall':'Landmarks',[Object.keys(landings)[0]]:'City Hall',
+    [Object.keys(yorkLandings)[0]]:'York University',[towerTravel[0]]:'CN Tower',
+    'Hot dog stand':'Activities','Lumi entrance':'Niagara','Home plate':'Waterfront',
+    'TTC · City Hall':'Transit','Departure lounge':'Airport and ferry','Pine ridge':'Hiking Island'
+  };
+  function openPlaces(){
+    if(!locations.hidden){close(true);return}
+    const travel=current==='walk',select=travel?dest:views;
+    if(travel&&dest.disabled)return;
+    const name=travel?'Travel to':'Camera views';
+    locations.setAttribute('aria-label',name);
+    locations.querySelector('strong').textContent=name;
+    list.replaceChildren();
+    for(const choice of select.options){
+      if(choice.disabled||choice.value==='Travel')continue;
+      const v=choice.value;
+      const group=(travel?travelGroups:viewGroups)[v];
+      if(group)add(list,'h3','',group);
+      const item=button(list,v,()=>{
+        close();
+        canvas.focus({preventScroll:true});
+        select.value=v;
+        select.dispatchEvent(new Event('change'));
+      },'choice',travel?'map-pin':'camera');
+      add(item,'span','',v);
+      if(!travel&&choice.selected)item.setAttribute('aria-current','true');
+    }
+    show(locations,picker);
+  }
+  const bar=add(root,'div','bar strip');
+  bar.setAttribute('role','group');
+  bar.setAttribute('aria-label','Explore mode');
+  const modes={};
+  for(const [id,label,icon] of [['orbit','Orbit','orbit'],['walk','Walk','footprints'],['fly','Fly','plane'],['tram','Streetcar','tram-front']]){
+    const el=button(bar,label,()=>{
+      if(el.getAttribute('aria-pressed')==='true'&&id!=='orbit'){
+        if(hero&&!hero.classList.contains('is-exploring'))hero.querySelector('[data-explore-city]')?.click();
+        canvas.focus({preventScroll:true});
+        return;
+      }
+      if(id==='orbit')commands.view('Overview');
+      else if(id==='tram')commands.tram();
+      else commands.mode(id,true,true);
+    },id,icon);
+    add(el,'span','',id==='tram'?'TTC':label);
+    modes[id]=el;
+  }
+  const interact=button(root,'Interact',commands.interact,'offer','hand');
+  const caption=add(interact,'span');
+  function action(text){
+    if(caption.textContent===text)return;
+    caption.textContent=text;
+    interact.title=text;
+    interact.setAttribute('aria-label',text);
+  }
   const timing=add(root,'div','timing'),marker=add(timing,'i');
-  const leave=button(bar,'Leave',commands.leave,'leave');
+  const leave=button(root,'Leave',commands.leave,'leave','exit');
+  add(leave,'span','','Leave');
   timing.hidden=leave.hidden=true;
-  const cockpit=button(bar,'Cockpit',commands.cockpit);
-  const move=button(root,'Move',()=>{},'pad'),jump=button(root,'Jump',e=>{if(e.detail===0)commands.jump()},'pad');
-  const reverse=button(root,'Reverse',()=>{},'pad');
-  reverse.hidden=true;
-  reverse.classList.add('reverse');
-  move.style.left=jump.style.right='16px';
+  const cockpit=button(root,'Cockpit',commands.cockpit,'cockpit','view');
+  const move=button(root,'Move',()=>{},'pad move','chevrons-up');
+  const jump=button(root,'Jump',e=>{if(e.detail===0)commands.jump()},'pad jump','arrow-up-from-line');
+  const reverse=button(root,'Reverse',()=>{},'pad reverse','reverse');
+  function pad(text){
+    if(jump.title===text)return;
+    jump.hidden=current!=='walk'||!['Jump','Brake'].includes(text);
+    toggleIcon(jump,text,text==='Brake'?'brake':'arrow-up-from-line');
+  }
   on(reverse,'pointerdown',e=>{reverse.setPointerCapture(e.pointerId);commands.reverse(true)});
   on(reverse,'lostpointercapture',()=>commands.reverse(false));
   on(move,'pointerdown',e=>{move.setPointerCapture(e.pointerId);commands.move(true)});
@@ -239,21 +266,44 @@ export function controls(root,options,on,commands){
     jumpPointer=null;
     commands.jumpPad(false);
   });
-  return {where,notify,setPanel,setFullscreen,cockpit,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,jump,reverse,update(mode){
-    reverse.hidden=true;
-    info.querySelector('h1,h2,h3,h4,h5,h6')?.toggleAttribute('hidden',mode!=='orbit');
-    dest.disabled=false;
-    hint.setAttribute('aria-live','polite');
-    where.textContent=mode==='fly'?'Centre Island tour':'';
-    views.hidden=mode!=='orbit';
-    views.value='Overview';
-    tram.hidden=mode!=='orbit';
-    fly.hidden=mode==='walk';
-    walk.hidden=mode==='fly';
-    walk.textContent=mode==='walk'?'Exit':'Walk';
-    fly.textContent=mode==='fly'?'Exit':'Fly';
-    dest.hidden=move.hidden=jump.hidden=mode!=='walk';
-    cockpit.hidden=mode!=='fly';
-    interact.hidden=true;
-  }};
+
+  let active;
+  function frame(camera,p,aboard,blocked){
+    const selected=aboard?'tram':current;
+    if(selected!==active){
+      active=selected;
+      for(const id in modes)modes[id].setAttribute('aria-pressed',String(id===active));
+    }
+    if(current==='orbit'&&where.textContent!==views.value)where.textContent=views.value;
+    const locked=current==='walk'&&dest.disabled;
+    if(picker.disabled!==locked)picker.disabled=locked;
+    if(locked&&!locations.hidden)close();
+    updateMap(camera,p,current==='walk'&&!blocked&&!locked&&!aboard);
+    const redundant=!interact.hidden&&hint.textContent==='E · '+caption.textContent;
+    hint.classList.toggle('sr',redundant);
+  }
+  function setPaused(value){
+    close();
+    root.classList.toggle('paused',value);
+    toggleIcon(pause,value?'Play animation':'Pause animation',value?'play':'pause');
+    for(const el of [bar,picker,canvas,radar,interact,jump,move,reverse,cockpit,leave])el.inert=value;
+  }
+  return {where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
+    cockpit(active){toggleIcon(cockpit,active?'Chase':'Cockpit','view')},
+    update(mode){
+      close();
+      current=mode;
+      reverse.hidden=true;
+      dest.disabled=false;
+      hint.setAttribute('aria-live','polite');
+      where.textContent=mode==='fly'?'Centre Island tour':'';
+      views.hidden=mode!=='orbit';
+      views.value='Overview';
+      dest.hidden=move.hidden=jump.hidden=mode!=='walk';
+      picker.title=mode==='walk'?'Travel to':'Camera views';
+      picker.setAttribute('aria-label',picker.title);
+      cockpit.hidden=mode!=='fly';
+      interact.hidden=true;
+    }
+  };
 }

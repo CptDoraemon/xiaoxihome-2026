@@ -160,7 +160,16 @@ async function start(T,root,options,stage,abort){
   let chase=Infinity;
   let free=false,transfer=null,firstPerson=false,followTram=false;
   const transferEffect=portal(T,scene);
+  let controller;
   const ui=controls(root,options,on,{
+    forest:map.forest,airport,falls:map.falls,clear,
+    pause:()=>{
+      if(!controller)return;
+      const toggle=hero?.querySelector('[data-scene-pause]');
+      if(toggle)toggle.click();
+      else if(paused)controller.resume();
+      else controller.pause();
+    },
     stops,leave:leaveGame,mode:changeMode,view,travel:beginTravel,interact,configure,jump,
     free:()=>{
       if(transfer)return;
@@ -169,7 +178,7 @@ async function start(T,root,options,stage,abort){
       ui.setPanel(false);
     },
     tram:()=>{
-      changeMode('walk');
+      changeMode('walk',true,true);
       tram.drive();
       yaw=0;pitch=.14;
     },
@@ -239,7 +248,7 @@ async function start(T,root,options,stage,abort){
   function toggleCockpit(){
     if(mode!=='fly')return;
     cockpit=!cockpit;
-    ui.cockpit.textContent=cockpit?'Chase':'Cockpit';
+    ui.cockpit(cockpit);
     yaw=0;pitch=cockpit?.09:.29;
   }
   const charge=battery(map.chargers);
@@ -262,7 +271,7 @@ async function start(T,root,options,stage,abort){
     riding=null;
   }
   let orbitMove=null,portraitSetback=0,cabinFrame=false;
-  function changeMode(next,focusCanvas=true){
+  function changeMode(next,focusCanvas=true,force=false){
     finishTravel();
     cabinFrame=false;
     orbitMove=null;
@@ -276,7 +285,7 @@ async function start(T,root,options,stage,abort){
     tower.clear();
     chase=Infinity;
     free=firstPerson=false;
-    mode=mode===next?'orbit':next;
+    mode=!force&&mode===next?'orbit':next;
     followTram=spin=cockpit=false;
     aircraft.userData.exterior.visible=true;
     if(aircraft.userData.cockpit)aircraft.userData.cockpit.visible=false;
@@ -286,9 +295,13 @@ async function start(T,root,options,stage,abort){
     ferrySeat=action=null;
     yaw=0;pitch=mode==='orbit'?.62:.28;
     distance=mode==='orbit'?119:mode==='walk'?5:8;
-    ui.cockpit.textContent='Cockpit';
+    ui.cockpit(false);
     focus.set(0,2,0);
     ui.hint.textContent='';
+    if(mode!=='orbit'&&hero&&!hero.classList.contains('is-exploring')){
+      hero.querySelector('[data-explore-city]')?.click();
+      canvas.focus({preventScroll:true});
+    }
     ui.update(mode);
     if(mode==='walk') travel('City Hall');
     if(focusCanvas)canvas.focus({preventScroll:true});
@@ -447,8 +460,8 @@ async function start(T,root,options,stage,abort){
     [yaw,pitch]=lookout.previous;
     lookout=action=null;
     root.classList.remove('scope');
-    ui.jump.textContent='Jump';
-    ui.interact.textContent='Interact';
+    ui.pad('Jump');
+    ui.action('Interact');
   }
   function useLookout(spot){
     lookout={...spot,previous:[yaw,pitch]};
@@ -541,7 +554,7 @@ async function start(T,root,options,stage,abort){
       pitch=.23;yaw=0;
     }
     ui.leave.hidden=ui.timing.hidden=true;
-    ui.interact.textContent='Interact';
+    ui.action('Interact');
     action=null;
   }
   function ballparkAction(){
@@ -606,7 +619,7 @@ async function start(T,root,options,stage,abort){
         focus.set(...spot.eye);
         if(spot.rest&&!reduced.matches)focus.y+=.008*sin(clock*1.7);
         ui.interact.hidden=false;
-        ui.jump.textContent=ui.interact.textContent=spot.fov?'Step back':'Stand';
+        ui.pad('Stand');ui.action(spot.fov?'Step back':'Stand');
         const message=spot.fov?'Drag to aim · Scroll or pinch to zoom':'E · Stand';
         if(ui.hint.textContent!==message)ui.hint.textContent=message;
         return;
@@ -619,7 +632,7 @@ async function start(T,root,options,stage,abort){
         ferrySeat.sit();
         focus.copy(p);focus.y+=.56;
         ui.interact.hidden=false;
-        ui.jump.textContent=ui.interact.textContent='Stand';
+        ui.pad('Stand');ui.action('Stand');
         const label='E · Stand · '+ferry.hint(p);
         if(ui.hint.textContent!==label)ui.hint.textContent=label;
         return;
@@ -635,8 +648,8 @@ async function start(T,root,options,stage,abort){
         focus.copy(p);
         player.visible=false;
         ui.interact.hidden=!tram.ready;
-        ui.interact.textContent='Exit streetcar';
-        ui.jump.textContent='Exit';
+        ui.action('Exit streetcar');
+        ui.pad('Exit');
         if(ui.hint.textContent!==tram.label)ui.hint.textContent=tram.label;
         return;
       }
@@ -644,8 +657,8 @@ async function start(T,root,options,stage,abort){
     if(spectator&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k)))leaveGame();
     if(game.active||spectator){
       ui.interact.hidden=false;
-      ui.interact.textContent=spectator?'Stand':game.done?'Finish':'Swing';
-      ui.jump.textContent=ui.interact.textContent;
+      ui.action(spectator?'Stand':game.done?'Finish':'Swing');
+      ui.pad('Swing');
       const label=spectator?'E · Return to field':game.label;
       if(ui.hint.textContent!==label)ui.hint.textContent=label;
       ui.marker.style.left=game.progress*100+'%';
@@ -754,8 +767,9 @@ async function start(T,root,options,stage,abort){
     const available=riding?.drive?!!exit:riding?.go?riding.go.ready:riding?near(riding):!!action;
     ui.interact.hidden=!available;
     ui.reverse.hidden=!riding?.drive;
-    ui.jump.textContent=riding?.drive?'Brake':'Jump';
-    ui.interact.textContent=exit?.returnToMarina?'Return to marina':riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):'Interact';
+    ui.pad(riding?.drive?'Brake':'Jump');
+    if(available)ui.action(exit&&onRails()?'Exit and send car to York':exit?.returnToMarina?'Return to marina':
+      riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):action.label);
     const guide=p.x<caveMouth?map.falls.guide(p):airport.indoors(p.x,p.z)?(airport.boarding?'Departures · Board at Gate 1':'Gate 1 · Awaiting next departure'):aquarium.indoors(p.x,p.z)
       ?p.z-aquariumSite.dz>17.4?'Pass either side of the tank to reach the tunnel':p.z-aquariumSite.dz<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
@@ -1039,6 +1053,7 @@ async function start(T,root,options,stage,abort){
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
     if(warming)return;
+    ui.frame(camera,p,tram.aboard,!!(game.active||spectator||lookout||transfer||riding?.drive||free));
     if(delta>0){elapsed+=delta;frames++}
     if(elapsed>=.5){
       const fps=frames/elapsed;
@@ -1061,6 +1076,7 @@ async function start(T,root,options,stage,abort){
     if(paused||lost||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
       ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
+    if(root.querySelector('.panel:not([hidden])'))return;
     if(transfer&&!['Escape','KeyF','KeyG'].includes(e.code)){
       if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
       return;
@@ -1069,7 +1085,7 @@ async function start(T,root,options,stage,abort){
     if((riding?.drive||free)&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
     const shortcuts={
       KeyG:()=>changeMode('walk'),KeyF:()=>changeMode('fly'),KeyE:interact,
-      KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.dest.focus();ui.dest.showPicker?.()}},
+      KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.openPlaces()}},
       KeyC:toggleCockpit,Space:()=>jump('JumpSpace'),
       Escape:()=>{if(!ui.panel.hidden)ui.setPanel(false,true);else if(game.active||spectator)leaveGame();else if(mode!=='orbit')view('Overview');else leaveFull()}
     };
@@ -1217,18 +1233,18 @@ async function start(T,root,options,stage,abort){
   starting=false;
   tick(performance.now());
   canvas.style.visibility='';
-  return {
+  return controller={
     get paused(){return paused},
     pause(){
       if(paused||disposed)return;
-      paused=root.inert=true;
+      paused=true;ui.setPaused(true);
       clear();
       cancelAnimationFrame(frame);
       if(reduced.matches&&ui.settings.res==='Auto')resize();
     },
     resume(){
       if(!paused||disposed)return;
-      paused=root.inert=false;last=0;
+      paused=false;ui.setPaused(false);last=0;
       if(lost)return;
       resize();
       frame=requestAnimationFrame(tick);
