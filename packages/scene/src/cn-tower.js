@@ -2,7 +2,7 @@ import {towerExterior} from './tower-exterior.js';
 const x0=16,z0=-16;
 const {PI,abs,sin,cos,hypot}=Math;
 const floors={lobby:0,pod:22.15,patio:24.84,sky:31.55};
-const radius={lobby:4.8,pod:3.24,patio:2.83,sky:1.91};
+const radius={lobby:4.8,pod:3.24,patio:2.83,sky:1.6};
 const lift=[0,1.37],lowerLadder=[0,-.86],upperLadder=[0,.72];
 // Keep the climber on the outer side of the rungs, inside both slab cutouts.
 const reach=.34,spacing=.2;
@@ -10,7 +10,7 @@ const lowerClimb=lowerLadder[1]-reach,upperClimb=upperLadder[1]+reach;
 const lowerHole=[0,-1.21,.46,.46],upperHole=[0,1.04,.46,.43];
 const labels={lobby:'CN Tower lobby',pod:'Centre Pod',patio:'CN Tower patio',sky:'SkyPod'};
 const stops={
-  lobby:[-1.43,2.38,-.47],pod:[1.9,1.14,-2.36],patio:[-1.82,.92,2.46],sky:[-.94,.97,3*PI/4]
+  lobby:[-1.43,2.38,-.47],pod:[1.9,1.14,-2.36],patio:[-1.82,.92,2.46],sky:[-.85,.85,3*PI/4]
 };
 export const towerTravel=Object.values(labels);
 
@@ -191,14 +191,15 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
   ring(gold,2.8,floors.patio+.86);
   ring(0xae8a71,1.85,floors.patio+.01);
   C(shell,0,27.98,0,.67,6.32,.48);
-  slab(1.89,floors.sky-.19,.43,0xdbbca1,[upperHole],1.58);
-  slab(1.97,floors.sky,.19,stone,[upperHole]);
-  curtain(1.91,floors.sky+.08,1.95,28);
-  ring(trim,1.93,floors.sky+.11);
-  ring(red,1.95,33.56);
-  C(shell,0,33.7,0,1.91,.23,1.42);
+  // Keep the existing hatch clear at all four corners. Step off sideways.
+  slab(1.59,floors.sky-.15,.14,0xdbbca1,[upperHole]);
+  slab(1.61,floors.sky,.15,stone,[upperHole]);
+  curtain(radius.sky,floors.sky+.08,1.95,20);
+  ring(trim,1.6,floors.sky+.11);
+  ring(red,1.59,33.56);
+  C(shell,0,33.69,0,1.6,.2,1.12);
   C(shell,0,32.51,0,.52,2.28,.39);
-  C(trim,0,34,0,.63,.41,.4);
+  C(trim,0,34,0,.54,.41,.4);
   C(shell,0,35.65,0,.39,2.92,.19);
   C(red,0,37.62,0,.19,1.02,.154);
   C(shell,0,38.82,0,.154,1.38,.103);
@@ -235,8 +236,8 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
     furniture.push([level,x,z,a]);
   }
   ring(warm,2.67,24.33);
-  ring(warm,1.57,33.56);
-  for(const [r,y,n] of [[2.84,24.325,18],[1.49,33.55,12]]){
+  ring(warm,1.31,33.56);
+  for(const [r,y,n] of [[2.84,24.325,18],[1.27,33.55,10]]){
     for(let i=0;i<n;i++){
       const a=2*PI*i/n;
       C(warm,r*sin(a),y,r*cos(a),.058,.025);
@@ -306,9 +307,9 @@ export function towerCirculation(tower,p){
       [[0,floors.pod,lowerClimb],[0,floors.patio,lowerClimb]],3.2,PI);
     if(level==='patio'&&at(0,-1.85,.7))return route('Descend to Centre Pod','pod',0,-1.85,
       [[0,floors.patio,lowerClimb],[0,floors.pod,lowerClimb]],3.2,PI);
-    if(level==='patio'&&at(0,1.53,.68))return route('Climb to SkyPod','sky',0,1.56,
+    if(level==='patio'&&at(0,1.53,.68))return route('Climb to SkyPod','sky',.8,.91,
       [[0,floors.patio,upperClimb],[0,floors.sky,upperClimb]],5.4,0,PI);
-    if(level==='sky'&&at(0,1.56,.66))return route('Descend to patio','patio',0,1.53,
+    if(level==='sky'&&at(.8,.91,.66))return route('Descend to patio','patio',0,1.53,
       [[0,floors.sky,upperClimb],[0,floors.patio,upperClimb]],5.4);
     return null;
   }

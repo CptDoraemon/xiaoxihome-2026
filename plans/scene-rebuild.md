@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** CN Tower facelift verified locally on main with regenerated docs (toronto-BmH07eWe.js). Geometry, builds and desktop and portrait IAB tours passed. Physical phone testing outstanding. No push or deployment. Preserve concurrent Wuhan work.
+**Current handover status.** CN Tower facelift and smaller SkyPod verified locally. Desktop and portrait IAB tours, full geometry checks and production build passed. No publication. Preserve concurrent Wuhan files.
 
 ## Checkpoints before compaction
 
@@ -509,3 +509,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Rebuilt the silhouette around the occupied decks. The wider lobby has a 4.8 m radius. The lift, ticket desk, both ladder routes, patio and SkyPod remain accessible. Updated entrance triggers, garden paths, planting, sightlines and camera presets together.
 - Full geometry suite passed, including both directions through the lift openings, the interior circuit, ladder round trips and 505 m of downtown paths. Scene, multiplayer and production builds passed.
 - Built-in browser Tower and TowerPhone covered day, dusk, night, walking in, riding the lift and visiting the upper decks. PlazaLoop, NorthLoop and Waterfront passed. Mobile testing used a portrait viewport. No physical phone or mobile GPU measurements.
+- Reduced SkyPod exterior radius from 2.08 to 1.72. Preserved headroom and checked walking between the new side landing and downtown viewpoint in both directions.

@@ -196,3 +196,4 @@ version and gets a line in the change log below.
 - The page disables Explore My City and shows Loading city… until scene.init resolves. Failure leaves City unavailable disabled. The scene API is unchanged.
 - The City Hall ferry pier now follows the curved road edge. Boarding and the scene API remain unchanged.
 - CN Tower has a wider entrance, updated plaza and new camera framing. Existing travel names, lift and ladder interactions and public API are unchanged.
+- SkyPod has a smaller footprint and a side landing for the ladder. The same climb and descend actions remain available.

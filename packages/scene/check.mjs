@@ -522,6 +522,8 @@ assert.equal(towerRoute.surface(16,-13),null,'Patio railing must stop the visito
 towerWalk(16,-14.47);
 towerRide('Climb to SkyPod');
 assert.equal(towerRoute.surface(16,-15.13),null,'SkyPod hatch must prevent falls');
+towerWalk(15.15,-15.15);
+towerWalk(16.8,-15.09);
 towerRide('Descend to patio');
 towerRide('Climb to SkyPod',true);
 towerRide('Descend to patio',true);
