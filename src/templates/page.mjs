@@ -77,9 +77,9 @@ const hero = (site) => html`
   <!-- Three.js scene fills the whole first screen (src/js/scene-loader.js). The scene is interactive; the placeholder is decorative. -->
   ${site.scene.src
     ? html`<div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="${site.scene.src}" ${site.scene.options && html`data-scene-options="${JSON.stringify(site.scene.options)}"`} ${site.multiplayer?.url && html`data-multiplayer-url="${site.multiplayer.url}"`}>
-    ${site.scene.options?.loader && html`<picture class="hero__loading">
+    ${site.scene.options?.loader && html`<picture class="hero__loading" inert>
       <source media="(orientation: portrait)" srcset="${site.scene.options.loader.tall}">
-      <img src="${site.scene.options.loader.wide}" alt="" fetchpriority="high">
+      <img src="${site.scene.options.loader.wide}" alt="" draggable="false" fetchpriority="high">
     </picture>`}
   </div>`
     : html`<div id="3d-scene-container" class="hero__scene" aria-hidden="true">${scenePlaceholder}</div>`}

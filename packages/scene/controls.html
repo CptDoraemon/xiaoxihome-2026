@@ -19,6 +19,7 @@ async function check(){
     if(performance.now()-start>25000)throw Error('scene startup');
     await tick();
   }
+  if(find('.hero__loading'))throw Error('Loading picture remains behind the canvas');
   const root=find('.isles');
   const touch=!new URLSearchParams(location.search).has('desktop');
   root.classList.toggle('touch',touch);
@@ -69,6 +70,11 @@ async function check(){
   doc.defaultView.scrollTo({top:140,behavior:'instant'});
   click('Explore My City');
   if(doc.defaultView.scrollY>1)throw Error('Game starts partially offscreen');
+  const canvas=find('.isles canvas');
+  const style=doc.defaultView.getComputedStyle(canvas);
+  if(style.userSelect!=='none'||style.touchAction!=='none')throw Error('Canvas gesture protection missing');
+  if(canvas.dispatchEvent(new PointerEvent('contextmenu',{pointerType:'touch',bubbles:true,cancelable:true})))
+    throw Error('Canvas touch menu allowed');
   await sample('orbit');
   click('Walk');
   for(const stop of ['Pine ridge','Falls telescope','Home plate','Marina','Car park']){

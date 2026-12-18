@@ -44,6 +44,16 @@
   z-index: 0;
 }
 
+/* Keep the decorative poster out of iOS image actions during startup and on failure. */
+.hero__loading,
+.hero__loading img {
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .hero__loading img {
   position: absolute;
   inset: 0;

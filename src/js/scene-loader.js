@@ -75,6 +75,8 @@ export function initScene(elementId) {
         return scene.init(elementId, options);
       })
       .then((ctrl) => {
+        // Safari can offer Save Image for a poster even behind the canvas.
+        el.querySelector('.hero__loading')?.remove();
         // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.
         multiplayer = initMultiplayer(el, ctrl);
         if (typeof ctrl?.pause !== 'function' || typeof ctrl?.resume !== 'function') return;
