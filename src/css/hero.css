@@ -137,7 +137,32 @@
   color: #17123a;
   box-shadow: 0 0.5rem 1.75rem -0.5rem rgb(208 166 255 / 0.65);
 }
-.hero .button--primary:hover { background: var(--hero-accent-hover); }
+.hero .button--primary:enabled:hover { background: var(--hero-accent-hover); }
+/* Reserve the ready label's width throughout startup. */
+[data-explore-city] { position: relative; }
+[data-explore-city]:disabled { cursor: default; }
+[data-explore-city]:disabled > :not(.hero__city-status) { visibility: hidden; }
+[data-explore-city][aria-busy] { cursor: progress; }
+.hero__city-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+}
+[aria-busy] > .hero__city-status::before {
+  content: "";
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [aria-busy] > .hero__city-status::before { animation: city-loading 0.85s linear infinite; }
+}
+@keyframes city-loading { to { transform: rotate(1turn); } }
 .hero .button--secondary {
   border-color: rgb(255 255 255 / 0.85);
   background: rgb(var(--hero-veil) / 0.28);
@@ -256,6 +281,14 @@ html:not(.js) [data-explore-city] { display: none; }
 
 /* Fit both actions on compact portrait phones. */
 @media (max-width: 47.99rem) {
+  /* Keep the failure notice clear of the bottom-aligned actions. */
+  .hero .hero__scene > .scene-error {
+    top: 0;
+    bottom: auto;
+    padding: 1rem;
+    background: #122b42;
+    text-align: center;
+  }
   .hero .hero__actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     .button { padding-inline: 0.25rem; font-size: clamp(0.75rem, 3.7vw, 0.9375rem); }

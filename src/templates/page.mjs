@@ -90,7 +90,10 @@ const hero = (site) => html`
       <p class="hero__role">${site.role}</p>
       <p class="hero__location">${icon('mapPin')}<span>${site.location.city}, ${site.location.country}</span></p>
       <div class="hero__actions">
-        ${site.scene.src && html`<button class="button button--primary" type="button" data-explore-city>${icon('building')}<span>Explore My City</span></button>`}
+        ${site.scene.src && html`<button class="button button--primary" type="button" data-explore-city disabled aria-busy="true">
+          ${icon('building')}<span>Explore My City</span>
+          <span class="hero__city-status">Loading city…</span>
+        </button>`}
         <a class="button button--secondary" href="#experience">${icon('arrowDown')}<span>Explore My Work</span></a>
       </div>
     </div>

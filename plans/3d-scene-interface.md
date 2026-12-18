@@ -193,3 +193,4 @@ version and gets a line in the change log below.
 - December 17 · Niagara frames Lumi and Lulu on opposite sides. Travel adds Lulu lookout. Lumi entrance and summit coordinates follow the relocated statue. Controller API unchanged.
 - December 18 · The decorative page poster is inert during load and removed on successful init. Failure keeps the fallback. Scene API unchanged.
 - December 18 · Board GO uses the upper front window in either direction. Drag to look around and exit at the platform. No controller API changes.
+- The page disables Explore My City and shows Loading city… until scene.init resolves. Failure leaves City unavailable disabled. The scene API is unchanged.

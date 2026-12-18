@@ -27,6 +27,8 @@ export function initScene(elementId) {
   if (!el?.dataset.sceneSrc) return;
 
   const src = el.dataset.sceneSrc;
+  const explore = el.closest('.hero')?.querySelector('[data-explore-city]');
+  const status = explore?.querySelector('.hero__city-status');
   const pauseBtn = document.querySelector('[data-scene-pause]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -77,6 +79,11 @@ export function initScene(elementId) {
       .then((ctrl) => {
         // Safari can offer Save Image for a poster even behind the canvas.
         el.querySelector('.hero__loading')?.remove();
+        if (explore) {
+          status?.remove();
+          explore.disabled = false;
+          explore.removeAttribute('aria-busy');
+        }
         // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.
         multiplayer = initMultiplayer(el, ctrl);
         if (typeof ctrl?.pause !== 'function' || typeof ctrl?.resume !== 'function') return;
@@ -87,6 +94,8 @@ export function initScene(elementId) {
         else apply(); // in case the visitor scrolled away while it was loading
       })
       .catch((err) => {
+        if (status) status.textContent = 'City unavailable';
+        explore?.removeAttribute('aria-busy');
         // Keep the static loading picture if the script or WebGL fails.
         if (!el.querySelector('.scene-error')) {
           const notice = document.createElement('p');
