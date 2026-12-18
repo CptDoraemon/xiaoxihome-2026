@@ -1,3 +1,4 @@
+import {walker} from './contact.js';
 import {footMotion,gaits} from './locomotion.js';
 import {walkEntry,walkSpawn} from './walk-entry.js';
 import {portal} from './portal.js';
@@ -154,6 +155,10 @@ async function start(T,root,options,stage,abort){
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,waterClock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
   const walking=footMotion();
+  const pedestrian=walker(p,(x,z)=>{
+    const h=surface(x,z);
+    return h!==null&&inPark(x,z)&&Math.abs(h-p.y+height)>=.56?null:h;
+  });
   let action=null,riding=null,hover=false,clicked=false,full=false;
   let frames=0,elapsed=0,res,shadow,adaptive,triangles=0;
   let speed=0,steering=0;
@@ -739,10 +744,7 @@ async function start(T,root,options,stage,abort){
       const confined=p.x<caveMouth||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z);
       const stride=Math.min(gaits[pace].speed,confined?gaits.Jog.speed:gaits.Run.speed)/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
-      for(const [a,b] of [[x,0],[0,z]]){
-        const h=surface(p.x+a,p.z+b);
-        if(h!==null&&(!inPark(p.x+a,p.z+b)||Math.abs(h-p.y+height)<.56)){p.x+=a;p.z+=b;p.y=h+height}
-      }
+      pedestrian.move(x,z,height);
       // Check once per grounded frame, independent of OS key repeat.
       if(!height&&(keys.has('JumpSpace')||keys.has('TouchJump'))&&canJump())velocity=5.15;
       p.y-=height;
@@ -1098,7 +1100,7 @@ async function start(T,root,options,stage,abort){
     if(!paused)frame=requestAnimationFrame(tick);
   }
 
-  function clearMovement(){ui.releasePads();keys.clear();walking.stop()}
+  function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}
   function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}
   on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);

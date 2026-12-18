@@ -59,7 +59,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
+  Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -128,6 +128,22 @@ async function run(name){
       while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
       key(code,false);
     };
+    if(name==='Contact'){
+      // The sedan faces out of the bay. Reverse toward the York wall.
+      select('Teleport','Car park');
+      tick();
+      key('KeyE',true);key('KeyE',false);
+      tick();
+      if(host.querySelector('.where').textContent!=='York sedan')throw Error('Missed car');
+      const bearing=()=>parseInt(host.querySelector('.compass b').textContent,10);
+      const before=bearing();
+      for(const seconds of [.72,.48,.45,.5,.5,.5]){
+        hold('KeyS',seconds);
+        capture('Reverse · '+host.querySelector('.compass b').textContent);
+      }
+      hold('Space',.8);
+      if(!(Math.cos((bearing()-before)*Math.PI/180)<.7))throw Error('Missed turn away from York wall');
+    }
     if(name==='Stride'){
       for(const pace of Object.keys(gaits)){
         select('Teleport','Hot dog stand');
@@ -195,18 +211,18 @@ async function run(name){
     if(name==='Council'){
       select('Teleport','Council terrace');
       capture('Escalator landing');
-      hold('KeyW',1);
+      hold('KeyW',2.8/gaits.Jog.speed);
       hold('ArrowRight',Math.PI/4);
       capture('East doors');
-      hold('KeyW',1.48);
+      hold('KeyW',4.14/gaits.Jog.speed);
       capture('Centre aisle');
       if(host.querySelector('.where').textContent!=='Council chamber')throw Error('Missed chamber');
       hold('ArrowRight',Math.PI/2);
       capture('Looking out');
-      hold('KeyW',1.48);
+      hold('KeyW',4.14/gaits.Jog.speed);
       capture('Open landing');
       hold('ArrowLeft',Math.PI/4);
-      hold('KeyW',1.33);
+      hold('KeyW',3.72/gaits.Jog.speed);
       capture('Escalator return');
       key('KeyE',true);key('KeyE',false);
       for(let i=0;i<105;i++)tick();

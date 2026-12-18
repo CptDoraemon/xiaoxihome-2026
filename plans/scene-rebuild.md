@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Release toronto-BChCbF14.js verified for publication to main with local commits 83605c7 and 952ea38. Passive intro, mobile centering, Exit, City Hall Walk landing and pigeon flocks complete. Physical device testing remains unavailable.
+**Current handover status.** Release toronto-B1ZRd_dS.js verified for publication on main. Includes faster paces, collision steering and bottom-aligned mobile intro. Run Contact last to keep the College path clear. Physical handset testing unavailable.
 
 ## Checkpoints before compaction
 
@@ -466,3 +466,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Walk starts on the southwest promenade facing City Hall. Seven pigeons scatter as the camera arrives and land down the path. Fountain birds have separate wandering, feeding, takeoff timing, speed, direction and height. Spawn and path clearance, repeated flights and geometry passed.
 - The homepage keeps the animated scene passive until Explore My City. Exit and scrolling away restore Hiking Island. Centered mobile intro, entry from partial scroll, focus restoration, pause and re-entry passed in the built-in browser across 192 layout samples. Also completed five arrival variants, Fountain and Rink. Standalone, multiplayer and production builds passed.
 - User requested publication of this release including the preceding gait and touch commits.
+
+### Movement and mobile introduction · December 17
+
+- A blocked walker looks for a clear sliding direction. The car and speedboat steer under throttle with speed reduction and clearance checks. The chosen side persists through corners. Braking and road transit yielding remain in effect. Walk, Jog and Run now travel at 1.9, 3.4 and 4.8 m/s with unchanged step cadence.
+- Mobile introduction sits near the bottom with extra spacing, safe-area padding and a gradient behind the copy. Built-in browser desktop and simulated touch layout checks passed (192 samples). Inspected narrow and tall portrait and compact landscape.
+- Geometry passed including corner deflection, braking, reverse, shore clearance and walking at 15, 60 and 120 Hz. Production, multiplayer and standalone builds passed. All 15 final browser movement checks passed. Contact deliberately leaves the car across a campus path, so a subsequent fixed-input College walk can miss the lobby until a reload.

@@ -1,3 +1,4 @@
+import {walker} from './src/contact.js';
 import {gaits,footMotion} from './src/locomotion.js';
 import {cabinPuppy} from './src/puppy.js';
 import {viewRange} from './src/view-range.js';
@@ -879,7 +880,7 @@ for(const [pace,{speed,steps,contact}] of Object.entries(gaits)){
     }
     avatar.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
   }
-  assert.ok(plants>18,pace+' planted samples');
+  assert.equal(plants,Math.floor(contact/distance),pace+' planted samples');
   for(let n=0;n<30;n++)map.player.pose(0);
   assert.ok(map.player.legs.every(({knee})=>knee.rotation.x===0),pace+' idle');
 }
@@ -1003,10 +1004,51 @@ for(const hz of [15,60,120]){
   assert.ok(speed<0&&v.position.x>stopped.x,'Reverse on south straight');
   v.position.copy(car.v.position);
   v.rotation.set(0,0,0);
-  speed=driveStep(map,ride,0,1,{steer:0,throttle:1});
-  assert.ok(speed===0&&v.position.z>car.v.position.z&&v.position.z< -22.7,'Stop before rear facade');
+  speed=0;
+  for(let i=1;i<=2*hz;i++){
+    speed=driveStep(map,ride,speed,dt,{steer:0,throttle:1});
+    const {x,y,z}=v.position;
+    assert.notEqual(map.road(x,z,v.rotation.y,y),null,'Car entered the facade');
+    if(i===hz)assert.ok(z>car.v.position.z&&z< -22.7,'Turn short of rear facade');
+  }
+  assert.ok(Math.abs(v.position.x-car.v.position.x)>2&&Math.abs(v.rotation.y)>.8,'Steer along the facade');
+
+  // Approach the east causeway bow first, at a glancing angle and in reverse.
+  for(const [yaw,throttle] of [[-Math.PI/2,1],[-1.17,1],[Math.PI/2,-1]]){
+    const hull=new T.Group();
+    hull.position.set(44,-.635,12);
+    hull.rotation.y=yaw;
+    speed=0;
+    for(let i=0;i<3*hz;i++){
+      speed=driveStep(map,{v:hull,boat:true},speed,dt,{steer:0,throttle});
+      assert.ok(map.navigable(hull.position.x,hull.position.z,hull.rotation.y),'Hull crossed the causeway');
+    }
+    assert.ok(Math.abs(hull.position.z-12)>3&&Math.abs(hull.rotation.y-yaw)>.65,'Turn along shore');
+  }
+  for(const angle of [0,.42,-.42]){
+    const p=new T.Vector3(),slide=walker(p,(x,z)=>z<=1?0:null);
+    for(let i=0;i<hz;i++){
+      slide.move(Math.sin(angle)*gaits.Run.speed*dt,Math.cos(angle)*gaits.Run.speed*dt,.23);
+      assert.ok(p.z<=1&&p.y===.23,'Solid wall and jump height');
+    }
+    assert.ok(p.x*(Math.sign(angle)||1)>1.5,'Sidestep without reversing');
+  }
+  for(const angle of [.09,Math.PI/4,1.21]){
+    const p=new T.Vector3(),slide=walker(p,(x,z)=>x<=1&&z<=1?0:null);
+    for(let i=0;i<hz*2;i++){
+      slide.move(Math.sin(angle)*gaits.Jog.speed*dt,Math.cos(angle)*gaits.Jog.speed*dt,0);
+      assert.ok(p.x<=1&&p.z<=1,'Inside corner is solid');
+    }
+    assert.ok(Math.min(p.x,p.z)<-.4,'Walk clear of inside corner');
+  }
+  const p=new T.Vector3(-19,0,18.6),slide=walker(p,map.ground);
+  for(let i=0;i<hz;i++){
+    slide.move(0,-gaits.Jog.speed*dt,0);
+    assert.notEqual(map.ground(p.x,p.z),null);
+  }
+  assert.ok(Math.abs(p.x+19)>1,'Follow the Toronto sign');
 }
-console.log('Driven ring, braking, reversing and collision at 15, 60 and 120 Hz passed');
+console.log('Ring, brakes, reverse, corner sidesteps and vehicle deflection at 15, 60 and 120 Hz passed');
 tram.v.position.copy(tramPosition);
 
 function followRoute(ride,points){

@@ -39,7 +39,7 @@ async function check(){
         nodes.push(...doc.querySelectorAll('.hero__actions .button'));
         if(w<768||h<480){
           const rect=find('.hero__text').getBoundingClientRect();
-          if(Math.abs(rect.top+rect.height/2-h/2)>1)issues.add('Off-centre intro '+w);
+          if(rect.top<0||h-rect.bottom<12||h-rect.bottom>h*.1)issues.add('Intro bottom spacing '+w);
         }
       }
       const rects=[];

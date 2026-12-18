@@ -1,9 +1,9 @@
 // A stride is one full left-right cycle. Contact is the distance covered
 // from heel strike to toe-off, in metres. The foot pivots over the sole.
 export const gaits={
-  Walk:{speed:1.6,steps:120,contact:.49},
-  Jog:{speed:2.8,steps:164,contact:.46},
-  Run:{speed:4,steps:182,contact:.46}
+  Walk:{speed:1.9,steps:120,contact:.49},
+  Jog:{speed:3.4,steps:164,contact:.46},
+  Run:{speed:4.8,steps:182,contact:.46}
 };
 const clamp=t=>Math.min(1,Math.max(0,t));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -53,10 +53,11 @@ export function gaitCycle(){
     if(weight<.001&&!moving)weight=turn=0;
     if(moving)pace=mix(pace||speed,speed,1-Math.exp(-dt*18));
     if(!weight)pace=0;
-    const jog=ease((pace-1.6)/1.2),run=ease((pace-2.8)/1.2);
+    const jog=ease((pace-gaits.Walk.speed)/(gaits.Jog.speed-gaits.Walk.speed));
+    const run=ease((pace-gaits.Jog.speed)/(gaits.Run.speed-gaits.Jog.speed));
     const blend=(a,b,c)=>a+(b-a)*jog+(c-b)*run;
     const cadence=blend(gaits.Walk.steps,gaits.Jog.steps,gaits.Run.steps);
-    const stride=Math.max(1.6,pace)*120/cadence;
+    const stride=Math.max(gaits.Walk.speed,pace)*120/cadence;
     if(moving)turn=(turn+distance/stride)%1;
     const contact=blend(gaits.Walk.contact,gaits.Jog.contact,gaits.Run.contact);
     const stance=contact/stride;
