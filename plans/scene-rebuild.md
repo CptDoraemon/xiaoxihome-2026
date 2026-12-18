@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Long-press fix and Niagara guardian changes verified locally. User requested publication then upper-deck GO view.
+**Current handover status.** Niagara and iOS loading poster fix published through 11b2652. Subsequent GO upper deck change verified and committed locally for review.
 
 ## Checkpoints before compaction
 
@@ -495,3 +495,7 @@ Append implementation results, browser observations, test coverage and the next 
 ### iOS loading poster
 
 - Inert non-draggable poster removed after scene readiness. Production build and 192 control layouts passed including synthetic touch contextmenu. Physical iOS unavailable.
+
+### GO upper-deck ride
+
+- Added a front seat and window at either end. The camera follows the leading end and the track slope. GO and GOPhone browser fixtures boarded and exited at both stations. Window rays, geometry, multiplayer, standalone and production builds passed.

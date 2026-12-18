@@ -564,7 +564,7 @@ async function start(T,root,options,stage,abort){
         yaw=action.v.rotation.y+PI;
         pitch=action.boat?.24:.33;
       }
-      else{yaw=action.go?PI-.21:0;pitch=action.go?-.14:.07}
+      else{yaw=0;pitch=action.go?.115:.07}
     }else ui.notify('Find a bench by the rink, on the ferry or at a lookout');
   }
   map.actions.push({points:[[3,66]],label:'Start city tour',run(){
@@ -746,6 +746,9 @@ async function start(T,root,options,stage,abort){
         p.y+=.74;
         player.rotation.y=v.rotation.y;
       }
+    }else if(riding?.go){
+      riding.go.seat(p);
+      player.rotation.y=riding.v.rotation.y+riding.go.front*PI/2;
     }else if(riding){
       p.copy(riding.v.position);
       p.y+=.46;
@@ -1070,8 +1073,8 @@ async function start(T,root,options,stage,abort){
       camera.quaternion.premultiply(tram.v.quaternion);
     }
     if(riding?.go){
-      camera.position.set(-.12,1.53,.83).applyQuaternion(riding.v.quaternion).add(riding.v.position);
-      camera.rotation.set(-pitch,yaw,0,'YXZ');
+      riding.go.eye(camera.position);
+      camera.rotation.set(-pitch,yaw-riding.go.front*PI/2,0,'YXZ');
       camera.quaternion.premultiply(riding.v.quaternion);
     }
     if(pilot){

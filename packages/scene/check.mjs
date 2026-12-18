@@ -1393,6 +1393,18 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     const {x,y,z}=train.v.position;
     const a=section(x);
     assert.ok(Math.abs((z-a.z)/a.scale+3)<.001&&Math.abs(y-a.y)<.001);
+    assert.equal(train.front,t%(2*train.legTime)<train.legTime?-1:1);
+    if(i%50===0){
+      train.v.updateMatrixWorld(true);
+      const eye=train.eye(new T.Vector3());
+      const seat=train.v.worldToLocal(train.seat(new T.Vector3()));
+      assert.ok(seat.y>2&&seat.x*train.front>3.5,'GO upper front seat');
+      for(const side of [-.9,0,.9])for(const slope of [-.5,0,.44]){
+        const direction=new T.Vector3(train.front,slope,side).normalize().applyQuaternion(train.v.quaternion);
+        const sight=new T.Raycaster(eye,direction,0,2);
+        assert.equal(sight.intersectObject(train.v).length,0,'GO front window blocked '+[t,side,slope]);
+      }
+    }
     const open=doors.filter(d=>d.available(...d.points[0]));
     assert.equal(open.length,t%train.legTime>=.5&&t%train.legTime<=17.5?2:0);
     for(const d of open){

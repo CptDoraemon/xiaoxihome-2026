@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
+  GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -83,7 +83,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -270,6 +270,34 @@ async function run(name){
       const floor=host.querySelector('.where').textContent;
       if(floor!=='Lobby')throw Error('Missed escalator to lobby, at '+floor);
       capture('Lobby');
+    }
+    if(name==='GO'||name==='GOPhone'){
+      const hint=()=>host.querySelector('.hint').textContent;
+      async function until(test,label){
+        for(let i=0;i<2800;i++){
+          tick();
+          if(test())return;
+          if(i%80===0)await new Promise(requestAnimationFrame);
+        }
+        throw Error('Missed '+label+' · '+hint());
+      }
+      function interact(){key('KeyE',true);key('KeyE',false);tick()}
+      select('Teleport','GO Station');
+      for(const station of ['Mimico','Niagara']){
+        await until(()=>hint().includes('Board GO'),'boarding at '+station);
+        interact();
+        if(host.querySelector('.where').textContent!=='GO train')throw Error('Missed GO');
+        capture(station+' · front seat');
+        await until(()=>hint().includes('GO ·'),'departure');
+        for(let n=1;n<=720;n++){
+          tick();
+          if([65,210,720].includes(n))capture(station+' + '+n/20+' s');
+          if(n%80===0)await new Promise(requestAnimationFrame);
+        }
+        await until(()=>hint().includes('Exit'),'arrival');
+        interact();
+        if(host.querySelector('.where').textContent==='GO train')throw Error('Missed exit');
+      }
     }
     if(name==='Lumi'){
       select('Teleport','Lumi summit');

@@ -192,3 +192,4 @@ version and gets a line in the change log below.
 - December 17 · Niagara camera now frames the mountain valley. Travel includes Mist walk, Suspension bridge, Forest trail, Falls overlook and Mountain lookout. The telescope excludes the foreground deck. No page or controller API changes.
 - December 17 · Niagara frames Lumi and Lulu on opposite sides. Travel adds Lulu lookout. Lumi entrance and summit coordinates follow the relocated statue. Controller API unchanged.
 - December 18 · The decorative page poster is inert during load and removed on successful init. Failure keeps the fallback. Scene API unchanged.
+- December 18 · Board GO uses the upper front window in either direction. Drag to look around and exit at the platform. No controller API changes.

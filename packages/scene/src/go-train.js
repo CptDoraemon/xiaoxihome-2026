@@ -9,10 +9,21 @@ export function goTrain({group,box,cyl,sign,animate,actions},section){
   box(white,0,3.92,0,9.66,.18,2.5,v);
   box(green,0,4.03,0,8.72,.1,2.18,v);
   box(cream,1,2.14,0,7.6,.12,2.4,v);
-  for(let i=0;i<9;i++)box(0x74635e,-2.9-i*.19,.49+i*.095,0,.2,.2+i*.19,1.05,v);
+  // Offset the stair so the west-facing seat has a solid landing beside it.
+  box(cream,-3.8,2.14,.39,2,.12,1.62,v);
+  for(let i=0;i<9;i++)box(0x74635e,-2.9-i*.19,.49+i*.095,-.79,.2,.2+i*.19,.72,v);
   for(const k of [-1,1]){
     cyl(steel,k*3.2,.22,0,.18,2,.18,v).rotation.x=PI/2;
-    box(white,k*4.77,2,0,.1,3.53,2.42,v);
+    // Both ends lead on alternate legs. Leave a full-width upper window
+    // with a recessed sill, side jambs and a seat facing out over the rails.
+    box(white,k*4.77,1.39,0,.1,2.31,2.42,v);
+    box(green,k*4.77,2.59,0,.1,.09,2.42,v);
+    box(steel,k*4.75,2.64,0,.14,.055,2.25,v);
+    box(white,k*4.77,3.755,0,.1,.15,2.42,v);
+    for(const side of [-1,1])box(white,k*4.77,3.15,side*1.14,.1,1.04,.14,v);
+    box(0x238492,k*4,2.45,0,.55,.16,.72,v);
+    box(0x146777,k*3.71,2.77,0,.13,.58,.72,v);
+    box(cream,k*3.71,3.08,0,.14,.09,.73,v);
     box(steel,k*4.84,1.55,0,.08,1,2.1,v);
     box(green,k*4.84,.74,0,.08,.56,2.4,v);
     box(gold,k*4.91,.83,.79,.05,.19,.25,v);
@@ -52,7 +63,10 @@ export function goTrain({group,box,cyl,sign,animate,actions},section){
   }
   const stops=[[-45,9.5],fallsRegion.point(-146,-25.5)];
   const run=Math.ceil(length/10)+2,legTime=18+run;
-  const train={v,legTime,label:'GO train',points:[],ready:false};
+  const train={v,legTime,
+    seat(out){return out.set(4*this.front,2.2,0).applyQuaternion(v.quaternion).add(v.position)},
+    eye(out){return out.set(4.06*this.front,3.15,0).applyQuaternion(v.quaternion).add(v.position)},
+    label:'GO train',points:[],ready:false};
   function update(t){
     const leg=t%(2*legTime),back=leg>=legTime,time=leg%legTime;
     const u=Math.max(0,time-18);
@@ -72,6 +86,7 @@ export function goTrain({group,box,cyl,sign,animate,actions},section){
     for(const door of doors)door.position.x=Math.sign(door.position.x)*(2.68+open*1.32);
     train.ready=open===1;
     train.stop=back?1:0;
+    train.front=back?1:-1;
     train.label='GO · '+(back?'Mimico':'Niagara');
   }
   for(const [index,[x,z]] of stops.entries()){
