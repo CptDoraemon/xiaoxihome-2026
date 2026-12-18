@@ -1,4 +1,3 @@
-import {gaits} from './locomotion.js';
 import {towerTravel} from './cn-tower.js';
 import {yorkLandings} from './york.js';
 import {landings} from './city-hall.js';
@@ -123,7 +122,7 @@ export function controls(root,options,on,commands){
       }
     }
   });
-  const defaults={pace:'Jog',time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===true?'On':'Off',aa:'On',fsr:'On'};
+  const defaults={time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===true?'On':'Off',aa:'On',fsr:'On'};
   const settings={},inputs={};
   function select(parent,label,values,change){
     const row=add(parent,'label','',label);
@@ -136,18 +135,16 @@ export function controls(root,options,on,commands){
     ['time','Time',['Night','Dusk','Day','Auto']],
     ['res','Resolution',['Auto','Low','Med','High']],
     ['shadows','Shadows',['Auto','Off','Low','Med','High']],
-    ['stats','Performance',['On','Off']],['aa','Anti-aliasing',['On','Off']],['fsr','Upscaling',['On','Off']],
-    ['pace','Pace',Object.keys(gaits)]
+    ['stats','Performance',['On','Off']],['aa','Anti-aliasing',['On','Off']],['fsr','Upscaling',['On','Off']]
   ]){
     if(key==='time'||key==='res')add(panel,'h3','',key==='time'?'Environment':'Graphics');
-    if(key==='pace')add(panel,'h3','','Controls');
     let value;
     try{value=localStorage.getItem('tor3d.'+key)}catch{}
     settings[key]=values.includes(value)?value:defaults[key];
     inputs[key]=select(panel,name,values,v=>{
       settings[key]=v;
       try{localStorage.setItem('tor3d.'+key,v)}catch{}
-      if(key!=='pace')commands.configure();
+      commands.configure();
     });
     inputs[key].value=settings[key];
   }
@@ -159,7 +156,8 @@ export function controls(root,options,on,commands){
     commands.configure();
     notify('Settings reset',1500);
   });
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move. Hold Shift or slide Move up to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
+  add(panel,'h3','','Controls');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G enters Walk. Use WASD or hold Move to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
   const credit=add(panel,'a','','xiaoxihome.com');
   credit.href='https://xiaoxihome.com/';
@@ -255,7 +253,7 @@ export function controls(root,options,on,commands){
   // Each pad owns one finger. Other fingers remain free to use the
   // camera and other pads, even when dragged across the first button.
   const held=new Map();
-  function holdPad(button,press,drag){
+  function holdPad(button,press){
     function release(e){
       const start=held.get(button);
       if(!start||e&&e.pointerId!==start.pointerId)return;
@@ -268,27 +266,16 @@ export function controls(root,options,on,commands){
       e.preventDefault();
       if(held.has(button))return;
       button.setPointerCapture(e.pointerId);
-      held.set(button,{pointerId:e.pointerId,y:e.clientY,release});
+      held.set(button,{pointerId:e.pointerId,release});
       button.classList.add('held');
       press(true);
-    });
-    if(drag)on(button,'pointermove',e=>{
-      const start=held.get(button);
-      if(start?.pointerId===e.pointerId)drag(start.y-e.clientY);
     });
     for(const name of ['pointerup','pointercancel','lostpointercapture'])on(button,name,release);
   }
   function releasePads(){
     for(const {release} of held.values())release();
   }
-  function sprint(active){
-    move.classList.toggle('sprint',active);
-    commands.sprint(active);
-  }
-  holdPad(move,down=>{
-    if(!down)sprint(false);
-    commands.move(down);
-  },dy=>sprint(dy>28&&reverse.hidden));
+  holdPad(move,commands.move);
   holdPad(jump,commands.jumpPad);
   holdPad(reverse,commands.reverse);
 

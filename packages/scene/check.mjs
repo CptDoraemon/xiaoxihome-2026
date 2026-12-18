@@ -169,7 +169,7 @@ console.log('All six Equinox pairs, ramps and glass passed in both directions');
       if(step.previous)pairs.add(step.previous+' to '+step.name);
       continue;
     }
-    const d=step.dt*gaits.Jog.speed;
+    const d=step.dt*gaits.Run.speed;
     x+=step.key==='KeyA'?-d:step.key==='KeyD'?d:0;
     z+=step.key==='KeyW'?-d:step.key==='KeyS'?d:0;
     assert.ok(Number.isFinite(map.ground(x,z)),'Blocked bridge input at '+[x,z]);
@@ -1036,14 +1036,14 @@ for(const hz of [15,60,120]){
   for(const angle of [.09,Math.PI/4,1.21]){
     const p=new T.Vector3(),slide=walker(p,(x,z)=>x<=1&&z<=1?0:null);
     for(let i=0;i<hz*2;i++){
-      slide.move(Math.sin(angle)*gaits.Jog.speed*dt,Math.cos(angle)*gaits.Jog.speed*dt,0);
+      slide.move(Math.sin(angle)*gaits.Run.speed*dt,Math.cos(angle)*gaits.Run.speed*dt,0);
       assert.ok(p.x<=1&&p.z<=1,'Inside corner is solid');
     }
     assert.ok(Math.min(p.x,p.z)<-.4,'Walk clear of inside corner');
   }
   const p=new T.Vector3(-19,0,18.6),slide=walker(p,map.ground);
   for(let i=0;i<hz;i++){
-    slide.move(0,-gaits.Jog.speed*dt,0);
+    slide.move(0,-gaits.Run.speed*dt,0);
     assert.notEqual(map.ground(p.x,p.z),null);
   }
   assert.ok(Math.abs(p.x+19)>1,'Follow the Toronto sign');

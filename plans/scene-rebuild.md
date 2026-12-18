@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Release toronto-B1ZRd_dS.js verified for publication on main. Includes faster paces, collision steering and bottom-aligned mobile intro. Run Contact last to keep the College path clear. Physical handset testing unavailable.
+**Current handover status.** 01d6640 live. Local run-only build toronto-vIrtF5Rz.js verified. No pace selector, sprint gesture or confined speed cap.
 
 ## Checkpoints before compaction
 
@@ -472,3 +472,8 @@ Append implementation results, browser observations, test coverage and the next 
 - A blocked walker looks for a clear sliding direction. The car and speedboat steer under throttle with speed reduction and clearance checks. The chosen side persists through corners. Braking and road transit yielding remain in effect. Walk, Jog and Run now travel at 1.9, 3.4 and 4.8 m/s with unchanged step cadence.
 - Mobile introduction sits near the bottom with extra spacing, safe-area padding and a gradient behind the copy. Built-in browser desktop and simulated touch layout checks passed (192 samples). Inspected narrow and tall portrait and compact landscape.
 - Geometry passed including corner deflection, braking, reverse, shore clearance and walking at 15, 60 and 120 Hz. Production, multiplayer and standalone builds passed. All 15 final browser movement checks passed. Contact deliberately leaves the car across a campus path, so a subsequent fixed-input College walk can miss the lobby until a reload.
+
+### Always run · December 17
+
+- Both keyboard and touch request 4.8 m/s everywhere on foot. Walk remains the camera mode. Slower animation samples accommodate changes in actual velocity. Removed pace controls and recalibrated route durations.
+- Geometry, production, standalone scene and multiplayer builds passed. Browser routes including Council, Bridge, Through, Lumi and the city loops passed. Concurrent browser checks hit timeouts. Isolated lifecycle and 192 control layout checks passed on rerun. No physical handset test.

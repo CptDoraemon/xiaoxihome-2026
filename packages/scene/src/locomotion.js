@@ -1,3 +1,5 @@
+// Run is the only commanded speed. Slower samples keep the feet in sync
+// during acceleration, braking and wall slides.
 // A stride is one full left-right cycle. Contact is the distance covered
 // from heel strike to toe-off, in metres. The foot pivots over the sole.
 export const gaits={

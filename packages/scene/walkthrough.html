@@ -85,13 +85,6 @@ async function run(name){
   const portrait=name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
-  const paceInput=[...host.querySelectorAll('.panel select')].find(input=>input.value in gaits);
-  const originalPace=paceInput.value;
-  function setPace(value){
-    paceInput.value=value;
-    paceInput.dispatchEvent(new Event('change'));
-  }
-  if(originalPace!=='Jog')setPace('Jog');
   function setTime(value){
     timeInput.value=value;
     timeInput.dispatchEvent(new Event('change'));
@@ -145,22 +138,15 @@ async function run(name){
       if(!(Math.cos((bearing()-before)*Math.PI/180)<.7))throw Error('Missed turn away from York wall');
     }
     if(name==='Stride'){
-      for(const pace of Object.keys(gaits)){
-        select('Teleport','Hot dog stand');
-        setPace(pace);
-        hold('KeyS',6/gaits[pace].speed);
-        capture(pace+' start');
-        hold('KeyS',.21);
-        capture(pace+' push');
-        hold('KeyD',.37);
-        capture(pace+' turn');
-        key('ShiftLeft',true);
-        hold('KeyD',.45);
-        key('ShiftLeft',false);
-        capture('Shift');
-        for(let n=0;n<16;n++)tick();
-        capture('Rest');
-      }
+      select('Teleport','Hot dog stand');
+      hold('KeyS',6/gaits.Run.speed);
+      capture('Run');
+      hold('KeyS',.21);
+      capture('Push');
+      hold('KeyD',.37);
+      capture('Turn');
+      for(let n=0;n<16;n++)tick();
+      capture('Rest');
     }
     function tilt(amount){
       // Synthetic pointers have no OS capture.
@@ -200,7 +186,7 @@ async function run(name){
         const angle=Math.atan2(x-u,z-v),turn=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
         hold(turn>0?'ArrowLeft':'ArrowRight',Math.abs(turn)/2);
         if(Math.hypot(x-u,z-v)>2.6||i===route.length-1)capture('Approach '+(i+1));
-        hold('KeyW',Math.hypot(x-u,z-v)/gaits.Jog.speed);
+        hold('KeyW',Math.hypot(x-u,z-v)/gaits.Run.speed);
         yaw=angle;x=u;z=v;
         await new Promise(requestAnimationFrame);
       }
@@ -211,18 +197,18 @@ async function run(name){
     if(name==='Council'){
       select('Teleport','Council terrace');
       capture('Escalator landing');
-      hold('KeyW',2.8/gaits.Jog.speed);
+      hold('KeyW',2.8/gaits.Run.speed);
       hold('ArrowRight',Math.PI/4);
       capture('East doors');
-      hold('KeyW',4.14/gaits.Jog.speed);
+      hold('KeyW',4.14/gaits.Run.speed);
       capture('Centre aisle');
       if(host.querySelector('.where').textContent!=='Council chamber')throw Error('Missed chamber');
       hold('ArrowRight',Math.PI/2);
       capture('Looking out');
-      hold('KeyW',4.14/gaits.Jog.speed);
+      hold('KeyW',4.14/gaits.Run.speed);
       capture('Open landing');
       hold('ArrowLeft',Math.PI/4);
-      hold('KeyW',3.72/gaits.Jog.speed);
+      hold('KeyW',3.72/gaits.Run.speed);
       capture('Escalator return');
       key('KeyE',true);key('KeyE',false);
       for(let i=0;i<105;i++)tick();
@@ -234,7 +220,7 @@ async function run(name){
       select('Teleport','Lumi summit');
       capture('Summit');
       hold('ArrowLeft',(2.54-Math.PI/2)/2);
-      const walk=(code,length)=>hold('Key'+code,length/gaits.Jog.speed);
+      const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
       walk('S',.73);walk('A',2.37);
       for(let flight=6;flight>0;flight--){
         hold('ArrowLeft',Math.PI/2);
@@ -251,7 +237,7 @@ async function run(name){
       walk('W',3.6);
       capture('Mouth');
       for(const [metres,title] of [[1,'Crossing'],[3,'Cave'],[2,'Station']]){
-        hold('KeyW',metres/gaits.Jog.speed);capture(title);
+        hold('KeyW',metres/gaits.Run.speed);capture(title);
       }
       // Keep to the shoulder beside the rail buffer, clear of the oncoming shuttle.
       walk('A',2.88);
@@ -268,26 +254,26 @@ async function run(name){
       select('Teleport','Hot dog stand');
       capture('Hot dog stand');
       // Walk round the south side and cross after the streetcar leaves.
-      hold('KeyS',6/gaits.Jog.speed);
-      hold('KeyD',11/gaits.Jog.speed);
+      hold('KeyS',6/gaits.Run.speed);
+      hold('KeyD',11/gaits.Run.speed);
       for(let n=0;n<180;n++){
         tick();
         if(n%60===0)await new Promise(requestAnimationFrame);
       }
-      hold('KeyS',7.5/gaits.Jog.speed);
+      hold('KeyS',7.5/gaits.Run.speed);
       hold('ArrowLeft',Math.PI/4);
       capture('City Hall stop');
-      hold('KeyW',6/gaits.Jog.speed);
+      hold('KeyW',6/gaits.Run.speed);
       let x=-21,z=35;
       for(let i=1;i<=13;i++){
         const a=i*Math.PI/26,u=-21-14*Math.sin(a),v=21+14*Math.cos(a);
-        hold('KeyW',(x-u)/gaits.Jog.speed);hold('KeyD',(z-v)/gaits.Jog.speed);
+        hold('KeyW',(x-u)/gaits.Run.speed);hold('KeyD',(z-v)/gaits.Run.speed);
         x=u;z=v;
       }
-      hold('KeyD',4.75/gaits.Jog.speed);
+      hold('KeyD',4.75/gaits.Run.speed);
       capture('Western junction');
       for(const [u,title] of [[-40,'Mimico'],[-52,'Ramp'],[-65,'Descent'],[-75.7,'Before'],[-76.5,'Threshold'],[-78.8,'Entrance'],[-80,'First rib'],[-85,'Inside'],[-94,'Bend']]){
-        hold('KeyW',(x-u)/gaits.Jog.speed);x=u;
+        hold('KeyW',(x-u)/gaits.Run.speed);x=u;
         capture(title);
         await new Promise(requestAnimationFrame);
       }
@@ -321,7 +307,7 @@ async function run(name){
         for(let u=-100;u>=-414;u-=u===-410?4:10){
           const v=section(u).point(2)[2],nextAngle=Math.atan2(v-z,x-u);
           hold(nextAngle>angle?'ArrowLeft':'ArrowRight',Math.abs(nextAngle-angle)/2);
-          hold('KeyW',Math.hypot(x-u,v-z)/gaits.Jog.speed);
+          hold('KeyW',Math.hypot(x-u,v-z)/gaits.Run.speed);
           angle=nextAngle;x=u;z=v;
           if(u%100===0||u<=-410)capture('West '+u);
           await new Promise(requestAnimationFrame);
@@ -332,7 +318,7 @@ async function run(name){
         hold('ArrowLeft',Math.PI/2);
         capture('Facing the exit');
         for(const u of [-82,-78,-75,-64,-52]){
-          hold('KeyW',(u-x)/gaits.Jog.speed);x=u;
+          hold('KeyW',(u-x)/gaits.Run.speed);x=u;
           capture('Return '+u);
         }
       }
@@ -454,7 +440,6 @@ async function run(name){
     status.textContent=error.message;
     throw error;
   } finally {
-    if(paceInput.value!==originalPace)setPace(originalPace);
     if(timeInput.value!==original)setTime(original);
     handle.pause();
     for(const button of document.querySelectorAll('nav button'))button.disabled=false;

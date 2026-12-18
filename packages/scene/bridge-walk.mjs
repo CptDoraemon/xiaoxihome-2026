@@ -12,7 +12,7 @@ export const terminals=[
 
 export function* bridgeWalk(){
   let x=0,z=0,t=.5;
-  const speed=gaits.Jog.speed;
+  const speed=gaits.Run.speed;
   function* segment(u,v){
     const dx=u-x,dz=v-z;
     const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/(speed*.05));

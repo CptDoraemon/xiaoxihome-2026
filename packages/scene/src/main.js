@@ -196,7 +196,6 @@ async function start(T,root,options,stage,abort){
       else jump('TouchJump');
     },
     reverse:down=>down&&riding?.drive?keys.add('TouchReverse'):keys.delete('TouchReverse'),
-    sprint:down=>down?keys.add('TouchRun'):keys.delete('TouchRun'),
     move:down=>down?keys.add('KeyW'):keys.delete('KeyW'),
     cockpit:toggleCockpit,
     full:async ()=>{
@@ -740,9 +739,7 @@ async function start(T,root,options,stage,abort){
       p.copy(riding.v.position);
       p.y+=.46;
     }else{
-      const pace=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('TouchRun')?'Run':ui.settings.pace;
-      const confined=p.x<caveMouth||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z);
-      const stride=Math.min(gaits[pace].speed,confined?gaits.Jog.speed:gaits.Run.speed)/Math.max(1,hypot(dx,dz));
+      const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       pedestrian.move(x,z,height);
       // Check once per grounded frame, independent of OS key repeat.
@@ -1128,7 +1125,7 @@ async function start(T,root,options,stage,abort){
     if(shortcuts[e.code]){
       e.preventDefault();
       if(!e.repeat)shortcuts[e.code]();
-    }else if(mode==='walk'&&/^(Key[WASD]|Arrow|Shift)/.test(e.code)){
+    }else if(mode==='walk'&&(/^(Key[WASD]|Arrow)/.test(e.code)||free&&e.code.startsWith('Shift'))){
       e.preventDefault();keys.add(e.code);
     }
   });

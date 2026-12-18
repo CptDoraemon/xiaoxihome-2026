@@ -71,15 +71,16 @@ async function test(){
   pad.setPointerCapture=()=>{};
   await hold('Touch Jump',()=>touch('pointerdown'),()=>touch('pointerup'));
   delete pad.setPointerCapture;
+  check(![...host.querySelectorAll('.panel label')].some(el=>el.textContent.includes('Pace')),'No pace selector');
   const move=host.querySelector('[aria-label="Move"]');
   move.setPointerCapture=()=>{};
   const slide=(type,clientY)=>move.dispatchEvent(new PointerEvent(type,{pointerId:8,pointerType:'touch',clientY}));
   for(const release of ['pointerup','pointercancel','lostpointercapture']){
     slide('pointerdown',150);
+    check(move.classList.contains('held'),'Move runs on press');
     slide('pointermove',110);
-    check(move.classList.contains('sprint'),'Slide up to run');
     slide(release,110);
-    check(!move.classList.contains('sprint'),'Run released on '+release);
+    check(!move.classList.contains('held'),'Run released on '+release);
   }
   const pointer=(target,type,id,x=0)=>target.dispatchEvent(new PointerEvent(type,{
     pointerType:'touch',pointerId:id,clientX:x,cancelable:true,bubbles:true
@@ -103,14 +104,14 @@ async function test(){
   pointer(canvasKey,'pointerdown',9,200);
   pointer(canvasKey,'pointermove',9,90);
   await frame();
-  check(heading()!==startHeading&&pad.classList.contains('held')&&move.classList.contains('sprint'),
+  check(heading()!==startHeading&&pad.classList.contains('held')&&move.classList.contains('held'),
     'Rotate while holding Run and Jump');
   pointer(canvasKey,'pointercancel',9);
   pointer(move,'pointerup',9);
   touch('pointerup');
-  check(!pad.classList.contains('held')&&move.classList.contains('sprint'),'Only the owning finger releases a pad');
+  check(!pad.classList.contains('held')&&move.classList.contains('held'),'Only the owning finger releases a pad');
   window.dispatchEvent(new Event('blur'));
-  check(!move.classList.contains('held')&&!move.classList.contains('sprint'),'Blur releases held pads');
+  check(!move.classList.contains('held'),'Blur releases held pads');
   delete canvasKey.setPointerCapture;
   delete pad.setPointerCapture;
   delete move.setPointerCapture;
