@@ -93,8 +93,6 @@
 .isles .panel select,.isles .panel button:not(.choice,.close){background:#194365;padding:6px 10px;border-radius:6px;border:0;min-height:40px}
 .isles .panel p{font:500 14px/1.5 "DM Sans",sans-serif;margin:6px 0 12px}
 .isles .panel a{color:var(--ice);display:flex;align-items:center;gap:8px;min-height:44px}
-.isles .panel .hero__preview{position:static;width:auto;height:auto;justify-content:flex-start;background:none;border:none;padding:0}
-.isles .panel .hero__preview:after{content:attr(aria-label)}
 .isles .choice{width:100%;justify-content:flex-start;padding:0 8px;gap:12px;text-align:left;border-top:1px solid #76dae52b}
 .isles .choice[aria-current=true]{background:#164664;box-shadow:inset 3px 0 var(--ice);color:var(--ice)}
 .isles .choice svg{width:17px;color:var(--ice)}

@@ -53,7 +53,7 @@ function staticContent() {
           ? (await server.ssrLoadModule('/src/templates/page.mjs')).renderPage
           : renderPage;
         const data = await loadData();
-        if (!server && data.site.scene.previewSrc) data.site.scene.previewSrc = '/scene/' + scene.fileName;
+        if (!server && data.site.scene.src === '/scene/toronto.js') data.site.scene.src = '/scene/' + scene.fileName;
         const { head, body } = render(data);
         return html.replace('<!--ssg:head-->', head).replace('<!--ssg:body-->', body);
       },

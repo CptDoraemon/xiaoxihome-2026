@@ -1,6 +1,10 @@
 # Toronto and Niagara rebuild
 
-## Active work order · overnight continuation on main
+## Release decision · December 17
+
+The user approved the rebuilt scene for the default homepage and requested removal of the preview switch and publication to main. This supersedes the earlier preview-only work order below. Preserve the archived script.
+
+## Historical work order · overnight continuation on main
 
 If this path is the handoff prompt, start work immediately. The user requested autonomous
 implementation of this entire roadmap through review readiness, including Git commits for
@@ -22,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** HUD implemented and verified. Latest user request supersedes old preview-only restriction. Next remove preview switch, promote the rebuilt scene to default, build, verify, commit and publish to origin/main. Keep archived files unchanged.
+**Current handover status.** Default scene release DIyhT4Ua. User requested publication on main. The former preview switch is removed, the archive is unchanged. Production and local homepage smoke tests and 192 control layouts passed. Check origin/main and live asset before reporting deployment.
 
 ## Checkpoints before compaction
 
@@ -435,3 +439,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Implemented the approved Oxanium HUD with custom filled icons, compass, north-up schematic, common camera and travel picker, four mode buttons and a separate pulsing amber action. No crosshair. Reduced motion keeps brackets steady. Added self-hosted Oxanium and license.
 - IAB passed 96 simulated touch and 96 desktop layouts across six sizes, lifecycle including held jump, fullscreen fallback and context restoration, Council, Benches, Lookouts and Transport. First turn reported no new GPU buffers or links. No physical device test. Geometry and production builds passed BS79NImm.
+
+### Promote Toronto and Niagara to the homepage
+
+- The user requested publication. Dropped the preview toggle, query-based switch, flask and return link. Vite now binds scene.src to the compiled release asset. Kept the static loading image and error fallback. Preserved public and docs copies of the original script.
+- Verified the generated home page in IAB without a query string, including Walk to City Hall. Repeated all 192 layout checks against the default route. Geometry, standalone, multiplayer and production builds passed DIyhT4Ua. Physical mobile devices untested.

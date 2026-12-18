@@ -1,12 +1,9 @@
 # 3D scene interface
 
-The portfolio defaults to the unchanged `/scene/toronto-202612135.js` from `scene.src`.
-Technical Preview opens `/?scene=preview` and loads the `xh-scene` workspace from
-`scene.previewSrc`. Exit Technical Preview removes the parameter. Each navigation loads
-one classic script because both define the same global. After initialization the page inserts
-the flask link before the original fullscreen control (`#fsBtn`) or in preview Settings
-(`.isles .previewSlot`). It remains available in explore and fullscreen modes. The link stays hidden until the loading overlay
-(`#msg` or `.scene-loader`) is removed after its fade. The contract below describes the preview.
+The homepage loads the rebuilt Toronto and Niagara scene directly. The development URL is
+`/scene/toronto.js`. Vite replaces this with the content-hashed scene URL for GitHub Pages.
+The former preview query parameter has no effect. The archived 202612135 script is preserved
+and never requested by the page.
 
 - **Scene source** lives in `packages/scene/src/`. Vite compiles the package in memory for dev and production.
 - **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
@@ -72,10 +69,10 @@ How the page uses it:
 - Fullscreen is the scene's own button. `onFullscreenChange` toggles `html.scene-fullscreen`, which stops
   the page scrolling while the scene fills the window (the iPhone fallback).
 - "Explore My City" (`src/js/hero.js`) fades the intro out so nothing sits on top of the scene. "Back to intro"
-  (Home at the top left in the preview) or scrolling away brings it back.
+  (Home at the top left in the scene) or scrolling away brings it back.
   "Explore My Work" is a link to `#experience`, below the scene.
 - Auto-pause: `scene-loader.js` calls `pause()` when the container leaves the viewport or the tab is
-  hidden, and `resume()` on return. The hero's pause button (also triggered by the preview toolbar) is a separate, manual pause,
+  hidden, and `resume()` on return. The hero's pause button (also triggered by the scene toolbar) is a separate, manual pause,
   so scrolling back doesn't undo it. Visitors who prefer reduced motion start paused.
 
 ## Requests
@@ -184,3 +181,4 @@ version and gets a line in the change log below.
 - Preview only · BuWtyIxS expands four downtown shores, adds contrasting pedestrian paving and improves chase camera clearance. Updated landmark, TTC and Travel positions. No public API or default scene change.
 - Preview CCnie3q9 prepares the downtown skyline and rink behind the loader before init resolves with Hiking Island selected. No change to the controller or original scene.
 - Rounded HUD BS79NImm integrates the page pause and intro actions, moves Exit Technical Preview to Settings and defaults the performance panel to off. Self-hosted Oxanium, compass, map and contextual action added.
+- DIyhT4Ua is now the default scene. Removed the preview switch and query parameter handling. The controller and fallback behavior are retained.

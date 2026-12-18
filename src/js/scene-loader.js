@@ -26,25 +26,7 @@ export function initScene(elementId) {
   const el = document.getElementById(elementId);
   if (!el?.dataset.sceneSrc) return;
 
-  // Both classic scripts own the same global and canvas. Navigate to a fresh document to switch.
-  const toggle = document.querySelector('[data-preview-src]');
-  const url = new URL(location.href);
-  const preview = toggle && url.searchParams.get('scene') === 'preview';
-  const src = preview ? toggle.dataset.previewSrc : el.dataset.sceneSrc;
-  if (toggle) {
-    if (preview) {
-      url.searchParams.delete('scene');
-      toggle.setAttribute('aria-label', toggle.dataset.returnLabel);
-      toggle.classList.add('hero__preview--active');
-    } else {
-      url.searchParams.set('scene', 'preview');
-      el.querySelector('.hero__loading')?.remove();
-    }
-    url.hash = '';
-    toggle.href = url.href;
-    toggle.title = toggle.getAttribute('aria-label');
-  }
-
+  const src = el.dataset.sceneSrc;
   const pauseBtn = document.querySelector('[data-scene-pause]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -93,14 +75,6 @@ export function initScene(elementId) {
         return scene.init(elementId, options);
       })
       .then((ctrl) => {
-        // Keep the switch inside the scene's fullscreen element, even in explore mode.
-        const fullscreen = el.querySelector('#fsBtn, .isles .fullscreen');
-        if (toggle && fullscreen) {
-          const slot = preview && el.querySelector('.previewSlot');
-          if (slot) slot.append(toggle);
-          else fullscreen.before(toggle);
-          toggle.hidden = false;
-        }
         // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.
         multiplayer = initMultiplayer(el, ctrl);
         if (typeof ctrl?.pause !== 'function' || typeof ctrl?.resume !== 'function') return;
@@ -111,17 +85,13 @@ export function initScene(elementId) {
         else apply(); // in case the visitor scrolled away while it was loading
       })
       .catch((err) => {
-        if (preview) {
-          // Keep the static picture and a way back even if the preview script itself fails.
-          el.append(toggle);
-          toggle.hidden = false;
-          if (!el.querySelector('.scene-error')) {
-            const notice = document.createElement('p');
-            notice.className = 'scene-error';
-            notice.setAttribute('role', 'alert');
-            notice.textContent = 'The 3D scene could not load here. Try reloading the page.';
-            el.append(notice);
-          }
+        // Keep the static loading picture if the script or WebGL fails.
+        if (!el.querySelector('.scene-error')) {
+          const notice = document.createElement('p');
+          notice.className = 'scene-error';
+          notice.setAttribute('role', 'alert');
+          notice.textContent = 'The 3D scene could not load here. Try reloading the page.';
+          el.append(notice);
         }
         console.warn('[scene]', err);
       });

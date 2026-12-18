@@ -2,7 +2,7 @@
 
 The portfolio, `xh-scene`, and `xh-multiplayer` share the root npm lockfile. Run commands from the repository root with Node 22 or newer.
 
-- `npm run dev` serves the portfolio. Open `/?scene=preview` or select Technical Preview to load the workspace scene on demand. Editing scene source invalidates the development bundle.
+- `npm run dev` serves the portfolio. The rebuilt scene loads on the homepage by default. Editing scene source invalidates the development bundle.
 - `npm run build:scene` writes a standalone script into this package's ignored `dist/` directory.
 - `npm run build` runs the multiplayer checks, compiles the scene, renders static HTML and writes the complete site to `docs/`. The site build compiles from source independently of the standalone build.
 - `npm run preview` serves that build. GitHub Pages continues to serve `main /docs`.
@@ -13,7 +13,7 @@ The client loads Three.js 0.160 from the existing jsDelivr origin. The package h
 
 ## Explore
 
-The preview uses the self-hosted Oxanium Latin variable font in public/fonts with its SIL Open Font License. The top-left menu switches between camera views and walking destinations. The top-right controls pause playback, open Settings (including Exit Technical Preview) and toggle fullscreen. Performance counters default to off. The lower dock switches between Orbit, Walk, Fly and Streetcar. Home restores the island introduction.
+The scene uses the self-hosted Oxanium Latin variable font in public/fonts with its SIL Open Font License. The top-left menu switches between camera views and walking destinations. The top-right controls pause playback, open Settings and toggle fullscreen. Performance counters default to off. The lower dock switches between Orbit, Walk, Fly and Streetcar. Home restores the island introduction.
 
 In Walk, the north-up minimap follows the visitor and opens Travel. The pointer and compass reflect the camera heading. The map shows approximate paths and landmarks. A gold hand appears beside the available action. Tap it or press E. The brackets remain steady with reduced motion. Hold the left chevrons to move on touchscreens and drag to steer. The right jump control becomes a brake while driving. Short screens hide the map and narrow landscape screens also hide the compass.
 
@@ -25,7 +25,7 @@ Run `node packages/scene/check.mjs /path/to/three.module.mjs` with a local ES mo
 
 ## Current scope
 
-This is a playable technical preview. The main islands, Equinox bridge, outer destinations, transit, and interiors are stylized approximations. The four downtown islands have linked cream paths with darker borders. Follow the outer shore past City Hall, the fountain paths at York, the garden openings around the CN Tower or the passage between the aquarium and the ballpark. On the City Hall terrace the chamber doors face east toward the escalator landing.
+The main islands, Equinox bridge, outer destinations, transit, and interiors are stylized approximations. The four downtown islands have linked cream paths with darker borders. Follow the outer shore past City Hall, the fountain paths at York, the garden openings around the CN Tower or the passage between the aquarium and the ballpark. On the City Hall terrace the chamber doors face east toward the escalator landing.
 
 The four primary islands follow the concept's compass layout with the crossing recentered at the origin. City Hall has a connected lobby, escalator, terrace, council chamber and two roof lifts. In Walk mode use Travel for direct access or E at the doors, escalator or lifts. York has a walk-through Vari Hall atrium, glazed stairs, classrooms, wing terraces and a rear gate to the waterfront garden. The car is in the three-space lot by the rear garden. At the CN Tower, use Interact at the lobby entrance, glass lift and either ladder. The lift leads to Centre Pod, and the two ladders reach the patio and SkyPod. Walk → Travel also includes four direct tower stops. At Rogers Centre, use E at the gate to control the roof or at Home plate to start batting. Swing with E, Space or Swing when the marker crosses green. Use Escape or Leave to stop. Elsewhere on the field E takes you to the stands and back. The aquarium lobby connects to the garden through the glass tunnel. Walk west from Cave station to the Niagara lookout. The cliff stairs lead to Lumi entrance. Follow the switchbacks through the statue to Lumi summit and return on foot. Travel includes all three stops. The fixture samples the route both ways and checks overhead clearance.
 
@@ -44,7 +44,7 @@ Walk → Travel → GO Station starts beside a Mimico door. Press E or Interact 
 
 In Walk choose Car park or Marina and press E. Use W and S for forward and reverse, A and D to steer, and Space to brake. On touch screens hold Move or Reverse, drag on the scene to steer and hold Brake to stop. Slow down beside a safe landing to exit with E. Away from shore, stop and choose Return to marina to bring the boat back and step off.
 
-## Preview diagnostics
+## Scene diagnostics
 
 Open /packages/scene/walkthrough.html in Vite dev. Select a route to capture the scene through its movement and interaction controls. Bridge starts at Equinox and uses a continuous W/A/S/D sequence between all four approaches, checking each district arrival. Council walks from the terrace into the chamber and returns to the lobby. MarketLoop, Rink, College, Fountain, PlazaLoop, NorthLoop, Pier and Waterside use a single starting destination followed by movement keys and a check of the arrival prompt. The geometry checks sample the marked paths every 10 cm and around the sides. The test uses 50 ms simulation steps and only captures the canvas. Use the actual portfolio to assess controls, overlays and frame timing.
 

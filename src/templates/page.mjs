@@ -83,8 +83,6 @@ const hero = (site) => html`
     </picture>`}
   </div>`
     : html`<div id="3d-scene-container" class="hero__scene" aria-hidden="true">${scenePlaceholder}</div>`}
-${site.scene.src && site.scene.previewSrc && html`
-  <a class="hero__preview" data-preview-src="${site.scene.previewSrc}" data-return-label="${site.scene.returnLabel}" aria-label="${site.scene.previewLabel}" hidden>${icon('flask')}</a>`}
   <div class="hero__inner">
     <div class="hero__text">
       <p class="hero__greeting">Hi, I’m</p>
