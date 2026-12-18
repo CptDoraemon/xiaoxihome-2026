@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Travel effect review</title>
+<style>
+body {background:#132334;color:white;font:14px system-ui;margin:10px}
+#city {position:absolute;left:0;top:0;width:720px;height:432px;visibility:hidden}
+main {display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+figure {margin:0} canvas {display:block;width:100%}
+</style>
+<div id="city"></div>
+<p role="status">Loading</p>
+<main></main>
+<script src="/scene/toronto.js"></script>
+<script type="module">
+// Development only. Steps a fixed clock through one Travel and captures
+// the canvas at set moments. The CSS flash is an overlay, so it is not
+// in these frames; the moment of the cut is otherwise fully white.
+const host=document.querySelector('#city'),out=document.querySelector('main');
+const status=document.querySelector('p');
+const handle=await window.xiaoxihomeToronto.init(host,{keyboard:'global'});
+const canvas=host.querySelector('canvas');
+handle.pause();
+let next,time=100;
+function tick(milliseconds=50){
+  const request=window.requestAnimationFrame;
+  try {
+    window.requestAnimationFrame=fn=>{next=fn;return 0};
+    if(handle.paused)handle.resume();
+    next(time+=milliseconds);
+  } finally {window.requestAnimationFrame=request}
+}
+function capture(title){
+  const card=document.createElement('figure'),image=document.createElement('canvas');
+  image.width=canvas.width;
+  image.height=canvas.height;
+  image.getContext('2d').drawImage(canvas,0,0);
+  card.append(image,title);
+  out.append(card);
+}
+const params=new URLSearchParams(location.search);
+const from=params.get('from')||'Fountain bench',to=params.get('to')||'Island bench';
+tick();
+window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG'}));
+window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyG'}));
+for(let i=0;i<120;i++)tick();
+const dest=host.querySelector('select[aria-label="Teleport"]');
+dest.value=from;
+dest.dispatchEvent(new Event('change'));
+for(let i=0;i<80;i++)tick();
+dest.value=to;
+dest.dispatchEvent(new Event('change'));
+let at=0;
+for(const moment of [.08,.18,.28,.36,.42,.6,.72,.9]){
+  // Small steps: the scene caps each frame's time step.
+  for(;at<moment-1e-6;at+=20/2400)tick(20);
+  capture((moment*100).toFixed(0)+'% · '+(moment<.5?'leaving '+from:'arriving at '+to));
+}
+status.textContent='Travel '+from+' → '+to;
+</script>
+</html>

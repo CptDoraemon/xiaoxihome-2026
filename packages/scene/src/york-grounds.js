@@ -1,4 +1,5 @@
 import {cream, red, white, wood} from './palette.js';
+import {fountainWater} from './fountain.js';
 
 const dark=0x393b42, lawn=0x83a144, curb=0xe2ba9b;
 const pavers=[0xe4bd9f,0xf0cfad,0xd8ad97,0xecc5a9,0xe5b39c];
@@ -138,39 +139,23 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
     }));
     surface.position.set(fountainX,y+height*.3,fountainZ);
     scene.add(surface);
+    return {y:y+height*.3,radius:radius*.86,geometry:waterGeometry};
   }
-  basin(2.26,.16,.29,8);
+  const bowls=[basin(2.26,.16,.29,8)];
   cyl(curb,fountainX,.58,fountainZ,.29,.62,.29);
-  basin(.95,.82,.24,20);
+  bowls.push(basin(.95,.82,.24,20));
   cyl(curb,fountainX,1.12,fountainZ,.18,.55,.18);
-  basin(.57,1.4,.24,20);
+  bowls.push(basin(.57,1.4,.24,20));
   barriers.push((x,z)=>Math.hypot(x-fountainX,z-fountainZ)<2.38);
 
-  const streams=new T.BufferGeometry();
-  const jets=[],positions=[];
-  for(let i=0;i<28;i++){
-    const a=i*Math.PI*2/28, outer=i%2===0;
-    for(let j=0;j<12;j++){
-      positions.push(fountainX,1.5,fountainZ);
-      jets.push({cos:Math.cos(a),sin:Math.sin(a),offset:j/12+i*.37,outer});
-    }
-  }
-  const position=new T.Float32BufferAttribute(positions,3);
-  streams.setAttribute('position',position);
-  streams.boundingSphere=new T.Sphere(new T.Vector3(fountainX,1,fountainZ),2.6);
-  const spray=new T.Points(streams,new T.PointsMaterial({color:0xdefcf9,size:.068,transparent:true,opacity:.82}));
-  scene.add(spray);
-  animate.push(t=>{
-    for(let j=0;j<jets.length;j++){
-      const {cos,sin,offset,outer}=jets[j];
-      const phase=t*(outer?.82:1.35)+offset;
-      const u=phase-Math.floor(phase);
-      const radius=outer?.13+u*1.75:.72+u*.19;
-      const y=outer?1.5+Math.sin(u*Math.PI)*1.12-u*1.16:.9-.55*u*u;
-      position.setXYZ(j,fountainX+cos*radius,y,fountainZ+sin*radius);
-    }
-    position.needsUpdate=true;
-  });
+  // Sheets leave each upper lip and land in the pool below.
+  const fountain=fountainWater(T,scene,{x:fountainX,z:fountainZ,jetY:1.56,bowls,
+    sunlight:scene.userData.lake?.sunlight,
+    rims:[
+      {radius:.57,top:1.52,floor:bowls[1].y,spread:.07},
+      {radius:.95,top:.94,floor:bowls[0].y,spread:.11}
+    ]});
+  animate.push(t=>fountain.update(t));
 
   const flagX=-16, flagZ=-3.95;
   cyl(curb,flagX,.13,flagZ,.35,.26,.35);

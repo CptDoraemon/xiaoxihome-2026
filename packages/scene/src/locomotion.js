@@ -5,7 +5,7 @@
 export const gaits={
   Walk:{speed:1.9,steps:120,contact:.49},
   Jog:{speed:3.4,steps:164,contact:.46},
-  Run:{speed:4.8,steps:182,contact:.46}
+  Run:{speed:4.8,steps:200,contact:.34}
 };
 const clamp=t=>Math.min(1,Math.max(0,t));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -68,7 +68,7 @@ export function gaitCycle(){
     // Weight transfer goes through the supporting leg, then rises as
     // the rear heel leaves the ground. Keep the hat comparatively level.
     const push=Math.sin(Math.PI*beat)**2;
-    const spring=blend(.013,.019,.021)*push;
+    const spring=blend(.013,.019,.046)*push;
     const drop=.03-spring+.018*landing;
     landing*=Math.exp(-dt*14);
     Object.assign(state,{turn,weight,jog,run,stance,stride,contact,wave,drop,push,landing});
@@ -95,8 +95,9 @@ export function footTarget(state,side,scale){
     const velocity=contact-stride;
     // Heel folds behind the hip. Bring the boot through low, reach
     // forward and start sweeping back just before the next footfall.
-    const trailing=-.325-.001*jog-.004*run;
-    const reaching=.187-.018*jog-.018*run;
+    // A run tucks the heel up under the seat instead of trailing it.
+    const trailing=-.325-.001*jog+.06*run;
+    const reaching=.187-.018*jog+.02*run;
     if(t<back)z=curve(t/back,end,trailing,velocity*back,0);
     else if(t<front)z=curve((t-back)/(front-back),trailing,reaching);
     else z=curve((t-front)/(1-front),reaching,strike,0,velocity*(1-front));
@@ -104,6 +105,10 @@ export function footTarget(state,side,scale){
     pitch=t<.18?curve(t/.18,toe,fold):t<.62?curve((t-.18)/.44,fold,0):curve(ease((t-.62)/.24),0,heel);
     const clearance=.018+.017*jog+.009*run;
     lift=t<.29?curve(t/.29,0,clearance):curve((t-.29)/.71,clearance,0);
+    // Running heel kick, then a knee drive that holds the boot up as it
+    // swings through, dropping only just before the next footfall.
+    const kick=t<.34?curve(t/.34,0,1):t<.7?curve((t-.34)/.36,1,.55):curve((t-.7)/.3,.55,0);
+    lift+=run*.085*kick;
   }
   // The ankle rotates around the point of contact, not the boot centre.
   const pivot=pitch<0?-.123:.249;

@@ -35,7 +35,7 @@ function select(name,value){
   if(el.value!==value)throw Error('Unknown destination '+value);
   el.dispatchEvent(new Event('change'));
   if(name==='Teleport'){
-    for(let i=0;i<35&&host.querySelector('.travelling');i++)tick();
+    for(let i=0;i<55&&host.querySelector('.travelling');i++)tick();
     if(host.querySelector('.travelling'))throw Error('Travel timed out at '+value);
   }
 }

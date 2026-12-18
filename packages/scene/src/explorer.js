@@ -107,16 +107,35 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
     root.rotation.x=-Math.atan2(forward,down)-Math.atan2(b*sin(bend),a+b*cos(bend));
     joint.rotation.x=bend;
   }
+  // Jump keys: push-off (u=1), tuck at the apex (u=0) and reaching for the
+  // ground (u=-1), as [hip, knee, ankle] for the lead and trailing legs and
+  // [swing, spread, elbow] for the arms. Vertical speed picks the blend.
+  const leap={
+    lead:[[-.55,.5,.1],[-1.2,1.95,.35],[-1.25,1.12,.22]],
+    trail:[[-.12,.58,.14],[-.78,1.9,.45],[.46,.32,.78]],
+    arm:[[-.95,1.02,-.5],[-1.65,.55,-.82],[-2.75,.14,-.3]]
+  };
+  const key=(k,u)=>u<0?k[1].map((v,i)=>v+(k[0][i]-v)*-u):k[1].map((v,i)=>v+(k[2][i]-v)*u);
+  let lift=0,rise=0,air=0,lead=1;
   function pose(distance,sit=false,height=0,reduced=false,climb=null,dt=1/60){
     const gait=cycle.advance(distance,dt,height>0,!!(sit||climb));
     const {weight,jog,run,wave,turn,push,landing}=gait;
+    if(height>0&&!lift)lead=turn<.5?1:-1;
+    if(height>0&&dt>0)rise=Math.max(-1,Math.min(1,(height-lift)/dt/5.15));
+    lift=height;
+    air=height>0?air+(1-air)*(1-Math.exp(-dt*30)):0;
+    const follow=1-Math.exp(-dt*(reduced?9:20));
+    const u=rise,apex=1-Math.abs(u),up=Math.max(0,u),down=Math.max(0,-u);
     const stride=weight*(.5+.32*jog+.18*run);
     const accent=reduced?0:stride;
     const phase=turn*2*PI;
-    const lean=weight*(.043+.068*jog+.049*run);
+    const lean=weight*(.043+.068*jog+.109*run);
     const sway=accent*sin(phase+.54);
-    rig.position.y=sit?-.393:-weight*gait.drop-(reduced?0:.013*landing);
-    torso.rotation.x=lean+.014*accent*cos(phase*2)+.052*landing;
+    rig.position.y=sit?-.393:-weight*gait.drop-(reduced?.013:.075)*landing;
+    // Stretch along the push-off, settle back to round at the apex.
+    const stretch=reduced?0:.07*air*up*up;
+    rig.scale.set(explorerScale*(1-stretch*.45),explorerScale*(1+stretch),explorerScale*(1-stretch*.45));
+    torso.rotation.x=lean+.014*accent*cos(phase*2)+.11*landing+air*(.17*apex+.07*down-.05*up);
     torso.rotation.y=-.115*sway;
     torso.rotation.z=-.034*accent*wave;
     head.rotation.x=-torso.rotation.x*.8;
@@ -154,29 +173,50 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
         if(excess>0)z=Math.sign(z)*(excess>=2*span?limit:Math.abs(z)-excess**2/(4*span));
         aim(hip,knee,.269,.264,down,z,1);
         ankle.rotation.x=pitch-hip.rotation.x-knee.rotation.x;
+      }else if(height){
+        const [h,k,a]=key(s===lead?leap.lead:leap.trail,u);
+        hip.rotation.x+=(h-hip.rotation.x)*follow;
+        knee.rotation.x+=(k-knee.rotation.x)*follow;
+        ankle.rotation.x+=(a-h-k-ankle.rotation.x)*follow;
       }else{
-        hip.rotation.x=sit?-PI/2:height?-.67+s*.28:0;
-        knee.rotation.x=sit?PI/2:height?.88:0;
+        hip.rotation.x=sit?-PI/2:0;
+        knee.rotation.x=sit?PI/2:0;
         ankle.rotation.x=0;
       }
     }
     for(const {arm,elbow,s} of arms){
       arm.position.z=climb?.08/explorerScale:0;
-      arm.rotation.z=climb?0:s*.175;
+      if(!height||climb)arm.rotation.z=climb?0:s*.175;
       if(climb){
         const [y,lift]=target(-s);
         aim(arm,elbow,.207,.267,1.073-(y+3*climb.spacing)/explorerScale,
           (climb.reach-.08-.09*lift)/explorerScale,-1);
         continue;
       }
-      arm.rotation.x=sit?-.71:height?-1.24:-s*stride*(.49+.02*s)*cos(phase-.41)+.12*stride;
-      elbow.rotation.x=-.16-stride*(.83+s*.16*cos(phase-.61));
+      if(height&&!sit){
+        // The arm opposite the lead knee drives higher on the way up.
+        const [x,z,e]=key(leap.arm,u),reach=s===lead?.72:1;
+        arm.rotation.x+=(x*(up>0?reach+(1-reach)*(1-up):1)-arm.rotation.x)*follow;
+        arm.rotation.z+=(s*(.175+z)-arm.rotation.z)*follow;
+        elbow.rotation.x+=(e-elbow.rotation.x)*follow;
+        continue;
+      }
+      arm.rotation.x=sit?-.71:-s*stride*(.49+.02*s+.24*run)*cos(phase-.41)+.12*stride;
+      elbow.rotation.x=-.16-stride*(.83+.42*run+s*.16*cos(phase-.61));
     }
-    tails.forEach((tail,i)=>tail.rotation.x=.45+stride*.73+accent*.13*sin(phase*2+i-.8));
-    shadow.visible=!sit&&!climb;
+    tails.forEach((tail,i)=>tail.rotation.x=.45+stride*.73+accent*.13*sin(phase*2+i-.8)+air*(.35+.75*down-.2*up));
+    shadow.visible=!sit&&!climb&&rig.visible;
     shadow.position.y=.047-height;
     shadow.material.opacity=.21/(1+height*3);
   }
   pose(0);
-  return {body,pose,legs,arms,reset(){cycle.advance(0,0,false,true);pose(0)}};
+  // Visual-only offset in body space, for walking through the travel
+  // gateway without moving the body that physics and the camera follow.
+  function shift(x=0,z=0,turn=0,visible=true){
+    rig.position.x=shadow.position.x=x;
+    rig.position.z=shadow.position.z=z;
+    rig.rotation.y=turn;
+    rig.visible=visible;
+  }
+  return {body,pose,shift,legs,arms,reset(){cycle.advance(0,0,false,true);shift();pose(0)}};
 }

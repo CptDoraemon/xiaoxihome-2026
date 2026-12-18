@@ -1,7 +1,7 @@
 import {walker} from './contact.js';
 import {footMotion,gaits} from './locomotion.js';
 import {walkEntry,walkSpawn} from './walk-entry.js';
-import {portal} from './portal.js';
+import {portal,travelSeconds} from './portal.js';
 import {viewRange} from './view-range.js';
 import {spatialResolve} from './resolve.js';
 import {iceReflection} from './ice-reflection.js';
@@ -392,7 +392,7 @@ async function start(T,root,options,stage,abort){
     if(!transfer)return;
     transfer=null;
     clearMovement();
-    player.scale.setScalar(1);
+    map.player.shift();
     ui.dest.disabled=false;
     root.classList.remove('travelling');
     root.style.removeProperty('--light');
@@ -401,19 +401,24 @@ async function start(T,root,options,stage,abort){
   }
   function advanceTravel(){
     if(!transfer)return;
-    const progress=reduced.matches?1:clamp((clock-transfer.start)/1.6,0,1);
+    const progress=reduced.matches?1:clamp((clock-transfer.start)/travelSeconds,0,1);
     if(!transfer.arrived&&progress>=.5){
       transfer.arrived=true;
+      transfer.step=null;
       travel(transfer.name);
     }
     if(progress>=1){finishTravel();return}
-    const amount=1-Math.abs(2*progress-1);
-    root.style.setProperty('--light',String(amount**3));
-    root.style.setProperty('--wave',(1-amount)*68+'%');
+    // A brief flash covers the camera cut between the two gateways.
+    const flash=Math.exp(-(((progress-.5)/.035)**2));
+    root.style.setProperty('--light',String(.85*flash));
+    root.style.setProperty('--wave',(1-flash)*68+'%');
+    transfer.stride=0;
     if(!riding&&!ferrySeat&&!spectator&&!game.active&&!lookout){
-      const stretch=T.MathUtils.smoothstep(amount,.42,.98);
-      player.scale.setScalar(1-.95*stretch);
-      transferEffect.update(p,amount);
+      const {x,z,turn,visible}=transferEffect.update(p,player.rotation.y,progress);
+      // Feed the walk's distance to the gait so the feet keep pace.
+      if(transfer.step)transfer.stride=Math.hypot(x-transfer.step[0],z-transfer.step[1]);
+      transfer.step=[x,z];
+      map.player.shift(x,z,turn,visible);
     }
   }
   function travel(name){
@@ -753,7 +758,7 @@ async function start(T,root,options,stage,abort){
         player.rotation.y+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*18));
       }
     }
-    const travelDistance=city.active||tower.active||riding?0:hypot(p.x-startX,p.z-startZ);
+    const travelDistance=city.active||tower.active||riding?0:hypot(p.x-startX,p.z-startZ)+(transfer?.stride||0);
     if(tower.climb)player.rotation.y=yaw+PI;
     map.player.pose(travelDistance,!!riding,height,reduced.matches,tower.climb,dt);
     const near=({points})=>points.some(([x,z])=>hypot(p.x-x,p.z-z)<2);
