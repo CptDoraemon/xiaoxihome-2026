@@ -81,6 +81,38 @@ async function test(){
     slide(release,110);
     check(!move.classList.contains('sprint'),'Run released on '+release);
   }
+  const pointer=(target,type,id,x=0)=>target.dispatchEvent(new PointerEvent(type,{
+    pointerType:'touch',pointerId:id,clientX:x,cancelable:true,bubbles:true
+  }));
+  for(const target of [canvasKey,move.querySelector('svg'),pad,host.querySelector('.offer')]){
+    check(!pointer(target,'contextmenu',8),'Suppress gameplay callout on '+target.tagName);
+    check(!pointer(target,'dragstart',8),'Suppress gameplay drag on '+target.tagName);
+  }
+  for(const target of [host.querySelector('.panel a'),host.querySelector('.panel select'),button]){
+    check(pointer(target,'contextmenu',8),'Keep native context menu on '+target.tagName);
+  }
+  destination.value='Hot dog stand';
+  destination.dispatchEvent(new Event('change'));
+  await frame();
+  pad.setPointerCapture=canvasKey.setPointerCapture=()=>{};
+  const heading=()=>host.querySelector('.compass b').textContent;
+  const startHeading=heading();
+  slide('pointerdown',150);
+  slide('pointermove',100);
+  touch('pointerdown');
+  pointer(canvasKey,'pointerdown',9,200);
+  pointer(canvasKey,'pointermove',9,90);
+  await frame();
+  check(heading()!==startHeading&&pad.classList.contains('held')&&move.classList.contains('sprint'),
+    'Rotate while holding Run and Jump');
+  pointer(canvasKey,'pointercancel',9);
+  pointer(move,'pointerup',9);
+  touch('pointerup');
+  check(!pad.classList.contains('held')&&move.classList.contains('sprint'),'Only the owning finger releases a pad');
+  window.dispatchEvent(new Event('blur'));
+  check(!move.classList.contains('held')&&!move.classList.contains('sprint'),'Blur releases held pads');
+  delete canvasKey.setPointerCapture;
+  delete pad.setPointerCapture;
   delete move.setPointerCapture;
   walk.click();
   function hidden(value){

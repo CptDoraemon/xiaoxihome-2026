@@ -36,6 +36,11 @@ export function controls(root,options,on,commands){
     b.replaceChildren(glyph(name));
   }
   const touch=matchMedia('(any-pointer: coarse)');
+  // Leave native menus, select controls, links and the surrounding page alone.
+  for(const name of ['contextmenu','dragstart'])on(root,name,e=>{
+    if(e.target.closest('.panel')||!e.target.closest('button,canvas'))return;
+    if(name==='dragstart'||e.pointerType==='touch'||(!e.pointerType&&touch.matches))e.preventDefault();
+  });
   const layout=()=>root.classList.toggle('touch',touch.matches);
   layout();
   on(touch,'change',layout);
@@ -250,43 +255,45 @@ export function controls(root,options,on,commands){
     jump.hidden=current!=='walk'||!['Jump','Brake'].includes(text);
     toggleIcon(jump,text,text==='Brake'?'brake':'arrow-up-from-line');
   }
-  on(reverse,'pointerdown',e=>{reverse.setPointerCapture(e.pointerId);commands.reverse(true)});
-  on(reverse,'lostpointercapture',()=>commands.reverse(false));
-  let movePointer=null,moveY;
-  on(move,'pointerdown',e=>{
-    if(movePointer!==null||e.button!==0)return;
-    e.preventDefault();
-    move.setPointerCapture(e.pointerId);
-    movePointer=e.pointerId;
-    moveY=e.clientY;
-    commands.move(true);
-  });
-  on(move,'pointermove',e=>{
-    if(movePointer!==e.pointerId)return;
-    const sprint=moveY-e.clientY>28&&reverse.hidden;
-    move.classList.toggle('sprint',sprint);
-    commands.sprint(sprint);
-  });
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(move,name,e=>{
-    if(movePointer!==e.pointerId)return;
-    movePointer=null;
-    move.classList.remove('sprint');
-    commands.sprint(false);
-    commands.move(false);
-  });
-  let jumpPointer=null;
-  on(jump,'pointerdown',e=>{
-    if(jumpPointer!==null||e.button!==0)return;
-    e.preventDefault();
-    jumpPointer=e.pointerId;
-    jump.setPointerCapture(jumpPointer);
-    commands.jumpPad(true);
-  });
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(jump,name,e=>{
-    if(e.pointerId!==jumpPointer)return;
-    jumpPointer=null;
-    commands.jumpPad(false);
-  });
+  // Each pad owns one finger. Other fingers remain free to use the
+  // camera and other pads, even when dragged across the first button.
+  const held=new Map();
+  function holdPad(button,press,drag){
+    function release(e){
+      const start=held.get(button);
+      if(!start||e&&e.pointerId!==start.pointerId)return;
+      held.delete(button);
+      button.classList.remove('held');
+      press(false);
+    }
+    on(button,'pointerdown',e=>{
+      if(e.button!==0)return;
+      e.preventDefault();
+      if(held.has(button))return;
+      button.setPointerCapture(e.pointerId);
+      held.set(button,{pointerId:e.pointerId,y:e.clientY,release});
+      button.classList.add('held');
+      press(true);
+    });
+    if(drag)on(button,'pointermove',e=>{
+      const start=held.get(button);
+      if(start?.pointerId===e.pointerId)drag(start.y-e.clientY);
+    });
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])on(button,name,release);
+  }
+  function releasePads(){
+    for(const {release} of held.values())release();
+  }
+  function sprint(active){
+    move.classList.toggle('sprint',active);
+    commands.sprint(active);
+  }
+  holdPad(move,down=>{
+    if(!down)sprint(false);
+    commands.move(down);
+  },dy=>sprint(dy>28&&reverse.hidden));
+  holdPad(jump,commands.jumpPad);
+  holdPad(reverse,commands.reverse);
 
   let active;
   function frame(camera,p,aboard,blocked){
@@ -309,7 +316,7 @@ export function controls(root,options,on,commands){
     toggleIcon(pause,value?'Play animation':'Pause animation',value?'play':'pause');
     for(const el of [bar,picker,canvas,radar,interact,jump,move,reverse,cockpit,leave])el.inert=value;
   }
-  return {where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
+  return {releasePads,where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
     cockpit(active){toggleIcon(cockpit,active?'Chase':'Cockpit','view')},
     update(mode){
       close();

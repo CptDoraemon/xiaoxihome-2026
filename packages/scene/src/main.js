@@ -1098,7 +1098,7 @@ async function start(T,root,options,stage,abort){
     frame=requestAnimationFrame(tick);
   }
 
-  function clearMovement(){keys.clear();walking.stop()}
+  function clearMovement(){ui.releasePads();keys.clear();walking.stop()}
   function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}
   on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);
@@ -1135,7 +1135,10 @@ async function start(T,root,options,stage,abort){
     if(e.code==='Space')keys.delete('JumpSpace');
   });
   on(canvas,'pointerenter',()=>hover=true);
-  on(canvas,'pointerleave',()=>{hover=clicked=false;if(!root.contains(document.activeElement))clear()});
+  on(canvas,'pointerleave',e=>{
+    hover=clicked=false;
+    if(e.pointerType!=='touch'&&!root.contains(document.activeElement))clear();
+  });
   let tapStart=null,lastTap=null;
   on(canvas,'pointerup',e=>{
     if(mode==='fly'&&e.pointerType==='touch'&&tapStart&&hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)<8){
@@ -1164,7 +1167,10 @@ async function start(T,root,options,stage,abort){
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,e);
   });
-  on(canvas,'lostpointercapture',e=>{pointers.delete(e.pointerId);steering=0});
+  for(const name of ['pointercancel','lostpointercapture'])on(canvas,name,e=>{
+    if(tapStart?.pointerId===e.pointerId)tapStart=null;
+    if(pointers.delete(e.pointerId))steering=0;
+  });
   on(canvas,'dblclick',()=>{if(mode==='fly'){yaw=0;pitch=cockpit?.09:.29}});
   // Keep the same point on the target plane under a wheel or pinch.
   const anchorRay=new T.Raycaster(),zoomPoint=new T.Vector3(),zoomPlane=new T.Plane();

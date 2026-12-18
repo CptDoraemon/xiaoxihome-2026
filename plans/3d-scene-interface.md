@@ -184,3 +184,4 @@ version and gets a line in the change log below.
 - DIyhT4Ua is now the default scene. Removed the preview switch and query parameter handling. The controller and fallback behavior are retained.
 - Walk button and G enter from the current camera through a satellite view before following the character. Reduced motion skips it. No public API changes.
 - December 17 · The rebuilt scene remembers Settings → Pace (Walk, Jog by default, Run). Hold Shift or slide Move upward to run temporarily. Existing page and controller APIs unchanged.
+- December 17 · Gameplay surfaces suppress touch callouts and native dragging. Movement, jump or brake, reverse and camera input track independent pointers. No page API changes.
