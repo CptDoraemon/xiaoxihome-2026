@@ -1433,22 +1433,53 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   assert.equal(map.falls.surface(px,pz,-7.5),-7.5);
   assert.equal(map.falls.surface(ex,ez,-7.5),null);
   assert.ok(Math.hypot(px-ex,pz-ez)<1.22);
-  // The centre ray should hit the water around the middle of the arc.
-  // Cast from the downstream preset over the north edge. Ignore the
-  // lake plane because its shader cuts out the gorge at draw time.
-  const origin=new T.Vector3(fallsRegion.dx-164,2,fallsRegion.dz);
-  origin.addScaledVector(new T.Vector3(Math.sin(-1.55)*Math.cos(.24),Math.sin(.24),Math.cos(-1.55)*Math.cos(.24)),62);
-  const bank=scene.children.filter(o=>o.isInstancedMesh);
-  bank.push(scene.getObjectByName('Niagara gorge'));
-  for(let z=-9;z<=-6;z+=.5)for(const [x,y] of [[-159.54,-1.65],[-160.23,-4],[-161,-9]]){
-    const target=new T.Vector3(fallsRegion.dx+x+4.8*(1-z*z/100),y,fallsRegion.dz+z);
-    const ray=new T.Raycaster(origin,target.sub(origin).normalize());
-    assert.ok(ray.intersectObjects(bank)[0]?.object.material.isShaderMaterial,'Waterfall blocked at '+[x,y,z]);
+  const {trails}=await import('./src/valley-trails.js');
+  const gorge=scene.getObjectByName('Niagara gorge');
+  const local=(x,y,z)=>new T.Vector3(fallsRegion.dx+x,y,fallsRegion.dz+z);
+  const solids=[];
+  gorge.traverse(o=>{if(o.isMesh&&!o.material.transparent)solids.push(o)});
+  const origin=local(-201,27,-83);
+  for(const x of [-252,-235,-216,-200,-180]){
+    const target=local(x,7,29+29*Math.sqrt(1-((x+216)/50)**2));
+    const first=new T.Raycaster(origin,target.sub(origin).normalize()).intersectObjects(solids)[0];
+    assert.equal(first?.object.name,'Horseshoe Falls','Crest sightline '+x+' '+first?.point.toArray());
   }
   const shot=new T.Raycaster(new T.Vector3(...scope.eye),
-    new T.Vector3(-Math.sin(scope.yaw),-Math.tan(scope.pitch),-Math.cos(scope.yaw)).normalize(),scope.near,25);
-  const hit=shot.intersectObject(scene.getObjectByName('Niagara gorge'))[0];
-  assert.ok(hit?.object.material.isShaderMaterial&&Math.abs(hit.point.z-fallsRegion.dz)<3,'Falls lens aim');
+    new T.Vector3(-Math.sin(scope.yaw),-Math.tan(scope.pitch),-Math.cos(scope.yaw)).normalize(),scope.near,120);
+  const hit=shot.intersectObjects(solids)[0];
+  assert.equal(hit?.object.name,'Horseshoe Falls','Falls lens aim '+hit?.point.toArray());
+  const up=new T.Vector3(0,1,0),down=up.clone().negate();
+  const deck=scene.getObjectByName('Niagara footpaths');
+  for(const [name,line] of Object.entries(trails)){
+    for(const path of [line,line.slice().reverse()]){
+      let floor=path[0][1];
+      for(let i=1;i<path.length;i++){
+        const a=path[i-1],b=path[i],steps=Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/.17);
+        for(let j=1;j<steps;j++){
+          const [x,h,z]=a.map((v,k)=>v+(b[k]-v)*j/steps);
+          if(Math.hypot(x-line.at(-1)[0],z-line.at(-1)[2])<.29)continue;
+          floor=surface(x,z,floor);
+          assert.ok(floor!=null&&Math.abs(floor-h)<.002,name+' floor '+[x,h,z,floor]);
+          if(path===line&&j%6===2){
+            const eye=local(x,h+.23,z);
+            const block=new T.Raycaster(eye,up,0,1.46).intersectObjects(solids)[0];
+            assert.ok(!block,name+' obstruction '+[x,h,z,block?.object.parent.name,block?.distance]);
+            const plank=new T.Raycaster(eye,down,0,.45).intersectObject(deck)[0];
+            assert.ok(plank,name+' missing floor '+[x,h,z]);
+          }
+        }
+      }
+    }
+  }
+  for(const name of ['Forest trail','Mist walk','Mountain lookout']){
+    const [x,h,z]=trails[name].at(-1);
+    assert.equal(surface(x,z,h),null,'Stop before the end rail on '+name);
+  }
+  map.falls.update(56,false,true);
+  assert.equal(deck.visible,false);
+  map.falls.update(56,true,false);
+  assert.equal(deck.visible,true);
+  console.log('Niagara horseshoe, telescope, trail connections, decking and clearance passed');
   const balcony=[[-160.5,-18.5],[-159.8,-15],[-163.55,-13.45]];
   for(let i=1;i<balcony.length;i++)for(let j=0;j<=60;j++){
     const [x,z]=balcony[i-1].map((v,k)=>v+(balcony[i][k]-v)*j/60);

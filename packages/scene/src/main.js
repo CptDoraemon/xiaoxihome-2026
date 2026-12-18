@@ -349,7 +349,7 @@ async function start(T,root,options,stage,abort){
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(places.Aquarium[0],2.31,15+aquariumSite.dz);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
       if(name==='GO Station'){yaw=.75;pitch=.57;focus.set(-50,.25,14);distance=32}
-      if(name==='Niagara'){yaw=-1.55;pitch=.24;focus.set(-164+fallsRegion.dx,2,fallsRegion.dz);distance=62}
+      if(name==='Niagara'){yaw=3.03;pitch=.145;focus.set(-213+fallsRegion.dx,10,fallsRegion.dz+23);distance=79}
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
@@ -455,12 +455,17 @@ async function start(T,root,options,stage,abort){
     if(name==='Cabin'){yaw=-PI/2;pitch=-.04}
     if(name==='Pine ridge'){pitch=-.145}
     if(name==='Deer meadow')pitch=.16;
+    if(name==='Forest trail')pitch=-.16;
+    if(name==='Mist walk')pitch=-.39;
+    if(name==='Falls overlook')pitch=.27;
+    if(name==='Suspension bridge')pitch=-.05;
+    if(name==='Mountain lookout')pitch=.21;
     if(name==='Campfire')pitch=.056;
     if(name==='Hot dog stand')pitch=.09;
     if(name==='City Hall'){yaw=walkSpawn.yaw;pitch=walkSpawn.pitch}
     if(name==='GO Station'){yaw=PI;pitch=.05}
-    if(name==='Niagara'){yaw=-2.49;pitch=-.13}
-    if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
+    if(name==='Niagara'){yaw=2.46;pitch=-.11}
+    if(name==='Lumi summit'){yaw=2.57;pitch=.19}
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -902,7 +907,7 @@ async function start(T,root,options,stage,abort){
     const apron=mode==='walk'&&!riding&&!free&&airport.apron(p.x,p.z);
     const atFerry=mode==='walk'&&!free&&!riding&&!!ferry.hint(p);
     const onPlatform=mode==='walk'&&!riding&&!free&&!tram.aboard&&!!tram.wait(p);
-    const west=mode==='walk'&&!riding?.boat&&map.west.near(p.x,p.z)&&!free;
+    const west=mode==='walk'&&!riding?.boat&&(p.x<caveMouth||map.west.near(p.x,p.z))&&!free;
     const channel=riding?.boat&&Math.abs(p.x)<11&&Math.abs(p.z)<12;
     const crossing=riding?.boat&&Math.abs(Math.abs(p.x)-35)<8&&Math.abs(p.z)<4;
     const viewPitch=crossing?clamp(pitch,-.17,.14):pitch;
@@ -929,7 +934,7 @@ async function start(T,root,options,stage,abort){
     }else if(west){
       player.visible=false;
       d=.075;
-      focus.y=p.y+(riding?.drive?1.44:1.12);
+      focus.y=p.y+(riding?.drive?1.44:1.12+.44*T.MathUtils.smoothstep(Math.max(caveMouth-p.x-18,p.z-fallsRegion.dz+12),0,3));
       // Lean toward the edge on the open summit without moving the feet.
       if(p.y>=15&&p.x<caveMouth&&!riding){
         const lean=.36*T.MathUtils.smoothstep(pitch,0,.5);
@@ -1038,7 +1043,7 @@ async function start(T,root,options,stage,abort){
       d=270;
     }
     if(mode==='orbit'&&focus.x< -130&&camera.aspect<.86){
-      camera.fov+=Math.min(9,(.86-camera.aspect)*24);
+      camera.fov+=T.MathUtils.smoothstep(-focus.x,130,350)*Math.min(16,(.86-camera.aspect)*42);
     }
     camera.far=2600;
     camera.near=lookout?.near??(mode==='orbit'?clamp(d*.011,.3,3):d>1?.16:.055);
@@ -1053,6 +1058,10 @@ async function start(T,root,options,stage,abort){
     if(warming)camera.projectionMatrix.elements[0]=camera.projectionMatrix.elements[5]/2.4;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.position.set(sin(angle)*cos(viewPitch),sin(viewPitch),cos(angle)*cos(viewPitch)).multiplyScalar(d).add(focus);
+    if(mode==='orbit'&&hypot(camera.position.x-fallsRegion.dx+216,camera.position.z-fallsRegion.dz)<285){
+      const ground=map.falls.height(camera.position.x,camera.position.z);
+      camera.position.y=Math.max(camera.position.y,ground+4+camera.near);
+    }
     camera.lookAt(focus);
     if(tram.aboard){
       camera.position.copy(p);
@@ -1074,7 +1083,9 @@ async function start(T,root,options,stage,abort){
     if(arrival&&(reduced.matches||!arrival(clock)))arrival=null;
     transferEffect.root.visible=transferEffect.root.visible&&player.visible;
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
-    map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
+    const valleyDistance=hypot(camera.position.x-fallsRegion.dx+216,camera.position.z-fallsRegion.dz);
+    map.falls.root.visible=valleyDistance<422;
+    if(map.falls.root.visible)map.falls.update(valleyDistance,camera.aspect<.86||res===0,lookout?.label==='View the falls');
     if(map.detail(camera.position,camera.projectionMatrix.elements[5])&&shadow)renderer.shadowMap.needsUpdate=true;
     map.sightline(camera.position,focus,followTram?3.5:behindPlayer?.36:0);
     aquarium.updateView(camera.position);
@@ -1274,8 +1285,10 @@ async function start(T,root,options,stage,abort){
   // compileAsync prepares materials, but buffers, vertex layouts and target-
   // specific programs are created on first use. Exercise the real passes
   // at simulation time zero, without starting another animation loop.
-  stage('Preparing downtown…',.87);
+  stage('Preparing Niagara and downtown…',.87);
   await new Promise(requestAnimationFrame);
+  view('Niagara',true);
+  tick(0,true);
   view('City Hall',true);
   ui.views.value='Hiking Island';
   tick(0,true); // Plaza reflection and shadow passes.

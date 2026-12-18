@@ -16,6 +16,7 @@ main.portrait canvas {max-height:345px;object-fit:contain}
 <main></main>
 <script src="/scene/toronto.js"></script>
 <script type="module">
+import {trails} from './src/valley-trails.js';
 import {gaits} from './src/locomotion.js';
 import {walks} from './src/promenades.js';
 import {section} from './src/western.js';
@@ -59,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
+  Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -82,7 +83,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -98,7 +99,34 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
-    if(name.endsWith('Arrival')){
+    if(name==='OrbitFalls'){
+      select('Camera views','Niagara');
+      for(let i=0;i<60;i++)tick();
+      for(let i=0;i<8;i++){
+        tilt(i===0?52:0,131);
+        tick();
+        capture('Orbit '+(i+1));
+      }
+      tilt(175);
+      tick();
+      capture('Above the river');
+    }else if(name.startsWith('Niagara')){
+      select('Camera views','Niagara');
+      for(const preset of ['Dusk','Day','Night']){
+        setTime(preset);
+        for(let n=0;n<64;n++)tick();
+        capture('Valley · '+preset);
+      }
+      setTime('Day');
+      for(let n=0;n<64;n++)tick();
+      key('KeyG',true);key('KeyG',false);
+      for(const stop of ['Niagara','Lumi summit','Suspension bridge','Mist walk','Forest trail','Falls overlook','Mountain lookout']){
+        select('Teleport',stop);
+        for(let n=0;n<6;n++)tick();
+        capture(stop);
+        await new Promise(requestAnimationFrame);
+      }
+    }else if(name.endsWith('Arrival')){
       const far=name==='FarArrival';
       if(name==='FlightArrival')host.querySelector('.fly').click();
       else select('Camera views',far?'Niagara':name==='OverviewArrival'?'Overview':'Hiking Island');
@@ -121,6 +149,31 @@ async function run(name){
       while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
       key(code,false);
     };
+    if(name.startsWith('Valley')){
+      select('Teleport','Niagara');
+      let x=-163.55,z=-13.45,yaw=2.46;
+      async function walk(path,expected){
+        for(const [u,,v] of path){
+          const angle=Math.atan2(x-u,z-v),turn=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
+          hold(turn>0?'ArrowLeft':'ArrowRight',Math.abs(turn)/2);
+          if(Math.abs(turn)>.67)capture(expected+' · bend');
+          hold('KeyW',Math.hypot(x-u,z-v)/gaits.Run.speed);
+          yaw=angle;x=u;z=v;
+          await new Promise(requestAnimationFrame);
+        }
+        tick();
+        const hint=host.querySelector('.hint').textContent;
+        capture(hint||'Terrace');
+        if(!hint.includes(expected))throw Error('Missed '+expected+' ('+hint+')');
+      }
+      const cliff=trails['Cliff walk'],mist=trails['Mist walk'],bridge=trails['Suspension bridge'];
+      const forest=trails['Forest trail'],mountain=trails['Mountain lookout'];
+      await walk([...cliff,...mist.slice(1,-1),[-195,0,34]],'Mist walk');
+      await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Suspension bridge');
+      await walk([...forest.slice(0,6),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
+      await walk([...mountain.slice(0,-1).reverse(),...forest.slice(6,-1),[-269.5,0,27]],'Falls overlook');
+      await walk([...forest.slice(0,-1).reverse(),...cliff.slice().reverse(),[-161.9,0,-13.6]],'Niagara');
+    }
     if(name==='Contact'){
       // The sedan faces out of the bay. Reverse toward the York wall.
       select('Teleport','Car park');
@@ -148,12 +201,12 @@ async function run(name){
       for(let n=0;n<16;n++)tick();
       capture('Rest');
     }
-    function tilt(amount){
+    function tilt(amount,side=0){
       // Synthetic pointers have no OS capture.
       canvas.setPointerCapture=()=>{};
       try{
         for(const [type,clientY] of [['pointerdown',100],['pointermove',100+amount],['lostpointercapture',100+amount]])
-          canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY}));
+          canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientY,clientX:type==='pointerdown'?0:side}));
       }finally{delete canvas.setPointerCapture}
     }
     const {Hall,Square,Lobby,Campus,Tower,TowerEast,TowerWest,NorthEast,NorthWest,Garden,Harbour,Marina,Pond}=walks;
@@ -219,7 +272,7 @@ async function run(name){
     if(name==='Lumi'){
       select('Teleport','Lumi summit');
       capture('Summit');
-      hold('ArrowLeft',(2.54-Math.PI/2)/2);
+      hold('ArrowLeft',(Math.PI*1.5-2.57)/2);
       const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
       walk('S',.73);walk('A',2.37);
       for(let flight=6;flight>0;flight--){
@@ -231,7 +284,7 @@ async function run(name){
       walk('W',1.7);
       capture('Trail');
       walk('W',6);
-      tilt(-96);
+      tilt(-20);
       walk('W',1.5);
       capture('Cliff');
       walk('W',3.6);

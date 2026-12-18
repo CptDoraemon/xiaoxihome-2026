@@ -1,3 +1,5 @@
+import {axis,width,lip,centre,span} from './highlands.js';
+import {trails} from './valley-trails.js';
 import {woods,field,fallsRegion,cityRadius,southRadius} from './regions.js';
 import {walks} from './promenades.js';
 import {section} from './western.js';
@@ -43,7 +45,18 @@ export function instruments(root,radar,{forest,airport,falls}){
   line(airport.ramp.map(({x,z})=>[x,z]),1.4);
   for(const sign of [-1,1])line([field.point(-62,-40.63+sign*4),field.point(-46,-40.63-sign*4)],1.4);
   island(field.dx-54,field.dz-42,24,24,5);
-  island(fallsRegion.dx-177,fallsRegion.dz,57,60,15);
+  island(fallsRegion.dx-237,fallsRegion.dz,208,262,35);
+  const crest=Array.from({length:51},(_,i)=>{
+    const x=centre+span*(i/25-1);
+    return fallsRegion.point(x,lip(x));
+  });
+  const bank=k=>Array.from({length:42},(_,i)=>{
+    const z=32-i*4;
+    return fallsRegion.point(axis(z)+k*width(z),z);
+  });
+  shape(land,'polygon',{points:[...bank(-1).reverse(),...crest,...bank(1)].join(' '),fill:'#087c96'});
+  line(crest,2.5);
+  for(const path of Object.values(trails))line(path.map(([x,,z])=>fallsRegion.point(x,z)),.9);
   const highway=[];
   for(let x=-35;x>=-416;x-=3)highway.push([x,section(x).z]);
   line(highway,2);

@@ -189,3 +189,4 @@ version and gets a line in the change log below.
 - December 17 · Explore My City enables the HUD and controls. Exit restores Hiking Island. Walk starts outside the rink with a flock that scatters on arrival. Standalone scene API unchanged.
 - December 17 · Mobile intro now sits near the bottom. Walk, Jog and Run speeds are 1.9, 3.4 and 4.8 m/s. Walkers sidestep obstacles and powered vehicles steer clear on contact. No API change.
 - December 17 · On-foot input always runs at 4.8 m/s. Removed the Pace setting, on-foot Shift modifier and Move slide gesture.
+- December 17 · Niagara camera now frames the mountain valley. Travel includes Mist walk, Suspension bridge, Forest trail, Falls overlook and Mountain lookout. The telescope excludes the foreground deck. No page or controller API changes.

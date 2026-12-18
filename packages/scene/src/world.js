@@ -466,7 +466,7 @@ export function world(T,scene) {
   const tram=transit({...api,barriers,car});
   const west=western({...api,water});
   const fallsApi=fallsRegion.local(api),trail=niagara(fallsApi);
-  const falls={root:fallsApi.scene,surface:fallsRegion.query(trail.surface),destinations:fallsRegion.stops(trail.destinations),
+  const falls={root:fallsApi.scene,height:fallsRegion.query(trail.height),update:trail.update,surface:fallsRegion.query(trail.surface),destinations:fallsRegion.stops(trail.destinations),
     guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};
   const [tx,ty,tz]=trail.telescope.eye;
   const lookout={...trail.telescope,eye:[tx+fallsRegion.dx,ty,tz+fallsRegion.dz]};

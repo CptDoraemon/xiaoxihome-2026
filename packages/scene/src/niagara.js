@@ -1,3 +1,6 @@
+import {mountains,randomStream} from './highlands.js';
+import {waterfall} from './waterfall.js';
+import {walkways} from './valley-trails.js';
 import {cream,steel,wood} from './palette.js';
 
 const {abs,sin,cos,hypot,PI}=Math;
@@ -8,9 +11,9 @@ const X=-174,Z=-17.5;
 // the same endpoints. At overlapping floors only accept a reachable step.
 export function niagara(api){
   const {T,box,rod,rock,cyl,group,sign,paths}=api;
-  gorge(api);
+  const valley=gorge(api);
   guardian(api,X,Z,true);
-  guardian(api,-159,16,false);
+  guardian(api,-157.5,15,false);
   const g=group(X,0,Z);
   g.name='Lumi trail';
   const floors=[];
@@ -51,7 +54,7 @@ export function niagara(api){
   const rim=a=>[12.1+3.5*cos(a),-7.5,2+3.5*sin(a)];
   for(let i=0;i<24;i++){
     const a=i*PI/24,b=(i+1)*PI/24;
-    rail(rim(a),rim(b),1);
+    if(i<9||i>=15)rail(rim(a),rim(b),1);
     if(i%4===0)rod(wood,[rim(a)[0],-7.68,rim(a)[2]],[15.8,-12,1.7],.13,g);
   }
   for(let i=0;i<18;i++){
@@ -59,17 +62,17 @@ export function niagara(api){
     slab(12.1,-7.5,2+v,2*Math.sqrt(12.25-v*v),.191,i%2?0xc78143:0xb86939);
   }
   rail([8.6,-7.5,2],[12,-7.5,2],4);
-  // Keep the sightline downstream of the near bank, across the falling sheet.
-  const sx=10,sz=2.6,aim=.45;
+  // The telescope looks past the cliff boardwalk.
+  const sx=10,sz=2.6,aim=-.67;
   const clearScope=(u,v)=>hypot(u-sx,v-sz)>.39;
-  const telescope={label:'View the falls',eye:[X+sx,-6.33,Z+sz],yaw:-PI+aim,pitch:-.055,fov:41,near:4};
+  const telescope={label:'View the falls',eye:[X+sx,-6.33,Z+sz],yaw:PI+aim,pitch:-.13,fov:32,near:2};
   floors.push((u,v)=>v>=1.75&&hypot(u-12.1,v-2)<3.25&&
     (u>=12.22||v>=2.22)&&clearScope(u,v)?-7.5:null);
   box(wood,14,-7.12,-3.45,1.9,.12,.5,g);
   box(wood,14,-6.87,-3.7,1.9,.55,.08,g);
   for(const x of [13.3,14.7])box(steel,x,-7.34,-3.45,.13,.35,.4,g);
   cyl(steel,sx,-7,sz,.09,1,.09,g);
-  const barrel=d=>[sx+d*sin(aim),-6.38+d*.055,sz+d*cos(aim)];
+  const barrel=d=>[sx+d*sin(aim),-6.38+d*.13,sz+d*cos(aim)];
   rod(steel,barrel(-.28),barrel(.38),.15,g);
   rod(cream,barrel(.38),barrel(.45),.17,g);
   sign('LUMI ↑',X+11.96,-6.12,Z-2.55,1.62).rotation.y=PI/2;
@@ -134,11 +137,17 @@ export function niagara(api){
       const h=floor(x-X,z-Z);
       if(h!==null&&abs(y-h)<.48)return h;
     }
-    return null;
+    return valley.locate(x,z,y)?.h??null;
   }
   const destinations={'Lumi entrance':[X+4.25,Z-1,PI/2,-3],'Lumi summit':[X+3.53,Z+3.37,-PI,15]};
   paths.push((x,z)=>x< -158.4?surface(x,z,-7.5):null);
   function guide(p){
+    const path=valley.locate(p.x,p.z,p.y);
+    if(path){
+      for(const [name,[x,z]] of Object.entries(valley.stops))
+        if(hypot(x-p.x,z-p.z)<1.35)return name;
+      return path.name;
+    }
     if(p.x> -158.4||p.z> -11||p.z< -22)return '';
     if(p.y>=14.99)return 'Lumi summit';
     if(p.x>X+4.5)return p.y<=-7.5?'Niagara · Follow the sign to Lumi':'Lumi cliff trail';
@@ -146,7 +155,8 @@ export function niagara(api){
     return 'Lumi · Flight '+flight+' of 6';
   }
   destinations['Falls telescope']=[X+sx+.85,Z+sz,telescope.yaw,-7.5];
-  return {surface,destinations,guide,telescope};
+  Object.assign(destinations,valley.stops);
+  return {surface,destinations,guide,telescope,height:valley.height,update:valley.update};
 }
 
 // Faceted shell with a missing sector at the foot entrance only.
@@ -227,147 +237,31 @@ function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
   rod(amber,[5.6,8.91,side*5.54],[5.87,9.88,side*4.54],.39,g);
 }
 
-function gorge({T,scene,box,rock,cone,random,group,animate}){
+function gorge(api){
+  const {group,box,rock,cone}=api;
   const g=group();
   g.name='Niagara gorge';
-  box(0x137e9e,-210,-16,0,106,1,49,g);
-  // Shaded boulders break up the straight banks near the spray.
-  for(let j=0;j<22;j++){
-    const a=j*2.4,x=-163-j*1.76;
-    for(const side of [-1,1]){
-      const z=side*(11.8+1.82*cos(a));
-      rock(j%3?0x675867:0x807071,x,-15.1,z,2.4,1.6+sin(a),1.85,g);
-      rock(0x7bcbc6,x-.46,-15.37,z-side*1.1,2.31,.19,1.62,g);
-    }
+  const paths=walkways(api,g);
+  const height=mountains(api,g,paths);
+  const update=waterfall(api,g);
+  // Rock cut around the west opening of the original station vault.
+  box(0x695561,-157.15,-9,-24.75,2,20,6.1,g);
+  box(0x695561,-157.15,-9,-12.45,2,20,5.5,g);
+  const rand=randomStream(74);
+  for(let i=0;i<42;i++){
+    const x=-157+rand()*16,z=-28+rand()*16;
+    rock(0x699347,x,1.86,z,3.2,1.4,3.7,g);
+    if(i%2)cone(0x2c674d,x,4,z,1.36,4+rand()*3,1.36,g);
   }
-  box(0x685268,-158,-12,-18,1,10,20,g);
-  box(0x795664,-158.41,-8.2,-11.66,1.08,16.3,3.44,g);
-  box(0x574557,-151,-9,0,2,16,22,g);
-  // Close the thin strip between the lip and the south bank. The upper
-  // lake ends here so a vertical cliff must reach the plunge pool.
-  box(0x655263,-156,-8.3,11.48,10,16,3.05,g);
-  for(let i=0;i<12;i++){
-    const x=-152-i*.91;
-    rock(i%2?0x947267:0x725565,x,-8.4,11.48,1.64,8.86,1.82,g);
-    rock(0x91a63f,x,-.31,11.75,1.52,.45,1.46,g);
+  for(let i=0;i<26;i++){
+    const z=-11+i*1.74;
+    rock(0x746259,-155.9,-7.9,z,2.53,10+sin(i),2.9,g);
+    rock(0x718e48,-155.9,1.25+sin(i),z,2.8,1.23,2.73,g);
   }
-  for(const side of [-1,1]){
-    const north=side<0;
-    box(0x645264,-209,-10,side*23,104,12, north?4.92:24,g);
-    for(let i=0;i<54;i++){
-      const x=-159-i*1.91,z=side*(north&&i<12?29.4:16+random()*3);
-      const y=random()*5+1;
-      rock([0x73586a,0x88665e,0x574862][i%3],x,y-11,z,4.6,13,6.6,g);
-      rock(0x82a83e,x,y,z,4.1,1.47,5.6,g);
-      for(let j=0;j<3;j++){
-        const h=2+random()*3;
-        const u=x+1.45*(j-1)+.52*sin(7*i+j),v=z+side*(j+.81*cos(i*5));
-        const width=.71+.37*(1+sin(i*3+j*4));
-        if((i+3*j)%7)cone([0x275749,0x388051,0x246952,0x54893d][(i+j)%4],u,y+h*.5+.78,v,width,h,width,g);
-      }
-      if(i>10)rock(0x594e68,x,-15.48,side*random()*11,1.3,random()*1.35,1.65,g);
-    }
-  }
-  for(let i=0;i<40;i++){
-    const x=-157+random()*17,z=-28+random()*16;
-    rock(0x729644,x,1.53,z,3.65,1.18,3.41,g);
-    cone(i%2?0x31664b:0x598338,x,3.6,z,1.03,3+random()*3,1.03,g);
-  }
-  for(let i=0;i<15;i++){
-    const z=-11.42-i*.26;
-    rock(i%2?0x775967:0x936a61,-158.4,-9,z,1.28,8.46,1.1,g);
-  }
-  // Follow the exposed station vault rim with a broken strip of moss.
-  for(let i=0;i<12;i++){
-    const x=-157+i*1.49,z=-11.68+.29*sin(i*4);
-    rock(i%2?0x778f43:0x648339,x,1.51,z,1.94,.61+.22*cos(i),1.67,g);
-    if(i%3)cone(0x336949,x,3.14,z-.78,.83,2.72+cos(i),.83,g);
-  }
-  box(0x665265,-260,-8,0,6,19,50,g);
-  // Overlapping spurs hide the end of the basin from the upper lake.
-  for(let j=0;j<38;j++){
-    const side=j%2?1:-1,x=-259+random()*8+(side===1?11:0);
-    const z=side*(random()*23-3),h=2+random()*6;
-    rock(j%3?0x715565:0x8a6a68,x,h-13,z,5,15,6,g);
-    rock(0x638a48,x,h,z,4.5,1.8,5,g);
-    cone(0x346249,x,h+2,z,1.18,4.5,1.18,g);
-  }
-
-  // Sweep a continuous water sheet from the lake over a rounded lip.
-  const points=[],uv=[];
-  const profile=[[-153,-.71],[-158,-.674],[-158.93,-.91],[-159.54,-1.65],[-160.23,-4],[-161,-9],[-161.74,-15.34],[-205,-15.44],[-259,-15.44]];
-  function vertex(i,j){
-    const [x,y]=profile[j],z=i*.5-10;
-    const bend=j<7?4.8*(1-z*z/100):0;
-    points.push(x+bend+sin(i*41)*.18*(j>1?1:0),y,j>6?z*1.75:z);
-    uv.push(z,j<2?-x-158:j<7?Math.sqrt(-y)*3-2.4:10+(-x-162)*.42);
-  }
-  for(let i=0;i<40;i++)for(let j=0;j<profile.length-1;j++){
-    vertex(i,j);vertex(i+1,j);vertex(i,j+1);
-    vertex(i+1,j);vertex(i+1,j+1);vertex(i,j+1);
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  const sheet=new T.Mesh(geo,new T.ShaderMaterial({
-    uniforms:scene.userData.lake,side:T.DoubleSide,
-    vertexShader:`
-      varying vec2 st;
-      void main(){
-        st=uv;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`
-      varying vec2 st;
-      uniform float clock,sunlight;
-      void main(){
-        float x=st.x, y=st.y-clock*4.;
-        float river=smoothstep(9.,13.,st.y);
-        x+=river*(sin(st.y*2.)+.23*sin(st.y*13.));
-        float w=sin(x*6.+sin(x*11.)+.35*sin(y*2.))+sin(x*17.+y*.7);
-        float foam=smoothstep(1.35,2.,w)*(1.-.81*river)+.6*exp(-abs(st.y))+.8*exp(-abs(st.y-9.));
-        vec3 water=mix(vec3(.012,.28,.43),vec3(.08,.85,.84),.45+w*.21);
-        water*=1.-.59*smoothstep(10.,14.,st.y);
-        gl_FragColor=vec4(mix(water,vec3(.81,1.,1.),min(1.,foam))*(.3+.7*sunlight),1.);
-        #include <colorspace_fragment>
-      }`
-  }));
-  g.add(sheet);
-  const spray=group(0,0,0,g);
-  for(let i=0;i<78;i++){
-    const r=.58+random();
-    const z=random()*20-10;
-    rock(i%3?0xf4ffff:0x8defed,-161+4.8*(1-z*z/100)-random()*3.5,-15.3+random(),z,r,r,r*1.15,spray);
-  }
-  // Depth-tested spray wisps share the water clock and one draw call.
-  const mist=new T.BufferGeometry(),seeds=[];
-  for(let i=0;i<84;i++){
-    const z=18.8*((i*.618034)%1)-9.4;
-    seeds.push(-163+4.8*(1-z*z/100)+1.6*cos(i*8),-14.76,z);
-  }
-  mist.setAttribute('position',new T.Float32BufferAttribute(seeds,3));
-  const plume=new T.Points(mist,new T.ShaderMaterial({
-    transparent:true,depthWrite:false,uniforms:scene.userData.lake,
-    vertexShader:`
-      uniform float bufferHeight,clock;
-      varying float fade;
-      void main(){
-        float phase=fract(clock*.29+position.z*2.34);
-        vec3 offset=vec3(-phase*3.,phase*4.,sin(position.z+clock)*.6);
-        vec4 eye=modelViewMatrix*vec4(position+offset,1.);
-        fade=sin(phase*3.14159);
-        gl_PointSize=clamp((1.6+phase)*projectionMatrix[1][1]*bufferHeight/max(1.,-eye.z),1.,160.);
-        gl_Position=projectionMatrix*eye;
-      }`,
-    fragmentShader:`
-      uniform float sunlight;
-      varying float fade;
-      void main(){
-        float strength=1.-smoothstep(.03,.5,length(gl_PointCoord-.5));
-        gl_FragColor=vec4(vec3(.71,.94,1.)*(.35+.65*sunlight),strength*fade*.15);
-        #include <colorspace_fragment>
-      }`
-  }));
-  g.add(plume);
-  animate.push(()=>spray.position.y=.26*sin(scene.userData.lake.clock.value*3));
+  return {...paths,height,update(distance,compact,throughLens){
+    // Exclude the entire near walkway from the magnified image to avoid
+    // cutting a visible section out of the bridge at the near plane.
+    paths.deck.visible=!throughLens;
+    update(distance,compact);
+  }};
 }

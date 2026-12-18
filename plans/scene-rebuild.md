@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** 01d6640 live. Local run-only build toronto-vIrtF5Rz.js verified. No pace selector, sprint gesture or confined speed cap.
+**Current handover status.** Niagara mountain rebuild complete for local review on main after ceb1953. See plans/niagara-rebuild.md for verification and limits. No push or publish requested for this change.
 
 ## Checkpoints before compaction
 
@@ -477,3 +477,12 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Both keyboard and touch request 4.8 m/s everywhere on foot. Walk remains the camera mode. Slower animation samples accommodate changes in actual velocity. Removed pace controls and recalibrated route durations.
 - Geometry, production, standalone scene and multiplayer builds passed. Browser routes including Council, Bridge, Through, Lumi and the city loops passed. Concurrent browser checks hit timeouts. Isolated lifecycle and 192 control layout checks passed on rerun. No physical handset test.
+
+### Niagara mountains · approved continuation
+
+- Full approved scope and handover in plans/niagara-rebuild.md. User requests desktop and mobile implementation after checkpointing. Stay in this thread. Preserve newer portal commits through ceb1953.
+
+### Niagara mountain valley · local review
+
+- Added the 100 m wide, 32 m high horseshoe, layered mountains, rapids, mist, rainbow and night illumination. Five new travel stops connect to the terrace. Updated radar and orbit, warmup and trail checks.
+- Geometry, standalone scene, multiplayer and production builds passed. IAB desktop and portrait routes, orbit, telescope, Lumi, tunnel, arrivals, city, lifecycle and 192 layouts passed. An observer error appeared in the embedded control fixtures only. Physical mobile performance remains unverified. See plans/niagara-rebuild.md.
