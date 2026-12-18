@@ -1139,6 +1139,19 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 // Board on foot at each berth and ride both directions without a seat action.
 {
   const {ferry}=map;
+  // A plank and the swept asphalt used to share the same top face.
+  // Sample across both sides of the curved joint and up to the first plank.
+  const landing=[scene.getObjectByName('TTC causeway'),...scene.children.filter(o=>o.isInstancedMesh)];
+  const probe=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.15);
+  for(const x of [-25.11,-24.61,-23.97,-23.34,-22.89]){
+    for(let i=0;i<28;i++){
+      const z=35.84+i*.05;
+      probe.ray.origin.set(x,.08,z);
+      const hits=probe.intersectObjects(landing,false).filter(hit=>Math.abs(hit.point.y)<.0001);
+      assert.equal(hits.length,1,'City pier top surface at '+[x,z]);
+      assert.equal(map.ground(x,z),0,'City pier walking seam at '+[x,z]);
+    }
+  }
   const passenger=new T.Vector3(-24,0,41);
   for(const side of [-1,1])for(const end of [-1,1]){
     ferry.update(0);

@@ -3,6 +3,9 @@ import {twinProp} from './twin-prop.js';
 
 const {abs,cos,sin,hypot,PI}=Math;
 const harbour=-24,centre=0,channel=41,half=1.5;
+// The causeway fills the wedge between its curved edge and the last board.
+export const cityLanding={x:harbour,width:2.8,boards:12};
+cityLanding.z=channel-half-cityLanding.boards*.2+.002;
 
 // Project the elliptical hull onto the two axes of the ferry. Use the
 // same clearance whether the ferry or the speedboat moves first.
@@ -16,16 +19,18 @@ function pier(s,x,side){
   const {box,cyl,lamp,group}=s;
   const z=channel+side*half;
 
-  for(let i=0;i<18;i++){
-    box(i%3?wood:0xad6337,x,-.095,z+side*(i+.5)*.2,2.8,.19,.196);
+  const city=side<0;
+  for(let i=0;i<(city?cityLanding.boards:18);i++){
+    box(i%3?wood:0xad6337,x,-.095,z+side*(i+.5)*.2,city?cityLanding.width:2.8,.19,.196);
   }
   for(const k of [-1,1]){
     const u=x+k*1.32;
-    for(const d of [.17,1.71,3.25]){
+    const middle=city?1.22:1.71;
+    for(const d of [.17,middle,2*middle-.17]){
       cyl(wood,u,-.17,z+side*d,.104,1.74,.104);
       cyl(cream,u,.72,z+side*d,.117,.12,.117);
     }
-    box(wood,u,.58,z+side*1.71,.09,.09,3.17);
+    box(wood,u,.58,z+side*middle,.09,.09,2*middle-.25);
     lamp(u,z+side*.88);
   }
   const gate=group(x,0,z);

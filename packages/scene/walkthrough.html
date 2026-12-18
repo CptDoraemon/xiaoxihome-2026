@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
+  CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -297,6 +297,23 @@ async function run(name){
         await until(()=>hint().includes('Exit'),'arrival');
         interact();
         if(host.querySelector('.where').textContent==='GO train')throw Error('Missed exit');
+      }
+    }
+    if(name==='CityPier'){
+      select('Teleport','City ferry pier');
+      tilt(100);
+      tick();
+      capture('Toward ferry');
+      hold('ArrowLeft',Math.PI/2);
+      capture('Toward tracks');
+      for(const metres of [.6,.7,1.1,1.25]){
+        hold('KeyW',metres/gaits.Run.speed);
+        capture('Crossing toward City Hall');
+      }
+      hold('ArrowLeft',Math.PI/2);
+      for(let i=0;i<3;i++){
+        capture('Returning to ferry');
+        hold('KeyW',1.2/gaits.Run.speed);
       }
     }
     if(name==='Lumi'){

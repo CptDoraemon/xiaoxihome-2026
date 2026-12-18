@@ -1,6 +1,7 @@
 import { stations } from './stations.js';
 import { streetcar } from './streetcar.js';
-import { steel, gold, cream } from './palette.js';
+import { steel, gold, cream, wood } from './palette.js';
+import { cityLanding } from './ferry.js';
 
 const {PI,cos,sin,abs,hypot}=Math;
 const quarter=42+7*PI,lap=4*quarter,dwell=8,run=14;
@@ -50,16 +51,33 @@ function causeway({T,scene,paths,box,cyl,reflection}){
     const [x,z]=offset(p,r,0);
     return [x,p.y+h,z];
   };
-  function strip(a,b,l,r,h,k,color){
-    const left=point(a,l,h),right=point(a,r,k),end=point(b,r,k),start=point(b,l,h);
+  function quad(left,right,end,start,color){
     const c=new T.Color(color);
     for(const v of [left,right,end,left,end,start]){
       positions.push(...v);colors.push(c.r,c.g,c.b);
     }
   }
+  function strip(a,b,l,r,h,k,color){
+    quad(point(a,l,h),point(a,r,k),point(b,r,k),point(b,l,h),color);
+  }
+  // Match the actual straight facets of the bend, not an ideal circular arc.
+  // Clip each facet to the pier width and share its edge with the asphalt.
+  function landing(a,b){
+    const {x,width,z}=cityLanding;
+    const [u,s]=offset(a,-1.96,0),[v,t]=offset(b,-1.96,0);
+    const lo=Math.max(v,x-width/2),hi=Math.min(u,x+width/2);
+    if(lo>=hi)return;
+    const edgeZ=p=>s+(t-s)*(p-u)/(v-u);
+    const l=edgeZ(lo),r=edgeZ(hi),h=-.19;
+    quad([lo,0,l],[lo,0,z],[hi,0,z],[hi,0,r],wood);
+    quad([lo,h,l],[hi,h,r],[hi,h,z],[lo,h,z],wood);
+    if(lo===x-width/2)quad([lo,h,l],[lo,h,z],[lo,0,z],[lo,0,l],wood);
+    if(hi===x+width/2)quad([hi,h,r],[hi,0,r],[hi,0,z],[hi,h,z],wood);
+  }
   for(let j=0;j<4;j++)for(let i=0;i<128;i++){
     const d=j*quarter-36+i*quarter/128;
     const a=track(d),b=track(d+quarter/128);
+    if(j===0)landing(a,b);
     strip(a,b,-1.96,1.96,0,0,asphalt);
     strip(a,b,-1.96,1.96,-.38,-.38,steel);
     for(const k of [-1,1]){
