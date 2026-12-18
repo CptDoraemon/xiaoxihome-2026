@@ -60,13 +60,13 @@ export function instruments(root,radar,{forest,airport,falls}){
   const highway=[];
   for(let x=-35;x>=-416;x-=3)highway.push([x,section(x).z]);
   line(highway,2);
-  line([highway.at(-1),falls.destinations['Falls telescope'].slice(0,2),falls.destinations['Lumi entrance'].slice(0,2)],.7);
+  line([highway.at(-1),falls.destinations['Falls telescope'].slice(0,2),fallsRegion.point(-161.9,-12.28)],.7);
   island(woods.dx,woods.dz-60,26,26,6);
   line(forest.loop.getSpacedPoints(50).map(p=>woods.point(p.x,p.z)));
   island(woods.dx+7,woods.dz-63,6,7,.5);
   line([woods.point(10,-63),woods.point(18,-63)],1.6);
   shape(land,'ellipse',{cx:woods.dx-2,cy:woods.dz-58,rx:4,ry:3.4,fill:'#08253a'});
-  for(const [x,z] of [forest.peak,falls.destinations['Lumi summit'],airport.gate,[-16,10],[16,-16],[-16,-17],[21.75,15],[8.5,16],[0,53]]){
+  for(const [x,z] of [forest.peak,falls.destinations['Lumi summit'],falls.destinations['Lulu lookout'],airport.gate,[-16,10],[16,-16],[-16,-17],[21.75,15],[8.5,16],[0,53]]){
     shape(map,'path',{d:'M0 -1 1 0 0 1 -1 0Z',fill:'#ffb353',transform:'translate('+x+' '+z+')'});
   }
   const cursor=shape(map,'g',{});

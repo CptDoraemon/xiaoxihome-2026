@@ -1,3 +1,4 @@
+import {guards} from './valley-trails.js';
 import {section} from './western.js';
 import {fallsRegion} from './regions.js';
 // Local coordinates. The river runs north from the high plateau.
@@ -43,6 +44,16 @@ function elevation(x,z){
   if(x>-186&&x<-156&&z>-26&&z<29){
     h=min(h,-10.8+.65*folds);
   }
+  // Twin rock spurs project into the gorge. Leave clear space under
+  // Lumi's doorway and a notch for the river between the pedestals.
+  if(z>-8&&z<32){
+    const [gx,gz]=x>centre?guards.lumi:guards.lulu;
+    const r=hypot(x-gx,z-gz);
+    const bank=abs(x-centre)-42;
+    const shelf=-5.6+folds*.7+smooth(0,18,bank)*12;
+    h+=smooth(-8,8,z)*(1-smooth(24,32,z))*(max(h,shelf)-h)*smooth(-11,0,bank);
+    h+=(min(h,-4.1)-h)*(1-smooth(6,10,r));
+  }
   // Leave open space around the cave and rail approach. The station's
   // own vault closes the opening rather than a triangle across its doors.
   if(x>-163&&x<-130&&z>-31&&z< -9)h=-20;
@@ -58,7 +69,8 @@ function elevation(x,z){
 }
 
 export function mountains(api,parent,paths){
-  const {T,scene,rock,cone,box,group}=api;
+  const {T,scene,rock,box,group}=api;
+  const fir=api.part.bind(null,'fir');
   const rand=randomStream(61319);
   const positions=[],colors=[],trees=[];
   const color=new T.Color();
@@ -94,7 +106,7 @@ export function mountains(api,parent,paths){
     positions.push(...a,...b,...c);
     for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
     if(d<165&&flat>.62&&y>-10&&y<42&&rand()<(d<86?.132:.045)&&paths.clear(x,z,3.2)&&
-       !(x>-186&&x< -134&&z>-32&&z<28)&&!(z>29&&abs(x-centre)<51)&&
+       !(x>-186&&x< -134&&z>-32&&z<8)&&hypot(abs(x-centre)-42,z-16.5)>8&&!(z>29&&abs(x-centre)<51)&&
        !(x>-141&&abs(z+20.5)<16))trees.push([x,y,z]);
   }
   for(let j=1;j<grid.length;j++)for(let i=1;i<grid.length;i++){
@@ -138,8 +150,15 @@ export function mountains(api,parent,paths){
     const size=.66+rand()*.9,accent=rand()<.07;
     const tint=accent?0xc47535:[0x245344,0x367758,0x244c46,0x3b6742][Math.floor(rand()*4)];
     box(0x69423a,x,y,z,.24*size,2.5*size,.24*size,forest);
-    cone(tint,x,y+1.53*size,z,1.13*size,2.85*size,1.13*size,forest);
-    cone(accent?0xffae42:0x438058,x,y+2.79*size,z,.78*size,2.65*size,.78*size,forest);
+    fir(tint,x,y+1.53*size,z,1.13*size,2.85*size,1.13*size,forest);
+    fir(accent?0xffae42:0x438058,x,y+2.79*size,z,.78*size,2.65*size,.78*size,forest);
+  }
+  // Layer the bases into the ledges with a broken stone skirt.
+  for(const [x,z] of Object.values(guards))for(let i=0;i<19;i++){
+    const a=i*Math.PI*2/19,u=x+5.3*cos(a),v=z+5.3*sin(a);
+    if(!paths.clear(u,v,2.8))continue;
+    rock(i%2?0x69505a:0x89655c,u,-9,v,2.1,6.4,2.1,parent);
+    rock(i%3?0x699448:0x83a249,u,-3.35,v,2.15,.64,2.03,parent);
   }
   // Staggered shale ledges break up the cliffs at the crest.
   for(const sign of [-1,1])for(let j=0;j<6;j++){
@@ -154,7 +173,7 @@ export function mountains(api,parent,paths){
   // Broken basalt columns and pale strata beneath the turf.
   for(const side of [-1,1])for(let i=0;i<85;i++){
     const z=-105+i*1.65,x=axis(z)+side*(width(z)+2.6+rand()*2);
-    if(side<0&&z>27||!paths.clear(x,z,4.7)||x>-183&&z>-27&&z<29)continue;
+    if(hypot(abs(x-centre)-42,z-16.5)<10||side<0&&z>27||!paths.clear(x,z,4.7)||x>-183&&z>-27&&z<29)continue;
     const h=paths.cut(x,z,elevation(x,z));
     rock(i%2?0x785e58:0x604e54,x,h-8,z,2.9,9.5,2.6,parent);
     rock(0x839846,x,h+1,z,2.87,.94,2.6,parent);
@@ -162,7 +181,8 @@ export function mountains(api,parent,paths){
   // Conservative height over the nearby grid cells, including vertex jitter.
   return (x,z)=>{
     const i=grid.findIndex(v=>v>=x-centre),j=grid.findIndex(v=>v>=z);
-    let y=-Infinity;
+    // Include the two crowns when orbiting close to a guardian.
+    let y=17-42*smooth(8,18,hypot(abs(x-centre)-42,z-16.5));
     for(let a=j-3;a<=j+2;a++)for(let b=i-3;b<=i+2;b++){
       const v=points[a]?.[b];
       if(!v)continue;

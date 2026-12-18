@@ -1421,19 +1421,23 @@ console.log('Driven both underpasses and York to Niagara and back passed');
 {
   const {destinations}=map.falls;
   const surface=(x,z,y)=>map.falls.surface(...fallsRegion.point(x,z),y);
-  const route=[[-158.3,-7.5,-18.5],[-162,-7.5,-18.5],[-169.5,-3,-18.5],[-172,-3,-18.5]];
+  const {trails,guards}=await import('./src/valley-trails.js');
+  const [gx,gz]=guards.lumi;
+  const stair=(u,y,v)=>[gx+v,y,gz-u];
+  const route=[[-158.3,-7.5,-18.5],[-161.4,-7.5,-18.5],[-161.4,-7.5,-14],[-161.9,-7.5,-14],
+    ...trails['Cliff walk'].slice(0,-1),...trails['Lumi approach'].slice(1),stair(2,-3,-1)];
   for(let i=0;i<6;i++){
     const k=i%2?1:-1,y=i*3;
-    route.push([-174+2*k,y,-17.5+k],[-174+2.8*k,y,-17.5+k]);
-    if(i<5)route.push([-174+2.8*k,y,-17.5-k],[-174+2*k,y,-17.5-k]);
+    route.push(stair(2*k,y,k),stair(2.8*k,y,k));
+    if(i<5)route.push(stair(2.8*k,y,-k),stair(2*k,y,-k));
   }
-  route.push([-171.2,15,-14.7],[-177,15,-14.7],[-177,15,-20.4],[-171.2,15,-20.4],[-171.2,15,-16.5]);
+  route.push(stair(2.8,15,2.8),stair(-3,15,2.8),stair(-3,15,-2.9),stair(2.8,15,-2.9),stair(2.8,15,1));
   const scope=map.overlooks.find(s=>s.label==='View the falls');
   const [ex,,ez]=scope.eye,[px,pz]=destinations['Falls telescope'];
   assert.equal(map.falls.surface(px,pz,-7.5),-7.5);
   assert.equal(map.falls.surface(ex,ez,-7.5),null);
   assert.ok(Math.hypot(px-ex,pz-ez)<1.22);
-  const {trails}=await import('./src/valley-trails.js');
+
   const gorge=scene.getObjectByName('Niagara gorge');
   const local=(x,y,z)=>new T.Vector3(fallsRegion.dx+x,y,fallsRegion.dz+z);
   const solids=[];
@@ -1471,7 +1475,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
       }
     }
   }
-  for(const name of ['Forest trail','Mist walk','Mountain lookout']){
+  for(const name of ['Forest trail','Mist walk','Mountain lookout','Lulu lookout']){
     const [x,h,z]=trails[name].at(-1);
     assert.equal(surface(x,z,h),null,'Stop before the end rail on '+name);
   }
@@ -1485,7 +1489,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     const [x,z]=balcony[i-1].map((v,k)=>v+(balcony[i][k]-v)*j/60);
     assert.equal(surface(x,z,-7.5),-7.5,'Balcony connection at '+[x,z]);
   }
-  const objects=['Lumi trail','Lumi','Niagara gorge'].map(name=>scene.getObjectByName(name));
+  const objects=['Lumi trail','Lumi stairs','Lumi','Lulu','Niagara gorge'].map(name=>scene.getObjectByName(name));
   const ray=new T.Raycaster();
   ray.far=1.55;
   for(const points of [route,route.slice().reverse()]){
@@ -1505,9 +1509,9 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     }
   }
   for(const [name,[x,z,,y]] of Object.entries(destinations))assert.equal(map.falls.surface(x,z,y),y,name);
-  assert.equal(surface(-174,-17.5,1.5),null);
-  assert.equal(surface(-174,-16.5,15),null);
-  assert.equal(surface(-174,-18.87,15),null);
+  assert.equal(surface(gx,gz,1.5),null);
+  assert.equal(surface(gx+1,gz,15),null);
+  assert.equal(surface(gx-1.37,gz,15),null);
   assert.equal(surface(-160,-11,-7.5),null);
   assert.equal(map.road(...fallsRegion.point(-158,-18.5),0,-7.5),null);
   console.log('Lumi trail, six flights, summit loop, clearance and return passed');

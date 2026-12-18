@@ -1,22 +1,24 @@
 import {mountains,randomStream} from './highlands.js';
 import {waterfall} from './waterfall.js';
-import {walkways} from './valley-trails.js';
+import {walkways,guards} from './valley-trails.js';
 import {cream,steel,wood} from './palette.js';
 
 const {abs,sin,cos,hypot,PI}=Math;
 const amber=0xffb52e, pink=0xef818f, light='!#ffdf88';
-const X=-174,Z=-17.5;
+const X=-174,Z=-17.5; // station balcony origin
+const [gx,gz]=guards.lumi;
 
 // Local +x faces the upper lake. Each flight and its collision strip use
 // the same endpoints. At overlapping floors only accept a reachable step.
 export function niagara(api){
   const {T,box,rod,rock,cyl,group,sign,paths}=api;
   const valley=gorge(api);
-  guardian(api,X,Z,true);
-  guardian(api,-157.5,15,false);
-  const g=group(X,0,Z);
+  guardian(api,gx,gz,true);
+  guardian(api,...guards.lulu,false);
+  let g=group(X,0,Z);
   g.name='Lumi trail';
-  const floors=[];
+  const terrace=[];
+  let floors=terrace;
   function slab(x,y,z,w,d,color=wood){
     box(color,x,y-.1,z,w,.2,d,g);
   }
@@ -46,10 +48,8 @@ export function niagara(api){
     rod(wood,[12,-7.68,z],[15.8,-11,z],.16,g);
     box(wood,14,-7.82,z,4,.27,.27,g);
   }
-  for(const z of [-4,2]){
-    if(z<0)rail([12,-7.5,z],[15.6,-7.5,z],4);
-    if(z<0)rail([12,-7.5,z],[12,-7.5,-1+Math.sign(z)*.86],3);
-  }
+  rail([12,-7.5,-4],[15.6,-7.5,-4],4);
+  rail([12,-7.5,-4],[12,-7.5,2],6);
   // Fan the outer rim into the gorge, away from the return stairs.
   const rim=a=>[12.1+3.5*cos(a),-7.5,2+3.5*sin(a)];
   for(let i=0;i<24;i++){
@@ -62,10 +62,10 @@ export function niagara(api){
     slab(12.1,-7.5,2+v,2*Math.sqrt(12.25-v*v),.191,i%2?0xc78143:0xb86939);
   }
   rail([8.6,-7.5,2],[12,-7.5,2],4);
-  // The telescope looks past the cliff boardwalk.
-  const sx=10,sz=2.6,aim=-.67;
+  // Focus beyond the near headland and the walkway beneath the lens.
+  const sx=10,sz=2.6,aim=-.73;
   const clearScope=(u,v)=>hypot(u-sx,v-sz)>.39;
-  const telescope={label:'View the falls',eye:[X+sx,-6.33,Z+sz],yaw:PI+aim,pitch:-.13,fov:32,near:2};
+  const telescope={label:'View the falls',eye:[X+sx,-6.33,Z+sz],yaw:PI+aim,pitch:-.13,fov:32,near:43};
   floors.push((u,v)=>v>=1.75&&hypot(u-12.1,v-2)<3.25&&
     (u>=12.22||v>=2.22)&&clearScope(u,v)?-7.5:null);
   box(wood,14,-7.12,-3.45,1.9,.12,.5,g);
@@ -75,16 +75,16 @@ export function niagara(api){
   const barrel=d=>[sx+d*sin(aim),-6.38+d*.13,sz+d*cos(aim)];
   rod(steel,barrel(-.28),barrel(.38),.15,g);
   rod(cream,barrel(.38),barrel(.45),.17,g);
-  sign('LUMI ↑',X+11.96,-6.12,Z-2.55,1.62).rotation.y=PI/2;
+  sign('LUMI  ←',X+12.1,-6.12,Z-2.55,1.62).rotation.y=PI/2;
   box(wood,12,-6.85,-2.55,.1,1.38,.1,g);
   floors.push((u,v)=>u>=12&&u<=15.6&&v>=-3.78&&v<=2.01&&
-    (u<15.42||abs(v+1)<1.65)&&(u>12.2||abs(v+1)<=.65)&&
+    (u<15.42||abs(v+1)<1.65)&&u>12.2&&
     !(v< -2.96&&abs(u-14)<1.21)&&clearScope(u,v)?-7.5:null);
-  stairs(12,4.5,-7.5,4.5,-1,25);
-  for(const u of [6,9,12]){
-    const y=-3-(u-4.5)*.6;
-    for(const v of [-1.75,-.25])rod(wood,[u,y-.14,v],[u,-15,v],.13,g);
-  }
+  // Turn the door, stairs and summit together to face the bridge.
+  g=group(gx,0,gz);
+  g.name='Lumi stairs';
+  g.rotation.y=PI/2;
+  floors=[];
   slab(3.25,-3,-1,2.5,1.8);
   floors.push((u,v)=>u>=2&&u<=4.5&&abs(v+1)<=.65?-3:null);
   for(const z of [-1.86,-.14])rail([2,-3,z],[4.5,-3,z],3);
@@ -133,13 +133,14 @@ export function niagara(api){
   for(const k of [-1,1])rock(0x81ae32,0,16.58,-1.37+k*.46,.31,.19,.75,g).rotation.x=-k*.5;
 
   function surface(x,z,y){
-    for(const floor of floors){
-      const h=floor(x-X,z-Z);
+    const station=z< -10;
+    for(const floor of station?terrace:floors){
+      const h=station?floor(x-X,z-Z):floor(gz-z,x-gx);
       if(h!==null&&abs(y-h)<.48)return h;
     }
     return valley.locate(x,z,y)?.h??null;
   }
-  const destinations={'Lumi entrance':[X+4.25,Z-1,PI/2,-3],'Lumi summit':[X+3.53,Z+3.37,-PI,15]};
+  const destinations={'Lumi entrance':[gx-1,gz-4.25,PI,-3],'Lumi summit':[gx+1,gz+3.53,2.24,15]};
   paths.push((x,z)=>x< -158.4?surface(x,z,-7.5):null);
   function guide(p){
     const path=valley.locate(p.x,p.z,p.y);
@@ -148,9 +149,8 @@ export function niagara(api){
         if(hypot(x-p.x,z-p.z)<1.35)return name;
       return path.name;
     }
-    if(p.x> -158.4||p.z> -11||p.z< -22)return '';
+    if(p.z< -11)return 'Niagara · Follow the sign to Lumi';
     if(p.y>=14.99)return 'Lumi summit';
-    if(p.x>X+4.5)return p.y<=-7.5?'Niagara · Follow the sign to Lumi':'Lumi cliff trail';
     const flight=Math.min(6,1+Math.floor((p.y+3)/3));
     return 'Lumi · Flight '+flight+' of 6';
   }
@@ -163,6 +163,7 @@ export function niagara(api){
 function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
   const g=group(x,0,z),side=lumi?1:-1;
   g.name=lumi?'Lumi':'Lulu';
+  g.rotation.y=PI/2;
   const positions=[],colors=[];
   const bands=[[-3,4.5,steel],[-.4,4.5,0x967467],[0,4.25,cream],[1.9,4.1,amber],
     [2.3,5,lumi?pink:0xf97738],[5.2,4.85,lumi?pink:0xff8439],[7.4,4.12,lumi?pink:amber],

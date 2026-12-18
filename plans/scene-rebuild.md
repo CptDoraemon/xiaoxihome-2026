@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Niagara mountain rebuild complete for local review on main after ceb1953. See plans/niagara-rebuild.md for verification and limits. No push or publish requested for this change.
+**Current handover status.** Niagara guardian redesign complete locally after 0920109. Updated paths, camera and performance notes in plans/niagara-rebuild.md. No push requested.
 
 ## Checkpoints before compaction
 
@@ -486,3 +486,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Added the 100 m wide, 32 m high horseshoe, layered mountains, rapids, mist, rainbow and night illumination. Five new travel stops connect to the terrace. Updated radar and orbit, warmup and trail checks.
 - Geometry, standalone scene, multiplayer and production builds passed. IAB desktop and portrait routes, orbit, telescope, Lumi, tunnel, arrivals, city, lifecycle and 192 layouts passed. An observer error appeared in the embedded control fixtures only. Physical mobile performance remains unverified. See plans/niagara-rebuild.md.
+
+### Lumi and Lulu guard the falls
+
+- Twin rocky ledges, north-facing guardians, new Lumi approach and Lulu lookout, new map and camera framing. Updated route fixtures and optimized the fir geometry.
+- Geometry, multiplayer, standalone and production builds passed. Built-in browser tests included both valley walks, summit descent and telescope. At 1280×720 Niagara held 60 fps before and after with triangles down from 254k to 235k. See plans/niagara-rebuild.md for test limits.

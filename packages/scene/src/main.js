@@ -349,7 +349,7 @@ async function start(T,root,options,stage,abort){
       if(name==='Aquarium'){yaw=-.33; pitch=.47;focus.set(places.Aquarium[0],2.31,15+aquariumSite.dz);distance=20}
       if(name==='Equinox'){yaw=-.43;pitch=.84;focus.set(0,2,0);distance=26}
       if(name==='GO Station'){yaw=.75;pitch=.57;focus.set(-50,.25,14);distance=32}
-      if(name==='Niagara'){yaw=3.03;pitch=.145;focus.set(-213+fallsRegion.dx,10,fallsRegion.dz+23);distance=79}
+      if(name==='Niagara'){yaw=PI;pitch=.19;focus.set(-216+fallsRegion.dx,8,fallsRegion.dz+23);distance=81}
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
       if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
     }
@@ -465,7 +465,8 @@ async function start(T,root,options,stage,abort){
     if(name==='City Hall'){yaw=walkSpawn.yaw;pitch=walkSpawn.pitch}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=2.46;pitch=-.11}
-    if(name==='Lumi summit'){yaw=2.57;pitch=.19}
+    if(name==='Lumi summit')pitch=.23;
+    if(name==='Lulu lookout')pitch=-.61;
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -1043,7 +1044,7 @@ async function start(T,root,options,stage,abort){
       d=270;
     }
     if(mode==='orbit'&&focus.x< -130&&camera.aspect<.86){
-      camera.fov+=T.MathUtils.smoothstep(-focus.x,130,350)*Math.min(16,(.86-camera.aspect)*42);
+      camera.fov+=T.MathUtils.smoothstep(-focus.x,130,350)*Math.min(21,(.86-camera.aspect)*55);
     }
     camera.far=2600;
     camera.near=lookout?.near??(mode==='orbit'?clamp(d*.011,.3,3):d>1?.16:.055);

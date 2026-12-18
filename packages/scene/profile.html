@@ -24,7 +24,7 @@ const select=(name,value)=>{
 const lines=[host.clientWidth+' × '+host.clientHeight+' DPR '+devicePixelRatio+
   ' · init '+Math.round(performance.now()-started)+' ms'];
 const tour=location.search==='?tour';
-const names=['Overview','York University','Glass tunnel','Niagara'];
+const names=location.search==='?niagara'?['Niagara']:['Overview','York University','Glass tunnel','Niagara'];
 function view(name){
   if(name==='York University'){
     [...host.querySelectorAll('button')].find(b=>b.textContent==='Walk').click();

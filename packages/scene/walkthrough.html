@@ -120,7 +120,7 @@ async function run(name){
       setTime('Day');
       for(let n=0;n<64;n++)tick();
       key('KeyG',true);key('KeyG',false);
-      for(const stop of ['Niagara','Lumi summit','Suspension bridge','Mist walk','Forest trail','Falls overlook','Mountain lookout']){
+      for(const stop of ['Niagara','Lumi summit','Lulu lookout','Suspension bridge','Mist walk','Forest trail','Falls overlook','Mountain lookout']){
         select('Teleport',stop);
         for(let n=0;n<6;n++)tick();
         capture(stop);
@@ -170,8 +170,10 @@ async function run(name){
       const forest=trails['Forest trail'],mountain=trails['Mountain lookout'];
       await walk([...cliff,...mist.slice(1,-1),[-195,0,34]],'Mist walk');
       await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Suspension bridge');
-      await walk([...forest.slice(0,6),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
-      await walk([...mountain.slice(0,-1).reverse(),...forest.slice(6,-1),[-269.5,0,27]],'Falls overlook');
+      const lulu=trails['Lulu lookout'];
+      await walk([forest[0],...lulu.slice(0,-1),[-254,0,2.2]],'Lulu lookout');
+      await walk([...lulu.slice(0,-1).reverse(),...forest.slice(2,7),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
+      await walk([...mountain.slice(0,-1).reverse(),...forest.slice(7,-1),[-269.5,0,27]],'Falls overlook');
       await walk([...forest.slice(0,-1).reverse(),...cliff.slice().reverse(),[-161.9,0,-13.6]],'Niagara');
     }
     if(name==='Contact'){
@@ -272,9 +274,10 @@ async function run(name){
     if(name==='Lumi'){
       select('Teleport','Lumi summit');
       capture('Summit');
-      hold('ArrowLeft',(Math.PI*1.5-2.57)/2);
+      hold('ArrowRight',2.24/2);
       const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
-      walk('S',.73);walk('A',2.37);
+      // Skirt the open hatch to reach the top landing.
+      walk('D',1.8);walk('W',6.33);walk('A',1.8);
       for(let flight=6;flight>0;flight--){
         hold('ArrowLeft',Math.PI/2);
         walk('W',5.6);
@@ -283,11 +286,15 @@ async function run(name){
       }
       walk('W',1.7);
       capture('Trail');
-      walk('W',6);
+      walk('W',18);
       tilt(-20);
-      walk('W',1.5);
       capture('Cliff');
-      walk('W',3.6);
+      hold('ArrowRight',Math.PI/4);
+      walk('W',13.6);
+      hold('ArrowLeft',Math.PI/4);
+      walk('W',12.5);
+      hold('ArrowRight',Math.PI/4);
+      walk('W',3.1);
       capture('Mouth');
       for(const [metres,title] of [[1,'Crossing'],[3,'Cave'],[2,'Station']]){
         hold('KeyW',metres/gaits.Run.speed);capture(title);

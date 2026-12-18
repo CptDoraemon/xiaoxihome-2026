@@ -3,7 +3,7 @@ import {woods,fallsRegion,field,cityRadius,southRadius} from './regions.js';
 export function studio(T, scene) {
   const shapes = {
     block: new T.BoxGeometry(), drum: new T.CylinderGeometry(1,1,1,16),
-    cone: new T.CylinderGeometry(0,1,1,10), rock: new T.DodecahedronGeometry(),
+    fir: new T.CylinderGeometry(0,1,1,6), cone: new T.CylinderGeometry(0,1,1,10), rock: new T.DodecahedronGeometry(),
     ball: new T.SphereGeometry(1,14,9), letter: new T.TorusGeometry(1,.21,8,24), ring: new T.TorusGeometry(1,.045,6,48)
   };
   const matte = new T.MeshStandardMaterial({roughness:.76});

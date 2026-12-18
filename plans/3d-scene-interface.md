@@ -190,3 +190,4 @@ version and gets a line in the change log below.
 - December 17 · Mobile intro now sits near the bottom. Walk, Jog and Run speeds are 1.9, 3.4 and 4.8 m/s. Walkers sidestep obstacles and powered vehicles steer clear on contact. No API change.
 - December 17 · On-foot input always runs at 4.8 m/s. Removed the Pace setting, on-foot Shift modifier and Move slide gesture.
 - December 17 · Niagara camera now frames the mountain valley. Travel includes Mist walk, Suspension bridge, Forest trail, Falls overlook and Mountain lookout. The telescope excludes the foreground deck. No page or controller API changes.
+- December 17 · Niagara frames Lumi and Lulu on opposite sides. Travel adds Lulu lookout. Lumi entrance and summit coordinates follow the relocated statue. Controller API unchanged.
