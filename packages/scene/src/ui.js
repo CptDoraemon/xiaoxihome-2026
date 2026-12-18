@@ -58,10 +58,8 @@ export function controls(root,options,on,commands){
   stats.setAttribute('aria-live','off');
   hint.setAttribute('aria-live','polite');
   const left=add(root,'div','district strip'),right=add(root,'div','corner strip');
-  button(left,hero?'Back to intro':'Hiking Island',()=>{
-    commands.view('Hiking Island');
-    hero?.querySelector('[data-show-intro]')?.click();
-  },'home','house');
+  if(hero)button(left,'Exit',()=>hero.querySelector('[data-show-intro]').click(),'exit','exit');
+  else button(left,'Hiking Island',()=>commands.view('Hiking Island'),'home','house');
   const picker=button(left,'Camera views',()=>openPlaces(),'picker','map-pin');
   const where=add(picker,'span','where');
   picker.append(glyph('chevron-down'));
@@ -223,7 +221,6 @@ export function controls(root,options,on,commands){
   for(const [id,label,icon] of [['orbit','Orbit','orbit'],['walk','Walk','footprints'],['fly','Fly','plane'],['tram','Streetcar','tram-front']]){
     const el=button(bar,label,()=>{
       if(el.getAttribute('aria-pressed')==='true'&&id!=='orbit'){
-        if(hero&&!hero.classList.contains('is-exploring'))hero.querySelector('[data-explore-city]')?.click();
         canvas.focus({preventScroll:true});
         return;
       }

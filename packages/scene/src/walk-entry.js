@@ -1,3 +1,5 @@
+export const walkSpawn={x:-24.25,z:27.75,yaw:-.53,pitch:.055};
+
 // Capture the rendered pose, including the off-centre intro and any unfinished
 // orbit move. The regular chase camera supplies the landing pose every frame.
 export function walkEntry(T,camera,focus,fog,start){
@@ -32,7 +34,7 @@ export function walkEntry(T,camera,focus,fog,start){
     const endHeading=atan2(camera.position.x-focus.x,camera.position.z-focus.z);
     const pitch=tilt*(1-up)+overhead*peak+endPitch*down;
     const yaw=heading*(1-up)+endHeading*down;
-    // Aim at the rink before tilting down to eye level. A geometric zoom
+    // Aim at the promenade before tilting down to eye level. A geometric zoom
     // spreads the final few metres over the end of the shot.
     const settle=smoothstep(elapsed,rise,rise+descent*.65);
     target.copy(focus);

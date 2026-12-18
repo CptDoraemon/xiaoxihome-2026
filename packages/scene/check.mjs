@@ -4,7 +4,7 @@ import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
 import {walks} from './src/promenades.js';
 import {bridgeWalk} from './bridge-walk.mjs';
-import {walkEntry} from './src/walk-entry.js';
+import {walkEntry,walkSpawn} from './src/walk-entry.js';
 import {chaseDistance} from './src/camera.js';
 import {woods,islandView,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
@@ -23,8 +23,10 @@ for(const aspect of [390/844,16/9]){
   camera.projectionMatrix.elements[9]=.36;
   const eye=camera.position.clone(),rotation=camera.quaternion.clone();
   const entry=walkEntry(T,camera,focus,fog,0);
-  const follow=new T.Vector3(-13,1.115,21.75);
-  const end=new T.Vector3(0,Math.sin(.28),Math.cos(.28)).multiplyScalar(5).add(follow);
+  const [x,z]=places['City Hall'];
+  const follow=new T.Vector3(x,1.05,z);
+  const {yaw,pitch}=walkSpawn;
+  const end=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5).add(follow);
   for(let i=0;i<=270;i++){
     focus.copy(follow);
     camera.position.copy(end);
@@ -246,7 +248,12 @@ console.log('World, truck, 19 benches, interiors, transit and walking checks pas
 const city={x:-14,z:15.25};
 assert.ok(reached.has([city.x*4,city.z*4].join(',')),'City Hall lobby entrance disconnected');
 assert.equal(map.ground(-19,17.05),null,'Sign must block walking');
-assert.equal(map.ground(...places['City Hall']),.065,'Spawn must be on the ice');
+{
+  const {x,z,yaw,pitch}=walkSpawn;
+  assert.equal(map.ground(x,z),0,'Spawn on dry paving');
+  assert.equal(chaseDistance(map,new T.Vector3(x,1.05,z),yaw,pitch,5,()=>false),5,'Unblocked first view');
+  for(let d=0;d<3.2;d+=.04)assert.notEqual(map.ground(x-d*Math.sin(yaw),z-d*Math.cos(yaw)),null,'Clear path to rink');
+}
 {
   const {iceReflection}=await import('./src/ice-reflection.js');
   const sky=new T.HemisphereLight(),sun=new T.DirectionalLight();
@@ -280,7 +287,7 @@ assert.equal(map.ground(...places['City Hall']),.065,'Spawn must be on the ice')
 }
 const skaters=scene.getObjectByName('City Hall skaters');
 const matrix=new T.Matrix4();
-for(const [x,z] of [places['City Hall'],[-16,23.93],[-10.36,21]]){
+for(const [x,z] of [places['City Hall'],[-13,21.75],[-16,23.93],[-10.36,21]]){
   for(let i=0;i<=900;i++){
     map.update(i/10,{x,z});
     for(let actor=0;actor<5;actor++){
@@ -1456,7 +1463,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     assert.deepEqual(q.current,result);
   }
   const {neighbours}=await import('./src/neighbours.js');
-  const district=new T.Scene(),update=neighbours(T,district);
+  const district=new T.Scene(),{refresh:update,gather}=neighbours(T,district);
   const eye=new T.Vector3(0,2,10),visitor=new T.Vector3(-12.54,0,-9.35);
   const [pigeons,geese,swimmers,west]=district.children;
   assert.equal(district.getObjectByName('York students'),undefined);
@@ -1484,9 +1491,29 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     }
   }
   assert.ok(height>2.5,'Pigeons take off near visitor');
-  update(new T.Vector3(-164,2,0),31,visitor);
+  const plaza=district.getObjectByName('City Hall pigeons');
+  const {x,z}=walkSpawn;
+  const spawn=new T.Vector3(x,0,z);
+  eye.set(x,2,z+5);
+  for(const start of [26,43,101]){
+    gather();
+    const launches=new Set();
+    for(let frame=0;frame<=300;frame++){
+      update(eye,start+frame/60,spawn);
+      for(let j=0;j<plaza.count;j+=12){
+        plaza.getMatrixAt(j,m);
+        position.setFromMatrixPosition(m);
+        if(position.y<.22)assert.equal(map.ground(position.x,position.z),0,'Pigeon on unobstructed paving');
+        if(frame===0)assert.ok(position.distanceTo(spawn)<2);
+        if(position.y>2.5)launches.add(j);
+        if(frame===300)assert.ok(position.y<.2&&position.distanceTo(spawn)>2,'Pigeon settled away from visitor');
+      }
+    }
+    assert.equal(launches.size,7,'Every City Hall pigeon took off');
+  }
+  update(new T.Vector3(-164,2,0),107,visitor);
   assert.ok(district.children.every(o=>!o.visible));
-  update(eye,32,visitor);
+  update(eye,108,visitor);
   assert.ok(district.children.every(o=>o.visible));
   console.log('Auto and fixed quality, six York boards, pigeons, geese and distance checks passed');
 }

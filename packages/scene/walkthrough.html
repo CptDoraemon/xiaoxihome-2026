@@ -114,9 +114,9 @@ async function run(name){
       if(portrait)host.querySelector('.walk').click();
       else{key('KeyG',true);key('KeyG',false)}
       const rise=far?46:25;
-      for(let i=1;i<=rise+31;i++){
+      for(let i=1;i<=rise+48;i++){
         tick();
-        if([Math.round(rise*.32),Math.round(rise*.64),rise,rise+6,rise+12,rise+18,rise+23,rise+31].includes(i))capture((i/20).toFixed(2)+' s');
+        if([Math.round(rise*.32),Math.round(rise*.64),rise,rise+6,rise+12,rise+18,rise+23,rise+31,rise+39,rise+48].includes(i))capture((i/20).toFixed(2)+' s');
       }
       if(!host.querySelector('.walk[aria-pressed=true]')||host.querySelector('.radar').hidden)throw Error('Missed Walk arrival');
     }else{

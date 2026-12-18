@@ -62,14 +62,15 @@ How the page uses it:
   The hero is `height: 100svh`,
   so the container doesn't resize when a mobile browser's address bar shows or hides; it only resizes on
   real viewport changes (rotation, desktop window resize).
-- The page's hero text sits on a layer above the scene with `pointer-events: none`, so dragging
-  over the text still moves the scene.
+- The introduction uses a passive background. The scene ignores input and hides its HUD until
+  Explore My City activates the scene. Standalone scenes remain interactive.
 - The page's fixed header is hidden while any part of the hero is on screen, and slides in once the
   scene has scrolled out of view, so it never covers the scene's controls.
 - Fullscreen is the scene's own button. `onFullscreenChange` toggles `html.scene-fullscreen`, which stops
   the page scrolling while the scene fills the window (the iPhone fallback).
-- "Explore My City" (`src/js/hero.js`) fades the intro out so nothing sits on top of the scene. "Back to intro"
-  (Home at the top left in the scene) or scrolling away brings it back.
+- "Explore My City" (`src/js/hero.js`) brings the hero into view and enables the scene.
+  Exit at the top left or scrolling away restores the Hiking Island introduction. The hero emits
+  `citymodechange` whenever it changes the `is-exploring` class.
   "Explore My Work" is a link to `#experience`, below the scene.
 - Auto-pause: `scene-loader.js` calls `pause()` when the container leaves the viewport or the tab is
   hidden, and `resume()` on return. The hero's pause button (also triggered by the scene toolbar) is a separate, manual pause,
@@ -185,3 +186,4 @@ version and gets a line in the change log below.
 - Walk button and G enter from the current camera through a satellite view before following the character. Reduced motion skips it. No public API changes.
 - December 17 · The rebuilt scene remembers Settings → Pace (Walk, Jog by default, Run). Hold Shift or slide Move upward to run temporarily. Existing page and controller APIs unchanged.
 - December 17 · Gameplay surfaces suppress touch callouts and native dragging. Movement, jump or brake, reverse and camera input track independent pointers. No page API changes.
+- December 17 · Explore My City enables the HUD and controls. Exit restores Hiking Island. Walk starts outside the rink with a flock that scatters on arrival. Standalone scene API unchanged.

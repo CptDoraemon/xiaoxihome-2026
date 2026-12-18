@@ -13,7 +13,7 @@ The client loads Three.js 0.160 from the existing jsDelivr origin. The package h
 
 ## Explore
 
-The scene uses the self-hosted Oxanium Latin variable font in public/fonts with its SIL Open Font License. The top-left menu switches between camera views and walking destinations. The top-right controls pause playback, open Settings and toggle fullscreen. Performance counters default to off. The lower dock switches between Orbit, Walk, Fly and Streetcar. Home restores the island introduction.
+The scene uses the self-hosted Oxanium Latin variable font in public/fonts with its SIL Open Font License. The top-left menu switches between camera views and walking destinations. The top-right controls pause playback, open Settings and toggle fullscreen. Performance counters default to off. The lower dock switches between Orbit, Walk, Fly and Streetcar. On the portfolio homepage, Explore My City enables input and reveals the HUD. Exit restores the island introduction. Walk starts on the southwest promenade outside the rink, facing City Hall.
 
 In Walk, the north-up minimap follows the visitor and opens Travel. The pointer and compass reflect the camera heading. The map shows approximate paths and landmarks. A gold hand appears beside the available action. Tap it or press E. The brackets remain steady with reduced motion. Hold the left chevrons to move on touchscreens and drag to steer. The right jump control becomes a brake while driving. Short screens hide the map and narrow landscape screens also hide the compass.
 
@@ -52,7 +52,7 @@ Open /packages/scene/walkthrough.html in Vite dev. Arrival, PhoneArrival, FarArr
 
 With the Vite dev server running, open /packages/scene/lifecycle.html for the page loader and controller smoke test. It simulates reduced motion and document visibility in its own tab, checks manual pause priority and recreates the scene after disposal. It also checks keyboard focus, simulated fullscreen denial and WebGL context restoration when supported.
 
-Open /packages/scene/controls.html for simulated touch or /packages/scene/controls.html?desktop for desktop controls at six viewport sizes. It compares control bounds for the intro, orbit, both lenses, batting, driving and sailing. It leaves the sedan ready for pointer input. This does not emulate a phone GPU or multitouch.
+Open /packages/scene/controls.html for simulated touch or /packages/scene/controls.html?desktop for desktop controls at six viewport sizes. It compares control bounds for the intro, orbit, both lenses, batting, driving and sailing. It checks intro centering, entry after scrolling, Exit during Walk and pause, and re-entry. This does not emulate a phone GPU or multitouch.
 
 Open /packages/scene/profile.html for a four-view browser sample. Keep the tab visible. Each view gets two seconds to settle followed by six seconds of animation-frame measurements. The report shows median, mean, p95, maximum and the last HUD sample for each view. Draw calls and triangles include the scene, shadow redraws and fullscreen resolve. Hover the readout for internal and output pixel sizes, MSAA and renderer resource counts. Use /packages/scene/profile.html?tour for three one-minute passes with ten-second warmups. Automatic settings can change during a sample. These pages are for development and stay outside the production build.
 

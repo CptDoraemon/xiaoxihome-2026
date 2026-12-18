@@ -52,7 +52,9 @@
   object-fit: cover;
 }
 
-/* The text layer lets pointer input through to the scene, except on its own links and buttons. */
+/* Keep vertical scrolling and page gestures available over the passive city. */
+.hero:not(.is-exploring) .hero__scene { pointer-events: none; }
+.hero:not(.is-exploring) .hero__controls { display: none; }
 .hero__inner {
   position: relative;
   z-index: 2;
@@ -156,7 +158,7 @@ html:not(.js) [data-explore-city] { display: none; }
   transition: opacity 0.35s var(--ease), transform 0.35s var(--ease), visibility 0s 0.35s;
 }
 
-/* "Back to intro": bottom-left, clear of the scene's own centred toolbar. */
+/* "Exit": bottom-left, clear of the scene's own centred toolbar. */
 .hero__back {
   position: absolute;
   left: 0;
@@ -197,14 +199,14 @@ html:not(.js) [data-explore-city] { display: none; }
 [data-scene-pause][aria-pressed="true"] .icon--play { display: block; }
 
 @media (max-width: 47.99rem) {
-  .hero__inner { padding-top: 4rem; }
-  .hero__text { align-self: start; padding-block: 2.5rem 0; }
+  .hero__inner { padding-block: 0; }
+  .hero__text { padding-block: 0; }
   .hero__name { font-size: clamp(3rem, 15.5vw, 4.5rem); }
   .hero__role { margin-top: 0.75rem; font-size: clamp(1.25rem, 5.4vw, 1.625rem); }
   .hero__location { margin-top: 0.625rem; font-size: 1.0625rem; }
-  /* On phones the intro sits at the top, so the veil runs top-down instead of left-right. */
+  /* Keep the middle legible over the animated island and let the sky show through. */
   .hero::after, .hero .isles .intro-veil {
-    background: linear-gradient(180deg, rgb(var(--hero-veil) / 0.6) 0%, rgb(var(--hero-veil) / 0.42) 38%, rgb(var(--hero-veil) / 0.1) 56%, transparent 66%);
+    background: linear-gradient(180deg, rgb(var(--hero-veil) / 0.05) 0%, rgb(var(--hero-veil) / 0.52) 38%, rgb(var(--hero-veil) / 0.48) 58%, transparent 85%);
   }
   .hero__controls { bottom: 1.75rem; }
   /* Side by side and equal width, as in the mobile mock. */
@@ -218,12 +220,12 @@ html:not(.js) [data-explore-city] { display: none; }
   .scene-placeholder { padding: 40% 0 0; }
 }
 
-/* Leave room for the scene dock on landscape phones. */
+/* Keep the whole introduction centered on short landscape phones. */
 @media (max-height: 34rem) and (min-width: 30rem) {
-  .hero:has(.isles) {
+  .hero {
     min-height: 0;
-    .hero__inner { padding-top: 3.25rem; }
-    .hero__text { align-self: center; padding: 0 0 3.5rem; }
+    .hero__inner { padding-block: 0; }
+    .hero__text { padding-block: 0; }
     .hero__greeting, .hero__location { font-size: 1rem; line-height: 1.2; }
     .hero__name { font-size: clamp(2.25rem, 12svh, 4rem); margin-top: 0.125rem; }
     .hero__role { font-size: 1.125rem; margin-top: 0.375rem; }
@@ -232,7 +234,6 @@ html:not(.js) [data-explore-city] { display: none; }
     .hero__actions .button { min-height: 2.75rem; padding: 0.5rem 0.875rem; font-size: 0.875rem; }
     .hero__back, .hero__controls { bottom: 1rem; }
   }
-  .hero:has(.isles):not(.is-exploring) .isles .info { display: none; }
 }
 .hero__scene > p.scene-error {
   position: absolute;
@@ -243,20 +244,18 @@ html:not(.js) [data-explore-city] { display: none; }
   background: #122b42;
 }
 
-/* Keep the scene skyline below the intro on compact portrait phones. */
+/* Fit both actions on compact portrait phones. */
 @media (max-width: 47.99rem) {
-  .hero:has(.isles) .hero__actions {
+  .hero .hero__actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     .button { padding-inline: 0.25rem; font-size: clamp(0.75rem, 3.7vw, 0.9375rem); }
   }
 }
 @media (max-width: 22rem) {
-  .hero:has(.isles) .hero__actions .icon { display: none; }
+  .hero .hero__actions .icon { display: none; }
 }
 @media (max-height: 48rem) and (max-width: 47.99rem) and (orientation: portrait) {
-  .hero:has(.isles) {
-    .hero__inner { padding-top: 3.75rem; }
-    .hero__text { padding-top: 0.375rem; }
+  .hero {
     .hero__greeting { font-size: 1rem; line-height: 1.2; }
     .hero__name { font-size: clamp(2.375rem, 7svh, 3.5rem); margin-top: 0.25rem; }
     .hero__role { font-size: clamp(1rem, 4.4vw, 1.25rem); margin-top: 0.5rem; }
@@ -265,5 +264,4 @@ html:not(.js) [data-explore-city] { display: none; }
     .hero__actions { margin-top: 0.75rem; }
     .hero__actions .button { min-height: 2.75rem; padding-block: 0.375rem; }
   }
-  .hero:not(.is-exploring) .isles .info { display: none; }
 }

@@ -35,7 +35,13 @@ async function check(){
       frame.width=w;frame.height=h;
       await tick();await tick();
       const nodes=[...doc.querySelectorAll('.isles :is(.bar button,.pad,.corner button,.district button,.cockpit,.offer,.offer span,.leave,.hint:not(.sr),.timing,.info,.compass,.radar),.hero__back,[data-scene-pause]')];
-      if(name==='intro')nodes.push(...doc.querySelectorAll('.hero__actions .button'));
+      if(name==='intro'){
+        nodes.push(...doc.querySelectorAll('.hero__actions .button'));
+        if(w<768||h<480){
+          const rect=find('.hero__text').getBoundingClientRect();
+          if(Math.abs(rect.top+rect.height/2-h/2)>1)issues.add('Off-centre intro '+w);
+        }
+      }
       const rects=[];
       for(const el of nodes){
         const r=el.getBoundingClientRect();
@@ -51,8 +57,18 @@ async function check(){
       checked++;
     }
   }
+  function checkIntro(){
+    if(!root.inert||find('.hero').classList.contains('is-exploring'))throw Error('Interactive intro');
+    if([...root.querySelectorAll('button,select,.compass,.info')].some(el=>el.offsetWidth))throw Error('Exposed intro HUD');
+    if(doc.defaultView.getComputedStyle(find('.hero__scene')).pointerEvents!=='none')throw Error('Intro captures gestures');
+    const event=new KeyboardEvent('keydown',{code:'KeyG',cancelable:true});
+    if(!doc.defaultView.dispatchEvent(event))throw Error('Intro consumed keyboard input');
+  }
+  checkIntro();
   await sample('intro');
+  doc.defaultView.scrollTo({top:140,behavior:'instant'});
   click('Explore My City');
+  if(doc.defaultView.scrollY>1)throw Error('Game starts partially offscreen');
   await sample('orbit');
   click('Walk');
   for(const stop of ['Pine ridge','Falls telescope','Home plate','Marina','Car park']){
@@ -98,10 +114,16 @@ async function check(){
   click('Settings');
   if(!find('.panel select').offsetWidth)throw Error('Settings missing');
   click('Close');
-  click('Back to intro');
-  if(find('.hero').classList.contains('is-exploring'))throw Error('Home button');
-  click('Walk');await tick();await tick();
-  if(!find('.hero').classList.contains('is-exploring'))throw Error('Direct walk');
+  click('Walk');
+  click('Exit');
+  checkIntro();
+  if(doc.activeElement!==find('[data-explore-city]'))throw Error('Exit focus');
+  click('Explore My City');
+  await tick();await tick();
+  if(root.inert||find('.orbit').getAttribute('aria-pressed')!=='true')throw Error('Re-entry');
+  click('Pause animation');
+  click('Exit');
+  checkIntro();
   frame.width=390;frame.height=650;
   out.textContent=checked+' layouts, '+(touch?'simulated coarse pointer':'desktop pointer')+'. '+(issues.size?[...issues].join('\n'):'PASS');
 }

@@ -1,5 +1,5 @@
 import {footMotion,gaits} from './locomotion.js';
-import {walkEntry} from './walk-entry.js';
+import {walkEntry,walkSpawn} from './walk-entry.js';
 import {portal} from './portal.js';
 import {viewRange} from './view-range.js';
 import {spatialResolve} from './resolve.js';
@@ -282,6 +282,7 @@ async function start(T,root,options,stage,abort){
     const enter=next==='walk'&&(mode!=='walk'||force);
     const shot=enter&&!reduced.matches?walkEntry(T,camera,focus,scene.fog,clock):null;
     changeMode(next,focusCanvas,force);
+    if(enter)life.gather();
     arrival=shot;
   }
   function changeMode(next,focusCanvas=true,force=false){
@@ -313,10 +314,6 @@ async function start(T,root,options,stage,abort){
     ui.cockpit(false);
     focus.set(0,2,0);
     ui.hint.textContent='';
-    if(mode!=='orbit'&&hero&&!hero.classList.contains('is-exploring')){
-      hero.querySelector('[data-explore-city]')?.click();
-      canvas.focus({preventScroll:true});
-    }
     ui.update(mode);
     if(mode==='walk') travel('City Hall');
     if(focusCanvas)canvas.focus({preventScroll:true});
@@ -451,6 +448,7 @@ async function start(T,root,options,stage,abort){
     if(name==='Deer meadow')pitch=.16;
     if(name==='Campfire')pitch=.056;
     if(name==='Hot dog stand')pitch=.09;
+    if(name==='City Hall'){yaw=walkSpawn.yaw;pitch=walkSpawn.pitch}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=-2.49;pitch=-.13}
     if(name==='Lumi summit'){yaw=-2.54;pitch=.57}
@@ -1079,7 +1077,9 @@ async function start(T,root,options,stage,abort){
     map.york.updateView(camera.position);
     map.forest.animals.visible=hypot(camera.position.x-woods.dx,camera.position.y,camera.position.z-woods.dz+60)<85;
     map.forest.pit.visible=map.forest.animals.visible;
-    life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
+    // Wait until the descending camera can see the birds at full size.
+    const onFoot=mode==='walk'&&!riding&&!free&&(!arrival||camera.position.distanceToSquared(p)<64);
+    life.refresh(camera.position,clock,onFoot?p:absent);
     const calls=draw();
     if(warming)return;
     ui.frame(camera,p,tram.aboard,!!(arrival||game.active||spectator||lookout||transfer||riding?.drive||free));
@@ -1095,7 +1095,7 @@ async function start(T,root,options,stage,abort){
       frames=elapsed=0;
     }
     if(adaptive.sample(delta))configure(false);
-    frame=requestAnimationFrame(tick);
+    if(!paused)frame=requestAnimationFrame(tick);
   }
 
   function clearMovement(){ui.releasePads();keys.clear();walking.stop()}
@@ -1103,7 +1103,7 @@ async function start(T,root,options,stage,abort){
   on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);
   on(window,'keydown',e=>{
-    if(paused||lost||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
+    if(root.inert||paused||lost||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
       ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
     if(root.querySelector('.panel:not([hidden])'))return;
@@ -1221,6 +1221,21 @@ async function start(T,root,options,stage,abort){
     zoom(Math.exp(e.deltaY*.001),e.clientX,e.clientY);
   },{passive:false});
   let lost=false,starting=true;
+  if(hero){
+    const syncIntro=()=>{
+      root.inert=!hero.classList.contains('is-exploring');
+      if(root.inert)root.setAttribute('aria-hidden','true');
+      else root.removeAttribute('aria-hidden');
+      if(!root.inert||starting)return;
+      clear();
+      if(full)leaveFull();
+      view('Hiking Island',true);
+      // Redraw the intro once even when the user paused during play.
+      if(paused&&!lost){last=0;tick(performance.now())}
+    };
+    on(hero,'citymodechange',syncIntro);
+    syncIntro();
+  }
   on(canvas,'webglcontextlost',()=>{
     lost=true;
     cancelAnimationFrame(frame);

@@ -107,7 +107,7 @@
 .hero:has(.isles .intro-veil)::after{display:none}
 .hero .isles .intro-veil{z-index:0}
 .hero .isles:is(.full,:fullscreen) .intro-veil{opacity:0}
-.hero:not(.is-exploring) .isles:not(:fullscreen,.full) :is(.compass,.radar,.hint,.offer,.pad,.timing,.leave,.home,.info){display:none}
+.hero:not(.is-exploring) .isles > :not(canvas,.intro-veil,.scene-loader){display:none!important}
 .hero:has(.isles .panel:not([hidden])) .hero__inner{visibility:hidden}
 .hero:has(.isles .panel:not([hidden])) .hero__text{visibility:hidden}
 .hero:has(.isles .panel:not([hidden])) .hero__scene{z-index:3}

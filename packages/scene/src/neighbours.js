@@ -52,18 +52,84 @@ export function neighbours(T,scene){
       mesh.instanceMatrix.needsUpdate=true;
     });
   }
-  const flushed=Array(8).fill(-10);
-  zone('Fountain pigeons',-16,-8.92,6,8,12,(t,i,p)=>{
-    const home=i*tau/8+.13*sin(i*4),a=home+.094*sin(.91*t+i);
-    const near=abs(p.y)<1&&hypot(p.x+16-3.4*cos(a),p.z+8.92-3.4*sin(a))<1.8;
-    if(near&&t-flushed[i]>4.5)flushed[i]=t;
-    const phase=Math.min(1,Math.max(0,(t-flushed[i])/4.2));
-    const lift=sin(Math.PI*phase),angle=a+tau*phase;
-    const r=3.4+.13*sin(i+1.7*t)+.68*lift;
-    const flap=lift>0?sin(23*t+i):0;
-    const peck=lift>0?0:Math.max(0,sin(4*t+i))**4;
-    body.position.set(-16+r*cos(angle),.057+lift*2.68,-8.92+r*sin(angle));
-    body.rotation.y=-angle+(lift>0?0:1.25*sin(.83*t+i));
+  // Interpolate between independent seeded samples. Each bird pauses to
+  // feed between steps, even when a flock has been culled for a while.
+  const {smoothstep,lerp}=T.MathUtils;
+  function noise(seed){
+    const n=sin(seed*127.1+311.7)*43758.5453;
+    return n-Math.floor(n);
+  }
+  function wander(t,seed){
+    const n=Math.floor(t),k=seed+n;
+    return lerp(noise(k),noise(k+1),smoothstep(t-n,0,.72))-.5;
+  }
+  const flock=Array.from({length:8},()=>({start:-Infinity,duration:1,direction:1,height:0,trip:0,near:false}));
+  zone('Fountain pigeons',-16,-8.92,6,flock.length,12,(t,i,p)=>{
+    const bird=flock[i],seed=i*97;
+    const step=t*(.42+.38*noise(seed))+i*.41;
+    const home=i*tau/8+.28*wander(step,seed);
+    const radius=3.4+.42*wander(step*.83,seed+31);
+    const near=abs(p.y)<1&&hypot(p.x+16-radius*cos(home),p.z+8.92-radius*sin(home))<1.85;
+    if(near&&!bird.near&&t>bird.start+bird.duration){
+      bird.trip++;
+      const trip=seed+bird.trip;
+      bird.start=t+.17*noise(trip);
+      bird.duration=3.6+1.8*noise(trip+13);
+      bird.direction=noise(trip+20)<.5?-1:1;
+      bird.height=2.55+1.26*noise(trip+2);
+    }
+    bird.near=near;
+    const f=T.MathUtils.clamp((t-bird.start)/bird.duration,0,1);
+    const lift=f===1?0:sin(Math.PI*f);
+    const angle=home+tau*f*bird.direction;
+    const r=radius+lift*(.43+.24*cos(i+tau*f));
+    const facing=lift>0?-angle+(bird.direction<0?Math.PI:0):tau*wander(step*.93,seed+58);
+    pigeon(t,i,-16+r*cos(angle),.057+lift*bird.height,-8.92+r*sin(angle),facing,lift,step);
+  });
+
+  // Two clear strips of paving beside the rink. Scatter over the ice
+  // and settle farther down the promenade instead of circling the player.
+  const plaza=[
+    [-25.36,27.06],[-24.68,26.68],[-23.92,26.53],[-23.79,27.21],
+    [-22.97,27.84],[-23.56,28.43],[-24.91,27.89]
+  ].map(([x,z],i)=>({x,z,u:-21.92+i*.8,v:27.95+.59*noise(23+i),away:false,start:null}));
+  function gather(){
+    for(const bird of plaza){bird.away=false;bird.start=null}
+  }
+  function squarePigeon(t,i,p){
+    const bird=plaza[i],seed=73*i+31;
+    const step=t*(.52+.45*noise(seed))+i*.37;
+    const dx=.32*wander(step,seed),dz=.27*wander(step,seed+16);
+    if(bird.start!==null&&t>=bird.start+bird.duration){
+      bird.away=!bird.away;
+      bird.start=null;
+    }
+    const x=(bird.away?bird.u:bird.x)+dx,z=(bird.away?bird.v:bird.z)+dz;
+    if(bird.start===null&&abs(p.y)<1&&hypot(p.x-x,p.z-z)<1.94){
+      bird.start=t+.04+.26*noise(seed+4);
+      bird.duration=3.1+1.05*noise(seed+Math.floor(t));
+    }
+    if(bird.start===null||t<=bird.start){
+      pigeon(t,i,x,0,z,tau*wander(step,seed+38),0,step);
+      return;
+    }
+    const f=(t-bird.start)/bird.duration,lift=sin(Math.PI*f);
+    const u=(bird.away?bird.x:bird.u)+dx,v=(bird.away?bird.z:bird.v)+dz;
+    const sweep=(i-3)*.8,depth=3.8+2.4*noise(seed+9);
+    const glide=smoothstep(f,0,1);
+    const vx=(u-x)*6*f*(1-f)+sweep*Math.PI*cos(tau*f);
+    const vz=(v-z)*6*f*(1-f)-depth*Math.PI*sin(tau*f);
+    pigeon(t,i,lerp(x,u,glide)+sweep*.5*sin(tau*f),
+      (3.9+.96*noise(seed+3))*lift,lerp(z,v,glide)-depth*lift*lift,
+      Math.atan2(vx,vz),lift,step);
+  }
+  function pigeon(t,i,x,y,z,yaw,air,step){
+    const lift=smoothstep(air,0,.24);
+    const flap=lift*sin((26+9*noise(i))*t+i);
+    const peck=(1-lift)*Math.max(0,sin(step*5.6+i))**6;
+    const stride=(1-lift)*Math.max(0,sin((step%1)*Math.PI/.72))*sin(step*18);
+    body.position.set(x,y+.012*abs(stride),z);
+    body.rotation.y=yaw;
     body.updateMatrix();
     const gray=i%3?0x7c869d:0xb9b8c2;
     piece(gray,0,.128,0,.112,.102,.179);
@@ -74,10 +140,10 @@ export function neighbours(T,scene){
     piece(0x76567e,0,.178-.075*peck,.11+.04*peck,.08,.04,.083);
     for(const k of [-1,1]){
       piece(gray,k*(.084+.119*lift),.15+.114*flap,-.03,.05+.134*lift,.068-.04*lift,.153,0,k*flap*.84);
-      piece(0xee7846,.046*k,.047,.028*k*sin(t*8),.017,.044,.022);
+      piece(0xee7846,.046*k,.047,.028*k*stride,.017,.044,.022);
       piece(0xffb446,.069*k,.287-.15*peck,.142+.077*peck,.012,.013,.012);
     }
-  });
+  }
   function goose(t,i,p,swim,west=false){
     const a=t*(swim?.19:.28)+i*tau/4;
     const x=swim?(west?-42:-11)+1.3*cos(a):-3.06+.85*cos(a);
@@ -103,5 +169,6 @@ export function neighbours(T,scene){
   zone('Swimming geese',-11,55,5,4,11,(t,i,p)=>goose(t,i,p,true));
   function refresh(eye,t,p){for(const update of zones)update(eye,t,p)}
   zone('York waterfront Canada geese',-42,-12,5,4,11,(t,i,p)=>goose(t+4,i,p,true,true));
-  return refresh;
+  zone('City Hall pigeons',-21,26,10,plaza.length,12,squarePigeon);
+  return {refresh,gather};
 }

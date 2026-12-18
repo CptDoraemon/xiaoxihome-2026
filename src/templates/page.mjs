@@ -97,7 +97,7 @@ const hero = (site) => html`
     ${site.scene.src && html`
     <!-- Shown while exploring the city (src/js/hero.js), to bring the intro back. -->
     <button class="button button--glass hero__back" type="button" data-show-intro hidden>
-      ${icon('chevronLeft')}<span class="hero__back-label">Back to intro</span>
+      ${icon('chevronLeft')}<span class="hero__back-label">Exit</span>
     </button>`}
     <!-- Shown by scene-loader.js only if the scene supports pause(). Fullscreen is the scene's own control. -->
     <div class="hero__controls">

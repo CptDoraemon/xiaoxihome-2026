@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** 0fed38d live. Local main includes 83605c7 and the gameplay touch improvements in toronto-BSchJ7NC.js. IAB synthetic multi-pointer tests passed. Native iOS and Android long presses remain unverified.
+**Current handover status.** Release toronto-BChCbF14.js verified for publication to main with local commits 83605c7 and 952ea38. Passive intro, mobile centering, Exit, City Hall Walk landing and pigeon flocks complete. Physical device testing remains unavailable.
 
 ## Checkpoints before compaction
 
@@ -460,3 +460,9 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Retain HTML and SVG controls. Suppress long-press callouts, tap highlights, drag and selection on gameplay surfaces. Keep native panel links, selects, keyboard focus and page behavior. Track each pad independently and clear holds when interrupted.
 - Built-in browser lifecycle checks passed for synthetic context menus and drag events, simultaneous Run, Jump and camera rotation, cancellation, blur and keyboard focus. All 192 desktop and simulated touch layouts, geometry, standalone scene, multiplayer and production builds passed. Physical devices were unavailable.
+
+### City Hall Walk arrival and portfolio entry · December 17
+
+- Walk starts on the southwest promenade facing City Hall. Seven pigeons scatter as the camera arrives and land down the path. Fountain birds have separate wandering, feeding, takeoff timing, speed, direction and height. Spawn and path clearance, repeated flights and geometry passed.
+- The homepage keeps the animated scene passive until Explore My City. Exit and scrolling away restore Hiking Island. Centered mobile intro, entry from partial scroll, focus restoration, pause and re-entry passed in the built-in browser across 192 layout samples. Also completed five arrival variants, Fountain and Rink. Standalone, multiplayer and production builds passed.
+- User requested publication of this release including the preceding gait and touch commits.

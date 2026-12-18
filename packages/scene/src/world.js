@@ -1,3 +1,4 @@
+import {walkSpawn} from './walk-entry.js';
 import {streetscape} from './promenades.js';
 import {iceCreamTruck} from './ice-cream.js';
 import { woods,fallsRegion,field,cityRadius,southRadius,aquariumSite } from './regions.js';
@@ -24,7 +25,7 @@ import { western } from './western.js';
 import { outskirts } from './travels.js';
 
 export const places={
-  'City Hall':[-13,21.75], 'York University':[-16,-12.5], 'CN Tower':[16,-9],
+  'City Hall':[walkSpawn.x,walkSpawn.z], 'York University':[-16,-12.5], 'CN Tower':[16,-9],
   'Rogers Centre':[ballparkX,23], Aquarium:aquariumSite.point(9,23), Equinox:[0,0],
   Airport:field.point(-54,-45.61), 'Centre Island':[0,57], 'Hiking Island':woods.point(17,-63), Cabin:woods.point(5.8,-63),
   'GO Station':[-42.25,9.5], Niagara:fallsRegion.point(-163.55,-13.45), 'Car park':[-21.15,-24.25], Marina:[16,29]
