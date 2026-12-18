@@ -182,3 +182,4 @@ version and gets a line in the change log below.
 - Preview CCnie3q9 prepares the downtown skyline and rink behind the loader before init resolves with Hiking Island selected. No change to the controller or original scene.
 - Rounded HUD BS79NImm integrates the page pause and intro actions, moves Exit Technical Preview to Settings and defaults the performance panel to off. Self-hosted Oxanium, compass, map and contextual action added.
 - DIyhT4Ua is now the default scene. Removed the preview switch and query parameter handling. The controller and fallback behavior are retained.
+- Walk button and G enter from the current camera through a satellite view before following the character. Reduced motion skips it. No public API changes.

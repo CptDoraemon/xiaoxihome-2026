@@ -3,6 +3,7 @@ import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
 import {walks} from './src/promenades.js';
 import {bridgeWalk} from './bridge-walk.mjs';
+import {walkEntry} from './src/walk-entry.js';
 import {chaseDistance} from './src/camera.js';
 import {woods,islandView,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
@@ -10,6 +11,43 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {world,places} from './src/world.js';
 const T=await import(pathToFileURL(process.argv[2]));
+// The first camera sample must reproduce the old view, and the last one
+// must hand control back to the ordinary chase lens without a jump.
+for(const aspect of [390/844,16/9]){
+  const camera=new T.PerspectiveCamera(47,aspect,.45,2600);
+  const fog=new T.Fog(0xffffff,103,337);
+  const focus=new T.Vector3(43,2.6,-102);
+  camera.position.set(81,11,-92);
+  camera.lookAt(focus);
+  camera.projectionMatrix.elements[9]=.36;
+  const eye=camera.position.clone(),rotation=camera.quaternion.clone();
+  const entry=walkEntry(T,camera,focus,fog,0);
+  const follow=new T.Vector3(-13,1.115,21.75);
+  const end=new T.Vector3(0,Math.sin(.28),Math.cos(.28)).multiplyScalar(5).add(follow);
+  for(let i=0;i<=270;i++){
+    focus.copy(follow);
+    camera.position.copy(end);
+    camera.lookAt(focus);
+    camera.fov=47;camera.near=.16;camera.updateProjectionMatrix();
+    fog.near=103;fog.far=337;
+    const moving=entry(i/100);
+    assert.equal(moving,i<270);
+    assert.ok(camera.position.y>1&&camera.projectionMatrix.elements.every(Number.isFinite));
+    if(i===0){
+      assert.ok(camera.position.distanceTo(eye)<1e-6&&camera.quaternion.angleTo(rotation)<1e-6);
+      assert.equal(camera.projectionMatrix.elements[9],.36);
+    }
+    if(i===125){
+      camera.updateMatrixWorld();
+      for(const x of [-35,35])for(const z of [-35,35]){
+        const p=new T.Vector3(x,0,z).project(camera);
+        assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1,'Satellite view must fit the city');
+      }
+    }
+    if(i>=269)assert.ok(camera.position.distanceTo(end)<.01&&Math.abs(camera.fov-47)<.01);
+  }
+}
+console.log('Walk arrival framing and camera continuity passed');
 // Exercise the two rendering paths without requiring a GL context.
 {
   const stage=new T.Scene(),moving=new T.Mesh(new T.BoxGeometry()),sky=new T.Mesh();

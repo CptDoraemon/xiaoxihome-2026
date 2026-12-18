@@ -58,7 +58,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
+  Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -81,7 +81,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='Portrait';
+  const portrait=name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -97,8 +97,24 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
-    select('Camera views','Overview');
-    key('KeyG',true);key('KeyG',false);
+    if(name.endsWith('Arrival')){
+      const far=name==='FarArrival';
+      if(name==='FlightArrival')host.querySelector('.fly').click();
+      else select('Camera views',far?'Niagara':name==='OverviewArrival'?'Overview':'Hiking Island');
+      for(let i=0;i<32;i++)tick();
+      capture('Origin');
+      if(portrait)host.querySelector('.walk').click();
+      else{key('KeyG',true);key('KeyG',false)}
+      const rise=far?46:25;
+      for(let i=1;i<=rise+31;i++){
+        tick();
+        if([Math.round(rise*.32),Math.round(rise*.64),rise,rise+6,rise+12,rise+18,rise+23,rise+31].includes(i))capture((i/20).toFixed(2)+' s');
+      }
+      if(!host.querySelector('.walk[aria-pressed=true]')||host.querySelector('.radar').hidden)throw Error('Missed Walk arrival');
+    }else{
+      select('Camera views','Overview');
+      key('KeyG',true);key('KeyG',false);
+    }
     const hold=(code,seconds)=>{
       key(code,true);
       while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}

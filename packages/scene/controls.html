@@ -85,7 +85,10 @@ async function check(){
   }
   click('Fly');await sample('flight');
   click('Streetcar');await sample('streetcar');
-  click('Walk');await sample('back on foot');
+  click('Walk');
+  const landing=performance.now();
+  while(find('.radar').hidden&&performance.now()-landing<6500)await tick();
+  await sample('back on foot');
   if(!find('.radar').offsetWidth)throw Error('Walk did not leave the streetcar');
   click('Streetcar');await tick();await tick();
   if(find('.tram').getAttribute('aria-pressed')!=='true')throw Error('Streetcar from Walk');

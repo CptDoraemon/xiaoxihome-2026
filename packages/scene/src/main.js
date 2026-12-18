@@ -1,3 +1,4 @@
+import {walkEntry} from './walk-entry.js';
 import {portal} from './portal.js';
 import {viewRange} from './view-range.js';
 import {spatialResolve} from './resolve.js';
@@ -170,7 +171,7 @@ async function start(T,root,options,stage,abort){
       else if(paused)controller.resume();
       else controller.pause();
     },
-    stops,leave:leaveGame,mode:changeMode,view,travel:beginTravel,interact,configure,jump,
+    stops,leave:leaveGame,mode:selectMode,view,travel:beginTravel,interact,configure,jump,
     free:()=>{
       if(transfer)return;
       if(free) view('Overview');
@@ -271,7 +272,17 @@ async function start(T,root,options,stage,abort){
     riding=null;
   }
   let orbitMove=null,portraitSetback=0,cabinFrame=false;
+  let arrival=null;
+  // Only a deliberate Walk selection flies in. Streetcar boarding and
+  // developer flight also use walk physics, but have their own cameras.
+  function selectMode(next,focusCanvas=true,force=false){
+    const enter=next==='walk'&&(mode!=='walk'||force);
+    const shot=enter&&!reduced.matches?walkEntry(T,camera,focus,scene.fog,clock):null;
+    changeMode(next,focusCanvas,force);
+    arrival=shot;
+  }
   function changeMode(next,focusCanvas=true,force=false){
+    arrival=null;
     finishTravel();
     cabinFrame=false;
     orbitMove=null;
@@ -361,6 +372,7 @@ async function start(T,root,options,stage,abort){
   // and the reduced-motion path place the visitor immediately.
   function beginTravel(name){
     if(mode!=='walk'||ui.dest.disabled||transfer||city.moving||tower.moving||tram.aboard)return;
+    arrival=null;
     if(reduced.matches){travel(name);return}
     transfer={name,start:clock,arrived:false};
     keys.clear();
@@ -448,6 +460,7 @@ async function start(T,root,options,stage,abort){
       p.x>caveMouth&&!enclosed(p.x,p.z)&&!map.york.indoors(p.x,p.z);
   }
   function jump(source){
+    arrival=null;
     if(transfer||paused||lost)return;
     if(game.active||spectator||tram.aboard||ferrySeat||lookout){interact();return}
     if(!canJump())return;
@@ -472,6 +485,7 @@ async function start(T,root,options,stage,abort){
     canvas.focus({preventScroll:true});
   }
   function interact(){
+    arrival=null;
     if(mode!=='walk'||paused||lost||transfer)return;
     // A boarding prompt can disappear as soon as the vehicle moves.
     // Keep the next keyboard command in the scene when its button hides.
@@ -849,6 +863,7 @@ async function start(T,root,options,stage,abort){
     if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
     if(mode==='walk'){
       if(transfer)keys.clear();
+      if(arrival&&keys.size)arrival=null;
       walk(dt);
       if(transfer){
         ui.dest.disabled=true;
@@ -1041,6 +1056,9 @@ async function start(T,root,options,stage,abort){
       camera.rotation.set(-pitch,yaw+PI,0,'YXZ');
       camera.quaternion.premultiply(aircraft.quaternion);
     }
+    // Blend only the rendered camera. Leave walk physics and the final
+    // collision-tested chase pose in charge of the destination.
+    if(arrival&&(reduced.matches||!arrival(clock)))arrival=null;
     transferEffect.root.visible=transferEffect.root.visible&&player.visible;
     const behindPlayer=mode==='walk'&&(player.visible||riding?.drive&&d>1);
     map.falls.root.visible=hypot(camera.position.x-fallsRegion.dx+190,camera.position.z-fallsRegion.dz)<455;
@@ -1053,7 +1071,7 @@ async function start(T,root,options,stage,abort){
     life(camera.position,clock,mode==='walk'&&!riding&&!free?p:absent);
     const calls=draw();
     if(warming)return;
-    ui.frame(camera,p,tram.aboard,!!(game.active||spectator||lookout||transfer||riding?.drive||free));
+    ui.frame(camera,p,tram.aboard,!!(arrival||game.active||spectator||lookout||transfer||riding?.drive||free));
     if(delta>0){elapsed+=delta;frames++}
     if(elapsed>=.5){
       const fps=frames/elapsed;
@@ -1084,7 +1102,7 @@ async function start(T,root,options,stage,abort){
     if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!riding?.drive)return;
     if((riding?.drive||free)&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
     const shortcuts={
-      KeyG:()=>changeMode('walk'),KeyF:()=>changeMode('fly'),KeyE:interact,
+      KeyG:()=>selectMode('walk'),KeyF:()=>changeMode('fly'),KeyE:interact,
       KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.openPlaces()}},
       KeyC:toggleCockpit,Space:()=>jump('JumpSpace'),
       Escape:()=>{if(!ui.panel.hidden)ui.setPanel(false,true);else if(game.active||spectator)leaveGame();else if(mode!=='orbit')view('Overview');else leaveFull()}
@@ -1113,7 +1131,7 @@ async function start(T,root,options,stage,abort){
         yaw=0;pitch=cockpit?.09:.29;lastTap=null;
       }else lastTap=e;
     }
-    if(transfer||lost||paused||!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
+    if(arrival||transfer||lost||paused||!tapStart||tapStart.pointerId!==e.pointerId||city.moving||tower.moving||game.active||spectator||mode!=='walk'||riding||free||tram.aboard||lookout||ferrySeat||
       hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)>8)return;
     const bounds=canvas.getBoundingClientRect();
     for(const spot of map.overlooks){
@@ -1139,6 +1157,7 @@ async function start(T,root,options,stage,abort){
   // Keep the same point on the target plane under a wheel or pinch.
   const anchorRay=new T.Raycaster(),zoomPoint=new T.Vector3(),zoomPlane=new T.Plane();
   function zoom(scale,x,y){
+    arrival=null;
     if(mode==='fly'||lookout?.rest||riding?.go||tram.aboard)return;
     if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,70);return}
     if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
@@ -1163,6 +1182,7 @@ async function start(T,root,options,stage,abort){
   on(canvas,'pointermove',e=>{
     const prev=pointers.get(e.pointerId);
     if(!prev)return;
+    arrival=null;
     const other=[...pointers.values()].find(v=>v.pointerId!==e.pointerId);
     if(other){
       const gap=v=>Math.max(1,hypot(v.clientX-other.clientX,v.clientY-other.clientY));

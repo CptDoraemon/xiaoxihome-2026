@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Default scene release DIyhT4Ua. User requested publication on main. The former preview switch is removed, the archive is unchanged. Production and local homepage smoke tests and 192 control layouts passed. Check origin/main and live asset before reporting deployment.
+**Current handover status.** dc9cd5b remains live. Local Walk camera entry k3Rtbw3A verified. Running animation unchanged pending proposal review. No new publication requested.
 
 ## Checkpoints before compaction
 
@@ -444,3 +444,9 @@ Append implementation results, browser observations, test coverage and the next 
 
 - The user requested publication. Dropped the preview toggle, query-based switch, flask and return link. Vite now binds scene.src to the compiled release asset. Kept the static loading image and error fallback. Preserved public and docs copies of the original script.
 - Verified the generated home page in IAB without a query string, including Walk to City Hall. Repeated all 192 layout checks against the default route. Geometry, standalone, multiplayer and production builds passed DIyhT4Ua. Physical mobile devices untested.
+
+### Enter Walk via satellite view
+
+- Start at the rendered camera, pull up to see the four city islands and land behind the visitor at City Hall in about 2.7 s. Niagara gets an extended arc. Movement and view changes can interrupt. Reduced motion, internal boarding and Travel keep their existing behavior.
+- IAB completed desktop, phone, Niagara, flight and overview arrivals, Bridge, 192 control layouts and lifecycle. Geometry including shot endpoints and satellite framing, standalone, multiplayer and production builds passed. No physical handset test.
+- Proposal only for the running gait. A 1,000-sample cycle showed the planted knee bending about 20° to 68° to 20° over 82 ms at outdoor speed, with no measurable fore-aft slip in the flat straight plant.
