@@ -38,27 +38,28 @@ const ring=`
     vec2 q=(st-.5)*2.;
     float r=length(q),a=atan(q.y,q.x),edge=EDGE*open;
     if(open<.001)discard;
-    // The rim wobbles; around it, tongues of cold fire stream outward
-    // and climb, longest over the top of the ring.
-    vec2 around=vec2(cos(a),sin(a))*2.2;
-    float wobble=(fbm(around+vec2(time*1.3,-time*.9))-.5)*.16;
+    // The rim breathes gently; around it, soft tongues of cold fire drift
+    // outward and climb, longest over the top of the ring.
+    vec2 around=vec2(cos(a),sin(a))*1.4;
+    float wobble=(fbm(around+vec2(time*.7,-time*.5))-.5)*.06;
     float ring=edge*(1.+wobble),beyond=r-ring;
-    vec2 drift=around*2.+vec2(0.,-time*3.2)+q*3.;
-    float tongues=fbm(drift)*fbm(drift*1.9+vec2(4.,time*1.7));
+    vec2 drift=around*1.6+vec2(0.,-time*2.4)+q*2.;
+    float tongues=fbm(drift)*fbm(drift*1.5+vec2(4.,time*1.2));
     float lift=.55+.45*max(0.,q.y/max(r,.001));
-    float flame=smoothstep(.0,.35,tongues*2.6*lift-beyond*2.3)*smoothstep(-.03,.03,beyond);
-    float flicker=.85+.15*sin(time*31.+a*7.)*sin(time*17.-a*3.);
-    float core=exp(-pow(beyond/.03,2.))*flicker,band=exp(-pow(beyond/.085,2.));
-    float halo=exp(-max(beyond,0.)*3.8)*step(0.,beyond);
-    vec3 glow=vec3(1.)*core*1.6+vec3(.45,.55,1.)*band*1.3+vec3(.3,.2,1.)*halo*.85
-      +mix(vec3(.35,.45,1.),vec3(.85,.9,1.),flame*flame)*flame*1.9;
+    float flame=smoothstep(-.15,.7,tongues*2.4*lift-beyond*3.2)*smoothstep(-.06,.08,beyond);
+    float flicker=.95+.05*sin(time*9.+a*3.);
+    float core=exp(-pow(beyond/.05,2.))*flicker,band=exp(-pow(beyond/.13,2.));
+    float halo=exp(-max(beyond,0.)*4.6)*smoothstep(-.08,.06,beyond);
+    vec3 glow=vec3(.85,.9,1.)*core*.85+vec3(.4,.5,1.)*band*.8+vec3(.3,.2,1.)*halo*.55
+      +mix(vec3(.3,.4,1.),vec3(.7,.8,1.),flame)*flame*1.1;
     // Inside: a dark hole, lit faintly from the rim and the entry pulse.
-    float inside=1.-smoothstep(-.02,.0,beyond);
+    float inside=1.-smoothstep(-.05,.01,beyond);
     vec3 hole=vec3(.004,.005,.03)+vec3(.12,.16,.9)*exp(beyond/.1)*.55
       +vec3(.3,.4,1.)*exp(-r*r/(ring*ring)*5.)*.35*pulse;
     // Premultiplied: the hole hides what is behind it; the fire only adds.
     // Fade the fire out before the plane's edges so its outline never shows.
-    glow*=smoothstep(1.,.78,max(abs(q.x),abs(q.y)));
+    // A round fade, so no trace of the rectangular plane is left.
+    glow*=smoothstep(1.,.72,r);
     gl_FragColor=vec4(mix(glow,hole+glow*.6,inside),.97*inside);
     #include <colorspace_fragment>
   }`;
@@ -89,6 +90,37 @@ const styles={
         #include <colorspace_fragment>
       }`,width:1,height:1.82,edge:.86,glow:[.12,.3,1]}
 };
+// A spinning circle of sparks, flung off the rim as streaks that arc
+// down; the inside is a warm haze that hides the visitor walking through.
+styles.sling={width:2.6,height:2.6,edge:.81,glow:[1,.45,.1],premultiplied:true,circle:true,sparks:true,fragment:`
+  varying vec2 st;
+  uniform float time,open,pulse;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+  }
+  void main(){
+    vec2 q=(st-.5)*2.;
+    float r=length(q),a=atan(q.y,q.x),edge=EDGE*open;
+    if(open<.001)discard;
+    float beyond=r-edge,spin=a+time*7.;
+    // The rim is a dense band of embers racing around the circle.
+    float grain=noise(vec2(spin*16.,beyond*60.-time*4.));
+    float hot=exp(-pow(beyond/.022,2.))*(.55+.9*noise(vec2(spin*34.,time*11.)));
+    float embers=pow(grain,3.)*exp(-pow(beyond/.065,2.));
+    vec3 fire=vec3(1.,.93,.7)*hot*1.7+vec3(1.,.52,.1)*embers*2.4
+      +vec3(1.,.38,.06)*exp(-abs(beyond)*13.)*.55;
+    fire*=smoothstep(1.,.85,max(abs(q.x),abs(q.y)));
+    // Inside: warm smoke drifting with the spin, faint embers.
+    float inside=1.-smoothstep(-.015,0.,beyond);
+    float smoke=noise(q*3.+vec2(time*.4,-time*.3))*noise(q*7.-time*.2);
+    vec3 haze=vec3(.05,.025,.012)+vec3(.55,.22,.05)*(exp(beyond/.12)*.5+smoke*.35)
+      +vec3(1.,.5,.12)*pow(noise(q*22.+vec2(0.,time*1.5)),10.)*.8+vec3(1.,.6,.2)*.3*pulse;
+    gl_FragColor=vec4(mix(fire,haze+fire,inside),.9*inside);
+    #include <colorspace_fragment>
+  }`};
 const look=styles.ring;
 const {width,height}=look;
 
@@ -148,12 +180,71 @@ export function portal(T,scene){
   root.add(motes);
   const m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),s=new T.Vector3();
 
+  // Sparks for the sling style: born on the spinning rim, thrown along it,
+  // slowed by drag and pulled down. Each is a quad stretched along its
+  // velocity in view space, so it reads as a streak.
+  const sparkState={time,radius:{value:0},centre:{value:gate.position.y}};
+  let sparks=null;
+  if(look.sparks){
+    const count=900,seeds=[];
+    for(let i=0;i<count;i++)seeds.push(Math.random(),Math.random(),Math.random(),i/count);
+    const geometry=new T.BufferGeometry().copy(new T.PlaneGeometry(1,1));
+    geometry.setAttribute('seed',new T.InstancedBufferAttribute(new Float32Array(seeds),4));
+    sparks=new T.InstancedMesh(geometry,new T.ShaderMaterial({
+      // Double-sided: the streak's axes are mirrored relative to the quad.
+      ...light,blending:T.AdditiveBlending,uniforms:sparkState,side:T.DoubleSide,
+      vertexShader:`
+        attribute vec4 seed;
+        uniform float time,radius,centre;
+        varying float heat;
+        varying vec2 st;
+        void main(){
+          float life=.55+.35*seed.y,u=fract(time/life+seed.w*7.31);
+          float tau=u*life,born=time-tau;
+          float a=seed.x*6.2832+born*7.;
+          vec3 rim=vec3(cos(a),sin(a),0.),along=vec3(-sin(a),cos(a),0.);
+          float speed=1.8+3.2*seed.z*seed.z;
+          vec3 v0=along*speed+rim*(.2+.9*seed.y)+vec3(0.,0.,(seed.z-.5)*1.2);
+          // Drag eases the throw; gravity takes over.
+          float drag=(1.-exp(-2.2*tau))/2.2;
+          vec3 p=vec3(0.,centre,0.)+rim*radius+v0*drag+vec3(0.,-3.2*tau*tau,0.);
+          vec3 v=v0*exp(-2.2*tau)+vec3(0.,-6.4*tau,0.);
+          vec4 view=modelViewMatrix*vec4(p,1.);
+          vec2 dir=(modelViewMatrix*vec4(v,0.)).xy;
+          dir=length(dir)>1e-4?normalize(dir):vec2(0.,1.);
+          vec2 side=vec2(-dir.y,dir.x);
+          float alive=step(.01,radius),len=(.07+.1*length(v))*alive,width=.026*alive;
+          view.xy+=dir*position.y*len+side*position.x*width;
+          heat=1.-u;
+          st=position.xy+.5;
+          gl_Position=projectionMatrix*view;
+        }`,
+      fragmentShader:`
+        varying float heat;
+        varying vec2 st;
+        void main(){
+          float body=(1.-abs(st.x-.5)*2.)*smoothstep(0.,.5,st.y);
+          vec3 c=mix(vec3(.9,.18,.02),mix(vec3(1.,.55,.12),vec3(1.,.95,.75),heat*heat),heat);
+          gl_FragColor=vec4(c*1.6,body*pow(heat,1.3));
+          #include <colorspace_fragment>
+        }`
+    }),count);
+    sparks.frustumCulled=false;
+    sparks.visible=false;
+    root.add(sparks);
+  }
+
   function draw(amount,seconds,burst){
     open.value=amount;
     pulse.value=burst;
     time.value=seconds;
-    gate.scale.x=.25+.75*smooth(0,.7,amount);
-    gate.visible=glow.visible=motes.visible=amount>.001;
+    gate.scale.x=look.circle?1:.25+.75*smooth(0,.7,amount);
+    gate.visible=glow.visible=amount>.001;
+    motes.visible=gate.visible&&!look.sparks;
+    if(sparks){
+      sparks.visible=gate.visible;
+      sparkState.radius.value=look.edge*height/2*amount;
+    }
     for(let i=0;i<motes.count;i++){
       const inward=i%3===0,h=(i*.618034)%1;
       const f=(seconds*(.6+.5*h)+h)%1;
