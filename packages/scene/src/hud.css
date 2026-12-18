@@ -59,6 +59,7 @@
 .isles .pad{display:none}
 .isles.touch .pad{display:flex}
 .isles .move{left:var(--left)}
+.isles .move.sprint{border-color:var(--gold);color:var(--gold)}
 .isles .jump,.isles .cockpit{right:var(--right)}
 .isles .leave{left:var(--left);width:auto;padding:0 10px}
 .isles .reverse{left:var(--left);bottom:calc(var(--bottom) + 68px)}

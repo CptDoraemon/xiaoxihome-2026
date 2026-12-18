@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** dc9cd5b remains live. Local Walk camera entry k3Rtbw3A verified. Running animation unchanged pending proposal review. No new publication requested.
+**Current handover status.** 0fed38d published. Explorer pace rewrite verified locally on main in toronto-CdECD1VR.js. Review via packages/scene/gait.html or Settings → Pace. No physical handset testing.
 
 ## Checkpoints before compaction
 
@@ -450,3 +450,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Start at the rendered camera, pull up to see the four city islands and land behind the visitor at City Hall in about 2.7 s. Niagara gets an extended arc. Movement and view changes can interrupt. Reduced motion, internal boarding and Travel keep their existing behavior.
 - IAB completed desktop, phone, Niagara, flight and overview arrivals, Bridge, 192 control layouts and lifecycle. Geometry including shot endpoints and satellite framing, standalone, multiplayer and production builds passed. No physical handset test.
 - Proposal only for the running gait. A 1,000-sample cycle showed the planted knee bending about 20° to 68° to 20° over 82 ms at outdoor speed, with no measurable fore-aft slip in the flat straight plant.
+
+### Explorer stride and pace controls · December 17
+
+- Replaced the single running cycle with distance-driven Walk, Jog and Run. Tune speed, cadence and heel-to-toe contact in src/locomotion.js. Retain existing model, seating and ladder targets. Default Jog at 2.8 m/s, temporary Run via Shift or upward drag on Move. Indoor and other confined routes cap at Jog.
+- Tested grounded boot slip and knee angles, idle recovery, integrated travel at 15, 60 and 120 Hz, geometry, standalone scene, multiplayer and production build. IAB reviewed side and rear, Stride, Arrival, PhoneArrival, Bridge, Council, eight island loops, Tunnel, Through, Lumi, lifecycle and 192 layouts. The old straight Lumi test met an oncoming shuttle. Following the shoulder into the bend passed the same encounter with unchanged collisions. Physical mobile testing remains unavailable.

@@ -1,3 +1,4 @@
+import {gaits,footMotion} from './src/locomotion.js';
 import {cabinPuppy} from './src/puppy.js';
 import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
@@ -165,7 +166,7 @@ console.log('All six Equinox pairs, ramps and glass passed in both directions');
       if(step.previous)pairs.add(step.previous+' to '+step.name);
       continue;
     }
-    const d=step.dt*4.75;
+    const d=step.dt*gaits.Jog.speed;
     x+=step.key==='KeyA'?-d:step.key==='KeyD'?d:0;
     z+=step.key==='KeyW'?-d:step.key==='KeyS'?d:0;
     assert.ok(Number.isFinite(map.ground(x,z)),'Blocked bridge input at '+[x,z]);
@@ -839,19 +840,41 @@ function explorerBounds(){
 const boundsStanding=explorerBounds();
 assert.ok(Math.abs(boundsStanding.min.y)<.006,'Boot soles at ground');
 assert.ok(boundsStanding.max.y>1.31&&boundsStanding.max.y<1.4,'Standing height '+boundsStanding.max.y);
-const {strideLength}=await import('./src/explorer.js');
-assert.ok(2*4.75/strideLength<4,'Running cadence below four footfalls per second');
-for(let n=0;n<60;n++){
-  map.player.pose(strideLength/60);
-  for(const {hip,knee,ankle} of map.player.legs){
-    hip.updateWorldMatrix(true,true);
-    const delta=knee.getWorldPosition(new T.Vector3()).sub(hip.getWorldPosition(new T.Vector3()));
-    assert.ok(delta.y<-.077,'Knee must stay below the hip');
-    const toe=ankle.localToWorld(new T.Vector3(0,-.168,.249));
-    assert.ok(toe.y>-.005,'Running toe clipped ground');
+for(const [pace,{speed,steps,contact}] of Object.entries(gaits)){
+  for(const fps of [15,60,120]){
+    const motion=footMotion();
+    let total=0;
+    for(let n=0;n<fps*2;n++){
+      const v=n<fps?speed:0;
+      total+=Math.hypot(...motion.step(1/fps,.6*v,.8*v));
+    }
+    assert.ok(Math.abs(total-speed)<.001,pace+' travel at '+fps+' fps');
   }
-  avatar.updateMatrixWorld(true);
-  avatar.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  const dt=1/steps,distance=speed*dt; // 120 samples per stride
+  let prev,plants=0;
+  map.player.reset();
+  for(let n=1;n<=360;n++){
+    map.player.pose(distance,false,0,false,null,dt);
+    avatar.updateMatrixWorld(true);
+    for(const {hip,knee,ankle,s} of map.player.legs){
+      const toe=ankle.localToWorld(new T.Vector3(0,-.168,.249));
+      const heel=ankle.localToWorld(new T.Vector3(0,-.168,-.123));
+      assert.ok(Math.min(toe.y,heel.y)>-.001,pace+' sole clipped ground');
+      if(n<=240)continue;
+      assert.ok(Math.abs(hip.rotation.x)<Math.PI/4&&knee.rotation.x>.17,pace+' knee lift or lock');
+      if(s<0&&(n-240)*distance<=contact){
+        assert.ok(Math.min(toe.y,heel.y)<.001,pace+' missing ground contact');
+        if(prev)assert.ok(Math.min(Math.abs(toe.z-prev.toe+distance),
+          Math.abs(heel.z-prev.heel+distance))<.001,pace+' sliding boot');
+        prev={toe:toe.z,heel:heel.z};
+        plants++;
+      }
+    }
+    avatar.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  }
+  assert.ok(plants>18,pace+' planted samples');
+  for(let n=0;n<30;n++)map.player.pose(0);
+  assert.ok(map.player.legs.every(({knee})=>knee.rotation.x===0),pace+' idle');
 }
 map.player.pose(0,true);
 avatar.updateMatrixWorld(true);

@@ -1,55 +1,81 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Explorer running cycle</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explorer stride review</title>
 <style>
-body{background:#203246;color:white;font:15px system-ui}
-canvas{display:block;max-width:100%;margin-block:14px}
-button{padding:6px 12px}
+body{background:#172e41;color:white;font:15px system-ui;margin:1rem}
+section{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+canvas{width:100%}
+@media(max-width:650px){section{grid-template-columns:repeat(4,1fr)}}
 </style>
-<h1>Explorer running cycle</h1>
-<button type="button">Play</button>
+<button>Rear view</button>
+<button id="play">Play</button>
 <label><input type="checkbox"> Reduced motion</label>
+<main></main>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {studio} from './src/studio.js';
-import {explorer,strideLength} from './src/explorer.js';
+import {explorer} from './src/explorer.js';
+import {gaits} from './src/locomotion.js';
 
-const scene=new T.Scene(),s=studio(T,scene),runner=explorer({...s,T});
+const scene=new T.Scene(),s=studio(T,scene),player=explorer({...s,T});
 s.finish();
-const light=new T.DirectionalLight(0xffecd0,2);
-light.position.set(3,4,5);
-scene.add(new T.HemisphereLight(0xffffff,0xffdead,1.8),light);
-const camera=new T.OrthographicCamera(-.55,.55,.77,-.78,.01,10);
+const camera=new T.OrthographicCamera(-.6,.6,1.48,-.12,.01,10);
 const renderer=new T.WebGLRenderer({antialias:true});
-renderer.setSize(1100,465);
-renderer.autoClear=false;
-renderer.setClearColor(0xb2d6e2);
-const floor=new T.GridHelper(4,20,0x405565,0x819fad);
-scene.add(floor);
-document.body.append(renderer.domElement);
-const reduced=document.querySelector('input'),button=document.querySelector('button');
-let last=0,frame=0;
-function render(t){
-  renderer.clear();
-  const distance=last?(t-last)*.00475:0;
-  last=t;
-  for(let row=0;row<2;row++){
-    camera.position.set(row===0?-4:-1,.7,row===0?0:-4);
-    camera.lookAt(0,.7,0);
-    for(let i=0;i<7;i++){
-      renderer.setViewport(i*157,(1-row)*232,157,232);
-      runner.pose(strideLength/7+(i===0&&row===0?distance:0),false,0,reduced.checked);
+renderer.setSize(216,288);
+renderer.setClearColor(0x9cc6d5);
+const sun=new T.DirectionalLight(0xfff6df,2);
+sun.position.set(3,5,2);
+scene.add(sun,new T.HemisphereLight(0xffffff,0xe0ccba,2),new T.GridHelper(4,20));
+const main=document.querySelector('main'),button=document.querySelector('button');
+const reduced=document.querySelector('input'),play=document.querySelector('#play');
+let rear=false,frame=0,start=0;
+function draw(time=0){
+  camera.position.set(rear?0:-3,0,rear?-3:0);
+  camera.lookAt(0,0,0);
+  let index=0;
+  for(const [name,{speed,steps}] of Object.entries(gaits)){
+    let row=main.querySelectorAll('section')[index++];
+    if(!row){
+      const header=document.createElement('p');
+      row=document.createElement('section');
+      header.textContent=name+' · '+speed+' m/s · '+steps+' steps/min';
+      main.append(header,row);
+    }
+    const period=120/steps,dt=period/8;
+    player.reset();
+    // Begin at steady speed, then sample one complete stride.
+    const warmup=3*period+((time-start)/1000)%period;
+    player.pose(speed*warmup,false,0,reduced.checked,null,warmup);
+    for(let i=0;i<8;i++){
+      player.pose(speed*dt,false,0,reduced.checked,null,dt);
       renderer.render(scene,camera);
+      const frame=row.children[i]||document.createElement('canvas');
+      if(!frame.parentNode){
+        frame.width=216;
+        frame.height=288;
+        row.append(frame);
+      }
+      frame.getContext('2d').drawImage(renderer.domElement,0,0);
     }
   }
-  if(button.textContent==='Pause')frame=requestAnimationFrame(render);
 }
 button.onclick=()=>{
-  if(frame){cancelAnimationFrame(frame);frame=0;button.textContent='Play'}
-  else{button.textContent='Pause';last=0;frame=requestAnimationFrame(render)}
+  rear=!rear;
+  button.textContent=rear?'Side view':'Rear view';
+  if(!frame)draw(start);
 };
-reduced.onchange=()=>{if(!frame)render(0)};
-render(0);
+function animate(time){
+  if(!start)start=time;
+  draw(time);
+  frame=requestAnimationFrame(animate);
+}
+play.onclick=()=>{
+  if(frame){cancelAnimationFrame(frame);frame=0;play.textContent='Play'}
+  else{play.textContent='Pause';start=0;frame=requestAnimationFrame(animate)}
+};
+reduced.onchange=()=>{if(!frame)draw(start)};
+draw();
 </script>
 </html>

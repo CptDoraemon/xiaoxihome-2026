@@ -1,3 +1,4 @@
+import {gaits} from './locomotion.js';
 import {towerTravel} from './cn-tower.js';
 import {yorkLandings} from './york.js';
 import {landings} from './city-hall.js';
@@ -119,7 +120,7 @@ export function controls(root,options,on,commands){
       }
     }
   });
-  const defaults={time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===true?'On':'Off',aa:'On',fsr:'On'};
+  const defaults={pace:'Jog',time:'Dusk',res:'Auto',shadows:'Auto',stats:options.stats===true?'On':'Off',aa:'On',fsr:'On'};
   const settings={},inputs={};
   function select(parent,label,values,change){
     const row=add(parent,'label','',label);
@@ -132,16 +133,18 @@ export function controls(root,options,on,commands){
     ['time','Time',['Night','Dusk','Day','Auto']],
     ['res','Resolution',['Auto','Low','Med','High']],
     ['shadows','Shadows',['Auto','Off','Low','Med','High']],
-    ['stats','Performance',['On','Off']],['aa','Anti-aliasing',['On','Off']],['fsr','Upscaling',['On','Off']]
+    ['stats','Performance',['On','Off']],['aa','Anti-aliasing',['On','Off']],['fsr','Upscaling',['On','Off']],
+    ['pace','Pace',Object.keys(gaits)]
   ]){
     if(key==='time'||key==='res')add(panel,'h3','',key==='time'?'Environment':'Graphics');
+    if(key==='pace')add(panel,'h3','','Controls');
     let value;
     try{value=localStorage.getItem('tor3d.'+key)}catch{}
     settings[key]=values.includes(value)?value:defaults[key];
     inputs[key]=select(panel,name,values,v=>{
       settings[key]=v;
       try{localStorage.setItem('tor3d.'+key,v)}catch{}
-      commands.configure();
+      if(key!=='pace')commands.configure();
     });
     inputs[key].value=settings[key];
   }
@@ -153,8 +156,7 @@ export function controls(root,options,on,commands){
     commands.configure();
     notify('Settings reset',1500);
   });
-  add(panel,'h3','','Controls');
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move, hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G to walk, WASD to move. Hold Shift or slide Move up to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
   const credit=add(panel,'a','','xiaoxihome.com');
   credit.href='https://xiaoxihome.com/';
@@ -250,8 +252,28 @@ export function controls(root,options,on,commands){
   }
   on(reverse,'pointerdown',e=>{reverse.setPointerCapture(e.pointerId);commands.reverse(true)});
   on(reverse,'lostpointercapture',()=>commands.reverse(false));
-  on(move,'pointerdown',e=>{move.setPointerCapture(e.pointerId);commands.move(true)});
-  on(move,'lostpointercapture',()=>commands.move(false));
+  let movePointer=null,moveY;
+  on(move,'pointerdown',e=>{
+    if(movePointer!==null||e.button!==0)return;
+    e.preventDefault();
+    move.setPointerCapture(e.pointerId);
+    movePointer=e.pointerId;
+    moveY=e.clientY;
+    commands.move(true);
+  });
+  on(move,'pointermove',e=>{
+    if(movePointer!==e.pointerId)return;
+    const sprint=moveY-e.clientY>28&&reverse.hidden;
+    move.classList.toggle('sprint',sprint);
+    commands.sprint(sprint);
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])on(move,name,e=>{
+    if(movePointer!==e.pointerId)return;
+    movePointer=null;
+    move.classList.remove('sprint');
+    commands.sprint(false);
+    commands.move(false);
+  });
   let jumpPointer=null;
   on(jump,'pointerdown',e=>{
     if(jumpPointer!==null||e.button!==0)return;

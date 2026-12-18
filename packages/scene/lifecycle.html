@@ -71,6 +71,17 @@ async function test(){
   pad.setPointerCapture=()=>{};
   await hold('Touch Jump',()=>touch('pointerdown'),()=>touch('pointerup'));
   delete pad.setPointerCapture;
+  const move=host.querySelector('[aria-label="Move"]');
+  move.setPointerCapture=()=>{};
+  const slide=(type,clientY)=>move.dispatchEvent(new PointerEvent(type,{pointerId:8,pointerType:'touch',clientY}));
+  for(const release of ['pointerup','pointercancel','lostpointercapture']){
+    slide('pointerdown',150);
+    slide('pointermove',110);
+    check(move.classList.contains('sprint'),'Slide up to run');
+    slide(release,110);
+    check(!move.classList.contains('sprint'),'Run released on '+release);
+  }
+  delete move.setPointerCapture;
   walk.click();
   function hidden(value){
     Object.defineProperty(document,'hidden',{configurable:true,value});

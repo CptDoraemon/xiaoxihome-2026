@@ -1,3 +1,5 @@
+import {gaits} from './src/locomotion.js';
+
 // A single continuous walk covers every directed pairing exactly once.
 // Distances use the same exterior stride as live W/A/S/D. No position
 // changes or camera access are needed after starting at Equinox.
@@ -10,10 +12,10 @@ export const terminals=[
 
 export function* bridgeWalk(){
   let x=0,z=0,t=.5;
-  const speed=4.75;
+  const speed=gaits.Jog.speed;
   function* segment(u,v){
     const dx=u-x,dz=v-z;
-    const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.16);
+    const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/(speed*.05));
     for(let i=0;i<steps;i++){
       if(Math.abs(dx)>1e-6)yield {key:dx>0?'KeyD':'KeyA',dt:Math.abs(dx)/steps/speed};
       if(Math.abs(dz)>1e-6)yield {key:dz>0?'KeyS':'KeyW',dt:Math.abs(dz)/steps/speed};

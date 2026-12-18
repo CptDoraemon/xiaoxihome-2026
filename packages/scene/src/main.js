@@ -1,3 +1,4 @@
+import {footMotion,gaits} from './locomotion.js';
 import {walkEntry} from './walk-entry.js';
 import {portal} from './portal.js';
 import {viewRange} from './view-range.js';
@@ -152,6 +153,7 @@ async function start(T,root,options,stage,abort){
   const atmosphere=lighting(T,scene,sun,sky,map.water);
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,waterClock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
+  const walking=footMotion();
   let action=null,riding=null,hover=false,clicked=false,full=false;
   let frames=0,elapsed=0,res,shadow,adaptive,triangles=0;
   let speed=0,steering=0;
@@ -189,6 +191,7 @@ async function start(T,root,options,stage,abort){
       else jump('TouchJump');
     },
     reverse:down=>down&&riding?.drive?keys.add('TouchReverse'):keys.delete('TouchReverse'),
+    sprint:down=>down?keys.add('TouchRun'):keys.delete('TouchRun'),
     move:down=>down?keys.add('KeyW'):keys.delete('KeyW'),
     cockpit:toggleCockpit,
     full:async ()=>{
@@ -291,7 +294,8 @@ async function start(T,root,options,stage,abort){
     park.reset();
     tram.clear();
     speed=steering=height=velocity=0;
-    keys.clear();
+    clearMovement();
+    map.player.reset();
     city.clear();
     tower.clear();
     chase=Infinity;
@@ -375,7 +379,7 @@ async function start(T,root,options,stage,abort){
     arrival=null;
     if(reduced.matches){travel(name);return}
     transfer={name,start:clock,arrived:false};
-    keys.clear();
+    clearMovement();
     action=null;
     ui.dest.disabled=true;
     ui.interact.hidden=true;
@@ -386,7 +390,7 @@ async function start(T,root,options,stage,abort){
   function finishTravel(){
     if(!transfer)return;
     transfer=null;
-    keys.clear();
+    clearMovement();
     player.scale.setScalar(1);
     ui.dest.disabled=false;
     root.classList.remove('travelling');
@@ -416,7 +420,8 @@ async function start(T,root,options,stage,abort){
     park.reset();
     tram.clear();
     speed=steering=height=velocity=0;
-    keys.clear();
+    clearMovement();
+    map.player.reset();
     city.clear();
     tower.clear();
     chase=Infinity;
@@ -479,12 +484,13 @@ async function start(T,root,options,stage,abort){
   function useLookout(spot){
     lookout={...spot,previous:[yaw,pitch]};
     yaw=spot.yaw;pitch=spot.pitch;
-    keys.clear();
+    clearMovement();
     root.classList.toggle('scope',!!spot.fov);
     ui.dest.disabled=!!(spot.fov||spot.rest);
     canvas.focus({preventScroll:true});
   }
   function interact(){
+    walking.stop();
     arrival=null;
     if(mode!=='walk'||paused||lost||transfer)return;
     // A boarding prompt can disappear as soon as the vehicle moves.
@@ -502,7 +508,7 @@ async function start(T,root,options,stage,abort){
         ui.dest.disabled=false;
         yaw=exit;pitch=.12;
         height=velocity=0;
-        keys.clear();
+        clearMovement();
         action=null;
       }
       return;
@@ -691,8 +697,6 @@ async function start(T,root,options,stage,abort){
     let dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp');
     if(riding?.drive&&keys.has('TouchReverse'))dz=1;
     const platform=tram.wait(p);
-    const stride=dt*(p.x<caveMouth||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z)?2.8:4.75)/Math.max(1,hypot(dx,dz));
-    const x=(dx*cos(yaw)+dz*sin(yaw))*stride,z=(dz*cos(yaw)-dx*sin(yaw))*stride;
     if(free){
       const amount=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?42:14)/Math.max(1,hypot(dx,dz));
       p.x+=amount*(dx*cos(yaw)+dz*cos(pitch)*sin(yaw));
@@ -733,6 +737,10 @@ async function start(T,root,options,stage,abort){
       p.copy(riding.v.position);
       p.y+=.46;
     }else{
+      const pace=keys.has('ShiftLeft')||keys.has('ShiftRight')||keys.has('TouchRun')?'Run':ui.settings.pace;
+      const confined=p.x<caveMouth||platform||ferry.hint(p)||enclosed(p.x,p.z)||city.active||tower.active||map.york.indoors(p.x,p.z);
+      const stride=Math.min(gaits[pace].speed,confined?gaits.Jog.speed:gaits.Run.speed)/Math.max(1,hypot(dx,dz));
+      const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       for(const [a,b] of [[x,0],[0,z]]){
         const h=surface(p.x+a,p.z+b);
         if(h!==null&&(!inPark(p.x+a,p.z+b)||Math.abs(h-p.y+height)<.56)){p.x+=a;p.z+=b;p.y=h+height}
@@ -743,18 +751,21 @@ async function start(T,root,options,stage,abort){
       height=Math.max(0,height+(velocity-=16*dt)*dt);
       if(!height)velocity=0;
       p.y+=height;
-      if(x||z)player.rotation.y=Math.atan2(x,z);
+      if(hypot(p.x-startX,p.z-startZ)>.0001){
+        const turn=Math.atan2(p.x-startX,p.z-startZ)-player.rotation.y;
+        player.rotation.y+=Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*18));
+      }
     }
     const travelDistance=city.active||tower.active||riding?0:hypot(p.x-startX,p.z-startZ);
     if(tower.climb)player.rotation.y=yaw+PI;
-    map.player.pose(travelDistance,!!riding,height,reduced.matches,tower.climb);
+    map.player.pose(travelDistance,!!riding,height,reduced.matches,tower.climb,dt);
     const near=({points})=>points.some(([x,z])=>hypot(p.x-x,p.z-z)<2);
     const board=!riding&&platform&&tram.board(p);
     if(board){
       action={label:board.label,run(){
         board.run();
         if(!tram.aboard)return;
-        keys.clear();
+        clearMovement();
         height=velocity=yaw=0;pitch=.12;
         canvas.focus({preventScroll:true});
       }};
@@ -773,7 +784,7 @@ async function start(T,root,options,stage,abort){
     const seat=!riding&&!action&&ferry.seat(p);
     if(seat)action={label:'Sit on ferry',run(){
       ferrySeat=seat;
-      keys.clear();
+      clearMovement();
       yaw=seat.yaw;pitch=.06;
       map.player.pose(0,true);
     }};
@@ -862,7 +873,7 @@ async function start(T,root,options,stage,abort){
     advanceTravel();
     if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
     if(mode==='walk'){
-      if(transfer)keys.clear();
+      if(transfer)clearMovement();
       if(arrival&&keys.size)arrival=null;
       walk(dt);
       if(transfer){
@@ -1087,7 +1098,8 @@ async function start(T,root,options,stage,abort){
     frame=requestAnimationFrame(tick);
   }
 
-  function clear(){keys.clear();pointers.clear();hover=clicked=false;steering=0}
+  function clearMovement(){keys.clear();walking.stop()}
+  function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}
   on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);
   on(window,'keydown',e=>{
