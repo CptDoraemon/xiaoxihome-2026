@@ -198,3 +198,4 @@ version and gets a line in the change log below.
 - CN Tower has a wider entrance, updated plaza and new camera framing. Existing travel names, lift and ladder interactions and public API are unchanged.
 - SkyPod has a smaller footprint and a side landing for the ladder. The same climb and descend actions remain available.
 - Shorter SkyPod roof and floor trim retain the same travel and ladder destinations.
+- Aquarium roof seams and fascia now share a single shell. No interaction or API changes.

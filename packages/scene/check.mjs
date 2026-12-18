@@ -559,6 +559,19 @@ for(const x of [-.39,0,.39])for(const dz of [-.35,0,.35])for(const dir of [-1,1]
   assert.equal(ray.intersectObject(map.tower.root,true).length,0,'Glass lift clearance');
 }
 
+// Shoot through the old ceiling overlap from both sides. Include the
+// world batches so a separate box can't reintroduce a second face.
+{
+  const roof=scene.getObjectByName('Aquarium roof');
+  const surfaces=[roof,...scene.children.filter(m=>m.isInstancedMesh&&m.geometry.type==='BoxGeometry')];
+  for(const side of [-1,1])for(let i=0;i<24;i++){
+    const start=roof.localToWorld(new T.Vector3(9+side*4.3,3.533,7.87+(i+.37)*12.45/24));
+    const ray=new T.Raycaster(start,new T.Vector3(-side,0,0),0,.12);
+    const hits=ray.intersectObjects(surfaces,false);
+    assert.equal(hits.length,1,'Single aquarium fascia at '+start.toArray());
+    assert.equal(hits[0].object,roof);
+  }
+}
 const {park,aquarium,game}=map;
 assert.ok(game.occupied(...park.mound));
 assert.ok(!game.occupied(...park.home));

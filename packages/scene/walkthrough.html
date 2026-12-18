@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Tower:[],TowerPhone:[],
+  Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -112,6 +112,17 @@ async function run(name){
       tilt(-49,-85);tick();capture('Across the water');
       tilt(0,-345);tick();capture('Rear');
       key('KeyG',true);key('KeyG',false);
+    }else if(name==='AquariumRoof'){
+      select('Camera views','Aquarium');
+      setTime('Day');
+      for(let i=0;i<64;i++)tick();
+      const rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-520,clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+      for(let i=0;i<8;i++){
+        tilt(i===0?-40:0,131);
+        tick();
+        capture('Roof '+(i+1));
+      }
     }else if(name==='OrbitFalls'){
       select('Camera views','Niagara');
       for(let i=0;i<60;i++)tick();

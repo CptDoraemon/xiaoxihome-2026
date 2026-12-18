@@ -126,7 +126,8 @@ function schools(api,parent){
 
 function shell(api){
   const {T,scene,box,sign,rod}=api;
-  const {quad,geometry}=facets(T);
+  const {tri,quad,geometry}=facets(T);
+  const soffit=3.47;
   const trim=0xd0deec;
   // Each folded bay has a pointed outer wing and a high, bowed strip of roof glazing.
   for(let bay=0;bay<3;bay++){
@@ -145,17 +146,27 @@ function shell(api){
         if(j===2)rod(trim,c,d,.04);
         if(i===12)rod(trim,b,c,.04);
       }else quad(a,b,c,d,(i+j)%3?ivory:0xe9e4f2,trim);
-      const edge=(p,q)=>quad(p,q,[q[0],3.49,q[2]],[p[0],3.49,p[2]],trim,ivory);
-      if(!j)edge(a,b);
-      if(j===3)edge(c,d);
+      // Adjacent bays meet along a valley. Only the two raised wing
+      // tips need vertical faces there, never two full overlapping skirts.
+      const edge=(p,q)=>quad(p,q,[q[0],soffit,q[2]],[p[0],soffit,p[2]],ivory);
+      if(!j){
+        if(!bay)edge(a,b);
+        else if(!i)tri(a,b,[a[0],a[1]-.86,a[2]],ivory);
+        else if(i===13)tri(a,b,[b[0],b[1]-.86,b[2]],ivory);
+      }
+      if(j===3&&bay===2)edge(c,d);
       if(!i)edge(a,d);
       if(i===13)edge(b,c);
     }
   }
+  // Close the underside directly so a ceiling box cannot duplicate
+  // the lower strip of either side wall.
+  quad([4.77,soffit,20.32],[4.77,soffit,7.87],[13.23,soffit,7.87],[13.23,soffit,20.32],ivory);
   const roof=new T.Mesh(geometry(),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+  roof.name='Aquarium roof';
   roof.castShadow=true;
   scene.add(roof);
-  box(ivory,9,3.52,14.1,8.46,.1,12.51);
+
   for(const s of [-1,1]){
     box(0x1665a1,9+4*s,1.75,14,.14,3.5,12);
     for(let j=0;j<=16;j++){
