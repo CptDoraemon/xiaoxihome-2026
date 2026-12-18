@@ -60,6 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
+  Tower:[],TowerPhone:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -83,7 +84,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -99,7 +100,19 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
-    if(name==='OrbitFalls'){
+    if(name.startsWith('Tower')){
+      select('Camera views','CN Tower');
+      for(const preset of ['Day','Dusk','Night']){
+        setTime(preset);
+        for(let i=0;i<65;i++)tick();
+        capture(preset);
+      }
+      setTime('Dusk');
+      for(let i=0;i<65;i++)tick();
+      tilt(-49,-85);tick();capture('Across the water');
+      tilt(0,-345);tick();capture('Rear');
+      key('KeyG',true);key('KeyG',false);
+    }else if(name==='OrbitFalls'){
       select('Camera views','Niagara');
       for(let i=0;i<60;i++)tick();
       for(let i=0;i<8;i++){
@@ -215,7 +228,7 @@ async function run(name){
     const routes={
       NorthLoop:['CN Tower',[16,-9],...Tower.slice(3,6),TowerWest[1],
         ...NorthWest.slice(1),...NorthEast.slice(1),TowerEast[0],...Tower.slice(10),
-        [16,-11.55],'Enter CN Tower'],
+        [16,-10.45],'Enter CN Tower'],
       Fountain:['York University',[-16,-12.5],...Campus.slice(5,7),...Garden,
         Campus[2],Campus[1],...Campus.slice(2,6),[-16,-15.4],'Vari Hall lobby'],
       MarketLoop:['Hot dog stand',[-26,21.5],...Hall.slice(8),...Square.slice(1,5),
@@ -225,7 +238,7 @@ async function run(name){
       College:['York University',[-16,-12.5],...Campus.slice(5,16),[-16,-19.7],'Vari Hall lobby'],
       PlazaLoop:['CN Tower',[16,-9],...Tower.slice(2,6),...TowerWest.slice(1),
         ...Tower.slice(1,3),...TowerEast.slice(2,-1).reverse(),TowerEast[1],TowerEast[0],
-        ...Tower.slice(10),[16,-11.55],'Enter CN Tower'],
+        ...Tower.slice(10),[16,-10.45],'Enter CN Tower'],
       Pier:['Aquarium',[8.5,25],...Harbour.slice(1,6).reverse(),...Pond.slice(1),
         ...Harbour.slice(9),[21.75,21.18],'roof'],
       Waterside:['Marina',[16,29],...Marina.slice(1,4).reverse(),Harbour[6],
@@ -297,6 +310,26 @@ async function run(name){
         await until(()=>hint().includes('Exit'),'arrival');
         interact();
         if(host.querySelector('.where').textContent==='GO train')throw Error('Missed exit');
+      }
+    }
+    if(name.startsWith('Tower')){
+      select('Teleport','CN Tower');
+      tick();capture('Plaza');
+      hold('KeyW',1.45/gaits.Run.speed);
+      capture('Entrance');
+      function ride(label,frames){
+        const hint=host.querySelector('.hint').textContent;
+        if(!hint.includes(label))throw Error('Missed '+label+' · '+hint);
+        key('KeyE',true);key('KeyE',false);
+        for(let i=0;i<frames;i++){tick();if(i===65)capture('Moving lift')}
+      }
+      ride('Enter CN Tower',24);
+      capture('Lobby');
+      hold('KeyW',1.64/gaits.Run.speed);
+      for(let i=0;i<6;i++)tick();
+      ride('Glass lift',126);capture('Centre Pod');
+      for(const stop of ['CN Tower patio','SkyPod']){
+        select('Teleport',stop);tick();capture(stop);
       }
     }
     if(name==='CityPier'){

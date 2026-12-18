@@ -351,9 +351,10 @@ async function start(T,root,options,stage,abort){
       if(name==='GO Station'){yaw=.75;pitch=.57;focus.set(-50,.25,14);distance=32}
       if(name==='Niagara'){yaw=PI;pitch=.19;focus.set(-216+fallsRegion.dx,8,fallsRegion.dz+23);distance=81}
       if(name==='York University'){yaw=.26;pitch=.58;focus.set(-16,3.2,-17);distance=33}
-      if(name==='CN Tower'){yaw=.28;pitch=.42;focus.set(16,19,-16);distance=61}
+      if(name==='CN Tower'){yaw=.32;pitch=.14;focus.set(16,20,-16);distance=64}
     }
     portraitSetback=(name==='Airport'||name==='Centre Island') ? .15 : 0;
+    if(name==='CN Tower')portraitSetback=-.37;
     if(name==='Hiking Island')islandFrame();
     if(from){
       const arc=Math.min(110,from.point.distanceTo(focus)*.65);
@@ -462,6 +463,9 @@ async function start(T,root,options,stage,abort){
     if(name==='Mountain lookout')pitch=.21;
     if(name==='Campfire')pitch=.056;
     if(name==='Hot dog stand')pitch=.09;
+    if(name==='CN Tower')pitch=-.12;
+    if(name==='SkyPod')pitch=.68;
+    if(name==='Centre Pod'||name==='CN Tower patio')pitch=.48;
     if(name==='City Hall'){yaw=walkSpawn.yaw;pitch=walkSpawn.pitch}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=2.46;pitch=-.11}
@@ -874,6 +878,8 @@ async function start(T,root,options,stage,abort){
     map.traffic.advance(dt,mode==='walk'&&!riding&&!free?p:absent,map.car);
     waterClock+=dt*(reduced.matches ? .4 : 1);
     map.update(clock,mode==='walk'?p:absent,waterClock);
+    // Reuse the real lift for skyline views. Entering Walk resets it to the lobby.
+    if(mode==='orbit')map.tower.cabin.position.y=10+8*cos((reduced.matches?0:clock)*.35);
     // Keep the static shadow cache, refreshing it in steps during roof travel.
     if(shadow&&shadowRoof!==park.opening&&(Math.abs(shadowRoof-park.opening)>.055||park.opening===park.openingTarget)){
       shadowRoof=park.opening;

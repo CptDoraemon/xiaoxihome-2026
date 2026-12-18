@@ -120,7 +120,7 @@ export function studio(T, scene) {
     bar.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.sub(u).normalize());
     return bar;
   }
-  function tree(x,z,size=1,autumn=false,y=0,conifer=false){
+  function tree(x,z,size=1,autumn=false,y=0,conifer=false,palette=null){
     // Local seed keeps planting independent of build order.
     const seed=Math.sin(x*67.47+z*18.37)*4358.55;
     const f=seed-Math.floor(seed), a=f*31;
@@ -128,7 +128,7 @@ export function studio(T, scene) {
     planting={x,z,top:y+3.45*h,radius:h*1.32,hidden:false,parts:[]};
     trees.push(planting);
     cyl(0x74412e,x,y+.83*h,z,.115*h,1.66*h,.115*h);
-    if(conifer || (!autumn && f<.16)){
+    if(conifer || (!palette && !autumn && f<.16)){
       for(let j=0;j<3;j++){
         const w=(.93-j*.18)*h;
         cone([0x176a50,0x389749,0x80bb39][j],x,y+(1.52+j*.64)*h,z,w,1.63*h,w).rotation.y=a+j;
@@ -136,9 +136,9 @@ export function studio(T, scene) {
       planting=null;
       return;
     }
-    const colors=autumn
+    const colors=palette || (autumn
       ? f<.47?[0xb83b17,0xfa6314,0xff9d18]:[0xd26212,0xffae0d,0xffdd34]
-      : f<.37?[0xbe4575,0xff8bb0,0xffd0da]:f<.7?[0x458728,0x92bd21,0xc8df38]:[0x24703d,0x53a532,0x92cd40];
+      : f<.37?[0xbe4575,0xff8bb0,0xffd0da]:f<.7?[0x458728,0x92bd21,0xc8df38]:[0x24703d,0x53a532,0x92cd40]);
     for(let j=0;j<4;j++){
       const angle=a+j*2.4, dx=Math.cos(angle)*h*.57, dz=Math.sin(angle)*h*.57;
       const top=y+(1.69+.13*j)*h;

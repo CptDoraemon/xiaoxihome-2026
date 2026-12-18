@@ -505,8 +505,13 @@ function towerWalk(x,z){
   }
   assert.fail('Tower walkway missing from '+towerVisitor.toArray()+' to '+[x,z]);
 }
-towerVisitor.set(16,0,-11.53);
+towerVisitor.set(16,0,-10.45);
 towerRide('Enter CN Tower');
+// The expanded lobby has a continuous route behind the ticket desk.
+for(let i=0;i<48;i++){
+  const a=i*Math.PI/24;
+  assert.equal(towerRoute.surface(16+4*Math.sin(a),-16+4*Math.cos(a)),0);
+}
 towerWalk(16,-13.63);
 towerRide('Glass lift to Centre Pod');
 assert.equal(map.tower.cabin.position.y,towerVisitor.y,'Cabin follows passenger to the pod');
@@ -524,7 +529,7 @@ towerWalk(16,-17.85);
 towerRide('Descend to Centre Pod');
 towerWalk(16,-13.64);
 towerRide('Glass lift to lobby');
-towerWalk(16,-12.92);
+towerWalk(16,-11.94);
 towerRide('Exit CN Tower',true);
 towerRoute.teleport('CN Tower patio');
 towerRoute.prompt()?.run();
@@ -541,6 +546,13 @@ for(const [lo,hi,z] of [[22.15,24.84,-1.20],[24.84,31.55,1.06]]){
       new T.Vector3(0,dir,0),0,hi+1.88-lo);
     assert.equal(r.intersectObject(map.tower.cabin.parent,true).length,0,'Ladder clearance');
   }
+}
+
+// The car is parked downstairs. Check the shaft through both slab openings.
+for(const x of [-.39,0,.39])for(const dz of [-.35,0,.35])for(const dir of [-1,1]){
+  const ray=new T.Raycaster(new T.Vector3(16+x,dir===1?2.3:24,-14.63+dz),
+    new T.Vector3(0,dir,0),0,21.7);
+  assert.equal(ray.intersectObject(map.tower.root,true).length,0,'Glass lift clearance');
 }
 
 const {park,aquarium,game}=map;
@@ -1241,7 +1253,7 @@ console.log('Driven both underpasses and York to Niagara and back passed');
     camera.rotation.set(.145,yaw,0,'YXZ');
     camera.updateMatrixWorld();
     for(const x of [-16,16])for(const z of [-16,16]){
-      const point=new T.Vector3(x,x===16&&z===-16?39.53:4,z).project(camera);
+      const point=new T.Vector3(x,x===16&&z===-16?40.72:4,z).project(camera);
       assert.ok(Math.abs(point.x)<1&&Math.abs(point.y)<.93,'Summit landmark framing');
     }
   }

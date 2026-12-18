@@ -194,7 +194,7 @@ export function world(T,scene) {
     lamp(x+side*.76,18.96);
     lamp(x,25.98);
   }
-  for(const [x,z,r] of [[16,-16,5.9],[-5.8,19.46,1.96]]){
+  for(const [x,z,r] of [[16,-16,7.79],[-5.8,19.46,1.96]]){
     cyl(0xb78b71,x,.012,z,r,.024,r);
     cyl(cream,x,.032,z,r-.15,.023,r-.15);
     for(let i=0;i<16;i++){
@@ -438,17 +438,19 @@ export function world(T,scene) {
   barriers.push((x,z,y=0)=>{
     if(y>1.08)return false;
     const u=abs(x-16),v=abs(z+16),r=u*u+v*v;
-    return r>6.58**2&&r<8.36**2&&Math.min(u,v)>1.48&&abs(u-v)>1.86;
+    return r>7.72**2&&r<9.22**2&&Math.min(u,v)>1.72&&abs(u-v)>2.32;
   });
   for(let i=0;i<64;i++){
     if(i%8<3||i%8>5)continue;
     const a=tau*i/64;
-    for(const [r,w,h,c] of [[6.91,.16,.3,cream],[7.48,1.06,.24,0x78a937],[8.06,.16,.3,cream]]){
+    for(const [r,w,h,c] of [[7.94,.16,.36,cream],[8.48,1,.3,0x78a937],[9.02,.16,.36,cream]]){
       box(c,16+r*sin(a),h/2,-16+r*cos(a),r*.1,h,w).rotation.y=a;
     }
-    const x=16+7.5*sin(a),z=-16+7.5*cos(a);
+    const x=16+8.48*sin(a),z=-16+8.48*cos(a);
     rock(0x569339,x,.41,z,.67,.43,.64);
     if(i%4===0)lamp(x,z);
+    // Blossom trees flank the paths, away from the axial entrances.
+    if(i%8===5)tree(x,z,.88,false,.32,false,[0xde5981,0xff95a7,0xffc8cd]);
     for(let j=0;j<5;j++)rock([0xff5977,0xffc3ce,0xffba37][(i>>2)%3],x+.39*sin(j*4),.73+.09*cos(j),z+.39*cos(j*4),.18,.16,.18);
   }
 
