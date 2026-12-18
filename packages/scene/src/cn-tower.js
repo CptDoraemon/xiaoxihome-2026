@@ -192,14 +192,13 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
   ring(0xae8a71,1.85,floors.patio+.01);
   C(shell,0,27.98,0,.67,6.32,.48);
   // Keep the existing hatch clear at all four corners. Step off sideways.
-  slab(1.59,floors.sky-.15,.14,0xdbbca1,[upperHole]);
-  slab(1.61,floors.sky,.15,stone,[upperHole]);
-  curtain(radius.sky,floors.sky+.08,1.95,20);
+  slab(1.61,floors.sky,.16,stone,[upperHole]);
+  curtain(radius.sky,floors.sky+.08,1.57,20);
   ring(trim,1.6,floors.sky+.11);
-  ring(red,1.59,33.56);
-  C(shell,0,33.69,0,1.6,.2,1.12);
-  C(shell,0,32.51,0,.52,2.28,.39);
-  C(trim,0,34,0,.54,.41,.4);
+  ring(red,1.59,33.17);
+  C(shell,0,33.27,0,1.59,.14,1.02);
+  C(shell,0,32.32,0,.52,1.86,.39);
+  C(trim,0,33.75,0,.54,.9,.4);
   C(shell,0,35.65,0,.39,2.92,.19);
   C(red,0,37.62,0,.19,1.02,.154);
   C(shell,0,38.82,0,.154,1.38,.103);
@@ -236,8 +235,8 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
     furniture.push([level,x,z,a]);
   }
   ring(warm,2.67,24.33);
-  ring(warm,1.31,33.56);
-  for(const [r,y,n] of [[2.84,24.325,18],[1.27,33.55,10]]){
+  ring(warm,1.31,33.17);
+  for(const [r,y,n] of [[2.84,24.325,18],[1.27,33.16,10]]){
     for(let i=0;i<n;i++){
       const a=2*PI*i/n;
       C(warm,r*sin(a),y,r*cos(a),.058,.025);

@@ -460,6 +460,7 @@ function checkClimber(yaw){
     return bars.some(box=>box.containsPoint(palm));
   }),'Hand on rendered rung');
   const bounds=explorerBounds();
+  if(towerVisitor.z>-16)assert.ok(bounds.max.y<31.55+1.58,'Climber clears SkyPod lights');
   const z=towerVisitor.z<-16?-17.21:-14.96;
   assert.ok(bounds.min.x>15.54&&bounds.max.x<16.46&&bounds.min.z>z-.43&&bounds.max.z<z+.43,'Clothed hatch clearance');
 }
@@ -542,10 +543,11 @@ assert.equal(map.tower.cabin.position.y,0);
 console.log('CN Tower entrance, glass lift, both ladders, deck edges and return routes passed');
 
 // Cast both ways to catch even single-sided floor caps across a hatch.
-for(const [lo,hi,z] of [[22.15,24.84,-1.20],[24.84,31.55,1.06]]){
+// Allow at least 20 cm above the 1.36 m explorer in the low SkyPod.
+for(const [lo,hi,z,clearance] of [[22.15,24.84,-1.20,1.93],[24.84,31.55,1.06,1.58]]){
   for(const x of [-.31,0,.31])for(const dz of [-.29,0,.29])for(const dir of [1,-1]){
-    const r=new T.Raycaster(new T.Vector3(16+x,dir===1?lo+.05:hi+1.93,-16+z+dz),
-      new T.Vector3(0,dir,0),0,hi+1.88-lo);
+    const r=new T.Raycaster(new T.Vector3(16+x,dir===1?lo+.05:hi+clearance,-16+z+dz),
+      new T.Vector3(0,dir,0),0,hi+clearance-.05-lo);
     assert.equal(r.intersectObject(map.tower.cabin.parent,true).length,0,'Ladder clearance');
   }
 }

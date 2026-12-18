@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** CN Tower facelift and smaller SkyPod verified locally. Desktop and portrait IAB tours, full geometry checks and production build passed. No publication. Preserve concurrent Wuhan files.
+**Current handover status.** CN Tower and shorter SkyPod verified locally. The SkyPod is 1.99 m tall outside. Tested climber bounds and 1.58 m clear height, both IAB layouts and production build. No publication. Preserve Wuhan work.
 
 ## Checkpoints before compaction
 
@@ -510,3 +510,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Full geometry suite passed, including both directions through the lift openings, the interior circuit, ladder round trips and 505 m of downtown paths. Scene, multiplayer and production builds passed.
 - Built-in browser Tower and TowerPhone covered day, dusk, night, walking in, riding the lift and visiting the upper decks. PlazaLoop, NorthLoop and Waterfront passed. Mobile testing used a portrait viewport. No physical phone or mobile GPU measurements.
 - Reduced SkyPod exterior radius from 2.08 to 1.72. Preserved headroom and checked walking between the new side landing and downtown viewpoint in both directions.
+- Shortened SkyPod by 0.59 m while retaining floor height and diameter. Checked 1.58 m clear height against the climbing pose and verified desktop and portrait tower tours.
