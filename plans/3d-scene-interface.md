@@ -8,7 +8,7 @@ M01 keeps the preview region behind the loader. The scene passes the common sola
 
 The homepage loads the rebuilt Toronto and Niagara scene directly. The development URL is
 `/scene/toronto.js`. Vite replaces this with the content-hashed scene URL for GitHub Pages.
-For V3, `?scene=preview` loads the flight module at the airport and the Wuhan region at cruise or on Skip. Toronto's preview-only Walk → Travel to → Wuhan shortcut loads the region directly on selection, without a flight or a camera preset. Toronto stays resident for the return. Other URLs keep the Toronto experience. The archived 202612135 script is preserved
+For V3, `?region=wuhan` also enables the technical preview and opens Explore in Walk on the Yangtze bridge. It works with or without `scene=preview`. Toronto is prepared for the return. Exiting preview clears both preview parameters. `?scene=preview` alone loads the flight module at the airport and the Wuhan region at cruise or on Skip. Toronto's preview-only Walk → Travel to → Wuhan shortcut loads the region directly on selection, without a flight or a camera preset. Toronto stays resident for the return. Other URLs keep the Toronto experience. The archived 202612135 script is preserved
 and never requested by the page.
 
 - **Scene source** lives in `packages/scene/src/`. Vite compiles the package in memory for dev and production.
@@ -38,9 +38,10 @@ interface SceneOptions {
   previewLabels?: { enter: string; exit: string };
   onTogglePreview?: () => void;
   // Preview only. The flight module is independent of the destination.
+  initialRegion?: 'wuhan'; // Start on the bridge via the direct travel path.
   loadFlight?: () => Promise<typeof import('../packages/scene/src/wuhan/flight.js')>;
   loadWuhan?: () => Promise<typeof import('../packages/scene/src/wuhan/index.js')>;
-  wuhanArt?: (portrait: boolean) => string; // Resolve one image at cruise or Skip, never at init.
+  wuhanArt?: (portrait: boolean) => string; // Resolve one image on direct entry, travel, cruise or Skip.
   stats?: boolean;                                  // FPS and draw calls default to hidden. Saved Settings take priority.
   title?: { level: 1 | 2 | 3 | 4 | 5 | 6 } | false; // HUD heading level, or no heading. Default { level: 2 }.
   keyboard?: 'focus' | 'global';                    // 'focus' (default): shortcuts only while the scene has focus or the pointer is over it.

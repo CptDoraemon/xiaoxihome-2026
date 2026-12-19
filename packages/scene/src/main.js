@@ -42,7 +42,8 @@ export function init(target,options={}){
   loader.className='scene-loader';
   loader.style.cssText='position:absolute;inset:0;z-index:3;display:grid;justify-items:center;align-content:end;gap:9px;padding-bottom:6vh;color:white;font:600 14px "DM Sans",sans-serif;text-shadow:0 1px 5px #142342;pointer-events:none';
   const orientation=host.clientWidth>host.clientHeight?'wide':'tall';
-  const picture=options.loader?.[orientation];
+  const directWuhan=options.initialRegion==='wuhan'&&!!options.loadWuhan;
+  const picture=(directWuhan&&options.wuhanArt?.(orientation==='tall'))||options.loader?.[orientation];
   if(typeof picture==='string'&&picture){
     const fallback=new URL('loader-'+orientation+'.webp',assetBase).href;
     let primary;
@@ -52,7 +53,7 @@ export function init(target,options={}){
   }
   const status=document.createElement('span'),bar=document.createElement('progress');
   status.setAttribute('role','status');
-  bar.setAttribute('aria-label','Loading Toronto');
+  bar.setAttribute('aria-label',directWuhan?'Loading Wuhan':'Loading Toronto');
   bar.style.cssText='width:min(256px,60%);height:7px;accent-color:#ffd383';
   loader.append(status,bar);
   root.append(loader);
@@ -67,7 +68,7 @@ export function init(target,options={}){
       clearTimeout(slow);
       stage('Building the city…',.35);
       await new Promise(requestAnimationFrame);
-      const handle=await start(T,root,options,stage,abort);
+      const handle=await start(T,root,options,stage,abort,directWuhan);
       stage('Ready',1);
       if(matchMedia('(prefers-reduced-motion: reduce)').matches)loader.remove();
       else loader.animate([{opacity:1},{opacity:0}],{duration:650,fill:'forwards'}).onfinish=()=>loader.remove();
@@ -105,7 +106,7 @@ async function waitForDraws(gl){
   }finally{gl.deleteSync(fence)}
 }
 
-async function start(T,root,options,stage,abort){
+async function start(T,root,options,stage,abort,directWuhan){
   const {sin,cos,hypot,PI}=Math;
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const on=(el,type,fn,opts={})=>el.addEventListener(type,fn,{...opts,signal:abort.signal});
@@ -1306,13 +1307,13 @@ async function start(T,root,options,stage,abort){
       cancelFlight();
       ui.notify(direct?'Wuhan unavailable · Select Wuhan to retry':'Flight unavailable · Interact to retry',4000);
     }
-    // Toronto stays resident. Only request Wuhan on entering cruise or explicitly skipping.
+    // Toronto stays resident. Direct entry shares the shortcut and skips the flight.
     trip.load=async()=>{
       if(trip.loading||trip.to)return;
       trip.loading=true;
       trip.timeout=setTimeout(fail,20000);
       try{
-        if(options.wuhanArt){
+        if(!starting&&options.wuhanArt){
           const image=new Image();
           image.src=options.wuhanArt(camera.aspect<1);
           if(direct)overlay.style.backgroundImage='url("'+image.src+'")';
@@ -1638,6 +1639,10 @@ async function start(T,root,options,stage,abort){
   stage('Almost there…',.98);
   await waitForDraws(context);
   view('Hiking Island',true);
+  if(directWuhan){
+    stage('Loading Wuhan…',.99);
+    await depart('shortcut');
+  }
   starting=false;
   tick(performance.now());
   canvas.style.visibility='';
@@ -1661,7 +1666,7 @@ async function start(T,root,options,stage,abort){
       if(disposed)return;
       disposed=true;
       cancelFlight();
-      wuhan?.dispose();
+      if(wuhan){ui.region(null);wuhan.dispose()}
       cancelAnimationFrame(frame);
       leaveFull();abort.abort();
       walkingLens.dispose();

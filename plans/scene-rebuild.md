@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A2.1 Hanyang revision from 6c93a0b, direct curved link instead of roundabout. Local checks passed, waiting for review. Prior A2.1 verified locally from 8568460, compact .14 scale accepted for arterial study. User requested Guishan, Sheshan and raised bridge now. See latest log and ignored plans/wuhan-v3.md. Stop for review before A2.2, no push. Preview Walk → Travel to → Wuhan, toggle Walk for plan.
+Direct Wuhan link from c37e979. Check ?region=wuhan by itself and with scene=preview, lab exit and Toronto startup. Page loader and scene init changed. Wait for review before A2.2. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -607,3 +607,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Hanyang bend
 
 - Removed turning apron, island and special terrain blending. Retained the original arc and extended the center dashes. Arrival now on the outer sidewalk. Full scene regression, both walks, bus sweep, IAB Islands and IslandsPhone, production build and lazy HTML check passed. Updated A2-1/bend.jpg, plan, aerial, span and portrait. No push.
+
+## Direct Wuhan entry
+
+- Added region=wuhan to the page loader, reusing the preview travel shortcut before the first visible frame. Updated scene interface. Standalone and combined URLs landed on the bridge, lab exit restored Toronto. Corrected the region label and heading after inspecting the accessibility tree. Retest pending.

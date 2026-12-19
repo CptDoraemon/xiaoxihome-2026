@@ -52,7 +52,7 @@ export function controls(root,options,on,commands){
     timer=setTimeout(()=>notice.textContent='',duration);
   }
   const info=add(root,'div','info');
-  if(options.title!==false)add(info,'h'+([1,2,3,4,5,6].includes(options.title?.level)?options.title.level:2),'sr','XiaoxiHome - Toronto');
+  const heading=options.title!==false&&add(info,'h'+([1,2,3,4,5,6].includes(options.title?.level)?options.title.level:2),'sr','XiaoxiHome - Toronto');
   const stats=add(info,'output'),hint=add(root,'div','hint');
   stats.setAttribute('aria-live','off');
   hint.setAttribute('aria-live','polite');
@@ -195,8 +195,12 @@ export function controls(root,options,on,commands){
     option.value=option.textContent;
     option.textContent=display(option.value);
   }
+  const host=root.closest('.hero__scene');
+  const originalLabel=host?.getAttribute('aria-label');
   function region(points){
     close();
+    if(heading)heading.textContent=points?'XiaoxiHome - Wuhan':'XiaoxiHome - Toronto';
+    if(originalLabel)host.setAttribute('aria-label',points?'Interactive 3D model of Wuhan':originalLabel);
     landmarks=points?Object.keys(points):toronto;
     views.replaceChildren(...(points?['Overview',...landmarks,'Custom'].map(v=>new Option(v,v)):originalViews));
     views.lastElementChild.disabled=true;

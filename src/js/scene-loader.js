@@ -27,6 +27,9 @@ export function initScene(elementId) {
   if (!el?.dataset.sceneSrc) return;
 
   const src = el.dataset.sceneSrc;
+  const url = new URL(location.href);
+  const wuhan = url.searchParams.get('region') === 'wuhan';
+  const preview = wuhan || url.searchParams.get('scene') === 'preview';
   const explore = el.closest('.hero')?.querySelector('[data-explore-city]');
   const status = explore?.querySelector('.hero__city-status');
   const pauseBtn = document.querySelector('[data-scene-pause]');
@@ -74,16 +77,17 @@ export function initScene(elementId) {
           ...(el.dataset.sceneOptions ? JSON.parse(el.dataset.sceneOptions) : {}),
           onFullscreenChange: (fullscreen) => document.documentElement.classList.toggle('scene-fullscreen', fullscreen),
         };
-        const url = new URL(location.href);
-        const preview = url.searchParams.get('scene') === 'preview';
         options.onTogglePreview = () => {
           const next = new URL(location.href);
-          if (preview) next.searchParams.delete('scene');
-          else next.searchParams.set('scene', 'preview');
+          if (preview) {
+            next.searchParams.delete('scene');
+            if (wuhan) next.searchParams.delete('region');
+          } else next.searchParams.set('scene', 'preview');
           next.hash = 'explore';
           location.assign(next.href);
         };
         if (preview) {
+          if (wuhan) options.initialRegion = 'wuhan';
           options.loadFlight = () => import('../../packages/scene/src/wuhan/flight.js');
           options.loadWuhan = () => import('../../packages/scene/src/wuhan/index.js');
           options.wuhanArt = (portrait) => portrait
@@ -99,10 +103,11 @@ export function initScene(elementId) {
           status?.remove();
           explore.disabled = false;
           explore.removeAttribute('aria-busy');
-          if (location.hash === '#explore') {
+          const openExplore = location.hash === '#explore';
+          if (openExplore) {
             history.replaceState(history.state, '', location.pathname + location.search);
-            explore.click();
           }
+          if (wuhan || openExplore) explore.click();
         }
         // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.
         multiplayer = initMultiplayer(el, ctrl);
