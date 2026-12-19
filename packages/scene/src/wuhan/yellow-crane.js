@@ -4,7 +4,8 @@ import {parcels,crossings} from './layout.js';
 const [sx,sz]=summits[1],x=sx+.65,z=sz-.6,y=elevation(x,z)+.12;
 const [entryX,entryZ]=parcels.find(p=>p.id==='W01').entry;
 const red=0xac3723,gold=0xffba46,jade=0x147571,wood=0x642925;
-const storey=2.25,deck=y+4*storey;
+const floors=4,storey=2.25,deck=y+(floors-1)*storey;
+const balconyRadius=i=>2.55-i*.1;
 const {PI,sin,cos,atan2}=Math;
 
 // Swept tile courses. Each hip lifts much faster than the middle of a bay.
@@ -17,8 +18,8 @@ function roofs(T,parent){
       colors.push(tint.r,tint.g,tint.b);
     }
   }
-  for(let level=0;level<5;level++){
-    const crown=level===4,r=3.28-level*.12,h=(level+1)*storey-.65+(crown?.52:0);
+  for(let level=0;level<floors;level++){
+    const crown=level===floors-1,r=3.28-level*.12,h=(level+1)*storey-.65+(crown?.52:0);
     function point(i,t,offset=0){
       const side=Math.floor(i/10),u=i/10-side,a=side*PI/4;
       const radius=r*(1-t)+(crown?.03:1.65)*t;
@@ -54,19 +55,19 @@ export function yellowCrane(T,kit,walls){
   for(let i=0;i<6;i++){
     box(i%2?0xe6cda3:0xf1ddba,-.61,-.17-i*.016,2.79+i*.26,2.84,.32,.265,tower);
   }
-  walls.push([x,z,2.7,2.7,y+4*storey]);
-  for(let i=0;i<5;i++){
-    const h=i*storey,r=2.55-i*.1;
+  walls.push([x,z,2.7,2.7,deck]);
+  for(let i=0;i<floors;i++){
+    const h=i*storey,r=balconyRadius(i);
     box(wood,0,h+1,0,2.78,2,2.78,tower);
     box(red,0,h-.09,0,r*2,.18,r*2,tower);
     for(let side=0;side<4;side++){
-      // Bake face transforms before instancing so all twenty bays share batches.
+      // Bake face transforms before instancing so all bays share batches.
       const angle=side*PI/2,c=cos(angle),s=sin(angle);
       function place(shape,tint,u,v,w,...size){
         const item=shape(tint,u*c+w*s,h+v,w*c-u*s,...size,tower);
         item.rotation.y=angle;
       }
-      const top=i===4,lintel=top?1.93:1.43;
+      const top=i===floors-1,lintel=top?1.93:1.43;
       place(box,jade,0,lintel,1.77,4.12,.23,.48);
       place(box,gold,0,lintel-.11,2.02,4.13,.035,.04);
       for(let k=-2;k<=2;k++){
@@ -93,8 +94,8 @@ export function yellowCrane(T,kit,walls){
       }
     }
   }
-  cyl(gold,0,13.04,0,.045,1.05,.045,tower);
-  for(let i=0;i<3;i++)ball(gold,0,12.8+i*.23,0,.2-i*.04,.15,.2-i*.04,tower);
+  cyl(gold,0,floors*storey+1.79,0,.045,1.05,.045,tower);
+  for(let i=0;i<3;i++)ball(gold,0,floors*storey+1.55+i*.23,0,.2-i*.04,.15,.2-i*.04,tower);
   for(const side of [-1,1]){
     const u=side*1.58;
     cyl(wood,u,.64,2.53,.055,1.28,.055,tower);
@@ -124,7 +125,7 @@ export function gallery(body){
       p.set(entryX,elevation(entryX,entryZ)+.12,entryZ);
       return PI;
     }
-    p.set(x-1.95,deck,z);
+    p.set(x-balconyRadius(floors-1)+.2,deck,z);
     const bridge=crossings[0];
     return atan2(p.x-bridge.x,p.z-bridge.z);
   }

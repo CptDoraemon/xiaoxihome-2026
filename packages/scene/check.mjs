@@ -148,7 +148,7 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.equal(city.tower.action(),'登黄鹤楼');
   const viewYaw=city.tower.visit();
   assert.equal(city.tower.action(),'下楼');
-  assert.ok(visitor.y>door.y+8&&Math.sin(viewYaw)>.95);
+  assert.ok(Math.abs(visitor.y-city.elevation(...summits[1])-.12-3*2.25)<.01&&Math.sin(viewYaw)>.95);
   const eye=visitor.clone().setY(visitor.y+1.08);
   city.scene.updateMatrixWorld(true);
   const landmark=city.scene.getObjectByName('黄鹤楼');

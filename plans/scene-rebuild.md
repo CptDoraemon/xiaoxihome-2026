@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 W01 ready for review. Wait for approval before C02. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 W01 four-storey revision under review. Wait for approval before C02. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -667,3 +667,4 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Replaced the Snake Hill study mass and flag with a five-storey tower, swept tile roofs, lit window bays, planted approach and a first-person west gallery. E or the interaction button goes directly between entrance and gallery. No intermediate floors. The separate access path and ring road retain the frozen survey.
 - A ray probe caught the near bridgehead behind a railing. Moved the eye 0.32 forward. Three bridge sightlines, gallery limits, descent, teleport reset, scene regression, multiplayer and production build passed. IAB #tower views in art_concept/wuhan/06c/C01. Guishan remains a placeholder until C02.
+- C01 revision · Reduced the tower to four storeys at the same footprint. The gallery sits 2.25 units lower. All three bridge probes, scene regression and production build passed. Same-camera IAB comparisons saved as *-four.jpg in C01.
