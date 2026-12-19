@@ -331,7 +331,7 @@ async function run(name){
       const menu=host.querySelector('.locations');
       const choices=[...menu.querySelectorAll('.choice')];
       if(menu.hidden||menu.getAttribute('aria-label')!=='Travel to'||
-        choices.map(el=>el.textContent.trim()).join('|')!==Object.keys(places).map(v=>preview&&v==='Airport'?'Pearson International Airport':v).join('|'))
+        choices.map(el=>el.textContent.trim()).join('|')!==Object.keys(places).map(v=>preview&&v==='Airport'?'Pearson Airport':v).concat(preview?['Wuhan']:[]).join('|'))
         throw Error('Travel menu must list only landmarks');
       choices.find(el=>el.textContent.trim()==='Niagara').click();
       for(let i=0;i<55&&host.querySelector('.travelling');i++)tick();
@@ -643,6 +643,22 @@ async function run(name){
       hold('KeyW',1.21);tick();
       await fly('Fly to Toronto');
       if(at()!=='City Hall'||choices().includes('天河机场'))throw Error('Bad Toronto arrival');
+      if(portrait)host.querySelector('.radar').click();
+      else{key('KeyT',true);key('KeyT',false)}
+      const shortcut=host.querySelector('.locations .choice[aria-label="Wuhan"]');
+      if(!shortcut||host.querySelector('[aria-label="Camera views"] option[value="Wuhan"]'))throw Error('Incorrect Wuhan shortcut');
+      shortcut.click();
+      for(let i=0;i<240&&host.querySelector('.in-flight');i++)await new Promise(requestAnimationFrame);
+      tick();
+      if(at()!=='长江大桥'||choices().includes('Wuhan'))throw Error('Wuhan shortcut failed');
+      for(const preset of ['Day','Dusk','Night','Auto']){
+        setTime(preset);
+        for(let i=0;i<65;i++)tick();
+        capture('Bridge · '+preset);
+      }
+      setTime(original);
+      select('Teleport','天河机场');tick();hold('KeyW',1.21);tick();
+      await fly('Fly to Toronto');
     }
     if(name.startsWith('Beacon')){
       if(host.querySelectorAll('.bar button').length!==2)throw Error('Unexpected mode buttons');

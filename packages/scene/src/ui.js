@@ -177,13 +177,14 @@ export function controls(root,options,on,commands){
   const data=add(root,'div');
   data.hidden=true;
   const toronto=Object.keys(places);
+  const torontoStops=options.loadWuhan?[...toronto,'Wuhan']:toronto;
   let landmarks=toronto;
   const display=v=>options.loadWuhan&&v==='Airport'?'Pearson Airport':v;
   const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...landmarks],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
   // The hidden selector also supports precise stops in walkthrough tests.
-  const names=[...landmarks,...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)];
+  const names=[...torontoStops,...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)];
   const dest=select(data,'',['Travel',...new Set(names)],v=>{
     if(v!=='Travel')commands.travel(v);
     dest.value='Travel';
@@ -213,7 +214,7 @@ export function controls(root,options,on,commands){
     locations.setAttribute('aria-label',name);
     locations.querySelector('strong').textContent=name;
     list.replaceChildren();
-    const choices=travel?landmarks:Array.from(views.options).filter(o=>!o.disabled).map(o=>o.value);
+    const choices=travel?(landmarks===toronto?torontoStops:landmarks):Array.from(views.options).filter(o=>!o.disabled).map(o=>o.value);
     for(const v of choices){
       const group=viewGroups[v];
       if(group)add(list,'h3','',group);

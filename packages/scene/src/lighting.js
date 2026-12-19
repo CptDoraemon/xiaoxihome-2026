@@ -1,7 +1,7 @@
 const presets={Night:0,Day:10/24,Dusk:.745,Auto:.35};
 
 // The renderer samples the visible sun for the cached shadow map.
-export function lighting(T,scene,sun,sky,water){
+export function lighting(T,scene,sun,sky,water,advance=solarClock(T)){
   const smooth=T.MathUtils.smoothstep;
   const colors=new Map();
   function color(n){
@@ -69,6 +69,28 @@ export function lighting(T,scene,sun,sky,water){
   }));
   lamps.userData.horizon=true;
   scene.add(lamps);
+  return (time,dt,reduced)=>{
+    const {phase,transitioning}=advance(time,dt,reduced);
+    const angle=phase*Math.PI*2,alt=-Math.cos(angle);
+    const day=smooth(alt,0,.65),night=1-smooth(alt,-.38,.035);
+    const tint=(out,n,d,m)=>out.copy(color(d)).lerp(color(m),day).lerp(color(n),night);
+    tint(scene.fog.color,0x102953,0xffb493,0xbeedff);
+    tint(uniforms.zenith.value,0x060b28,0x525eac,0x2885eb);
+    uniforms.solar.value.set(Math.sin(angle),alt,-.18*Math.abs(Math.sin(angle))).normalize();
+    uniforms.dark.value=night+.26*(1-day);
+    tint(sun.color,0xb1ceff,0xffc387,0xffedcb);
+    tint(sky.color,0x709aff,0xfff5ff,0xe1f5ff);
+    tint(sky.groundColor,0xcb809b,0xe8b0ab,0xffd3b2);
+    sun.intensity=3.1+.17*day-2.34*night;
+    sky.intensity=1.73-.16*day-.93*night;
+    water.sunlight.value=.82+.18*day-.66*night;
+    return transitioning;
+  };
+}
+
+// One clock survives a region change. Each scene owns its lights and uniforms.
+export function solarClock(T){
+  const smooth=T.MathUtils.smoothstep;
   let phase=0,mode,start,end,elapsed;
   return (time,dt,reduced)=>{
     if(mode!==time){
@@ -83,19 +105,38 @@ export function lighting(T,scene,sun,sky,water){
       elapsed+=dt;
       phase=(start+(end-start)*smooth(elapsed,0,3))%1;
     }else phase=time==='Auto'?(phase+dt/120)%1:presets[time];
-    const angle=phase*Math.PI*2,alt=-Math.cos(angle);
-    const day=smooth(alt,0,.65),night=1-smooth(alt,-.38,.035);
-    const tint=(out,n,d,m)=>out.copy(color(d)).lerp(color(m),day).lerp(color(n),night);
-    tint(scene.fog.color,0x102953,0xffb493,0xbeedff);
-    tint(uniforms.zenith.value,0x060b28,0x525eac,0x2885eb);
-    uniforms.solar.value.set(Math.sin(angle),alt,-.18*Math.abs(Math.sin(angle))).normalize();
-    uniforms.dark.value=night+.26*(1-day);
-    tint(sun.color,0xb1ceff,0xffc387,0xffedcb);
-    tint(sky.color,0x709aff,0xfff5ff,0xe1f5ff);
-    tint(sky.groundColor,0xcb809b,0xe8b0ab,0xffd3b2);
-    sun.intensity=3.1+.17*day-2.34*night;
-    sky.intensity=1.73-.16*day-.93*night;
-    water.sunlight.value=.82+.18*day-.66*night;
-    return elapsed<3;
+    return {phase,transitioning:elapsed<3};
+  };
+}
+
+export function shadowQuality(sun,level){
+  sun.castShadow=level>0;
+  sun.shadow.normalBias=.03;
+  sun.shadow.bias=-.0004;
+  sun.shadow.mapSize.setScalar(1024*Math.max(1,level));
+  sun.shadow.map?.dispose();
+  sun.shadow.map=null;
+}
+
+export function trackSun(T,sun){
+  Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:260});
+  sun.shadow.camera.updateProjectionMatrix();
+  const previous=new T.Vector3();
+  let last=-1;
+  return (direction,clock,transitioning,remote,center=false)=>{
+    const anchor=center||Math.hypot(remote.x,remote.z)<83?0:1;
+    const x=anchor*Math.round(remote.x/55)*55,z=anchor*Math.round(remote.z/55)*55;
+    if(sun.target.position.x!==x||sun.target.position.z!==z){
+      sun.target.position.set(x,0,z);
+      previous.set(0,0,0);
+      last=-1;
+    }
+    if(clock-last<(transitioning?.1:.5)||previous.distanceToSquared(direction)<=1e-7)return false;
+    last=clock;
+    previous.copy(direction);
+    sun.position.copy(direction).multiplyScalar(direction.y<-.1?-1:1);
+    sun.position.y=Math.max(.36,sun.position.y);
+    sun.position.normalize().multiplyScalar(122).add(sun.target.position);
+    return true;
   };
 }

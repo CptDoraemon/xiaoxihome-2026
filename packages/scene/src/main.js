@@ -9,7 +9,7 @@ import {woods,aquariumSite,islandView,fallsRegion,inValley,field} from './region
 import {chaseDistance,walkCamera,lakePitch,orbitFloor} from './camera.js';
 import { battery, carScale, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
 import { ferryConflict, flightBeacon } from './ferry.js';
-import { studio } from './studio.js';
+import { studio,lake } from './studio.js';
 import { explorer } from './explorer.js';
 import { airliner } from './airliner.js';
 import { neighbours } from './neighbours.js';
@@ -18,7 +18,7 @@ import { towerCirculation, towerTravel } from './cn-tower.js';
 import { circulation } from './circulation.js';
 import { yorkLandings } from './york.js';
 import { landings } from './city-hall.js';
-import { lighting } from './lighting.js';
+import { lighting,solarClock,trackSun,shadowQuality } from './lighting.js';
 import { world, places } from './world.js';
 import { controls } from './ui.js';
 
@@ -116,8 +116,7 @@ async function start(T,root,options,stage,abort){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,1,.055,380);
   const sun=new T.DirectionalLight(0xffd19b,2.2),sky=new T.HemisphereLight(0xfff4f1,0xffcabb,1.5);
   sun.position.set(-42,65,32);
-  Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:260});
-  sun.shadow.camera.updateProjectionMatrix();
+  const updateSun=trackSun(T,sun);
   scene.add(sky,sun,sun.target);
   scene.background=new T.Color();
   scene.fog=new T.Fog(0xffcba2,120,310);
@@ -155,7 +154,8 @@ async function start(T,root,options,stage,abort){
   const reflection=iceReflection(T,scene,map.ice,player,sky,sun);
   const target=new T.WebGLRenderTarget(1,1);
   const resolve=spatialResolve(T,target);
-  const atmosphere=lighting(T,scene,sun,sky,map.water);
+  const advanceSun=solarClock(T);
+  const atmosphere=lighting(T,scene,sun,sky,map.water,advanceSun);
   let mode='orbit',yaw=0,pitch=.57,distance=97,spin=false,cockpit=false;
   let clock=0,waterClock=0,last=0,frame,paused=false,disposed=false,height=0,velocity=0;
   const walking=footMotion();
@@ -242,12 +242,8 @@ async function start(T,root,options,stage,abort){
     [res,shadow]=adaptive.current;
     ui.stats.hidden=stats==='Off';
     if(previous!==shadow){
-      sun.castShadow=renderer.shadowMap.enabled=shadow>0;
-      sun.shadow.normalBias=.03;
-      sun.shadow.bias=-.0004;
-      sun.shadow.mapSize.setScalar(1024*Math.max(1,shadow));
-      sun.shadow.map?.dispose();
-      sun.shadow.map=null;
+      renderer.shadowMap.enabled=shadow>0;
+      shadowQuality(sun,shadow);
     }
     const samples=aa==='On'?Math.min(4,renderer.capabilities.maxSamples):0;
     if(target.samples!==samples){target.samples=samples;target.dispose()}
@@ -408,8 +404,9 @@ async function start(T,root,options,stage,abort){
   // Only the visitor's Travel choice runs the effect. Internal mode changes
   // and the reduced-motion path place the visitor immediately.
   function beginTravel(name){
-    if(mode!=='walk'||ui.dest.disabled||transfer||city.moving||tower.moving||tram.aboard)return;
+    if(mode!=='walk'||ui.dest.disabled||journey||transfer||city.moving||tower.moving||tram.aboard)return;
     if(wuhan){enterWuhan(name);return}
+    if(name==='Wuhan'&&options.loadWuhan){depart('shortcut');return}
     arrival=null;
     if(reduced.matches){travel(name);return}
     transfer={name,start:clock,arrived:false};
@@ -901,7 +898,9 @@ async function start(T,root,options,stage,abort){
   const solarPoint=new T.Vector3();
   function draw(){
     const activeScene=journey?.film?.scene||wuhan?.scene||scene;
-    if(activeScene!==scene){
+    const region=journey?.destination||wuhan;
+    const river=region&&activeScene===region.scene;
+    if(!river&&activeScene!==scene){
       renderer.setRenderTarget(null);
       renderer.info.reset();
       renderer.render(activeScene,camera);
@@ -910,25 +909,30 @@ async function start(T,root,options,stage,abort){
     }
     // Both the dome and lake use the same disk in render-target pixels.
     camera.updateMatrixWorld();
-    solarPoint.copy(map.water.solar.value).transformDirection(camera.matrixWorldInverse);
-    const disk=map.water.sunDisk.value;
+    const water=river?region.water:map.water;
+    water.bufferHeight.value=target.height;
+    solarPoint.copy(water.solar.value).transformDirection(camera.matrixWorldInverse);
+    const disk=water.sunDisk.value;
     if(solarPoint.z<-.001){
       solarPoint.applyMatrix4(camera.projectionMatrix);
       disk.set((solarPoint.x+1)*target.width/2,(solarPoint.y+1)*target.height/2,Math.min(target.width,target.height)*.052);
     }else disk.set(-10000,-10000,1);
     renderer.info.reset();
-    cull(camera.position);
-    reflection.render(renderer,camera,target.width,target.height);
+    if(river){
+      if(region.syncShadows(shadow,camera.position))renderer.shadowMap.needsUpdate=true;
+    }else{
+      cull(camera.position);
+      reflection.render(renderer,camera,target.width,target.height);
+      map.west.glassPass.capture(renderer,camera,target.width,target.height);
+    }
     const composite=target.samples||target.width!==canvas.width||target.height!==canvas.height;
-    map.west.glassPass.capture(renderer,camera,target.width,target.height);
     renderer.setRenderTarget(composite?target:null);
-    renderer.render(scene,camera);
+    renderer.render(activeScene,camera);
     if(composite)resolve.draw(renderer);
     triangles=renderer.info.render.triangles;
     return renderer.info.render.calls;
   }
-  let shadowRoof=park.opening,shadowTime=-1;
-  const shadowDirection=new T.Vector3();
+  let shadowRoof=park.opening;
   function tick(now,warming=false){
     // A queued RAF timestamp can precede the synchronous warm-up render.
     // Never send a negative time to the alternating aircraft schedule.
@@ -946,24 +950,9 @@ async function start(T,root,options,stage,abort){
     }
     clock+=dt;
     const transitioning=atmosphere(ui.settings.time,dt,reduced.matches);
-    const direction=map.water.solar.value;
-    // Recenter the cached shadow frustum on remote destinations.
     const remote=mode==='walk'?p:focus;
-    const anchor=(mode==='fly'&&!onTour())||Math.hypot(remote.x,remote.z)<83?0:1;
-    const sx=anchor*Math.round(remote.x/55)*55,sz=anchor*Math.round(remote.z/55)*55;
-    if(sun.target.position.x!==sx||sun.target.position.z!==sz){
-      sun.target.position.set(sx,0,sz);
-      shadowDirection.set(0,0,0);
-      shadowTime=-1;
-    }
-    if(clock-shadowTime>=(transitioning?.1:.5)&&shadowDirection.distanceToSquared(direction)>1e-7){
-      shadowTime=clock;
-      shadowDirection.copy(direction);
-      sun.position.copy(direction).multiplyScalar(direction.y<-.1?-1:1);
-      sun.position.y=Math.max(.36,sun.position.y);
-      sun.position.normalize().multiplyScalar(122).add(sun.target.position);
-      if(shadow)renderer.shadowMap.needsUpdate=true;
-    }
+    if(updateSun(map.water.solar.value,clock,transitioning,remote,mode==='fly'&&!onTour())&&shadow)
+      renderer.shadowMap.needsUpdate=true;
     ferry.update(clock,mode==='walk'&&!riding&&!free?p:null,riding?.boat?riding.v:null);
     map.traffic.advance(dt,mode==='walk'&&!riding&&!free?p:absent,map.car);
     waterClock+=dt*(reduced.matches ? .4 : 1);
@@ -1280,8 +1269,9 @@ async function start(T,root,options,stage,abort){
     clear();
     if(!disposed&&!root.inert)canvas.focus({preventScroll:true});
   }
-  async function depart(){
+  async function depart(source){
     if(journey||paused||disposed)return;
+    const direct=source==='shortcut';
     clear();
     arrival=null;
     const overlay=document.createElement('div');
@@ -1302,11 +1292,11 @@ async function start(T,root,options,stage,abort){
     const tianhe=city=>({scene:city.scene,runway:city.runway,hide:[city.body,city.beacon],
       frame:(camera,aim)=>city.frame(camera,aim,false)});
     const trip=journey={overlay,caption,elapsed:0,from:wuhan?tianhe(wuhan):pearson,to:wuhan?pearson:null};
-    const api={T,studio,explorer,airliner,flightBeacon};
+    const api={T,studio,explorer,airliner,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality};
     function fail(){
       if(journey!==trip)return;
       cancelFlight();
-      ui.notify('Flight unavailable · Interact to retry',4000);
+      ui.notify(direct?'Wuhan unavailable · Select Wuhan to retry':'Flight unavailable · Interact to retry',4000);
     }
     // Toronto stays resident. Only request Wuhan on entering cruise or explicitly skipping.
     trip.load=async()=>{
@@ -1317,6 +1307,7 @@ async function start(T,root,options,stage,abort){
         if(options.wuhanArt){
           const image=new Image();
           image.src=options.wuhanArt(camera.aspect<1);
+          if(direct)overlay.style.backgroundImage='url("'+image.src+'")';
           trip.artPending=true;
           image.decode().then(()=>{
             if(journey===trip)trip.art=image.src;
@@ -1325,10 +1316,10 @@ async function start(T,root,options,stage,abort){
         const module=await options.loadWuhan();
         if(journey!==trip||disposed)return;
         const city=trip.destination=module.createWuhan(api);
-        city.update(0,false,ui.settings.time,true);
+        city.update(0,false,ui.settings.time,reduced.matches);
         trip.to=tianhe(city);
         clearTimeout(trip.timeout);
-        if(trip.skipping)finishFlight();
+        if(direct||trip.skipping)finishFlight();
       }catch(error){console.warn('Wuhan arrival',error);fail()}
     };
     skip.onclick=()=>{
@@ -1341,6 +1332,10 @@ async function start(T,root,options,stage,abort){
       if(trip.art)overlay.style.backgroundImage='url("'+trip.art+'")';
       trip.load();
     };
+    if(direct){
+      caption.textContent='Loading Wuhan…';
+      return trip.load();
+    }
     trip.timeout=setTimeout(fail,20000);
     try{
       const module=await options.loadFlight();

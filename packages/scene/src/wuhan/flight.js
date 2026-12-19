@@ -1,12 +1,5 @@
-// Four separate camera setups. Local +Z is the airliner's nose.
-export function stage(T,studio){
-  const scene=new T.Scene();
-  const sun=new T.DirectionalLight(0xffdcab,2.45);
-  sun.position.set(-15,24,16);
-  const sky=new T.HemisphereLight(0xfff1e5,0xccacbd,1.68);
-  scene.add(sun,sky);
-  scene.background=new T.Color(0xffccb2);
-  scene.fog=new T.Fog(0xffd3bd,36,118);
+// Only the isolated cruise scene needs the flight sky.
+function flightSky(T,scene){
   const horizon=new T.Mesh(new T.SphereGeometry(145,32,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,uniforms:{haze:{value:scene.background},zenith:{value:new T.Color(0x6681d7)}},
     vertexShader:`varying float elevation;
@@ -23,8 +16,19 @@ export function stage(T,studio){
   }));
   horizon.renderOrder=-5;
   scene.add(horizon);
+  return horizon;
+}
+
+export function stage(T,studio,city=false){
+  const scene=new T.Scene();
+  const sun=new T.DirectionalLight(0xffdcab,2.45);
+  sun.position.set(-15,24,16);
+  const sky=new T.HemisphereLight(0xfff1e5,0xccacbd,1.68);
+  scene.add(sun,sky);
+  scene.background=new T.Color(0xffccb2);
+  scene.fog=new T.Fog(0xffd3bd,36,118);
   const kit={T,scene,...studio(T,scene),animate:[],sun,sky};
-  kit.horizon=horizon;
+  if(!city)kit.horizon=flightSky(T,scene);
   kit.dispose=()=>{
     const assets=new Set();
     scene.traverse(o=>{
@@ -35,12 +39,14 @@ export function stage(T,studio){
         if(o.material.map)assets.add(o.material.map);
       }
     });
+    sun.shadow.dispose();
     for(const a of assets)a.dispose();
     scene.clear();
   };
   return kit;
 }
 
+// Four separate camera setups. Local +Z is the airliner's nose.
 export function createFlight({T,studio,airliner,explorer},returning){
   const kit=stage(T,studio);
   const {scene,box,rock,group,rod,sign,animate,dispose}=kit;
@@ -72,6 +78,8 @@ export function createFlight({T,studio,airliner,explorer},returning){
     for(let j=-1;j<=1;j++)rock(0xfff8eb,x+j*2,y-Math.abs(j),z,3,1.75,2.7,clouds);
   }
   kit.finish();
+  // A moving plane must not leave a silhouette in either city's shadow cache.
+  rig.traverse(o=>o.castShadow=false);
   scene.background.setHex(0xa6dbff);
   kit.horizon.material.uniforms.zenith.value.setHex(0x3778ca);
   scene.fog.color.copy(scene.background);

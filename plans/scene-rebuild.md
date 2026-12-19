@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+M01 from aaa82cf ready for local review. Preview Walk → Travel to → Wuhan goes directly to the bridge. The regular flight remains available. The shared clock, lighting, quality and water changes passed offline checks, production build and IAB Wuhan and WuhanPhone. See the local review at /packages/scene/dist/m01/index.html. Preserve this ignored folder when building. Stop before M02 and wait for feedback. No push.
+
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
 **New user priorities after TTC clearance** (`7e6b4b8`). These supersede older
@@ -581,3 +583,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Walk into the pink beacon at Pearson and interact. Boarding, takeoff, cruise and landing lead to 长江大桥. 天河机场 returns to City Hall. Travel follows the active region.
 - Wuhan is a rough playable layout. Only the preview query enables the lazy module and responsive art. Keep further expansion separate from this release.
 - Verified both desktop and simulated portrait walkthroughs, Beacon, page controls, scene checks and isolated production build. No physical phone test. Production build and scene checks passed.
+
+## M01 · Local lighting review
+
+- Shared solar clock, sky, fog color, river shading, shadow quality and render pipeline. The local comparison renders pre-edit Wuhan, current Wuhan and the Toronto lakeshore. Bridge lamps illuminate the pavement. The clock now carries Auto through city changes.
+- IAB checked Day, Dusk, Night, two Auto phases, 320px portrait with shadows off, the shortcut and both airport directions. No physical device test. Main map scale stays at 2. No other milestone or release authorized.

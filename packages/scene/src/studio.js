@@ -243,7 +243,7 @@ function reflections(T,scene,lights){
   scene.add(mesh);
 }
 
-export function lake(T,scene) {
+export function lake(T,scene,{height=-.68,banks}={}) {
   const uniforms={
     gorge:{value:new T.Vector2(fallsRegion.dx,fallsRegion.dz)},
     airfield:{value:new T.Vector2(...field.point(-54,-42))},
@@ -253,6 +253,7 @@ export function lake(T,scene) {
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
     hazeRange:{value:new T.Vector2(120,310)}
   };
+  if(banks)uniforms.banks={value:banks};
   scene.userData.lake=uniforms;
   const water=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShaderMaterial({
     uniforms,
@@ -268,6 +269,9 @@ export function lake(T,scene) {
       uniform float clock,sunlight;
       uniform vec3 hazeColor,solar,sunDisk;
       uniform vec2 hazeRange,forest,gorge,airfield;
+      #ifdef RIVER_BANKS
+      uniform vec4 banks[RIVER_BANKS];
+      #endif
       // Match the fourth-power coastline of the walkable islands.
       float coast(vec2 p,float r){
         vec2 q=p*p;
@@ -280,17 +284,27 @@ export function lake(T,scene) {
       }
       void main(){
         vec2 p=point.xz;
+        #ifndef RIVER_BANKS
         vec2 falls=p-gorge;
         if(falls.x < (falls.y > -42. && falls.y < 34. ? -157. : -158.4) && falls.x > -300. && falls.y > -143. && falls.y < 89.) discard;
         if(p.x < -51. && p.x > -79. && abs(p.y-14.5)<5.6) discard;
+        #endif
         float t=clock*.65;
         vec3 v=cameraPosition-point;
         vec3 view=normalize(v);
         float range=length(v);
+        #ifdef RIVER_BANKS
+        float edge=1000.;
+        for(int i=0;i<RIVER_BANKS;++i){
+          vec2 d=abs(p-banks[i].xy)-banks[i].zw;
+          edge=min(edge,length(max(d,vec2(0.))));
+        }
+        #else
         vec2 radii=vec2(${cityRadius},p.y<0.?${cityRadius}:${southRadius});
         vec2 city=(abs(p)-2.-radii)/radii;
         float edge=min(min(coast(city,1.)*radii.x,coast(p-airfield,12.)),
                        min(coast(p-vec2(0.,53.),8.),coast(p-forest,13.)));
+        #endif
         float swell=sin(p.x*.41+p.y*.64+t)+cos(p.x*.73-p.y*.26+t);
         vec2 grid=mat2(.54,.54,-.97,.97)*p;
         vec2 cell=floor(grid);
@@ -325,7 +339,8 @@ export function lake(T,scene) {
   water.onBeforeRender=()=>{
     if(scene.fog) uniforms.hazeRange.value.set(scene.fog.near,scene.fog.far);
   };
-  water.position.set(0,-.68,0);
+  if(banks)water.material.defines={RIVER_BANKS:banks.length};
+  water.position.set(0,height,0);
   scene.add(water);
   return uniforms;
 }

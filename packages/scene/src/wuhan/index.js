@@ -9,15 +9,15 @@ const layout={
   '江汉一桥':[-33,0,PI], '龟山电视塔':[-25,16,PI], [airport]:[-47,-35,0]
 };
 const places=Object.fromEntries(Object.entries(layout).map(([name,[x,z,yaw]])=>[name,[x*scale,z*scale,yaw]]));
-const stone=0xf7d4a0,road=0x525971,steel=0x234560,red=0xb34224,lamp='!#ffdb84';
+const stone=0xeee6d8,road=0x525971,steel=0x234560,red=0xb34224,lamp='!#ffdb84';
 const gate=[-47,-38];
 
 // X points across the Yangtze toward Wuchang. The Han enters from the west.
 // Horizontal streets at z=16 and -20 connect through the three crossings.
-export function createWuhan({T,studio,explorer,flightBeacon}){
+export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality}){
   const terrain=new T.Group();
   terrain.scale.setScalar(scale);
-  const kit=stage(T,()=>studio(T,terrain));
+  const kit=stage(T,()=>studio(T,terrain),true);
   const {scene,group,box,cyl,cone,rock,tree,sign,rod,animate,dispose}=kit;
   const avatar=explorer(kit),{body}=avatar,p=body.position;
   scene.add(terrain,body);
@@ -25,14 +25,13 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
   const beacon=flightBeacon(kit,gate[0],.07,gate[1],'Tianhe',pulse);
   const walls=[];
   function block(x,z,w,d){walls.push([x,z,w/2+.23,d/2+.23])}
-  const water=new T.Mesh(new T.PlaneGeometry(550,550),new T.MeshStandardMaterial({color:0x2f91ad,roughness:.36}));
-  water.rotation.x=-PI/2;water.position.y=-4;terrain.add(water);
-  let seed=1992;
+  // Keep the skyline seed independent of the retired static water glints.
+  let seed=1645096348;
   function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-  for(let i=0;i<650;i++){
-    box(i%4?0x69b8c6:0xffcc96,rand()*150-75,-3.99,rand()*110-55,.2+rand()*1.5,.012,.065);
-  }
+  const banks=[],lanterns=[];
+  scene.userData.lanterns=lanterns;
   function bank(x,z,w,d){
+    banks.push(new T.Vector4(x,z,w/2,d/2).multiplyScalar(scale));
     box(0xae8774,x,-2.5,z,w,4.8,d);
     box(0xa5b664,x,-.12,z,w,.24,d);
   }
@@ -42,12 +41,13 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
   bank(59,-27,22,42);
   bank(59,27,22,42);
   bank(66,0,8,12);
+  const pavement=group(),spans=[];
   function street(x,z,w,d){
-    box(0xd6bf9e,x,.009,z,w,d>w?.019:.022,d);
-    box(road,x,.025,z,d>w?3.5:w,d>w?.018:.022,d>w?d:3.5);
+    box(0xd6cec0,x,.009,z,w,d>w?.019:.022,d,pavement);
+    box(road,x,.025,z,d>w?3.5:w,d>w?.018:.022,d>w?d:3.5,pavement);
     for(let i=2;i<Math.max(w,d)-1;i+=3){
       const a=i-Math.max(w,d)/2;
-      box(0xffefba,x+(w>d?a:0),.04,z+(d>w?a:0),w>d?1.16:.07,.008,d>w?1.16:.07);
+      box(0xffefba,x+(w>d?a:0),.04,z+(d>w?a:0),w>d?1.16:.07,.008,d>w?1.16:.07,pavement);
     }
   }
   for(const z of [16,-20])street(-1,z,90,5.5);
@@ -63,6 +63,7 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
     const g=group(cx,0,cz);
     if(kind==='han')g.rotation.y=PI/2;
     const side=length/2;
+    spans.push(new T.Vector4(cx,cz,side,kind==='han'?1:0));
     box(stone,0,-.25,0,length,.45,5.6,g);
     for(let x=-side;x<=side;x+=4){
       box(stone,x,-2.4,0,.62,4,5.1,g);
@@ -70,6 +71,8 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
         const z=s*2.65;
         cyl(steel,x,1.12,z,.048,2.2,.048,g);
         rock(lamp,x,2.26,z,.135,.16,.135,g);
+        const [lx,lz]=kind==='han'?[cx+z,cz-x]:[cx+x,cz+z];
+        lanterns.push(lx*scale,2.26*scale,lz*scale);
         if(x===side)continue;
         if(kind==='first'){
           for(let j=0;j<4;j++)
@@ -165,7 +168,7 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
   }
   for(let i=-8;i<=8;i++)box(stone,-47+i,1.58,-44.55,.095,3.16,.15);
   sign('武汉天河机场   WUH',-47,2.23,-44.7,5.4).rotation.y=PI;
-  const paints=[0xf6d6ac,0xd7a081,0xe4d5ba,0xad6650,0xe6b586];
+  const paints=[0xeee4d8,0xc89780,0xdddace,0xad6650,0xd8c2a6];
   function building(x,z,h,w=4){
     block(x,z,w,4);
     box(paints[Math.floor(rand()*paints.length)],x,h/2,z,w,h,4);
@@ -193,6 +196,48 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
   box(lamp,0,.86,0,1.52,.39,3.68,ferry);
   box(red,0,1.24,0,1.69,.12,4.13,ferry);
   kit.finish();
+  for(const moving of [body,ferry,beacon])moving.traverse(o=>o.castShadow=false);
+  const water=lake(T,scene,{height:-4*scale,banks});
+  // The thin road layers receive shadows, but shouldn't shadow one another.
+  // Evaluate the nearest pair of bridge lamps instead of adding point lights.
+  for(const mesh of pavement.children){
+    mesh.castShadow=false;
+    mesh.material=mesh.material.clone();
+    mesh.material.defines.SPAN_COUNT=spans.length;
+    mesh.material.onBeforeCompile=shader=>{
+      shader.uniforms.sunlight=water.sunlight;
+      shader.uniforms.spans={value:spans};
+      shader.vertexShader='varying vec2 pavementXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        pavementXZ=(instanceMatrix*vec4(transformed,1.)).xz;
+      `);
+      shader.fragmentShader='varying vec2 pavementXZ; uniform float sunlight; uniform vec4 spans[SPAN_COUNT];\n'+
+        shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+          float falloff=0.;
+          for(int i=0;i<SPAN_COUNT;i++){
+            vec4 span=spans[i];
+            vec2 p=pavementXZ-span.xy;
+            if(span.w>0.)p=p.yx;
+            float along=clamp(floor((p.x+span.z+2.)/4.)*4.-span.z,-span.z,span.z);
+            vec2 delta=vec2(p.x-along,abs(p.y)-2.65);
+            falloff=max(falloff,exp(-1.65*dot(delta,delta)));
+          }
+          totalEmissiveRadiance+=vec3(1.,.37,.065)*falloff*(.06+.95*(1.-sunlight));
+        `);
+    };
+  }
+  scene.add(kit.sun.target);
+  const atmosphere=lighting(T,scene,kit.sun,kit.sky,water,advanceSun);
+  const updateSun=trackSun(T,kit.sun);
+  let quality,elapsed=0,transitioning=false;
+  function syncShadows(level,position){
+    const changed=quality!==level;
+    if(changed){
+      quality=level;
+      shadowQuality(kit.sun,level);
+    }
+    return (updateSun(water.solar.value,elapsed,transitioning,position)||changed)&&level>0;
+  }
 
   function clear(x,z){
     x/=scale;z/=scale;
@@ -228,8 +273,7 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
   }
   const point=new T.Vector3(),target=new T.Vector3();
   function frame(camera,focus,walk){
-    kit.horizon.position.copy(camera.position);
-    kit.horizon.scale.setScalar((walk?1:3)*scale);
+    // The shared sky follows the camera in its vertex shader.
     if(walk){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
@@ -248,16 +292,14 @@ export function createWuhan({T,studio,explorer,flightBeacon}){
     pulse.value+=reduced?0:dt;
     for(const fn of animate)fn(pulse.value);
     ferry.position.set(6,-3.99,6+6*sin(pulse.value*.19));
-    const night=time==='Night',day=time==='Day';
-    kit.sky.intensity=night?.55:1.65;
-    kit.sun.intensity=night?.25:day?2.55:1.85;
-    scene.background.setHex(night?0x192956:day?0x97dfff:0xffbf9a);
-    kit.horizon.material.uniforms.zenith.value.setHex(night?0x070d29:day?0x408cda:0x7765c6);
-    scene.fog.color.copy(scene.background);
+    elapsed+=dt;
+    water.clock.value+=dt*(reduced?.4:1);
+    transitioning=atmosphere(time,dt,reduced);
+    scene.background.copy(scene.fog.color);
     scene.fog.near=(walk?45:225)*scale;
     scene.fog.far=(walk?122:440)*scale;
   }
-  return {scene,scale,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,
+  return {scene,water,syncShadows,scale,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,
     get location(){return location},
     atGate:()=>hypot(p.x/scale-gate[0],p.z/scale-gate[1])<1.22,
     guide:()=>location===airport?'':'Wuhan · T to travel'};

@@ -15,6 +15,11 @@ import {woods,islandView,fallsRegion,tunnelEnd,field} from './src/regions.js';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {world,places} from './src/world.js';
+import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
+import {studio,lake} from './src/studio.js';
+import {explorer} from './src/explorer.js';
+import {flightBeacon} from './src/ferry.js';
+import {createWuhan} from './src/wuhan/index.js';
 const T=await import(pathToFileURL(process.argv[2]));
 // The first camera sample must reproduce the old view, and the last one
 // must hand control back to the ordinary chase lens without a jump.
@@ -94,6 +99,42 @@ console.log('Walk arrival framing and camera continuity passed');
 }
 globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},stroke(){},fill(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
+{
+  const advanceSun=solarClock(T),reference=new T.Scene();
+  reference.fog=new T.Fog(0,120,310);
+  reference.userData.lanterns=[];
+  const sun=new T.DirectionalLight(),sky=new T.HemisphereLight(),water=lake(T,reference);
+  const light=lighting(T,reference,sun,sky,water,advanceSun);
+  const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
+  const key=city.scene.children.find(o=>o.isDirectionalLight);
+  const fill=city.scene.children.find(o=>o.isHemisphereLight);
+  assert.notEqual(city.water.solar,water.solar);
+  function compare(){
+    assert.ok(city.scene.fog.color.equals(reference.fog.color));
+    assert.ok(key.color.equals(sun.color)&&fill.color.equals(sky.color)&&fill.groundColor.equals(sky.groundColor));
+    assert.equal(key.intensity,sun.intensity);
+    assert.equal(fill.intensity,sky.intensity);
+    assert.ok(city.water.solar.value.equals(water.solar.value));
+    assert.equal(city.water.sunlight.value,water.sunlight.value);
+  }
+  for(const time of ['Day','Dusk','Night','Auto']){
+    light(time,3,false);
+    city.update(0,true,time,false);
+    compare();
+  }
+  const initial=water.solar.value.clone();
+  city.update(30,true,'Auto',false);
+  assert.ok(initial.distanceTo(city.water.solar.value)>1);
+  light('Auto',0,false);
+  compare();
+  city.syncShadows(1,city.body.position);
+  assert.ok(key.castShadow);
+  city.syncShadows(0,city.body.position);
+  assert.ok(!key.castShadow);
+  city.dispose();
+  assert.equal(city.scene.children.length,0);
+  console.log('Wuhan lighting, shared Auto phase, independent uniforms and shadow quality passed');
+}
 for(const [name,coords] of Object.entries(places)){
   assert.ok(Number.isFinite(map.ground(...coords)),name);
 }
