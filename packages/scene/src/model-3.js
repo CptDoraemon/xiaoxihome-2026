@@ -120,18 +120,23 @@ export function model3(T,car){
 
   // Five sculpted Y spokes with a recessed hub and a rolled graphite lip.
   const wheel=batch(),wheels=[];
+  // Scale the metalwork in the wheel plane only. The tire still rolls
+  // on the same .298 radius and keeps its wide contact patch.
+  const rimScale=.19/.228;
   const radial=(x,r,a)=>[x,r*cos(a),r*sin(a)];
+  const alloy=(x,r,a)=>radial(x,r*rimScale,a);
   const graphite=0x485065,bevel=0x838da0,deep=0x242938;
   for(let i=0;i<30;i++){
     // The deeper inside shoulder keeps the outer sidewall under the arch.
-    const ring=t=>[[-.206,0],[-.206,.253],[-.176,.298],[-.024,.298],[.004,.273],[.006,.228],
-      [.029,.222],[.032,.212],[.022,.205],[-.019,.198],[-.019,.17],
-      [-.018,0]].map(([x,r])=>radial(x,r,t));
+    const ring=t=>[[-.206,0],[-.206,.253],[-.176,.298],[-.024,.298],[.002,.276],
+      [.013,.246],[.014,.216],[.006,.228*rimScale],[.029,.222*rimScale],
+      [.032,.212*rimScale],[.022,.205*rimScale],[-.019,.198*rimScale],
+      [-.019,.17*rimScale],[-.018,0]].map(([x,r])=>radial(x,r,t));
     const a=ring(i*PI/15),b=ring((i+1)*PI/15);
-    [ink,ink,tire,0x343948,tire,graphite,bevel,graphite,deep,0x171e2d,0x657184].forEach((c,j)=>
+    [ink,ink,tire,0x343948,0x292e3b,tire,0x191c27,graphite,bevel,graphite,deep,0x171e2d,0x657184].forEach((c,j)=>
       wheel.face(a[j],a[j+1],b[j+1],b[j],c));
     const hub=t=>[[.003,.085],[.009,.067],[.009,.039],[.017,.034],[.018,0]]
-      .map(([x,r])=>radial(x,r,t));
+      .map(([x,r])=>alloy(x,r,t));
     const l=hub(i*PI/15),r=hub((i+1)*PI/15);
     [deep,graphite,bevel,tire].forEach((c,j)=>wheel.face(l[j],r[j],r[j+1],l[j+1],c));
   }
@@ -143,7 +148,7 @@ export function model3(T,car){
         [.124,.12,.29,.024],[.163,.228,.357,.029],[.213,.29,.429,.028]];
       let prev;
       for(const [r,u,v,x] of rows){
-        const p=(angle,depth)=>radial(depth,r,a+k*angle);
+        const p=(angle,depth)=>alloy(depth,r,a+k*angle);
         const row=[p(u,-.008),p(u,x-.005),p(u?u+.024:0,x),p(v-.025,x),p(v,x-.006),p(v,-.008)];
         if(prev)for(let j=u===0?2:0;j<5;j++){
           wheel.face(prev[j],prev[j+1],row[j+1],row[j],[deep,bevel,graphite,0x666f82,deep][j]);
@@ -152,7 +157,7 @@ export function model3(T,car){
       }
     }
     const bolt=a+PI/5;
-    wheel.oval(.009,.054*cos(bolt),.054*sin(bolt),.005,.011,.011,0x131722);
+    wheel.oval(...alloy(.009,.054,bolt),.005,.011*rimScale,.011*rimScale,0x131722);
   }
   const tireMesh=wheel.build({side:T.DoubleSide,metalness:.26,roughness:.39});
   const calipers=batch();
@@ -162,7 +167,7 @@ export function model3(T,car){
     w.scale.x=s;
     w.name='Graphite Y spoke wheel';
     wheels.push(w);car.add(w);
-    calipers.oval(s*.773,.31,z-.125,.009,.086,.041,0xf23725);
+    calipers.oval(s*.773,.31,z-.125*rimScale,.009,.086*rimScale,.041*rimScale,0xf23725);
   }
   calipers.build();
   const shadow=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({

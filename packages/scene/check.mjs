@@ -779,6 +779,11 @@ for(let i=0;i<=512;i++){
     const size=box.getSize(new T.Vector3());
     assert.ok(size.x>.23&&size.x<.25&&size.y<=.6,'Wide wheels within body envelope');
     assert.ok(Math.abs(box.min.y)<.01,'Tire contact');
+    const pos=wheel.geometry.attributes.position;
+    let rim=0;
+    for(let i=0;i<pos.count;i++)if(pos.getX(i)>.028)
+      rim=Math.max(rim,Math.hypot(pos.getY(i),pos.getZ(i)));
+    assert.ok(rim>.18&&rim<.19&&size.y/2-rim>.10,'High profile sidewall');
   }
   const housings=[];
   scene.traverse(o=>{if(o.name==='Supercharger housing')housings.push(o)});
