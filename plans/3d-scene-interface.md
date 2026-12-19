@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C10 · Removed overlapping marquee surfaces at distance. No API change.
+
 C10 · Added matching chip marquees at both market entrances. Updated both H09 storefront names and removed the redundant café marker. No interface change.
 
 C10 · The preview adds H09 inspection views at the parts counter, disc box and front café seat. Reuses the walk interaction and exits on movement. No public API change.

@@ -754,6 +754,18 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=n;i>0;i--)city.move((x+u-p.x)/i,(z+v-p.z)/i,0,1/60,false);
       assert.ok(Math.hypot(p.x-x-u,p.z-z-v)<.001,'H09 route '+[u,v,p.x-x,p.z-z]);
     }
+    const panels=[];
+    city.scene.getObjectByName('电脑城与网吧').traverse(o=>{
+      if(o.name==='H09 marquee')panels.push(o);
+    });
+    assert.equal(panels.length,3);
+    for(const panel of panels){
+      const center=panel.getWorldPosition(new T.Vector3());
+      const normal=panel.getWorldDirection(new T.Vector3());
+      const ray=new T.Raycaster(center.clone().addScaledVector(normal,40),normal.negate(),0,40.2);
+      const hits=ray.intersectObject(panel.parent,true);
+      assert.ok(hits.length&&hits.every(hit=>hit.object===panel),'Only the printed sign face should face the street');
+    }
     visit(0,-5.39);
     visit(-2.83,-5.39);
     assert.ok(!city.clear(x-4.1,z-5.39));

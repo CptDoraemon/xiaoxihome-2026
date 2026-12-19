@@ -478,10 +478,32 @@ function cyberSign(){
   return canvas;
 }
 
+// The lettering IS the front of the lightbox. Bake the rim and light
+// strips into the same mipmapped texture so no faces compete at distance.
+function lightbox({T,placard},p,canvas,width,glow){
+  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  c.fillStyle='#acb9c6';
+  c.fillRect(0,0,10,h);c.fillRect(w-10,0,10,h);
+  c.fillRect(0,0,w,6);c.fillRect(0,h-6,w,6);
+  c.fillStyle=glow;
+  c.fillRect(10,6,w-20,4);c.fillRect(10,h-10,w-20,4);
+  const depth=.465,height=1.19;
+  const shell=new T.BoxGeometry(width,height,depth);
+  const index=shell.index.array;
+  const face=shell.groups[4]; // +Z
+  shell.setIndex([...index.slice(0,face.start),...index.slice(face.start+face.count)]);
+  shell.clearGroups();
+  const housing=new T.Mesh(shell,new T.MeshStandardMaterial({color:ink}));
+  housing.position.z=depth/2;
+  p.add(housing);
+  const panel=placard(canvas,0,0,depth,width,p);
+  panel.scale.y=height/(width*h/w);
+  panel.material.map.anisotropy=4;
+  panel.name='H09 marquee';
+}
+
 function tangren(kit,p){
-  const {box,group,placard}=kit;
-  const marquee=group(5.576,3.191,front,p);
-  box(ink,0,0,.213,6.64,1.19,.457,marquee);
+  const marquee=kit.group(5.576,3.191,front,p);
   const canvas=document.createElement('canvas');
   canvas.width=1320;canvas.height=224;
   const c=canvas.getContext('2d');
@@ -515,12 +537,7 @@ function tangren(kit,p){
   for(const x of [329,968])c.fillRect(x,198,83,4);
   for(const [y,w] of [[77,174],[102,146],[127,117]])
     polygon('#75edff',1091,y,1091+w,y,1082+w,y+12,1082,y+12);
-  placard(canvas,0,0,.451,6.54,marquee);
-  for(const s of [-1,1]){
-    box(metal,0,s*.583,.428,6.67,.058,.086,marquee);
-    box('!#64ecff',0,s*.554,.476,6.54,.023,.012,marquee);
-    box(metal,s*3.299,0,.438,.054,1.161,.064,marquee);
-  }
+  lightbox(kit,marquee,canvas,6.64,'#64ecff');
 }
 
 function envelope(kit,p,solid){
@@ -596,13 +613,7 @@ function envelope(kit,p,solid){
   const artwork=cyberSign();
   for(const [x,z,a] of [[-4.72,front,0],[-3.14,back,PI]]){
     const banner=group(x,3.191,z,p);banner.rotation.y=a;
-    box(ink,0,0,.213,9.89,1.19,.457,banner);
-    kit.placard(artwork,0,0,.451,9.813,banner);
-    for(const s of [-1,1]){
-      box(metal,0,s*.587,.428,9.94,.055,.086,banner);
-      box(metal,s*4.931,0,.438,.057,1.172,.064,banner);
-      box('!#ffd368',0,s*.561,.476,9.813,.022,.012,banner);
-    }
+    lightbox(kit,banner,artwork,9.89,'#ffd368');
   }
   for(let j=0;j<7;j++)box(gray,5.576,2.69+j*.083,front+.081,6.44,.074,.144,p);
   tangren(kit,p);
