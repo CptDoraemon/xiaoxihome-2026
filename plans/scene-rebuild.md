@@ -574,6 +574,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## V3 preview release · Toronto to Wuhan
 
+- Settings attribution now includes ChatGPT alongside Xiaoxi Yu and Claude. The existing click handler is unchanged.
+
 - Follow-up release on top of c4138d0 adds the lab icon between Pause and Settings. Both directions reopen Explore. Verified default and active controls, 360px portrait layout and production build. The base page still defers the region and its artwork.
 
 - Walk into the pink beacon at Pearson and interact. Boarding, takeoff, cruise and landing lead to 长江大桥. 天河机场 returns to City Hall. Travel follows the active region.

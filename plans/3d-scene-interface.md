@@ -27,6 +27,7 @@ declare const xiaoxihomeToronto: {
 };
 
 interface SceneOptions {
+  credit?: string; // Settings attribution button
   // The lab button between Pause and Settings switches modes and reopens Explore.
   previewLabels?: { enter: string; exit: string };
   onTogglePreview?: () => void;

@@ -25,6 +25,7 @@
     "preconnect": ["https://cdn.jsdelivr.net"],
     "options": {
       "previewLabels": { "enter": "Technical Preview", "exit": "Exit Technical Preview" },
+      "credit": "Crafted by Xiaoxi Yu, Claude and ChatGPT",
       "loader": { "wide": "/scene/loader-wide.webp", "tall": "/scene/loader-tall.webp" }
     }
   },

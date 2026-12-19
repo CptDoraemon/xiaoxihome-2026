@@ -166,7 +166,7 @@ export function controls(root,options,on,commands){
   let lastClick=0,count=0;
   const credit=add(panel,'a','','xiaoxihome.com');
   credit.href='https://xiaoxihome.com/';
-  button(panel,'Crafted by Xiaoxi Yu and Claude',()=>{
+  button(panel,options.credit??'Crafted by Xiaoxi Yu, Claude and ChatGPT',()=>{
     const now=performance.now();
     count=now-lastClick<600?count+1:1;
     lastClick=now;
