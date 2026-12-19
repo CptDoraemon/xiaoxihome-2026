@@ -1,6 +1,6 @@
 # Toronto & Niagara · Three.js 场景设计指南
 
-**v1.3 · 开发参考**　适用范围为浏览器端可探索世界、3D 资产和后续概念图。本文与同目录的 67 张已确认参考图配套使用。代码基线为 `toronto-202612135.js`，行号只适用于这份快照。
+**v1.3 · 开发参考**　适用范围为浏览器端可探索世界、3D 资产和后续概念图。本文与 toronto 目录的 67 张已确认参考图配套使用。代码基线为 `toronto-202612135.js`，行号只适用于这份快照。
 
 > **设计目标**　从湖面能认出岛，从广场能找到入口，进入建筑后能看懂下一步怎么走。缩到手机屏幕、关掉阴影与特效后，这三件事依然成立。
 
@@ -55,7 +55,7 @@
 
 ### Equinox 四通桥
 
-[俯视图](central_bridge-equinox-2.webp)用于核对曲线方向、四个落点和两条短坡道。[斜视图](central_bridge-equinox-1.webp)用于核对钢拱高度感、拉索换边、玻璃护栏和灯带。画面经过旋转，按岛名判断方位。生成图中的拉索根数、木凳位置与接缝可能有偏差，建模以 `toronto-202612135.js` 第 1429–1612 行为准。
+[俯视图](toronto/central_bridge-equinox-2.webp)用于核对曲线方向、四个落点和两条短坡道。[斜视图](toronto/central_bridge-equinox-1.webp)用于核对钢拱高度感、拉索换边、玻璃护栏和灯带。画面经过旋转，按岛名判断方位。生成图中的拉索根数、木凳位置与接缝可能有偏差，建模以 `toronto-202612135.js` 第 1429–1612 行为准。
 
 | 部位 | 代码基线与实现要点 |
 | --- | --- |
@@ -80,7 +80,7 @@
 | CN Tower | 售票大厅 → 玻璃电梯 → Center Pod → 爬梯上露台 → 沿中央塔柱爬到 SkyPod。上舱开口紧贴柱脚。两舱间细柱轻微渐缩。岛上有花园和冰淇淋车 | `cn_tower_island-overview-1.webp`、`cn_tower_island-center_pod_patio-1.webp`、`cn_tower_island-sky_pod-1.webp` |
 | Rogers Centre | 球场在东，水族馆在西。穹顶打开后收在本垒侧，从本垒看外场上方是天空。保留蓝色看台、比赛和计分板 | `rogers_centre_island-overview-1.webp`、`rogers_centre_island-stadium_interior-1.webp` |
 | 水族馆 | 保留折面波浪屋顶、鲨鱼招牌、蓝玻璃、暖色入口与锦鲤池。入口两侧水母柱、左侧礼品架、右侧售票台。绕过中厅圆缸，经玻璃步行隧道到花园 | `rogers_centre_island-aquarium_front-1.webp` |
-| 水族馆屋顶 | 从入口到后花园依次排列三段白色折面波浪屋面，每段嵌一排弧形蓝色天窗。立体鲨鱼固定在前檐，位于馆名字牌上方 | [rogers_centre_island-aquarium_rooftop-1.webp](rogers_centre_island-aquarium_rooftop-1.webp) |
+| 水族馆屋顶 | 从入口到后花园依次排列三段白色折面波浪屋面，每段嵌一排弧形蓝色天窗。立体鲨鱼固定在前檐，位于馆名字牌上方 | [rogers_centre_island-aquarium_rooftop-1.webp](toronto/rogers_centre_island-aquarium_rooftop-1.webp) |
 | Niagara | 高湖流向低峡谷。两尊角色面朝上游，伸掌示停。从湖面看水向远处跌落，从峡谷看见瀑布正面和雕像背面 | `niagara_falls-falls_overview-3.webp`、`niagara_falls-falls_overview-1.webp` |
 | 主角 | 固定身形、服饰和配色。跑步脚底不滑，坐姿对齐座面，爬梯手脚对齐横档 | `main_character-turnaround-1.webp` 及同前缀动作图 |
 
@@ -204,103 +204,103 @@
 
 ### 世界总览与四通桥（4）
 
-- [overview.webp](overview.webp)
-- [central_bridge-equinox-1.webp](central_bridge-equinox-1.webp)
-- [central_bridge-equinox-2.webp](central_bridge-equinox-2.webp)
-- [toronto-overview_night-1.webp](toronto-overview_night-1.webp)
+- [overview.webp](toronto/overview.webp)
+- [central_bridge-equinox-1.webp](toronto/central_bridge-equinox-1.webp)
+- [central_bridge-equinox-2.webp](toronto/central_bridge-equinox-2.webp)
+- [toronto-overview_night-1.webp](toronto/toronto-overview_night-1.webp)
 
 ### 主角（4）
 
-- [main_character-climb_ladder-1.webp](main_character-climb_ladder-1.webp)
-- [main_character-run-1.webp](main_character-run-1.webp)
-- [main_character-sit-1.webp](main_character-sit-1.webp)
-- [main_character-turnaround-1.webp](main_character-turnaround-1.webp)
+- [main_character-climb_ladder-1.webp](toronto/main_character-climb_ladder-1.webp)
+- [main_character-run-1.webp](toronto/main_character-run-1.webp)
+- [main_character-sit-1.webp](toronto/main_character-sit-1.webp)
+- [main_character-turnaround-1.webp](toronto/main_character-turnaround-1.webp)
 
 ### 市政厅（9）
 
-- [city_hall_island-council_chamber-1.webp](city_hall_island-council_chamber-1.webp)
-- [city_hall_island-east_roof-1.webp](city_hall_island-east_roof-1.webp)
-- [city_hall_island-fire_garden-1.webp](city_hall_island-fire_garden-1.webp)
-- [city_hall_island-hot_dog_stand-1.webp](city_hall_island-hot_dog_stand-1.webp)
-- [city_hall_island-lobby-1.webp](city_hall_island-lobby-1.webp)
-- [city_hall_island-lobby-2.webp](city_hall_island-lobby-2.webp)
-- [city_hall_island-overview-1.webp](city_hall_island-overview-1.webp)
-- [city_hall_island-overview-2.webp](city_hall_island-overview-2.webp)
-- [city_hall_island-second_floor_terrace-1.webp](city_hall_island-second_floor_terrace-1.webp)
+- [city_hall_island-council_chamber-1.webp](toronto/city_hall_island-council_chamber-1.webp)
+- [city_hall_island-east_roof-1.webp](toronto/city_hall_island-east_roof-1.webp)
+- [city_hall_island-fire_garden-1.webp](toronto/city_hall_island-fire_garden-1.webp)
+- [city_hall_island-hot_dog_stand-1.webp](toronto/city_hall_island-hot_dog_stand-1.webp)
+- [city_hall_island-lobby-1.webp](toronto/city_hall_island-lobby-1.webp)
+- [city_hall_island-lobby-2.webp](toronto/city_hall_island-lobby-2.webp)
+- [city_hall_island-overview-1.webp](toronto/city_hall_island-overview-1.webp)
+- [city_hall_island-overview-2.webp](toronto/city_hall_island-overview-2.webp)
+- [city_hall_island-second_floor_terrace-1.webp](toronto/city_hall_island-second_floor_terrace-1.webp)
 
 ### 约克大学（8）
 
-- [york_university_island-classroom-1.webp](york_university_island-classroom-1.webp)
-- [york_university_island-left_stairwell-1.webp](york_university_island-left_stairwell-1.webp)
-- [york_university_island-lobby-1.webp](york_university_island-lobby-1.webp)
-- [york_university_island-overview-1.webp](york_university_island-overview-1.webp)
-- [york_university_island-parking_lot-1.webp](york_university_island-parking_lot-1.webp)
-- [york_university_island-rear_garden-1.webp](york_university_island-rear_garden-1.webp)
-- [york_university_island-rooftop-1.webp](york_university_island-rooftop-1.webp)
-- [york_university_island-third_floor_gallery-1.webp](york_university_island-third_floor_gallery-1.webp)
+- [york_university_island-classroom-1.webp](toronto/york_university_island-classroom-1.webp)
+- [york_university_island-left_stairwell-1.webp](toronto/york_university_island-left_stairwell-1.webp)
+- [york_university_island-lobby-1.webp](toronto/york_university_island-lobby-1.webp)
+- [york_university_island-overview-1.webp](toronto/york_university_island-overview-1.webp)
+- [york_university_island-parking_lot-1.webp](toronto/york_university_island-parking_lot-1.webp)
+- [york_university_island-rear_garden-1.webp](toronto/york_university_island-rear_garden-1.webp)
+- [york_university_island-rooftop-1.webp](toronto/york_university_island-rooftop-1.webp)
+- [york_university_island-third_floor_gallery-1.webp](toronto/york_university_island-third_floor_gallery-1.webp)
 
 ### CN Tower（6）
 
-- [cn_tower_island-center_pod-1.webp](cn_tower_island-center_pod-1.webp)
-- [cn_tower_island-center_pod_patio-1.webp](cn_tower_island-center_pod_patio-1.webp)
-- [cn_tower_island-elevator-1.webp](cn_tower_island-elevator-1.webp)
-- [cn_tower_island-lobby-1.webp](cn_tower_island-lobby-1.webp)
-- [cn_tower_island-overview-1.webp](cn_tower_island-overview-1.webp)
-- [cn_tower_island-sky_pod-1.webp](cn_tower_island-sky_pod-1.webp)
+- [cn_tower_island-center_pod-1.webp](toronto/cn_tower_island-center_pod-1.webp)
+- [cn_tower_island-center_pod_patio-1.webp](toronto/cn_tower_island-center_pod_patio-1.webp)
+- [cn_tower_island-elevator-1.webp](toronto/cn_tower_island-elevator-1.webp)
+- [cn_tower_island-lobby-1.webp](toronto/cn_tower_island-lobby-1.webp)
+- [cn_tower_island-overview-1.webp](toronto/cn_tower_island-overview-1.webp)
+- [cn_tower_island-sky_pod-1.webp](toronto/cn_tower_island-sky_pod-1.webp)
 
 ### 球场与水族馆（7）
 
-- [rogers_centre_island-aquarium_front-1.webp](rogers_centre_island-aquarium_front-1.webp)
-- [rogers_centre_island-aquarium_lobby-1.webp](rogers_centre_island-aquarium_lobby-1.webp)
-- [rogers_centre_island-aquarium_rooftop-1.webp](rogers_centre_island-aquarium_rooftop-1.webp)
-- [rogers_centre_island-aquarium_tunnel-1.webp](rogers_centre_island-aquarium_tunnel-1.webp)
-- [rogers_centre_island-overview-1.webp](rogers_centre_island-overview-1.webp)
-- [rogers_centre_island-overview-2.webp](rogers_centre_island-overview-2.webp)
-- [rogers_centre_island-stadium_interior-1.webp](rogers_centre_island-stadium_interior-1.webp)
+- [rogers_centre_island-aquarium_front-1.webp](toronto/rogers_centre_island-aquarium_front-1.webp)
+- [rogers_centre_island-aquarium_lobby-1.webp](toronto/rogers_centre_island-aquarium_lobby-1.webp)
+- [rogers_centre_island-aquarium_rooftop-1.webp](toronto/rogers_centre_island-aquarium_rooftop-1.webp)
+- [rogers_centre_island-aquarium_tunnel-1.webp](toronto/rogers_centre_island-aquarium_tunnel-1.webp)
+- [rogers_centre_island-overview-1.webp](toronto/rogers_centre_island-overview-1.webp)
+- [rogers_centre_island-overview-2.webp](toronto/rogers_centre_island-overview-2.webp)
+- [rogers_centre_island-stadium_interior-1.webp](toronto/rogers_centre_island-stadium_interior-1.webp)
 
 ### 徒步岛（2）
 
-- [hiking_island-cabin_interior-1.webp](hiking_island-cabin_interior-1.webp)
-- [hiking_island-overview-1.webp](hiking_island-overview-1.webp)
+- [hiking_island-cabin_interior-1.webp](toronto/hiking_island-cabin_interior-1.webp)
+- [hiking_island-overview-1.webp](toronto/hiking_island-overview-1.webp)
 
 ### 湖心岛（2）
 
-- [centre_island-airplane-1.webp](centre_island-airplane-1.webp)
-- [centre_island-overview-1.webp](centre_island-overview-1.webp)
+- [centre_island-airplane-1.webp](toronto/centre_island-airplane-1.webp)
+- [centre_island-overview-1.webp](toronto/centre_island-overview-1.webp)
 
 ### 西北机场（3）
 
-- [northwest_airport-airliner-1.webp](northwest_airport-airliner-1.webp)
-- [northwest_airport-departure_lounge-1.webp](northwest_airport-departure_lounge-1.webp)
-- [northwest_airport-overview-1.webp](northwest_airport-overview-1.webp)
+- [northwest_airport-airliner-1.webp](toronto/northwest_airport-airliner-1.webp)
+- [northwest_airport-departure_lounge-1.webp](toronto/northwest_airport-departure_lounge-1.webp)
+- [northwest_airport-overview-1.webp](toronto/northwest_airport-overview-1.webp)
 
 ### TTC 环线（3）
 
-- [ttc_loop-city_hall_station-1.webp](ttc_loop-city_hall_station-1.webp)
-- [ttc_loop-streetcar_exterior-1.webp](ttc_loop-streetcar_exterior-1.webp)
-- [ttc_loop-streetcar_interior-1.webp](ttc_loop-streetcar_interior-1.webp)
+- [ttc_loop-city_hall_station-1.webp](toronto/ttc_loop-city_hall_station-1.webp)
+- [ttc_loop-streetcar_exterior-1.webp](toronto/ttc_loop-streetcar_exterior-1.webp)
+- [ttc_loop-streetcar_interior-1.webp](toronto/ttc_loop-streetcar_interior-1.webp)
 
 ### 西部车站与湖底隧道（5）
 
-- [west_tunnel-go_interior-1.webp](west_tunnel-go_interior-1.webp)
-- [west_tunnel-go_station-1.webp](west_tunnel-go_station-1.webp)
-- [west_tunnel-underwater_tunnel-1.webp](west_tunnel-underwater_tunnel-1.webp)
-- [west_tunnel-underwater_tunnel-2.webp](west_tunnel-underwater_tunnel-2.webp)
-- [west_tunnel-underwater_tunnel-3.webp](west_tunnel-underwater_tunnel-3.webp)
+- [west_tunnel-go_interior-1.webp](toronto/west_tunnel-go_interior-1.webp)
+- [west_tunnel-go_station-1.webp](toronto/west_tunnel-go_station-1.webp)
+- [west_tunnel-underwater_tunnel-1.webp](toronto/west_tunnel-underwater_tunnel-1.webp)
+- [west_tunnel-underwater_tunnel-2.webp](toronto/west_tunnel-underwater_tunnel-2.webp)
+- [west_tunnel-underwater_tunnel-3.webp](toronto/west_tunnel-underwater_tunnel-3.webp)
 
 ### Niagara（14）
 
-- [niagara_falls-cave_lookout-1.webp](niagara_falls-cave_lookout-1.webp)
-- [niagara_falls-cave_lookout-2.webp](niagara_falls-cave_lookout-2.webp)
-- [niagara_falls-cave_lookout-3.webp](niagara_falls-cave_lookout-3.webp)
-- [niagara_falls-cave_station-1.webp](niagara_falls-cave_station-1.webp)
-- [niagara_falls-falls_overview-1.webp](niagara_falls-falls_overview-1.webp)
-- [niagara_falls-falls_overview-2.webp](niagara_falls-falls_overview-2.webp)
-- [niagara_falls-falls_overview-3.webp](niagara_falls-falls_overview-3.webp)
-- [niagara_falls-lulu_front-1.webp](niagara_falls-lulu_front-1.webp)
-- [niagara_falls-lumi_cutaway-1.webp](niagara_falls-lumi_cutaway-1.webp)
-- [niagara_falls-lumi_front-1.webp](niagara_falls-lumi_front-1.webp)
-- [niagara_falls-lumi_stair_exit-1.webp](niagara_falls-lumi_stair_exit-1.webp)
-- [niagara_falls-region_overview-1.webp](niagara_falls-region_overview-1.webp)
-- [niagara_falls-region_overview-2.webp](niagara_falls-region_overview-2.webp)
-- [niagara_falls-tunnel_transition-1.webp](niagara_falls-tunnel_transition-1.webp)
+- [niagara_falls-cave_lookout-1.webp](toronto/niagara_falls-cave_lookout-1.webp)
+- [niagara_falls-cave_lookout-2.webp](toronto/niagara_falls-cave_lookout-2.webp)
+- [niagara_falls-cave_lookout-3.webp](toronto/niagara_falls-cave_lookout-3.webp)
+- [niagara_falls-cave_station-1.webp](toronto/niagara_falls-cave_station-1.webp)
+- [niagara_falls-falls_overview-1.webp](toronto/niagara_falls-falls_overview-1.webp)
+- [niagara_falls-falls_overview-2.webp](toronto/niagara_falls-falls_overview-2.webp)
+- [niagara_falls-falls_overview-3.webp](toronto/niagara_falls-falls_overview-3.webp)
+- [niagara_falls-lulu_front-1.webp](toronto/niagara_falls-lulu_front-1.webp)
+- [niagara_falls-lumi_cutaway-1.webp](toronto/niagara_falls-lumi_cutaway-1.webp)
+- [niagara_falls-lumi_front-1.webp](toronto/niagara_falls-lumi_front-1.webp)
+- [niagara_falls-lumi_stair_exit-1.webp](toronto/niagara_falls-lumi_stair_exit-1.webp)
+- [niagara_falls-region_overview-1.webp](toronto/niagara_falls-region_overview-1.webp)
+- [niagara_falls-region_overview-2.webp](toronto/niagara_falls-region_overview-2.webp)
+- [niagara_falls-tunnel_transition-1.webp](toronto/niagara_falls-tunnel_transition-1.webp)
