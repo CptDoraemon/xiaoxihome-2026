@@ -118,12 +118,15 @@ function led(kit,parent,lines,width,height,rim,depth=0){
       float phase=fract(along/(1280.+2.*sizePx.y)*6.-t*1.35);
       float chase=pow(phase,3.);
       float rim=1.-smoothstep(12.,17.,min(edge.x,edge.y));
-      float row=floor((p.y-12.)/(sizePx.y-24.)*ledShape.y);
-      float beat=.5+.5*cos(3.14159*(t+row));
-      float sweep=1.-smoothstep(.0,.17,abs(vMapUv.x+.1*vMapUv.y-fract(t*.34)*1.55+.22));
+      // Hard switches like a shop LED controller. Hold both rows for reading.
+      float phaseSec=mod(t,2.4);
+      float row=step(.5,p.y/sizePx.y);
+      float single=1.-step(.96,mod(t,1.2));
+      float paired=phaseSec<.6 ? 1.-row : (phaseSec<1.2 ? row : 1.);
+      float lit=ledTime<=0. ? 1. : (ledShape.y>1. ? paired : single);
       vec3 ink=diffuseColor.rgb;
       float mask=smoothstep(.025,.34,max(max(ink.r,ink.g),ink.b));
-      vec3 letters=ink*(.53+.82*beat)+mask*vec3(.68,.78,1.)*sweep;
+      vec3 letters=ink*mix(.025,1.28,lit);
       vec3 bulbs=ink*(.32+3.*chase)+mask*chase*vec3(.8,.85,1.);
       diffuseColor.rgb=mix(letters,bulbs,rim);
       `);
@@ -578,7 +581,6 @@ export function liuduqiao(kit,walls){
   root.name='六渡桥与小巷';
   const detail=group(0,0,0,root),motion=[];
   const local={...kit,animate:motion,ledTime:{value:0},ledCount:0};
-  motion.push(t=>local.ledTime.value=t);
   const solid=(x,z,w,d,h=2)=>walls.push([ox+x,oz+z,w/2,d/2,streetY(x,z)+h]);
   function at(x,z,yaw=0,parent=detail){
     const g=group(x,streetY(x,z),z,parent);
@@ -676,9 +678,10 @@ export function liuduqiao(kit,walls){
   return {
     lights(){power=shopLights(root)},
     light(sun){power.value=.87-.71*sun},
-    detail(eye,t){
+    detail(eye,t,reduced=false){
       detail.visible=eye.distanceToSquared(root.position)<36*36;
       if(detail.visible)for(const fn of motion)fn(t);
+      local.ledTime.value=reduced?0:t;
     }
   };
 }

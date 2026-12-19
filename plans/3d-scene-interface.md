@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C11 · H14 LEDs blink by line and stay lit with reduced motion. No API change.
+
 C11 · H14 LED text now uses baked dot-matrix glyphs. No API change.
 
 C11 · H14 storefront LEDs use the existing reduced-motion-aware scene clock. No API change.

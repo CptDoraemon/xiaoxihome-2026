@@ -162,7 +162,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     }
     rice.detail(camera.position,pulse.value);
     market.detail(camera.position);
-    alley.detail(camera.position,pulse.value);
+    alley.detail(camera.position,pulse.value,reduceSigns);
     bridgeFrame(camera.position,focus,walk);
     labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
     if(labels.visible)for(const tag of labels.children){
@@ -178,7 +178,9 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     drive(seconds);
     for(const fn of animate)fn(seconds);
   }
+  let reduceSigns=false;
   function update(dt,walk,time,reduced){
+    reduceSigns=reduced;
     body.visible=beacon.visible=walk;
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
