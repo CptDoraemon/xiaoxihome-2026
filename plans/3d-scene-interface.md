@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A4.2 · Preview changes H06 and H11 footprints and adds three dining windows to H13. Review includes a new dining view. No API or standard scene changes.
+
 C07 balcony · The study slider now leads to a walkable balcony. Press E or use the action button on either side. Local #residence includes the facade. No API change.
 
 C08 · Wuhan H06 uses eye level inside its classroom. Seven local #secondary views. No API or standard scene changes.

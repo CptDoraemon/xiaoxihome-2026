@@ -1,5 +1,5 @@
 // A4.1 is frozen. Subsequent surveys must use a separate version and file.
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {parcels,contains,islands,crossings,point} from './src/wuhan/layout.js';
 import {streets,metro,docks,shelters,surface} from './src/wuhan/streets.js';
@@ -75,7 +75,7 @@ function survey({id,name,use,entry,center,outline}){
   return {id,name,use,entry,center,level:level(entry),outline,area,path};
 }
 const plan={
-  version:'06C · B/5 · A4.1',cell,extent:bounds(islands.flatMap(i=>i.rim)),
+  version:'06C · B/5 · A4.2',cell,extent:bounds(islands.flatMap(i=>i.rim)),
   islands:islands.map(i=>({...i,...bounds(i.rim)})),
   river:0,lakeLevels,peaks:[...summits,...ridges].map(([x,z])=>[x,z,level([x,z])]),
   airport:{center:point([220,136]),yaw:2.18,width:5.2,length:36,gate:point([240,212])},
@@ -84,7 +84,26 @@ const plan={
     axis:route.map(({x,z,y})=>[x,z,y+.12-sea])},
   streets,metro,docks,shelters,parcels:parcels.map(survey)
 };
-const file=new URL('./wuhan-a4.json',import.meta.url);
+const file=new URL('./wuhan-a4-2.json',import.meta.url);
 const data=JSON.stringify(plan,(_,v)=>typeof v==='number'?round(v):v)+'\n';
-assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4 differs from the survey. Review the affected geometry before reissuing.');
+const base=JSON.parse(readFileSync(new URL('./wuhan-a4.json',import.meta.url),'utf8'));
+const next=JSON.parse(data);
+const parcel=id=>next.parcels.find(p=>p.id===id);
+for(const id of ['H06','H11']) {
+  const old=base.parcels.find(p=>p.id===id);
+  assert.deepEqual(parcel(id).entry,old.entry);
+  Object.assign(old,parcel(id));
+}
+const school=bounds(parcel('H06').outline),shops=bounds(parcel('H10').outline);
+assert.equal(school.min[0],shops.min[0]);
+assert.equal(school.max[0],shops.max[0]);
+assert.equal(school.min[1],bounds(parcel('H11').outline).min[1]);
+const [nx,nz]=point([780,263]).map(round);
+const north=next.streets.find(s=>s.kind==='walk'&&s.points.at(-1)[0]===nx&&s.points.at(-1)[1]===nz);
+assert.ok(north);
+north.points.pop();
+base.version=next.version;
+assert.deepEqual(next,base,'Only H06, H11 and the north pedestrian link may change');
+if(process.argv.includes('--write-a4-2'))writeFileSync(file,data);
+assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4.2 differs from the survey.');
 console.log(plan.version,'frozen survey matched');

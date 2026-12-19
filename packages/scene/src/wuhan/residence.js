@@ -103,7 +103,7 @@ function stairwell(kit){
         b(iron,s*4.89,y+1.82,-t,.045,.04,1.16);
       }
       for(let j=-1;j<=1;j++){
-        b(glass,2.69+j*1.06,y+1.38,-end-.095,.93,1.34,.052);
+        if(i!==8)b(glass,2.69+j*1.06,y+1.38,-end-.095,.93,1.34,.052);
         b(cream,2.69+j*1.06,y+.7,-end-.13,1,.08,.18);
       }
       if(i){
@@ -224,7 +224,26 @@ export function residence(kit,body,flightBeacon,pulse){
   const glassPane=new T.MeshBasicMaterial({color:0x82c5eb,opacity:.125,transparent:true,depthWrite:false,side:T.DoubleSide});
   const outerGlass=new T.MeshStandardMaterial({color:glass,roughness:.76});
   const sidePane=new T.PlaneGeometry(1.16/scale,1.34);
-  b(cream,(left-4.85)/2,storey/2,-depth,left+4.85,storey,.16);
+  // The dining openings share the facade bays above and below.
+  const diningPane=new T.PlaneGeometry(.93,1.34);
+  const diningWidth=left+4.85,diningMid=(left-4.85)/2;
+  b(cream,diningMid,.355,-depth,diningWidth,.71,.16);
+  b(cream,diningMid,(storey+2.05)/2,-depth,diningWidth,storey-2.05,.16);
+  let edge=-4.85;
+  for(let i=-1;i<=1;i++){
+    const x=-2.69+i*1.06;
+    b(cream,(edge+x-.465)/2,1.38,-depth,x-.465-edge,1.34,.16);
+    edge=x+.465;
+    const pane=new T.Mesh(diningPane,glassPane);
+    pane.position.set(x,1.38,-depth);
+    const reflection=new T.Mesh(diningPane,outerGlass);
+    reflection.name='外窗反光';
+    reflection.rotation.y=Math.PI;
+    reflection.position.set(x,1.38,-depth-.13);
+    room.add(pane,reflection);
+    b(cream,x,.71,-depth+.15,1.01,.08,.32);
+  }
+  b(cream,(edge+left)/2,1.38,-depth,left-edge,1.34,.16);
   b(cream,(right+4.85)/2,storey/2,-depth,4.85-right,storey,.16);
   b(cream,mid,(high+storey)/2,-depth,2*half,storey-high,.16);
   for(const s of [-1,1]){
@@ -310,10 +329,13 @@ export function residence(kit,body,flightBeacon,pulse){
     bar(iron,[x,h,-4.26],[x,2.6,-4.26],.015);
     cyl(lamp,x,h,-4.26,.134,.28,.134,room);
   }
-  b(oak,-2.8,1.62,-7.43,2.88,1.46,.13);
-  b(0x4a9388,-2.8,1.62,-7.34,2.63,1.23,.06);
-  ball(0xffc658,-3.43,1.86,-7.29,.21,.21,.04,room);
-  for(let i=0;i<5;i++)rock(0x24596a,-3.77+i*.485,1.48,-7.27,.314,.19+i*.059,.05,room);
+  const mural=group(-3.49,1.62,-.19,room);
+  mural.rotation.y=Math.PI;
+  mural.scale.set(.76,.82,1);
+  box(oak,0,0,0,2.88,1.46,.13,mural);
+  box(0x4a9388,0,0,.09,2.63,1.23,.06,mural);
+  ball(0xffc658,-.63,.24,.14,.21,.21,.04,mural);
+  for(let i=0;i<5;i++)rock(0x24596a,-.97+i*.485,-.14,.16,.314,.19+i*.059,.05,mural);
   // The inner pane slides behind the desk to open a level balcony threshold.
   for(const h of [low,high])b(iron,mid,h,-depth,4.19,.045,.26);
   const paneShape=new T.PlaneGeometry(half-.07,high-low-.18);

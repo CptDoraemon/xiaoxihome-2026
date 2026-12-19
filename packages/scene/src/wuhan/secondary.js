@@ -4,6 +4,7 @@ const [ox,oz]=point([669,349]);
 const {PI,sin,cos}=Math;
 const white=0xfaf5e8,tile=0xd8dfe1,slate=0x324856,iron=0x202833,gold=0xe3ab46;
 const wood=0xbc7740,blue=0x32539b,mint=0x8bb9a9,red=0xcd3626,glass=0x426577;
+const wingX=-6.6,fieldX=9.62,fieldZ=-6.28;
 const front=-5.12,back=-11.45,left=4.8,right=12.1;
 
 function southGate({box,rod,part,placard},yard,solid){
@@ -54,12 +55,12 @@ function southGate({box,rod,part,placard},yard,solid){
   }
   fence(-8.29,0,6.52,.14);
   fence(-11.55,-5.75,.14,11.5);
-  fence(-10.57,-11.5,1.96,.14);
+  fence(-11.075,-11.5,.95,.14);
   fence(5.74,0,1.42,.14);
   fence(6.45,-.54,.14,1.08);
-  fence(17.35,-1.08,21.8,.14);
-  fence(28.25,-6.29,.14,10.42);
-  fence(20.18,-11.5,16.14,.14);
+  fence(9.825,-1.08,6.75,.14);
+  fence(13.2,-6.29,.14,10.42);
+  fence(9.35,-11.5,7.7,.14);
 }
 
 function shelter({box,rod,part,rock},yard,solid){
@@ -107,7 +108,7 @@ function shelter({box,rod,part,rock},yard,solid){
 
 function athletics(kit,yard,solid){
   const {box,part,rod,ball}=kit;
-  const center=20.65,z=-6.3,half=3.18;
+  const center=0,z=0,half=1.56;
   // Straight lanes and tangent semicircles share the same radii.
   function band(radius,width,y,color){
     for(const s of [-1,1]){
@@ -119,16 +120,16 @@ function athletics(kit,yard,solid){
       }
     }
   }
-  band(3.89,1.52,.085,0xc44d36);
-  for(let i=0;i<=3;i++)band(3.14+i*.5,.038,.096,white);
-  box(0x539371,center,.044,z,2*half,.089,6.32,yard);
+  band(2.76,1.02,.085,0xc44d36);
+  for(let i=0;i<=3;i++)band(2.25+i*.34,.038,.096,white);
+  box(0x539371,center,.044,z,2*half,.089,4.54,yard);
   for(const s of [-1,1]){
-    kit.cyl(0x539371,center+s*half,.044,z,3.16,.089,3.16,yard);
-    box(white,center,.1,z+s*2.58,11,.011,.05,yard);
-    box(white,center+s*5.5,.1,z,.05,.011,5.2,yard);
-    box(white,center+s*4.47,.1,z,2.04,.011,1.69,yard);
-    box(0xc2774e,center+s*4.47,.111,z,1.99,.01,1.6,yard);
-    const x=center+s*5.83;
+    kit.cyl(0x539371,center+s*half,.044,z,2.27,.089,2.27,yard);
+    box(white,center,.1,z+s*1.74,6.02,.011,.05,yard);
+    box(white,center+s*3.01,.1,z,.05,.011,3.51,yard);
+    box(white,center+s*2.33,.1,z,1.36,.011,1.69,yard);
+    box(0xc2774e,center+s*2.33,.111,z,1.31,.01,1.6,yard);
+    const x=center+s*3.33;
     rod(0x296865,[x,.08,z],[x,2.43,z],.085,yard);
     solid(x,z,.19,.19,2.8);
     rod(iron,[x,2.03,z],[x-s*.49,2.42,z],.048,yard);
@@ -142,9 +143,9 @@ function athletics(kit,yard,solid){
         [x-s*.81+.144*sin(a+.38),1.98,z+.144*cos(a+.38)],.009,yard);
     }
   }
-  box(white,center,.1,z,.048,.011,5.16,yard);
+  box(white,center,.1,z,.048,.011,3.48,yard);
   part('ring',white,center,.106,z,.88,.88,.11,yard).rotation.x=PI/2;
-  const dribble=kit.group(17.79,0,-4.89,yard);
+  const dribble=kit.group(-1.96,0,.96,yard);
   ball(0xed812e,0,0,0,.18,.18,.18,dribble);
   for(const a of [0,PI/2])part('ring',iron,0,0,0,.179,.179,.12,dribble).rotation.y=a;
   kit.animate.push(t=>{
@@ -155,18 +156,18 @@ function athletics(kit,yard,solid){
 
 function teachingBlock({box,cyl,rock},yard,solid){
   const height=9.92;
-  box(white,-2.45,height/2,-9.43,14.3,height,4.16,yard);
-  box(white,-6.28,height/2,-6.35,6.64,height,2.1,yard);
+  box(white,.4,height/2,-9.43,8.8,height,4.16,yard);
+  box(white,-3.48,height/2,-6.35,1.04,height,2.1,yard);
   box(white,3.9,height/2,-6.35,1.81,height,2.1,yard);
   box(white,0,4.96,-6.35,6.1,9.92,2.1,yard);
-  solid(-2.4,-8.4,14.4,6.2,height);
+  solid(.4,-8.4,8.8,6.2,height);
   cyl(white,0,height/2,-7.28,3.22,height,3.22,yard);
   for(let j=-3;j<=3;j++){
     const x=j*.82;
     const edge=-7.28+Math.sqrt(3.22**2-x*x);
     solid(x,(edge-7.27)/2,.83,edge+7.27,height);
   }
-  box(tile,-2.4,10,-8.41,14.66,.19,6.46,yard);
+  box(tile,.4,10,-8.41,9.06,.19,6.46,yard);
   cyl(tile,0,10,-7.28,3.42,.22,3.42,yard);
   box(white,3.22,5.33,-5.21,.94,10.66,.78,yard);
   solid(3.22,-5.21,.94,.78,10.66);
@@ -179,15 +180,8 @@ function teachingBlock({box,cyl,rock},yard,solid){
     }
     for(const h of [.19,.45,.7,2.91,3.16])cyl(0xd5d3c9,0,y+h,-7.28,3.229,.018,3.229,yard);
     for(const h of [.85,2.26,2.71])cyl(tile,0,y+h,-7.28,3.29,.061,3.29,yard);
-    for(let j=0;j<5;j++){
-      const x=-8.88+j*1.27;
-      box(glass,x,1.74+y,-5.28,1.15,1.81,.075,yard);
-      box(tile,x,1.74+y,-5.21,.045,1.81,.06,yard);
-    }
-    box(tile,-6.37,2.18+y,-5.2,6.39,.058,.071,yard);
-    box(tile,-6.37,.811+y,-5.21,6.53,.104,.27,yard);
-    for(let j=0;j<4;j++)box(glass,-9.62,1.71+y,-6.19-j*1.43,.075,1.68,1.21,yard);
-    for(let j=0;j<11;j++)box(glass,-8.86+j*1.236,y+1.71,-11.52,1.09,1.6,.06,yard);
+    for(let j=0;j<4;j++)box(glass,-4.02,1.71+y,-6.19-j*1.43,.075,1.68,1.21,yard);
+    for(let j=0;j<7;j++)box(glass,-3.34+j*1.236,y+1.71,-11.52,1.09,1.6,.06,yard);
     if(!level)continue;
     box(white,8.45,y+1.68,-8.28,7.34,3.3,6.4,yard);
     for(const s of [-1,1])for(let j=0;j<6;j++)
@@ -327,25 +321,32 @@ export function secondary(kit,walls,body){
   const yard=group(ox,0,oz);
   yard.name='中学';
   const solid=(x,z,w,d,h)=>walls.push([ox+x,oz+z,w/2,d/2,h]);
-  box(0xd9c6a5,8.35,.011,-5.76,39.8,.077,11.52,yard);
+  box(0xd9c6a5,.825,.011,-6.3,24.75,.077,10.44,yard);
+  box(0xd9c6a5,-2.55,.011,-.54,18,.077,1.08,yard);
   for(let i=0;i<9;i++)box(i%2?0xe9dabc:0xe2cfab,0,.055,-.212-i*.424,3.57,.017,.415,yard);
-  box(0xe9dabc,6.06,.054,-3.51,12.12,.015,1.97,yard);
+  box(0xe9dabc,3.04,.054,-3.51,6.08,.015,1.97,yard);
   southGate(kit,yard,solid);
   shelter(kit,yard,solid);
-  teachingBlock(kit,yard,solid);
-  classroom(kit,yard,solid);
-  athletics(kit,yard,solid);
-  for(const [x,z] of [[-10.86,-3.64],[3.74,-1.24],[12.28,-2.01],[13.34,-10.42],[27.27,-10.31],[27.24,-2.05]]){
+  const wing=group(wingX,0,0,yard);
+  const wingWall=(x,...rest)=>solid(wingX+x,...rest);
+  teachingBlock(kit,wing,wingWall);
+  classroom(kit,wing,wingWall);
+  // Rotate the court so its straights follow the new pedestrian frontage.
+  const field=group(fieldX,0,fieldZ,yard);
+  field.rotation.y=PI/2;
+  const fieldWall=(x,z,w,d,h)=>solid(fieldX+z,fieldZ-x,d,w,h);
+  athletics(kit,field,fieldWall);
+  for(const [x,z] of [[-10.86,-3.64],[3.74,-1.24],[6.4,-10.68],[12.68,-10.68]]){
     tree(ox+x,oz+z,1.17,false,.04);
     solid(x,z,.29,.29,3.88);
   }
-  for(const [x,z,hair,pose] of [[18.14,-5.16,false,'dribble'],[21.83,-6.86,true,'guard'],[23.56,-7.95,false,'standing']]){
-    student(kit,yard,x,z,hair,pose);
-    solid(x,z,.36,.47,1.86);
+  for(const [x,z,hair,pose] of [[-1.61,.69,false,'dribble'],[.84,-1.04,true,'guard'],[1.9,.87,false,'standing']]){
+    student(kit,field,x,z,hair,pose);
+    fieldWall(x,z,.36,.47,1.86);
   }
   return {
     frame(camera,focus){
-      const p=body.position,x=p.x-ox,z=p.z-oz;
+      const p=body.position,x=p.x-ox-wingX,z=p.z-oz;
       if(x<=left||x>=right||z<back||z>front+.15)return false;
       camera.position.copy(focus);
       camera.position.y=Math.min(2.8,p.y+1.29);
