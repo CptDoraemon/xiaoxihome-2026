@@ -4,6 +4,7 @@ import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
 import {lightBridge} from './bridge-light.js';
+import {residence} from './residence.js';
 import {primary} from './primary.js';
 import {breakfast} from './breakfast.js';
 import {gallery} from './yellow-crane.js';
@@ -21,11 +22,13 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   fillLakes(T,scene);
   const {gate,runway,labels,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
+  const flatVisit=residence(kit,walls,body);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
   scene.add(body,kit.sun.target);
   const pulse={value:0};
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
+  flatVisit.lights();
   const updateBridgeLights=lightBridge(T,scene,water);
   for(const moving of [body,flat,beacon])moving.traverse(o=>o.castShadow=false);
   const p=body.position,tower=gallery(body);
@@ -76,6 +79,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const [x,z,yaw]=places[name];
     meal.reset();
     school.reset();
+    flatVisit.reset();
     tower.reset();
     avatar.reset();
     p.set(x,elevation(x,z)+.12,z);
@@ -83,10 +87,11 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return yaw;
   }
   function move(dx,dz,h,dt,reduced){
-    if(meal.active||school.browsing){
+    if(meal.active||school.browsing||flatVisit.viewing){
       if(hypot(dx,dz)<.0001&&!h)return;
       if(meal.active)meal.reset();
       school.reset();
+      flatVisit.reset();
     }
     if(tower.active){tower.move(dz);return}
     const x=p.x,z=p.z;
@@ -104,7 +109,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(clear(x+dx,z+dz))p.set(x+dx,.12,z+dz);
     else if(clear(x+dx,z))p.x+=dx;
     else if(clear(x,z+dz))p.z+=dz;
-    p.y=school.floor(p.x,p.z,elevation(p.x,p.z))+.12+h;
+    p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,elevation(p.x,p.z)))+.12+h;
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
     avatar.pose(dist,false,h,reduced,null,dt);
@@ -119,7 +124,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function frame(camera,focus,walk){
     if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
-    else if(walk&&!school.frame(camera,focus)){
+    else if(walk&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
@@ -148,13 +153,14 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function update(dt,walk,time,reduced){
     body.visible=beacon.visible=walk;
     if(!walk&&meal.active)meal.reset();
-    if(!walk)school.reset();
+    if(!walk){school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
     elapsed+=dt;
     water.clock.value+=dt*(reduced?.4:1);
     transitioning=atmosphere(time,dt,reduced);
     updateBridgeLights();
+    flatVisit.light(water.sunlight.value);
     lightTower(water.sunlight.value);
     scene.background.copy(scene.fog.color);
     scene.fog.near=walk?55:490;
@@ -167,7 +173,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,school,
+    tower,meal,school,flatVisit,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

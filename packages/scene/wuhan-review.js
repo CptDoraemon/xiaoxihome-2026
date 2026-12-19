@@ -132,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const flatView=viewSelector('residence');
 const primaryView=viewSelector('primary');
 const mealView=viewSelector('breakfast');
 const stopView=viewSelector('wusheng');
@@ -185,7 +186,20 @@ async function createView(){
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===11){
+    if(mode===12){
+      const [west,z]=sheetPoint([231,557]),x=west+2.4,view=flatView();
+      if(view===4)city.flatVisit.closeup(camera);
+      else{
+        const [eye,aim]=[
+          [[-6.2,2.1,-1.85],[0,2.71,0]],
+          [[.42,1.49,-.37],[4.6,1.39,.51]],
+          [[2.61,1.55,.48],[4.19,1.38,-2.82]],
+          [[3.26,1.59,.71],[6.61,1.39,2.18]]
+        ][view];
+        camera.position.set(x+eye[0],eye[1],z+eye[2]);
+        camera.lookAt(x+aim[0],aim[1],z+aim[2]);
+      }
+    }else if(mode===11){
       const [x,z]=sheetPoint([167,472]),view=primaryView();
       const k=Math.max(1,1.31/camera.aspect);
       if(view===1)city.school.closeup(camera);
@@ -423,6 +437,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#residence').hidden=i!==12;
   $('#primary').hidden=i!==11;
   $('#breakfast').hidden=i!==10;
   $('#wusheng').hidden=i!==9;
@@ -450,12 +465,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===12?'C07 · 从西侧人行道进门，绕过木格栅到窗边。按 E 看轮渡画稿。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#residence')tabs[12].click();
 if(location.hash==='#primary')tabs[11].click();
 if(location.hash==='#breakfast')tabs[10].click();
 if(location.hash==='#wusheng')tabs[9].click();

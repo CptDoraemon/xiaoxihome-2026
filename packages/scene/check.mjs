@@ -103,7 +103,7 @@ console.log('Walk arrival framing and camera continuity passed');
   resolve.dispose();
   target.dispose();
 }
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},stroke(){},fill(){}})})};
+globalThis.document={createElement:()=>({getContext:()=>({scale(){},fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},stroke(){},fill(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
 {
   const advanceSun=solarClock(T),reference=new T.Scene();
@@ -471,6 +471,36 @@ const scene=new T.Scene(),map=world(T,scene);
     city.spawn(city.bridge);
     assert.ok(!city.school.browsing);
     console.log('C06 stationery, south gate, classroom aisle, east and north exits passed');
+  }
+  {
+    city.spawn('H13 街坊住宅');
+    const pos=city.body.position,{x,z}=pos,camera=new T.PerspectiveCamera();
+    function visit(dx,dz){
+      const count=Math.ceil(Math.hypot(x+dx-pos.x,z+dz-pos.z)/.06);
+      for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Residence route '+[dx,dz]);
+    }
+    visit(6.4,0);
+    city.frame(camera,pos.clone(),true);
+    assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.19)<.01);
+    visit(6.4,-1.55);
+    assert.ok(!city.clear(x+6.4,z-2.81));
+    visit(6.4,2.21);
+    visit(7.8,2.21);
+    assert.equal(city.flatVisit.action(),'看看电脑');
+    city.flatVisit.toggle();
+    city.frame(camera,pos.clone(),true);
+    assert.ok(city.flatVisit.viewing);
+    visit(7.8,.12);
+    assert.ok(!city.flatVisit.viewing);
+    visit(9.38,.12);
+    visit(0,0);
+    visit(6.4,0);
+    visit(7.8,2.21);
+    city.flatVisit.toggle();
+    city.spawn(city.bridge);
+    assert.ok(!city.flatVisit.viewing);
+    console.log('C07 hall, table, desk close-up, window, sidewalk return and travel passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);

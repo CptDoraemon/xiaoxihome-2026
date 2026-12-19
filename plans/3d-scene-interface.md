@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C07 · Wuhan preview H13 switches to eye level indoors. E or the interaction button inspects the desk display. Moving or travelling closes the view. Local #residence adds five views. No public API or standard scene changes.
+
 C06 · Wuhan preview H08 uses E or the interaction button to inspect stationery. Walking into the classroom switches to eye level. Local #primary adds five views. No public API or standard scene changes.
 
 C05 · H12 in Wuhan preview uses E or the existing interaction button to order, stir and leave. The east stall offers a food close-up. Local #breakfast adds five views. No public API or standard scene changes.
