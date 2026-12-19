@@ -6,6 +6,7 @@ import {bridgeWalk} from './bridge-walk.js';
 import {passengerTrain} from './passenger-train.js';
 import {cyclist} from './cyclist.js';
 import {yangtze} from './yangtze.js';
+import {yellowCrane} from './yellow-crane.js';
 import {arterial} from './arterial.js';
 
 // Axis-aligned study volumes in sheet coordinates. Leave each public frontage
@@ -98,17 +99,11 @@ export function buildStudy(T,kit){
   tower(744,454,1.35,7);
   volume(743,508,16,18,23);
   volume(743,508,12,14,30);
-  const [tx,tz]=summits[1],base=elevation(tx,tz);
-  for(let i=0;i<5;i++){
-    const w=4.8-i*.4;
-    box(white,tx,base+i*1.7+.85,tz,w,1.7,w,solid);
-    box(0xca7542,tx,base+i*1.7+1.7,tz,w+1,.24,w+1,solid);
-  }
-  walls.push([tx,tz,2.4,2.4,base+8.5]);
+  yellowCrane(T,kit,walls);
   for(const [i,[x,z]] of summits.entries()){
     for(let j=0;j<26;j++){
       const a=j*2.4,r=4+j%5*.72,u=x+r*Math.sin(a),v=z+r*Math.cos(a);
-      if(i===0?(v>z+4||u<x-4||u>x+4):(u<x-3||v>z+5))continue;
+      if(i===0?(v>z+4||u<x-4||u>x+4):(u<x-3||v>z+5||v>z+2&&u<x+2))continue;
       const y=elevation(u,v);
       if(y>5&&u<x+3.7&&v>z-4.6&&roadDistance(u,v)>4.5)rock(j%2?0x418358:0x68a249,u,y+.42,v,1.22,1.12,1.22,solid);
     }
@@ -163,7 +158,7 @@ export function buildStudy(T,kit){
   const runway={origin:[rx,.08,rz],yaw,boardingYaw:yaw};
   // Temporary entry flags are separate from the aerial survey layer.
   for(const {id,name,entry:[x,z,a],center:[cx,cz]} of parcels){
-    if(!['H06','H08','H09','H10','H14','H15','H16','H17','H19','W04'].includes(id)){
+    if(!['H06','H08','H09','H10','H14','H15','H16','H17','H19','W01','W04'].includes(id)){
       let dx=1.45*Math.cos(a),dz=-1.45*Math.sin(a);
       if(roadDistance(x+dx,z+dz)<3.5){
         dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
@@ -173,7 +168,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(id!=='W01')box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

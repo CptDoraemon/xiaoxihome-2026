@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B2 approved at d2a3c43. B3 ready for review. Wait for approval before C01 W01. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 W01 ready for review. Wait for approval before C02. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -662,3 +662,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Local bridge lighting, instanced pavement pools and analytic river reflections follow the solar clock. Review adds ferry height, four time modes and frame sampling. IAB captures in art_concept/wuhan/06c/B3. The ferry camera is stationary until D2.
 - Each sidewalk took 30.03 s at 1.9 units/s. Night side profile with MSAA and 1024 shadows, 60 frames at 1089×523 and simulated portrait 351×456, median 16.7 ms and P95 16.9 ms for both. Last frames 139/122 calls and 439170/439056 triangles. Warm renderer 74 geometries and 57 textures. Regional construction sample 1648 ms. Lazy Wuhan chunk 45518 bytes (+4840). IAB round trip, lighting presets, A4.1 survey, scene checks, multiplayer and production build passed.
+
+## C01 · W01 Yellow Crane Tower
+
+- Replaced the Snake Hill study mass and flag with a five-storey tower, swept tile roofs, lit window bays, planted approach and a first-person west gallery. E or the interaction button goes directly between entrance and gallery. No intermediate floors. The separate access path and ring road retain the frozen survey.
+- A ray probe caught the near bridgehead behind a railing. Moved the eye 0.32 forward. Three bridge sightlines, gallery limits, descent, teleport reset, scene regression, multiplayer and production build passed. IAB #tower views in art_concept/wuhan/06c/C01. Guishan remains a placeholder until C02.

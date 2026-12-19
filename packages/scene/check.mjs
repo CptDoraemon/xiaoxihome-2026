@@ -143,6 +143,32 @@ const scene=new T.Scene(),map=world(T,scene);
     const center=[0,1].map(i=>loop.reduce((sum,p)=>sum+p[i],0)/loop.length);
     assert.ok(!city.clear(...center),'Inland water must not be walkable');
   }
+  city.spawn('W01 黄鹤楼');
+  const visitor=city.body.position,door=visitor.clone();
+  assert.equal(city.tower.action(),'登黄鹤楼');
+  const viewYaw=city.tower.visit();
+  assert.equal(city.tower.action(),'下楼');
+  assert.ok(visitor.y>door.y+8&&Math.sin(viewYaw)>.95);
+  const eye=visitor.clone().setY(visitor.y+1.08);
+  city.scene.updateMatrixWorld(true);
+  const landmark=city.scene.getObjectByName('黄鹤楼');
+  for(const t of [0,.5,1]){
+    const {x,z,length,yaw}=crossings[0];
+    const dir=new T.Vector3(x-t*length*Math.sin(yaw),1,z-t*length*Math.cos(yaw)).sub(eye);
+    const sight=new T.Raycaster(eye,dir.normalize(),0,6);
+    assert.equal(sight.intersectObject(landmark,true).length,0,'West gallery bridge sightline');
+  }
+  const perch=visitor.clone();
+  for(const sign of [1,-1]){
+    city.move(3,sign*4,0,1/60,false);
+    assert.ok(visitor.distanceTo(perch)<.63);
+  }
+  city.tower.visit();
+  assert.ok(visitor.distanceTo(door)<.001);
+  city.tower.visit();
+  city.spawn(city.bridge);
+  assert.ok(!city.tower.active&&!city.tower.action());
+  console.log('C01 gallery entry, bridge sightlines, rail limits and return passed');
   function timedRun(name,x,z,yaw,length){
     const motion=footMotion(),dt=1/60;
     city.body.position.set(x,.12+city.elevation(x,z),z);

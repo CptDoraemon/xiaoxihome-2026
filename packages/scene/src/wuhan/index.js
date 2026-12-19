@@ -4,6 +4,7 @@ import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
 import {lightBridge} from './bridge-light.js';
+import {gallery} from './yellow-crane.js';
 import {buildStudy} from './massing.js';
 
 const {abs,hypot,PI,sin,cos}=Math;
@@ -24,7 +25,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   kit.finish();
   const updateBridgeLights=lightBridge(T,scene,water);
   for(const moving of [body,flat,beacon])moving.traverse(o=>o.castShadow=false);
-  const p=body.position;
+  const p=body.position,tower=gallery(body);
   const atmosphere=lighting(T,scene,kit.sun,kit.sky,water,advanceSun);
   const updateSun=trackSun(T,kit.sun);
   let quality,elapsed=0,transitioning=false,location=bridge;
@@ -70,12 +71,14 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!Object.hasOwn(places,name))name=bridge;
     location=name;
     const [x,z,yaw]=places[name];
+    tower.reset();
     avatar.reset();
     p.set(x,elevation(x,z)+.12,z);
     body.rotation.y=yaw+PI;
     return yaw;
   }
   function move(dx,dz,h,dt,reduced){
+    if(tower.active){tower.move(dz);return}
     const x=p.x,z=p.z;
     const span=crossings[0],c=cos(span.yaw),s=sin(span.yaw);
     const d=-(x-span.x)*s-(z-span.z)*c;
@@ -104,7 +107,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk){
+    if(walk&&tower.active)tower.frame(camera,focus);
+    else if(walk){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
@@ -149,6 +153,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
+    tower,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

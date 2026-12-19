@@ -121,6 +121,13 @@ for(const button of times)button.onclick=()=>{
   for(const el of times)el.setAttribute('aria-pressed',el===button);
   render();
 };
+let crane=0;
+const views=[...document.querySelectorAll('#crane button')];
+views.forEach((button,i)=>button.onclick=()=>{
+  crane=i;
+  views.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
+  render();
+});
 const angles=[...document.querySelectorAll('#angles button')];
 angles.forEach((b,i)=>b.onclick=()=>{
   if(sample)setPlaying(false);
@@ -196,8 +203,17 @@ async function createView(){
       camera.lookAt(position(...aim));
     }else if(mode===5){
       const [x,z]=summits[1];
-      camera.position.set(x-3,city.elevation(x,z)+8.2,z);
-      camera.lookAt(-50,5,49);
+      city.spawn('W01 黄鹤楼');
+      if(crane===2){
+        const yaw=city.tower.visit();
+        camera.rotation.set(-.32,yaw,0,'YXZ');
+        city.frame(camera,target.copy(pos).setY(pos.y+.96),true);
+      }else{
+        const k=Math.max(1,1.1/camera.aspect);
+        if(!crane)camera.position.set(x-9*k,14,z+12*k);
+        else camera.position.set(x-3*k,7.5,z+8*k);
+        camera.lookAt(x+.65,crane?9.6:12,z-.6);
+      }
     }else if(walk){
       const at=mode===4?climb:sidewalk;
       const s=mode===4?seconds*2:Math.min(finish,start+seconds*3),p=at(s),next=at(s+.7);
@@ -318,6 +334,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#crane').hidden=i!==5;
   $('#angles').hidden=i!==6;
   $('#sunlight').hidden=$('#metrics').hidden=!i||i===3;
   $('#terrain').hidden=i!==3;
@@ -345,4 +362,5 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#tower')tabs[5].click();
 if(location.hash==='#bridge')tabs[6].click();

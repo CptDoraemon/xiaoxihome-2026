@@ -554,7 +554,14 @@ async function start(T,root,options,stage,abort,directWuhan){
     arrival=null;
     if(paused||lost||transfer||journey)return;
     if(wuhan){
-      if(mode==='walk'&&wuhan.atGate()&&!height)depart();
+      if(mode==='walk'&&!height){
+        if(wuhan.atGate())depart();
+        else if(wuhan.tower.action()){
+          yaw=wuhan.tower.visit();
+          pitch=wuhan.tower.active?.32:.16;
+          distance=5;
+        }
+      }
       return;
     }
     if(mode==='fly'&&!onTour()){changeMode('walk');return}
@@ -1421,11 +1428,12 @@ async function start(T,root,options,stage,abort,directWuhan){
       const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       height=Math.max(0,height+(velocity-=16*dt)*dt);
+      if(wuhan.tower.active)height=0;
       if(!height)velocity=0;
       wuhan.move(x,z,height,dt,reduced.matches);
-      const ready=wuhan.atGate()&&!height;
+      const ready=!height&&(wuhan.atGate()?'Interact':wuhan.tower.action());
       ui.interact.hidden=!ready;
-      if(ready)ui.action('Interact');
+      if(ready)ui.action(ready);
       const hint=ready?'':wuhan.guide();
       if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
       if(ui.where.textContent!==wuhan.location)ui.where.textContent=wuhan.location;

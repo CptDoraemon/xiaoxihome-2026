@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C01 · Wuhan preview reuses the interaction button and E at W01 to enter and leave the west gallery. The local #tower review offers three views. No public API or standard scene changes.
+
 B3 · Wuhan preview lights the bridge and river with the scene clock. Local #bridge adds a ferry-height view, time presets and frame sampling. No public API or standard scene changes.
 
 B2 · Wuhan preview adds bridge traffic and a curb rail. The local bridge review timeline controls the passing cyclist, bus and DF4B consist. No new homepage API or standard scene changes.
