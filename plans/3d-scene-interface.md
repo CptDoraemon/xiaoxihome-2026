@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H06 · Stairwell portraits, trim and facade updates are visual only. No interface change.
+
 H06 · Removed the title from the language classroom chalkboard. No interface change.
 
 Wuhan preview now uses Toronto’s contact walker and follows the middle school stair curve while moving forward. No API change.

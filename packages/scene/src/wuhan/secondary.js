@@ -344,54 +344,141 @@ function atrium(kit,yard,solid){
   for(let j=0;j<4;j++)box(slate,0,10.1,0,2.9,.059,.048,hub).rotation.y=j*PI/4;
 }
 
-// Student prints along the stair wall, at the eye height of each turn.
-function stairArt({box,group,placard},wing){
-  for(let i=0;i<6;i++){
-    const panel=group(i%3===2?-3.9:1.87-2.78*(i%3),2.02+i*1.04,i%3===2?-7.89:back+.103,wing);
-    if(i%3===2)panel.rotation.y=PI/2;
-    const canvas=document.createElement('canvas');
-    canvas.width=400;canvas.height=272;
-    const c=canvas.getContext('2d');
-    const [sky,ridge,land,sun]=[
-      ['#f5c082','#ca6b40','#623b40','#fff1ad'],
-      ['#86c6cd','#408786','#22555d','#ffe39a'],
-      ['#a4bfdb','#6675a1','#304265','#ffcb74'],
-      ['#efbba1','#ba5e56','#59354a','#fff6ce'],
-      ['#f4df9a','#82a06d','#265853','#eb7a42'],
-      ['#7693c2','#454e87','#232d54','#fff4c1']
-    ][i];
-    c.fillStyle=sky;c.fillRect(0,0,400,272);
-    const sx=i%2?290:101;
-    c.fillStyle=sun;
-    for(let j=-36;j<=36;j++){
-      const r=Math.sqrt(1296-j*j);
-      c.fillRect(sx-r,67+j,2*r,1.3);
-    }
-    for(let k=0;k<2;k++){
-      c.fillStyle=k?land:ridge;
-      c.beginPath();c.moveTo(0,225);
-      for(let x=0;x<=400;x+=40)c.lineTo(x,141+k*46+27*sin(x*.027+i+k*3));
-      c.lineTo(400,225);c.fill();
-    }
-    c.fillStyle=land;
-    if(i%2===0){
-      c.fillRect(0,147,400,8);
-      for(let j=0;j<8;j++)c.fillRect(22+j*50,154,8,66);
-      c.fillRect(267,72,5,77);c.fillRect(258,89,23,13);c.fillRect(269,42,2,31);
-    }else{
-      for(let j=0;j<4;j++){
-        c.fillRect(85-j*6,75+j*22,38+j*12,22);
-        c.fillRect(66-j*7,70+j*22,76+j*14,7);
-      }
-      c.fillRect(102,47,4,27);
-    }
-    c.fillStyle='#fff4d9';c.fillRect(0,225,400,47);
-    c.fillStyle=land;c.font='bold 26px serif';c.textAlign='center';
-    c.fillText(['江城朝霞','晴川远眺','汉水暮色','蛇山秋日','长桥飞架','月照楼台'][i],200,259);
-    box(wood,0,0,0,1.63,1.155,.072,panel);
-    box(white,0,0,.04,1.55,1.075,.017,panel);
-    placard(canvas,0,0,.052,1.43,panel);
+// Imagined portraits drawn to match the angular figures in the school.
+const gallery=[
+  ['孔子','学而时习之，','不亦说乎？','#376764','#b4a28a'],
+  ['爱迪生','天才是百分之一的灵感，','加上百分之九十九的汗水。','#324756','#b8aba0'],
+  ['李白','长风破浪会有时，','直挂云帆济沧海。','#385976','#302d35'],
+  ['杜甫','读书破万卷，','下笔如有神。','#884730','#645858'],
+  ['牛顿','如果我看得更远，','是因为我站在巨人的肩膀上。','#673f35','#a6896e'],
+  ['陆游','纸上得来终觉浅，','绝知此事要躬行。','#495777','#93867c']
+];
+
+function portrait(i){
+  const [name,first,last,robe,hair]=gallery[i];
+  const canvas=document.createElement('canvas');
+  canvas.width=800;canvas.height=480;
+  const c=canvas.getContext('2d');
+  function shape(color,...v){
+    c.fillStyle=color;c.beginPath();c.moveTo(v[0],v[1]);
+    for(let k=2;k<v.length;k+=2)c.lineTo(v[k],v[k+1]);
+    c.fill();
   }
+  const dark='#292d36',cream='#fff3d1',skin='#efb583';
+  c.fillStyle='#fff6dd';c.fillRect(0,0,800,480);
+  c.fillStyle=robe;c.fillRect(0,0,800,11);c.fillRect(0,469,800,11);
+  c.fillStyle='#eadaba';c.fillRect(22,32,260,416);
+  shape(robe,22,448,22,367,52,331,126,294,198,298,266,349,282,383,282,448);
+  shape(cream,93,316,137,299,191,314,217,334,169,435);
+  shape(dark,22,448,22,385,92,328,178,448);
+  shape(hair,82,233,63,133,119,95,203,113,224,147,205,267,117,277);
+  shape(skin,110,165,192,145,214,184,213,216,229,240,212,249,196,295,140,312,94,245,78,233,78,203,99,207);
+  shape('#ce8059',107,191,134,247,172,273,124,264,100,237);
+  shape('#ffcf9a',163,192,193,186,202,231,184,257,147,239);
+  for(const x of [148,195]){
+    shape(dark,x-17,206,x+12,202,x+9,209,x-12,211);
+    c.fillStyle=dark;c.fillRect(x,214,6,7);
+  }
+  if(i===1||i===4){
+    shape(skin,106,236,169,256,213,245,205,295,177,314,127,292);
+    shape('#a15b47',166,268,201,267,188,274);
+    shape('#c27b50',183,217,198,247,177,243);
+    shape(cream,110,287,165,319,193,305,207,331,166,421,120,341);
+    if(i===1){
+      // Side-parted silver hair, high collar and bow tie.
+      shape('#b1a59b',70,222,52,135,88,90,179,85,232,122,224,188,201,142,139,162,106,194,97,241);
+      shape('#fffaea',54,134,80,88,165,67,222,103,236,137,190,117,118,156,76,187);
+      shape('#dcd4c1',59,153,89,116,167,96,124,129,84,151);
+      shape(dark,134,320,169,331,201,318,198,352,167,341,135,356);
+      shape('#516174',40,341,100,303,169,447,89,382,104,359);
+    }else{
+      // Long curled hair and white cravat.
+      for(const [x,y,r] of [[206,152,28],[179,116,44],[127,112,48],[85,145,42],[67,196,36],[73,246,35],[83,295,37],[104,337,32],[67,364,24]]){
+        shape(hair,x-r,y,x-r*.55,y-r,x+r*.65,y-r*.82,x+r,y+r*.3,x,y+r);
+        shape('#d3b394',x-r*.7,y,x-r*.43,y-r*.74,x+r*.44,y-r*.6,x-r*.21,y-r*.33);
+      }
+      shape('#fff9dc',130,324,188,319,205,404,157,385,116,416);
+    }
+  }else{
+    const tip=[393,359,324,343,387,352][i];
+    shape(hair,103,212,141,266,190,277,208,260,204,318,182,tip,140,tip-38,110,281);
+    shape(dark,132,269,173,248,200,252,217,273,183,261,161,267);
+    shape('#ffffff55',123,271,166,tip-38,147,tip-43);
+    if(i<2){
+      shape(dark,69,176,78,105,120,93,113,49,164,42,185,111,222,127,217,158,125,153);
+      c.fillStyle='#cda04d';c.fillRect(52,78,156,8);
+      if(i)c.fillRect(80,121,126,12);
+    }else if(i===2||i===5){
+      shape(i===2?cream:dark,44,210,80,145,76,88,140,57,196,82,230,157,118,154,85,214);
+      shape('#938470',66,160,108,124,213,142,218,155,115,148);
+    }else{
+      shape(dark,65,178,56,89,86,53,213,68,224,151,120,154);
+      shape(robe,61,125,170,107,220,131,224,151,118,142,65,168);
+    }
+  }
+  c.textAlign='center';
+  c.fillStyle='#243842';c.font='bold '+Math.min(50,Math.floor(470/Math.max(first.length,last.length)))+'px serif';
+  c.fillText(first,538,175);c.fillText(last,538,255);
+  c.fillStyle=robe;c.fillRect(372,307,330,3);
+  c.font='bold 46px serif';c.fillText(name,535,390);
+  return canvas;
+}
+
+function stairArt({box,group,placard,rod},wing){
+  // Run the two trim lines up the walls at the same rise as the flight.
+  for(let i=0;i<2;i++){
+    const y=i*pitch;
+    for(const [h,r,c] of [[.64,.052,0x46756d],[.78,.022,gold]]){
+      const a=y+h;
+      rod(c,[4.686,a,-7.55],[4.686,a+.58,-11.34],r,wing);
+      rod(c,[4.686,a+.58,-11.34],[-3.89,a+1.65,-11.34],r,wing);
+      rod(c,[-3.89,a+1.65,-11.34],[-3.89,a+2.97,-5.39],r,wing);
+      rod(c,[-3.89,a+2.97,-5.39],[-2.47,a+pitch,-5.39],r,wing);
+    }
+  }
+  for(const [x,z,w,d] of [[.4,-11.36,8.71,.035],[-3.91,-8.35,.035,6.12],[4.706,-9.11,.035,4.6]]){
+    box(mint,x,.49,z,w,.98,d,wing);
+    box(slate,x,.1,z,w+.02,.18,d+.02,wing);
+    box(white,x,.99,z,w+.02,.055,d+.02,wing);
+    for(const y of [9.57,9.74])box(mint,x,y,z,w+.025,.074,d+.025,wing);
+  }
+  for(let i=0;i<gallery.length;i++){
+    const j=i%3;
+    const panel=group([1.93,-1.41,-3.89][j],[2.69,3.16,4.34][j]+Math.floor(i/3)*pitch,
+      j===2?-8.03:back+.112,wing);
+    if(j===2)panel.rotation.y=PI/2;
+    box(0x795037,0,0,0,2.15,1.36,.079,panel);
+    box(gold,0,0,.042,2.07,1.28,.015,panel);
+    placard(portrait(i),0,0,.055,2.02,panel);
+  }
+}
+
+// A continuous sill and transom line wraps from the classroom to the stair drum.
+function stairFacade({box},floor,level){
+  for(const [x,w] of [[-3.24,1.52],[3.62,2.33]]){
+    box(mint,x,.51,-5.177,w,1.02,.046,floor);
+    box(glass,x,1.86,-5.177,w-.25,1.67,.041,floor);
+    for(const h of [1.02,2.33,2.71])box(slate,x,h,-5.142,w-.2,.065,.065,floor);
+    for(const u of [-1,0,1])box(slate,x+u*(w-.25)/2,1.87,-5.134,.05,1.71,.069,floor);
+    box(tile,x,.971,-5.106,w,.077,.21,floor);
+    box(white,x,3.19,-5.12,w,.113,.16,floor);
+  }
+  for(let j=-6;j<6;j++){
+    const a=(j+.5)*.147;
+    if(!level&&Math.abs(a)<.294)continue;
+    const bay=(c,r,h,w,d,t)=>box(c,r*sin(a),h,-7.28+r*cos(a),w,d,t,floor).rotation.y=a;
+    bay(mint,3.22,.51,.482,1.02,.155);
+    bay(white,3.22,2.995,.482,.57,.155);
+    bay(tile,3.26,.959,.502,.076,.28);
+    bay(white,3.247,3.19,.5,.106,.217);
+    for(const h of [1.02,2.33,2.71])bay(slate,3.22,h,.487,.062,.146);
+    for(const side of [-1,1]){
+      const edge=a+side*.0735;
+      box(slate,3.21*sin(edge),1.86,-7.28+3.21*cos(edge),.032,1.71,.11,floor).rotation.y=edge;
+    }
+  }
+  for(const s of [-1,1])box(white,s*2.486,1.64,-5.245,.166,3.28,.257,floor);
+  if(!level)for(const s of [-1,1])box(slate,s*.947,1.32,-4.17,.081,2.64,.16,floor);
 }
 
 function teachingBlock(kit,yard,solid){
@@ -412,21 +499,20 @@ function teachingBlock(kit,yard,solid){
     const floor=kit.group(0,y,0,yard);
     for(let j=0;j<7;j++)box(glass,-3.34+j*1.236,1.71,-11.55,1.09,1.61,.06,floor);
     for(let j=0;j<4;j++)box(glass,-4.09,1.71,-6.19-j*1.43,.05,1.68,1.21,floor);
-    for(let j=-6;j<6;j++){
-      const a=(j+.5)*.147,x=3.22*sin(a),z=-7.28+3.22*cos(a);
-      if(Math.abs(x)<.91&&!level)continue;
-      if(!level)solid(x,z,.476,.18,10);
-      for(const [h,d,c] of [[.44,.88,white],[2.99,.61,white],[.86,.09,tile],[2.32,.065,tile],[2.69,.09,tile]])
-        box(c,x,h,z,.49,d,.15,floor).rotation.y=a;
-      box(tile,x-.237*cos(a),1.78,z+.237*sin(a),.055,1.89,.1,floor).rotation.y=a;
+    stairFacade(kit,floor,level);
+    if(!level)for(let j=-6;j<6;j++){
+      const a=(j+.5)*.147;
+      if(Math.abs(a)>.294)solid(3.22*sin(a),-7.28+3.22*cos(a),.476,.18,10);
     }
     if(!level){
       box(white,0,2.961,-4.16,1.95,.65,.24,floor);
       sign('教学楼',0,2.95,-4.02,1.75,floor);
       box(tile,.4,.006,-8.36,8.8,.15,6.23,floor);
     }else{
-      box(white,6.15,1.62,front,1.87,3.32,.16,floor);
-      box(glass,6.15,1.82,front+.087,1.68,1.56,.036,floor);
+      box(mint,6.15,.51,front,1.84,1.02,.16,floor);
+      box(white,6.15,2.98,front,1.84,.56,.16,floor);
+      for(const h of [1.02,2.33,2.71])box(slate,6.15,h,front,1.84,.062,.12,floor);
+      for(let j=0;j<3;j++)box(slate,5.23+j*.61,1.86,front,.045,1.71,.12,floor);
     }
     box(white,left,2.985,-5.94,.16,.59,1.76,floor);
     sign('第 '+(level+1)+' 层',left-.1,2.94,-5.94,1.42,floor).rotation.y=-PI/2;
@@ -566,6 +652,9 @@ function classroom(kit,yard,solid,level){
   for(const x of [5.23,7.06])box(wood,x,1.41,front,.089,2.8,.19,yard);
   box(white,6.15,3,front,1.87,.63,.17,yard);
   if(!level)kit.sign('教 室',6.15,2.98,front+.098,1.67,yard);
+  for(const [x,w] of level?[[8.45,7.3]]:[[9.58,5.04],[5.02,.44]])
+    box(tile,x,.959,front+.085,w,.075,.21,yard);
+  box(white,8.45,3.19,front+.085,7.31,.106,.17,yard);
   const board=document.createElement('canvas');
   board.width=960;board.height=320;
   const ctx=board.getContext('2d');

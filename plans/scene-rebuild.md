@@ -743,4 +743,4 @@ Append implementation results, browser observations, test coverage and the next 
 
 - H06 has three accessible classrooms. The 270-degree flights wrap around a garden and connect via quarter landings. Walk the stairs up and down and check the language, geometry and optics boards in order.
 - The pickup game uses five timed shots with passes, contest, rebound and scoring. Move to leave. The same game can be played under #secondary → 球场. Local preview only.
-- Reused Toronto's walker for Wuhan. Forward-only input follows the stair curvature. Verified at 30, 60 and 120 Hz. Added student prints and opened the ground-level approach to the planter. Subject directions removed. The first floor board shows the two-line quotation and three oranges without a title.
+- Reused Toronto's walker for Wuhan. Forward-only input follows the stair curvature. Verified at 30, 60 and 120 Hz. Added six portrait quotations, sloping trim and matching classroom window bands. Opened the ground-level approach to the planter. Subject directions removed. The first floor board shows the two-line quotation and three oranges without a title.
