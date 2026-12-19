@@ -470,6 +470,7 @@ async function start(T,root,options,stage,abort){
     if(name==='Campfire')pitch=.056;
     if(name==='Hot dog stand')pitch=.09;
     if(name==='CN Tower')pitch=-.12;
+    if(name==='York University')pitch=-.105;
     if(name==='East roof'||name==='West roof')pitch=.24;
     if(name==='York west rooftop'||name==='York east rooftop'){yaw=PI;pitch=.24}
     if(name==='SkyPod')pitch=.68;

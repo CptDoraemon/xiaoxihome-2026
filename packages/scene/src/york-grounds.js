@@ -148,7 +148,9 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   bowls.push(basin(.95,.82,.24,20));
   cyl(curb,fountainX,1.12,fountainZ,.18,.55,.18);
   bowls.push(basin(.57,1.4,.24,20));
-  barriers.push((x,z)=>Math.hypot(x-fountainX,z-fountainZ)<2.38);
+  // The chase camera can clear the lower bowls while the base blocks feet.
+  barriers.push((x,z,y=0)=>y<1.72&&Math.hypot(x-fountainX,z-fountainZ)<
+    (y<.48?2.38:y<1.12?1.1:.73));
 
   // Sheets leave each upper lip and land in the pool below.
   const fountain=fountainWater(T,scene,{x:fountainX,z:fountainZ,jetY:1.56,bowls,

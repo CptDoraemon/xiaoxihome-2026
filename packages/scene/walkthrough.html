@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -84,7 +84,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -100,7 +100,31 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
-    if(name.startsWith('Waterline')){
+    if(name.startsWith('York')){
+      select('Camera views','York University');
+      setTime('Day');
+      for(let i=0;i<65;i++)tick();
+      capture('Campus');
+      const rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-320,clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+      tilt(-42,43);tick();capture('Front');
+      tilt(93,490);tick();capture('Rear');
+      setTime('Dusk');tilt(-60,-390);
+      for(let i=0;i<65;i++)tick();
+      capture('Dusk');
+      setTime('Night');
+      for(let i=0;i<65;i++)tick();
+      capture('Evening');
+      key('KeyG',true);key('KeyG',false);
+      setTime('Day');
+      for(let i=0;i<65;i++)tick();
+      for(const stop of ['York University','Vari Hall lobby','York third-floor gallery','York west rooftop','York rear garden']){
+        select('Teleport',stop);
+        for(let i=0;i<12;i++)tick();
+        capture(stop);
+        if(stop==='Vari Hall lobby'){tilt(72,151);tick();capture('Side seating')}
+      }
+    }else if(name.startsWith('Waterline')){
       select('Camera views','GO Station');
       setTime('Day');
       for(let i=0;i<60;i++)tick();

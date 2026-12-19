@@ -205,3 +205,4 @@ version and gets a line in the change log below.
 - Model 3 now uses a uniform 90% scale. Driving and charging controls remain unchanged.
 - The Mimico tunnel road now joins the TTC loop with curved shoulders and a graded pedestrian link to GO. No changes to controls or public API.
 - Mimico tunnel retaining walls now extend below lake level with a flush top edge. No API changes.
+- York University arrival looks toward the new entrance and clears the fountain rim. Vari Hall seating and facade refreshed. Same destinations, controls and public API.

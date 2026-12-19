@@ -63,13 +63,14 @@ export function yorkInterior(s,g,obstacle){
     ring.rotation.x=-PI/2;
   }
   for(const side of [-1,1]){
-    for(let i=0;i<4;i++){
-      const a=.71+i*.18,x=side*2.61*sin(a),z=2.61*cos(a);
+    // Three compact seats follow the solid side wall, clear of both wing aisles.
+    for(let i=-1;i<=1;i++){
+      const a=PI/2+i*.16,x=side*2.835*sin(a),z=2.835*cos(a);
       const yaw=a*side;
-      b(0x722232,x,.13,z,.52,.26,.48).rotation.y=yaw;
-      b(i%2?red:0xd03643,x,.27,z,.522,.125,.51).rotation.y=yaw;
-      b(red,x+.21*sin(yaw),.43,z+.21*cos(yaw),.521,.24,.115).rotation.y=yaw;
-      obstacle(x,z,.48,.48,0);
+      b(0x722232,x,.13,z,.445,.26,.43).rotation.y=yaw;
+      b(i%2?red:0xd03643,x,.27,z,.458,.125,.45).rotation.y=yaw;
+      b(red,x+.21*sin(yaw),.43,z+.21*cos(yaw),.486,.28,.105).rotation.y=yaw;
+      obstacle(x,z,.52,.46,0);
     }
     plant(2.26*side,-.005,-1.45,.95);
   }

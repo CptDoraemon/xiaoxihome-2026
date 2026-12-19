@@ -465,6 +465,45 @@ for(const side of [-1,1]){
   yorkRoute(start,[[x(7.05),z(2.91),0]],'York ground-floor classroom '+side);
   assert.equal(yorkStep(x(6.11),z(2.89),7.95),null,'Roof bay must block access to the link cap');
 }
+// Check rendered masonry and glazing separately from the floor sampler.
+{
+  const campus=scene.getObjectByName('York University campus');
+  const ray=new T.Raycaster();
+  for(const side of [-1,1]){
+    const x=u=>-16+side*u;
+    yorkRoute([-16,0,-15.75],[[x(2.18),-16.04,0],[x(2.28),-17.75,0]],'Clear lobby turn');
+    assert.equal(yorkStep(x(2.83),-18,0),null,'Side seating has a solid seat');
+    for(const end of [-1,1]){
+      const z=v=>-18+end*v;
+      for(const level of [0,2.65,5.3]){
+        ray.far=5.83;
+        ray.ray.direction.set(side,0,0);
+        for(const v of [2.72,2.91,3.04]){
+          ray.ray.origin.set(x(.92),level+1.14,z(v));
+          assert.equal(ray.intersectObject(campus,true).length,0,'Clear wing passage '+[side,end,level,v]);
+        }
+        ray.far=1.42;
+        ray.ray.direction.set(0,0,-end);
+        for(const u of [1.32,1.63,1.82,2.145,2.25,2.44,2.85,4.58,6.92,9.31]){
+          for(const h of [.21,1.35,2.25,2.52]){
+            ray.ray.origin.set(x(u),level+h,z(4.1));
+            assert.ok(ray.intersectObject(campus,true).length,'York facade gap '+[side,end,level,u,h]);
+          }
+        }
+      }
+      ray.far=3.4;
+      ray.ray.direction.set(0,-1,0);
+      for(const u of [1.58,2.34,3.08,3.23,3.34,3.72,4.95]){
+        for(const v of [1.95,2.23,2.63,3.33]){
+          ray.ray.origin.set(x(u),11,z(v));
+          assert.ok(ray.intersectObject(campus,true).length,'York roof gap '+[side,end,u,v]);
+        }
+      }
+    }
+  }
+  assert.equal(map.ground(-16,-10.9),null,'Fountain blocks feet');
+  assert.ok(!map.obstructed(-16,-10.9,1.16),'Camera clears fountain rim');
+}
 const car=map.actions.find(a=>a.drive&&!a.boat);
 assert.ok(car&&Math.hypot(car.v.position.x-places['Car park'][0],car.v.position.z-places['Car park'][1])<3,
   'Parking arrival must be within driving interaction range');

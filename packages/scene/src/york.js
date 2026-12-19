@@ -26,8 +26,8 @@ export function yorkCampus(s){
   const {T,group,box,rod,cyl,sign,rock,animate,water}=s;
   const g=group(originX,0,originZ);
   g.name='York University campus';
-  const stone=0xe3b792, cap=0xf9d9b4, grout=0xc49776, bronze=0x3a3e3e;
-  const oak=0xc98646, terrazzo=0xe8ba99, copper=0x62958a;
+  const stone=0xc47756, cap=0xffe1b9, grout=0xad6047, bronze=0x293c46;
+  const oak=0xc98646, terrazzo=0xe8ba99, copper=0x478d86;
   const glaze=[],handrails=[],obstacles=[];
   const finishTile=document.createElement('canvas');
   finishTile.width=finishTile.height=128;
@@ -72,7 +72,7 @@ export function yorkCampus(s){
     material.forceSinglePass=true;
     if(lit){
       material.emissive.setHex(0xff9d48);
-      animate.push(()=>{material.emissiveIntensity=.045+1.38*(1-water.sunlight.value)});
+      animate.push(()=>{material.emissiveIntensity=.045+1.04*(1-water.sunlight.value)});
     }
     const mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,rows.length);
     const transform=new T.Object3D();
@@ -84,6 +84,7 @@ export function yorkCampus(s){
       mesh.setMatrixAt(i,transform.matrix);
     });
     g.add(mesh);
+    return material;
   }
   function rail(a,b,base){
     const dx=b[0]-a[0], dz=b[1]-a[1], width=hypot(dx,dz);
@@ -102,6 +103,11 @@ export function yorkCampus(s){
     }
     const mesh=new T.Mesh(new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:32}),
       color===terrazzo?polished:new T.MeshStandardMaterial({color,roughness:.6}));
+    // Keep the gallery slab out of the two flanking stair flights.
+    if(color===terrazzo){
+      const pos=mesh.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++)pos.setX(i,Math.max(-3.35,Math.min(3.35,pos.getX(i))));
+    }
     mesh.rotation.x=-PI/2;
     mesh.position.y=y-depth;
     mesh.receiveShadow=mesh.castShadow=true;
@@ -115,32 +121,33 @@ export function yorkCampus(s){
     const y=level*storey;
     for(let i=0;i<segments;i++){
       const a=angle(i),[x,z]=ringPoint(a);
+      if(abs(x)>3.25)continue;
       const end=abs(x)<.8;
       const behind=z<0;
-      const passage=abs(z)>2.16&&abs(z)<3.29&&abs(x)>1.65;
+      const passage=abs(z)>2.16&&abs(z)<3.29&&abs(x)>1.33;
       const window=(!behind&&abs(x)<1.33)||(level>0&&i%6===2&&!passage);
       const panel=(c,py,w,h,d=.16)=>B(c,x,py,z,w,h,d).rotation.y=a;
       panel(cap,y+2.53,chord+.018,.24);
       if(passage || (level===0&&end)){
-        if(i%2===0)panel(bronze,y+2.26,chord+.01,.08,.18);
+        panel(bronze,y+2.36,chord+.02,.11,.18);
         continue;
       }
       if(window){
         const [mx,mz]=ringPoint(a-PI/segments);
         B(bronze,mx,y+1.31,mz,.055,2.39,.065).rotation.y=a;
         panel(grout,y+.15,chord+.02,.3);
-        pane(x,y+1.38,z,chord-.022,2.15,a);
+        pane(x,y+1.38,z,chord+.01,2.15,a);
       }else{
         for(let course=0;course<5;course++){
-          panel([stone,0xecc19a,0xcf9c77,0xe8b28b,stone][(course+(i%5===0?1:0))%5],
-            y+.244+course*.482,chord+.006,.477);
+          panel([stone,0xd28b64,0xb9694d,0xd7835e,stone][(course+(i%5===0?1:0))%5],
+            y+.241+course*.482,chord+.023,.482);
         }
       }
     }
   }
   for(const facing of [-1,1]){
     const z=facing*3.5;
-    for(const x of [-.84,.84])B(bronze,x,1.17,z,.085,2.34,.12);
+    for(const x of [-.86,.86])B(bronze,x,1.17,facing*3.455,.14,2.34,.21);
     B(bronze,0,2.14,z,1.75,.07,.12);
     B(cap,0,2.43,z,1.87,.14,.24);
     pane(0,2.28,z,1.59,.22);
@@ -151,7 +158,29 @@ export function yorkCampus(s){
     }
     floor(0,0,z,1.7,.94,cap);
   }
-  const crest=sign('U',0,4.23,3.63,.62,g,'#fff9f5');
+  // A cantilevered bronze porch keeps both entrances free of columns.
+  for(const face of [-1,1]){
+    const depth=face>0?1.14:.87,mid=face*(3.25+depth/2);
+    B(bronze,0,2.56,mid,3.14,.17,depth);
+    B(oak,0,2.457,mid,2.94,.05,depth-.08);
+    for(const x of [-1.24,1.24]){
+      B('!#ffe4a9',x,2.421,mid,.066,.028,depth-.2);
+      B(bronze,x,1.2,face*3.34,.105,2.4,.13);
+      B('!#ffd694',x,1.64,face*3.414,.055,.55,.035);
+    }
+    const edge=face*(3.25+depth);
+    B(0x992437,0,2.65,edge,3.18,.38,.09);
+    B(cap,0,2.865,edge,3.22,.055,.14);
+    const title=face>0?'YORK UNIVERSITY':'VARI HALL';
+    const fascia=sign(title,0,2.65,edge+face*.05,face>0?1.55:1.98,g);
+    if(face<0)fascia.rotation.y=PI;
+    const ink=fascia.material.map.image.getContext('2d');
+    ink.fillStyle='#992437';ink.fillRect(0,0,512,96);
+    ink.fillStyle='#fff8e8';ink.font='bold 58px sans-serif';
+    ink.fillText(title,256,69,466);
+  }
+  const crest=sign('U',0,5.28,3.68,1.06,g,'#fff9f5');
+  B(cap,0,5.28,3.601,1.16,1.16,.12);
   // The York mark uses the white initial on a red field.
   const mark=crest.material.map.image.getContext('2d');
   mark.fillStyle='#bc1731';mark.fillRect(0,0,96,96);
@@ -175,7 +204,7 @@ export function yorkCampus(s){
   annulus(8.82,3.27,3.72,.16,cap);
   for(let i=0;i<segments;i++){
     const a=angle(i),[x,z]=ringPoint(a);
-    pane(x,8.34,z,chord-.045,.75,a);
+    pane(x,8.34,z,chord+.008,.78,a);
     const [px,pz]=ringPoint(i*2*PI/segments);
     B(bronze,px,8.37,pz,.052,.76,.065).rotation.y=a;
   }
@@ -198,8 +227,45 @@ export function yorkCampus(s){
   cylinder(bronze,0,10.68,0,.35,.19);
   cylinder(cap,0,10.81,0,.45,.1);
 
+  // The sloping skylights meet the roof along one continuous diagonal.
+  const skylights=[];
   for(const side of [-1,1]){
     const X=x=>x*side;
+    // Flat timber-lined bays replace the arc where it crossed the stairs.
+    B(bronze,X(3.277),roof/2,0,.145,roof,2.87);
+    for(let level=0;level<3;level++){
+      const base=level*storey;
+      for(let i=-7;i<=7;i++)B(i%2?0x975334:0xa7623f,X(3.19),base+1.22,i*.18,.048,2.44,.163);
+      B(oak,X(3.19),base+2.34,0,.075,.16,2.69);
+      B('!#ffe0a4',X(3.17),base+2.242,0,.07,.036,2.39);
+    }
+    // Enclose the crescent between each round wall and the stair stringer.
+    for(const end of [-1,1]){
+      B(stone,X(1.36),roof/2,end*3.355,.14,roof,.39);
+      B(bronze,X(3.34),roof/2,end*1.57,.09,roof,1.55);
+      B(terrazzo,X(2.58),roof-.12,end*2.53,1.56,.195,1.98);
+      B(cap,X(1.6),roof-.06,end*3.335,.49,.152,.49);
+      B(copper,X(2.59),roof+.035,end*2.54,1.62,.106,2.08);
+      // Deep jambs and a shaded cornice give the two classroom wings a
+      // distinct silhouette without extending the ground footprint.
+      for(const x of [6.12,11.01]){
+        B(grout,X(x),3.94,end*3.64,.34,7.88,.21);
+        B(cap,X(x),4.02,end*3.762,.11,7.63,.058);
+      }
+      B(bronze,X(8.55),7.81,end*3.71,5.35,.14,.34);
+      B(cap,X(8.55),7.94,end*3.72,5.43,.13,.43);
+      B(copper,X(4.15),7.88,end*3.56,3.92,.13,.26);
+    }
+    B(bronze,X(11.21),7.81,0,.31,.14,7.45);
+    B(cap,X(11.22),7.94,0,.37,.13,7.51);
+    // Paired crimson standards on the brick piers, with a gold hem.
+    const bannerX=X(6.16);
+    B(bronze,bannerX,7.31,3.93,1.11,.076,.1);
+    B(bronze,bannerX,7.31,3.77,.08,.09,.33);
+    B(0xb91939,bannerX,5.55,3.93,.86,3.46,.067);
+    B(0xfcc36a,bannerX,3.91,3.97,.86,.076,.029);
+    for(const k of [-1,1])rib(cap,[bannerX+.275*k,6.91,3.976],[bannerX,6.39,3.976],.096);
+    B(cap,bannerX,6.17,3.976,.1,.5,.095);
     for(let level=0;level<3;level++){
       const y=level*storey;
       floor(X(8.55),y,0,4.9,7);
@@ -207,38 +273,41 @@ export function yorkCampus(s){
       tileMatrix.setPosition(X(8.55),y+.003,0);
       classTiles.setMatrixAt((side===-1?0:3)+level,tileMatrix);
       for(const end of [-1,1]){
-        floor(X(3.965),y-.012,end*2.92,4.27,1.16);
+        floor(X(3.72),y-.012,end*2.92,4.76,1.16);
         const z=end*3.5;
         B(cap,X(8.55),y+.25,z,4.99,.5,.28);
-        B(stone,X(8.55),y+2.389,z,5.04,.478,.3);
+        B(stone,X(8.55),y+2.405,z,5.04,.514,.3);
+        B(bronze,X(8.55),y+2.163,end*3.67,4.81,.1,.186);
+        B(cap,X(8.55),y+.465,end*3.654,4.79,.104,.227);
+        B(bronze,X(4.17),y+2.55,end*3.55,3.79,.195,.162);
         for(let i=0;i<=5;i++){
           const x=X(6.17+i*.96);
-          B(i%2?stone:cap,x,y+1.37,z,.22,1.75,.29);
+          B(cap,x,y+1.37,z,.212,1.75,.38);
           if(i===5)continue;
           const cx=X(6.65+i*.96);
-          B(bronze,cx,y+1.39,z,.035,1.68,.095);
+          B(bronze,x,y+1.32,end*3.702,.07,1.67,.043);
           B(bronze,cx,y+1.93,z,.76,.048,.095);
-          pane(cx,y+1.36,z,.74,1.72);
-          B(cap,cx,y+.49,z,.84,.08,.41);
+          pane(cx,y+1.36,z,.758,1.72);
         }
-        B(bronze,X(2.19),y+1.29,z,.066,2.43,.11);
-        pane(X(2.34),y+1.27,z,.26,2.34);
-        B(0xd29b74,X(1.97),y+1.22,z,.33,2.46,.16);
+        B(bronze,X(2.19),y+1.3,z,.078,2.6,.19);
+        pane(X(2.34),y+1.26,z,.29,2.54);
+        B(0xd29b74,X(1.77),y+1.311,z,.806,2.643,.16);
         B(bronze,X(4.29),y+.08,z,3.62,.14,.12);
         B(bronze,X(4.29),y+2.55,z,3.62,.09,.12);
         for(let i=0;i<=6;i++){
           const x=2.48+i*.605;
           B(bronze,X(x),y+1.32,z,.055,2.57,.12);
-          if(i<6)pane(X(x+.3025),y+1.31,z,.55,2.38);
+          if(i<6)pane(X(x+.3025),y+1.31,z,.558,2.41);
         }
       }
+      B(bronze,X(11.179),y+2.158,0,.185,.1,7.21);
       B(cap,X(11),y+.245,0,.28,.49,7.16);
       B(stone,X(11),y+2.42,0,.3,.48,7.16);
       for(let i=0;i<=7;i++){
         const z=-3.5+i;
         B(i%2?stone:cap,X(11),y+1.38,z,.29,1.78,.23);
         if(i===7)continue;
-        pane(X(11),y+1.36,z+.5,.76,1.77,PI/2);
+        pane(X(11),y+1.36,z+.5,.79,1.77,PI/2);
         B(cap,X(11),y+.48,z+.5,.39,.08,.84);
       }
       B(stone,X(6.1),y+1.31,0,.2,2.63,4.63);
@@ -273,17 +342,20 @@ export function yorkCampus(s){
     const slope=Math.atan2(1.99,5.26);
     B(copper,X(4.1),8.86,.91,1.49,.14,Math.hypot(1.99,5.26)).rotation.x=slope;
     for(const x of [3.39,4.82]){
+      skylights.push(X(x),7.85,-1.72,X(x),9.85,-1.72,X(x),7.85,3.54);
       bar(bronze,[X(x),7.86,3.54],[X(x),9.85,-1.72],.044);
       for(let i=0;i<6;i++){
-        const z=-1.7+(i+.5)*.86, h=2.0-(z+1.72)*.373;
-        if(h>.17)pane(X(x),7.86+h*.43,z,.8,h*.86,PI/2);
+        const z=-1.72+i*5.26/6;
+        B(bronze,X(x),7.86+(6-i)*1.99/12,z,.048,(6-i)*1.99/6,.051);
       }
     }
     sign('ROOF TERRACE',X(6.056),9.65,-2.88,.84,g).rotation.y=-side*PI/2;
     pane(X(4.73),8.89,-3.49,2.68,1.9);
     B(bronze,X(4.73),9.82,-3.49,2.75,.11,.16);
     pane(X(3.39),8.9,-2.57,1.83,1.9,PI/2);
-    pane(X(5.43),8.9,-1.68,1.34,1.9);
+    pane(X(5.43),8.9,-1.68,1.34,1.94);
+    pane(X(6.12),8.9,-2,.65,1.94,PI/2);
+    B(bronze,X(6.12),8.92,-1.68,.075,1.99,.081);
     for(const z of [-3.45,-2.32,2.32,3.45])B(bronze,X(6.12),8.94,z,.085,2.01,.085);
 
     for(const {x,y,direction} of flights){
@@ -317,8 +389,12 @@ export function yorkCampus(s){
     }
   }
 
+  const skylightGeometry=new T.BufferGeometry();
+  skylightGeometry.setAttribute('position',new T.Float32BufferAttribute(skylights,3));
+  skylightGeometry.computeVertexNormals();
   const updateView=yorkInterior(s,g,obstacle);
-  glazing(glaze,0x80b3bb,.21,true);
+  const windows=glazing(glaze,0x478ca0,.41,true);
+  g.add(new T.Mesh(skylightGeometry,windows));
   glazing(handrails,0xa1c9b8,.16);
 
   function surface(worldX,worldZ,y){
@@ -326,9 +402,10 @@ export function yorkCampus(s){
     const u=abs(x),v=abs(z),r=hypot(x,z);
     if(u>11.23||v>3.73)return undefined;
     const link=u>=2.12&&u<6.16;
-    const door=v>2.48&&v<3.3;
+    const door=v>2.48&&v<(u<1.96?3.09:3.3);
     const rotundaDoor=u<.71&&y<.28;
-    if(v>=3.37&&v<=3.66&&(u>=2.3||r<=3.68)&&!rotundaDoor)return null;
+    if(u>=1.24&&u<1.96&&v>=3.11&&v<3.66)return null;
+    if(v>=3.37&&v<=3.66&&!rotundaDoor)return null;
     if(u>=10.83&&u<=11.22)return null;
     if(r>3.36&&r<3.67&&u<3.47&&!door&&!rotundaDoor)return null;
     if(!link&&u<6.02&&r>3.67)return y>.28?null:undefined;
@@ -337,7 +414,7 @@ export function yorkCampus(s){
     const candidates=[];
     const inRotunda=r<radius&&u<3.54;
     const inWing=u>=6.01&&u<10.83&&v<3.38;
-    const landing=u>=1.83&&u<6.16&&v>=stairEnd&&v<3.38&&(u>=3.34||r<3.67||door);
+    const landing=u>=1.34&&u<6.16&&v>=stairEnd&&v<3.38&&(u>=3.34||r<3.67||door);
     if(inRotunda||inWing||landing){
       for(let i=0;i<=3;i++){
         if(i===3&&!inWing&&!(landing&&z<0&&u>3.43))continue;
@@ -345,6 +422,7 @@ export function yorkCampus(s){
         candidates.push(i*storey);
       }
     }
+    if(v<1.45&&u>3.02&&u<3.47)return null;
     if(link&&v<stairEnd){
       if(u>4.64&&u<4.79)return null;
       for(const f of flights){
