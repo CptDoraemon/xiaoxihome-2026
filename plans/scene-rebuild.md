@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A2.2 ferry revision from 823dbd7. Restored the original oblique banks per user feedback. W04 toward the first bridge extends west, H19 extends east. Both ramps follow the original bank tangents. See A2-2 captures and ignored plans/wuhan-v3.md. Use ?scene=preview&region=wuhan to review. Preserve frozen V2 and stop for review before A2.3. No push.
+A2.2 approved at 1708333. A2.3 ready for user review at /packages/scene/wuhan-review.html. Verified upper deck clearance, 134.72-unit continuous walk and 32 entrances in check.mjs. IAB confirmed W04 selection and both replays. Rechecked play/pause, map and entry selection after CSS fix. Regression and build passed. Dev only, stop before A3. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -630,3 +630,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Moved W04 southwest. Flat shore entrances feed east and west ramps parallel to short straightened embankments. Testing alignment, walk routes and open water between berth centers.
 - Replaced provisional straight walls with the original banks. Quays use existing shore tangents. W04 landing follows the approach slope. Verified aerial and walk views in IAB. Scene checks passed including shore alignment, walking and open water.
+
+## A2.3 road review
+
+- User accepted the original-bank quays at 1708333. Added a local SVG road hierarchy with all 32 entrances, Route 64 upper-front view and a continuous sidewalk crossing in the Wuhan scene. No homepage changes.
+- Full check.mjs passed with node_modules/xh-three.mjs. Route 64 cleared the current geometry over 455.49 units. Avatar covered 134.72 sidewalk units from Wusheng Road via Hanyang to Yuemachang. Retest new trees, overhead wires and towers when built. IAB verified controls and both perspectives. Multiplayer and Vite builds passed. Await review before A3.

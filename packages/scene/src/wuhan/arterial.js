@@ -22,6 +22,7 @@ function testBus(kit){
   }
   sign('64',0,1.55,-l/2-.03,1.14,bus).rotation.y=Math.PI;
   sign('64',0,1.55,l/2+.03,1.14,bus);
+  bus.name='Route 64';
   let distance=35;
   return dt=>{
     distance=(distance+dt*4.1)%circuit;

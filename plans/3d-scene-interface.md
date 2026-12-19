@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A2.3 · The local `/packages/scene/wuhan-review.html` uses the preview road data and a named Route 64 test mesh for map and camera checks. No new homepage controls or public API changes.
+
 A2.2 · Preview streets and entrances now connect all 32 parcels to the ring. The two dock ramps share a surface profile with Walk. H19 and W04 arrivals face the shore entrances. Walk onto the quay and follow the ramp parallel to the original shoreline. Station entries, shelters and cycle parking are study volumes. No boarding, underground interiors or new controller methods in this pass.
 
 A2.1 · The local preview now follows elevated southwest approaches during Walk and focuses views at local ground height. Route 64 is a moving clearance model only. No page API changes.

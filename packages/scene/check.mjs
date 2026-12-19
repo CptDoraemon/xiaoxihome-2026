@@ -22,6 +22,7 @@ import {flightBeacon} from './src/ferry.js';
 import {streets,docks,metro,shelters} from './src/wuhan/streets.js';
 import {land} from './src/wuhan/ground.js';
 import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
+import {checkCrossing} from './wuhan-crossing.mjs';
 import {createWuhan} from './src/wuhan/index.js';
 import {islands,crossings,parcels} from './src/wuhan/layout.js';
 const T=await import(pathToFileURL(process.argv[2]));
@@ -185,6 +186,7 @@ const scene=new T.Scene(),map=world(T,scene);
     }
   }
   assert.ok(swept<halfRoad);
+  checkCrossing(T,city);
   assert.deepEqual(station(circuit),station(0));
   console.log('64 loop',circuit.toFixed(2),'max swept offset',swept.toFixed(3),'both sidewalks passed');
   // A flood fill over open land can miss an unconnected door. Follow the
@@ -297,6 +299,9 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('H14','H15','H11','H19');
   walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
   walkRoute('W04','W05');
+  walkRoute('H04','H05');
+  walkRoute('H11','H07','H20');
+  walkRoute('H16','H17','H18');
   const [x,z]=entry('H16');
   assert.equal(x,entry('H12')[0]);
   assert.equal(x,entry('H08')[0]);
