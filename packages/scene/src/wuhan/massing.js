@@ -6,6 +6,7 @@ import {bridgeWalk} from './bridge-walk.js';
 import {passengerTrain} from './passenger-train.js';
 import {cyclist} from './cyclist.js';
 import {yangtze} from './yangtze.js';
+import {jianghan} from './jianghan.js';
 import {hanyang} from './hanyang.js';
 import {yellowCrane} from './yellow-crane.js';
 import {arterial} from './arterial.js';
@@ -119,6 +120,10 @@ export function buildStudy(T,kit){
     links.push(b);
     const main=b===crossings[0],airport=b===crossings[3],h=deckHeight[crossings.indexOf(b)];
     const deck=group(x,h,z);deck.rotation.y=yaw;
+    if(b===crossings[1]){
+      jianghan(kit,deck,l,w);
+      continue;
+    }
     if(main){
       yangtze(kit,deck,l,w);
       bridgeFrame=bridgeWalk(kit,deck,l,w);

@@ -228,8 +228,21 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(swept<halfRoad);
   // Bring each instance into the upper and lower decks' common local box.
   // A clear road surface alone does not guarantee headroom on a tight turn.
+  const han=city.scene.getObjectByName('江汉一桥');
+  const hanLength=crossings[1].length;
+  for(const t of [.25,.5,.75]){
+    const origin=new T.Vector3(0,sea+.1-han.position.y,-hanLength*t).applyMatrix4(han.matrixWorld);
+    const probe=new T.Raycaster(origin,new T.Vector3(0,1,0),0,10);
+    const hits=probe.intersectObject(han,true);
+    // At midspan this vertical ray starts inside the solid pier.
+    if(t!==.5)assert.ok(hits.length&&hits[0].distance>7.3,'Jianghan underside at '+t);
+    const across=new T.Vector3(1,0,0).transformDirection(han.matrixWorld);
+    origin.addScaledVector(across,-5).setY(sea+1);
+    const blocked=new T.Raycaster(origin,across,0,10).intersectObject(han,true).length>0;
+    assert.equal(blocked,t===.5,'Only the central pier should interrupt the channel');
+  }
   const details=[],instance=new T.Matrix4(),relative=new T.Matrix4(),bounds=new T.Box3();
-  for(const name of ['汉阳弯道','龟山山林','龟山电视塔']){
+  for(const name of ['江汉一桥','汉阳弯道','龟山山林','龟山电视塔']){
     city.scene.getObjectByName(name).traverse(part=>{
       if(!part.isMesh)return;
       if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
@@ -242,7 +255,7 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   const busSpace=new T.Box3(new T.Vector3(-.69,0,-2.28),new T.Vector3(.69,2.76,2.28));
   const inverse=new T.Matrix4();
-  for(let s=-21;s<11;s+=.1){
+  for(let s=-31;s<11;s+=.1){
     const {x,y,z,pitch,yaw}=busPose(s);
     inverse.makeRotationFromEuler(new T.Euler(pitch,yaw,0,'YXZ')).setPosition(x,y+.13,z).invert();
     for(const [box,matrix,name] of details){
@@ -250,7 +263,7 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(!busSpace.intersectsBox(bounds),name+' clips route 64 at '+s);
     }
   }
-  console.log('C02 full double-decker clearance through Hanyang passed');
+  console.log('C03 two bridge openings and double-decker clearance through Hanyang passed');
   checkCrossing(T,city);
   assert.deepEqual(station(circuit),station(0));
   console.log('64 loop',circuit.toFixed(2),'max swept offset',swept.toFixed(3),'both sidewalks passed');

@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 Guishan ready for review. Await approval before C03. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 Jianghan bridge ready for review. Await approval before C04. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -674,3 +674,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Preserved the frozen southwest curve, added riverside railings and lamps, inner planting, wooded slopes and a faceted bank. The TV tower has a tiered base, tapered shaft, striped observation ring and slender antenna. Gallery framing shares the ring height.
 - Local #hanyang adds five views including the 64 upper deck. IAB desktop and simulated portrait images in art_concept/wuhan/06c/C02. Checked the bus envelope against individual scenery instances every 0.1 unit, both sidewalks and the C01 framing. Multiplayer and production build passed. No rides or tower interior in this milestone.
+
+## C03 · Jianghan First Bridge
+
+- At the frozen 8.20-unit crossing use two shallow ribbed spans on a common wide pier, open railings, forked lights and stone-faced abutments. Continue the outer walkway to the Hanyang curve. The original ring supplies both sidewalks and the traffic surface.
+- Bridge opening probes, full double-decker clearance through the bend, both sidewalk directions (1.77 s running), A4.1, scene checks, multiplayer and production build passed. Local #jianghan has five angles. IAB desktop and simulated portrait captures in art_concept/wuhan/06c/C03.

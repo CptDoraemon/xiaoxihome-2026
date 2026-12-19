@@ -121,20 +121,17 @@ for(const button of times)button.onclick=()=>{
   for(const el of times)el.setAttribute('aria-pressed',el===button);
   render();
 };
-let guishan=0;
-const hillViews=[...document.querySelectorAll('#hanyang button')];
-hillViews.forEach((button,i)=>button.onclick=()=>{
-  guishan=i;
-  hillViews.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
-  render();
-});
-let crane=0;
-const views=[...document.querySelectorAll('#crane button')];
-views.forEach((button,i)=>button.onclick=()=>{
-  crane=i;
-  views.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
-  render();
-});
+function viewSelector(id){
+  let current=0;
+  const buttons=[...document.querySelectorAll('#'+id+' button')];
+  buttons.forEach((button,i)=>button.onclick=()=>{
+    current=i;
+    buttons.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
+    render();
+  });
+  return ()=>current;
+}
+const hillView=viewSelector('hanyang'),towerView=viewSelector('crane'),riverView=viewSelector('jianghan');
 const angles=[...document.querySelectorAll('#angles button')];
 angles.forEach((b,i)=>b.onclick=()=>{
   if(sample)setPlaying(false);
@@ -168,6 +165,7 @@ async function createView(){
   const targetRotation=new T.Euler(),targetRotationPoint=new T.Vector3();
   let previous;
   return (seconds,dt)=>{
+    const guishan=hillView(),crane=towerView(),river=riverView();
     const walk=mode===2||mode===4;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
@@ -180,14 +178,27 @@ async function createView(){
     city.update(dt,walk,period,!dt);
     if(mode>=6)city.water.clock.value=seconds;
     if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
-    bus.visible=walk||mode===6||mode===7&&guishan!==4;
-    camera.fov=mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
+    bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
+    camera.fov=mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===7){
+    if(mode===8&&river!==4){
+      const b=crossings[1],mid=b.length/2,k=Math.max(1,(river===3?1.65:1)/camera.aspect);
+      const point=(u,y,d)=>new T.Vector3(b.x+u*Math.cos(b.yaw)-d*Math.sin(b.yaw),
+        y,b.z-u*Math.sin(b.yaw)-d*Math.cos(b.yaw));
+      city.traffic((circuit-59+seconds*4.1)/4.1);
+      const [eye,aim]=[
+        [[15*k,-1.35,mid+1.7],[0,-1.6,mid]],
+        [[5.4,-1.85,mid*.5],[-1,.02,mid*.62]],
+        [[2.68,2.55,-6],[-2,8.6,mid+6]],
+        [[12*k,1+13*k,mid+6+4*k],[-2,1.3,mid+6]]
+      ][river];
+      camera.position.copy(point(...eye));
+      camera.lookAt(point(...aim));
+    }else if(mode===7||mode===8){
       const k=Math.max(1,1.1/camera.aspect);
-      const distance=-20+seconds*4.1;
+      const distance=(mode===8?-31:-20)+seconds*4.1;
       city.traffic((distance+circuit-35)/4.1);
-      if(guishan===4){
+      if(mode===8||guishan===4){
         const p=busPose(distance);
         camera.rotation.set(p.pitch-.095,p.yaw,0,'YXZ');
         camera.position.set(p.x,p.y+.13,p.z).add(target.set(0,2.12,-2.18).applyEuler(targetRotation.set(p.pitch,p.yaw,0,'YXZ')));
@@ -367,6 +378,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#jianghan').hidden=i!==8;
   $('#hanyang').hidden=i!==7;
   $('#crane').hidden=i!==5;
   $('#angles').hidden=i!==6;
@@ -390,12 +402,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#jianghan')tabs[8].click();
 if(location.hash==='#hanyang')tabs[7].click();
 if(location.hash==='#tower')tabs[5].click();
 if(location.hash==='#bridge')tabs[6].click();
