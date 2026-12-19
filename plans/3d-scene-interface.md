@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A3 · Wuhan preview uses a shared terrain profile for walking and roads, separate lake levels and a climbable Moshan ridge. Local review adds profiles, a climb and the westward view. No public control or loading changes.
+
 A2.3 · The local `/packages/scene/wuhan-review.html` uses the preview road data and a named Route 64 test mesh for map and camera checks. No new homepage controls or public API changes.
 
 A2.2 · Preview streets and entrances now connect all 32 parcels to the ring. The two dock ramps share a surface profile with Walk. H19 and W04 arrivals face the shore entrances. Walk onto the quay and follow the ramp parallel to the original shoreline. Station entries, shelters and cycle parking are study volumes. No boarding, underground interiors or new controller methods in this pass.

@@ -2,7 +2,7 @@ import {docks,surface as elevation} from './streets.js';
 import {sea,station} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
-import {land,ground} from './ground.js';
+import {land,ground,fillLakes} from './ground.js';
 import {buildStudy} from './massing.js';
 
 const {abs,hypot,PI,sin,cos}=Math;
@@ -14,6 +14,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const {scene,animate}=kit;
   const shore=ground(T,kit);
   const water=lake(T,scene,{height:sea,shore});
+  fillLakes(T,scene);
   const {gate,runway,labels,flat,walls,links,drive}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   scene.add(body,kit.sun.target);

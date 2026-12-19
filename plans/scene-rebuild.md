@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A2.2 approved at 1708333. A2.3 ready for user review at /packages/scene/wuhan-review.html. Verified upper deck clearance, 134.72-unit continuous walk and 32 entrances in check.mjs. IAB confirmed W04 selection and both replays. Rechecked play/pause, map and entry selection after CSS fix. Regression and build passed. Dev only, stop before A3. No push.
+A2.2 approved at 1708333. A3 terrain ready for review after 345448a. Current preview at ?scene=preview&region=wuhan and local /packages/scene/wuhan-review.html. See A3 captures and local plans/wuhan-v3.md. Preserve V2. Stop for review before A4. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -635,3 +635,9 @@ Append implementation results, browser observations, test coverage and the next 
 
 - User accepted the original-bank quays at 1708333. Added a local SVG road hierarchy with all 32 entrances, Route 64 upper-front view and a continuous sidewalk crossing in the Wuhan scene. No homepage changes.
 - Full check.mjs passed with node_modules/xh-three.mjs. Route 64 cleared the current geometry over 455.49 units. Avatar covered 134.72 sidewalk units from Wusheng Road via Hanyang to Yuemachang. Retest new trees, overhead wires and towers when built. IAB verified controls and both perspectives. Multiplayer and Vite builds passed. Await review before A3.
+
+## A3 terrain and sightlines
+
+- After A2.3 approval, preserved compact road geometry, the original banks and the +9 deck. Raised approaches and distributed grades. Inland water shares the river clock. Replaced solid ridge placeholders with walkable slopes, landings and steps. Short quay ramps remain steep with a stair strip alongside.
+- IAB checked three profiles, lower and upper crossings, Moshan and the tower right of the bridge. Fixed an abrupt north slope at Guishan found in the first profile and moved the summit marker clear. Captures in art_concept/wuhan/06c/A3.
+- Full scene checks passed with node_modules/xh-three.mjs. Maximum center / lane edge / sidewalk grades 4.54 / 6.41 / 7.95 percent. Sampled first bay rail headroom 2.35, water clearance 5.60. Multiplayer and Vite builds passed. Pending A4 review of the whole plan after A3 approval.

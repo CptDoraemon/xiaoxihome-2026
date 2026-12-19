@@ -20,7 +20,7 @@ let distance=0;
 function add(x,z,a){
   const last=samples.at(-1);
   if(last)distance+=hypot(x-last.x,z-last.z);
-  samples.push({x,z,a,s:distance});
+  samples.push({x,z,a,s:distance,index:samples.length,c:cos(a),t:sin(a)});
 }
 for(const [i,{x,z,start,turn,r}] of arcs.entries()){
   const {u,v}=arcs.at(i-1),n=ceil(hypot(x-u,z-v)/.55);
@@ -35,7 +35,12 @@ for(const [i,{x,z,start,turn,r}] of arcs.entries()){
 add(samples[0].x,samples[0].z,samples[0].a);
 export const circuit=distance;
 export const lane=.98,halfRoad=2.12,halfDeck=3.4;
-export const sea=-2.38;
+// Absolute scene zero is the level airport apron. Plan heights use river datum.
+export const sea=-6.88;
+export const deckHeight=[2,1.1,.95,0];
+export const lakeLevels=[4,5];
+export const ridges=[[855,997,14,12,13],[1185,867,17,14,24],[1296,704,12,16,17]]
+  .map(([u,v,w,d,h])=>[...point([u,v]),w,d,h]);
 export const summits=[point([121,813]),point([650,967])];
 const clamp=t=>min(1,max(0,t));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
@@ -45,12 +50,15 @@ function ramp(t){
   return (t<.1?5*t*t:t>.9?.9-5*(1-t)**2:t-.05)/.9;
 }
 const bridge=crossings[0],start=bridge.x-samples[0].x,end=start+bridge.length;
+const second=crossings[2];
+const north=samples.reduce((a,p)=>hypot(p.x-second.x,p.z-second.z)<hypot(a.x-second.x,a.z-second.z)?p:a).s;
 for(const p of samples){
-  const s=p.s>circuit-38?p.s-circuit:p.s;
-  // The western ramp spans the south shore and the turn, the eastern
-  // ramp continues through the bend to the first urban crosswalk.
-  const west=2.35*ramp((s+20)/13)+4.15*ramp((s+2.5)/(start+2.5));
-  p.y=west*ramp((end+38-s)/24);
+  const s=p.s>circuit-85?p.s-circuit:p.s;
+  // Keep every span level. Distribute climbs over both banks with a pause
+  // at the tight hairpin on the Wuchang side.
+  const west=deckHeight[1]*ramp((s+63)/32)+(deckHeight[0]-deckHeight[1])*ramp((s+18)/(start+17));
+  p.y=west*ramp((end+64-s)/49)
+    +deckHeight[2]*ramp((s-155)/26)*ramp((north+35-s)/27);
 }
 export const route=samples;
 export function station(s,offset=0){
@@ -65,33 +73,100 @@ export function station(s,offset=0){
   return {x:p.x+t*(q.x-p.x)-offset*sin(a),z:p.z+t*(q.z-p.z)+offset*cos(a),y:p.y+t*(q.y-p.y),a};
 }
 
-// Only the southwest approaches need height samples in this milestone.
+// Surveyed trail landings [sheet x, sheet z, rise above the lake plain].
+export const hikes=[
+  [[824,898,0],[842,937,0],[903,935,1],[977,974,2],[1051,962,3],[1104,923,6],[1153,919,11.5],[1185,867,17],
+   [1272,882,8],[1339,818,5],[1360,756,4],[1346,708,6],[1296,704,10],[1308,634,4],[1267,590,1],[1240,559,0]],
+  [[1296,704,10],[1287,742,8],[1259,771,6],[1282,824,7],[1272,882,8]],
+  [[1185,867,17],[1154,849,13.8],[1133,863,10.8],[1154,887,7.7],[1121,898,4.8],[1098,886,2],[1107,862,0],[1126,826,0]],
+  [[842,937,0],[807,962,2.7],[855,997,6],[910,974,4],[903,935,1]]
+].map(path=>path.map(([u,v,h])=>[...point([u,v]),h]));
+const cuts=hikes.flatMap(path=>path.slice(1).map(([u,v,h],i)=>{
+  const [x,z,y]=path[i],dx=u-x,dz=v-z;
+  const landing=1.25/hypot(dx,dz);
+  return {x,z,y,dx,dz,dy:h-y,from:y===17?landing:0,to:h===17?1-landing:1,inv:1/(dx*dx+dz*dz)};
+}));
+function relief(x,z,base){
+  if(x<12||z< -3||z>66)return base;
+  // Cut a bench into the slopes, fading into natural ground past the trail.
+  let best=16,sum=0,weights=0;
+  for(const p of cuts){
+    const u=x-p.x,v=z-p.z,t=clamp((u*p.dx+v*p.dz)*p.inv);
+    const d=(u-t*p.dx)**2+(v-t*p.dz)**2;
+    if(d>=9)continue;
+    const weight=((9-d)/(.01+d))**2;
+    sum+=(p.y+p.dy*clamp((t-p.from)/(p.to-p.from)))*weight;
+    weights+=weight;
+    best=min(best,d);
+  }
+  const graded=weights?base+(sum/weights-base)*smooth((3-Math.sqrt(best))/2.15):base;
+  const [px,pz,,,top]=ridges[1];
+  return graded+(top-7-graded)*smooth((1.35-hypot(x-px,z-pz))/.5);
+}
+
+// Bin sloping road segments, including their transition to the terrain.
 const cells=new Map(),key=(x,z)=>Math.floor(x/4)*256+Math.floor(z/4);
 for(let i=0;i<samples.length-1;i++){
   const p=samples[i],q=samples[i+1];
-  if(p.z<14||p.x>24)continue;
+  if(p.z< -32&&p.x<12)continue;
   const dx=q.x-p.x,dz=q.z-p.z,seg={p,q,dx,dz,inv:1/(dx*dx+dz*dz)};
-  for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++){
+  for(let u=-5;u<=5;u++)for(let v=-5;v<=5;v++){
     const k=key(p.x,p.z)+256*u+v;
     if(!cells.has(k))cells.set(k,[]);
     cells.get(k).push(seg);
   }
 }
 export function elevation(x,z){
-  if(z<27||x>9)return 0;
+  let mountain=0;
+  if(x>12&&z>1){
+    // A low saddle joins the ridges. Keep the lakeside circuit level.
+    const edge=smooth((z-50+.42*(x-32))/7);
+    const east=smooth((x-67)/9);
+    let h=0;
+    for(const [u,v,w,d,peak] of ridges){
+      const r=hypot((x-u)/w,(z-v)/d);
+      h=max(h,(peak-7)*smooth((1.35-r)/1.1));
+    }
+    mountain=h*max(edge,east)*smooth((z-1)/8)*smooth((x-12)/6);
+  }
+  // Old town slopes to the waterfront. Leave the campus and airport level.
+  const plain=-1.65*smooth((z+29)/36)*smooth((x+68)/34)*smooth((37-z)/11)*smooth((26-x)/34);
   const local=cells.get(key(x,z));
-  if(!local)return 0;
-  let best=225,y=0;
+  if(!local)return relief(x,z,plain+mountain);
+  let best=400,y=0,closest;
   for(const {p,q,dx,dz,inv} of local){
     const u=x-p.x,v=z-p.z,t=clamp((u*dx+v*dz)*inv);
     const d=(u-t*dx)**2+(v-t*dz)**2;
-    if(d<best){best=d;y=p.y+t*(q.y-p.y)}
+    if(d<best){best=d;y=p.y+t*(q.y-p.y);closest=p;}
   }
   const d=Math.sqrt(best);
+  // Intersect the section planes of the same two road rows used by the
+  // renderer. Nearest-segment projection alone jumps on the inside of arcs.
+  if(d<4.5&&closest){
+    const row=closest.index;
+    for(let i=max(0,row-2);i<=min(samples.length-2,row+2);i++){
+      const a=samples[i],b=samples[i+1];
+      const u=(x-a.x)*a.c+(z-a.z)*a.t,v=(x-b.x)*b.c+(z-b.z)*b.t;
+      if(u>=0&&v<=0){
+        y+=((a.y+(b.y-a.y)*u/(u-v))-y)*smooth((4.5-d)/.95);
+        break;
+      }
+    }
+  }
+  let base=y+(plain-y)*smooth((d-3.55)/(6+10*smooth((-x-46)/18)*smooth((26-z)/5)));
+  if(x< -54&&z<35){
+    // Blend to the low city across a full block, avoiding the discontinuity
+    // where the nearest ring segment switches from the west to north leg.
+    const west=deckHeight[1]*ramp((z+12.4)/32);
+    const fade=smooth((d-3.55)/5)*smooth((-x-54)/6)*smooth((35-z)/8);
+    const boulevard=west+(plain-west)*smooth((x+79)/19);
+    base+=(boulevard-base)*fade;
+  }
+  if(z<22||x>8)return relief(x,z,base+mountain);
   const [a,b]=summits[x<-49?0:1];
-  const peak=x<-49?11.5:10.5;
-  const hill=peak*smooth((13-hypot(x-a,z-b))/9.5);
-  return y+(hill-y)*smooth((d-3.55)/4.2);
+  const peak=x<-49?7:6;
+  const hill=smooth((13-hypot(x-a,z-b))/9.5)*smooth((z-23)/6);
+  return relief(x,z,base+(peak-base)*hill*smooth((d-3.55)/4.2));
 }
 export function roadDistance(x,z){
   let d=Infinity;

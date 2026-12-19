@@ -1,8 +1,8 @@
 import {islands,parcels,contains} from './layout.js';
-import {elevation,sea} from './ring.js';
+import {elevation,sea,lakeLevels} from './ring.js';
 
 const colors={office:0x87b6da,park:0x99cc90,shop:0x95b3d8,school:0xf2c573,
-  lane:0xe99772,home:0xbdaacd,hub:0x74bcc3,ridge:0x69ae87};
+  lane:0xe99772,home:0xbdaacd,hub:0x74bcc3,ridge:0x69ae87,landmark:0x8ab977};
 
 export function land(x,z){
   return islands.some(({rim,holes})=>contains(rim,x,z)&&!holes.some(h=>contains(h,x,z)));
@@ -10,6 +10,20 @@ export function land(x,z){
 
 function segments(loop,visit){
   for(let i=0;i<loop.length;i++)visit(...loop[i],...loop[(i+1)%loop.length]);
+}
+
+// Inland water shares the river shader and clock but sits in its own basin.
+export function fillLakes(T,scene){
+  const material=scene.children.find(o=>o.userData.horizon).material;
+  for(const [i,island] of [islands[0],islands[2]].entries()){
+    for(const loop of island.holes){
+      const shape=new T.Shape(loop.map(([x,z])=>new T.Vector2(x,-z)));
+      const mesh=new T.Mesh(new T.ShapeGeometry(shape),material);
+      mesh.rotation.x=-Math.PI/2;
+      mesh.position.y=sea+lakeLevels[i];
+      scene.add(mesh);
+    }
+  }
 }
 
 // Sample only the eight-unit strip beside each edge, including inland lakes.
@@ -22,12 +36,13 @@ export function ground(T,kit){
     const ring=loop=>loop.map(([x,z])=>new T.Vector2(x,z));
     const path=ring(rim),cuts=holes.map(ring),all=[...path,...cuts.flat()];
     const color=new T.Color(tint);
-    // Split the longest edge in the two bridgehead districts. Midpoints
-    // are shared by both neighbours, including on the water's edge.
+    // Subdivide curved ground more finely than the flat city blocks.
     function triangle(a,b,c){
-      if(Math.min(a.x,b.x,c.x)<10&&Math.max(a.y,b.y,c.y)>26){
+      const south=Math.max(a.y,b.y,c.y),east=Math.max(a.x,b.x,c.x);
+      const detail=south>25||east>68&&south>0;
+      if(south> -52){
         const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a);
-        if(Math.max(ab,bc,ca)>.32){
+        if(Math.max(ab,bc,ca)>(detail ? .38 : 3)){
           if(bc>ab&&bc>=ca)[a,b,c]=[b,c,a];
           else if(ca>ab&&ca>bc)[a,b,c]=[c,a,b];
           const m=a.clone().lerp(b,.5);
@@ -46,7 +61,7 @@ export function ground(T,kit){
   }
   function border(x,z,u,v,coast){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
-    if(len>.56&&Math.min(x,u)<10&&Math.max(z,v)>26){
+    if(len>.6){
       border(x,z,x+dx/2,z+dz/2,coast);
       border(x+dx/2,z+dz/2,u,v,coast);
       return;
@@ -56,7 +71,7 @@ export function ground(T,kit){
       Math.hypot(len,end-h)+.025,coast?.32:.018,coast?.32:.14,trim);
     p.rotation.set(0,-Math.atan2(dz,dx),Math.atan2(end-h,len),'YXZ');
     if(coast){
-      const high=Math.max(h,end)-.14;
+      const high=Math.max(h,end)-.12;
       box(0x87918b,x+dx/2,(high+sea-.4)/2,z+dz/2,len+.04,high-sea+.4,.22,trim).rotation.y=p.rotation.y;
     }
   }

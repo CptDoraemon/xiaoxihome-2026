@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>武汉 · A2.3 路网走查</title>
+<title>武汉 · A3 地形与路网</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0 auto;padding:clamp(12px,3vw,40px);max-width:1400px;background:#f6f5ee;color:#163747;font:15px system-ui,sans-serif}
@@ -19,6 +19,15 @@
   article{height:clamp(440px,70vh,840px);background:#bbdce2;border-radius:12px;overflow:hidden}
   svg,canvas{width:100%;height:100%;display:block}
   [hidden],#controls[hidden]{display:none}
+  #terrain{height:100%;background:#e8eee9;overflow:auto}
+  #terrain{max-width:calc((clamp(440px,70vh,840px) - 50px) * 1.45);margin:auto}
+  #terrain canvas{display:block;height:auto;width:100%}
+  #terrain canvas:first-of-type{max-height:calc(clamp(440px,70vh,840px) - 210px);object-fit:contain}
+  #terrain canvas:last-of-type{max-height:150px;object-fit:contain}
+  #terrain nav{justify-content:center;gap:0}
+  #terrain nav button{font-size:13px;padding:6px}
+  #terrain button{margin:4px}
+  #terrain svg{height:auto}
   aside{height:clamp(440px,70vh,840px);overflow:auto}
   aside button{width:100%;display:flex;align-items:center;gap:14px;border:none;text-align:left;padding:7px 10px}
   aside b{color:#137068}
@@ -32,12 +41,13 @@
   }
 </style>
 <header>
-  <h1><small>武汉　/　A2.3</small>　路网走查</h1>
-  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button></nav>
+  <h1><small>武汉　/　A3</small>　地形与路网</h1>
+  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼西望</button></nav>
 </header>
 <main>
   <section>
     <article>
+      <div id="terrain" hidden></div>
       <svg viewBox="-102 -78 204 158" aria-label="武汉道路分级及地块入口，北向上"></svg>
       <canvas hidden></canvas>
     </article>

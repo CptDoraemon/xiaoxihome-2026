@@ -299,6 +299,7 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('H14','H15','H11','H19');
   walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
   walkRoute('W04','W05');
+  walkRoute('W09','W11','W12','W07');
   walkRoute('H04','H05');
   walkRoute('H11','H07','H20');
   walkRoute('H16','H17','H18');

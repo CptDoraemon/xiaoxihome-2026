@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {busPose,circuit,vehicle} from './src/wuhan/ring.js';
+import {busPose,circuit,vehicle,station,elevation,sea,ridges,halfRoad} from './src/wuhan/ring.js';
+import {streets} from './src/wuhan/streets.js';
+import {crossings,islands} from './src/wuhan/layout.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
 
 export function checkCrossing(T,city){
@@ -35,6 +37,48 @@ export function checkCrossing(T,city){
     o.children.forEach(collect);
   }
   collect(city.scene);
+  // Check real clearances in the middle of a truss bay, between piers.
+  const {x,z,yaw,length}=crossings[0];
+  const span=length/12;
+  const rail=new T.Vector3(x-span*Math.sin(yaw),sea+6.1,z-span*Math.cos(yaw));
+  const ray=new T.Raycaster();
+  function clearance(origin,dy){
+    ray.set(origin,new T.Vector3(0,dy,0));
+    return ray.intersectObjects(city.scene.children,true)[0].distance;
+  }
+  const under=clearance(rail.clone().setY(sea+.01),1);
+  const headroom=clearance(rail,1)+clearance(rail,-1);
+  assert.ok(under>5.4&&under<5.8&&headroom>2.1&&headroom<2.5);
+  for(const [i,level] of [[0,4],[2,5]]){
+    for(const loop of islands[i].holes){
+      const [u,v]=[0,1].map(k=>loop.reduce((a,p)=>a+p[k],0)/loop.length);
+      const water=clearance(new T.Vector3(u,sea+10,v),-1);
+      assert.ok(Math.abs(10-water-level)<.001,'Inland water elevation');
+    }
+  }
+  for(const [u,v,,,h] of ridges)assert.ok(Math.abs(city.elevation(u,v)+.12-sea-h)<.02);
+  // A boulevard transition must not erase the north face of Turtle Hill.
+  for(let z=26;z<35;z+=.05){
+    assert.ok(Math.abs(elevation(-81.2,z+.05)-elevation(-81.2,z))<.1);
+  }
+  const grade=(a,b)=>Math.abs(elevation(a.x,a.z)-elevation(b.x,b.z))/Math.hypot(a.x-b.x,a.z-b.z);
+  const maxima=[0,0,0];
+  for(let s=0;s<circuit;s+=.05){
+    for(const offset of [0,-halfRoad,halfRoad,-2.68,2.68]){
+      const k=offset===0?0:Math.abs(offset)===halfRoad?1:2;
+      maxima[k]=Math.max(maxima[k],grade(station(s,offset),station(s+.05,offset)));
+    }
+  }
+  assert.ok(maxima[0]<.05&&maxima[1]<.08&&maxima[2]<.08,'Ring grades '+maxima);
+  for(const {kind,points} of streets){
+    if(kind!=='lake'&&kind!=='street')continue;
+    for(let i=1;i<points.length;i++){
+      const [u,v]=points[i-1],[a,b]=points[i],n=Math.ceil(Math.hypot(a-u,b-v)/.05);
+      const at=j=>({x:u+(a-u)*j/n,z:v+(b-v)*j/n});
+      for(let j=0;j<n;j++)assert.ok(grade(at(j),at(j+1))<(kind==='lake' ? .05 : .08),kind+' grade');
+    }
+  }
+  console.log('A3 ring grades',maxima.map(v=>(100*v).toFixed(2)), 'rail and water clearance',headroom.toFixed(2),under.toFixed(2));
   const cells=new Map();
   function eachCell(box,visit){
     for(let x=Math.floor(box.min.x/8);x<=Math.floor(box.max.x/8);x++){

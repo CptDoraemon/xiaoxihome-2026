@@ -1,5 +1,5 @@
 import {point,parcels,islands} from './layout.js';
-import {elevation,sea} from './ring.js';
+import {elevation,sea,hikes} from './ring.js';
 
 const {hypot,cos,sin,atan2,PI}=Math;
 const doors=new Map(parcels.map(p=>[p.id,p.entry.slice(0,2)]));
@@ -71,18 +71,17 @@ export const streets=[
   ['access','W06 1188,578 W07 1229,473'],
   ['access','798,708 847,680 902,649 946,625 958,645 970,664 W05'],
   ['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
-  ['trail','W08 W10 903,935 977,974 1051,962 1104,923 W11 1272,882 1339,818 1360,756 1346,708 W12 1308,634 1267,590 W07'],
-  ['trail','W12 1287,742 1259,771 1282,824 1272,882'],
-  ['trail','W11 1136,856 1126,826'],
   ['street','277,195 265,207 253,215 239,216 201,216'],
   ['access','239,216 232,207'],
 ].map(([kind,s])=>({kind,points:path(s),width:styles[kind][0]}));
+
+for(const path of hikes)streets.push({kind:'trail',points:path.map(([x,z])=>[x,z]),width:styles.trail[0]});
 
 export const metro=[
   ['武胜路',191,651],['江汉路',851,385],['螃蟹岬',997,664]
 ].map(([name,u,v])=>{
   const [x,z]=point([u,v]);
-  return {name,x,z,levels:[-5,-9,-13].map(y=>({x,y,z,width:12,depth:7,height:3.4}))};
+  return {name,x,z,levels:[-9,-13,-17].map(y=>({x,y,z,width:12,depth:7,height:3.4}))};
 });
 export const shelters=[
   ['武胜路',141,634],['小学',204,479],['街坊住宅',248,587],
@@ -105,41 +104,72 @@ export function surface(x,z){
 export function buildStreets(kit,flat,solid,walls,links){
   const {box,cyl,group,sign,scene}=kit;
   const stone=0xe5ded0,ink=0x304d64,teal=0x037c85,amber=0xfab34e;
+  // Drape both shoulders over the same samples as the walk controller.
+  const positions=[],colors=[];
   function segment([x,z],[u,v],w,color,y){
-    const h=elevation(x,z),dy=elevation(u,v)-h,d=hypot(u-x,v-z);
+    const dx=u-x,dz=v-z,d=hypot(dx,dz);
     if(d<.001)return;
-    if(d>.55&&(h||dy||elevation((x+u)/2,(z+v)/2))){
-      const mid=[(x+u)/2,(z+v)/2];
-      segment([x,z],mid,w,color,y);segment(mid,[u,v],w,color,y);
-      return;
+    const rows=Math.ceil(d/.42),c=new kit.T.Color(color);
+    function row(i){
+      const a=x+dx*i/rows,b=z+dz*i/rows;
+      return [-.5,0,.5].map(f=>{
+        const px=a+f*w*dz/d,pz=b-f*w*dx/d;
+        return [px,elevation(px,pz)+y,pz];
+      });
     }
-    box(color,(x+u)/2,h+dy/2+y-.022,(z+v)/2,hypot(d,dy)+.035,.044,w,flat)
-      .rotation.set(0,-atan2(v-z,u-x),atan2(dy,d),'YXZ');
+    let prev=row(0);
+    for(let i=1;i<=rows;i++){
+      const next=row(i);
+      for(let j=0;j<2;j++){
+        for(const p of [prev[j],next[j],prev[j+1],prev[j+1],next[j],next[j+1]]){
+          positions.push(...p);colors.push(c.r,c.g,c.b);
+        }
+      }
+      prev=next;
+    }
   }
   for(const {points,kind,width} of streets){
     const [,tint,y]=styles[kind];
     for(const [i,[x,z]] of points.entries()){
       const prev=points[i-1];
       if(i&&kind==='street')segment(prev,[x,z],width+1.55,stone,.058);
-      if(i)segment(prev,[x,z],width,tint,y);
+      if(i){
+        const [a,b]=prev,dx=x-a,dz=z-b,len=hypot(dx,dz);
+        const low=elevation(a,b),rise=elevation(x,z)-low;
+        if((kind==='trail'||kind==='access')&&Math.abs(rise)>.16*len){
+          const steps=Math.ceil(Math.abs(rise)/.13);
+          for(let j=0;j<steps;j++){
+            const t=(j+.5)/steps,u=a+t*dx,v=b+t*dz;
+            box(j%2?tint:0xedcc8b,u,elevation(u,v)+y-.21,v,len/steps+.018,.47,width,flat).rotation.y=-atan2(dz,dx);
+          }
+        }else segment(prev,[x,z],width,tint,y);
+      }
       cyl(tint,x,elevation(x,z)+y-.012,z,width/2,.021,width/2,flat);
     }
   }
+  const geometry=new kit.T.BufferGeometry();
+  geometry.setAttribute('position',new kit.T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new kit.T.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  const pavement=new kit.T.Mesh(geometry,new kit.T.MeshStandardMaterial({vertexColors:true,side:kit.T.DoubleSide}));
+  pavement.receiveShadow=true;
+  flat.add(pavement);
   for(const [u,v,angle] of [[167,497,0],[167,618,0],[455,497,0],[669,367,0],[340,322,PI/2],[223,683,PI/2],[340,683,PI/2],[780,367,0]]){
-    const [x,z]=point([u,v]),cross=group(x,.098,z,flat);
+    const [x,z]=point([u,v]),cross=group(x,elevation(x,z)+.098,z,flat);
     cross.rotation.y=angle;
     for(let i=-3;i<=3;i++)box(0xfff7df,i*.31,0,0,.16,.012,2.45,cross);
   }
   for(const {x,z,name} of metro){
-    box(ink,x,.09,z,3.7,.18,1.95,solid);
+    const h=elevation(x,z);
+    box(ink,x,h+.09,z,3.7,.18,1.95,solid);
     for(const side of [-1,1]){
-      box(0x8ec2cf,x,.49,z+side*.91,3.7,.8,.13,solid);
-      for(const dx of [-1.72,1.72])box(ink,x+dx,1,z+side*.91,.11,2,.11,solid);
+      box(0x8ec2cf,x,h+.49,z+side*.91,3.7,.8,.13,solid);
+      for(const dx of [-1.72,1.72])box(ink,x+dx,h+1,z+side*.91,.11,2,.11,solid);
     }
-    box(teal,x,2.02,z,4,.23,2.14,solid);
-    sign('M  '+name,x,1.86,z+1.09,3,scene);
-    sign('M  '+name,x,1.86,z-1.09,3,scene).rotation.y=PI;
-    walls.push([x,z,1.85,.98,2.14]);
+    box(teal,x,h+2.02,z,4,.23,2.14,solid);
+    sign('M  '+name,x,h+1.86,z+1.09,3,scene);
+    sign('M  '+name,x,h+1.86,z-1.09,3,scene).rotation.y=PI;
+    walls.push([x,z,1.85,.98,h+2.14]);
   }
   for(const {name,at:[x,z]} of shelters){
     const h=elevation(x,z);
@@ -176,6 +206,13 @@ export function buildStreets(kit,flat,solid,walls,links){
         box(stone,side*(w/2-.08),(high+low)/2+.78,-(a+b)/2,.09,.1,len+.03,pier).rotation.x=slope;
         for(const t of [a,b])box(ink,side*(w/2-.08),dockHeight(dock,t)+.39,-t,.12,.82,.12,pier);
       }
+    }
+    // Leave a continuous ramp on the river side and add stair treads
+    // along the seawall on the steep reach down to the pontoon.
+    const count=Math.ceil((top-sea-.67)/.17),run=(l-4.4)/count;
+    for(let i=0;i<count;i++){
+      const d=2+(i+.5)*run;
+      box(i%2?0xe5bc80:0xd6a96d,-.54,dockHeight(dock,d)-.012,-d,1.14,.31,run+.008,pier);
     }
     box(teal,0,top+2.28,-.28,w+.3,.18,3.35,pier);
     for(const side of [-1,1])for(const t of [-1.2,1.78]){

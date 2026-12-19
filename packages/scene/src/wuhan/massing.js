@@ -1,6 +1,6 @@
 import {point,unit,parcels,crossings} from './layout.js';
 
-import {elevation,summits,sea,roadDistance} from './ring.js';
+import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
 import {buildStreets,streets} from './streets.js';
 import {arterial} from './arterial.js';
 
@@ -31,7 +31,7 @@ const masses={
  W08:[[841,882,25,16,5]]
 };
 export function buildStudy(T,kit){
-  const {scene,box,cyl,group,sign,cone,rock}=kit;
+  const {scene,box,cyl,group,sign,rock}=kit;
   const solid=group(),flat=group(),labels=new T.Scene(),walls=[],links=[],lanterns=[];
   scene.userData.lanterns=lanterns;
   const white=0xf3efe3,slate=0x52667a,gold=0xffc351,roof=0x7298a8;
@@ -39,7 +39,7 @@ export function buildStudy(T,kit){
     const [x,z]=point([u,v]);
     const base=elevation(x,z);
     h=base+2+h*.2;
-    box(color,x,h/2,z,w*unit,h,d*unit,solid);
+    box(color,x,(h-2)/2,z,w*unit,h+2,d*unit,solid);
     box(roof,x,h,z,w*unit+.08,.12,d*unit+.08,solid);
     walls.push([x,z,w*unit/2,d*unit/2,h]);
   }
@@ -50,7 +50,7 @@ export function buildStudy(T,kit){
     ['网吧',455,473,3.5,0],['六渡桥',455,519,3.5,Math.PI],
     ['家乐福',329,683,3.5,Math.PI/2],['民众乐园',586,529,3.7,-Math.PI/2]
   ]){
-    const [x,z]=point([u,v]),gate=group(x,0,z);
+    const [x,z]=point([u,v]),gate=group(x,elevation(x,z),z);
     gate.rotation.y=angle;
     for(const side of [-1,1])box(white,side*(w/2-.08),1.2,0,.14,2.4,.24,gate);
     box(roof,0,2.38,0,w+.23,.19,.64,gate);
@@ -69,9 +69,10 @@ export function buildStudy(T,kit){
       const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
       return Math.hypot(x-a-t*dx,z-b-t*dz)<width/2+.7;
     })))return;
+    const base=elevation(x,z);
     size*=.5;
-    cyl(0x75634a,x,size,z,.22*size,2*size,.22*size,solid);
-    rock(0x529c70,x,2.9*size,z,1.68*size,2*size,1.68*size,solid);
+    cyl(0x75634a,x,base+size,z,.22*size,2*size,.22*size,solid);
+    rock(0x529c70,x,base+2.9*size,z,1.68*size,2*size,1.68*size,solid);
   }
   for(const {use,outline} of parcels){
     if(use!=='park'&&use!=='ridge')continue;
@@ -80,13 +81,6 @@ export function buildStudy(T,kit){
   for(let i=0;i<9;i++){
     grove(372+i*20,337,1.6);
     grove(605+i*35,126,1.2);
-  }
-  // Ridge envelopes only. Walkable elevations come in the terrain pass.
-  for(const [u,v,w,height] of [[791,996,64,24],[883,1016,49,29],[1217,816,47,43],[1244,671,41,32],[1320,762,23,24]]){
-    const [x,z]=point([u,v]),r=w*unit,h=height*.22;
-    cone(0x588e69,x,h/2,z,r,h,r,solid);
-    cone(0x92bb70,x,h*.846,z,r*.35,h*.35,r*.35,solid);
-    walls.push([x,z,r,r,h,true]);
   }
   function tower(u,v,w,h){
     const [x,z]=point([u,v]);
@@ -120,7 +114,7 @@ export function buildStudy(T,kit){
   for(const b of crossings){
     const {x,z,length:l,yaw,width:w}=b;
     links.push(b);
-    const main=b===crossings[0],airport=b===crossings[3],h=main?6.5:0;
+    const main=b===crossings[0],airport=b===crossings[3],h=deckHeight[crossings.indexOf(b)];
     const deck=group(x,h,z);deck.rotation.y=yaw;
     box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
     if(airport)box(slate,0,.089,-(l-1.2)/2,w-2.8,.022,l-1.2,deck);
@@ -175,6 +169,7 @@ export function buildStudy(T,kit){
       if(roadDistance(x+dx,z+dz)<3.5){
         dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
       }
+      if(id==='W11'){dx=2.6;dz=-.8}
       const level=elevation(x+dx,z+dz);
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
@@ -189,7 +184,7 @@ export function buildStudy(T,kit){
     ctx.textAlign='center';
     ctx.font='bold 58px sans-serif';
     ctx.fillText(id,80,61);
-    const marker=kit.placard(canvas,cx,.6,cz,8.6,labels);
+    const marker=kit.placard(canvas,cx,elevation(cx,cz)+.6,cz,8.6,labels);
     marker.material.depthTest=false;
     marker.material.depthWrite=false;
   }

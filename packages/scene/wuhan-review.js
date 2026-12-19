@@ -1,6 +1,7 @@
 // Local review only. No imports from the site or the shipped scene entry.
 import {islands,parcels,crossings} from './src/wuhan/layout.js';
-import {route,circuit,busPose} from './src/wuhan/ring.js';
+import {showTerrain,climb,climbLength} from './wuhan-survey.js';
+import {route,circuit,busPose,summits} from './src/wuhan/ring.js';
 import {streets,docks} from './src/wuhan/streets.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
 import {createWuhan} from './src/wuhan/index.js';
@@ -10,7 +11,7 @@ import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
 
 const $=selector=>document.querySelector(selector);
-const svg=$('svg'),canvas=$('canvas'),status=$('#status'),slider=$('input'),play=$('#controls button');
+const svg=$('svg'),canvas=$('article>canvas'),status=$('#status'),slider=$('input'),play=$('#controls button');
 const tabs=[...document.querySelectorAll('nav button')];
 const styles={
   ring:['内环','#354e64'],street:['支路','#668499'],walk:['步行街','#c05033'],
@@ -70,10 +71,10 @@ async function createView(){
   const camera=new T.PerspectiveCamera(61,1,.04,500);
   const bus=city.scene.getObjectByName('Route 64');
   const target=new T.Vector3(),pos=city.body.position;
-  const targetRotation=new T.Euler();
+  const targetRotation=new T.Euler(),targetRotationPoint=new T.Vector3();
   let previous;
   return (seconds,dt)=>{
-    const walk=mode===2;
+    const walk=mode===2||mode===4;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     if(Math.floor(w*renderer.getPixelRatio())!==canvas.width||Math.floor(h*renderer.getPixelRatio())!==canvas.height){
@@ -83,22 +84,35 @@ async function createView(){
     }
     city.update(dt,walk,'Day',false);
     bus.visible=walk;
-    if(walk){
-      const s=Math.min(finish,start+seconds*3),p=sidewalk(s),next=sidewalk(s+1);
+    if(mode===5){
+      const [x,z]=summits[1];
+      camera.position.set(x-3,city.elevation(x,z)+8.2,z);
+      camera.lookAt(-50,5,49);
+    }else if(walk){
+      const at=mode===4?climb:sidewalk;
+      const s=mode===4?seconds*2:Math.min(finish,start+seconds*3),p=at(s),next=at(s+.7);
       if(!dt||previous===undefined){
         pos.set(p.x,city.elevation(p.x,p.z)+.12,p.z);
         city.body.rotation.y=Math.atan2(next.x-p.x,next.z-p.z);
       }else{
         const n=Math.ceil((s-previous)/.05);
         for(let i=1;i<=n;i++){
-          const q=sidewalk(previous+(s-previous)*i/n);
+          const q=at(previous+(s-previous)*i/n);
           city.move(q.x-pos.x,q.z-pos.z,0,dt/n,false);
         }
       }
       previous=s;
-      const back=sidewalk(s-3.6);
-      camera.position.set(back.x,pos.y+2.25,back.z);
-      target.set(pos.x,pos.y+1.14,pos.z);
+      const back=at(s-3.6);
+      camera.position.set(back.x,Math.max(pos.y+2.25,city.elevation(back.x,back.z)+2.3),back.z);
+      target.set(pos.x,pos.y+(mode===4?1.75:1.14),pos.z);
+      if(mode===4&&s>climbLength-3){
+        const t=Math.min(1,(s-climbLength+3)/3);
+        camera.position.lerp(targetRotationPoint.set(pos.x+2.8,pos.y+3.1,pos.z+3.1),t);
+        city.body.rotation.y=Math.atan2(next.x-p.x,next.z-p.z)*(1-t)-Math.PI*.76*t;
+        target.y-=t*.75;
+        city.scene.fog.near=130;
+        city.scene.fog.far=260;
+      }
       city.frame(camera,target,true);
       camera.lookAt(target);
     }else{
@@ -116,7 +130,7 @@ let view;
 function render(dt=0){
   const t=Number(slider.value);
   $('output').textContent=t.toFixed(1)+' / '+Number(slider.max).toFixed(1)+' s';
-  if(mode&&view)view(t,dt);
+  if(mode&&mode!==3&&view)view(t,dt);
 }
 function setPlaying(value){
   playing=value;
@@ -148,13 +162,20 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   tabs.forEach(b=>b.setAttribute('aria-pressed',b===tab));
   $('footer').hidden=!!i;
   svg.style.display=i?'none':'block';
-  canvas.hidden=$('#controls').hidden=!i;
+  canvas.hidden=!i||i===3;
+  $('#controls').hidden=canvas.hidden||i===5;
+  $('#terrain').hidden=i!==3;
+  if(i===3){
+    showTerrain($('#terrain'));
+    status.textContent='高程以江面为零点。选择剖线查看沿途地形，纵向放大。';
+    return;
+  }
   if(!i){
     status.textContent=selection.dataset.id??'选择地块查看入口。图中圆点为入口，北向上。';
     return;
   }
   slider.value=0;
-  slider.max=(i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -162,7 +183,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
