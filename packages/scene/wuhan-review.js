@@ -1,6 +1,6 @@
 // Local review only. No imports from the site or the shipped scene entry.
 import {point as sheetPoint} from './src/wuhan/layout.js';
-import plan from './wuhan-a4-2.json';
+import plan from './wuhan-a4-3.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
 import {circuit,station,busPose,summits,sea} from './src/wuhan/ring.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
@@ -127,10 +127,31 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
+    if(id==='hall'&&(i===5||i===14))slider.value=0;
     buttons.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
     render();
   });
   return ()=>current;
+}
+// Eye-height tour with a short turn on each landing.
+const hallRoute=[
+  [-1,0,0],[2.7,0,0],[2.7,3.47,0],[3.6,3.47,0],[7.8,3.47,2.88],
+  [8.65,3.47,2.88],[8.65,4.77,2.88],[7.8,4.77,2.88],[3.6,4.77,5.02],
+  [2.7,4.77,5.02],[2.7,3.47,5.02],[3.6,3.47,5.02],[7.8,3.47,7.16],
+  [8.71,3.47,7.16],[8.71,.36,7.16],[9.32,.36,7.16]
+];
+function hallTour(t){
+  let distance=t*1.29;
+  for(let j=1;j<hallRoute.length;j++){
+    const [d,u,h]=hallRoute[j-1],[x,z,y]=hallRoute[j];
+    const span=Math.hypot(x-d,z-u,y-h);
+    if(distance<=span){
+      const f=distance/span;
+      return [d+f*(x-d),h+1.39+f*(y-h),u+f*(z-u)];
+    }
+    distance-=span;
+  }
+  return [9.32,8.55,.36];
 }
 const hallView=viewSelector('hall');
 const alleyView=viewSelector('alley');
@@ -224,10 +245,20 @@ async function createView(){
         [[-.587,1.48,-2.92],[1.02,1.48,-1.53]],
         [[-.587,1.48,2.92],[1.02,1.48,1.53]],
         [[-1.45+advance*5.34,1.54,0],[6.1,2.16,-.38]],
-        [[1.69,14.51,7.86],[4.14,8.86,0]]
+        [[1.69,14.51,7.86],[4.14,8.86,0]],
+        [[3.69,1.37,.34],[7.35,3.28,.38]],
+        [[5.57,1.31,1.36],[5.64,1.12,-1.55]],
+        [[2.31,1.48,2.91],[6.46,2.85,3.62]],
+        [[8.41,4.19,.45],[10.86,3.91,.43]],
+        [[8.37,6.32,.79],[10.79,6.04,1.08]],
+        [[8.58,8.45,.32],[11.21,8.21,.36]],
+        [[7.72,8.63,.26],[5.52,3.52,.4]],
+        [hallTour(Math.min(seconds,26)),hallTour(Math.min(seconds,26)+.79)]
       ][hallView()];
       camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
-      camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
+      if(hallView()===14&&eye[0]>=9.31)camera.lookAt(x+11.1,y+8.29,z+.36);
+      else if(hallView()===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
+      else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
     }else if(mode===16){
       const [x,z]=sheetPoint([455,505]);
       const [eye,aim]=[
@@ -490,6 +521,7 @@ async function createView(){
     if(city.syncShadows(1,camera.position))renderer.shadowMap.needsUpdate=true;
     renderer.info.reset();
     if(court.active())court.frame(camera);
+    city.hall.detail(camera.position);
     city.alley.detail(camera.position,seconds);
     city.meal.lights(seconds);
     city.market.detail(camera.position);
@@ -604,7 +636,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===17?'C12.1 · 从六渡桥看圆角门头，沿街看橱窗和双幅海报。选「进门」播放前六秒，走入门厅。':i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===17?'C12.2 · 进门右转上楼，沿江一侧三段楼梯折返到四楼。每层可绕中庭一圈。选择「逐层上楼」播放前 27 秒。':i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

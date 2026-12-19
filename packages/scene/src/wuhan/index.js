@@ -30,7 +30,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const avatar=explorer(kit),{body}=avatar;
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
-  const hall=minzhong(kit,walls,redraw);
+  const hall=minzhong(kit,walls,redraw,body);
   const alley=liuduqiao(kit,walls);
   const market=computerMarket(kit,walls,body);
   const rice=friedRice(kit,walls,body);
@@ -85,7 +85,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     ));
   }
   function clear(x,z,streetLevel=true){
-    return middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
+    return hall.clear(x,z,streetLevel)&&middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
   }
   // Use the same swept contact and side preference as Toronto. Probes
   // must not commit stair or apartment footing until a step is accepted.
@@ -99,6 +99,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     market.reset();
     rice.reset();
     school.reset();
+    hall.reset();
     middle.reset();
     middle.court.reset();
     flatVisit.spawn();
@@ -152,7 +153,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function frame(camera,focus,walk){
     if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
-    else if(walk&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
+    else if(walk&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
@@ -163,6 +164,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       }
       body.visible=camera.position.distanceTo(focus)>.7;
     }
+    hall.detail(camera.position);
     rice.detail(camera.position,pulse.value);
     market.detail(camera.position);
     alley.detail(camera.position,pulse.value,reduceSigns);
@@ -212,7 +214,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,rice,market,alley,school,flatVisit,court:middle.court,
+    tower,meal,rice,market,hall,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

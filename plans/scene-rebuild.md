@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior and vestibule ready for review. Await approval before C12.2 atrium. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 four-floor exploration ready for review. Await approval before C12.3 listening station. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -760,4 +760,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## C12.1 · H15 Minzhong entrance
 
 - Review #hall or travel to H15. The rounded west entry faces H14. Original gold ring and owl prints are 200 × 280 WebP textures loaded only with Wuhan. Follow the fanlight through the foyer. Check both poster sightlines and the walk back to the pavement.
-- The doors at the back and upper galleries are scenery for this pass. C12.2 covers the glass atrium and stage. Review records, fashion and ticketing separately afterwards.
+- This pass established the exterior. The four-storey layout below supersedes the temporary doors and balconies.
+
+## C12.2 · Minzhong atrium and four walkable floors
+
+- A4.3 extends H15 towards the river without moving the gate, shore, pier or streets. A glass vault lights the stage. Enter, turn right and climb the flight next to the atrium. Double back at the second and third landings. Upper galleries loop around the atrium. The stairs use the shared walker. No teleport or forced turns.
+- The #hall review includes a 26-second climb. Regression covers the poster sightlines, every upper circuit, guard, descent, respawn and shoreline. Record browsing, fashion props and a cinema counter establish the floors. Headphone playback, ticketing, the auditorium and return lift remain for later passes.

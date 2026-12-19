@@ -884,8 +884,45 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let n=0;n<96;n++)city.move(dx,0,0,1/60,false);
       assert.ok(Math.abs(p.x-x-(dx>0?5.76:0))<.01);
     }
-    assert.ok(!city.clear(x+7.18,z));
-    console.log('C12 poster sightlines, arch and foyer round trip passed');
+    const origin=x+.98;
+    function go(d,u){
+      const steps=Math.ceil(Math.hypot(origin+d-p.x,z+u-p.z)/.064);
+      for(let n=steps;n>0;n--)city.move((origin+d-p.x)/n,(z+u-p.z)/n,0,1/60,false);
+      assert.ok(Math.hypot(origin+d-p.x,z+u-p.z)<.001,'H15 blocked '+[d,u,p.x-origin,p.z-z,p.y]);
+    }
+    go(2.71,0);
+    const floor=p.y;
+    go(2.71,3.47);
+    go(8.61,3.47);
+    assert.ok(Math.abs(p.y-floor-2.88)<.01);
+    function circuit(){
+      go(8.61,2.19);go(9.7,2.19);go(9.7,-1.51);
+      go(2.71,-1.51);go(2.71,2.19);go(8.61,2.19);
+    }
+    circuit();
+    go(8.61,4.77);go(2.71,4.77);
+    assert.ok(Math.abs(p.y-floor-5.02)<.01);
+    go(2.71,2.19);go(8.61,2.19);circuit();
+    go(2.71,2.19);go(2.71,3.47);go(8.61,3.47);
+    assert.ok(Math.abs(p.y-floor-7.16)<.01);
+    circuit();
+    go(8.61,3.47);go(2.71,3.47);go(2.71,4.77);
+    go(8.61,4.77);go(8.61,3.47);go(2.71,3.47);go(2.71,0);
+    assert.ok(Math.abs(p.y-floor)<.01);
+    go(-.98,0);
+    for(let d=0;d<=12.1;d+=.08){
+      const edge=Math.min(5.68,5.68-.47*(d-7.95));
+      for(const offset of [.86,1.17])assert.ok(city.clear(origin+d,z+edge+offset),'H15 river walk '+d);
+    }
+    go(2.71,0);go(2.71,3.47);go(8.61,3.47);
+    go(8.61,0);
+    city.move(-.85,0,0,1/60,false);
+    assert.ok(p.x>origin+8.1&&Math.abs(p.y-floor-2.88)<.01,'Gallery rail');
+    city.spawn('H15 民众乐园');
+    go(2.71,0);
+    assert.ok(Math.abs(p.y-floor)<.01,'Reset H15 to street level');
+    go(-.98,0);
+    console.log('C12 posters, four storeys, galleries and stair round trip passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);

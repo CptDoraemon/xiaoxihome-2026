@@ -75,7 +75,7 @@ function survey({id,name,use,entry,center,outline}){
   return {id,name,use,entry,center,level:level(entry),outline,area,path};
 }
 const plan={
-  version:'06C · B/5 · A4.2',cell,extent:bounds(islands.flatMap(i=>i.rim)),
+  version:'06C · B/5 · A4.3',cell,extent:bounds(islands.flatMap(i=>i.rim)),
   islands:islands.map(i=>({...i,...bounds(i.rim)})),
   river:0,lakeLevels,peaks:[...summits,...ridges].map(([x,z])=>[x,z,level([x,z])]),
   airport:{center:point([220,136]),yaw:2.18,width:5.2,length:36,gate:point([240,212])},
@@ -84,11 +84,20 @@ const plan={
     axis:route.map(({x,z,y})=>[x,z,y+.12-sea])},
   streets,metro,docks,shelters,parcels:parcels.map(survey)
 };
-const file=new URL('./wuhan-a4-2.json',import.meta.url);
+const file=new URL('./wuhan-a4-3.json',import.meta.url);
 const data=JSON.stringify(plan,(_,v)=>typeof v==='number'?round(v):v)+'\n';
 const base=JSON.parse(readFileSync(new URL('./wuhan-a4.json',import.meta.url),'utf8'));
 const next=JSON.parse(data);
 const parcel=id=>next.parcels.find(p=>p.id===id);
+const prior=JSON.parse(readFileSync(new URL('./wuhan-a4-2.json',import.meta.url),'utf8'));
+const previous=prior.parcels.find(p=>p.id==='H15');
+const {outline,area,path,...fixed}=parcel('H15');
+assert.ok(area>previous.area);
+assert.deepEqual({...fixed,outline:previous.outline,area:previous.area,path:previous.path},previous);
+Object.assign(previous,parcel('H15'));
+prior.version=next.version;
+assert.deepEqual(next,prior,'Only H15 may expand towards the river in A4.3');
+Object.assign(base.parcels.find(p=>p.id==='H15'),parcel('H15'));
 for(const id of ['H06','H11']) {
   const old=base.parcels.find(p=>p.id===id);
   assert.deepEqual(parcel(id).entry,old.entry);
@@ -103,7 +112,7 @@ const north=next.streets.find(s=>s.kind==='walk'&&s.points.at(-1)[0]===nx&&s.poi
 assert.ok(north);
 north.points.pop();
 base.version=next.version;
-assert.deepEqual(next,base,'Only H06, H11 and the north pedestrian link may change');
-if(process.argv.includes('--write-a4-2'))writeFileSync(file,data);
-assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4.2 differs from the survey.');
+assert.deepEqual(next,base,'Only H06, H11, H15 and the north pedestrian link may change');
+if(process.argv.includes('--write-a4-3'))writeFileSync(file,data);
+assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4.3 differs from the survey.');
 console.log(plan.version,'frozen survey matched');
