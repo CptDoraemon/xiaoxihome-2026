@@ -1,6 +1,6 @@
 // 06C survey. Coordinates follow the north-up 1402 x 1122 sheet.
 // Convert footprint coordinates once. Building heights and street widths are world units.
-export const unit=.7;
+export const unit=.14; // A1 compact trial, one fifth of B per axis.
 export const point=([u,v])=>[(u-701)*unit,(v-561)*unit];
 export function line(s){
   return s.split(' ').map(pair=>point(pair.split(',').map(Number)));
@@ -17,10 +17,10 @@ export const islands=[
 
 // Order is stable for the travel menu. A bridge heading always points towards its second bank.
 export const crossings=[
-  ['长江大桥','149,889 549,966',16],
-  ['江汉一桥','94,721 69,774',10],
-  ['长江二桥','1093,254 1288,419',14],
-  ['机场联络桥','277,195 340,264',10]
+  ['长江大桥','149,889 549,966',6.8],
+  ['江汉一桥','94,721 69,774',5.4],
+  ['长江二桥','1093,254 1288,419',6.2],
+  ['机场联络桥','277,195 340,264',5.4]
 ].map(([name,path,width])=>{
   const [[x,z],[u,v]]=line(path),dx=u-x,dz=v-z;
   return {name,x,z,width,length:Math.hypot(dx,dz),yaw:Math.atan2(-dx,-dz)};

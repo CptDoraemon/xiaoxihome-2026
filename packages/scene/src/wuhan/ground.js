@@ -31,8 +31,8 @@ export function ground(T,kit){
   }
   function wall(x,z,u,v){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);
-    box(0x8a8c8c,(x+u)/2,-2.25,(z+v)/2,len+.28,4.4,.7,trim).rotation.y=angle;
-    box(0xfbf0d4,(x+u)/2,-.15,(z+v)/2,len+.45,.32,1.4,trim).rotation.y=angle;
+    box(0x8a8c8c,(x+u)/2,-.85,(z+v)/2,len+.1,1.65,.25,trim).rotation.y=angle;
+    box(0xfbf0d4,(x+u)/2,-.15,(z+v)/2,len+.12,.32,.4,trim).rotation.y=angle;
     for(let j=Math.floor(Math.min(z,v)-8);j<=Math.max(z,v)+8;j++){
       for(let i=Math.floor(Math.min(x,u)-8);i<=Math.max(x,u)+8;i++){
         const a=i+.5-x,b=j+.5-z,t=Math.max(0,Math.min(1,(a*dx+b*dz)/(len*len)));
@@ -48,7 +48,7 @@ export function ground(T,kit){
   for(const {id,use,outline} of parcels){
     surface(outline,id==='H02'?islands[0].holes:[],colors[use],.025);
     segments(outline,(x,z,u,v)=>{
-      box(0xfffbec,(x+u)/2,.033,(z+v)/2,Math.hypot(u-x,v-z),.018,.56,trim).rotation.y=-Math.atan2(v-z,u-x);
+      box(0xfffbec,(x+u)/2,.033,(z+v)/2,Math.hypot(u-x,v-z),.018,.14,trim).rotation.y=-Math.atan2(v-z,u-x);
     });
   }
   const geo=new T.BufferGeometry();

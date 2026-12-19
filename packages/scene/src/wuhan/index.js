@@ -5,13 +5,13 @@ import {buildStudy} from './massing.js';
 
 const {abs,hypot,PI,sin,cos}=Math;
 const bridge=crossings[0].name,airport='天河机场';
-const overview=900;
+const overview=180;
 
 export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality}){
   const kit=stage(T,studio,true);
   const {scene,animate}=kit;
   const shore=ground(T,kit);
-  const water=lake(T,scene,{height:-4,shore});
+  const water=lake(T,scene,{height:-1.45,shore});
   const {gate,runway,labels,flat,walls,links}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   scene.add(body,kit.sun.target);
@@ -34,10 +34,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
 
   const places={};
   for(const {name,x,z,width,yaw,length} of crossings){
-    const right=width/2-1.1;
+    const right=width/2-.85;
     places[name]=[x-length/2*sin(yaw)+right*cos(yaw),z-length/2*cos(yaw)-right*sin(yaw),yaw];
   }
-  places[airport]=[gate[0],gate[1]+5.4,0];
+  places[airport]=[gate[0]-5.4,gate[1],-PI/2];
   places['汉阳转盘']=[...point([54,881]),-PI/2];
   for(const parcel of parcels)places[parcel.id+' '+parcel.name]=parcel.entry;
   const stops=Object.entries(places);
@@ -50,7 +50,9 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     });
   }
   function blocked(x,z,y){
-    return walls.some(([u,v,w,d,h])=>y<h+.25&&abs(x-u)<w+.28&&abs(z-v)<d+.28);
+    return walls.some(([u,v,w,d,h,cone])=>y<h+.25&&(
+      cone?hypot(x-u,z-v)<w*(1-Math.max(0,y)/h)+.28:abs(x-u)<w+.28&&abs(z-v)<d+.28
+    ));
   }
   function clear(x,z){
     return !blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
@@ -93,7 +95,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       }
       body.visible=camera.position.distanceTo(focus)>.7;
     }
-    labels.visible=!walk&&camera.position.y>275&&camera.position.y>camera.position.distanceTo(focus)*.89;
+    labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
     if(labels.visible)for(const tag of labels.children){
       tag.scale.setScalar(camera.aspect<.8?1.35:1);
       tag.quaternion.copy(camera.quaternion);
@@ -111,8 +113,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     water.clock.value+=dt*(reduced?.4:1);
     transitioning=atmosphere(time,dt,reduced);
     scene.background.copy(scene.fog.color);
-    scene.fog.near=walk?135:490;
-    scene.fog.far=walk?575:1450;
+    scene.fog.near=walk?55:490;
+    scene.fog.far=walk?185:1450;
   }
   function dispose(){
     shore.dispose();

@@ -349,8 +349,8 @@ async function start(T,root,options,stage,abort){
       ui.views.value=name;
       const [x,z]=wuhan.places[name]||[0,0];
       const overview=name==='Overview';
-      focus.set(x,overview?0:4,z);
-      yaw=0;pitch=overview?PI/2:.94;distance=overview?wuhan.overview:120;
+      focus.set(x,overview?0:2,z);
+      yaw=0;pitch=overview?PI/2:.94;distance=overview?wuhan.overview:32;
       return;
     }
     const from=!instant&&mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'

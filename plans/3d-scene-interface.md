@@ -1,6 +1,6 @@
 # 3D scene interface
 
-A1 · The technical preview uses the 06C four-island layout and B scale. From the bridge, toggle Walk to see the north-up overview. Travel lists the 32 numbered study entrances plus crossings, the roundabout and Tianhe. Only the lazy region owns the parcel geometry and shoreline. No changes to the page API.
+A1 · The technical preview uses the 06C four-island layout at one fifth of B per horizontal axis for local review. Avatar scale and movement speeds stay fixed. From the bridge, toggle Walk to see the north-up overview. Travel lists the 32 numbered study entrances plus crossings, the roundabout and Tianhe. Only the lazy region owns the parcel geometry and shoreline. No changes to the page API.
 
 M01 keeps the preview region behind the loader. The scene passes the common solar clock, lighting, shadow and lake functions to the region on demand. Toronto and Wuhan retain separate GPU resources and use the same time and quality controls. No new page options.
 

@@ -112,11 +112,12 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.equal(city.labels.children.length,32);
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
-  assert.ok(extents[0]>2*256&&extents[1]>2*208);
+  assert.ok(Math.abs(extents[0]-191.24)<.01&&Math.abs(extents[1]-148.12)<.01);
   console.log('A1 land bounds',extents.map(x=>x.toFixed(1)));
-  // Flood-fill a one-unit grid from the bridge to catch isolated entrances.
+  // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
-  const cell=(x,z)=>(Math.round(z)+512)*1024+Math.round(x)+512;
+  const step=.25;
+  const cell=(x,z)=>(Math.round(z/step)+512)*1024+Math.round(x/step)+512;
   const start=cell(...city.places[city.bridge]);
   visited[start]=2;queue.push(start);
   for(let n=0;n<queue.length;n++){
@@ -124,7 +125,7 @@ const scene=new T.Scene(),map=world(T,scene);
       const k=queue[n]+offset;
       if(visited[k])continue;
       visited[k]=1;
-      if(!city.clear(k%1024-512,(k>>10)-512))continue;
+      if(!city.clear((k%1024-512)*step,((k>>10)-512)*step))continue;
       visited[k]=2;
       queue.push(k);
     }
@@ -152,7 +153,7 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   for(const {name,x,z,width,yaw,length} of crossings){
     for(const side of [1,-1]){
-      const offset=side*(width/2-1.1);
+      const offset=side*(width/2-.85);
       timedRun(name,x+offset*Math.cos(yaw),z-offset*Math.sin(yaw),yaw,length);
     }
   }

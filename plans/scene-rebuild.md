@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A1 ready for local review from 3e29df7. User approved 06C and B scale .70. Follow ignored plans/wuhan-v3.md. Stop before A2, no push. Use preview Walk → Travel to → Wuhan, toggle Walk for plan. Screens in ignored art_concept/wuhan/06c/A1. Flat surfaces, temporary links, entrances and height proxies only. See last log.
+A1 compact trial verified locally from 161cdab, awaiting user review. User requested B/5 (.14) for comparison with B (.70). Follow ignored plans/wuhan-v3.md. Stop before A2, no push. Use preview Walk → Travel to → Wuhan, toggle Walk for plan. Screens in ignored art_concept/wuhan/06c/A1 and A1-small. Flat surfaces, temporary links, entrances and height proxies only. See last log.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -593,3 +593,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Replaced the old terrain with four islands and three interior lakes. Land spans 956.2 × 740.6 world units. Off-line flood fill reaches all 32 entries. Both sidewalks tested at 60 Hz with the current controller. Long bridge 59.47 s, Han bridge 8.62 s, second bridge 37.32 s, airport link 13.68 s, H16 via H12 to H08 30.55 s.
 - Corrected W11 placement, Wuchang water clearance, the finite water edge and label orientation. IAB Islands, IslandsPhone, Wuhan, WuhanPhone, Valley and Lighting passed. Production build and scene checks passed. Portrait simulated, no device benchmark. The user will review before roads, grades or bridge detailing.
+
+## A1 compact comparison
+
+- Scaled the plan and survey camera to B/5. Kept avatar and gaits, tuned street and bridge widths, shifted terminal clear of the sidewalk, used cone collisions at mountain entrances. All 32 entries connected. Both sides of all four crossings pass. Islands, IslandsPhone, Wuhan and WuhanPhone passed in IAB. Simulated portrait only. Full scene checks and production build passed. Land 191.24 × 148.12. Run times 11.95 / 1.77 / 7.52 / 2.78 s in crossing order, school route 6.17 s.
