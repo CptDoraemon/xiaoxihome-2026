@@ -364,7 +364,7 @@ export function yorkCampus(s){
     const localX=abs(x-originX),localZ=abs(z-originZ);
     return localZ<3.52&&(localX>=2.05&&localX<11.15||hypot(localX,localZ)<3.53);
   }
-  return {surface,indoors,updateView,label(x,y,z){
+  return {surface,indoors,roof,updateView,label(x,y,z){
     if(!indoors(x,z))return '';
     const wing=abs(x-originX);
     if(y>roof-.075)return wing<6.1?'Roof access':'York roof terrace';

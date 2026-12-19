@@ -199,3 +199,4 @@ version and gets a line in the change log below.
 - SkyPod has a smaller footprint and a side landing for the ladder. The same climb and descend actions remain available.
 - Shorter SkyPod roof and floor trim retain the same travel and ladder destinations.
 - Aquarium roof seams and fascia now share a single shell. No interaction or API changes.
+- Orbit adds Lake skyline and allows low water-level views. Walk uses a 52° outdoor chase and 78° indoor view with automatic doorway transitions. Existing public methods and controls are unchanged.

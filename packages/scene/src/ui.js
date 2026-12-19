@@ -171,7 +171,7 @@ export function controls(root,options,on,commands){
   // Keep one selection path for keyboard, menu choices and review fixtures.
   const data=add(root,'div');
   data.hidden=true;
-  const views=select(data,'',['Overview','Spin','TTC loop',...Object.keys(places)],v=>commands.view(v));
+  const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...Object.keys(places)],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
   const names=[...Object.keys(places),...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)];

@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Tower:[],TowerPhone:[],AquariumRoof:[],
+  Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -84,7 +84,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -100,7 +100,24 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
-    if(name.startsWith('Tower')){
+    if(name.startsWith('Lens')){
+      select('Camera views','Lake skyline');
+      for(let n=0;n<60;n++)tick();
+      capture('Lake skyline');
+      select('Camera views','Overview');
+      for(let n=0;n<60;n++)tick();
+      tilt(-210,115);tick();capture('Waterline');
+      const rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-640,clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+      tilt(-55,-20);tick();capture('Lake close');
+      key('KeyG',true);key('KeyG',false);
+      for(const stop of ['City Hall','Council terrace','East roof','York west rooftop','CN Tower patio',
+        'Pine ridge','Lumi summit','Niagara','Suspension bridge','Home plate']){
+        select('Teleport',stop);
+        for(let n=0;n<10;n++)tick();
+        capture(stop);
+      }
+    }else if(name.startsWith('Tower')){
       select('Camera views','CN Tower');
       for(const preset of ['Day','Dusk','Night']){
         setTime(preset);
@@ -276,7 +293,7 @@ async function run(name){
     if(name==='Council'){
       select('Teleport','Council terrace');
       capture('Escalator landing');
-      hold('KeyW',2.8/gaits.Run.speed);
+      hold('KeyW',.85/gaits.Run.speed);
       hold('ArrowRight',Math.PI/4);
       capture('East doors');
       hold('KeyW',4.14/gaits.Run.speed);

@@ -178,9 +178,29 @@ export function mountains(api,parent,paths){
     rock(i%2?0x785e58:0x604e54,x,h-8,z,2.9,9.5,2.6,parent);
     rock(0x839846,x,h+1,z,2.87,.94,2.6,parent);
   }
+  // The orbit bound includes entire mountain crowns. A chase camera needs
+  // the actual triangle under its probe, including the cuts along trails.
+  // Each grid quad emitted six vertices. The jitter stays within one cell.
+  const vertices=geo.attributes.position.array;
+  function ground(x,z,i,j){
+    for(let a=Math.max(1,j-1);a<=Math.min(grid.length-1,j+1);a++)
+      for(let b=Math.max(1,i-1);b<=Math.min(grid.length-1,i+1);b++){
+        const base=((a-1)*(grid.length-1)+b-1)*18;
+        for(let k=base;k<base+18;k+=9){
+          const dx=x-vertices[k],dz=z-vertices[k+2];
+          const u=vertices[k+3]-vertices[k],v=vertices[k+5]-vertices[k+2];
+          const w=vertices[k+6]-vertices[k],q=vertices[k+8]-vertices[k+2];
+          const det=u*q-v*w,l=(dx*q-dz*w)/det,r=(u*dz-v*dx)/det;
+          if(l>=-1e-6&&r>=-1e-6&&l+r<=1.000001)
+            return (1-l-r)*vertices[k+1]+l*vertices[k+4]+r*vertices[k+7];
+        }
+      }
+    return -Infinity;
+  }
   // Conservative height over the nearby grid cells, including vertex jitter.
-  return (x,z)=>{
+  return (x,z,walking=false)=>{
     const i=grid.findIndex(v=>v>=x-centre),j=grid.findIndex(v=>v>=z);
+    if(walking)return ground(x,z,i,j);
     // Include the two crowns when orbiting close to a guardian.
     let y=17-42*smooth(8,18,hypot(abs(x-centre)-42,z-16.5));
     for(let a=j-3;a<=j+2;a++)for(let b=i-3;b<=i+2;b++){

@@ -6,7 +6,7 @@ import {spatialResolve} from './src/resolve.js';
 import {walks} from './src/promenades.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 import {walkEntry,walkSpawn} from './src/walk-entry.js';
-import {chaseDistance} from './src/camera.js';
+import {chaseDistance,walkCamera,indoorWalk,lakePitch,orbitFloor} from './src/camera.js';
 import {woods,islandView,fallsRegion,tunnelEnd,field} from './src/regions.js';
 // Use a local copy of the pinned Three.js module for offline checks.
 import assert from 'node:assert/strict';
@@ -32,7 +32,7 @@ for(const aspect of [390/844,16/9]){
     focus.copy(follow);
     camera.position.copy(end);
     camera.lookAt(focus);
-    camera.fov=47;camera.near=.16;camera.updateProjectionMatrix();
+    camera.fov=52;camera.near=.16;camera.updateProjectionMatrix();
     fog.near=103;fog.far=337;
     const moving=entry(i/100);
     assert.equal(moving,i<270);
@@ -48,7 +48,7 @@ for(const aspect of [390/844,16/9]){
         assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1,'Satellite view must fit the city');
       }
     }
-    if(i>=269)assert.ok(camera.position.distanceTo(end)<.01&&Math.abs(camera.fov-47)<.01);
+    if(i>=269)assert.ok(camera.position.distanceTo(end)<.01&&Math.abs(camera.fov-52)<.01);
   }
 }
 console.log('Walk arrival framing and camera continuity passed');
@@ -243,6 +243,56 @@ for(const {eye:[x,y,z],yaw,label} of benches){
   const front=map.ground(x-.82*Math.sin(yaw),z-.82*Math.cos(yaw));
   assert.equal(map.ground(x,z),null,label+' solid seat');
   assert.ok(front!==null&&Math.abs(front+1.1-y)<.45,label+' seated eye and approach');
+}
+{
+  for(const distance of [5,32,118,270])for(const height of [1,4,19,44]){
+    const y=height+distance*Math.sin(lakePitch(height,distance));
+    assert.ok(y>=-.440001);
+    if(distance>height+.44)assert.ok(Math.abs(y+.44)<1e-6);
+  }
+  assert.equal(orbitFloor(map,96,-46),-.44);
+  assert.ok(orbitFloor(map,8.5,16)>6);
+  const room=(x,y,z,city={},tower={})=>indoorWalk(map,city,tower,{x,y,z});
+  assert.ok(room(-23.35,2.65,-20.83)&&!room(-23.35,7.95,-20.83),'York roof');
+  const hall={active:true,level:'Terrace'};
+  assert.ok(room(-16,3.4,10.75,hall)&&!room(-12.32,3.4,9.9,hall),'Council doors');
+  assert.ok(!room(14.18,24.84,-15.08,{},{active:true,label:'CN Tower patio'}));
+  assert.ok(room(-444,6,246.5)&&!room(-444,15,246.5),'Lumi stairs');
+  assert.ok(room(-80,-7.5,14.5)&&!room(-75,-5.5,14.5),'Tunnel mouth');
+  const lens=walkCamera(map,{},{});
+  const p=new T.Vector3(),focus=new T.Vector3();
+  const step=(dt,reduced=false)=>lens.update(p,focus.copy(p).setY(p.y+1.05),Math.PI/2,.19,5,dt,reduced);
+  for(const fps of [15,60,120]){
+    lens.reset();
+    p.set(-77,map.west.section(-77).y,14.5);
+    assert.equal(step(1/fps).fov,52);
+    p.x=-80;
+    let last=52;
+    for(let i=0;i<fps*.5;i++){
+      const {fov,distance}=step(1/fps);
+      assert.ok(fov>=last&&fov<=78&&distance>0&&distance<=5);
+      last=fov;
+    }
+    assert.equal(last,78);
+    assert.equal(map.player.body.visible,false);
+    p.x=-76;
+    for(let i=0;i<fps;i++)step(1/fps);
+    assert.equal(step(1/fps).fov,52);
+    assert.ok(map.player.body.visible);
+    p.x=-80;
+    assert.equal(step(1/fps,true).fov,78);
+  }
+  for(const [name,[x,z,yaw,y]] of Object.entries(map.falls.destinations)){
+    p.set(x,y,z);
+    const h=map.falls.height(x,z,true);
+    assert.ok(Number.isFinite(h)&&h<y+1,name+' terrain '+h);
+    lens.reset();
+    const pose=lens.update(p,focus.copy(p).setY(y+1.05),yaw,.23,5,.05,false);
+    assert.equal(pose.fov,52,name);
+    assert.ok(pose.distance>1.05,name+' camera '+pose.distance);
+  }
+  lens.dispose();
+  console.log('Waterline, indoor boundaries, tunnel blending and valley chase passed');
 }
 console.log('World, truck, 19 benches, interiors, transit and walking checks passed');
 

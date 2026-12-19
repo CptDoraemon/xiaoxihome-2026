@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Aquarium roof fix verified locally after ce4892c. Geometry, production build, AquariumRoof and Southeast passed. No publication. Preserve concurrent Wuhan files.
+**Current handover status.** Published through 693f266 (live toronto-Ct7mcyrz.js). Local camera milestone verified with docs/scene/toronto-Dvn2j20Q.js. Includes Lake skyline and low orbit, room-aware walk camera and terrain checks. Physical phones untested. Preserve concurrent Wuhan files.
 
 ## Checkpoints before compaction
 
@@ -515,3 +515,11 @@ Append implementation results, browser observations, test coverage and the next 
 ### Aquarium roof
 
 - Removed duplicate bay ends and the overlapping ceiling box. Verified 48 side samples, eight orbit views, Southeast walkthrough and production builds.
+
+### Walk camera and Lake skyline
+
+- Pushed the four landmark commits through 693f266 and confirmed the live homepage referenced toronto-Ct7mcyrz.js. Camera changes stay local for review.
+- Outdoor Walk uses a 52° vertical field of view and 5 m default range. Obstructions retract or raise the camera, with a close-range fade confined to the local avatar. Enclosed spaces blend to 78° over 0.4 s. Door exits hold up to 30 cm or 160 ms. Reduced motion skips blending. Lifts, ladders, vehicles, seating, games and scopes retain dedicated modes.
+- The valley uses triangle heights along the chase ray. Rooftops and open decks use their own collision checks. Shifted the council terrace arrival along the aisle and reframed several outdoor arrival views.
+- Orbit reaches 24 cm above the water with a near plane safe for the horizon. Added Lake skyline and clearance around major roofs. Building clearances are approximations, not a full mesh sweep.
+- Geometry tests include 15/60/120 Hz transitions and valley, roof, chamber and lake limits. Production builds passed. IAB checked the actual homepage on desktop and 390 × 844, Lens and LensPhone, plus arrival, council, tower, GO, campus, pier, valley, tunnel, Lumi, transport, crossing and downtown routes. No physical phone or device FPS test.

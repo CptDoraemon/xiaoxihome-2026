@@ -93,7 +93,7 @@ export function hiking(s){
   for(const x of [-6.74,-5.26])box(steel,x,y+.43,-68,.09,.9,.13);
   for(let j=0;j<3;j++)box(wood,-6,y+.43,-68+j*.15,1.9,.075,.137);
   box(wood,-6,y+.78,-68,1.9,.23,.07);
-  block(-6,-67.87,1.9,.44);
+  block(-6,-67.87,1.9,.44,y+.94);
   function dock(a,b,z,w){
     const n=Math.ceil((b-a)*4);
     for(let i=0;i<n;i++)box(i%3?wood:cedar,a+(i+.5)*(b-a)/n,.055,z,(b-a)/n-.007,.18,w);
