@@ -885,7 +885,7 @@ const scene=new T.Scene(),map=world(T,scene);
     follow(-3.22,23.8);
     follow(3.36,23.8);
     assert.ok(alley.getObjectByName('南巷烧烤炒粉'));
-    assert.ok(!city.clear(x-1.94,z+25.58));
+    assert.ok(!city.clear(x-1.94,z+26.12));
     follow(-1.94,23.8);
     follow(-1.94,24.84);
     follow(-1.94,23.8);
