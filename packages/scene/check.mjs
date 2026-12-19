@@ -480,7 +480,7 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
       assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Residence route '+[dx,dz]);
     }
-    const {street,ninth,roof,storey}=city.flatVisit.layout;
+    const {street,apartmentY,roof,storey}=city.flatVisit.layout;
     const step=(t,u)=>visit(street-x+t,u);
     const checkLevel=y=>assert.ok(Math.abs(pos.y-y-.24)<.01,'Landing '+[pos.y,y]);
     function climb(up){
@@ -491,7 +491,10 @@ const scene=new T.Scene(),map=world(T,scene);
       step(second,0);
     }
     step(.85,0);
-    for(let i=0;i<10;i++){
+    assert.equal(roof,5*storey);
+    assert.equal(apartmentY,3*storey);
+    assert.deepEqual(city.flatVisit.beacons.map(b=>b.name),['1F','4F']);
+    for(let i=0;i<5;i++){
       checkLevel(storey*i);
       for(const u of (i?[.29,-2.2]:[-2.2])){
         const eye=new T.Vector3(street+.42,pos.y+1.27,z+u);
@@ -500,7 +503,7 @@ const scene=new T.Scene(),map=world(T,scene);
         const hits=through.intersectObject(panes.parent,true);
         assert.ok(hits.length&&hits.every(hit=>hit.object===panes),'Stairwell glazing '+[i,u]);
       }
-      if(i===8){
+      if(i===3){
         step(6.4,0);
         city.frame(camera,pos.clone(),true);
         assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.19)<.01);
@@ -515,17 +518,17 @@ const scene=new T.Scene(),map=world(T,scene);
         assert.equal(city.flatVisit.action(),'看看电脑');
         city.flatVisit.interact(false);
         city.frame(camera,pos.clone(),true);
-        assert.ok(city.flatVisit.viewing&&camera.position.y>ninth);
+        assert.ok(city.flatVisit.viewing&&camera.position.y>apartmentY);
         step(7.49,.12);
         assert.ok(!city.flatVisit.viewing);
         step(8.45,.12);
         const dining=city.scene.getObjectByName('住宅');
         for(const dx of [-3.75,-2.69,-1.63]){
-          const probe=new T.Raycaster(new T.Vector3(street+8,ninth+1.4,z+dx+.15),new T.Vector3(1,0,0),0,1.6);
+          const probe=new T.Raycaster(new T.Vector3(street+8,apartmentY+1.4,z+dx+.15),new T.Vector3(1,0,0),0,1.6);
           const hits=probe.intersectObject(dining,true);
           assert.ok(hits.length&&hits.every(h=>h.object.material.transparent||h.object.name==='外窗反光'),'Dining window');
         }
-        const windowRay=new T.Raycaster(new T.Vector3(pos.x,ninth+1.5,pos.z),new T.Vector3(1,0,0),0,2);
+        const windowRay=new T.Raycaster(new T.Vector3(pos.x,apartmentY+1.5,pos.z),new T.Vector3(1,0,0),0,2);
         assert.equal(windowRay.intersectObject(city.scene.getObjectByName('住宅'),true).length,0,'Clear window');
         assert.equal(city.flatVisit.action(),'关阳台门');
         city.flatVisit.interact(false);
@@ -541,7 +544,7 @@ const scene=new T.Scene(),map=world(T,scene);
         step(9.1,.12);
         assert.equal(city.flatVisit.action(),'');
         step(10.2,.12);
-        checkLevel(ninth);
+        checkLevel(apartmentY);
         city.flatVisit.interact(true);
         assert.ok(!city.flatVisit.clear(street+9.1,z+.12));
         step(10.2,3.76);
@@ -563,7 +566,7 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(city.flatVisit.action(),'');
     assert.ok(!city.flatVisit.clear(street+6,z+4.7));
     step(6,0);
-    for(let i=9;i>=0;i--){
+    for(let i=4;i>=0;i--){
       climb(false);
       checkLevel(storey*i);
     }
@@ -573,18 +576,18 @@ const scene=new T.Scene(),map=world(T,scene);
     city.spawn('H13 街坊住宅');
     step(.85,0);
     checkLevel(0);
-    for(const [label,yaw,level] of [['直达九楼',-Math.PI/2,ninth],['返回一楼',Math.PI/2,0]]){
+    for(const [label,yaw,level] of [['直达四楼',-Math.PI/2,apartmentY],['返回一楼',Math.PI/2,0]]){
       step(1.89,0);
       assert.equal(city.flatVisit.action(),label);
       assert.equal(city.flatVisit.interact(false),yaw);
       city.move(0,0,0,1/60,false);
       checkLevel(level);
       assert.equal(city.flatVisit.action(),'');
-      if(level){step(6,0);checkLevel(ninth)}
+      if(level){step(6,0);checkLevel(apartmentY)}
     }
     visit(0,0);
     city.spawn(city.bridge);
-    console.log('C07 stairs, closed floors, ninth floor, desk, roof, descent and travel passed');
+    console.log('C07 stairs, closed floors, fourth floor, desk, roof, descent and travel passed');
   }
   {
     city.spawn('H06 中学');

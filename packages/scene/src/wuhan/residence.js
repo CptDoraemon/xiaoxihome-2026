@@ -4,12 +4,13 @@ const [west,axis]=point([231,557]);
 // Distances are measured east from the street door and south from its centre.
 const street=west+1.85,hall=3.4,entry=street+hall,depth=7.6,scale=.75;
 const storey=2.7,end=hall+depth*scale;
-const levels=Array.from({length:11},(_,i)=>storey*i);
+const floors=5,apartmentIndex=floors-2;
+const levels=Array.from({length:floors+1},(_,i)=>storey*i);
 const balconyDepth=1.65,balconyMin=-.95,balconyMax=4.18;
 const mid=1.61,half=2.04,low=.14,high=2.39;
 const left=mid-half,right=mid+half;
 const windowCenters=[4.45,6.25,8.05];
-const ninth=levels[8],roof=levels[10];
+const apartmentY=levels[apartmentIndex],roof=levels[floors];
 const turn=3.42,start=1.08,run=turn-start;
 const outside=(t,u)=>t<-.32||t>hall+depth*scale+.34||Math.abs(u)>5.12;
 
@@ -22,7 +23,7 @@ function stairwell(kit){
   const stone=0xcbbba4,green=0x55958a,wall=0xefd4a9;
   const {T}=kit;
   const panes=new T.InstancedMesh(new T.PlaneGeometry(1,1),
-    new T.MeshBasicMaterial({color:0x9ccfea,transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false}),20);
+    new T.MeshBasicMaterial({color:0x9ccfea,transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false}),floors*2);
   panes.name='楼道窗';
   core.add(panes);
   let pane=0;
@@ -45,9 +46,9 @@ function stairwell(kit){
   b(lamp,0,2.27,.48,.75,.06,.22);
   b(0x9d4132,0,.126,.45,1.68,.024,.81);
   b(stone,0,-.04,.51,2.36,.29,1.05);
-  for(let i=0;i<=10;i++){
-    const y=levels[i],top=i===10,h=top?2.5:storey;
-    const open=i===8||top;
+  for(let i=0;i<=floors;i++){
+    const y=levels[i],top=i===floors,h=top?2.5:storey;
+    const open=i===apartmentIndex||top;
     const floor=y+.12;
     // Full landing, intermediate landing and return flight.
     b(stone,0,y+.04,-1.7,2*start,.16,hall);
@@ -88,7 +89,7 @@ function stairwell(kit){
         for(let j=-1;j<=1;j++)b(glass,-2.94+j*.89,y+1.38,.035,.78,1.34,.06);
         for(const t of [.82,2.45])b(glass,-4.82,y+1.38,-t,.055,1.34,1.1);
       }
-      if(i!==8){
+      if(i!==apartmentIndex){
         b(wall,0,y+h/2,-(hall+end)/2,9.6,h,end-hall);
         for(const s of [-1,1]){
           b(glass,-mid+s*half/2,y+(high+low)/2,-end-.04,half-.07,high-low,.07);
@@ -97,13 +98,13 @@ function stairwell(kit){
         b(iron,-mid,y+(high+low)/2,-end-.07,.055,high-low,.08);
       }
       for(const s of [-1,1])for(const t of windowCenters){
-        if(i!==8)b(glass,s*4.82,y+1.38,-t,.05,1.34,1.16);
+        if(i!==apartmentIndex)b(glass,s*4.82,y+1.38,-t,.05,1.34,1.16);
         b(cream,s*4.86,y+.7,-t,.19,.08,1.31);
         b(iron,s*4.89,y+1.38,-t,.045,1.34,.04);
         b(iron,s*4.89,y+1.82,-t,.045,.04,1.16);
       }
       for(let j=-1;j<=1;j++){
-        if(i!==8)b(glass,2.69+j*1.06,y+1.38,-end-.095,.93,1.34,.052);
+        if(i!==apartmentIndex)b(glass,2.69+j*1.06,y+1.38,-end-.095,.93,1.34,.052);
         b(cream,2.69+j*1.06,y+.7,-end-.13,1,.08,.18);
       }
       if(i){
@@ -151,7 +152,7 @@ function stairwell(kit){
     b(0xac5733,-u,roof+.32,-8.56,.42,.41,.42);
     rock(j%2?leaf:0x398358,u,roof+.66,-8.56,.31,.32+j*.066,.29,core);
   }
-  return {ninth,roof,street,axis,storey};
+  return {apartmentY,roof,street,axis,storey};
 }
 const walnut=0x82452e,oak=0xcd8752,cream=0xffedcd,iron=0x293440,glass=0x41677c;
 const lamp='!#ffe39b',red=0xd53830,leaf=0x618536;
@@ -195,13 +196,13 @@ export function residence(kit,body,flightBeacon,pulse){
   const {group,box,ball,rock,rod,cyl,placard}=kit;
   const layout=stairwell(kit),furniture=[];
   const liftX=street+1.89,liftZ=axis+.5;
-  const beacons=[0,ninth].map((y,i)=>{
+  const beacons=[0,apartmentY].map((y,i)=>{
     const light=flightBeacon(kit,liftX,y+.135,liftZ,'H13',pulse);
-    light.name=i?'9F':'1F';
+    light.name=i?(apartmentIndex+1)+'F':'1F';
     light.scale.set(.41,.82,.41);
     return light;
   });
-  const room=group(entry,ninth,axis);
+  const room=group(entry,apartmentY,axis);
   room.scale.z=scale;
   room.name='住宅';
   room.rotation.y=-Math.PI/2;
@@ -431,8 +432,8 @@ export function residence(kit,body,flightBeacon,pulse){
   let viewing=false;
   const p=body.position;
   function closeup(camera){
-    camera.position.set(entry+6.76*scale-1.25*Math.max(1,1.35/camera.aspect),ninth+1.59,axis+2.08);
-    camera.lookAt(entry+6.76*scale,ninth+1.32,axis+2.21);
+    camera.position.set(entry+6.76*scale-1.25*Math.max(1,1.35/camera.aspect),apartmentY+1.59,axis+2.08);
+    camera.lookAt(entry+6.76*scale,apartmentY+1.32,axis+2.21);
   }
   // Choose the tread connected to the previous foot height. Jump height
   // never selects a different storey in the same horizontal footprint.
@@ -440,10 +441,10 @@ export function residence(kit,body,flightBeacon,pulse){
   function surface(x,z,previous){
     const t=x-street,u=z-axis;
     if(previous<.5&&u>1.4&&t<2.7)return undefined;
-    if(previous===ninth+.12&&t>end-.34){
+    if(previous===apartmentY+.12&&t>end-.34){
       if(t>end+balconyDepth-.28||u<balconyMin+.28||u>balconyMax-.28)return null;
       if(t<end+.32&&(!open||u<left+.26||u>slider.position.x-half/2-.26))return null;
-      return ninth+.12;
+      return apartmentY+.12;
     }
     if(outside(t,u))return undefined;
     if(t<.32){
@@ -459,9 +460,9 @@ export function residence(kit,body,flightBeacon,pulse){
         if(t>8.05&&u< -1.45)return null;
         return roof+.12;
       }
-      if(!near(ninth+.12))return null;
+      if(!near(apartmentY+.12))return null;
       if(furniture.some(([a,b,w,d])=>Math.abs(u-a)<w&&Math.abs(t-b)<d))return null;
-      return ninth+.12;
+      return apartmentY+.12;
     }
     const along=-u;
     if(along<-.76)return null;
@@ -470,7 +471,7 @@ export function residence(kit,body,flightBeacon,pulse){
       const base=levels[i]+.12;
       if(along<=start){
         if(near(base))return base;
-      }else if(i<10){
+      }else if(i<floors){
         const k=Math.min(1,(along-start)/run);
         const y=base+(levels[i+1]-levels[i])*(t<1.7?k:2-k)/2;
         if(near(y))return y;
@@ -479,11 +480,11 @@ export function residence(kit,body,flightBeacon,pulse){
     return null;
   }
   function lift(){
-    return Math.hypot(p.x-liftX,p.z-liftZ)<.72&&(footing===.12||footing===ninth+.12);
+    return Math.hypot(p.x-liftX,p.z-liftZ)<.72&&(footing===.12||footing===apartmentY+.12);
   }
   function atWindow(){
     const gap=Math.abs(p.x-(street+end));
-    return footing===ninth+.12&&gap>=.34&&gap<1.32&&Math.abs(p.z-axis-.1)<.83;
+    return footing===apartmentY+.12&&gap>=.34&&gap<1.32&&Math.abs(p.z-axis-.1)<.83;
   }
   return {closeup,lights,layout,beacons,slide,
     spawn(){footing=.12;viewing=false},
@@ -500,15 +501,15 @@ export function residence(kit,body,flightBeacon,pulse){
     },
     action(){
       if(viewing)return '离开';
-      if(lift())return footing===.12?'直达九楼':'返回一楼';
+      if(lift())return footing===.12?'直达四楼':'返回一楼';
       if(atWindow())return open?'关阳台门':'开阳台门';
-      return Math.abs(footing-ninth-.12)<.01&&Math.abs(p.z-axis-2.34)<1.4&&p.x>entry+4*scale&&p.x<entry+6*scale?'看看电脑':'';
+      return Math.abs(footing-apartmentY-.12)<.01&&Math.abs(p.z-axis-2.34)<1.4&&p.x>entry+4*scale&&p.x<entry+6*scale?'看看电脑':'';
     },
     get viewing(){return viewing},
     interact(reduced){
       if(lift()){
         const up=footing===.12;
-        footing=up?ninth+.12:.12;
+        footing=up?apartmentY+.12:.12;
         p.set(street+(up ? 2.82 : .85),footing+.12,axis);
         const yaw=up?-Math.PI/2:Math.PI/2;
         body.rotation.y=yaw+Math.PI;

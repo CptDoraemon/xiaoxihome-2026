@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 revised after 72ecde8. Await approval before C09. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 revised after 72ecde8. H13 now has five storeys with the apartment on 4F. Await approval before C09. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -727,3 +727,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Aligned H06 with H10, extended H11 and its walking route north across the existing crosswalk. Kept every entrance. The new survey checks all unaffected geometry against A4.1. Rotated the track and moved the classroom west. H11 north buildings are placeholders until C13.
 - Moved the dining mural to the cabinet wall and opened three matching window bays. Added a dining view and verified sightlines, balcony access and the revised school walk. Local review at #residence and #secondary.
+
+## C07 · Five-storey revision
+
+- H13 now has five equal storeys. Only 4F and the rooftop open from the stairs. Beacons link 1F and 4F. Verified stair routes, beacon arrivals, balcony access, exterior and rooftop views. Production build and scene checks passed.
