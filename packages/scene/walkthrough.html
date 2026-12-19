@@ -61,7 +61,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Airframe:[],Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],TunnelPhone:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -555,6 +555,17 @@ async function run(name){
       for(const stop of ['CN Tower patio','SkyPod']){
         select('Teleport',stop);tick();capture(stop);
       }
+    }
+    if(name==='Airframe'){
+      setTime('Day');
+      select('Teleport','Helipad');
+      for(let i=0;i<15;i++)tick();
+      tilt(-52);
+      canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-1500}));
+      for(let i=0;i<15;i++)tick();
+      capture('Boarding side');
+      hold('KeyA',.62);hold('ArrowRight',.345);tick();capture('Canopy');
+      hold('ArrowLeft',.345);hold('KeyD',1.32);hold('ArrowLeft',.36);tick();capture('Tail');
     }
     if(name.startsWith('Beacon')){
       if(host.querySelectorAll('.bar button').length!==2)throw Error('Unexpected mode buttons');

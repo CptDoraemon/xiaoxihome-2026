@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** After 819e382, open helicopter seating verified, production bundle toronto-Cxast7KN.js. Local main only, no push. Preserve unrelated ignore file and art drafts.
+**Current handover status.** Helicopter exterior verified after a93205e. Local production bundle toronto-C3q0D4HH.js. No push. Upstream proposal only. Keep unrelated ignore file and drafts untouched.
 
 ## Checkpoints before compaction
 
@@ -562,3 +562,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Orbit and Walk dock. Board at the Centre Island pink beacon and interact again to exit. Direct contact triggers a goose nip and up to eight seconds of pursuit along the player's route.
 - Geometry passed including 180 seam samples, rotor clearance at three rates, goose pursuit and return. Built-in browser completed Heli, Beacon, Valley and Lumi in desktop and simulated portrait, plus Jets, FlightArrival and Portrait. Control checks passed 90 layouts per pointer type. A browser MutationObserver error appeared during the layout run without failing the checks. No physical phone test. Production build toronto-TQDeM5_E.js.
 - Seat follow-up after 819e382. Reshaped the helicopter shell around the footwell and two bucket seats. Six clearance probes, full geometry, Heli and HeliPhone walkthroughs and production build passed. No physical phone test.
+- Airframe follow-up to a93205e. Continuous curved fuselage and canopy, shaped rear windows and tapered boom. Geometry, production build and Airframe, Heli and HeliPhone passed in the built-in browser. Portrait simulated. Upstream redesign is a proposal only.

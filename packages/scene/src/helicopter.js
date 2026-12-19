@@ -126,40 +126,106 @@ function instruments(api,inside,route){
   };
 }
 
-// Cross sections around the cabin leave an actual void between the
-// rear bulkhead, belly pan and roof. +Z points toward the windscreen.
+// Loft the paint and glazing from the same stations. The origin is on
+// the cabin centreline and +Z runs toward the nose. Each station gives
+// longitudinal position, half width, keel and crown height.
 function cabinShell(T,parent){
-  const rear=[[-2.25,.088,1.33,1.53],[-2,.6,.87,1.99],[-1.47,.92,.57,2.22],
-    [-.88,1.055,.49,2.36],[-.24,1,.5,2.31]];
-  function skin(color,sections,profile){
-    const vertices=[],indices=[],n=profile.length;
-    for(const [z,w,base,top] of sections){
-      const a=vertices.length/3;
-      for(const [x,y] of profile)vertices.push(x*w,base+(top-base)*y,z);
-      if(a)for(let j=0;j<n;j++){
-        const u=a+j,v=a+(j+1)%n;
-        indices.push(u-n,v-n,v,u-n,v,u);
+  const stations=[
+    [-2.64,.225,1.285,1.85],[-2.19,.542,.976,2.02],
+    [-1.58,.877,.593,2.264],[-1.08,1.02,.414,2.39],
+    [-.24,1.098,.326,2.445],[.54,1.058,.355,2.383],
+    [1.12,.942,.437,2.19],[1.59,.748,.562,1.916],
+    [1.908,.47,.736,1.625],[2.066,.228,.902,1.404],
+    [2.118,0,1.143,1.143]
+  ];
+  const steps=4,around=40,door=4*steps;
+  function section(t){
+    const i=Math.min(stations.length-2,Math.floor(t)),u=t-i;
+    const a=stations[i],b=stations[i+1];
+    return a.map((v,j)=>{
+      const m=(b[j]-(stations[i-1]||a)[j])*.5;
+      const n=((stations[i+2]||b)[j]-v)*.5;
+      return v+(b[j]-v)*u*u*(3-2*u)+u*(1-u)*((1-u)*m-u*n);
+    });
+  }
+  function point([z,w,low,high],angle,k=1,offset=0){
+    const a=angle*2*PI/around;
+    const round=v=>Math.sign(v)*Math.abs(v)**.83;
+    return new T.Vector3(k*(w+offset)*round(cos(a)),
+      (low+high)*.5+((high-low)*.5+offset)*round(sin(a)),z);
+  }
+  const vertices=[],faces=[],colors=[],glass=[];
+  const rows=(stations.length-1)*steps;
+  for(let i=0;i<=rows;i++){
+    const s=section(i/steps);
+    for(let j=0;j<around;j++){
+      vertices.push(...point(s,j).toArray());
+      if(!i)continue;
+      const u=i*around+j,v=i*around+(j+1)%around;
+      const side=j<10?j:j<30?19-j:j-40;
+      const glazed=i>door&&side>=-3&&(side<5||i>6*steps);
+      const triangles=[u-around,v-around,v,u-around,v,u];
+      if(glazed)glass.push(...triangles);
+      else{
+        faces.push(...triangles);
+        const paint=side>=5||side< -4?red:side===-4?white:
+          i<=door&&side===-2?red:white;
+        const color=new T.Color(paint);
+        for(let p=0;p<6;p++)colors.push(color.r,color.g,color.b);
       }
     }
-    const last=vertices.length/3-n;
-    for(let j=1;j<n-1;j++)indices.push(0,j+1,j,last,last+j,last+j+1);
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color,flatShading:true}));
-    mesh.name='Cabin shell';
-    parent.add(mesh);
   }
-  const body=[[1,.37],[.96,.77],[.8,.93],[.48,1],[-.48,1],[-.8,.93],
-    [-.96,.77],[-1,.37],[-.86,.13],[-.54,0],[.54,0],[.86,.13]];
-  skin(white,rear,body);
-  skin(red,[[-2.29,.12,.98,1.1],[-1.78,.75,.61,1.12],[-.66,1.04,.35,.79],
-    [-.24,1.05,.31,.57],[1.13,.94,.38,.57],[1.39,.85,.445,.59],[1.63,.76,.49,.93],
-    [1.96,.46,.64,.93],[2.09,.12,.76,.93]],
-    [[1,1],[-1,1],[-.99,.65],[-.88,.35],[-.62,.1],[-.35,0],[.35,0],[.62,.1],[.88,.35],[.99,.65]]);
-  skin(red,[[-1.8,.28,1.99,2.13],[-1.16,.93,2.07,2.47],[-.24,1,2.1,2.54],
-    [.77,.94,2.1,2.39],[1.12,.84,2.08,2.24],[1.5,.62,1.963,2.02]],body);
+  // Close the aft ring where the tapered boom enters the fuselage.
+  const hub=vertices.length/3;
+  vertices.push(0,1.568,stations[0][0]);
+  const aft=new T.Color(red);
+  for(let j=0;j<around;j++){
+    faces.push(hub,(j+1)%around,j);
+    for(let p=0;p<3;p++)colors.push(aft.r,aft.g,aft.b);
+  }
+  // Smooth across the paint boundaries, then give each face its own
+  // livery colour without blending the white stripe into the red belly.
+  const surface=new T.BufferGeometry();
+  surface.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  surface.setIndex([...faces,...glass]);
+  surface.computeVertexNormals();
+  surface.setIndex(faces);
+  const shell=surface.toNonIndexed();
+  shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const hull=new T.Mesh(shell,new T.MeshStandardMaterial({vertexColors:true,roughness:.48,side:T.DoubleSide}));
+  hull.name='Cabin shell';
+  parent.add(hull);
+  surface.setIndex(glass);
+  parent.add(new T.Mesh(surface,new T.MeshStandardMaterial({color:0x4898b4,
+    transparent:true,opacity:.26,roughness:.18,depthWrite:false,side:T.DoubleSide})));
+
+  const rubber=new T.MeshStandardMaterial({color:trim});
+  function seal(points,radius){
+    const path=new T.CatmullRomCurve3(points);
+    parent.add(new T.Mesh(new T.TubeGeometry(path,points.length*2,radius,6,false),rubber));
+  }
+  for(const k of [-1,1]){
+    // Wrap the lower edge of the canopy and the two door pillars.
+    seal(Array.from({length:rows-door+1},(_,i)=>point(section(4+i/steps),-3,k)),.024);
+    for(const t of [4,6])seal(Array.from({length:9},(_,i)=>point(section(t),i-3,k)),t===4?.042:.027);
+    // A rounded quarter window follows the curvature of the rear shell.
+    const patch=[],indices=[];
+    for(let i=0;i<=28;i++){
+      const a=2*PI*i/28;
+      const square=v=>Math.sign(v)*Math.abs(v)**.59;
+      const y=1.83+2.18*square(sin(a));
+      for(const r of [0,.5,1])patch.push(...point(section(3.21+.604*r*square(cos(a))),1.83+(y-1.83)*r,k,.016).toArray());
+      if(i)for(let j=0;j<2;j++){
+        const u=3*i+j;
+        indices.push(u-3,u,u+1,u-3,u+1,u-2);
+      }
+    }
+    const pane=new T.BufferGeometry();
+    pane.setAttribute('position',new T.Float32BufferAttribute(patch,3));
+    pane.setIndex(indices);
+    pane.computeVertexNormals();
+    parent.add(new T.Mesh(pane,new T.MeshStandardMaterial({color:0x254859,roughness:.25,side:T.DoubleSide})));
+  }
 }
 
 // Separate bolsters frame a recessed cushion and an open shoulder slot.
@@ -193,25 +259,11 @@ function airframe(api){
     rod(trim,[x,.093,-1.56],[x,.093,1.28],.077,outer);
     rod(trim,[x,.093,1.28],[x,.26,1.71],.077,outer);
     for(const z of [-.93,.85])rod(metal,[x,.12,z],[k*.57,.62,z],.063,outer);
-    rod(red,[k*.99,.83,-.24],[k*.96,2.14,-.24],.077,v);
-    rod(white,[k*.97,.93,-.24],[k*.94,.93,1.11],.057,outer);
-    rod(red,[k*.94,.93,1.11],[k*.75,.92,1.67],.063,outer);
-    rod(trim,[k*.92,2.07,-.24],[k*.84,2.06,1.13],.052,outer);
-    rod(white,[k*.84,2.06,1.13],[k*.73,1.88,1.6],.059,outer);
-    rod(trim,[k*.73,1.88,1.6],[k*.75,.92,1.67],.039,outer);
-    // The rear cabin has a dark inset window and a red rescue stripe.
-    ball(trim,k*.961,1.67,-.67,.086,.39,.45,outer);
-    ball(0x346779,k*.974,1.67,-.67,.084,.35,.41,outer);
-    rod(red,[k*1.04,1.2,-.21],[k*1.03,1.22,-.86],.058,outer);
-    rod(red,[k*1.03,1.22,-.86],[k*.94,1.24,-1.35],.057,outer);
-    rod(red,[k*.94,1.24,-1.35],[k*.67,1.31,-1.83],.057,outer);
+    rod(red,[k*.99,.83,-.24],[k*.96,2.14,-.24],.056,inside);
     box(white,k*.099,2.25,-5.17,.019,.52,.475,outer).rotation.x=-.34;
     // Door handles, step and the pilot's seat.
-    box(trim,k*1.015,.86,.14,.05,.057,.25,v);
+    box(trim,k*1.014,.815,.14,.069,.057,.25,outer);
     bucketSeat(api,v,k*.46);
-    box(red,k*.973,.74,.446,.111,.39,1.383,outer).rotation.y=-k*.046;
-    box(trim,k*.917,.94,.436,.104,.046,1.37,outer);
-    rod(red,[k*.95,.66,1.1],[k*.728,.83,1.63],.102,outer);
     ball(trim,k*.39,2.36,-.77,.26,.25,.64,outer);
     cyl(metal,k*.39,2.34,-1.31,.18,.44,.18,outer).rotation.x=PI/2;
     cyl(trim,k*.39,2.34,-1.54,.145,.05,.145,outer).rotation.x=PI/2;
@@ -219,24 +271,8 @@ function airframe(api){
   cabinShell(T,outer);
   box(trim,0,1.394,-.222,1.68,1.47,.035,v);
   box(trim,0,.575,.54,1.76,.054,1.59,outer);
-  ball('!#ffe8a9',0,.8,2.065,.145,.098,.055,outer);
-  // A continuous curved windscreen wraps around both seats.
-  const hood=[[-.22,1,2.1],[1.13,.92,2.06],[1.63,.74,1.89],[1.96,.45,1.66],[2.055,0,1.57]];
-  const glass=[];
-  for(const k of [-1,1]){
-    for(let i=1;i<hood.length;i++){
-      const corners=([z,w,h])=>[[k*w,.93,z],[k*(w-.06*w),h,z-(z>1?.13:0)],[0,h+.09,z-(z>1?.13:0)]];
-      const [a,b,c]=corners(hood[i-1]),[d,e,f]=corners(hood[i]);
-      glass.push(...a,...b,...e,...a,...e,...d,...b,...c,...f,...b,...f,...e);
-      if(i>=3)rod(white,a,d,.048,outer);
-    }
-    box(k<0?'!#28f49f':'!#ff493e',k*1.03,1.95,-.24,.09,.088,.12,v);
-  }
-  const windows=new T.BufferGeometry();
-  windows.setAttribute('position',new T.Float32BufferAttribute(glass,3));
-  windows.computeVertexNormals();
-  outer.add(new T.Mesh(windows,new T.MeshStandardMaterial({color:0x4997ac,
-    side:T.DoubleSide,transparent:true,opacity:.27,roughness:.22,depthWrite:false})));
+  ball('!#ffe8a9',0,.878,2.015,.116,.071,.058,outer);
+  for(const k of [-1,1])box(k<0?'!#28f49f':'!#ff493e',k*1.042,1.85,-.24,.09,.071,.109,v);
   box(trim,-.44,1.1,1.35,.8,.48,.28,outer).rotation.x=-.21;
   ball(0x263949,-.45,1.31,.426,.28,.4,.25,v);
   ball(white,-.45,1.78,.48,.245,.255,.26,v);
@@ -259,8 +295,21 @@ function airframe(api){
     rod(trim,[k*.11,.065,.02],[k*.11,.08,.433],.1,passenger);
   }
   // Red tail boom with a white flash, stabilizer, fin and anti-torque rotor.
-  rod(red,[0,1.46,-1.4],[0,1.83,-5.28],.174,outer);
-  for(const z of [-3.8,-4.17])rod(white,[0,1.46-(z+1.4)*.095,z],[0,1.474-(z+1.4)*.095,z-.16],.184,outer);
+  // Taper the boom into the tail, with two painted bands.
+  const boom=new T.Group();
+  boom.position.set(0,1.698,-3.85);
+  boom.rotation.x=-PI/2+.102;
+  outer.add(boom);
+  const shaft=new T.Mesh(new T.CylinderGeometry(.116,.312,2.91,20),
+    new T.MeshStandardMaterial({color:red,roughness:.46}));
+  boom.add(shaft);
+  for(const y of [.03,.39]){
+    const r=.218-y*.196/2.91;
+    const band=new T.Mesh(new T.CylinderGeometry(r-.006,r+.006,.176,20,1,true),
+      new T.MeshStandardMaterial({color:white}));
+    band.position.y=y;
+    boom.add(band);
+  }
   box(red,0,1.76,-4.39,2.18,.105,.41,outer);
   box(red,0,2.05,-5.1,.19,1.63,.46,outer).rotation.x=-.34;
   ball('!#ff4940',0,2.86,-5.38,.086,.091,.11,outer);

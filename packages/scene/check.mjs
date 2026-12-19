@@ -1856,7 +1856,7 @@ console.log('Mimico road seams, turns and station access passed');
   const {v,advance,reset}=map.helicopter;
   const origin=v.position.clone(),previous=origin.clone(),turn=v.quaternion.clone();
   const skins=v.getObjectsByProperty('name','Cabin shell');
-  assert.equal(skins.length,3);
+  assert.equal(skins.length,1);
   for(const side of [-1,1]){
     for(const z of [.18,.4,.62]){
       const start=v.localToWorld(new T.Vector3(side*.46,1.67,z));

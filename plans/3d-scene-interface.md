@@ -105,6 +105,8 @@ version and gets a line in the change log below.
 
 ## Change log
 
+- 2026-12-19 • Rounded the helicopter exterior and integrated its canopy. No public interface change.
+
 - 2026-12-19 • Hollowed the helicopter cabin around both bucket seats. Boarding, cameras and public API unchanged.
 
 - 2026-12-19 • Board at the Centre Island runway beacon or Niagara helipad via E or Interact. Interact again to leave the plane, or use Leave on the helicopter. Removed Fly and Streetcar from the dock and retired the F shortcut. TTC platform boarding remains available. No change to init, lifecycle or multiplayer.
