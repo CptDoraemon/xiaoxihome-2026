@@ -166,6 +166,7 @@ export function chaseDistance(map,focus,yaw,pitch,distance,enclosed,boat=false,z
   const dx=sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch),dy=sin(pitch);
   for(let s=.14;s<distance+.14;s+=.14){
     const x=focus.x+dx*s,y=focus.y+dy*s,z=focus.z+dz*s;
+    if(map.airport?.beacon&&y<3.4&&map.airport.occupied(x,z))return max(.08,s-.32);
     if(zone){
       if(walkBlock(map,zone,x,y,z))return max(.08,s-.28);
       continue;

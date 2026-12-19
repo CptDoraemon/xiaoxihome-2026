@@ -229,7 +229,8 @@ function service({T,animate,scene},jets){
   shade.scale.set(1.03,3.76,1);
   shade.rotation.set(-PI/2,heading,0,'YXZ');
   scene.add(shade);
-  const rig={cycle,plane:jets[0],boarding:true};
+  const rig={cycle,plane:jets[0],boarding:true,shade,
+    runway:{origin:runwayPoint(0),yaw:heading-PI,boardingYaw:-PI/2}};
   function position(t,inbound,out){
     const distance=t<roll?4.5*t*t:18*(t-roll/2);
     const d=mark-distance;

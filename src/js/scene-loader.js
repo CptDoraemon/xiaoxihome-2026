@@ -74,6 +74,13 @@ export function initScene(elementId) {
           ...(el.dataset.sceneOptions ? JSON.parse(el.dataset.sceneOptions) : {}),
           onFullscreenChange: (fullscreen) => document.documentElement.classList.toggle('scene-fullscreen', fullscreen),
         };
+        if (new URLSearchParams(location.search).get('scene') === 'preview') {
+          options.loadFlight = () => import('../../packages/scene/src/wuhan/flight.js');
+          options.loadWuhan = () => import('../../packages/scene/src/wuhan/index.js');
+          options.wuhanArt = (portrait) => portrait
+            ? new URL('../../art_concept/wuhan/wuhan-loader-mobile-4.webp', import.meta.url).href
+            : new URL('../../art_concept/wuhan/wuhan-loader-desktop-4.webp', import.meta.url).href;
+        }
         return scene.init(elementId, options);
       })
       .then((ctrl) => {

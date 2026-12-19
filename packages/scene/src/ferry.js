@@ -259,11 +259,15 @@ export function centreIsland(s){
 // The strip runs east-west. Join the apron to the same heading on both
 // ends of the tour so repeated flights never snap around at touchdown.
 function islandTour(s){
-  const {T,group,box,cyl,animate,scene}=s;
-  // A luminous pink boarding zone, open at the top and fading to air.
-  const beacon=group(3,.042,66);
-  beacon.name='Centre Island flight beacon';
-  const pulse=scene.userData.lake.clock;
+  const {T,group,animate,scene}=s;
+  const beacon=flightBeacon(s,3,.042,66,'Centre Island');
+  const plane=group(),exterior=twinProp(s,0,0,0,0,.91,plane,true);
+  return islandFlight({T,animate,scene,plane,exterior,beacon});
+}
+
+export function flightBeacon({T,group,box,animate,scene},x,y,z,name,pulse=scene.userData.lake.clock){
+  const beacon=group(x,y,z);
+  beacon.name=name+' flight beacon';
   const light=new T.ShaderMaterial({
     uniforms:{pulse},transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:`varying vec2 st;
@@ -295,7 +299,10 @@ function islandTour(s){
     marker.position.y=2.21+.14*sin(waterTime*3.4);
     marker.rotation.y=waterTime*.93;
   });
-  const plane=group(),exterior=twinProp(s,0,0,0,0,.91,plane,true);
+  return beacon;
+}
+
+function islandFlight({T,animate,scene,plane,exterior,beacon}){
   plane.name='Centre Island sightseeing flight';
   const {props,gear}=exterior.userData;
   Object.assign(plane.userData,{exterior,gear,eye:[0,1.275,.061]});

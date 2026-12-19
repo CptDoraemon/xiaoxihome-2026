@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
+
 **New user priorities after TTC clearance** (`7e6b4b8`). These supersede older
 placement and flight requirements. Keep all of the following on the acceptance list.
 
@@ -569,3 +571,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Added the mountain lake, layered foothills, winding river, five islets, instanced pines, rapids and light glints. Radar and flight display follow the banks. The tour now runs 107 seconds, with a second portrait panorama on the downstream return.
 - Geometry checks passed for 2,400 bank samples, 341 river sections, island heights, shared outlet, flight and rotor clearance at 20/60/120 Hz. Production build toronto-BEZZifUV.js passed.
 - Built-in browser passed Upstream, Heli, Valley, Lumi, Niagara and their portrait versions, plus OrbitFalls and Guardians. Reviewed daytime passenger views from 36 to 82 seconds. No physical phone or device frame-rate measurements. No publish.
+
+## V3 preview release · Toronto to Wuhan
+
+- Walk into the pink beacon at Pearson and interact. Boarding, takeoff, cruise and landing lead to 长江大桥. 天河机场 returns to City Hall. Travel follows the active region.
+- Wuhan is a rough playable layout. Only the preview query enables the lazy module and responsive art. Keep further expansion separate from this release.
+- Verified both desktop and simulated portrait walkthroughs, Beacon, page controls, scene checks and isolated production build. No physical phone test. Production build and scene checks passed.

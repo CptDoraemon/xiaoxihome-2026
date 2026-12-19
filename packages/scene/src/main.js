@@ -8,7 +8,10 @@ import {iceReflection} from './ice-reflection.js';
 import {woods,aquariumSite,islandView,fallsRegion,inValley,field} from './regions.js';
 import {chaseDistance,walkCamera,lakePitch,orbitFloor} from './camera.js';
 import { battery, carScale, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
-import { ferryConflict } from './ferry.js';
+import { ferryConflict, flightBeacon } from './ferry.js';
+import { studio } from './studio.js';
+import { explorer } from './explorer.js';
+import { airliner } from './airliner.js';
 import { neighbours } from './neighbours.js';
 import { quality } from './quality.js';
 import { towerCirculation, towerTravel } from './cn-tower.js';
@@ -118,7 +121,7 @@ async function start(T,root,options,stage,abort){
   scene.add(sky,sun,sun.target);
   scene.background=new T.Color();
   scene.fog=new T.Fog(0xffcba2,120,310);
-  const map=world(T,scene),player=map.player.body,p=player.position;
+  const map=world(T,scene,!!options.loadWuhan),player=map.player.body,p=player.position;
   const life=neighbours(T,scene),absent=new T.Vector3(Infinity,Infinity,Infinity);
   const {park,game,aquarium,tram,airport,ferry,helicopter}=map;
   let aircraft=map.plane;
@@ -170,6 +173,7 @@ async function start(T,root,options,stage,abort){
   let free=false,transfer=null,followTram=false,driverClose=false;
   const transferEffect=portal(T,scene);
   let controller;
+  let wuhan=null,journey=null;
   const ui=controls(root,options,on,{
     forest:map.forest,airport,falls:map.falls,clear,
     pause:()=>{
@@ -181,7 +185,7 @@ async function start(T,root,options,stage,abort){
     },
     stops,leave:()=>onTour()?changeMode('walk'):leaveGame(),mode:selectMode,view,travel:beginTravel,interact,configure,jump,
     free:()=>{
-      if(transfer)return;
+      if(transfer||journey||wuhan)return;
       if(free) view('Overview');
       else{if(mode!=='walk')changeMode('walk');travel('City Hall');free=true}
       ui.setPanel(false);
@@ -285,6 +289,12 @@ async function start(T,root,options,stage,abort){
   // Only a deliberate Walk selection flies in. Streetcar boarding and
   // developer flight also use walk physics, but have their own cameras.
   function selectMode(next,focusCanvas=true,force=false){
+    if(journey)return;
+    if(wuhan){
+      if(mode==='walk'&&!force)view('Overview');
+      else enterWuhan(wuhan.location);
+      return;
+    }
     const enter=next==='walk'&&mode!=='fly'&&(mode!=='walk'||force);
     const shot=enter&&!reduced.matches?walkEntry(T,camera,focus,scene.fog,clock):null;
     changeMode(next,focusCanvas,force);
@@ -334,6 +344,18 @@ async function start(T,root,options,stage,abort){
     portraitSetback=frame.portraitSetback;
   }
   function view(name,instant=false){
+    if(journey)return;
+    if(wuhan){
+      clearMovement();
+      mode='orbit';
+      ui.update(mode);
+      ui.hint.textContent='';
+      ui.views.value=name;
+      const [x,z]=wuhan.places[name]||[0,0];
+      focus.set(x,2*wuhan.scale,z);
+      yaw=.38;pitch=.72;distance=(name==='Overview'?124:38)*wuhan.scale;
+      return;
+    }
     const from=!instant&&mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'
       ?{point:focus.clone(),yaw,pitch,distance,portraitSetback}:null;
     changeMode('orbit',!instant);
@@ -387,6 +409,7 @@ async function start(T,root,options,stage,abort){
   // and the reduced-motion path place the visitor immediately.
   function beginTravel(name){
     if(mode!=='walk'||ui.dest.disabled||transfer||city.moving||tower.moving||tram.aboard)return;
+    if(wuhan){enterWuhan(name);return}
     arrival=null;
     if(reduced.matches){travel(name);return}
     transfer={name,start:clock,arrived:false};
@@ -487,13 +510,17 @@ async function start(T,root,options,stage,abort){
     if(name==='Airstrip return')pitch=.26;
     if(name==='Lumi summit')pitch=.34;
     if(name==='Lulu lookout')pitch=.06;
-    if(name==='Airport')pitch=.09;
+    if(name==='Airport'){
+      pitch=.09;
+      if(airport.beacon)pitch=.16;
+    }
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
-    distance=name==='Deer meadow'?3:5;
+    distance=name==='Airport'&&airport.beacon?2.6:name==='Deer meadow'?3:5;
     canvas.focus({preventScroll:true});
   }
   function canJump(){
+    if(wuhan)return mode==='walk'&&!journey;
     return mode==='walk'&&!transfer&&!free&&!riding&&!city.active&&!tower.active&&
       !inValley(p.x,p.z)&&!enclosed(p.x,p.z)&&!map.york.indoors(p.x,p.z);
   }
@@ -525,7 +552,11 @@ async function start(T,root,options,stage,abort){
   function interact(){
     walking.stop();
     arrival=null;
-    if(paused||lost||transfer)return;
+    if(paused||lost||transfer||journey)return;
+    if(wuhan){
+      if(mode==='walk'&&wuhan.atGate()&&!height)depart();
+      return;
+    }
     if(mode==='fly'&&!onTour()){changeMode('walk');return}
     if(mode!=='walk')return;
     // A boarding prompt can disappear as soon as the vehicle moves.
@@ -598,7 +629,9 @@ async function start(T,root,options,stage,abort){
   map.actions.push({points:[[map.tour.beacon.position.x,map.tour.beacon.position.z]],
     available:(x,z)=>hypot(x-map.tour.beacon.position.x,z-map.tour.beacon.position.z)<1.28,
     label:'Join city tour',run:()=>changeMode('fly')});
-  map.actions.push({points:[airport.gate],label:'Board departing jet',available:(x,z)=>airport.boarding&&airport.indoors(x,z),run(){
+  if(airport.beacon)map.actions.push({points:[airport.gate],label:'Interact',
+    available:(x,z)=>!height&&airport.indoors(x,z)&&hypot(x-airport.gate[0],z-airport.gate[1])<.98,run:depart});
+  else map.actions.push({points:[airport.gate],label:'Board departing jet',available:(x,z)=>airport.boarding&&airport.indoors(x,z),run(){
     changeMode('fly');
     aircraft=airport.plane;
     distance=13;
@@ -641,7 +674,7 @@ async function start(T,root,options,stage,abort){
   function district({x,z}){
     if(inValley(x,z))return 'Niagara Falls';
     if(x<-410)return 'Cave station';
-    if(hypot(x-places.Airport[0],z-places.Airport[1])<20)return 'Airport';
+    if(hypot(x-places.Airport[0],z-places.Airport[1])<20)return airport.beacon?'Pearson International Airport':'Airport';
     if(x<-52&&z>0)return 'Lake tunnel';
     if(x<-39&&z>0)return 'Mimico';
     if(hypot(x-woods.dx,z-woods.dz+60)<20)return 'Hiking Island';
@@ -839,7 +872,7 @@ async function start(T,root,options,stage,abort){
     ui.pad(riding?.drive?'Brake':'Jump');
     if(available)ui.action(exit&&onRails()?'Exit and send car to York':exit?.returnToMarina?'Return to marina':
       riding?(riding.boat?'Disembark':riding.drive?'Exit car':'Exit train'):action.label);
-    const guide=inValley(p.x,p.z)?map.falls.guide(p):airport.indoors(p.x,p.z)?(airport.boarding?'Departures · Board at Gate 1':'Gate 1 · Awaiting next departure'):aquarium.indoors(p.x,p.z)
+    const guide=inValley(p.x,p.z)?map.falls.guide(p):!airport.beacon&&airport.indoors(p.x,p.z)?(airport.boarding?'Departures · Board at Gate 1':'Gate 1 · Awaiting next departure'):aquarium.indoors(p.x,p.z)
       ?p.z-aquariumSite.dz>17.4?'Pass either side of the tank to reach the tunnel':p.z-aquariumSite.dz<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
     const movingVehicle=riding?.drive&&!available;
@@ -848,7 +881,7 @@ async function start(T,root,options,stage,abort){
     if(ui.hint.getAttribute('aria-live')!==live)ui.hint.setAttribute('aria-live',live);
     let hint=exit&&onRails()?'E · Exit and send car to York':exit?.returnToMarina?'E · Return to marina':movingVehicle
       ?[riding.label,speed<0?'R':'',Math.round(Math.abs(speed)*3.6)+' km/h'].filter(Boolean).join(' · ')
-      :riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
+      :riding?(available?'E · Exit':riding.go?.label||riding.label):action?.run===depart?'':action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
     if(carHud){
       const status=charge.charging?'Charging':charge.station?'Fully charged':!charge.range?'Low power':
         charge.range<57?'Low battery':'';
@@ -867,6 +900,14 @@ async function start(T,root,options,stage,abort){
   }
   const solarPoint=new T.Vector3();
   function draw(){
+    const activeScene=journey?.film?.scene||wuhan?.scene||scene;
+    if(activeScene!==scene){
+      renderer.setRenderTarget(null);
+      renderer.info.reset();
+      renderer.render(activeScene,camera);
+      triangles=renderer.info.render.triangles;
+      return renderer.info.render.calls;
+    }
     // Both the dome and lake use the same disk in render-target pixels.
     camera.updateMatrixWorld();
     solarPoint.copy(map.water.solar.value).transformDirection(camera.matrixWorldInverse);
@@ -892,7 +933,18 @@ async function start(T,root,options,stage,abort){
     // A queued RAF timestamp can precede the synchronous warm-up render.
     // Never send a negative time to the alternating aircraft schedule.
     const delta=last?Math.max(0,now-last)/1000:0,dt=Math.min(.05,delta);
-    last=Math.max(last,now);clock+=dt;
+    last=Math.max(last,now);
+    if(journey||wuhan){
+      if(journey)advanceFlight(Math.min(delta,.25));
+      else updateWuhan(dt);
+      if(journey||wuhan){
+        const calls=draw();
+        if(!journey)ui.frame(camera,wuhan.body.position,false,true);
+        finishFrame(delta,calls);
+        return;
+      }
+    }
+    clock+=dt;
     const transitioning=atmosphere(ui.settings.time,dt,reduced.matches);
     const direction=map.water.solar.value;
     // Recenter the cached shadow frustum on remote destinations.
@@ -945,6 +997,7 @@ async function start(T,root,options,stage,abort){
     if(spin&&!orbitMove)yaw+=dt*.09;
     if(mode==='fly'&&!aircraft.visible)view('Airport');
     map.tour.beacon.visible=mode==='walk'&&!riding&&!free&&!tram.aboard;
+    if(airport.beacon)airport.beacon.visible=map.tour.beacon.visible;
     if(mode==='fly'&&!onTour()){
       ui.interact.hidden=false;
       ui.action('Exit plane');
@@ -1178,6 +1231,9 @@ async function start(T,root,options,stage,abort){
     const calls=draw();
     if(warming)return;
     ui.frame(camera,p,tram.aboard,!!(arrival||game.active||spectator||lookout||transfer||riding?.drive||free));
+    finishFrame(delta,calls);
+  }
+  function finishFrame(delta,calls){
     if(delta>0){elapsed+=delta;frames++}
     if(elapsed>=.5){
       const fps=frames/elapsed;
@@ -1193,11 +1249,205 @@ async function start(T,root,options,stage,abort){
     if(!paused)frame=requestAnimationFrame(tick);
   }
 
+  // The page owns the async chunk. City transitions keep one renderer and one RAF.
+  function enterWuhan(name){
+    clear();
+    mode='walk';
+    ui.update(mode);
+    ui.pad('Jump');
+    height=velocity=0;
+    yaw=wuhan.spawn(name);
+    pitch=.16;
+    distance=5;
+    canvas.focus({preventScroll:true});
+  }
+  function restoreToronto(){
+    wuhan.dispose();
+    wuhan=null;
+    ui.region(null);
+    canvas.setAttribute('aria-label','Toronto islands. Drag to orbit, G to walk, E to interact.');
+    changeMode('walk',true,true);
+    renderer.shadowMap.needsUpdate=true;
+  }
+  function cancelFlight(){
+    if(!journey)return;
+    clearTimeout(journey.timeout);
+    journey.film?.dispose();
+    journey.destination?.dispose();
+    journey.overlay.remove();
+    journey=null;
+    root.classList.remove('in-flight');
+    clear();
+    if(!disposed&&!root.inert)canvas.focus({preventScroll:true});
+  }
+  async function depart(){
+    if(journey||paused||disposed)return;
+    clear();
+    arrival=null;
+    const overlay=document.createElement('div');
+    overlay.className='flight-overlay';
+    const caption=document.createElement('span'),skip=document.createElement('button');
+    caption.setAttribute('role','status');
+    caption.textContent=wuhan?'WUH → YYZ':'YYZ → WUH';
+    skip.type='button';
+    skip.textContent='Cancel';
+    overlay.append(caption,skip);
+    root.append(overlay);
+    root.classList.add('in-flight');
+    const pearson={scene,runway:airport.runway,hide:[player,...airport.jets,airport.shade,airport.beacon],
+      frame(camera,aim){
+        map.detail(camera.position,camera.projectionMatrix.elements[5]);
+        map.sightline(camera.position,aim,.3);
+      }};
+    const tianhe=city=>({scene:city.scene,runway:city.runway,hide:[city.body,city.beacon],
+      frame:(camera,aim)=>city.frame(camera,aim,false)});
+    const trip=journey={overlay,caption,elapsed:0,from:wuhan?tianhe(wuhan):pearson,to:wuhan?pearson:null};
+    const api={T,studio,explorer,airliner,flightBeacon};
+    function fail(){
+      if(journey!==trip)return;
+      cancelFlight();
+      ui.notify('Flight unavailable · Interact to retry',4000);
+    }
+    // Toronto stays resident. Only request Wuhan on entering cruise or explicitly skipping.
+    trip.load=async()=>{
+      if(trip.loading||trip.to)return;
+      trip.loading=true;
+      trip.timeout=setTimeout(fail,20000);
+      try{
+        if(options.wuhanArt){
+          const image=new Image();
+          image.src=options.wuhanArt(camera.aspect<1);
+          trip.artPending=true;
+          image.decode().then(()=>{
+            if(journey===trip)trip.art=image.src;
+          },()=>{}).finally(()=>{trip.artPending=false});
+        }
+        const module=await options.loadWuhan();
+        if(journey!==trip||disposed)return;
+        const city=trip.destination=module.createWuhan(api);
+        city.update(0,false,ui.settings.time,true);
+        trip.to=tianhe(city);
+        clearTimeout(trip.timeout);
+        if(trip.skipping)finishFlight();
+      }catch(error){console.warn('Wuhan arrival',error);fail()}
+    };
+    skip.onclick=()=>{
+      if(!trip.film||trip.skipping)return cancelFlight();
+      if(trip.to)return finishFlight();
+      trip.skipping=true;
+      skip.textContent='Cancel';
+      caption.textContent='Loading Wuhan…';
+      overlay.classList.remove('playing');
+      if(trip.art)overlay.style.backgroundImage='url("'+trip.art+'")';
+      trip.load();
+    };
+    trip.timeout=setTimeout(fail,20000);
+    try{
+      const module=await options.loadFlight();
+      if(journey!==trip||disposed)return;
+      trip.film=module.createFlight(api,!!wuhan);
+      clearTimeout(trip.timeout);
+      overlay.style.backgroundImage='';
+      overlay.classList.add('playing');
+      skip.textContent='Skip';
+      last=0;
+    }catch(error){console.warn('Airport transfer',error);fail()}
+  }
+  function finishFlight(){
+    const next=journey.destination;
+    journey.destination=null;
+    cancelFlight();
+    if(wuhan)restoreToronto();
+    else{
+      wuhan=next;
+      ui.region(wuhan.places);
+      canvas.setAttribute('aria-label','Wuhan. Drag to look, T to travel, E to interact.');
+      enterWuhan(wuhan.bridge);
+    }
+  }
+  function advanceFlight(dt){
+    const trip=journey;
+    if(!trip.film||trip.skipping)return;
+    trip.elapsed+=dt;
+    const duration=reduced.matches?.72:2.25;
+    if(!wuhan&&trip.elapsed>=duration*2){
+      trip.load();
+      // Keep the plane in view until the artwork is decoded. A missing image
+      // must never block a ready destination.
+      if(trip.elapsed>=duration*2.85&&!trip.revealed&&!trip.art&&(!trip.to||trip.artPending)){
+        trip.wait=(trip.wait||0)+dt;
+        if(!trip.to||trip.wait<1)trip.elapsed=duration*2.85;
+      }
+      if(trip.elapsed>=duration*3&&!trip.revealed){
+        if(trip.art){
+          trip.displayed=(trip.displayed||0)+dt;
+          if(trip.displayed<1.6||!trip.to){
+            trip.overlay.classList.remove('playing');
+            trip.overlay.style.backgroundImage='url("'+trip.art+'")';
+            trip.caption.textContent=trip.to?'武汉 · Wuhan':'Loading Wuhan…';
+            trip.elapsed=duration*3;
+            return;
+          }
+        }
+        trip.revealed=true;
+        trip.overlay.style.backgroundImage='';
+        trip.overlay.classList.add('playing');
+        trip.elapsed=duration*3;
+      }
+    }
+    const phase=trip.elapsed/duration;
+    if(phase>=4){
+      finishFlight();
+      if(wuhan)updateWuhan(0);
+      return;
+    }
+    const shot=Math.floor(phase),t=phase-shot;
+    const blink=reduced.matches?0:1-T.MathUtils.smoothstep(Math.min(t,1-t),0,.105);
+    trip.overlay.style.setProperty('--blink',blink);
+    const label=(wuhan?'WUH → YYZ':'YYZ → WUH')+'   /   '+['Boarding','Takeoff','Cruise','Landing'][shot];
+    if(trip.caption.textContent!==label)trip.caption.textContent=label;
+    trip.film.show(camera,shot,reduced.matches?.55:t,reduced.matches?0:dt,shot===2?null:shot===3?trip.to:trip.from);
+  }
+  function updateWuhan(dt){
+    const walk=mode==='walk',pos=wuhan.body.position;
+    if(walk){
+      const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+      yaw+=axis('ArrowLeft','ArrowRight')*2*dt;
+      const dx=axis('KeyD','KeyA'),dz=axis('KeyS','KeyW')+axis('ArrowDown','ArrowUp');
+      const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
+      const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
+      height=Math.max(0,height+(velocity-=16*dt)*dt);
+      if(!height)velocity=0;
+      wuhan.move(x,z,height,dt,reduced.matches);
+      const ready=wuhan.atGate()&&!height;
+      ui.interact.hidden=!ready;
+      if(ready)ui.action('Interact');
+      const hint=ready?'':wuhan.guide();
+      if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
+      if(ui.where.textContent!==wuhan.location)ui.where.textContent=wuhan.location;
+      focus.copy(pos);focus.y+=.96;
+    }
+    wuhan.update(dt,walk,ui.settings.time,reduced.matches);
+    const tilt=clamp(pitch,walk?-.08:.16,1.48);
+    const radius=distance*(walk?1:Math.max(1,.88/camera.aspect));
+    camera.fov=walk?63:50;
+    camera.near=.055;
+    camera.far=800*wuhan.scale;
+    camera.layers.set(0);
+    camera.updateProjectionMatrix();
+    camera.position.set(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt)).multiplyScalar(radius).add(focus);
+    wuhan.frame(camera,focus,walk);
+    camera.lookAt(focus);
+  }
   function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}
   function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}
   on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);
   on(window,'keydown',e=>{
+    if(journey){
+      if(e.code==='Escape')cancelFlight();
+      return;
+    }
     if(root.inert||paused||lost||e.ctrlKey||e.metaKey||e.altKey||e.target.isContentEditable||
       ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
     if(options.keyboard!=='global'&&!hover&&!root.contains(document.activeElement))return;
@@ -1236,6 +1486,7 @@ async function start(T,root,options,stage,abort){
   });
   let tapStart=null,lastTap=null;
   on(canvas,'pointerup',e=>{
+    if(wuhan||journey)return;
     if(mode==='fly'&&e.pointerType==='touch'&&tapStart&&hypot(tapStart.clientX-e.clientX,tapStart.clientY-e.clientY)<8){
       if(lastTap&&e.timeStamp-lastTap.timeStamp<350&&hypot(lastTap.clientX-e.clientX,lastTap.clientY-e.clientY)<32){
         centreFlightView();lastTap=null;
@@ -1274,8 +1525,8 @@ async function start(T,root,options,stage,abort){
     if(mode==='fly'||lookout?.rest||riding?.go||tram.aboard)return;
     if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,lookout.panorama?108:70);return}
     if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
-    const next=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:145);
-    if(mode==='orbit'&&!followTram&&x!==undefined){
+    const next=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:145*(wuhan?.scale||1));
+    if(mode==='orbit'&&!followTram&&!wuhan&&x!==undefined){
       // Keep the waterline while pinching or scrolling along the lake.
       if(camera.position.y<=-.439&&next>focus.y+.5)pitch=-1.22;
       const rect=canvas.getBoundingClientRect();
@@ -1324,6 +1575,8 @@ async function start(T,root,options,stage,abort){
       if(root.inert)root.setAttribute('aria-hidden','true');
       else root.removeAttribute('aria-hidden');
       if(!root.inert||starting)return;
+      cancelFlight();
+      if(wuhan)restoreToronto();
       clear();
       if(full)leaveFull();
       view('Hiking Island',true);
@@ -1404,6 +1657,8 @@ async function start(T,root,options,stage,abort){
     dispose(){
       if(disposed)return;
       disposed=true;
+      cancelFlight();
+      wuhan?.dispose();
       cancelAnimationFrame(frame);
       leaveFull();abort.abort();
       walkingLens.dispose();

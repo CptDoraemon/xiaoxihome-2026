@@ -21,7 +21,7 @@ import { gardens } from './gardens.js';
 import { studio, lake } from './studio.js';
 import { niagara } from './niagara.js';
 import { explorer } from './explorer.js';
-import { centreIsland, ferryRoute, ferryConflict } from './ferry.js';
+import { centreIsland, ferryRoute, ferryConflict, flightBeacon } from './ferry.js';
 import { hiking } from './hiking.js';
 import { western } from './western.js';
 import { outskirts } from './travels.js';
@@ -34,7 +34,7 @@ export const places={
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,abs,hypot}=Math;
-export function world(T,scene) {
+export function world(T,scene,preview=false) {
   const s=studio(T,scene);
   const {box,cyl,cone,rock,ball,group,rod,sign}=s;
   const water=lake(T,scene);
@@ -484,6 +484,12 @@ export function world(T,scene) {
   }
   const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
+  if(preview){
+    airport.gate=field.point(-54.24,-50.64);
+    airport.beacon=flightBeacon(api,airport.gate[0],.09,airport.gate[1],'Pearson');
+    airport.beacon.scale.setScalar(.8);
+    sign('PEARSON',field.dx-54,3.63,field.dz-47.7,3.15);
+  }
   const {plane}=tour;
   paving(T,slabs,lanterns,water,animate);
   const rink=skaters(T,scene,animate,tracks);

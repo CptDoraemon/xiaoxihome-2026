@@ -157,7 +157,7 @@ export function controls(root,options,on,commands){
     notify('Settings reset',1500);
   });
   add(panel,'h3','','Controls');
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G enters Walk. Use WASD or hold Move to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. Walk into the pink beacon on the Centre Island runway and interact to join the city tour. Interact again to leave. C switches the flight camera. At Gate 1, E boards a parked jet. In Niagara follow the Lumi trail to the helipad. Use Interact to board, Cockpit or Chase to switch views, and Leave to return early. When driving, W accelerates, S reverses and Space brakes.');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G enters Walk. Use WASD or hold Move to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. Walk into the pink beacon on the Centre Island runway and interact to join the city tour. Interact again to leave. C switches the flight camera. '+(options.loadWuhan?'':'At Gate 1, E boards a parked jet. ')+'In Niagara follow the Lumi trail to the helipad. Use Interact to board, Cockpit or Chase to switch views, and Leave to return early. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
   const credit=add(panel,'a','','xiaoxihome.com');
   credit.href='https://xiaoxihome.com/';
@@ -171,7 +171,9 @@ export function controls(root,options,on,commands){
   // Keep one selection path for keyboard, menu choices and review fixtures.
   const data=add(root,'div');
   data.hidden=true;
-  const landmarks=Object.keys(places);
+  const toronto=Object.keys(places);
+  let landmarks=toronto;
+  const display=v=>options.loadWuhan&&v==='Airport'?'Pearson Airport':v;
   const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...landmarks],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
@@ -182,6 +184,20 @@ export function controls(root,options,on,commands){
     dest.value='Travel';
   });
   dest.setAttribute('aria-label','Teleport');
+  const originalViews=[...views.options],originalStops=[...dest.options];
+  for(const option of [...originalViews,...originalStops]){
+    option.value=option.textContent;
+    option.textContent=display(option.value);
+  }
+  function region(points){
+    close();
+    landmarks=points?Object.keys(points):toronto;
+    views.replaceChildren(...(points?['Overview',...landmarks,'Custom'].map(v=>new Option(v,v)):originalViews));
+    views.lastElementChild.disabled=true;
+    dest.replaceChildren(...(points?['Travel',...landmarks].map(v=>new Option(v,v)):originalStops));
+    dest.value='Travel';
+    list.replaceChildren();
+  }
   const list=add(locations,'div');
   const viewGroups={Overview:'Camera',[landmarks[0]]:'Landmarks'};
   function openPlaces(){
@@ -196,13 +212,13 @@ export function controls(root,options,on,commands){
     for(const v of choices){
       const group=viewGroups[v];
       if(group)add(list,'h3','',group);
-      const item=button(list,v,()=>{
+      const item=button(list,display(v),()=>{
         close();
         canvas.focus({preventScroll:true});
         select.value=v;
         select.dispatchEvent(new Event('change'));
       },'choice',travel?'map-pin':'camera');
-      add(item,'span','',v);
+      add(item,'span','',display(v));
       if(!travel&&views.value===v)item.setAttribute('aria-current','true');
     }
     show(locations,picker);
@@ -228,7 +244,8 @@ export function controls(root,options,on,commands){
   function action(text){
     if(caption.textContent===text)return;
     caption.textContent=text;
-    interact.title=text;
+    if(text==='Interact')interact.removeAttribute('title');
+    else interact.title=text;
     interact.setAttribute('aria-label',text);
   }
   const timing=add(root,'div','timing'),marker=add(timing,'i');
@@ -280,7 +297,7 @@ export function controls(root,options,on,commands){
       active=selected;
       for(const id in modes)modes[id].setAttribute('aria-pressed',String(id===active));
     }
-    if(current==='orbit'&&where.textContent!==views.value)where.textContent=views.value;
+    if(current==='orbit'&&where.textContent!==display(views.value))where.textContent=display(views.value);
     const locked=current==='walk'&&dest.disabled;
     if(picker.disabled!==locked)picker.disabled=locked;
     if(locked&&!locations.hidden)close();
@@ -295,7 +312,7 @@ export function controls(root,options,on,commands){
     toggleIcon(pause,value?'Play animation':'Pause animation',value?'play':'pause');
     for(const el of [bar,picker,canvas,radar,interact,jump,move,reverse,cockpit,leave])el.inert=value;
   }
-  return {releasePads,where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
+  return {region,releasePads,where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
     cockpit(active){toggleIcon(cockpit,active?'Chase':'Cockpit','view')},
     update(mode){
       close();
