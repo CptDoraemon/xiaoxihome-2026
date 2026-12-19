@@ -1274,6 +1274,30 @@ function followRoute(ride,points){
 }
 console.log('Driven both underpasses and York to Niagara and back passed');
 
+// Check both sides of each seam, including the former patch by the rails.
+{
+  const decks=scene.children.filter(o=>['TTC causeway','Mimico junction','GO corridor'].includes(o.name));
+  const probe=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.15);
+  for(const seam of [-40.5,-39,-36.96])for(const dx of [-.012,.012]){
+    const x=seam+dx;
+    for(let i=0;i<27;i++){
+      const z=14.09+i*.21;
+      probe.ray.origin.set(x,.08,z);
+      const hits=probe.intersectObjects(decks,false).filter(h=>Math.abs(h.point.y)<.0001);
+      assert.equal(hits.length,1,'Mimico asphalt at '+[x,z]);
+      assert.equal(map.ground(x,z),0,'Mimico walking seam at '+[x,z]);
+    }
+  }
+  for(let x=-35;x>=-42.25;x-=.125){
+    assert.notEqual(map.ground(x,9.5),null,'Station walk at '+x);
+    for(const z of [15.28,18.15])assert.equal(map.road(x,z,Math.PI/2,0),0,'Tunnel lane at '+[x,z]);
+  }
+  assert.equal(map.road(-38,9.5,0,0),null,'Cars stay off station ramp');
+  assert.equal(map.ground(-37.25,20.6),0,'South flare');
+  assert.equal(map.ground(-37.25,12.9),0,'North flare');
+}
+console.log('Mimico road seams, turns and station access passed');
+
 // Board on foot at each berth and ride both directions without a seat action.
 {
   const {ferry}=map;

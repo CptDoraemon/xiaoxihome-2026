@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Published camera through 54a4159. Model 3 now at 90% uniform scale locally. Geometry, production build toronto-ZuPhidZp.js, Model3, Model3Phone and Contact passed. Preserve concurrent Wuhan files.
+**Current handover status.** Vehicle scale aac3e59 published and live hash verified. Mimico junction verified locally with regenerated docs (toronto-BtuZu_VG.js). Awaiting review before release. Preserve unrelated Wuhan work.
 
 ## Checkpoints before compaction
 
@@ -531,3 +531,7 @@ Append implementation results, browser observations, test coverage and the next 
 - Geometry checks included tire contact, 24 charger face rays, reverse parking, exit, charge and disconnect at both sites. Built-in browser Model3 and Model3Phone at York showed 570.0 to 567.6 km then 570.0 after parking and exiting. Contact and Transport passed. Use a fresh walkthrough page for each driving suite because the car stays parked. Cave parking tested by simulation. Physical mobile hardware untested. Production builds passed.
 - Increased Model 3 tire sidewall height from .070 to .108 by reducing the graphite rim and brake assembly. The .298 rolling radius and tread width stay fixed. Checked desktop side view, geometry and production builds.
 - Scaled the full car to 90%, including wheels, collision footprint, rolling radius and driver eye height. Verified geometry, builds, desktop and portrait charging and reverse contact.
+
+### Mimico tunnel junction
+- Matched the west TTC deck facets up to the southern bend. Replaced the road patch and overlapping station sidewalk with flared curves, edge lights, a stop line and a graded platform link.
+- 162 surface rays, both driving lanes, York to Niagara return and station access passed. Built-in browser Junction and JunctionPhone views reviewed. Tunnel, Through, Lumi, GO, GOPhone and Transport completed. Physical phone untested. Production builds passed.

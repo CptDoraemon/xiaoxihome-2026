@@ -44,6 +44,19 @@ export function airportMouth(){
     offset(track(quarter-36+(airportStart+i)*quarter/128),-1.96,0));
 }
 
+// Steps relative to the beginning of the west straight, including the bend.
+const southTurn=-4,northTurn=20,mimicoEnd=27;
+export function tunnelMouth(){
+  function row(i){
+    const p=track(quarter-36+i*quarter/128);
+    return [...offset(p,-1.96,0),p.y];
+  }
+  return {
+    road:Array.from({length:northTurn-southTurn+1},(_,i)=>row(northTurn-i)),
+    walk:Array.from({length:mimicoEnd-northTurn+1},(_,i)=>row(northTurn+i))
+  };
+}
+
 function causeway({T,scene,paths,box,cyl,reflection}){
   const asphalt=0x55566a,edge=0xc6ac94;
   // A swept mesh keeps the rail grooves flush across curves and crests.
@@ -82,15 +95,16 @@ function causeway({T,scene,paths,box,cyl,reflection}){
     strip(a,b,-1.96,1.96,0,0,asphalt);
     strip(a,b,-1.96,1.96,-.38,-.38,steel);
     for(const k of [-1,1]){
-      const airport=j===1&&k<0&&i>=airportStart&&i<airportEnd;
-      if(!airport)strip(a,b,k*1.96,k*1.96,0,-.38,edge);
+      const step=(j-1)*128+i;
+      const open=k<0&&(step>=airportStart&&step<airportEnd||step>=southTurn&&step<mimicoEnd);
+      if(!open)strip(a,b,k*1.96,k*1.96,0,-.38,edge);
       strip(a,b,k*.55,k*.75,.006,.006,0x252738);
       strip(a,b,k*.615,k*.708,.016,.016,0xd2e2ea);
-      if(airport)continue;
+      if(open)continue;
       strip(a,b,k*1.61,k*1.66,.009,.009,0xffe1a0);
       const [x,z]=offset(a,k*1.84,0);
       const junction=k>0?(abs(d-j*quarter)<5.5||z<-32&&abs(x+18.1)<5.4):
-        (x<-32&&abs(z-15)<5.2||z>32&&abs(x+24)<2);
+        z>32&&abs(x+24)<2;
       if(junction)continue;
       strip(a,b,k*1.75,k*1.96,.08,.08,i%4?cream:edge);
       strip(a,b,k*1.75,k*1.75,0,.08,edge);

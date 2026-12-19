@@ -1,3 +1,4 @@
+import {tunnelJunction,roadStart,railStart} from './tunnel-junction.js';
 import {supercharger} from './supercharger.js';
 import {fallsRegion,tunnelEnd} from './regions.js';
 import {cream,steel,gold,white,wood} from './palette.js';
@@ -43,31 +44,34 @@ export function western(api){
   // begins above vertical jambs to clear the outboard upper windows.
   const arch=i=>[5.6*cos(i*PI/12),2.9+2.76*sin(i*PI/12)];
   const lining=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true});
+  const approachMaterial=lining.clone();
+  approachMaterial.roughness=.63;
   const reef=new T.Scene();
   const light={time:api.water.clock,solar:api.water.solar};
   const glassPass=lakeGlass(T,reef,light);
   const {glazing}=glassPass;
-  function flush(){
-    if(solid.length)finish(solid,lining,'GO corridor');
+  function flush(material=lining){
+    if(solid.length)finish(solid,material,'GO corridor');
     if(glass.length)finish(glass,glazing,'Lake glazing');
     solid.length=glass.length=colors.length=0;
   }
-  for(let i=0;i<2*(-37-tunnelEnd);i++){
+  for(let i=2*(-37-railStart);i<2*(-37-tunnelEnd);i++){
     if(i%96===0)flush();
     const x=-37-i*.5,a=section(x),b=section(x-.5);
     const strip=(r,h,s,k,c)=>quad(a.point(r,h),a.point(s,k),b.point(s,k),b.point(r,h),c);
+    if(x===-51)flush(approachMaterial);
     strip(-5.6,0,-1,0,ballast);
-    strip(-1,0,5.6,0,asphalt);
-    strip(-5.6,-.42,5.6,-.42,steel);
+    if(x<=roadStart)strip(-1,0,5.6,0,x>-51?0x55566a:asphalt);
+    strip(-5.6,-.42,x<=roadStart?5.6:-1,-.42,steel);
     strip(-4.24,.024,-1.76,.024,0x534b46);
     for(const r of [-3.68,-2.32]){
       strip(r-.065,.11,r+.065,.11,0xc7d6de);
       for(const k of [-.05,.05])strip(r+k,0,r+k,.11,steel);
     }
-    for(const r of [-.56,5.18])strip(r,.017,r+.065,.017,white);
-    if(i%6<3)strip(2.16,.02,2.26,.02,0xffbb43);
-    for(const r of [-1.16,5.36,-5.62]){
-      if(x>-39&&r<0)continue;
+    for(const r of x<=roadStart?[-.56,5.18]:[-.56])strip(r,.017,r+.065,.017,white);
+    if(x<=roadStart&&(i+4)%6<3)strip(2.16,.02,2.26,.02,0xffbb43);
+    for(const r of [-1,5.35,-5.62]){
+      if(x>roadStart&&r>0)continue;
       for(const k of [0,.25])strip(r+k,0,r+k,.46,0x907e76);
       strip(r,.46,r+.25,.46,cream);
     }
@@ -102,7 +106,7 @@ export function western(api){
     box(c,...mid,w,h,start.distanceTo(end)+.045,details).quaternion
       .setFromUnitVectors(new T.Vector3(0,0,1),end.sub(start).normalize());
   }
-  for(let x=-37;x>=tunnelEnd;x-=.5){
+  for(let x=railStart-.5;x>=tunnelEnd;x-=.5){
     const a=section(x);
 
     const yaw=-Math.atan((section(x+.1).point(-3)[2]-section(x-.1).point(-3)[2])/.2);
@@ -221,16 +225,14 @@ export function western(api){
       block(x+k*3.5,z-.86,1.8,.52);
     }
   }
-  box(cream,-38,-.15,11.15,2.24,.38,7.95);
-  box(asphalt,-37,-.14,16.7,.56,.27,6.6);
+  const approach=tunnelJunction(api);
   box(steel,-39.3,.41,11.5,.24,.82,2.2);
   box(gold,-39.3,.85,11.5,.26,.08,2.2);
   const end=fallsRegion.local(api);
   end.paths.push((x,z)=>x<=-140&&x>=-152&&z>-27.6&&z<-24.8?-7.19:null);
   paths.push((x,z)=>{
-    if(x<=-36.7&&x>=-39&&z>7.4&&z<14)return .04;
     if(x<=-39&&x>=-51&&z>7.4&&z<10.2)return .31;
-    if(x> -36.7||x<tunnelEnd)return null;
+    if(x>roadStart||x<tunnelEnd)return null;
     const a=section(x),r=(z-a.z)/a.scale;
     return r>-.69&&r<5.14?a.y:null;
   });
@@ -238,7 +240,7 @@ export function western(api){
   const lead=supercharger(end,-152.45,-7.5,-10.85,-1);
   const train=goTrain(api,section);
   const remoteStation=fallsRegion.query((x,z)=>x<=-140&&x>=-152&&z>-28&&z<-24.6);
-  return {train,lead,section,near,glassPass,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
+  return {train,lead,section,near,glassPass,station:(x,z)=>approach(x,z)||x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
 }
 
 // The road stops before the pedestrian crossing. Keep the track separate

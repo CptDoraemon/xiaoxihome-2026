@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -84,7 +84,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -100,7 +100,17 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
-    if(name.startsWith('Lens')){
+    if(name.startsWith('Junction')){
+      select('Camera views','GO Station');
+      setTime('Day');
+      for(let i=0;i<60;i++)tick();
+      tilt(170,portrait?-100:125);tick();
+      const rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:portrait?-760:-770,
+        clientX:rect.left+rect.width*(portrait?.5:.965),clientY:rect.top+rect.height*(portrait?.99:.68)}));
+      tick();capture('Mimico merge');
+      tilt(-140,-80);tick();capture('Tunnel approach');
+    }else if(name.startsWith('Lens')){
       select('Camera views','Lake skyline');
       for(let n=0;n<60;n++)tick();
       capture('Lake skyline');
