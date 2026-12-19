@@ -1,4 +1,5 @@
 // Local review only. No imports from the site or the shipped scene entry.
+import {point as sheetPoint} from './src/wuhan/layout.js';
 import plan from './wuhan-a4.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
 import {circuit,station,busPose,summits,sea} from './src/wuhan/ring.js';
@@ -131,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const stopView=viewSelector('wusheng');
 const hillView=viewSelector('hanyang'),towerView=viewSelector('crane'),riverView=viewSelector('jianghan');
 const angles=[...document.querySelectorAll('#angles button')];
 angles.forEach((b,i)=>b.onclick=()=>{
@@ -179,9 +181,21 @@ async function createView(){
     if(mode>=6)city.water.clock.value=seconds;
     if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
-    camera.fov=mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
+    camera.fov=mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===8&&river!==4){
+    if(mode===9){
+      const [x,z]=sheetPoint([167,651]),k=Math.max(1,1/camera.aspect);
+      const [eye,aim]=[
+        [[.28,2.32,6],[0,2.26,-1.5]],
+        [[.7,2,0],[0,1.88,-8]],
+        [[-1.24,2.2,1.16],[2.95,2.41,0]],
+        [[-.95,2.05,-.52],[-3.61,1.92,-2.38]],
+        [[.16,1.82,3.66],[3.36,1.23,2.55]],
+        [[1,12*k,-6],[0,.8,.85]]
+      ][stopView()];
+      camera.position.set(x+eye[0],eye[1],z+eye[2]);
+      camera.lookAt(x+aim[0],aim[1],z+aim[2]);
+    }else if(mode===8&&river!==4){
       const b=crossings[1],mid=b.length/2,k=Math.max(1,(river===3?1.65:1)/camera.aspect);
       const point=(u,y,d)=>new T.Vector3(b.x+u*Math.cos(b.yaw)-d*Math.sin(b.yaw),
         y,b.z-u*Math.sin(b.yaw)-d*Math.cos(b.yaw));
@@ -378,6 +392,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#wusheng').hidden=i!==9;
   $('#jianghan').hidden=i!==8;
   $('#hanyang').hidden=i!==7;
   $('#crane').hidden=i!==5;
@@ -402,12 +417,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#wusheng')tabs[9].click();
 if(location.hash==='#jianghan')tabs[8].click();
 if(location.hash==='#hanyang')tabs[7].click();
 if(location.hash==='#tower')tabs[5].click();

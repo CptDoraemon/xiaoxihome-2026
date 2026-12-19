@@ -384,6 +384,29 @@ const scene=new T.Scene(),map=world(T,scene);
   const [x,z]=entry('H16');
   assert.equal(x,entry('H12')[0]);
   assert.equal(x,entry('H08')[0]);
+  // Cross the landing from the west-facing exit, reach the boarding queue
+  // and bike rack, then walk north without cutting through either fixture.
+  {
+    const {x:mx,z:mz}=metro[0],exit=[mx-2.23,mz],path=[x,mz];
+    const [bx,bz]=shelters[0].at;
+    const visits=[exit,path,[bx,bz+1.04],path,[x,mz+2.58],[mx-2.1,mz+2.58],path,entry('H12')];
+    for(const [i,[u,v]] of visits.entries()){
+      if(!i)continue;
+      const [a,b]=visits[i-1];
+      for(let j=0;j<=100;j++)assert.ok(city.clear(a+(u-a)*j/100,b+(v-b)*j/100),'H16 connection '+i);
+    }
+    const canopies=city.scene.getObjectsByProperty('name','早点街红棚');
+    assert.equal(canopies.length,2);
+    const eye=new T.Vector3(exit[0],city.elevation(...exit)+1.28,exit[1]);
+    for(const stall of canopies){
+      const dir=stall.position.clone().add(new T.Vector3(0,1.86,.66)).sub(eye);
+      const ray=new T.Raycaster(eye,dir.clone().normalize(),0,dir.length()-.3);
+      for(const name of ['武胜路地铁口','武胜路公交站','武胜路站前']){
+        assert.equal(ray.intersectObject(city.scene.getObjectByName(name),true).length,0,'Awning obscured by '+name);
+      }
+    }
+    console.log('C04 station, shelter, rack and breakfast sightlines passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

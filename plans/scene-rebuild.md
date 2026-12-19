@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 Jianghan bridge ready for review. Await approval before C04. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 H16 Wusheng Road ready for review. Wait for approval before C05. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -679,3 +679,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - At the frozen 8.20-unit crossing use two shallow ribbed spans on a common wide pier, open railings, forked lights and stone-faced abutments. Continue the outer walkway to the Hanyang curve. The original ring supplies both sidewalks and the traffic surface.
 - Bridge opening probes, full double-decker clearance through the bend, both sidewalk directions (1.77 s running), A4.1, scene checks, multiplayer and production build passed. Local #jianghan has five angles. IAB desktop and simulated portrait captures in art_concept/wuhan/06c/C03.
+
+## C04 · H16 Wusheng Road
+
+- Replaced H16 masses and station proxies with street-facing shops, balconies, a cyan canopy, a bus shelter with a reader and separated cycle racks. H12 southern red awnings establish the school route. Move the stall geometry out of wusheng.js when adding service in C05. The subway threshold and parked bicycles are scenery until D5 and D1. Boarding remains in D.
+- Moved a tree out of the bridge lane and projected crossing stripes onto the slope. Station connections and two sightline probes passed. H16 to H08 remains 29.3 units and 6.17 s running. Frozen survey, full scene checks, multiplayer and production build passed. IAB desktop and simulated portrait views in art_concept/wuhan/06c/C04.

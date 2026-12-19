@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C04 · Wuhan preview details H16 street-level transit landmarks. Local #wusheng review adds six views. No new interaction or public API and no standard scene changes.
+
 C03 · Wuhan preview replaces the Jianghan First Bridge placeholder. Local #jianghan review adds five views including Route 64. No public API or standard scene changes.
 
 C02 · Wuhan preview details the Hanyang bend and Guishan TV tower. The local #hanyang review adds five camera positions. No new public API or standard scene changes.

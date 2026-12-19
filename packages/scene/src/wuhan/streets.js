@@ -1,3 +1,4 @@
+import {wusheng} from './wusheng.js';
 import {point,parcels,islands} from './layout.js';
 import {elevation,sea,hikes} from './ring.js';
 
@@ -128,6 +129,7 @@ export function buildStreets(kit,flat,solid,walls,links){
       prev=next;
     }
   }
+  const [wx,wz]=point([167,618]);
   for(const {points,kind,width} of streets){
     const [,tint,y]=styles[kind];
     for(const [i,[x,z]] of points.entries()){
@@ -144,9 +146,12 @@ export function buildStreets(kit,flat,solid,walls,links){
           }
         }else segment(prev,[x,z],width,tint,y);
       }
-      cyl(tint,x,elevation(x,z)+y-.012,z,width/2,.021,width/2,flat);
+      // A horizontal end cap would cut across the sloped zebra stripes.
+      if(x!==wx||z!==wz)cyl(tint,x,elevation(x,z)+y-.012,z,width/2,.021,width/2,flat);
     }
   }
+  // Project the Wusheng crossing onto the sloping pedestrian axis before batching.
+  for(let i=-3;i<=3;i++)segment([wx+i*.31,wz-1.22],[wx+i*.31,wz+1.22],.16,0xfff7df,.111);
   const geometry=new kit.T.BufferGeometry();
   geometry.setAttribute('position',new kit.T.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new kit.T.Float32BufferAttribute(colors,3));
@@ -154,12 +159,14 @@ export function buildStreets(kit,flat,solid,walls,links){
   const pavement=new kit.T.Mesh(geometry,new kit.T.MeshStandardMaterial({vertexColors:true,side:kit.T.DoubleSide}));
   pavement.receiveShadow=true;
   flat.add(pavement);
-  for(const [u,v,angle] of [[167,497,0],[167,618,0],[455,497,0],[669,367,0],[340,322,PI/2],[223,683,PI/2],[340,683,PI/2],[780,367,0]]){
-    const [x,z]=point([u,v]),cross=group(x,elevation(x,z)+.098,z,flat);
+  for(const [u,v,angle] of [[167,497,0],[455,497,0],[669,367,0],[340,322,PI/2],[223,683,PI/2],[340,683,PI/2],[780,367,0]]){
+    const [x,z]=point([u,v]);
+    const cross=group(x,elevation(x,z)+.098,z,flat);
     cross.rotation.y=angle;
     for(let i=-3;i<=3;i++)box(0xfff7df,i*.31,0,0,.16,.012,2.45,cross);
   }
-  for(const {x,z,name} of metro){
+  wusheng(kit,walls,metro[0],shelters[0]);
+  for(const {x,z,name} of metro.slice(1)){
     const h=elevation(x,z);
     box(ink,x,h+.09,z,3.7,.18,1.95,solid);
     for(const side of [-1,1]){
@@ -171,7 +178,7 @@ export function buildStreets(kit,flat,solid,walls,links){
     sign('M  '+name,x,h+1.86,z-1.09,3,scene).rotation.y=PI;
     walls.push([x,z,1.85,.98,h+2.14]);
   }
-  for(const {name,at:[x,z]} of shelters){
+  for(const {name,at:[x,z]} of shelters.slice(1)){
     const h=elevation(x,z);
     box(ink,x,h+.9,z,3.1,1.8,.12,solid);
     box(amber,x,h+1.88,z+.48,3.38,.16,1.17,solid);
