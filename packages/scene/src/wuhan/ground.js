@@ -1,5 +1,5 @@
 import {islands,parcels,contains} from './layout.js';
-import {elevation,sea,circle} from './ring.js';
+import {elevation,sea} from './ring.js';
 
 const colors={office:0x87b6da,park:0x99cc90,shop:0x95b3d8,school:0xf2c573,
   lane:0xe99772,home:0xbdaacd,hub:0x74bcc3,ridge:0x69ae87};
@@ -37,8 +37,7 @@ export function ground(T,kit){
       }
       for(const p of [a,b,c]){
         const h=elevation(p.x,p.y);
-        const inset=Math.max(0,Math.min(1,(8-Math.hypot(p.x-circle[0],p.y-circle[1]))/2));
-        vertices.push(p.x,y+h-.14*inset,p.y);
+        vertices.push(p.x,y+h,p.y);
         if(h>.3&&!y)tints.push(.17,.38,.19);
         else tints.push(color.r,color.g,color.b);
       }

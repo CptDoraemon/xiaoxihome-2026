@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A2.1 verified locally from 8568460, compact .14 scale accepted for arterial study. User requested Guishan, Sheshan and raised bridge now. See latest log and ignored plans/wuhan-v3.md. Stop for review before A2.2, no push. Preview Walk → Travel to → Wuhan, toggle Walk for plan.
+A2.1 Hanyang revision from 6c93a0b, direct curved link instead of roundabout. Local checks passed, waiting for review. Prior A2.1 verified locally from 8568460, compact .14 scale accepted for arterial study. User requested Guishan, Sheshan and raised bridge now. See latest log and ignored plans/wuhan-v3.md. Stop for review before A2.2, no push. Preview Walk → Travel to → Wuhan, toggle Walk for plan.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -603,3 +603,7 @@ Append implementation results, browser observations, test coverage and the next 
 - New ring and arterial modules, local relief, massing, street camera and test captures. Moved shore and mall after initial bus path went off the bank. Sampled both walks and bus corners around the full circuit. Initial IAB review found a terrain overlap on the turn and an airport guard reaching the ring. Corrected both, extended height sampling around the Han bridge. Added full-loop footprint and sidewalk checks. Recheck IAB, tests and build.
 - Fine-grained sampling found a remaining W05 corner, now set back. Ring sweep 2.065 within 2.12, both walks passed over 455.49 units. Reversed apron winding after browser inspection. Full pass running.
 - Flattened the inner turn after the latest image showed the apron climbing Guishan. Peak animated pitch 0.3504 rad. Full scene regression, production build, HTML lazy check, Islands, IslandsPhone, Wuhan and WuhanPhone passed. Captures in ignored art_concept/wuhan/06c/A2-1. Simulated portrait only. Relative to water, deck 9, summits 14/13, roundabout about 4.85. No passenger interaction or traffic AI. Review before A2.2.
+
+## Hanyang bend
+
+- Removed turning apron, island and special terrain blending. Retained the original arc and extended the center dashes. Arrival now on the outer sidewalk. Full scene regression, both walks, bus sweep, IAB Islands and IslandsPhone, production build and lazy HTML check passed. Updated A2-1/bend.jpg, plan, aerial, span and portrait. No push.

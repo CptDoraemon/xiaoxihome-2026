@@ -1,4 +1,4 @@
-import {route,station,circuit,halfRoad,halfDeck,circle,busPose,vehicle,elevation} from './ring.js';
+import {route,station,circuit,halfRoad,halfDeck,busPose,vehicle,elevation} from './ring.js';
 import {point} from './layout.js';
 
 const {sin,cos,hypot}=Math;
@@ -32,18 +32,17 @@ function testBus(kit){
 }
 
 export function arterial(kit,flat){
-  const {T,box,cyl}=kit;
+  const {T,box}=kit;
   const vertices=[],tints=[],indices=[];
   // Build shared strips so the pavement bends through the turns without
   // seams between straight boxes. The raised verges belong to walkers.
-  function band(left,right,y,color,path=route){
+  function band(left,right,y,color){
     const c=new T.Color(color);
-    for(const [i,p] of path.entries()){
+    for(const [i,p] of route.entries()){
       const n=vertices.length/3;
       for(const o of [left,right]){
         const x=p.x-sin(p.a)*o,z=p.z+cos(p.a)*o;
-        const inset=path===route&&Math.hypot(x-circle[0],z-circle[1])<4.5 ? .09 : 0;
-        vertices.push(x,elevation(x,z)+y-inset,z);
+        vertices.push(x,elevation(x,z)+y,z);
         tints.push(c.r,c.g,c.b);
       }
       if(i)indices.push(n-2,n-1,n,n,n-1,n+1);
@@ -54,11 +53,6 @@ export function arterial(kit,flat){
     band(sign<0?-halfDeck:halfRoad,sign<0?-halfRoad:halfDeck,.127,0xdddbca);
     band(sign*2.01-.047,sign*2.01+.047,.122,0xfbc668);
   }
-  // Sample the turning apron on the same slope as the adjoining lanes.
-  const [x,z]=circle;
-  const round=Array.from({length:81},(_,i)=>({x,z,a:-Math.PI*i/40}));
-  for(let i=0;i<10;i++)band(2+i*.25,2.25+i*.25,.17,0x45586c,round);
-  band(2.01,2.14,.18,0xfbc668,round);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
@@ -79,11 +73,9 @@ export function arterial(kit,flat){
     box(0xf9f5de,p.x,p.y+.122,p.z,l,.018,w,flat).rotation.set(0,-p.a,slope,'YXZ');
   }
   for(let s=1;s<circuit;s+=3.25){
-    if((s>4&&s<circuit-12)&&crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
+    if(crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
   }
   for(const s of crossings)for(let j=-4;j<=4;j++)paint(s,j*.43,.26,1.04);
 
-  cyl(0xdddbca,x,2.45,z,2,.25,2,flat);
-  cyl(0x98bf71,x,2.57,z,1.82,.1,1.82,flat);
   return testBus(kit);
 }

@@ -37,7 +37,6 @@ export const circuit=distance;
 export const lane=.98,halfRoad=2.12,halfDeck=3.4;
 export const sea=-2.38;
 export const summits=[point([121,813]),point([650,967])];
-export const circle=point([41+5/.14,889-5/.14]);
 const clamp=t=>min(1,max(0,t));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
 // Use a short vertical easement at each end of a constant grade.
@@ -92,17 +91,7 @@ export function elevation(x,z){
   const [a,b]=summits[x<-49?0:1];
   const peak=x<-49?11.5:10.5;
   const hill=peak*smooth((13-hypot(x-a,z-b))/9.5);
-  const ground=y+(hill-y)*smooth((d-3.55)/4.2);
-  if(x<-80){
-    const r=hypot(x-circle[0],z-circle[1]);
-    if(r<6.65){
-      const dx=x-circle[0],dz=z-circle[1];
-      const inside=2.35+.21*max(0,dx+.7)-.14*max(0,-dz);
-      const blend=smooth((r-4.53)/(2.12-.96*smooth(dz/5)));
-      return 2.35+(inside-2.35)*(1-blend)*smooth((r-2.1)/1.35)+(ground-2.35)*blend;
-    }
-  }
-  return ground;
+  return y+(hill-y)*smooth((d-3.55)/4.2);
 }
 export function roadDistance(x,z){
   let d=Infinity;

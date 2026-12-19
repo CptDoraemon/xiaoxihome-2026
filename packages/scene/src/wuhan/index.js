@@ -1,6 +1,6 @@
-import {elevation,sea} from './ring.js';
+import {elevation,sea,station} from './ring.js';
 import {stage} from './flight.js';
-import {crossings,parcels,point} from './layout.js';
+import {crossings,parcels} from './layout.js';
 import {land,ground} from './ground.js';
 import {buildStudy} from './massing.js';
 
@@ -39,7 +39,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     places[name]=[x-length/2*sin(yaw)+right*cos(yaw),z-length/2*cos(yaw)-right*sin(yaw),yaw];
   }
   places[airport]=[gate[0]-5.4,gate[1],-PI/2];
-  places['汉阳转盘']=[...point([66,892]),-PI/2];
+  const bend=station(-4,2.68);
+  places['汉阳弯道']=[bend.x,bend.z,-PI/2-bend.a];
   for(const parcel of parcels)places[parcel.id+' '+parcel.name]=parcel.entry;
   const stops=Object.entries(places);
 
