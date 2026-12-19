@@ -6,5 +6,6 @@ packages/scene/dist/
 /plans/scene-checkpoint.md
 /plans/scene-checkpoint.md.*.tmp
 /plans/wuhan-v3.md
-/art_concept/wuhan/
+/art_concept/wuhan/*
+!/art_concept/wuhan/*.webp
 /art_concept/drafts/
