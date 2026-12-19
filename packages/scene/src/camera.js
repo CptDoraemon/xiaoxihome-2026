@@ -1,6 +1,6 @@
 import {insideCar,carScale} from './driving.js';
 import {caveMouth,fallsRegion,woods,field,aquariumSite} from './regions.js';
-import {guards} from './valley-trails.js';
+import {guards,guardianRise} from './valley-trails.js';
 
 const {abs,hypot,min,sin,cos,max}=Math;
 const smooth=t=>{t=min(1,max(0,t));return t*t*(3-2*t)};
@@ -23,6 +23,7 @@ export function orbitFloor(map,x,z){
 }
 const portal=-79;
 const lumiX=fallsRegion.dx+guards.lumi[0],lumiZ=fallsRegion.dz+guards.lumi[1];
+const crown=(x,z)=>hypot(x-lumiX,z-lumiZ)<3.76;
 const stairs=(x,z)=>abs(x-lumiX)<2.2&&abs(z-lumiZ)<3.6;
 const chamber=(x,z)=>hypot(x+16,z-10.75)<2.78;
 
@@ -30,7 +31,7 @@ const chamber=(x,z)=>hypot(x+16,z-10.75)<2.78;
 export function indoorWalk(map,city,tower,{x,y,z}){
   if(city.active)return city.moving||city.level==='Lobby'||city.level==='Terrace'&&chamber(x,z);
   if(tower.active)return tower.moving||tower.label!=='CN Tower patio';
-  if(x<caveMouth)return y<14.95&&stairs(x,z);
+  if(x<caveMouth)return y<17.95+guardianRise&&stairs(x,z);
   if(x<portal&&map.west.near(x,z))return true;
   if(map.york.indoors(x,z))return y<map.york.roof-.075||abs(x+16)<6.1;
   if(hypot(x-map.park.home[0],z-15)<6.9)return map.park.opening<.95;
@@ -43,9 +44,12 @@ function walkBlock(map,zone,x,y,z){
   switch(zone){
     case 'threshold':
       return map.cameraBlocked(x,y,z)||y<.24;
-    case 'valley':
-      return x>=caveMouth||stairs(x,z)&&y<15.18||
-        hypot(x-lumiX+1.37,z-lumiZ)<1.08&&y<17.4||map.falls.height(x,z,true)>y-.24;
+    case 'valley':{
+      const deck=map.falls.surface(x,z,y);
+      if(deck!=null&&y<deck+.34)return true;
+      return x>=caveMouth||stairs(x,z)&&y<18.18+guardianRise||
+        crown(x,z)&&y<18.24+guardianRise||map.falls.height(x,z,true)>y-.24;
+    }
     case 'cut':
       return y<map.west.section(x).y+.24||abs(z-14.5)>5.28&&y<.75||
         x<portal&&(abs(z-14.5)>5||y> -3.6);
@@ -125,7 +129,9 @@ export function walkCamera(map,city,tower){
       // Only lift the chase arm if that clears an obstacle. Never rotate
       // the movement heading or change the user's stored drag angles.
       let want=0;
-      if(!inside&&base<min(goal-.15,2.3)){
+      // On steep trails a lift can turn an intentional look up at a
+      // guardian into a view of the boards underfoot.
+      if(!inside&&!(area==='valley'&&pitch<-.2)&&base<min(goal-.15,2.3)){
         let best=base;
         for(const step of [.14,.34,.56]){
           const up=min(step,.88-pitch);

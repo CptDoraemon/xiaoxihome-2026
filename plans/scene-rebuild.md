@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** York plaza, Canadian flag, reception logo and porch camera fixes verified locally with toronto-CcaFaIah.js. Live remains 0a3677c. Preserve unrelated work.
+**Current handover status.** Niagara guardians, trails, open tangerine deck and bridge panorama verified locally. Production docs rebuilt. No publication requested for this milestone. Published York b2928d1.
 
 ## Checkpoints before compaction
 
@@ -543,3 +543,7 @@ Append implementation results, browser observations, test coverage and the next 
 - Follow-up supersedes the banners. Redrew the supplied York U mark on the central plaque and removed both Y standards. Calculus now pairs the derivative and integral of x squared with a tangent and shaded area.
 - Removed the coincident island and entrance floors. Each upper slab includes the entire circular gallery and all landings, with continuous handrails and recessed lighting. Full geometry suite including ground and upper-face probes passed. Desktop and simulated portrait York routes completed, including the walk from the west classroom to the second floor and from the lobby to calculus. Production build passed. No physical mobile check.
 - York plaza follow-up. Removed front lettering, retained rear Vari Hall label and reused the U logo on the desk. Replaced circular pigeon paths with staggered flights between irregular feeding spots. Drew a separate 11-point maple leaf and softened flag motion. Fixed porch camera clipping. Geometry and production builds passed. Built-in Maple, York, YorkPhone and Fountain routes completed, with portrait simulated.
+
+### Niagara upstream guardians and tangerine summit
+- Reworked both capybaras, upstream ridge trails and cave roof. Retained the cave station and added Falls panorama at midspan. Lumi summit is outdoors on the fruit itself, with a perimeter rail and seventh stair flight. Adjusted arrival to frame Lulu on portrait displays.
+- Geometry including the open summit, both walking directions, bridge rays and vault cover passed. Production build passed. Built-in Guardians, CaveRidge, Niagara, NiagaraPhone, Valley, ValleyPhone, Lumi, Through, Lookouts and OrbitFalls completed. Reviewed descent through station into the tunnel. Portrait simulated, no physical phone test. See plans/niagara-rebuild.md for profile.

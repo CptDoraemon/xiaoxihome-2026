@@ -28,3 +28,9 @@ Continue autonomously in this thread on main, starting at ceb1953. 40117e5 added
 - Guardian follow-up from 0920109. Baseline profile at 1280×720 DPR1 Niagara 38 draws 254k tris 16.7 ms mean 17.0 p95. Symmetric guarded spurs, new Lumi stairs orientation, Lulu lookout and six-sided fir crowns underway. Check both portrait and landscape, rerun profile and production.
 
 - Guardians face north at x -174 and -258, z 16.5. Adjusted telescope focus beyond ledge. IAB Valley, ValleyPhone, Lumi summit to glass tunnel, Niagara, NiagaraPhone, Lookouts, OrbitFalls, Through and FarArrival completed. Fixed the walkthrough steering around the rotated summit hatch. Desktop full profile at 1280×720 high Niagara 60 fps 16.7 ms mean 16.9 ms p95 43 draws 235k tris. Portrait profile.html?niagara at 390×844 DPR1 auto medium upscaled 60 fps 16.7 ms mean 16.9 ms p95 37 draws 232k tris. Built-in browser only, six seconds steady after two seconds settling per stop. No physical handset or thermal test.
+
+### Upstream guardians and open tangerine summit
+
+- Lumi and Lulu now stand at (-162.5, 44) and (-269.5, 44) in gorge coordinates. Sculpted both banks, covered the exposed cave vault and retained the station, telescope and suspension bridge. Follow Cliff walk to Lumi or Forest trail toward Falls overlook for the Lulu ascent.
+- The fruit itself is the outdoor deck. Seven flights reach local elevation 18 above the guardian origin, with a protected hatch and a perimeter rail. No glass enclosure. The bridge offers Falls panorama.
+- In-app browser, 1280 by 720 automatic medium upscaled, six seconds after settling. Niagara averaged 16.7 ms, p95 17.5 ms, 45 draws, 269k triangles. This is a desktop sample, not a phone benchmark.

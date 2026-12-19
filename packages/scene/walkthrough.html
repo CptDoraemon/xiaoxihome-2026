@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -105,7 +105,34 @@ async function run(name){
       while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
       key(code,false);
     };
-    if(name==='Maple'){
+    if(name==='Guardians'){
+      setTime('Day');
+      for(const side of [1,-1]){
+        select('Camera views','Niagara');
+        for(let i=0;i<65;i++)tick();
+        tilt(120);tick();
+        const rect=canvas.getBoundingClientRect();
+        const zoom=(deltaY,x,y)=>canvas.dispatchEvent(new WheelEvent('wheel',{deltaY,
+          clientX:rect.left+x*rect.width,clientY:rect.top+y*rect.height}));
+        zoom(440,.5,.5);tick();
+        zoom(-1190,.5-side*.37,.133);tick();
+        tilt(-121);tick();capture(side>0?'Lumi':'Lulu');
+        tilt(49,120*side);tick();capture('Profile');
+        tilt(161);tick();capture('Crown');
+      }
+    }else if(name==='CaveRidge'){
+      select('Camera views','Niagara');
+      setTime('Day');
+      for(let i=0;i<64;i++)tick();
+      tilt(256);tick();
+      const rect=canvas.getBoundingClientRect();
+      const zoom=(deltaY,x,y)=>canvas.dispatchEvent(new WheelEvent('wheel',{deltaY,
+        clientX:rect.left+x*rect.width,clientY:rect.top+y*rect.height}));
+      zoom(440,.5,.5);tick();
+      zoom(-1000,.055,.97);tick();capture('Station roof');
+      tilt(-116,237);tick();capture('Cave and terrace');
+      tilt(36,-460);tick();capture('Shoreline');
+    }else if(name==='Maple'){
       select('Camera views','York University');
       setTime('Day');
       for(let i=0;i<65;i++)tick();
@@ -247,10 +274,15 @@ async function run(name){
       setTime('Day');
       for(let n=0;n<64;n++)tick();
       key('KeyG',true);key('KeyG',false);
-      for(const stop of ['Niagara','Lumi summit','Lulu lookout','Suspension bridge','Mist walk','Forest trail','Falls overlook','Mountain lookout']){
+      for(const stop of ['Niagara','Lumi entrance','Lumi summit','Lulu lookout','Suspension bridge','Mist walk','Forest trail','Falls overlook','Mountain lookout']){
         select('Teleport',stop);
         for(let n=0;n<6;n++)tick();
         capture(stop);
+        if(stop==='Lumi summit'){tilt(95,-524);tick();capture('Open fruit deck')}
+        if(stop==='Suspension bridge'){
+          key('KeyE',true);key('KeyE',false);tick();capture('Falls panorama');
+          key('KeyE',true);key('KeyE',false);tick();
+        }
         await new Promise(requestAnimationFrame);
       }
     }else if(name.endsWith('Arrival')){
@@ -291,10 +323,10 @@ async function run(name){
       const cliff=trails['Cliff walk'],mist=trails['Mist walk'],bridge=trails['Suspension bridge'];
       const forest=trails['Forest trail'],mountain=trails['Mountain lookout'];
       await walk([...cliff,...mist.slice(1,-1),[-195,0,34]],'Mist walk');
-      await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Suspension bridge');
+      await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Falls panorama');
       const lulu=trails['Lulu lookout'];
-      await walk([forest[0],...lulu.slice(0,-1),[-254,0,2.2]],'Lulu lookout');
-      await walk([...lulu.slice(0,-1).reverse(),...forest.slice(2,7),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
+      await walk([...forest.slice(0,-2),...lulu.slice(0,-1),[-279.1,0,34.85]],'Lulu lookout');
+      await walk([...lulu.slice(0,-1).reverse(),...forest.slice(6,-2).reverse(),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
       await walk([...mountain.slice(0,-1).reverse(),...forest.slice(7,-1),[-269.5,0,27]],'Falls overlook');
       await walk([...forest.slice(0,-1).reverse(),...cliff.slice().reverse(),[-161.9,0,-13.6]],'Niagara');
     }
@@ -488,19 +520,27 @@ async function run(name){
     if(name==='Lumi'){
       select('Teleport','Lumi summit');
       capture('Summit');
-      hold('ArrowRight',2.24/2);
+      hold('ArrowRight',1.46/2);
       const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
-      // Skirt the open hatch to reach the top landing.
-      walk('D',1.8);walk('W',6.33);walk('A',1.8);
-      for(let flight=6;flight>0;flight--){
-        hold('ArrowLeft',Math.PI/2);
+      for(let flight=7;flight>0;flight--){
+        if(flight<7)hold('ArrowLeft',Math.PI/2);
         walk('W',5.6);
         if(flight%2===0)capture('Flight '+flight);
         if(flight>1)walk('D',2);
       }
       walk('W',1.7);
       capture('Trail');
-      walk('W',18);
+      const approach=trails['Lumi approach'].slice().reverse();
+      let heading=0;
+      for(let i=1;i<approach.length;i++){
+        const a=approach[i-1],b=approach[i];
+        const yaw=Math.atan2(a[0]-b[0],a[2]-b[2]);
+        const turn=yaw-heading;
+        hold(turn>0?'ArrowLeft':'ArrowRight',Math.abs(turn)/2);
+        walk('W',Math.hypot(a[0]-b[0],a[2]-b[2]));
+        heading=yaw;
+        if(i%3===0)capture('Ridge '+i);
+      }
       tilt(-20);
       capture('Cliff');
       hold('ArrowRight',Math.PI/4);

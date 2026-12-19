@@ -475,6 +475,7 @@ export function world(T,scene) {
   const [tx,ty,tz]=trail.telescope.eye;
   const lookout={...trail.telescope,eye:[tx+fallsRegion.dx,ty,tz+fallsRegion.dz]};
   const overlooks=[...seats,forest.telescope,lookout,forest.bench,forest.bed,
+    {label:'Falls panorama',eye:[fallsRegion.dx-216,-5.62,fallsRegion.dz-4.95],yaw:Math.PI,pitch:-.24,fov:108,panorama:true},
     {label:'Sit by the falls',eye:[fallsRegion.dx-160,-6.46,fallsRegion.dz-20.86],yaw:-Math.PI+.1,pitch:.02}];
   for(const sign of [-1,1])for(const offset of [2.45,5.87]){
     overlooks.push({label:'Sit by the rink',eye:[-16+sign*offset-(sign>0&&offset>5?.56:0),1.1,26.96],yaw:0,pitch:.08});

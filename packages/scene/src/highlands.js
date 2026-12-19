@@ -1,4 +1,4 @@
-import {guards} from './valley-trails.js';
+import {guards,guardianRise,bankDeck} from './valley-trails.js';
 import {section} from './western.js';
 import {fallsRegion} from './regions.js';
 // Local coordinates. The river runs north from the high plateau.
@@ -14,6 +14,11 @@ function smooth(a,b,x){
 }
 export function randomStream(seed){
   return ()=> (seed=seed*16807%2147483647)/2147483647;
+}
+
+function guardDistance(x,z){
+  const [gx,gz]=x>centre?guards.lumi:guards.lulu;
+  return hypot(x-gx,z-gz);
 }
 
 function elevation(x,z){
@@ -38,32 +43,39 @@ function elevation(x,z){
     h=wall+(h-wall)*smooth(5,26,bank);
     h=max(h,-20+smooth(-116,-143,z)*46);
   }
-  // Round the plateau shoulders into smaller ledges at either side.
-  if(z<32&&river>0)h+=smooth(15,32,z)*smooth(0,9,river)*max(0,top+3+folds-h);
-  // The viewing terrace, guardian and station occupy the east bank.
-  if(x>-186&&x<-156&&z>-26&&z<29){
-    h=min(h,-10.8+.65*folds);
+  // Fold the two banks up to the lip. Keep a low cut at the station
+  // and taper the inner faces into the basin below the curtain.
+  if(x>-186&&x<-156&&z>-26&&z<8){
+    h+=(min(h,-10.8+.65*folds)-h)*(1-smooth(-6,8,z))*smooth(-26,-17,z)*smooth(-186,-177,x);
   }
-  // Twin rock spurs project into the gorge. Leave clear space under
-  // Lumi's doorway and a notch for the river between the pedestals.
-  if(z>-8&&z<32){
-    const [gx,gz]=x>centre?guards.lumi:guards.lulu;
-    const r=hypot(x-gx,z-gz);
-    const bank=abs(x-centre)-42;
-    const shelf=-5.6+folds*.7+smooth(0,18,bank)*12;
-    h+=smooth(-8,8,z)*(1-smooth(24,32,z))*(max(h,shelf)-h)*smooth(-11,0,bank);
-    h+=(min(h,-4.1)-h)*(1-smooth(6,10,r));
+  if(z>-9&&z<63){
+    const lateral=abs(x-centre);
+    const spine=51+4*sin(z*.25)+(x<centre?6:0);
+    const climb=smooth(-8,37,z),blend=smooth(38,51,lateral)*(1-smooth(64,85,lateral));
+    const ridge=-9+climb*29+folds*1.5+6*(1-smooth(1,13,abs(lateral-spine)));
+    if(z<32)h+=(ridge-h)*blend*smooth(-9,1,z);
+    const r=guardDistance(x,z);
+    // A higher western saddle puts the visitor close to Lulu's eye line.
+    h+=9*(1-smooth(2,13,hypot(x+281,z-37)));
+    const shelf=bankDeck-.71+.28*folds;
+    h+=(shelf-h)*(1-smooth(6,16,r))*smooth(48,51,lateral);
   }
-  // Leave open space around the cave and rail approach. The station's
-  // own vault closes the opening rather than a triangle across its doors.
-  if(x>-163&&x<-130&&z>-31&&z< -9)h=-20;
-  // Leave water above the glass tunnel. Its last rock-lined ribs nest
-  // into the shore, which rises above the roof of the cave.
-  if(x>-140){
+  // The same ground mesh covers the station and meets the lake. Keep the
+  // submerged rail approach between the lake surface and the tunnel crown.
+  if(x>-164){
     const inlet=abs(z+fallsRegion.dz-section(x+fallsRegion.dx).z);
     const shore=smooth(-139,-62,x+12*sin(z*.045));
-    const mouth=smooth(-142,-137,x)*(1-smooth(14,38,inlet));
-    h+=(min(-26,h)-h)*max(shore,mouth);
+    h+=(min(-26,h)-h)*shore;
+    const headland=smooth(-158.8,-155,x)*(1-smooth(-139,-117,x+3*sin(z*.32)))*
+      smooth(-48,-31,z)*(1-smooth(13,33,z));
+    const crown=3.2+1.4*folds+6*(1-smooth(0,17,hypot(x+150,z+18)));
+    h+=(max(h,crown)-h)*headland;
+    const beach=-1.18+.12*cos(z*.41+x*.38);
+    const mouth=smooth(-140,-126,x+2.8*sin(z*.51)+cos(z*.25))*(1-smooth(6,32,inlet));
+    h+=(min(h,beach)-h)*mouth;
+    // Only keep the shelf over the final portal. The open-water part
+    // of the tunnel must remain clear of the terrain's distance fade.
+    if(x>-140&&x< -128&&inlet<11)h=max(h,beach);
   }
   return h;
 }
@@ -85,9 +97,17 @@ export function mountains(api,parent,paths){
     const x=centre+u,z=v;
     const range=hypot(u,v);
     const jitter=range<90?.76:range<160?1.4:5;
-    const px=x+(rand()-.5)*jitter,pz=z+(rand()-.5)*jitter;
+    let px=x+(rand()-.5)*jitter,pz=z+(rand()-.5)*jitter;
+    // Anchor the steep station face to the vault rather than letting
+    // jittered mountain triangles run through the terrace or platform.
+    const station=z>=-32&&z<=-6;
+    if(station&&x===-160)px=-159.45;
+    if(station&&x===-158)px=-158.58;
     let y=elevation(px,pz);
     if(range<110)y=paths.cut(px,pz,y);
+    if(station&&x>=-158&&x<=-138)y=max(y,3.6+1.2*sin(z*.36)+.45*cos(x*.72));
+    if(x>=-158&&x<=-146&&z>-36&&z<32)y=max(y,1.5+.78*cos(z*.36));
+    if(station&&x===-160&&z>=-24&&z<=-8)y=min(y,-10);
     return [px,y,pz];
   }));
   const normal=new T.Vector3(),edge=new T.Vector3();
@@ -106,11 +126,16 @@ export function mountains(api,parent,paths){
     positions.push(...a,...b,...c);
     for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
     if(d<165&&flat>.62&&y>-10&&y<42&&rand()<(d<86?.132:.045)&&paths.clear(x,z,3.2)&&
-       !(x>-186&&x< -134&&z>-32&&z<8)&&hypot(abs(x-centre)-42,z-16.5)>8&&!(z>29&&abs(x-centre)<51)&&
-       !(x>-141&&abs(z+20.5)<16))trees.push([x,y,z]);
+       !(x>-186&&x< -158&&z>-32&&z<8)&&guardDistance(x,z)>8&&!(z>29&&abs(x-centre)<51)&&
+       !(x>-141&&abs(z+20.5)<16)&&!(x>-155&&y<.15))trees.push([x,y,z]);
   }
   for(let j=1;j<grid.length;j++)for(let i=1;i<grid.length;i++){
-    const a=points[j-1][i-1],b=points[j][i-1],c=points[j][i],d=points[j-1][i];
+    let a=points[j-1][i-1],b=points[j][i-1];
+    const c=points[j][i],d=points[j-1][i];
+    // Fold just the top of the cliff into a lintel above the walking opening.
+    if(grid[i]+centre===-158&&grid[j]>=-20&&grid[j]<=-16){
+      a=[a[0],-.42,a[2]];b=[b[0],-.42,b[2]];
+    }
     if(rand()<.5){triangle(a,b,c);triangle(a,c,d)}
     else{triangle(a,b,d);triangle(b,c,d)}
   }
@@ -124,8 +149,10 @@ export function mountains(api,parent,paths){
       uniform float sunlight;
       uniform vec3 hazeColor;
       varying vec3 tint;
+      varying vec3 terrainPoint;
       void main(){
         vec3 p=position;
+        terrainPoint=p;
         float approach=length(cameraPosition.xz-gorge-vec2(-216.,0.));
         float range=length((modelViewMatrix*vec4(p,1.)).xyz);
         float mist=1.-exp(-pow(range/272.,1.42));
@@ -136,7 +163,9 @@ export function mountains(api,parent,paths){
       }`,
     fragmentShader:`
       varying vec3 tint;
+      varying vec3 terrainPoint;
       void main(){
+        if(terrainPoint.x>-133. && terrainPoint.y<-.87)discard;
         gl_FragColor=vec4(tint,1.);
         #include <colorspace_fragment>
       }`
@@ -157,8 +186,8 @@ export function mountains(api,parent,paths){
   for(const [x,z] of Object.values(guards))for(let i=0;i<19;i++){
     const a=i*Math.PI*2/19,u=x+5.3*cos(a),v=z+5.3*sin(a);
     if(!paths.clear(u,v,2.8))continue;
-    rock(i%2?0x69505a:0x89655c,u,-9,v,2.1,6.4,2.1,parent);
-    rock(i%3?0x699448:0x83a249,u,-3.35,v,2.15,.64,2.03,parent);
+    rock(i%2?0x69505a:0x89655c,u,guardianRise-9,v,2.1,6.4,2.1,parent);
+    rock(i%3?0x699448:0x83a249,u,bankDeck-.35,v,2.15,.64,2.03,parent);
   }
   // Staggered shale ledges break up the cliffs at the crest.
   for(const sign of [-1,1])for(let j=0;j<6;j++){
@@ -170,13 +199,23 @@ export function mountains(api,parent,paths){
       if(j===5||rand()<.23)rock(0x739249,x,y+3.7,z-.55,3,.87,3.4,parent);
     }
   }
+  // Broken vertical strata along the flanks of the falls. Root each rib
+  // below pool level and stop below the trail, leaving the views open.
+  for(const side of [-1,1])for(let i=0;i<14;i++){
+    const z=2+i*2.15,x=axis(z)+side*(width(z)+3.7+sin(i)*.85);
+    const h=paths.cut(x,z,elevation(x,z));
+    if(h<pool+2||!paths.clear(x,z,3.5))continue;
+    const base=pool-3,top=h-.7;
+    rock(i%3?0x805f5b:0x68525a,x,(base+top)/2,z,2.75,(top-base)*.61,2.48,parent);
+    if(i%3!==1)rock(0x71934b,x,top-.3,z,2.36,1.27,2.39,parent);
+  }
   // Broken basalt columns and pale strata beneath the turf.
   for(const side of [-1,1])for(let i=0;i<85;i++){
     const z=-105+i*1.65,x=axis(z)+side*(width(z)+2.6+rand()*2);
-    if(hypot(abs(x-centre)-42,z-16.5)<10||side<0&&z>27||!paths.clear(x,z,4.7)||x>-183&&z>-27&&z<29)continue;
+    if(guardDistance(x,z)<10||side<0&&z>2||!paths.clear(x,z,4.7)||x>-183&&z>-27&&z<29)continue;
     const h=paths.cut(x,z,elevation(x,z));
     rock(i%2?0x785e58:0x604e54,x,h-8,z,2.9,9.5,2.6,parent);
-    rock(0x839846,x,h+1,z,2.87,.94,2.6,parent);
+    rock(0x839846,x,h-.34,z,2.72,1.21,2.58,parent);
   }
   // The orbit bound includes entire mountain crowns. A chase camera needs
   // the actual triangle under its probe, including the cuts along trails.
@@ -202,7 +241,7 @@ export function mountains(api,parent,paths){
     const i=grid.findIndex(v=>v>=x-centre),j=grid.findIndex(v=>v>=z);
     if(walking)return ground(x,z,i,j);
     // Include the two crowns when orbiting close to a guardian.
-    let y=17-42*smooth(8,18,hypot(abs(x-centre)-42,z-16.5));
+    let y=21.6+guardianRise-(46.6+guardianRise)*smooth(8,18,guardDistance(x,z));
     for(let a=j-3;a<=j+2;a++)for(let b=i-3;b<=i+2;b++){
       const v=points[a]?.[b];
       if(!v)continue;

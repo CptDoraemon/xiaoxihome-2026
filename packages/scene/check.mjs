@@ -3,6 +3,7 @@ import {gaits,footMotion} from './src/locomotion.js';
 import {cabinPuppy} from './src/puppy.js';
 import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
+import {guards,guardianRise,trails} from './src/valley-trails.js';
 import {walks} from './src/promenades.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 import {walkEntry,walkSpawn} from './src/walk-entry.js';
@@ -257,7 +258,7 @@ for(const {eye:[x,y,z],yaw,label} of benches){
   const hall={active:true,level:'Terrace'};
   assert.ok(room(-16,3.4,10.75,hall)&&!room(-12.32,3.4,9.9,hall),'Council doors');
   assert.ok(!room(14.18,24.84,-15.08,{},{active:true,label:'CN Tower patio'}));
-  assert.ok(room(-444,6,246.5)&&!room(-444,15,246.5),'Lumi stairs');
+  assert.ok(room(fallsRegion.dx+guards.lumi[0],6+guardianRise,fallsRegion.dz+guards.lumi[1])&&!room(fallsRegion.dx+guards.lumi[0]-1,18+guardianRise,fallsRegion.dz+guards.lumi[1]+2.8),'Lumi stairs');
   assert.ok(room(-80,-7.5,14.5)&&!room(-75,-5.5,14.5),'Tunnel mouth');
   const lens=walkCamera(map,{},{});
   const p=new T.Vector3(),focus=new T.Vector3();
@@ -1489,7 +1490,7 @@ console.log('Mimico road seams, turns and station access passed');
       assert.ok(Math.abs(point.x)<1&&Math.abs(point.y)<.93,'Summit landmark framing');
     }
   }
-  assert.equal(map.overlooks.filter(s=>s.fov).length,2);
+  assert.equal(map.overlooks.filter(s=>s.fov&&!s.panorama).length,2);
   for(const spot of map.overlooks)assert.ok(spot.eye.every(Number.isFinite)&&Number.isFinite(spot.yaw));
   const [x,z]=destinations['Pine ridge'];
   const [u,,v]=map.forest.telescope.eye;
@@ -1690,17 +1691,17 @@ console.log('Mimico road seams, turns and station access passed');
 {
   const {destinations}=map.falls;
   const surface=(x,z,y)=>map.falls.surface(...fallsRegion.point(x,z),y);
-  const {trails,guards}=await import('./src/valley-trails.js');
   const [gx,gz]=guards.lumi;
-  const stair=(u,y,v)=>[gx+v,y,gz-u];
+  const stair=(u,y,v)=>[gx+v,y+guardianRise,gz-u];
   const route=[[-158.3,-7.5,-18.5],[-161.4,-7.5,-18.5],[-161.4,-7.5,-14],[-161.9,-7.5,-14],
     ...trails['Cliff walk'].slice(0,-1),...trails['Lumi approach'].slice(1),stair(2,-3,-1)];
-  for(let i=0;i<6;i++){
+  for(let i=0;i<7;i++){
     const k=i%2?1:-1,y=i*3;
     route.push(stair(2*k,y,k),stair(2.8*k,y,k));
-    if(i<5)route.push(stair(2.8*k,y,-k),stair(2*k,y,-k));
+    if(i<6)route.push(stair(2.8*k,y,-k),stair(2*k,y,-k));
   }
-  route.push(stair(2.8,15,2.8),stair(-3,15,2.8),stair(-3,15,-2.9),stair(2.8,15,-2.9),stair(2.8,15,1));
+  route.push(stair(-2.34,18,-2.34),stair(2.34,18,-2.34),stair(2.75,18,-1),
+    stair(2.31,18,2.35),stair(0,18,2.84),stair(-2.31,18,2.35),stair(-2.8,18,-1));
   const scope=map.overlooks.find(s=>s.label==='View the falls');
   const [ex,,ez]=scope.eye,[px,pz]=destinations['Falls telescope'];
   assert.equal(map.falls.surface(px,pz,-7.5),-7.5);
@@ -1711,6 +1712,25 @@ console.log('Mimico road seams, turns and station access passed');
   const local=(x,y,z)=>new T.Vector3(fallsRegion.dx+x,y,fallsRegion.dz+z);
   const solids=[];
   gorge.traverse(o=>{if(o.isMesh&&!o.material.transparent)solids.push(o)});
+  // The forested headland must cover the original rectangular vault
+  // without closing the station or its pedestrian entrance.
+  for(let x=-158;x<=-140;x+=1.5)for(let z=-29;z<=-11;z+=1.5){
+    const h=map.falls.height(...fallsRegion.point(x,z),true);
+    assert.ok(h>1.53,'Exposed cave roof '+[x,z,h]);
+  }
+  for(const [x,z] of Object.values(guards)){
+    assert.ok(z>32&&Math.abs(x+216)>50,'Statue on upstream bank');
+  }
+  const [sx,sz,,sy]=destinations['Lumi summit'];
+  const crownEye=new T.Vector3(sx,sy+1.135,sz);
+  const skyRay=new T.Raycaster(crownEye,new T.Vector3(0,1,0));
+  assert.equal(skyRay.intersectObject(scene.getObjectByName('Lumi'),true).length,0,'Open summit');
+  const panorama=map.overlooks.find(s=>s.panorama);
+  for(const x of [-245,-216,-187]){
+    const eye=new T.Vector3(...panorama.eye);
+    const ray=new T.Raycaster(eye,local(x,6,58).sub(eye).normalize(),.52,110);
+    assert.equal(ray.intersectObjects(solids)[0]?.object.name,'Horseshoe Falls','Bridge sightline '+x);
+  }
   const origin=local(-201,27,-83);
   for(const x of [-252,-235,-216,-200,-180]){
     const target=local(x,7,29+29*Math.sqrt(1-((x+216)/50)**2));
@@ -1778,12 +1798,13 @@ console.log('Mimico road seams, turns and station access passed');
     }
   }
   for(const [name,[x,z,,y]] of Object.entries(destinations))assert.equal(map.falls.surface(x,z,y),y,name);
-  assert.equal(surface(gx,gz,1.5),null);
-  assert.equal(surface(gx+1,gz,15),null);
-  assert.equal(surface(gx-1.37,gz,15),null);
+  assert.equal(surface(gx,gz,1.5+guardianRise),null);
+  assert.equal(surface(gx-1,gz,18+guardianRise),null);
+  assert.equal(surface(gx+1.37,gz,18+guardianRise),18+guardianRise);
+  assert.equal(surface(gx-3.55,gz,18+guardianRise),null,'Stop before the tangerine railing');
   assert.equal(surface(-160,-11,-7.5),null);
   assert.equal(map.road(...fallsRegion.point(-158,-18.5),0,-7.5),null);
-  console.log('Lumi trail, six flights, summit loop, clearance and return passed');
+  console.log('Lumi trail, seven flights, summit loop, clearance and return passed');
 }
 
 {

@@ -465,7 +465,7 @@ async function start(T,root,options,stage,abort){
     if(name==='Forest trail')pitch=.17;
     if(name==='Mist walk')pitch=.08;
     if(name==='Falls overlook')pitch=.27;
-    if(name==='Suspension bridge'){yaw=-1.78;pitch=.2}
+    if(name==='Suspension bridge'){yaw=-1.59;pitch=.13}
     if(name==='Mountain lookout')pitch=.21;
     if(name==='Campfire')pitch=.056;
     if(name==='Hot dog stand')pitch=.09;
@@ -480,8 +480,8 @@ async function start(T,root,options,stage,abort){
     if(name==='City Hall'){yaw=walkSpawn.yaw;pitch=walkSpawn.pitch}
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=2.46;pitch=.21}
-    if(name==='Lumi summit')pitch=.23;
-    if(name==='Lulu lookout')pitch=.05;
+    if(name==='Lumi summit')pitch=.34;
+    if(name==='Lulu lookout')pitch=.23;
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;
@@ -513,7 +513,7 @@ async function start(T,root,options,stage,abort){
     lookout={...spot,previous:[yaw,pitch]};
     yaw=spot.yaw;pitch=spot.pitch;
     clearMovement();
-    root.classList.toggle('scope',!!spot.fov);
+    root.classList.toggle('scope',!!spot.fov&&!spot.panorama);
     ui.dest.disabled=!!(spot.fov||spot.rest);
     canvas.focus({preventScroll:true});
   }
@@ -658,7 +658,7 @@ async function start(T,root,options,stage,abort){
       if(['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k))||(!lookout.fov&&(keys.has('ArrowUp')||keys.has('ArrowDown'))))endLookout();
       else{
         const spot=lookout;
-        const limit=spot.fov?.44:1.4;
+        const limit=spot.fov&&!spot.panorama?.44:1.4;
         if(spot.rest){yaw=spot.yaw;pitch=spot.pitch}
         else{
           yaw=clamp(yaw+(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*(spot.fov?.35:1.4),spot.yaw-limit,spot.yaw+limit);
@@ -1066,7 +1066,8 @@ async function start(T,root,options,stage,abort){
       camera.fov+=14*T.MathUtils.smoothstep(aircraft.position.y,3,15);
     }
     if(riding?.drive&&d>1)camera.fov=Math.max(62,2*Math.atan(.46/camera.aspect)*180/PI);
-    if(lookout?.fov)camera.fov=2*Math.atan(Math.tan(lookout.fov*PI/360)/Math.min(1,camera.aspect))*180/PI;
+    if(lookout?.panorama)camera.fov=2*Math.atan(Math.tan(lookout.fov*PI/360)/Math.max(.54,camera.aspect))*180/PI;
+    else if(lookout?.fov)camera.fov=2*Math.atan(Math.tan(lookout.fov*PI/360)/Math.min(1,camera.aspect))*180/PI;
     if(tower.climb)camera.fov=player.visible?60:85;
     // Portrait framing backs the orbit camera away. Keep it inside the
     // distance fade and complete the framing with the field of view.
@@ -1236,7 +1237,7 @@ async function start(T,root,options,stage,abort){
   function zoom(scale,x,y){
     arrival=null;
     if(mode==='fly'||lookout?.rest||riding?.go||tram.aboard)return;
-    if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,70);return}
+    if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,lookout.panorama?108:70);return}
     if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
     const next=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:145);
     if(mode==='orbit'&&!followTram&&x!==undefined){

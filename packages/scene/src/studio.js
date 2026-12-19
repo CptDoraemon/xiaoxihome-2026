@@ -278,7 +278,7 @@ export function lake(T,scene) {
       void main(){
         vec2 p=point.xz;
         vec2 falls=p-gorge;
-        if(falls.x < -158.4 && falls.x > -300. && falls.y > -143. && falls.y < 89.) discard;
+        if(falls.x < (falls.y > -42. && falls.y < 34. ? -157. : -158.4) && falls.x > -300. && falls.y > -143. && falls.y < 89.) discard;
         if(p.x < -51. && p.x > -79. && abs(p.y-14.5)<5.6) discard;
         float t=clock*.65;
         vec3 v=cameraPosition-point;

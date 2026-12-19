@@ -1,21 +1,31 @@
 import {wood,steel} from './palette.js';
 const {PI,sin,cos,abs,hypot,min,max}=Math;
 // Valley-local x, deck height, z. Adjacent paths share their junctions.
-export const guards={lumi:[-174,16.5],lulu:[-258,16.5]};
+// Opposite banks just upstream of the horseshoe. The guardian meshes
+// and Lumi's six flights share a local floor at -3.
+export const guards={lumi:[-162.5,44],lulu:[-269.5,44]};
+export const bankDeck=19,guardianRise=bankDeck+3;
+const [lx,lz]=guards.lumi;
+const ridge=[-274,18,27];
 const fork=[-180,-5,-6],east=[-175,-5.6,-6],west=[-257,-3.5,-6];
 const branches=['Mist walk','Mountain lookout','Lumi approach','Lulu lookout'];
 const ends=['Mist walk','Mountain lookout','Forest trail','Lulu lookout'];
 export const trails={
   'Cliff walk':[[-161.9,-7.5,-12.28],[-161.9,-7.5,-6],[-169,-6.3,-6],east,fork],
-  'Lumi approach':[east,[-175,-5.6,-4.5],[-175,-4.4,1],[-175,-3,9],[-175,-3,12]],
-  'Lulu lookout':[west,[-257,-3.5,-4.5],[-254,-1.8,0],[-254,-1.8,3]],
+  'Lumi approach':[east,[-175,-5.6,-3.8],[-171,-3.4,1],[-164,-.4,4],
+    [-162,1.5,8],[-165,4.1,12],[-170,6.7,15],[-170,8.6,19],
+    [-165,11.5,23],[-162,13.6,27],[-163,15.4,31],
+    [lx-1,bankDeck,37],[lx-1,bankDeck,lz-4.5]],
+  'Lulu lookout':[ridge,[-274,18,29],[-277,19.4,31],[-283,22.7,32],
+    [-286,25,36],[-284,27.2,40],[-280,29.2,40],
+    [-279.1,31.4,37.4],[-279.1,31.4,34]],
   'Mist walk':[fork,[-180,-6.5,3],[-187,-9,12],[-188,-10.4,20],[-195,-11.4,27],[-195,-11.4,35]],
   'Suspension bridge':Array.from({length:37},(_,i)=>[-180-2*i,-5-2.1*sin(PI*i/36),-6]),
-  'Forest trail':[[-252,-5,-6],west,[-261,-2,-6],[-268,1,-12],[-280,5,-12],[-287,7,-6],[-287,10,4],[-281,13,12],[-281,16,21],[-274,18,27],[-269,18,27]],
+  'Forest trail':[[-252,-5,-6],west,[-261,-2,-6],[-268,1,-12],[-280,5,-12],[-287,7,-6],[-287,10,4],[-281,13,12],[-281,16,21],[-276.8,18,27],ridge,[-269,18,27]],
   'Mountain lookout':[[-287,10,4],[-288.5,10,4],[-297,14,4],[-306,18,-3],[-306,22,-14],[-300,26,-22],[-290,29,-25],[-286,29,-25]]
 };
 const stops={
-  'Lulu lookout':[-254,2.2,2.83,-1.8],
+  'Lulu lookout':[-279.1,34.85,-2.09,31.4],
   'Mist walk':[-195,34,2.55,-11.4],
   'Suspension bridge':[-216,-6,-PI,-7.1],
   'Forest trail':[-280,-12,2.28,5],
@@ -75,8 +85,8 @@ export function walkways(api,parent){
         // Open both sides of each junction, including the continuation
         // across the suspension bridge, keeping the outer rail continuous.
         const gap=p=>k===-1&&(name==='Cliff walk'||bridge||name==='Forest trail')&&
-          (p===east||p===west||p[0]===fork[0]&&p[2]===fork[2])||
-          k===1&&name==='Forest trail'&&p[0]===-287&&p[2]===4;
+          (p===east||p[0]===fork[0]&&p[2]===fork[2])||
+          k===1&&name==='Forest trail'&&(p===ridge||p[0]===-287&&p[2]===4);
         const branch=branches.includes(name);
         const start=i===1&&branch?1.5/span:gap(a)?1.55/span:0;
         const to=gap(b)?1-1.55/span:1;
@@ -127,8 +137,8 @@ export function walkways(api,parent){
   }
   for(const [label,x,y,z,yaw] of [
     ['BRIDGE   ↑',-164,-5.65,-7.62,PI/2],['MIST WALK',-178.35,-3.5,-3.95,PI],
-    ['LUMI',-173.33,-4.05,-3.92,PI],['LULU',-255.3,-1.85,-3.95,PI],
-    ['FOREST TRAIL',-253.8,-3.2,-7.55,0],['LOOKOUT  →',-285.25,11.5,2,PI/2]
+    ['LUMI',-173.33,-4.05,-3.92,PI],['LULU  ↑',-272.24,19.63,29.3,PI],
+    ['LULU  /  FOREST',-253.8,-3.2,-7.55,0],['LOOKOUT  →',-285.25,11.5,2,PI/2]
   ]){
     sign(label,x,y,z,2.65,deck).rotation.y=yaw;
     box(wood,x-.1*sin(yaw),y-.97,z-.1*cos(yaw),.11,1.79,.11,deck);
