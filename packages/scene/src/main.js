@@ -557,8 +557,8 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(mode==='walk'&&!height){
         if(wuhan.atGate())depart();
         else if(wuhan.tower.action()){
-          yaw=wuhan.tower.visit();
-          pitch=wuhan.tower.active?.32:.16;
+          yaw=wuhan.tower.visit(camera.aspect);
+          pitch=wuhan.tower.active?wuhan.tower.pitch:.16;
           distance=5;
         }
       }

@@ -174,7 +174,7 @@ async function createView(){
     if(mode===6)city.water.clock.value=seconds;
     if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
     bus.visible=walk||mode===6;
-    camera.fov=mode===6&&angle!==5?43:61;
+    camera.fov=mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
     if(mode===6){
       city.traffic(seconds);
@@ -205,8 +205,8 @@ async function createView(){
       const [x,z]=summits[1];
       city.spawn('W01 黄鹤楼');
       if(crane===2){
-        const yaw=city.tower.visit();
-        camera.rotation.set(-.32,yaw,0,'YXZ');
+        const yaw=city.tower.visit(camera.aspect);
+        camera.rotation.set(-city.tower.pitch,yaw,0,'YXZ');
         city.frame(camera,target.copy(pos).setY(pos.y+.96),true);
       }else{
         const k=Math.max(1,1.1/camera.aspect);

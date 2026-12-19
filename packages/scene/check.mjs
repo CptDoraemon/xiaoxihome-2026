@@ -146,9 +146,20 @@ const scene=new T.Scene(),map=world(T,scene);
   city.spawn('W01 黄鹤楼');
   const visitor=city.body.position,door=visitor.clone();
   assert.equal(city.tower.action(),'登黄鹤楼');
-  const viewYaw=city.tower.visit();
+  for(const aspect of [390/844,1,16/9,1203/418]){
+    const camera=new T.PerspectiveCamera(63,aspect,.055,1800);
+    const yaw=city.tower.visit(aspect);
+    camera.rotation.set(-city.tower.pitch,yaw,0,'YXZ');
+    city.tower.frame(camera,visitor.clone().setY(visitor.y+.96));
+    camera.updateMatrixWorld();
+    const [x,z]=summits[0];
+    const ring=new T.Vector3(x,elevation(x,z)+13,z).project(camera);
+    assert.ok(Math.abs((ring.x+1)/2-1/3)<.005&&Math.abs(ring.y)<1,'TV tower framing');
+    city.tower.visit(aspect);
+  }
+  city.tower.visit(16/9);
   assert.equal(city.tower.action(),'下楼');
-  assert.ok(Math.abs(visitor.y-city.elevation(...summits[1])-.12-3*2.25)<.01&&Math.sin(viewYaw)>.95);
+  assert.ok(Math.abs(visitor.y-city.elevation(...summits[1])-.12-3*2.25)<.01);
   const eye=visitor.clone().setY(visitor.y+1.08);
   city.scene.updateMatrixWorld(true);
   const landmark=city.scene.getObjectByName('黄鹤楼');
@@ -163,9 +174,9 @@ const scene=new T.Scene(),map=world(T,scene);
     city.move(3,sign*4,0,1/60,false);
     assert.ok(visitor.distanceTo(perch)<.63);
   }
-  city.tower.visit();
+  city.tower.visit(16/9);
   assert.ok(visitor.distanceTo(door)<.001);
-  city.tower.visit();
+  city.tower.visit(16/9);
   city.spawn(city.bridge);
   assert.ok(!city.tower.active&&!city.tower.action());
   console.log('C01 gallery entry, bridge sightlines, rail limits and return passed');

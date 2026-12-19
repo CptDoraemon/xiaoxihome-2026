@@ -1,5 +1,5 @@
 import {summits,elevation} from './ring.js';
-import {parcels,crossings} from './layout.js';
+import {parcels} from './layout.js';
 
 const [sx,sz]=summits[1],x=sx+.65,z=sz-.6,y=elevation(x,z)+.12;
 const [entryX,entryZ]=parcels.find(p=>p.id==='W01').entry;
@@ -118,7 +118,8 @@ export function gallery(body){
     if(upstairs)return '下楼';
     return Math.abs(p.x-x)<1.95&&p.z-z>2.8&&p.z-z<4.95?'登黄鹤楼':'';
   }
-  function visit(){
+  const pitch=.32,eyeHeight=1.08;
+  function visit(aspect){
     upstairs=!upstairs;
     if(!upstairs){
       body.rotation.y=0;
@@ -126,10 +127,15 @@ export function gallery(body){
       return PI;
     }
     p.set(x-balconyRadius(floors-1)+.2,deck,z);
-    const bridge=crossings[0];
-    return atan2(p.x-bridge.x,p.z-bridge.z);
+    // Place the TV tower's observation ring at one third of the viewport.
+    // Invert perspective at the initial pitch only, leaving free look intact.
+    const [tx,tz]=summits[0],dx=p.x-tx,dz=p.z-tz;
+    const rise=(elevation(tx,tz)+13-deck-eyeHeight)/Math.hypot(dx,dz);
+    const third=aspect*Math.tan(63*PI/360)/3;
+    const offset=Math.atan(third*cos(pitch));
+    return atan2(dx,dz)-offset+Math.asin(third*sin(pitch)*rise*cos(offset));
   }
-  return {action,visit,get active(){return upstairs},
+  return {action,visit,pitch,get active(){return upstairs},
     reset(){upstairs=false},
     move(dz){
       p.z=z+Math.max(-.62,Math.min(.62,p.z+dz-z));
@@ -137,7 +143,7 @@ export function gallery(body){
     },
     frame(camera,focus){
       camera.position.copy(focus);
-      camera.position.y=deck+1.08;
+      camera.position.y=deck+eyeHeight;
       body.visible=false;
     }
   };
