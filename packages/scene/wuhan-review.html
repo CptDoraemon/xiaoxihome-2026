@@ -20,9 +20,9 @@
   #metrics{font:13px/1.65 monospace}
   #sunlight button{padding:5px 12px;margin-bottom:3px}
   #measure{color:#126f63}
-  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast):not([hidden])){display:block}
-  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast):not([hidden])) aside{display:none}
-  @media(min-width:761px){main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast):not([hidden])) article{height:clamp(350px,58vh,800px)}}
+  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary):not([hidden])){display:block}
+  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary):not([hidden])) aside{display:none}
+  @media(min-width:761px){main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary):not([hidden])) article{height:clamp(350px,58vh,800px)}}
   #angles button{margin:2px}
   #layers{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
   #layers[hidden]{display:none}
@@ -62,7 +62,7 @@
 </style>
 <header>
   <h1><small>武汉　/　A4.1</small>　城市总图</h1>
-  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼 C01</button><button>大桥 B3</button><button>汉阳 C02</button><button>江汉一桥 C03</button><button>武胜路 C04</button><button>早点街 C05</button></nav>
+  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼 C01</button><button>大桥 B3</button><button>汉阳 C02</button><button>江汉一桥 C03</button><button>武胜路 C04</button><button>早点街 C05</button><button>小学 C06</button></nav>
 </header>
 <main>
   <section>
@@ -72,6 +72,7 @@
       <button aria-pressed="false">换乘预留</button>
       <a href="/?scene=preview&amp;region=wuhan">进入武汉 ↗</a>
     </div>
+    <div id="primary" hidden><button aria-pressed="true">小学南门</button><button>文具摊</button><button>树荫院子</button><button>数学课</button><button>东门球场</button></div>
     <div id="breakfast" hidden><button aria-pressed="true">浇芝麻酱</button><button>自己拌面</button><button>烧卖和豆皮</button><button>早点街口</button><button>棚下穿行</button></div>
     <div id="wusheng" hidden><button aria-pressed="true">站前街景</button><button>出站看早点街</button><button>地铁口</button><button>候车亭</button><button>自行车架</button><button>路口俯瞰</button></div>
     <div id="jianghan" hidden><button aria-pressed="true">汉水侧影</button><button>桥下拱肋</button><button>汉口望龟山</button><button>汉阳接坡</button><button>64 路过桥</button></div>

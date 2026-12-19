@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 H12 breakfast ready for review. Await approval before C06. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 ready for review. Await approval before C07. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -689,3 +689,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Moved both awnings into breakfast.js and replaced the H12 placeholders. Order at the west counter, wait for sesame sauce, then stir on a second action. East counter offers a close view of shaomai and doupi. Movement or travel clears service. Reduced motion skips the animations while retaining the explicit stir action.
 - IAB desktop and simulated mobile tested the interaction. Corrected slow service on throttled frames by advancing it on elapsed time separate from physics. H16 sightlines, stall passage, 6.17 s school run, meal regressions and build passed. Local #breakfast review and captures in art_concept/wuhan/06c/C05.
+
+## C06 · H08 primary school
+
+- The south gate connects the stationery stall to a shaded yard, a walk-in math classroom and an outdoor court. Two upper floors are exterior only. Movement or travel dismisses the stall view. The classroom switches to eye level.
+- Stepped the west wall away from the sidewalk. Frozen survey, school route including east and north exits, 6.17 s run, scene checks, multiplayer and production build passed. Local #primary has five views. IAB desktop and simulated portrait captures in art_concept/wuhan/06c/C06.

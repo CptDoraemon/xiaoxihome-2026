@@ -20,7 +20,6 @@ const masses={
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
  H06:[[603,305,29,70,12],[823,279,77,21,15],[813,338,103,16,9]],
  H07:[[933,299,27,64,11],[992,279,49,20,13],[977,346,21,28,9],[1016,303,35,12,8]],
- H08:[[206,404,97,20,8],[295,423,32,65,10],[226,458,64,21,6]],
  H09:[[392,430,52,75,11],[504,410,65,32,13],[510,456,59,27,7]],
  H10:[[617,419,43,51,6],[707,410,36,21,7],[649,462,88,15,9]],
  H11:[[819,396,37,14,8],[827,437,44,18,11]],
@@ -51,7 +50,7 @@ export function buildStudy(T,kit){
   for(const list of Object.values(masses))for(const m of list)volume(...m);
   // Paired facades make the two school crossings readable from street level.
   for(const [label,u,v,w,angle] of [
-    ['中学',669,349,4.4,0],['小学',167,472,3.6,0],['粒粒香炒饭',669,394,4.6,Math.PI],
+    ['中学',669,349,4.4,0],['粒粒香炒饭',669,394,4.6,Math.PI],
     ['网吧',455,473,3.5,0],['六渡桥',455,519,3.5,Math.PI],
     ['家乐福',329,683,3.5,Math.PI/2],['民众乐园',586,529,3.7,-Math.PI/2]
   ]){
@@ -173,7 +172,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H12','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H08','H12','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

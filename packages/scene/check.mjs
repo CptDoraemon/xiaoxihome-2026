@@ -440,6 +440,38 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('C05 ordering, manual mixing, reduced motion, exit and passage passed');
   }
+  {
+    city.spawn('H08 小学');
+    const pos=city.body.position,gateX=pos.x,gateZ=pos.z-1.82;
+    assert.equal(city.school.action(),'看看文具');
+    city.school.toggle();
+    const camera=new T.PerspectiveCamera();
+    city.frame(camera,pos.clone(),true);
+    assert.ok(!city.body.visible);
+    function walkSchool(dx,dz){
+      const x=gateX+dx,z=gateZ+dz;
+      const count=Math.ceil(Math.hypot(x-pos.x,z-pos.z)/.07);
+      for(let i=count;i>0;i--)city.move((x-pos.x)/i,(z-pos.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(pos.x-x,pos.z-z)<.001,'School route '+[dx,dz]);
+    }
+    walkSchool(0,-3.49);
+    assert.ok(!city.school.browsing);
+    walkSchool(5.6,-3.49);
+    walkSchool(5.6,-6.28);
+    city.frame(camera,pos.clone(),true);
+    assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.15)<.01);
+    walkSchool(5.6,-10);
+    assert.ok(!city.clear(gateX+5.6,gateZ-11.04));
+    walkSchool(5.6,-3.49);
+    walkSchool(22.14,-3.49);
+    walkSchool(12.49,-3.49);
+    walkSchool(12.49,-12.92);
+    city.spawn('H08 小学');
+    city.school.toggle();
+    city.spawn(city.bridge);
+    assert.ok(!city.school.browsing);
+    console.log('C06 stationery, south gate, classroom aisle, east and north exits passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

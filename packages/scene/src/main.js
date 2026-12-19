@@ -556,6 +556,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(wuhan){
       if(mode==='walk'&&!height){
         if(wuhan.atGate())depart();
+        else if(wuhan.school.action())wuhan.school.toggle();
         else if(wuhan.meal.action())wuhan.meal.interact();
         else if(wuhan.tower.action()){
           yaw=wuhan.tower.visit(camera.aspect);
@@ -1434,7 +1435,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       wuhan.move(x,z,height,dt,reduced.matches);
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
-      const ready=!height&&(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action());
+      const ready=!height&&(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.school.action());
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
       const hint=ready?'':wuhan.guide();
