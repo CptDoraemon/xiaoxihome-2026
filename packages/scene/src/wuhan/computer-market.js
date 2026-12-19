@@ -392,7 +392,7 @@ function fittings(kit,p){
     for(let j=0;j<9;j++)box(ink,0,0,.077,.013,.709,.013,fan).rotation.z=j*PI/9;
     ball(metal,0,0,.078,.063,.063,.038,fan);
   }
-  label(kit,p,'请 勿 吸 烟',8.04,2.29,-13.056,2.1,'#fff7e4','#c23f2a');
+  label(kit,p,'未成年人严禁入内',8.04,2.29,-13.056,3.24,'#fff7e4','#c23f2a',107);
   for(const z of [-6.89,-10.26]){
     for(const s of [-1,1]){
       const x=7.25+5.33*s;
@@ -433,8 +433,53 @@ function sideStalls(kit,p,solid){
   }
 }
 
+function tangren(kit,p){
+  const {box,group,placard}=kit;
+  const marquee=group(5.576,3.191,front,p);
+  box(ink,0,0,.213,6.64,1.19,.457,marquee);
+  const canvas=document.createElement('canvas');
+  canvas.width=1320;canvas.height=224;
+  const c=canvas.getContext('2d');
+  for(let i=0;i<28;i++){
+    c.fillStyle='rgb('+[12+i,39+Math.abs(i-15)*3,115+Math.abs(i-12)*6].join(',')+')';
+    c.fillRect(0,i*8,1320,8);
+  }
+  function polygon(color,...points){
+    c.fillStyle=color;c.beginPath();c.moveTo(points[0],points[1]);
+    for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+    c.fill();
+  }
+  for(let j=0;j<3;j++){
+    const x=130+j*64;
+    polygon('#136ed4',x,0,x+42,0,x-122,224,x-164,224);
+    polygon('#1687de',1320-x,0,1362-x,0,1198-x,224,1156-x,224);
+  }
+  // Swoosh and star on an early-2000s backlit fascia.
+  polygon('#60e7ff',53,183,139,114,318,46,164,141);
+  polygon('#ffffff',81,197,172,149,285,104,197,158);
+  polygon('#ffda45',219,17,231,76,302,66,245,109,251,173,201,139,131,184,164,116,116,85,183,81);
+  polygon('#fffbd7',219,17,210,100,116,85,183,81);
+  c.textAlign='center';
+  c.font='italic 900 162px "Microsoft YaHei", sans-serif';
+  for(const [dx,dy,tint] of [[6,11,'#0a154d'],[3,6,'#22baff'],[0,0,'#f7fdff']]){
+    c.fillStyle=tint;
+    for(let i=0;i<4;i++)c.fillText('唐人网吧'[i],425+183*i+dx,158+dy,176);
+  }
+  c.font='italic bold 32px Arial, sans-serif';
+  c.fillStyle='#a6f4ff';c.fillText('T A N G R E N    N E T    C A F E',690,211);
+  for(const x of [329,968])c.fillRect(x,198,83,4);
+  for(const [y,w] of [[77,174],[102,146],[127,117]])
+    polygon('#75edff',1091,y,1091+w,y,1082+w,y+12,1082,y+12);
+  placard(canvas,0,0,.451,6.54,marquee);
+  for(const s of [-1,1]){
+    box(metal,0,s*.583,.428,6.67,.058,.086,marquee);
+    box('!#64ecff',0,s*.554,.476,6.54,.023,.012,marquee);
+    box(metal,s*3.299,0,.438,.054,1.161,.064,marquee);
+  }
+}
+
 function envelope(kit,p,solid){
-  const {box,group,sign,cyl}=kit;
+  const {box,group,cyl}=kit;
   const center=(front+back)/2;
   box(0xab967a,0,-.547,center,25.4,1.09,front-back,p);
   box(0x686e72,7.24,-.01,center,10.83,.022,front-back,p);
@@ -506,20 +551,15 @@ function envelope(kit,p,solid){
   for(const [x,z,a] of [[-4.72,front,0],[-3.14,back,PI]]){
     const banner=group(x,3.179,z,p);banner.rotation.y=a;
     box(blue,0,0,.213,9.89,1.045,.457,banner);
-    label(kit,banner,'前 进 五 路 电 脑 城',0,0,.449,9.813,'#ab241a','#fff4b8',52);
+    label(kit,banner,'赛博数码广场',0,0,.449,9.813,'#ab241a','#fff4b8',52);
     box('!#ffecc6',0,-.526,.393,9.74,.032,.068,banner);
   }
   for(let j=0;j<7;j++)box(gray,5.576,2.69+j*.083,front+.081,6.44,.074,.144,p);
-  const signpost=group(1.86,2.458,front+.401,p);
-  box(ink,0,0,0,.956,1.997,.166,signpost);
-  label(kit,signpost,'网|吧',0,0,.091,.896,'#125ad4','#ffffff',1070);
-  for(const y of [-.966,.966])box('!#68dcff',0,y,.092,.931,.03,.022,signpost);
-  for(const y of [-.72,.72])box(ink,0,y,-.22,.095,.085,.461,signpost);
+  tangren(kit,p);
   for(const x of [2.36,8.813]){
     cyl(gray,x,1.34,front+.055,.057,2.67,.057,p);
     box('!#baf4ff',x,1.37,front+.12,.034,2.55,.033,p);
   }
-  sign('网  吧',6.57,3.127,front+.193,3.361,p);
 }
 
 // Close views use the same objects as the walkable block.
