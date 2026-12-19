@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A4.1 candidate after A3 approval at d91f642. Full checks and IAB walkthroughs passed. Local /packages/scene/wuhan-review.html and ?scene=preview&region=wuhan. Review required before freezing or beginning B. Preserve V2 and A3 geometry. No push.
+User approved 99f77f2 as frozen A4.1. Keep the approved JSON immutable. B1 next, structural silhouette only. No push or V2 changes.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -646,4 +646,4 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Added versioned wuhan-a4.json and local road, foundation reservation and transit layers. Run node packages/scene/wuhan-plan.mjs to compare the current survey. W04 has only about 4.3 square units of candidate land. Keep its approved shore alignment. Recheck slopes and sightlines before building.
 - Full scene checks including both directions on each side of four bridges, survey comparison and production build passed. No runtime or docs changes. Desktop and simulated 390 × 844 Wuhan and Islands walkthroughs passed. Fixed the harness to select Walk after intro exit, verified both airport directions, delayed art, region menus, all 32 arrivals and bridge reentry. Local evidence in art_concept/wuhan/06c/A4-1.
-- Await user confirmation of 06C · B/5 · A4.1 before B.
+- User confirmed 06C · B/5 · A4.1 at 99f77f2. The regular scene checks now verify it without a write flag.

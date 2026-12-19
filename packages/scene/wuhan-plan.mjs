@@ -1,5 +1,5 @@
-// Local survey. Run with --write only when issuing a new candidate.
-import {readFileSync,writeFileSync} from 'node:fs';
+// A4.1 is frozen. Subsequent surveys must use a separate version and file.
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {parcels,contains,islands,crossings,point} from './src/wuhan/layout.js';
 import {streets,metro,docks,shelters,surface} from './src/wuhan/streets.js';
@@ -86,6 +86,5 @@ const plan={
 };
 const file=new URL('./wuhan-a4.json',import.meta.url);
 const data=JSON.stringify(plan,(_,v)=>typeof v==='number'?round(v):v)+'\n';
-if(process.argv.includes('--write'))writeFileSync(file,data);
-else assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4 differs from the survey. Review the affected geometry before reissuing.');
-console.log(plan.version,plan.parcels.map(p=>p.id+' '+p.area.toFixed(1)).join(' · '));
+assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4 differs from the survey. Review the affected geometry before reissuing.');
+console.log(plan.version,'frozen survey matched');

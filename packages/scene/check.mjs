@@ -22,6 +22,7 @@ import {flightBeacon} from './src/ferry.js';
 import {streets,docks,metro,shelters} from './src/wuhan/streets.js';
 import {land} from './src/wuhan/ground.js';
 import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
+import './wuhan-plan.mjs';
 import {checkCrossing} from './wuhan-crossing.mjs';
 import {createWuhan} from './src/wuhan/index.js';
 import {islands,crossings,parcels} from './src/wuhan/layout.js';
