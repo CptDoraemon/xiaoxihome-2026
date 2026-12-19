@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Direct Wuhan link from c37e979. Use ?region=wuhan to start in Walk. Both URLs, preview exit and Toronto startup checked. Wait for review before A2.2. No push.
+V2 freeze from bccf216. Standard uses the original 6d16d12 built JS, selected by default including ?region=wuhan. Only ?scene=preview imports the V3 module. Use ?scene=preview&region=wuhan to review the bridge. Dev and production entry checks passed. The page only reads scene. Wait before A2.2, no push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -611,3 +611,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Direct Wuhan entry
 
 - Added region=wuhan to the page loader, reusing the preview travel shortcut before the first visible frame. Updated scene interface. Standalone and combined URLs landed on the bridge, lab exit restored Toronto. Corrected the region label and heading after inspecting the accessibility tree. IAB confirmed Walk, bridge arrival, accessible labels, exit and ordinary preview. Full scene checks passed before the label adjustment, production build and HTML lazy check passed after it.
+
+## V2 freeze and preview entry
+
+- Freeze public V2 blob 5115a761, with lab and credit in the page. V3 preview.js owns region and dynamic imports. Build and git diff checks passed. Raw V2 matches the release in public and docs. IAB verified V2 lab button and updated credits, dev direct entry via the lab, production / and ?region=wuhan requesting only V2, ?scene=preview requesting only V3 before travel, combined URL opening the bridge with one landscape WebP, and lab exit restoring V2. No deployment.

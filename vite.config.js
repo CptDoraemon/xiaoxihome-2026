@@ -19,14 +19,10 @@ function staticContent() {
   let scene;
   return {
     name: 'static-content',
-    async buildStart() {
-      if (server) return;
-      scene = await compileScene();
-      this.emitFile({ type: 'asset', fileName: 'scene/' + scene.fileName, source: scene.code });
-    },
-
     configureServer(s) {
       server = s;
+      // Standalone development fixtures exercise the current engine as a classic script.
+      // The homepage uses the immutable public V2 file or the preview module.
       s.middlewares.use('/scene/toronto.js', async (_, res, next) => {
         try {
           scene ??= await compileScene();
@@ -53,7 +49,6 @@ function staticContent() {
           ? (await server.ssrLoadModule('/src/templates/page.mjs')).renderPage
           : renderPage;
         const data = await loadData();
-        if (!server && data.site.scene.src === '/scene/toronto.js') data.site.scene.src = '/scene/' + scene.fileName;
         const { head, body } = render(data);
         return html.replace('<!--ssg:head-->', head).replace('<!--ssg:body-->', body);
       },

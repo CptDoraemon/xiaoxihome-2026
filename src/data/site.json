@@ -21,7 +21,7 @@
     { "id": "github", "icon": "github", "label": "GitHub", "sub": "@CptDoraemon", "href": "https://github.com/CptDoraemon" }
   ],
   "scene": {
-    "src": "/scene/toronto.js",
+    "src": "/scene/toronto-BEZZifUV.js",
     "preconnect": ["https://cdn.jsdelivr.net"],
     "options": {
       "previewLabels": { "enter": "Technical Preview", "exit": "Exit Technical Preview" },

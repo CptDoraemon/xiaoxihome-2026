@@ -6,22 +6,28 @@ A1 · The technical preview uses the 06C four-island layout at one fifth of B pe
 
 M01 keeps the preview region behind the loader. The scene passes the common solar clock, lighting, shadow and lake functions to the region on demand. Toronto and Wuhan retain separate GPU resources and use the same time and quality controls. No new page options.
 
-The homepage loads the rebuilt Toronto and Niagara scene directly. The development URL is
-`/scene/toronto.js`. Vite replaces this with the content-hashed scene URL for GitHub Pages.
-For V3, `?region=wuhan` also enables the technical preview and opens Explore in Walk on the Yangtze bridge. It works with or without `scene=preview`. Toronto is prepared for the return. Exiting preview clears both preview parameters. `?scene=preview` alone loads the flight module at the airport and the Wuhan region at cruise or on Skip. Toronto's preview-only Walk → Travel to → Wuhan shortcut loads the region directly on selection, without a flight or a camera preset. Toronto stays resident for the return. Other URLs keep the Toronto experience. The archived 202612135 script is preserved
-and never requested by the page.
+## Engine selection
 
-- **Scene source** lives in `packages/scene/src/`. Vite compiles the package in memory for dev and production.
-- **Page side:** `src/js/scene-loader.js`, the hero markup in `src/templates/page.mjs`, `src/data/site.json` → `scene`
-- **Remake brief:** `plans/3d-scene-handoff.md` (controls, interactions, graphics settings to keep)
-- **Build** with `npm run build`. The development URL is `/scene/toronto.js`. The production HTML references
-  the content-hashed script in `docs/scene/`. The responsive loading picture uses the original loader-wide.webp and loader-tall.webp.
+The page reads only `scene`. After first paint it starts exactly one engine.
+
+| URL | Engine | Initial view |
+| --- | --- | --- |
+| `/` or `/?region=wuhan` | Frozen V2 | Toronto introduction |
+| `/?scene=preview` | V3 | Toronto introduction |
+| `/?scene=preview&region=wuhan` | V3 | Walk on the Yangtze bridge |
+| Other scene values | Frozen V2 | Toronto introduction |
+
+- Standard serves `public/scene/toronto-BEZZifUV.js` unchanged from `6d16d12:docs/scene/toronto-BEZZifUV.js` (Git blob `5115a761fa34aac976529ec1f1beb37dcc301b26`). Vite copies it to docs. Preserve both this snapshot and the older unused 202612135 archive. The page adds the lab button and updates the existing credit label after V2 initializes.
+- Preview dynamically imports `packages/scene/src/preview.js` (built as `assets/preview-[hash].js`). That module alone reads and clears the region query and supplies lazy travel loaders to the current engine. Unknown regions retain Toronto. The lab button exits to V2 in Explore mode.
+- V3 prepares Toronto for return. Direct entry and Travel to → Wuhan skip the flight. From Pearson the destination loads at cruise or Skip. A regular preview start requests neither destination nor flight assets.
+- Standalone development fixtures still use the in-memory classic build at `/scene/toronto.js`. The homepage uses the two entries above in development and production.
+- Page integration lives in `src/js/scene-loader.js`, `src/templates/page.mjs` and `src/data/site.json`. Build with `npm run build`.
 
 ## Current contract
 
 ```html
 <div id="3d-scene-container"></div>              <!-- the page gives it a size -->
-<script src="/scene/toronto.js"></script> <!-- dev URL -->
+<script src="/scene/toronto-BEZZifUV.js"></script> <!-- Standard V2 -->
 <script>xiaoxihomeToronto.init('3d-scene-container');</script>
 ```
 
@@ -36,9 +42,9 @@ interface SceneOptions {
   credit?: string; // Settings attribution button
   // The lab button between Pause and Settings switches modes and reopens Explore.
   previewLabels?: { enter: string; exit: string };
-  onTogglePreview?: () => void;
+  onTogglePreview?: (next?: URL) => void;
   // Preview only. The flight module is independent of the destination.
-  initialRegion?: 'wuhan'; // Start on the bridge via the direct travel path.
+  initialRegion?: string | null; // Supplied internally by the preview entry.
   loadFlight?: () => Promise<typeof import('../packages/scene/src/wuhan/flight.js')>;
   loadWuhan?: () => Promise<typeof import('../packages/scene/src/wuhan/index.js')>;
   wuhanArt?: (portrait: boolean) => string; // Resolve one image on direct entry, travel, cruise or Skip.
@@ -55,6 +61,7 @@ interface SceneOptions {
 }
 
 interface SceneHandle {
+  readonly startExploring?: boolean; // Preview opened directly in Walk.
   pause(): void;            // stops rendering and gameplay input. Play, settings and fullscreen remain available.
   resume(): void;           // picks up where it was
   readonly paused: boolean;
@@ -69,9 +76,7 @@ at top right. The lower dock selects Orbit and Walk. A separate amber hand
 shows the available action. Its pulsing brackets stay still with reduced motion.
 
 How the page uses it:
-- Loads the script after first paint (idle callback) and calls
-  `init('3d-scene-container', { ...site.json scene.options, onFullscreenChange })`. Today
-  `scene.options` is `{ "loader": { … } }`.
+- Loads the selected scene after first paint and passes the site's loader, control labels, credit and fullscreen handler. The page honors a scene's startExploring flag or the #explore hash.
 - Adds `<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>`.
 - The container is a full-bleed layer filling the whole first screen (`.hero .hero__scene`, `position: absolute; inset: 0`).
   The hero is `height: 100svh`,

@@ -1,12 +1,5 @@
-// Lazily loads the Three.js scene (site.json → scene.src, rendered as data-scene-src), wires the
-// hero's pause button, and pauses the scene while it is off screen or the tab is hidden.
-// Fullscreen is the scene's own control. The interface and pending requests are tracked in
-// plans/3d-scene-interface.md.
-//
-// Contract: the file is a classic script that defines a global `xiaoxihomeToronto` with
-// init(elementId, options) resolving to { pause(), resume(), paused, dispose() }. We call
-// xiaoxihomeToronto.init('3d-scene-container', options). If the handle has pause() and resume(), the
-// pause button appears and auto-pausing kicks in; older builds without them skip both.
+// Load exactly one scene engine after first paint. Only the preview module owns
+// destination routing and the on-demand scene assets. See plans/3d-scene-interface.md.
 import { initMultiplayer } from './multiplayer-loader.js';
 
 const SCENE_GLOBAL = 'xiaoxihomeToronto';
@@ -22,14 +15,29 @@ function loadScript(src) {
   });
 }
 
+// Keep the released V2 engine byte-for-byte intact. These two site controls
+// were introduced after V2 and can be applied to its existing toolbar and panel.
+async function startStandard(el, options) {
+  await loadScript(el.dataset.sceneSrc);
+  const scene = window[SCENE_GLOBAL];
+  if (typeof scene?.init !== 'function') throw new Error(`window.${SCENE_GLOBAL}.init is not a function`);
+  const controller = await scene.init(el.id, options);
+  const settings = el.querySelector('.isles .corner .settings');
+  const lab = el.querySelector('template[data-preview-button]')?.content.firstElementChild?.cloneNode(true);
+  if (settings && lab) {
+    lab.addEventListener('click', () => options.onTogglePreview());
+    settings.before(lab);
+  }
+  const credit = el.querySelector('.isles .panel a + button');
+  if (credit && options.credit) credit.textContent = options.credit;
+  return controller;
+}
+
 export function initScene(elementId) {
   const el = document.getElementById(elementId);
   if (!el?.dataset.sceneSrc) return;
 
-  const src = el.dataset.sceneSrc;
-  const url = new URL(location.href);
-  const wuhan = url.searchParams.get('region') === 'wuhan';
-  const preview = wuhan || url.searchParams.get('scene') === 'preview';
+  const preview = new URLSearchParams(location.search).get('scene') === 'preview';
   const explore = el.closest('.hero')?.querySelector('[data-explore-city]');
   const status = explore?.querySelector('.hero__city-status');
   const pauseBtn = document.querySelector('[data-scene-pause]');
@@ -66,36 +74,24 @@ export function initScene(elementId) {
   }).observe(el);
   document.addEventListener('visibilitychange', apply);
 
+  const start = async () => {
+    const options = {
+      ...(el.dataset.sceneOptions ? JSON.parse(el.dataset.sceneOptions) : {}),
+      onFullscreenChange: (fullscreen) => document.documentElement.classList.toggle('scene-fullscreen', fullscreen),
+      onTogglePreview(next = new URL(location.href)) {
+        if (preview) next.searchParams.delete('scene');
+        else next.searchParams.set('scene', 'preview');
+        next.hash = 'explore';
+        location.assign(next.href);
+      },
+    };
+    if (!preview) return startStandard(el, options);
+    const scene = await import('../../packages/scene/src/preview.js');
+    return scene.init(elementId, options);
+  };
+
   const load = () =>
-    loadScript(src)
-      .then(() => {
-        const scene = window[SCENE_GLOBAL];
-        if (typeof scene?.init !== 'function') throw new Error(`window.${SCENE_GLOBAL}.init is not a function`);
-        // site.json → scene.options (JSON), plus the page's own fullscreen hook: where the browser has no
-        // element fullscreen (iPhone Safari) the scene fills the window instead, and the page stops scrolling.
-        const options = {
-          ...(el.dataset.sceneOptions ? JSON.parse(el.dataset.sceneOptions) : {}),
-          onFullscreenChange: (fullscreen) => document.documentElement.classList.toggle('scene-fullscreen', fullscreen),
-        };
-        options.onTogglePreview = () => {
-          const next = new URL(location.href);
-          if (preview) {
-            next.searchParams.delete('scene');
-            if (wuhan) next.searchParams.delete('region');
-          } else next.searchParams.set('scene', 'preview');
-          next.hash = 'explore';
-          location.assign(next.href);
-        };
-        if (preview) {
-          if (wuhan) options.initialRegion = 'wuhan';
-          options.loadFlight = () => import('../../packages/scene/src/wuhan/flight.js');
-          options.loadWuhan = () => import('../../packages/scene/src/wuhan/index.js');
-          options.wuhanArt = (portrait) => portrait
-            ? new URL('../../art_concept/wuhan/wuhan-loader-mobile-4.webp', import.meta.url).href
-            : new URL('../../art_concept/wuhan/wuhan-loader-desktop-4.webp', import.meta.url).href;
-        }
-        return scene.init(elementId, options);
-      })
+    start()
       .then((ctrl) => {
         // Safari can offer Save Image for a poster even behind the canvas.
         el.querySelector('.hero__loading')?.remove();
@@ -107,7 +103,7 @@ export function initScene(elementId) {
           if (openExplore) {
             history.replaceState(history.state, '', location.pathname + location.search);
           }
-          if (wuhan || openExplore) explore.click();
+          if (ctrl?.startExploring || openExplore) explore.click();
         }
         // Multiplayer only if the scene build supports it (handle.onMultiplayerReady); see plans/multiplayer.md.
         multiplayer = initMultiplayer(el, ctrl);

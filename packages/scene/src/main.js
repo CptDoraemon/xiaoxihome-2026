@@ -22,7 +22,7 @@ import { lighting,solarClock,trackSun,shadowQuality } from './lighting.js';
 import { world, places } from './world.js';
 import { controls } from './ui.js';
 
-const assetBase=document.currentScript?.src||document.baseURI;
+const assetBase=document.currentScript?.src||new URL('/scene/',document.baseURI).href;
 let active,failedLoader;
 export function init(target,options={}){
   if(active) return active;
@@ -1647,6 +1647,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   tick(performance.now());
   canvas.style.visibility='';
   return controller={
+    startExploring:!!wuhan,
     get paused(){return paused},
     pause(){
       if(paused||disposed)return;
