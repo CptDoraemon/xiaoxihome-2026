@@ -1,4 +1,4 @@
-import {insideCar} from './driving.js';
+import {insideCar,carScale} from './driving.js';
 import {caveMouth,fallsRegion,woods,field,aquariumSite} from './regions.js';
 import {guards} from './valley-trails.js';
 
@@ -163,7 +163,7 @@ export function chaseDistance(map,focus,yaw,pitch,distance,enclosed,boat=false,z
     }
     if(boat&&map.tram.spans(x,z)&&map.tram.underpass(x,z)&&
        y>-.46&&y<map.tram.level(x,z)-.59)continue;
-    const parked=map.car&&y<map.car.position.y+1.48&&insideCar(map.car,x,z)&&
+    const parked=map.car&&y<map.car.position.y+1.48*carScale&&insideCar(map.car,x,z)&&
       !insideCar(map.car,focus.x,focus.z);
     if(y<-.46||parked||map.cameraBlocked(x,y,z)||enclosed(x,z)||map.york.indoors(x,z)||
       map.obstructed(x,z,y)||map.tram.occupied(x,z)||map.traffic.occupied(x,z,.16)||

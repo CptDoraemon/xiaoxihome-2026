@@ -7,7 +7,7 @@ import {spatialResolve} from './resolve.js';
 import {iceReflection} from './ice-reflection.js';
 import {woods,aquariumSite,islandView,fallsRegion,caveMouth,field} from './regions.js';
 import {chaseDistance,walkCamera,lakePitch,orbitFloor} from './camera.js';
-import { battery, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
+import { battery, carScale, driveStep, insideCar, parkedArrival, vehicleExit } from './driving.js';
 import { ferryConflict } from './ferry.js';
 import { neighbours } from './neighbours.js';
 import { quality } from './quality.js';
@@ -763,7 +763,7 @@ async function start(T,root,options,stage,abort){
         player.quaternion.copy(v.quaternion);
       }else{
         p.copy(v.position);
-        p.y+=.74;
+        p.y+=.74*carScale;
         player.rotation.y=v.rotation.y;
       }
     }else if(riding?.go){
@@ -850,7 +850,7 @@ async function start(T,root,options,stage,abort){
       const state=charge.station?'connected':charge.percent<10?'low':'drive';
       if(ui.hint.dataset.power!==state)ui.hint.dataset.power=state;
     }else if(ui.hint.dataset.power)delete ui.hint.dataset.power;
-    focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
+    focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55*carScale : riding ? 1.3 : 1.05;
   }
   const solarPoint=new T.Vector3();
   function draw(){
@@ -972,7 +972,7 @@ async function start(T,root,options,stage,abort){
       const t=T.MathUtils.smoothstep(chargeView,0,1);
       angle-=1.08*t;
       viewPitch=T.MathUtils.lerp(viewPitch,.39,t);
-      focus.y-=.5*t;
+      focus.y-=.5*carScale*t;
       d=T.MathUtils.lerp(west?.075:d,4.35,t);
     }else if(west&&riding?.drive){
       player.visible=false;

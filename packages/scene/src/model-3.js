@@ -1,6 +1,9 @@
+import {carScale} from './driving.js';
+
 // Little silver fastback, local +Z forward. Each horizontal ring is a
 // rounded rectangle. Wider corners give the bumpers a soft toy silhouette.
 export function model3(T,car){
+  car.scale.setScalar(carScale);
   const {sin,cos,PI,sign,abs}=Math;
   const silver=0xe6eef0,shade=0xb1c5d2,ink=0x243449,tire=0x202536;
   function batch(){
@@ -214,7 +217,7 @@ export function model3(T,car){
   return (travel,braking,station,time)=>{
     stop.emissiveIntensity=braking?2.1:.34;
     backup.emissiveIntensity=travel<0?1.6:0;
-    for(const w of wheels)w.rotation.x+=travel/.298;
+    for(const w of wheels)w.rotation.x+=travel/(.298*carScale);
     if(station&&connected!==station)cable(station);
     connected=station;
     cord.visible=port.visible=!!station;

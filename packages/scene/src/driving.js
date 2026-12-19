@@ -2,7 +2,8 @@ import {deflect} from './contact.js';
 const {sin,cos,abs,sign,min,max,exp}=Math;
 const axis=n=>min(1,max(-1,n));
 
-export const carHalfWidth=.8,carHalfLength=1.52;
+export const carScale=.9;
+export const carHalfWidth=.8*carScale,carHalfLength=1.52*carScale;
 
 // The sedan can be parked away from York. Share this moving footprint
 // across walking, disembarkation and camera probes.

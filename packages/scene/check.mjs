@@ -697,7 +697,7 @@ assert.ok(!game.active&&!game.done);
 console.log('Tower clearance, aquarium, stadium, roof and batting checks passed');
 
 import {track} from './src/transit.js';
-import {battery,insideCar,parkedArrival,driveStep,vehicleExit} from './src/driving.js';
+import {battery,carScale,insideCar,parkedArrival,driveStep,vehicleExit} from './src/driving.js';
 const {tram}=map;
 const operator=tram.v.getObjectByName('TTC operator');
 const passenger=new T.Vector3();
@@ -772,11 +772,12 @@ for(let i=0;i<=512;i++){
   power.update(car.position,0,10);
   assert.equal(power.range,48);
   assert.ok(!power.charging);
+  assert.deepEqual(car.scale.toArray(),[carScale,carScale,carScale]);
   const wheels=car.children.filter(o=>o.name==='Graphite Y spoke wheel');
   assert.equal(wheels.length,4);
   for(const wheel of wheels){
     const box=new T.Box3().setFromObject(wheel);
-    const size=box.getSize(new T.Vector3());
+    const size=box.getSize(new T.Vector3()).divideScalar(carScale);
     assert.ok(size.x>.23&&size.x<.25&&size.y<=.6,'Wide wheels within body envelope');
     assert.ok(Math.abs(box.min.y)<.01,'Tire contact');
     const pos=wheel.geometry.attributes.position;

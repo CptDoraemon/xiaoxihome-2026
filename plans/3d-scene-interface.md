@@ -202,3 +202,4 @@ version and gets a line in the change log below.
 - Orbit adds Lake skyline and allows low water-level views. Walk uses a 52° outdoor chase and 78° indoor view with automatic doorway transitions. Existing public methods and controls are unchanged.
 - Drive Model 3 at Car park. The HUD displays battery percentage and remaining simulated range, with automatic charging and cable feedback at both Superchargers. No controller API change.
 - Model 3 tires have taller sidewalls. Wheel travel and driving controls are unchanged.
+- Model 3 now uses a uniform 90% scale. Driving and charging controls remain unchanged.
