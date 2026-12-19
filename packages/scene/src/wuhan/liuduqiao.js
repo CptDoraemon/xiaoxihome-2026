@@ -1,3 +1,4 @@
+import {puppyModel} from '../puppy.js';
 import {led,stool} from './street-shop.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
@@ -168,14 +169,60 @@ function bambooBed(kit,p){
   for(let j=-3;j<=3;j++)rod(0xcf8842,[0,.142,.029],[.047*j,.449,.029],.006,fan);
   kit.animate.push(t=>fan.rotation.x=-.27+.44*sin(t*3.8));
   stool(kit,p,-1.406,.076);
-  // A sleeping dog tucked under the bed.
-  ball(chalk,-.377,.167,.189,.365,.143,.169,p);
-  ball(0xc17436,-.632,.153,.297,.175,.151,.172,p);
-  for(const s of [-1,1]){
-    ball(rust,-.632+.134*s,.183,.33,.064,.146,.064,p);
-    box(dark,-.632+.055*s,.169,.456,.057,.012,.011,p);
-  }
-  ball(dark,-.632,.124,.478,.043,.032,.046,p);
+}
+
+// Keep the cabin proportions and joint pivots, with short routes along the walls.
+function alleyPets(kit,at,detail,back){
+  const pets=[
+    ['竹床下的小狗',-5.96,8.71,PI-.38,1,0xd9a15a,'nap',detail],
+    ['南巷橘猫',-2.89,24.81,2.3,1.11,0xe18a39,'sit',back],
+    ['支巷灰猫',-9.09,21.35,0,1.04,0x747b8c,'walk',back],
+    ['夜市口的小狗',3.87,19.87,PI,1.37,0xac643c,'sniff',back]
+  ].map(([name,x,z,yaw,size,fur,pose,parent],i)=>{
+    const animal=at(x,z,yaw,parent);
+    animal.name=name;
+    animal.scale.setScalar(size);
+    const cat=pose==='sit'||pose==='walk';
+    const {body,head,front,back:hind,tail}=puppyModel(kit.T,animal,{cat,fur});
+    const nap=pose==='nap',sit=pose==='sit';
+    if(nap||sit){
+      body.rotation.x=nap?0:-.5;
+      front.rotation.x=nap?-1.42:.95;
+      hind.rotation.x=nap?-.94:-.8;
+    }
+    return (eye,time)=>{
+      const dx=eye.x-ox-x,dz=eye.z-oz-z;
+      animal.visible=parent.visible&&dx*dx+dz*dz+eye.y**2<18**2;
+      if(!animal.visible)return;
+      const t=time+i*1.7;
+      const blink=head.children[0].morphTargetInfluences;
+      blink[0]=nap?1:Math.max(0,1-Math.abs(t%4.7-2.1)*12);
+      if(nap){
+        body.position.y=.12+.006*sin(t*2.3);
+        head.rotation.set(.88,-.48,-.23);
+        tail.rotation.x=-1;
+        return;
+      }
+      const sniff=cat?0:kit.T.MathUtils.smoothstep(sin(t*1.4),-.5,.85);
+      if(pose==='walk'){
+        const phase=t*.65;
+        const v=z+1.03*sin(phase);
+        animal.position.set(x,streetY(x,v),v);
+        animal.rotation.y=PI*kit.T.MathUtils.smoothstep(-cos(phase),-.24,.24);
+        front.rotation.x=.42*sin(11*sin(phase))*Math.abs(cos(phase));
+        hind.rotation.x=-front.rotation.x;
+      }
+      body.position.y=(sit?.20:.25)+.004*sin(t*3)-.048*sniff;
+      body.rotation.x=sit?-.5:.37*sniff;
+      if(!cat){
+        front.rotation.x=-1.36*sniff;
+        hind.rotation.x=-body.rotation.x;
+      }
+      head.rotation.set(sit?.34+.12*sin(t):.73*sniff,.4*sin(t*1.1),.09*sin(t*2));
+      tail.rotation.set(sit?-.75:0,0,cat?.34*sin(t*2):.6*sin(t*9));
+    };
+  });
+  return (eye,t)=>{for(const update of pets)update(eye,t)};
 }
 
 function kiosk(kit,p){
@@ -797,6 +844,7 @@ export function liuduqiao(kit,walls){
   bike(kit,at(-4.87,25.4,PI,back),true);
   solid(-4.87,25.4,1.75,.44,1.6);
   neighbour(kit,at(-9.77,23.37,0,back),0,0,1.09,blue);
+  const pets=alleyPets(kit,at,detail,back);
   let power;
   return {
     lights(){power=shopLights(root)},
@@ -806,6 +854,7 @@ export function liuduqiao(kit,walls){
       if(detail.visible)for(const fn of motion)fn(t);
       back.visible=(eye.x-ox)**2+(eye.z-oz-17)**2+eye.y**2<33**2;
       if(back.visible&&night.visible)for(const fn of evening)fn(t);
+      pets(eye,reduced?0:t);
       local.ledTime.value=reduced?0:t;
     }
   };

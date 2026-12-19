@@ -1,13 +1,13 @@
 import {woods} from './regions.js';
 
 // Adapted from the standard scene's five-piece puppy.
-function puppyModel(THREE,pup){
+export function puppyModel(THREE,pup,{cat=false,fur=0xd9a15a}={}){
   function put(mesh,x,y,z,parent){
     mesh.position.set(x,y,z);
     parent.add(mesh);
     return mesh;
   }
-  const C = { fur: 0xd9a15a, cream: 0xf3e3c6, ear: 0x8a5a30, black: 0x1b1b1e, tongue: 0xe8707a };
+  const C = { fur, cream: 0xf3e3c6, ear: 0x8a5a30, black: 0x1b1b1e, tongue: 0xe8707a };
   const part = (geo, c, mx) => { const g = geo.index ? geo.toNonIndexed() : geo; if (mx) g.applyMatrix4(mx); const n = g.attributes.position.count, col = new Float32Array(n * 3), cc = new THREE.Color(c);
     for (let i = 0; i < n; i++) col.set([cc.r, cc.g, cc.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'color') g.deleteAttribute(k); return g; };
   const join = parts => { let n = 0; for (const g of parts) n += g.attributes.position.count; const P = new Float32Array(n * 3), Cc = new Float32Array(n * 3); let o = 0;
@@ -21,17 +21,34 @@ function puppyModel(THREE,pup){
   mk([part(new THREE.DodecahedronGeometry(0.15, 0), C.fur, T(0, 0, -0.01, 0, 0, 0, 0.85, 0.8, 1.3)),
       part(new THREE.IcosahedronGeometry(0.085, 0), C.cream, T(0, -0.035, 0.1, 0, 0, 0, 0.9, 0.9, 0.9))], body, 0, 0, 0);
   const head = put(new THREE.Group(), 0, 0.08, 0.15, body);   // the neck: the head turns, tilts and dips about here
+  const features=cat?[
+    ...[-1,1].flatMap(s=>[
+      part(new THREE.ConeGeometry(.058,.117,4),fur,T(s*.067,.167,.049,0,0,-s*.19,1,1,.67)),
+      part(new THREE.ConeGeometry(.034,.073,4),0xe59491,T(s*.067,.165,.064,0,0,-s*.19,1,1,.67)),
+      part(new THREE.BoxGeometry(.025,.034,.019),C.black,T(s*.045,.093,.139)),
+      part(new THREE.IcosahedronGeometry(.036),C.cream,T(s*.023,.05,.146)),
+      part(new THREE.BoxGeometry(.102,.006,.006),C.cream,T(s*.076,.047,.161,0,0,s*.12))
+    ]),
+    part(new THREE.BoxGeometry(.023,.016,.015),C.tongue,T(0,.063,.181))
+  ]:[
+    part(new THREE.BoxGeometry(0.1, 0.075, 0.1), C.cream, T(0, 0.035, 0.155)),
+    part(new THREE.BoxGeometry(0.045, 0.035, 0.03), C.black, T(0, 0.06, 0.205)),
+    part(new THREE.BoxGeometry(0.04, 0.012, 0.05), C.tongue, T(0, 0.0, 0.17, 0.3)),
+    ...[-1,1].map(s=>part(new THREE.BoxGeometry(.025,.035,.015),C.black,T(s*.048,.1,.135))),
+    ...[-1,1].map(s=>part(new THREE.TetrahedronGeometry(.06),C.ear,T(s*.085,.12,.01,.3,0,s*.9,.7,1.4,.6)))
+  ];
   mk([part(new THREE.DodecahedronGeometry(0.115, 0), C.fur, T(0, 0.07, 0.05, 0, 0, 0, 1, 0.92, 0.95)),
-      part(new THREE.BoxGeometry(0.1, 0.075, 0.1), C.cream, T(0, 0.035, 0.155)),   // muzzle
-      part(new THREE.BoxGeometry(0.045, 0.035, 0.03), C.black, T(0, 0.06, 0.205)),   // nose
-      part(new THREE.BoxGeometry(0.04, 0.012, 0.05), C.tongue, T(0, 0.0, 0.17, 0.3)),   // a tongue out
-      ...[-1, 1].map(sd => part(new THREE.BoxGeometry(0.025, 0.035, 0.015), C.black, T(sd * 0.048, 0.1, 0.135))),   // eyes
-      ...[-1, 1].map(sd => part(new THREE.TetrahedronGeometry(0.06, 0), C.ear, T(sd * 0.085, 0.12, 0.01, 0.3, 0, sd * 0.9, 0.7, 1.4, 0.6)))], head, 0, 0, 0);   // floppy ears
+      ...features], head, 0, 0, 0);
   const legs = (z) => { const g = put(new THREE.Group(), 0, -0.07, z, body);   // a pair of legs, hinged at the shoulder or hip
     mk([-1, 1].flatMap(sd => [part(new THREE.BoxGeometry(0.05, 0.15, 0.055), C.fur, T(sd * 0.065, -0.075, 0)), part(new THREE.BoxGeometry(0.058, 0.035, 0.07), C.cream, T(sd * 0.065, -0.16, 0.01))]), g, 0, 0, 0); return g; };
   const front = legs(0.11), back = legs(-0.12);
   const tail = put(new THREE.Group(), 0, 0.06, -0.18, body);
-  mk([part(new THREE.ConeGeometry(0.03, 0.14, 4), C.fur, T(0, 0.06, -0.02, -0.5)), part(new THREE.ConeGeometry(0.026, 0.05, 4), C.cream, T(0, 0.14, -0.065, -0.5))], tail, 0, 0, 0);
+  if(cat)mk([
+    part(new THREE.CylinderGeometry(.025,.031,.145,6),fur,T(0,.046,-.05,-.82)),
+    part(new THREE.CylinderGeometry(.022,.026,.163,6),fur,T(0,.17,-.108,-.07)),
+    part(new THREE.CylinderGeometry(.021,.023,.076,6),C.cream,T(0,.276,-.095,.49))
+  ],tail,0,0,0);
+  else mk([part(new THREE.ConeGeometry(0.03, 0.14, 4), C.fur, T(0, 0.06, -0.02, -0.5)), part(new THREE.ConeGeometry(0.026, 0.05, 4), C.cream, T(0, 0.14, -0.065, -0.5))], tail, 0, 0, 0);
   // Fold the two black eye boxes into closed lids without another draw.
   const face=head.children[0],{position,color}=face.geometry.attributes;
   const lids=position.clone();
