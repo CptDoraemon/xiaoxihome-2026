@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Matching tangerines with one leaf and a compact open Lumi summit verified on main. Geometry, built-in desktop and portrait stair walks, production build passed. Local only. Published York b2928d1.
+**Current handover status.** User requested release of updated Niagara capybaras and lower Lulu lookout. Geometry, production build and built-in desktop and portrait walkthroughs passed. Check main and the live bundle for release status.
 
 ## Checkpoints before compaction
 
@@ -548,3 +548,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Reworked both capybaras, upstream ridge trails and cave roof. Retained the cave station and added Falls panorama at midspan. Lumi summit is outdoors on the fruit itself, with a perimeter rail and seventh stair flight. Adjusted arrival to frame Lulu on portrait displays.
 - Geometry including the open summit, both walking directions, bridge rays and vault cover passed. Production build passed. Built-in Guardians, CaveRidge, Niagara, NiagaraPhone, Valley, ValleyPhone, Lumi, Through, Lookouts and OrbitFalls completed. Reviewed descent through station into the tunnel. Portrait simulated, no physical phone test. See plans/niagara-rebuild.md for profile.
 - Matching fruit follow-up. The seventh flight now emerges onto a one-person deck. Trimmed the last turn rail and narrowed the feet to clear the stairwell. Geometry, production build, Guardians, Lumi and simulated portrait LumiPhone passed. Both walk fixtures now assert arrival on foot before testing the summit Travel stop and descent. No physical phone test.
+- User-supplied Lumi and Lulu sculptures and relocated Lulu lookout. Geometry checks and production build passed. Built-in Guardians, Lumi, LumiPhone, Valley and ValleyPhone completed. Portrait simulated.

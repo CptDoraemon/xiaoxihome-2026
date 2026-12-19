@@ -1,166 +1,194 @@
 import {guardianRise} from './valley-trails.js';
+import {sculpture,blob,blend,front,polar,hollow} from './sculpt.js';
 
-const {PI,sin,cos,abs}=Math;
-const fur=0xffc342,honey=0xffaa28,muzzle=0xf79928,ink=0x341f28,
-  blush=0xff9186,rose=0xe44f72,pink=0xff91a5,ivory=0xfff3db,orange=0xf36b35;
+const {PI,cos,sin,abs,hypot}=Math;
+const fur=0xffd45c,palm=0xf6bd45,ink=0x2a1d22,peel=0xff8420,leaf=0x86b832,
+  stone=0x7a6060,ledge=0xa98d80,shorts=0xef6a3c,seam=0xd9552c,
+  pink=0xf49fac,rose=0xe67f92,ivory=0xfff3e4;
 
-// Local +X points toward the bridge. The sculpted shell encloses the
-// full stair clearance, with an open portal and a recessed crown on Lumi.
-export function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
-  const g=group(x,guardianRise,z),side=lumi?1:-1;
-  g.name=lumi?'Lumi':'Lulu';
-  g.rotation.y=PI/2;
-  const positions=[],colors=[];
-  const segments=32;
-  function surface(rows,opening=false){
-    for(let j=1;j<rows.length;j++){
-      const rgb=new T.Color(rows[j].color).toArray();
-      for(let i=-16;i<16;i++){
-        if(opening&&j===1&&i>=-3&&i<1)continue;
-        const a=rows[j-1].point(i),b=rows[j].point(i);
-        const c=rows[j].point(i+1),d=rows[j-1].point(i+1);
-        positions.push(...a,...b,...c,...a,...c,...d);
-        for(let k=0;k<6;k++)colors.push(...rgb);
-      }
-    }
+// Two capybaras from one family. The skull and blunt snout share a single
+// surface, with the eyes high and wide. Local +X points toward the bridge.
+const centre=[.6,10.4,0];
+const face=blend(
+  blend(blob(.1,12.35,0,5.1,3.75,4.75),blob(.1,10.75,0,5.1,3.25,5.95),1.6),
+  blob(2.6,10.5,0,4.75,2.95,4.95,3),1);
+const snout=phi=>1/hypot(cos(phi)/(cos(phi)>0?.56:1),sin(phi)/1.2);
+
+// One arm hangs. The other, on side s, holds up a hand nearly half as
+// tall as the head. out widens the stance around a broader body.
+function arms({limb,lump},s,out=0){
+  const z=v=>s*(v+out),r=v=>-s*(v+out);
+  limb(fur,[[.1,6.4,r(3.5),1.25],[.4,5,r(4.95),1.3],[.9,3.6,r(5.45),1.2]]);
+  lump(fur,[1.25,2.85,r(5.45)],[1.2,1.15,1.05],{power:2.4});
+  lump(fur,[2.1,2.95,r(4.75)],[.5,.7,.42]);
+  limb(fur,[[.2,6.3,z(3.3),1.45],[1.9,6.1,z(5.8),1.5],[3.5,7.1,z(7.4),1.45],[3.85,8.2,z(7.6),1.45]]);
+  lump(fur,[3.9,9.1,z(7.6)],[.95,1.6,1.75],{power:3,detail:2,wobble:.015});
+  lump(palm,[4.72,9,z(7.65)],[.22,1.15,1.25],{wobble:.015});
+  for(let i=0;i<4;i++){
+    const v=6.35+.85*i,h=[12.05,12.6,12.35,11.75][i];
+    limb(fur,[[3.9,9.9,z(v),.45],[3.95,11.2,z(v+.02*i),.47],[3.9,h,z(v+.03*i),.43]],7,.03);
   }
-  function band([h,depth,width,color,front=0]){
-    return {color,point:i=>{
-      const a=i*2*PI/segments;
-      return [front+depth*cos(a),h,width*sin(a)];
-    }};
-  }
-  const suit=lumi?pink:orange;
-  const rows=[
-    [-3,4.56,5.65],[-.32,4.56,5.38,0x886a60],[0,4.48,5.18,0xb59578],
-    [.02,4.16,4.06,0x7c5343],[1.49,4.09,4.14,honey],
-    [1.76,4.48,4.85,suit],[2.65,4.85,5.23,suit],[3.64,4.88,5.26,suit],
-    [4.47,4.67,4.98,suit],[4.59,4.73,5.01,lumi?rose:0xda4b28],
-    [5.54,4.56,4.71,lumi?pink:fur],[6.85,4.28,4.28,lumi?pink:fur],
-    [7.35,4.16,4.12,lumi?ivory:fur],
-    [7.68,4.65,4.82,fur,.24],[8.36,5.21,5.56,fur,.42],
-    [9.52,5.73,6.14,fur,.6],[10.91,5.82,6.08,fur,.58],
-    [12.15,5.55,5.67,fur,.52],[13.34,5.07,5.16,fur,.4],
-    [14.24,4.62,4.63,fur,.23],[14.78,4.31,4.18,fur]
-  ].map(band);
-  // Both fruits use the same elliptical profile. On Lumi the peel ends
-  // at the stair opening below and at the little deck above.
-  const fruit=(a)=>[16.42+1.19*sin(a),1.89*cos(a),1.86*cos(a),0xff8018];
-  const peel=[-.56,-.3,0,.3,.56,.86].map(fruit);
-  if(lumi){
-    peel.push([17.29,1.12,1.1,0xff9423]);
-    rows.push(band([15.26,4.08,4.01,pink]),band([15.54,3.18,3.16,pink]),
-      band([15.79,1.59,1.57,pink]));
-  }else{
-    peel.unshift(fruit(-PI/2),fruit(-1.12),fruit(-.86));
-    peel.push(fruit(1.2),fruit(PI/2));
-    rows.push(band([15.38,3.11,3.55,fur]),band([15.83,1.7,2,fur]),band([15.99,0,0,fur]));
-  }
-  surface(peel.map(band));
-  const leaf=rock(0x82ae32,0,17.99,lumi?1.4:.57,.51,.33,1.02,g);
-  leaf.rotation.x=-.6;
-  if(lumi)rod(0x618630,[0,17.18,1.31],[0,17.89,1.4],.068,g);
-  surface(rows,lumi);
-  const oval=(c,x,y,z,w,h,d)=>ball(c,x,y,z,w,h,d,g);
-  const stroke=(c,a,b,r)=>{
-    rod(c,a,b,r,g);
-    for(const p of [a,b])oval(c,...p,r,r,r);
+  limb(fur,[[4,8.5,z(6.5),.6],[4.25,9.1,z(5.75),.56],[4.35,9.9,z(5.45),.48]],7,.03);
+}
+
+// Both fruits use the same elliptical profile.
+const fruit=a=>[16.42+1.19*sin(a),1.89*cos(a),1.86*cos(a),peel];
+
+// Place smooth details on the faceted face, turned square to the visitor.
+function pin({T,ball},g){
+  const unit=new T.Vector3(1,0,0),normal=new T.Vector3();
+  return (color,y,z,out,size,square=.6)=>{
+    const s=front(face,y,z);
+    normal.set(...s.normal).lerp(unit,square).normalize();
+    const at=s.point.map((v,i)=>v+normal.getComponent(i)*out);
+    const m=ball(color,...at,...size,g);
+    m.quaternion.setFromUnitVectors(unit,normal);
+    return {at,turn:m.quaternion.clone()};
   };
-  cyl(0x6a5052,0,-7.03,0,4.55,8,4.55,g);
-  if(lumi){
-    for(let i=0;i<=12;i++){
-      const a=i*PI/12;
-      box(0xe2af7c,4.55,-1.64+1.26*sin(a),-1+1.21*cos(a),.63,.44,.36,g).rotation.x=-a;
-    }
+}
+
+// Sleepy and slow, with a soft belly over the shorts and two stubby legs.
+export function lulu(api,x,z){
+  const {T,scene,group}=api,g=group(x,guardianRise,z);
+  g.name='Lulu';
+  g.rotation.y=PI/2;
+  const form=sculpture(T,scene,g,7321),{lathe,limb,lump,head}=form;
+  lathe([[-11,4.9,4.9,stone],[-3,5.1,5.9,stone],[-.3,4.7,5.6,ledge],[0,4.5,5.4,ledge],[0,0,0,ledge]],13,.06);
+  head(face,centre,snout,0xffa038,fur);
+  // Shoulders slope straight into the head. The belly rests on the waistband.
+  lathe([[4.4,3.9,4.3,fur],[5.1,4.25,4.65,fur],[5.75,4.5,4.75,fur],[6.4,4.1,4.4,fur],[7.5,3.4,3.7,fur],[8.6,2.8,3,fur]],14);
+  lathe([[2.2,0,0,shorts],[2.3,2.8,3.2,shorts],[3,4.4,4.95,shorts],[3.9,4.6,5.05,shorts],
+    [4.85,4.55,4.95,seam],[5.2,4.5,4.9,seam],[5.2,3.9,4.2,seam]],16,.02);
+  lump(seam,[4.5,4.5,0],[.2,.55,.3],{power:4});
+  for(const k of [-1,1]){
+    // Trouser leg, leg and a broad foot, with daylight in between.
+    lathe([[1.8,2.1,1.95,seam,.35,2.75*k],[2.05,2.6,2.25,shorts,.4,2.75*k],[3.2,3.2,2.3,shorts,.5,2.65*k]],11,.03);
+    lathe([[0,2.1,1.9,fur,.3,2.75*k],[.8,2.1,1.9,fur,.3,2.75*k],[2.2,1.9,1.75,fur,.3,2.7*k]],11,.03);
+    lump(fur,[1.9,.75,2.75*k],[1.7,.95,1.95],{power:3.2,detail:2,wobble:.015});
+    for(const j of [-1,0,1])lump(fur,[3.1-.12*j*j,.55,2.75*k+j*1.18],[.75,.62,.66],{power:3});
+    const turn=[.55*k,-.25*k,0];
+    lump(fur,[-.1,14.95,4.35*k],[.75,1.3,1.15],{turn});
+    lump(palm,[.5,14.95,4.42*k],[.4,.95,.82],{turn});
+  }
+  arms(form,-1);
+  lathe([...[-1.5,-.95,-.5,0,.5,.95,1.25].map(fruit),[17.5,0,0,peel]],12,.03);
+  limb(0x6b7a2c,[[0,17.45,0,.12],[.05,18.05,-.05,.1]],5);
+  lump(leaf,[.05,18.4,.6],[.15,.36,.85],{turn:[-.55,0,0],power:1.6});
+
+  // Wide whites and small pupils that don't quite agree with each other.
+  const on=pin(api,g);
+  for(const [k,dy,dz] of [[-1,.02,.17],[1,-.13,-.02]]){
+    const y=13.85,v=2.35*k;
+    on(0xfffbf0,y,v,.02,[.5,.98,.92]);
+    on(ink,y+dy-.03,v+dz,.36,[.23,.55,.52]);
+    on(0xffffff,y+dy+.2,v+dz+.17,.56,[.07,.16,.15]);
+  }
+  limb(ink,[[9.62,-.85],[9.58,-.3],[9.48,.35],[9.4,.75]].map(([y,z])=>[...front(face,y,z).point,.17]),6,0);
+  form.finish();
+}
+
+// Dreamy, in a frilled bonnet and romper. She is built around the
+// stairwell, so every surface is trimmed clear of it and the doorway.
+export function lumi(api,x,z){
+  const {T,scene,group,box,ball}=api,g=group(x,guardianRise,z);
+  g.name='Lumi';
+  g.rotation.y=PI/2;
+  const crown=Array.from({length:12},(_,i)=>[cos(i*PI/6),0,sin(i*PI/6),1.5]);
+  const form=sculpture(T,scene,g,4507,[hollow(-3.62,3.62,-3.2,14.95,-2.24,2.24),
+    hollow(3.5,8,-3.3,-.45,-2.13,.13),[...crown,[0,-1,0,-14.9],[0,1,0,16.1]]]);
+  const {lathe,limb,lump,head,skin}=form;
+  lathe([[-11,4.7,5.5,stone],[-3.05,4.72,5.8,stone],[-.3,4.62,5.6,ledge],[0,4.5,5.45,ledge],[0,0,0,ledge]],18,.02,4);
+  head(face,centre,snout,0xfdc04a,fur);
+  // Gathered bloomers below a fitted waist.
+  lathe([[2.2,4.2,4.7,pink],[2.6,4.8,5.25,pink],[3.7,5.1,5.5,pink],[4.8,4.95,5.3,pink],
+    [5.45,4.55,4.8,rose],[5.6,4.58,4.82,pink],[6.6,4.5,4.7,pink],[7.6,4.35,4.55,pink],[8.6,4.3,4.5,pink]],18,.02);
+  lathe([[6.85,5.1,5.15,ivory],[7.1,5.1,5.15,ivory],[7.8,4.5,4.65,ivory]],16,.015);
+  for(const side of [-1,1])box(0x9c5560,side*3.72,1.2,0,.16,2.6,4.7,g);
+  // A bow from flared wings, a knot and two tails.
+  const bow=([x,y,z],[u,v],size)=>{
+    const at=(a,b,c,r)=>[x+(u*a+v*c)*size,y+b*size,z+(v*a+u*c)*size,r*size];
     for(const k of [-1,1]){
-      box(0xba8866,4.36,-2.31,-1+k*1.34,.86,1.52,.69,g);
-      box(0x633f37,4.61,-1.86,-1+k*1.83,.31,1.84,.42,g);
-      box('!#ffe292',4.79,-1.44,-1+k*1.83,.27,.63,.33,g);
+      limb(rose,[at(0,-.15,0,.2),at(.5*k,-.8,.02,.27),at(.72*k,-1.45,.04,.34)],5);
+      limb(pink,[at(.15*k,0,.08,.24),at(.85*k,.18,.1,.5),at(1.35*k,.28,.06,.6)],6);
     }
-    // A scalloped fabric edge rises above the eyes and falls behind the ears.
-    const bonnet=Array.from({length:8},(_,j)=>({
-      color:j===1||j===2?ivory:pink,point:i=>{
-        const a=i*2*PI/segments,front=Math.max(0,cos(a));
-        const rise=[0,.22,.77][j]??.77,puff=[.1,.35,.34][j]??.34;
-        const edge=Math.min(15.03,9.1+5.37*front**.91+rise+.27*cos(14*a));
-        const r=6.06+puff-1.66*front**3;
-        // Ease each scallop into the same round collar below the fruit.
-        const t=Math.max(0,j-2)*PI/10,f=cos(t);
-        return [(.37+(r+.35)*cos(a))*f+4.03*cos(a)*(1-f),
-          edge+(15.28-edge)*sin(t),(r*f+3.97*(1-f))*sin(a)];
-      }
-    }));
-    surface(bonnet);
-    for(const k of [-1,1]){
-      oval(ivory,4.03,6.97,k*1.28,.58,.71,1.58).rotation.x=k*.19;
-      oval(rose,4.77,6.62,k*.89,.51,.58,1.01).rotation.x=k*.21;
-      box(rose,4.82,5.92,k*.67,.31,1.34,.58,g).rotation.x=k*.39;
-      oval(rose,1.35,11.55,k*6.15,.82,.68,.58);
-      for(const j of [-1,1])oval(pink,1.38,11.55+j*.62,k*6.35,.7,.84,.43);
+    lump(rose,at(0,0,.22,0).slice(0,3),[.36*size,.4*size,.36*size],{power:3});
+  };
+  for(const k of [-1,1]){
+    // Frilled cuffs over short legs. The recess between them hides the stairs.
+    const z=3.45*k;
+    lathe([[1.55,4.3,1.8,ivory,.3,z],[1.95,4.2,1.7,ivory,.3,z],[2.05,4.4,1.8,pink,.3,z],[2.6,4.45,1.8,pink,.3,z],[3.3,3.9,1.3,pink,.3,z]],18,.03,3);
+    lathe([[0,3.8,1.55,fur,.25,z],[1,3.8,1.55,fur,.25,z],[2.2,3.7,1.5,fur,.25,z]],14,.02,3);
+    lump(fur,[2.9,.72,z],[1.75,.95,1.68],{power:3.2,detail:2,wobble:.015});
+    for(const j of [-1,0,1])lump(fur,[4.15-.12*j*j,.53,z+j*1.02],[.75,.62,.6],{power:3});
+    const turn=[.55*k,-.25*k,0];
+    lump(fur,[.5,14.8,5.5*k],[.75,1.3,1.15],{turn});
+    lump(palm,[1.1,14.8,5.57*k],[.4,.95,.82],{turn});
+    lump(pink,[.3,6.35,4.6*k],[1.85,1.6,1.5],{power:2.3,detail:2,wobble:.04});
+    bow([.5,12.1,6.95*k],[1,0],.95);
+  }
+  // Sleeve bands follow the two upper arms.
+  for(const [at,axis,r] of [[[1.15,6.2,5.5],[.55,-.06,.83],1.72],[[.38,5.15,-5.35],[.18,-.7,-.69],1.52]])
+    lump(ivory,at,[r,r,.4],{power:2.6,detail:2,wobble:.05,
+      turn:new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...axis).normalize())});
+  arms(form,1,.55);
+  bow([5.2,6.55,0],[0,1],1.25);
+  for(const y of [4.5,3.7])lump(ivory,[y>4?5.02:5.12,y,0],[.2,.3,.3],{wobble:0});
+
+  // Bonnet: a puffed cap behind the face and a deep zigzag frill.
+  const cap=blob(-.3,11.9,0,5.75,3.95,6.5,2.8);
+  const rim=phi=>{
+    const down=(1-cos(phi))/2;
+    return .94+.62*down+.75*down**4;
+  };
+  head(cap,centre,rim,null,pink,24);
+  const skull=polar(face,centre),cloth=polar(cap,centre),folds=40;
+  const frill=(turn,lift,wave)=>Array.from({length:folds},(_,i)=>{
+    const phi=i*2*PI/folds,t=rim(phi),up=i%2?1:-1;
+    const a=skull(t,phi),b=cloth(t,phi);
+    const outer=hypot(...a.map((v,k)=>v-centre[k]))>hypot(...b.map((v,k)=>v-centre[k]))?skull:cloth;
+    return outer(t+turn,phi,lift+wave*up);
+  });
+  skin([frill(.22,.04,0),frill(.17,.5,.1),frill(.09,.95,.22),frill(-.07,.4,.14),frill(-.06,-.4,0)],
+    [ivory,ivory,ivory,ivory]);
+
+  // The peel stops at the stair opening below and the little deck above.
+  lathe([...[-.56,-.3,0,.3,.56,.86].map(fruit),[17.29,1.12,1.1,peel]],24,0);
+  // The sprout stands behind the railing.
+  limb(0x6b7a2c,[[-1.36,17,0,.12],[-1.5,17.7,0,.11],[-1.6,18.35,0,.09]],5);
+  for(const k of [-1,1])lump(leaf,[-1.65,18.9,1.15*k],[.17,.5,1.35],{turn:[-.5*k,0,0],power:1.6});
+
+  // Big round eyes, wide open and gazing at nothing in particular.
+  const on=pin(api,g);
+  for(const k of [-1,1]){
+    const {at,turn}=on(0xfffbf0,13.65,2.35*k,.02,[.5,1,.98],.8);
+    // Pupils and glints sit in the eyeball's own frame.
+    for(const [color,offset,size] of [[ink,[.15,.07,-.12*k],[.42,.74,.7]],
+      [0xffffff,[.5,.36,.14-.12*k],[.1,.23,.21]],[0xffffff,[.53,-.16,-.22-.12*k],[.07,.11,.11]]]){
+      const p=new T.Vector3(...offset).applyQuaternion(turn);
+      ball(color,at[0]+p.x,at[1]+p.y,at[2]+p.z,...size,g).quaternion.copy(turn);
     }
-    oval(0xff657d,5.12,6.62,0,.38,.43,.45);
-    for(const y of [4.99,5.65])oval(ivory,4.71,y,0,.2,.23,.23);
-  }else{
-    box(0xe35930,4.82,4.18,0,.18,.62,.38,g);
+    // Two short lashes at each outer corner.
+    for(const [h,w] of [[.5,.42],[.12,.5]])
+      limb(ink,[[at[0]+.2,at[1]+h,at[2]+.86*k,.09],[at[0]+.2,at[1]+h+.22,at[2]+(.9+w)*k,.06]],5,0);
+    on(0xffa552,9.9,3.4*k,-.04,[.12,.95,1.05],0);
+  }
+  // A small open smile with two front teeth.
+  const lip=9.75,[mx]=front(face,lip-.2,0).point;
+  lump(0x7a2f35,[mx-.02,lip,0],[.16,.82,.8],{power:2.2,detail:3,wobble:0,without:[[0,-1,0,-lip]]});
+  for(const k of [-1,1])lump(0xfffbf0,[mx+.1,lip-.2,.2*k],[.12,.24,.18],{power:5,detail:2,wobble:0});
+  limb(ink,[-1.05,-.8,-.4,0,.4,.8,1.05].map(v=>[...front(face,lip+(abs(v)>1?.14:0),v).point,.1]),6,0);
+  form.finish();
+  doorway(api,g);
+}
+
+function doorway({box},g){
+  for(let i=0;i<=12;i++){
+    const a=i*PI/12;
+    box(0xe2af7c,4.55,-1.64+1.26*sin(a),-1+1.21*cos(a),.63,.44,.36,g).rotation.x=-a;
   }
   for(const k of [-1,1]){
-    // Short feet and a folded hem, set forward of the stair enclosure.
-    // Keep the outer silhouette while clearing the stairwell inside.
-    const foot=(color,x,y,z,w,h,d)=>{
-      const inset=lumi?(2.05-z+d)/2:0;
-      oval(color,x,y,k*(z+inset),w,h,d-inset);
-    };
-    foot(fur,2.06,1.04,2.68,2.36,1.27,1.93);
-    foot(fur,3.19,.46,2.72,1.67,.57,1.84);
-    foot(suit,2.32,2.04,2.67,2.31,.72,2.14);
-    for(const j of [-1,0,1])oval(fur,4.32-.2*abs(j),.39,k*2.69+j*.84,.62,.41,.64);
-    const ear=oval(fur,lumi?.24:1.19,13.66,k*5.11,1.03,lumi?1.08:1.37,1.01);
-    ear.rotation.x=k*.72;
-    oval(honey,lumi?.89:1.84,13.7,k*5.16,.56,.88,.64).rotation.x=k*.72;
-    const h=lumi?12.63:12.64+k*.14;
-    oval(ivory,5.25,h,k*2.41,.51,lumi?.87:1.07,1.02).rotation.y=-k*.39;
-    oval(ink,5.69,h-.11,k*2.33,.33,lumi?.64:.74,.67).rotation.y=-k*.31;
-    oval(0xffffff,5.99,h+.08,k*2.33+.16,.092,.15,.14);
-    if(lumi){
-      stroke(ink,[5.99,h+.5,k*1.53],[5.8,h+.63,k*3.43],.105);
-      stroke(0xe48927,[5.43,13.15,k*1.31],[5.01,13.53,k*2.53],.109);
-      oval(blush,5.07,11.07,k*4.06,.3,.42,.71);
-    }
+    box(0xba8866,4.36,-2.31,-1+k*1.34,.86,1.52,.69,g);
+    box(0x633f37,4.61,-1.86,-1+k*1.83,.31,1.84,.42,g);
+    box('!#ffe292',4.79,-1.44,-1+k*1.83,.27,.63,.33,g);
   }
-  oval(muzzle,5.87,9.77,0,2.39,2.57,4.87);
-  for(const k of [-1,1])oval(0x995027,7.91,10.93,k*.62,.13,.14,.22);
-  if(lumi){
-    for(let i=-3;i<3;i++){
-      const p=t=>[8.16,9.44+.036*t*t,t*.19];
-      stroke(0x653125,p(i),p(i+1),.081);
-    }
-  }else stroke(ink,[8.15,9.18,-.84],[8.15,9.25,.84],.126);
-
-  // One relaxed paw at the hip, the other open toward the viewer.
-  const s=side;
-  stroke(fur,[.62,6.31,-4*s],[1.38,3.39,-5.51*s],1.01);
-  oval(fur,1.43,3.23,-5.53*s,1.13,1.18,1.01);
-  oval(honey,2.38,3.39,-5.12*s,.48,.62,.38);
-  stroke(fur,[.86,6.11,4.09*s],[4.93,7.42,7.08*s],1.27);
-  if(lumi)for(const k of [-1,1])oval(pink,1.23,6.17,k*4.32,1.85,1.53,1.61);
-  oval(fur,5.67,8.07,7.42*s,1.04,1.74,1.7);
-  for(let i=0;i<4;i++){
-    const v=(6.27+i*.77)*s;
-    stroke(fur,[5.67,8.86,v],[5.77,11.37-.29*(i-1.43)**2,v],.397);
-  }
-  stroke(fur,[6.12,7.98,6.52*s],[6.35,9.12,5.73*s],.49);
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geo.computeVertexNormals();
-  const shell=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}));
-  // Warm reflected light on the statue bands, without another point light.
-  shell.material.onBeforeCompile=shader=>{
-    shader.uniforms.sunlight=scene.userData.lake.sunlight;
-    shader.fragmentShader='uniform float sunlight;\n'+shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.21,.16,.12)*(1.-smoothstep(.34,.78,sunlight));');
-  };
-  shell.castShadow=shell.receiveShadow=true;
-  g.add(shell);
 }

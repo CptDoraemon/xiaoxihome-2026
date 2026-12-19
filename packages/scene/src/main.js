@@ -481,7 +481,7 @@ async function start(T,root,options,stage,abort){
     if(name==='GO Station'){yaw=PI;pitch=.05}
     if(name==='Niagara'){yaw=2.46;pitch=.21}
     if(name==='Lumi summit')pitch=.34;
-    if(name==='Lulu lookout')pitch=.23;
+    if(name==='Lulu lookout')pitch=.06;
     if(name==='Airport')pitch=.09;
     if(name.startsWith('TTC · ')||name==='Departure lounge')pitch=.1;
     player.rotation.y=yaw+PI;

@@ -191,6 +191,7 @@ version and gets a line in the change log below.
 - December 17 · On-foot input always runs at 4.8 m/s. Removed the Pace setting, on-foot Shift modifier and Move slide gesture.
 - December 17 · Niagara camera now frames the mountain valley. Travel includes Mist walk, Suspension bridge, Forest trail, Falls overlook and Mountain lookout. The telescope excludes the foreground deck. No page or controller API changes.
 - December 17 · Niagara frames Lumi and Lulu on opposite sides. Travel adds Lulu lookout. Lumi entrance and summit coordinates follow the relocated statue. Controller API unchanged.
+- December 18 · Lulu and Lumi resculpted as low-poly capybaras. Lumi's stairs, entrance and summit are unchanged. Lulu lookout moved northwest and lowered to keep the raised hand in view. Destination names and controller API unchanged.
 - December 18 · The decorative page poster is inert during load and removed on successful init. Failure keeps the fallback. Scene API unchanged.
 - December 18 · Board GO uses the upper front window in either direction. Drag to look around and exit at the platform. No controller API changes.
 - The page disables Explore My City and shows Loading city… until scene.init resolves. Failure leaves City unavailable disabled. The scene API is unchanged.

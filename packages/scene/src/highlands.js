@@ -55,8 +55,9 @@ function elevation(x,z){
     const ridge=-9+climb*29+folds*1.5+6*(1-smooth(1,13,abs(lateral-spine)));
     if(z<32)h+=(ridge-h)*blend*smooth(-9,1,z);
     const r=guardDistance(x,z);
-    // A higher western saddle puts the visitor close to Lulu's eye line.
-    h+=9*(1-smooth(2,13,hypot(x+281,z-37)));
+    // A low western saddle carries the lookout beside Lulu's raised hand,
+    // leaving the view of the whole statue open from the river.
+    h+=5*(1-smooth(2,11,hypot(x+286,z-29)));
     const shelf=bankDeck-.71+.28*folds;
     h+=(shelf-h)*(1-smooth(6,16,r))*smooth(48,51,lateral);
   }

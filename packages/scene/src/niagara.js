@@ -1,4 +1,4 @@
-import {guardian} from './guardians.js';
+import {lulu,lumi} from './guardians.js';
 import {mountains} from './highlands.js';
 import {waterfall} from './waterfall.js';
 import {walkways,guards,guardianRise,bankDeck} from './valley-trails.js';
@@ -14,8 +14,8 @@ const [gx,gz]=guards.lumi;
 export function niagara(api){
   const {box,rod,cyl,group,sign,paths}=api;
   const valley=gorge(api);
-  guardian(api,gx,gz,true);
-  guardian(api,...guards.lulu,false);
+  lumi(api,gx,gz);
+  lulu(api,...guards.lulu);
   let g=group(X,0,Z);
   g.name='Lumi trail';
   const terrace=[];
