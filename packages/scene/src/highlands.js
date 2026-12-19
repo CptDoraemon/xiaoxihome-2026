@@ -16,6 +16,38 @@ export function randomStream(seed){
   return ()=> (seed=seed*16807%2147483647)/2147483647;
 }
 
+// One centreline for terrain, water, radar and the flight display.
+// The last bend opens into a flooded basin behind the western ridge.
+export function upper(z){
+  const bend=smooth(70,130,z),lake=smooth(184,283,z);
+  const x=centre-32*bend+39*smooth(126,178,z)-83*smooth(174,273,z)
+    +lake*(12*sin(z*.044)-29*smooth(320,420,z));
+  const radius=50-21*bend+6*sin((z-92)*.067)*bend+
+    lake*(87+10*sin(z*.072)+9*sin(z*.115)) - 124*smooth(372,454,z);
+  return [x,max(0,radius)];
+}
+export const islets=[[-232,119,7,13,4],[-256,207,10,16,5],
+  [-326,268,23,31,11],[-230,308,17,24,8],[-349,353,29,31,14]];
+function headwaters(x,z,folds,h){
+  const [u,r]=upper(z);
+  const edge=abs(x-u)-r+folds*1.86+2.1*sin(.27*z+x*.09);
+  const end=z-417+8*sin(x*.063)+.37*(x-u);
+  const slope=smooth(-6,16,max(edge,end));
+  const ridge=top+11+folds*3.1+7*cos(x*.09+z*.08);
+  let bed=top-5+13*slope;
+  for(const [cx,cz,w,d,rise] of islets){
+    const t=hypot((x-cx)/w,(z-cz)/d);
+    if(t<1.3)bed=max(bed,top-6+(rise+6)*(1-smooth(.15,1.3,t))+.86*folds);
+  }
+  // Keep a substantial ridge between the elevated lake and Lake Ontario.
+  const inland=max(edge,end);
+  const shoulder=ridge+9+5*folds+7*sin(x*.048-z*.076);
+  const foothill=bed+(shoulder-bed)*smooth(6,46,inland);
+  const rise=smooth(18,122+23*cos(z*.055+x*.038),inland);
+  const mountain=max(shoulder,h);
+  return foothill+(mountain-foothill)*rise;
+}
+
 function guardDistance(x,z){
   const [gx,gz]=x>centre?guards.lumi:guards.lulu;
   return hypot(x-gx,z-gz);
@@ -32,11 +64,9 @@ function elevation(x,z){
   const bank=abs(x-axis(z))-width(z);
   const river=abs(x-centre)-50+12*smooth(72,145,z);
   if(z>=32){
-    // High banks continue along the headwaters. Hide the river's source
-    // beneath the forest where the valley folds around the far ridge.
     const plateau=top-2+min(1,max(0,(river+3)/5))*(9+folds*2.4);
-    h=max(plateau,h*smooth(136,201,z)+smooth(125,169,z)*25);
-    if(river<0)h+=(min(h,top-2+smooth(105,124,z)*9)-h)*(1-smooth(119,174,z));
+    const upperBed=headwaters(x,z,folds,h);
+    h=plateau+(upperBed-plateau)*smooth(62,88,z);
     if(abs(x-centre)<span+1&&z<lip(x)+3)h=pool-4;
   }else{
     const wall=-19.5+smooth(-2,6,bank)*(21+folds*2);
@@ -85,7 +115,8 @@ export function mountains(api,parent,paths){
   const {T,scene,rock,box,group}=api;
   const fir=api.part.bind(null,'fir');
   const rand=randomStream(61319);
-  const positions=[],colors=[],trees=[];
+  const positions=[],colors=[],trees=[],groves=[];
+  const groveRand=randomStream(8741);
   const color=new T.Color();
   // Spacing grows with distance from the gorge. One continuous grid
   // removes seams between the detailed valley and distant ridgelines.
@@ -98,7 +129,10 @@ export function mountains(api,parent,paths){
     const x=centre+u,z=v;
     const range=hypot(u,v);
     const jitter=range<90?.76:range<160?1.4:5;
-    let px=x+(rand()-.5)*jitter,pz=z+(rand()-.5)*jitter;
+    // Far upstream the grid is still only two metres wide across the
+    // channel. Limit lateral jitter so adjacent shore triangles cannot fold.
+    const lateral=z>84?min(jitter,abs(u)<=84?1.3:abs(u)<=156?2.8:5):jitter;
+    let px=x+(rand()-.5)*lateral,pz=z+(rand()-.5)*jitter;
     // Anchor the steep station face to the vault rather than letting
     // jittered mountain triangles run through the terrace or platform.
     const station=z>=-32&&z<=-6;
@@ -121,12 +155,20 @@ export function mountains(api,parent,paths){
     const flat=abs(normal.y);
     const snow=y>87+10*sin(x*.13)+8*cos(z*.15)&&flat>.45;
     const cliff=flat<.59;
-    const green=d<104?0x62934b:0x356c54;
-    color.setHex(snow?0xd8e6ee:cliff?(d<120?0x836868:0x526477):green)
+    const green=d<104?0x62934b:z>78&&y<26?0x53835a:0x356c54;
+    const strand=z>74&&z<450&&abs(y-top)<1.28&&abs(x-upper(z)[0])<upper(z)[1]+12;
+    color.setHex(snow?0xd8e6ee:strand?0xad9670:cliff?(d<120?0x836868:0x526477):green)
       .multiplyScalar((.86+.21*rand())*(.82+.22*normal.x+.19*flat-.14*normal.z));
     positions.push(...a,...b,...c);
     for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
-    if(d<165&&flat>.62&&y>-10&&y<42&&rand()<(d<86?.132:.045)&&paths.clear(x,z,3.2)&&
+    if(z>74&&z<375&&flat>.61&&y>top+.42&&y<49){
+      const [u,r]=upper(z);
+      const edge=abs(x-u)-r;
+      if(edge<42&&groveRand()<(edge< -6?.88:z<145?.18:.51)){
+        groves.push([x,y,z]);
+      }
+    }
+    if(d<165&&flat>.62&&y>-10&&y<42&&rand()<(d<86?.132:.045)&&paths.clear(x,z,3.2)&&z<74&&
        !(x>-186&&x< -158&&z>-32&&z<8)&&guardDistance(x,z)>8&&!(z>29&&abs(x-centre)<51)&&
        !(x>-141&&abs(z+20.5)<16)&&!(x>-155&&y<.15))trees.push([x,y,z]);
   }
@@ -182,6 +224,13 @@ export function mountains(api,parent,paths){
     box(0x69423a,x,y,z,.24*size,2.5*size,.24*size,forest);
     fir(tint,x,y+1.53*size,z,1.13*size,2.85*size,1.13*size,forest);
     fir(accent?0xffae42:0x438058,x,y+2.79*size,z,.78*size,2.65*size,.78*size,forest);
+  }
+  // Use a single instanced crown per tree outside the walking area.
+  const pines=group(0,0,0,parent);
+  pines.name='Headwater pines';
+  for(const [x,y,z] of groves){
+    const h=2.8+groveRand()*4.6;
+    fir(groveRand()<.5?0x255945:0x387859,x,y+.39*h,z,h*.32,h,h*.32,pines);
   }
   // Layer the bases into the ledges with a broken stone skirt.
   for(const [x,z] of Object.values(guards))for(let i=0;i<19;i++){

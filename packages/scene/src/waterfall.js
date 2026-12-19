@@ -1,4 +1,4 @@
-import {centre,span,top,pool,axis,width,lip,randomStream} from './highlands.js';
+import {centre,span,top,pool,upper,axis,width,lip,randomStream} from './highlands.js';
 
 const {sin,cos,PI}=Math;
 // Water runs from the plateau through the curved crest into a single
@@ -24,18 +24,36 @@ export function waterfall(api,g){
       uniforms,side:T.DoubleSide,
       vertexShader:`
         varying vec2 st;
+        varying vec3 worldPoint;
         void main(){
+          worldPoint=(modelMatrix*vec4(position,1.)).xyz;
           st=uv;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`
         uniform float sunlight,clock;
+        uniform vec3 hazeColor,solar;
+        varying vec3 worldPoint;
         varying vec2 st;
         float hash(vec2 p){return fract(sin(dot(p,vec2(31.51,78.23)))*4375.83);}
         float noise(vec2 p){
           vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
             mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+        }
+        vec3 mountainLake(){
+          vec2 p=worldPoint.xz;
+          float wind=noise(p*vec2(.12,.73)+vec2(clock*.24,clock*.46)+.6*sin(p.x*.15+p.y*.08));
+          float band=noise(p*.043+wind*.16);
+          vec3 c=mix(vec3(.005,.068,.185),vec3(.012,.397,.55),.65*band+.27*wind);
+          c+=vec3(.13,.25,.36)*smoothstep(.84,.99,wind)*(.25+.75*band);
+          vec3 view=normalize(cameraPosition-worldPoint);
+          float glitter=max(0.,dot(normalize(view.xz+vec2(.0001)),normalize(-solar.xz+vec2(.0001))));
+          float reflection=pow(glitter,90.)*(1.-smoothstep(.25,.8,view.y));
+          c+=reflection*vec3(1.,.73,.37)*(.08+.75*smoothstep(.62,.98,wind));
+          float range=distance(worldPoint,cameraPosition);
+          vec3 air=mix(vec3(.14,.28,.45)*sunlight,hazeColor,smoothstep(100.,650.,range));
+          return mix(c*mix(vec3(.12,.23,.36),vec3(1.),sunlight),air,1.-exp(-pow(range/272.,1.42)));
         }
         void main(){
           float night=1.-smoothstep(.2,.76,sunlight);
@@ -50,10 +68,23 @@ export function waterfall(api,g){
     return mesh;
   }
   // Parametric ellipse concentrates segments at both shoulders.
-  const curve=[[-90,0],[-54,0],[-28,0],[-12,0],[-4,0],[-1,.06],[0,.22],[.95,.58],[1.8,1.46],[2.7,3.35],[3.6,7],[4.6,14],[5.5,23],[6.2,32.5]];
+  // Join the curtain at the existing ellipse and flatten the rows into
+  // river cross-sections. UVs follow the bend so foam travels downstream.
+  const joins=Array.from({length:25},(_,i)=>[i===24?-45:-54-(23-i)*6,0]);
+  const curve=[...joins,[-28,0],[-12,0],[-4,0],[-1,.06],[0,.22],[.95,.58],[1.8,1.46],[2.7,3.35],[3.6,7],[4.6,14],[5.5,23],[6.2,32.5]];
+  const line=(f,z)=>{
+    const [u,r]=upper(z),a=PI*(f-.5);
+    const overlap=14+12*T.MathUtils.smoothstep(z,265,350);
+    return [u+(r+overlap)*sin(a),top,z,64*a,36-z];
+  };
   sheet('Horseshoe Falls',144,curve.length-1,(f,t,i,j)=>{
     const a=PI*(f-.5),x=centre+span*sin(a);
     const [out,drop]=curve[j],spread=Math.max(0,out);
+    if(out<=-54)return line(f,36-out);
+    if(out===-45){
+      const edge=line(f,90);
+      return [(edge[0]+x)*.5,top,(90+lip(x)+28)*.5,64*a,-41];
+    }
     const x1=x-spread*sin(a)*.75;
     const z=lip(x)-out*(out>0?.36+.64*cos(a):1);
     return [x1,top-drop+.14*sin(83*f)*Math.min(1,drop),z,
@@ -61,9 +92,10 @@ export function waterfall(api,g){
   },`
     float x=st.x,y=st.y;
     float fall=smoothstep(0.,5.,y);
+    float rush=1.-smoothstep(22.,152.,-y);
     float stripe=noise(vec2(x*.106,2.1));
     float band=.64*noise(vec2(x*.39,1.4))+.36*stripe;
-    float t=y-clock*6.;
+    float t=y*(1.+.006*max(0.,-y))-clock*6.;
     float surge=noise(vec2(x*.22+.6*sin(y*.31),t*.19));
     float flow=noise(vec2(x*1.7+.26*sin(t*.57+x),t*.46));
     float fine=noise(vec2(x*5.7,t*1.3));
@@ -74,10 +106,20 @@ export function waterfall(api,g){
     vec3 veil=mix(vec3(.008,.24,.29),vec3(.61,.94,.97),stripe*.4+band*.35+flow*.25);
     vec3 color=mix(deep,veil,fall);
     color=mix(color,white,clamp(mix(.12,.4,fall)*foam+.47*fall*lace+.14*crest+.54*(1.-fall)*smoothstep(.58,.85,surge*.75+flow*.25)+.46*smoothstep(14.,25.,y),0.,1.));
+    float wake=smoothstep(.696,.978,flow*.55+fine*.28+.34*surge);
+    vec3 current=mix(vec3(.006,.17,.206),vec3(.014,.53,.445),.56*band+.43*surge);
+    current=mix(current,white,wake*(.09+.53*rush));
+    color=mix(current,color,smoothstep(-67.,-12.,y));
     vec3 glow=mix(vec3(.1,.42,1.),vec3(.78,.18,.92),.5+.5*sin(x*.102+clock*.16));
     color*=mix(vec3(.2,.36,.53)+glow*fall,vec3(1.),sunlight);
     color+=night*glow*fall*(.14+.26*lace);
+    if(y< -145.)color=mix(color,mountainLake(),smoothstep(145.,190.,-y));
   `);
+  // The quiet lake uses a cheaper shader and wider rows behind the bend.
+  const lake=sheet('Upper Niagara lake',36,36,(f,t)=>line(f,228+232*t),`
+    vec3 color=mountainLake();
+  `);
+  lake.userData.horizon=true;
   sheet('Niagara river',54,100,(f,t)=>{
     const z=68-211*t,x=axis(z)+(f*2-1)*(width(z)+5);
     return [x,pool+.055*cos(x*1.7+z)*sin(z*2),z,x-centre,z];
@@ -97,7 +139,7 @@ export function waterfall(api,g){
   `);
   // Low outcrops break the current above the lip and around the bend.
   const rapids=group(0,0,0,g);
-  for(const [cx,cz,h] of [[-248,84,top],[-193,78,top],[-224,104,top],[axis(-55)-4,-55,pool],[axis(-92)+3,-92,pool]]){
+  for(const [cx,cz,h] of [[-248,84,top],[-193,78,top],[-243,102,top],[-213,73,top],[-265,129,top],[-201,162,top],[axis(-55)-4,-55,pool],[axis(-92)+3,-92,pool]]){
     for(let i=0;i<11;i++){
       const x=cx+(rand()-.5)*9,z=cz+(rand()-.5)*5,r=.5+rand()*1.75;
       rock(i%2?0x705b54:0x5e5358,x,h-.15,z,r,r*.68,r*1.34,rapids);
@@ -170,6 +212,7 @@ export function waterfall(api,g){
   g.add(bow);
   api.animate.push(()=>{foam.position.y=.24*sin(uniforms.clock.value*3)});
   return (distance,compact)=>{
+    lake.visible=distance<278;
     mist.setDrawRange(0,distance>208?120:compact?295:560);
     plume.visible=distance<295;
     bow.visible=distance<235&&uniforms.sunlight.value>.84;

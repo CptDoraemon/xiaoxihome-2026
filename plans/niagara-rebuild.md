@@ -38,4 +38,10 @@ Continue autonomously in this thread on main, starting at ceb1953. 40117e5 added
 
 ## Falls tour · 2026-12-19
 
-The signed branch off Lumi approach starts at a level T junction and climbs to a fitted polygonal pad at valley coordinates (-146, 5.7, 6). Keep the rim profile in sync with the last planks. The 68-second helicopter circuit uses passenger and chase cameras and lands back at the pad. Walkthrough cases Heli and HeliPhone cover the approach, controls, landing and early return. Geometry checks sample the two joins, rotor clearance and Lumi entrance arch.
+The signed branch off Lumi approach starts at a level T junction and climbs to a fitted polygonal pad at valley coordinates (-146, 5.7, 6). Keep the rim profile in sync with the last planks. The 107-second helicopter circuit uses passenger and chase cameras and lands back at the pad. Walkthrough cases Heli and HeliPhone cover the approach, controls, landing and early return. Geometry checks sample the two joins, rotor clearance and Lumi entrance arch.
+
+## Upper Niagara · 2026-12-19
+
+The river curves through five pine islands into a high mountain basin upstream of the existing crest. The upper function in highlands.js supplies the centre and half width for the riverbed, both water meshes, radar and cockpit map. The lake joins at local z 228. Keep the shared edge aligned and the outer mesh edges buried in the banks. Only the near channel needs the detailed foam shader. The forest uses instanced crowns. The lake stays visible throughout the tour.
+
+The flight crosses the lip, rounds the outlet near local z 244 and follows the rapids downstream. The return panorama widens on narrow screens around 65–71 seconds. Upstream and UpstreamPhone capture the passenger view in daylight. Heli and HeliPhone cover both camera modes, approach, landing and early exit.

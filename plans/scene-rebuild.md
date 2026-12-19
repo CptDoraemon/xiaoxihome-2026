@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Helicopter exterior verified after a93205e. Local production bundle toronto-C3q0D4HH.js. No push. Upstream proposal only. Keep unrelated ignore file and drafts untouched.
+**Current handover status.** Upper Niagara and 107-second helicopter tour implemented and verified after 230b9fe. See latest log for coverage. Local main only. Preserve unrelated .gitignore and art drafts.
 
 ## Checkpoints before compaction
 
@@ -563,3 +563,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Geometry passed including 180 seam samples, rotor clearance at three rates, goose pursuit and return. Built-in browser completed Heli, Beacon, Valley and Lumi in desktop and simulated portrait, plus Jets, FlightArrival and Portrait. Control checks passed 90 layouts per pointer type. A browser MutationObserver error appeared during the layout run without failing the checks. No physical phone test. Production build toronto-TQDeM5_E.js.
 - Seat follow-up after 819e382. Reshaped the helicopter shell around the footwell and two bucket seats. Six clearance probes, full geometry, Heli and HeliPhone walkthroughs and production build passed. No physical phone test.
 - Airframe follow-up to a93205e. Continuous curved fuselage and canopy, shaped rear windows and tapered boom. Geometry, production build and Airframe, Heli and HeliPhone passed in the built-in browser. Portrait simulated. Upstream redesign is a proposal only.
+
+### 2026-12-19 · Upper Niagara and lake circuit
+
+- Added the mountain lake, layered foothills, winding river, five islets, instanced pines, rapids and light glints. Radar and flight display follow the banks. The tour now runs 107 seconds, with a second portrait panorama on the downstream return.
+- Geometry checks passed for 2,400 bank samples, 341 river sections, island heights, shared outlet, flight and rotor clearance at 20/60/120 Hz. Production build toronto-BEZZifUV.js passed.
+- Built-in browser passed Upstream, Heli, Valley, Lumi, Niagara and their portrait versions, plus OrbitFalls and Guardians. Reviewed daytime passenger views from 36 to 82 seconds. No physical phone or device frame-rate measurements. No publish.

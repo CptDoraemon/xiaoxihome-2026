@@ -17,6 +17,7 @@ main.portrait canvas {max-height:345px;object-fit:contain}
 <script src="/scene/toronto.js"></script>
 <script type="module">
 import {places} from './src/world.js';
+import {tourSeconds} from './src/helicopter.js';
 import {trails} from './src/valley-trails.js';
 import {gaits} from './src/locomotion.js';
 import {walks} from './src/promenades.js';
@@ -61,7 +62,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Airframe:[],Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Upstream:[],UpstreamPhone:[],Airframe:[],Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],TunnelPhone:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -85,7 +86,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='BeaconPhone'||name==='HeliPhone'||name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='UpstreamPhone'||name==='BeaconPhone'||name==='HeliPhone'||name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -359,12 +360,12 @@ async function run(name){
         const bar=host.querySelector('.bar').getBoundingClientRect();
         if(leave.hidden||cameraSwitch.hidden||leave.getBoundingClientRect().right>bar.left||
           cameraSwitch.getBoundingClientRect().left<bar.right)throw Error('Tour controls overlap');
-        for(let i=1;i<=1365;i++){
+        for(let i=1;i<=tourSeconds*20+5;i++){
           tick();
           if(i===5&&host.querySelector('.where').textContent!=='Niagara Falls tour')throw Error('Missed boarding');
           if(i===128){tilt(18,54);tick();tilt(-18,-54)}
-          if([55,205,450,558,821,910,1110,1225].includes(i))toggle();
-          if([22,110,260,345,419,490,596,701,767,880,1000,1160,1278,1365].includes(i))capture('Tour '+i/20+'s');
+          if([55,205,450,558,892,960,1160,1230,1601,1690,1890,2005].includes(i))toggle();
+          if([22,110,260,345,419,490,596,701,767,880,1000,1080,1160,1220,1320,1430,1547,1660,1780,1940,2058,tourSeconds*20+5].includes(i))capture('Tour '+i/20+'s');
           if(i%90===0)await new Promise(requestAnimationFrame);
         }
         if(!host.querySelector('.hint').textContent.includes('Board Falls tour'))throw Error('Missed return to pad');
@@ -555,6 +556,19 @@ async function run(name){
       for(const stop of ['CN Tower patio','SkyPod']){
         select('Teleport',stop);tick();capture(stop);
       }
+    }
+    if(name.startsWith('Upstream')){
+      setTime('Day');
+      select('Teleport','Helipad');
+      for(let i=0;i<12;i++)tick();
+      host.querySelector('.offer').click();
+      for(let i=1;i<=tourSeconds*20+2;i++){
+        tick();
+        if(i===200&&host.querySelector('.where').textContent!=='Niagara Falls tour')throw Error('Missed tour');
+        if([36,41,46,50,54,58,62,66,70,74,78,82].includes(i/20))capture('Headwaters '+i/20);
+        if(i%150===0)await new Promise(requestAnimationFrame);
+      }
+      if(!host.querySelector('.hint').textContent.includes('Board Falls tour'))throw Error('Missed landing');
     }
     if(name==='Airframe'){
       setTime('Day');

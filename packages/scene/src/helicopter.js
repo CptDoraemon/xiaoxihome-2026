@@ -1,3 +1,4 @@
+import {upper} from './highlands.js';
 import {pad,guards} from './valley-trails.js';
 import {fallsRegion} from './regions.js';
 import {trailSign} from './trail-signs.js';
@@ -5,7 +6,7 @@ import {trailSign} from './trail-signs.js';
 const {PI,sin,cos,atan2,hypot}=Math;
 const red=0xdc322e,white=0xfff7e5,trim=0x263643,metal=0x85969c,amber=0xffb735;
 const wrap=a=>atan2(sin(a),cos(a));
-export const tourSeconds=68;
+export const tourSeconds=107;
 
 function landingSite(api){
   const {group,box,rod,cyl,cone}=api;
@@ -79,10 +80,11 @@ function instruments(api,inside,route){
   }
   text('ATTITUDE',19,298,23);text('N1  TQ  RPM',309,298,22);
   rect('#113b3b',482,60,269,201);
-  const xy=(x,z)=>[621+(x+216)*1.35,138+z*1.42];
-  for(let z=-50;z<85;z++){
-    const half=17+Math.min(43,Math.max(0,(z+50)*.57));
-    rect('#166c95',621-half,138+z*1.42,2*half,2);
+  const xy=(x,z)=>[628+(x+216)*.72,96+z*.544];
+  for(let z=-50;z<300;z++){
+    const [u,r]=z>=32?upper(z):[-216,17+Math.max(0,(z+50)*.4)];
+    const [x,y]=xy(u-r,z);
+    rect('#166c95',x,y,r*1.44,1.5);
   }
   c.beginPath();c.moveTo(...xy(-266,32));c.bezierCurveTo(...xy(-266,72),...xy(-166,72),...xy(-166,32));
   c.strokeStyle='#b5fff7';c.lineWidth=7;c.stroke();
@@ -353,7 +355,7 @@ function airframe(api){
   return {v,rotor,tail,passenger};
 }
 
-// The numbered views in the approved plan are knots 3, 5, 7 and 10.
+// Cross the crest, circle the lake outlet and follow the current home.
 // The cabin looks independently of the flight direction through the turns.
 export function fallsTour(api){
   const {T}=api;
@@ -361,15 +363,19 @@ export function fallsTour(api){
   const {v,rotor,tail,passenger}=airframe(api);
   const route=new T.CatmullRomCurve3([
     [pad.x,19,pad.z],[-141,30,-21],[-168,35,-39],[-216,29,-32],
-    [-245,27,-13],[-251,32,19],[-245,47,53],[-222,58,74],
+    [-245,27,-13],[-251,32,19],[-245,47,53],
+    [-250,61,94],[-244,65,140],[-224,72,183],[-246,76,222],
+    [-278,79,244],[-298,77,230],[-273,69,198],[-235,61,170],
+    [-232,51,123],[-222,58,74],
     [-193,51,63],[-182,38,41],[-179,31,24],[-158,26,20],[pad.x,19,pad.z]
   ].map(([x,y,z])=>new T.Vector3(x+fallsRegion.dx,y,z+fallsRegion.dz)));
   const screen=instruments(api,v.userData.cockpit,route);
   const {smoothstep,lerp,clamp}=T.MathUtils;
   const from=new T.Vector3(),to=new T.Vector3();
+  const count=route.points.length-1;
   const direction=t=>{
-    route.getPoint(clamp(t-.32,0,12)/12,from);
-    route.getPoint(clamp(t+.32,0,12)/12,to);
+    route.getPoint(clamp(t-.32,0,count)/count,from);
+    route.getPoint(clamp(t+.32,0,count)/count,to);
     return atan2(to.x-from.x,to.z-from.z);
   };
   // Unwrapped bearings avoid a snap across north. The helicopter can
@@ -377,18 +383,21 @@ export function fallsTour(api){
   const shots=[
     [0,PI,.1],[4,PI,.1],[8,4.13,.23],[13,5.41,.26],
     [17,5.82,.32],[21,6.28,.33],[24,6.65,.32],[26,6.38,.24],
-    [29.9,5.59,.07],[32,5.79,.18],[35,7.09,.54],[38.5,9.13,.65],
-    [42,9.55,.61],[44,9.32,.48],[47,7.95,.19],[50.8,7.03,.03],
-    [53,6.78,.04],[56,8.35,.39],[59,8.92,.51],[64,3*PI,.14],[68,3*PI,.14]
+    [29.9,5.59,.07],[32,5.79,.18],[34,6.41,.4],[38,6.64,.49],
+    [42,6.69,.46],[47,5.74,.39],[51,5.56,.37],[54,5.82,.36],
+    [57,6.46,.49],[60,7.79,.61],[64,8.51,.57],[68,9.49,.56],
+    [72,9.22,.55],[77.5,9.13,.65],[81,9.55,.61],[83,9.32,.48],
+    [86,7.95,.19],[89.8,7.03,.03],[92,6.78,.04],[95,8.35,.39],
+    [98,8.92,.51],[103,3*PI,.14],[tourSeconds,3*PI,.14]
   ];
   let elapsed=0,spin=0;
   function pose(seconds,reduced){
     // Smooth vertical lift and flare, with zero horizontal speed at both ends.
-    const lift=smoothstep(seconds,2,8)*(1-smoothstep(seconds,60,66));
-    const u=clamp((seconds-6)/56,0,1),ease=.075;
-    const t=12*(u<ease?u*u/(2*ease):u>1-ease?1-ease-(1-u)**2/(2*ease):u-ease/2)/(1-ease);
-    const moving=smoothstep(t,0,.7)*(1-smoothstep(t,11.25,12));
-    route.getPoint(t/12,v.position);
+    const lift=smoothstep(seconds,2,8)*(1-smoothstep(seconds,tourSeconds-8,tourSeconds-2));
+    const u=clamp((seconds-6)/(tourSeconds-12),0,1),ease=4.2/(tourSeconds-12);
+    const t=count*(u<ease?u*u/(2*ease):u>1-ease?1-ease-(1-u)**2/(2*ease):u-ease/2)/(1-ease);
+    const moving=smoothstep(t,0,.7)*(1-smoothstep(t,count-.75,count));
+    route.getPoint(t/count,v.position);
     v.position.y=lerp(pad.y,v.position.y,lift);
     screen(v.position);
     const i=Math.max(1,shots.findIndex(s=>s[0]>=seconds));
@@ -414,7 +423,8 @@ export function fallsTour(api){
     tour.look=offset;
     tour.pitch=bearing(2);
     tour.lift=lift;
-    tour.panorama=smoothstep(seconds,11,18)*(1-smoothstep(seconds,21,26));
+    tour.panorama=smoothstep(seconds,11,18)*(1-smoothstep(seconds,21,26))
+      +smoothstep(seconds,59,65)*(1-smoothstep(seconds,71,77));
   }
   const tour={v,look:0,pitch:0,lift:0,panorama:0,
     chaseFloor(x,z){
@@ -426,7 +436,7 @@ export function fallsTour(api){
     advance(dt,reduced=false){
       passenger.visible=true;
       elapsed=Math.min(tourSeconds,elapsed+dt);
-      const rpm=smoothstep(elapsed,0,3)*(1-smoothstep(elapsed,65,tourSeconds));
+      const rpm=smoothstep(elapsed,0,3)*(1-smoothstep(elapsed,tourSeconds-3,tourSeconds));
       // Keep the three blades advancing even at the 20 Hz simulation floor.
       spin+=dt*rpm*(reduced?1.2:19);
       rotor.rotation.y=spin;

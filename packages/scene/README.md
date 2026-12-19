@@ -33,7 +33,7 @@ The four primary islands follow the concept's compass layout with the crossing r
 
 Choose TTC loop to follow the car. Walk to a TTC platform and approach either door during a stop to board as a passenger. Use E or Interact to board, and E, Space or movement to get off at an open door. The airport terminal connects to the island road. Walk into the departure lounge and press E at Gate 1 during boarding to follow an outbound jet. Jets arrive from the southwest over water, turn at the crossing and depart northwest. The airport view resumes when it leaves. Enter the pink beacon at the Centre Island airstrip and press E or Interact to join the city tour. Interact again to return on foot beside the runway. C switches cockpit and chase views.
 
-At Niagara, take the signed Helipad branch on the way to Lumi. Board with E or Interact, drag to look around, switch views with C or the camera button, and use Leave or Escape to finish early. The 68-second flight returns to the pad automatically.
+At Niagara, take the signed Helipad branch on the way to Lumi. Board with E or Interact, drag to look around, switch views with C or the camera button, and use Leave or Escape to finish early. The 107-second flight circles the mountain lake outlet and follows the rapids back to the falls before landing automatically.
 
 On Centre Island a direct step on a grazing goose triggers a nip and up to eight seconds of pursuit. The bird follows your route and retraces it to the lawn.
 

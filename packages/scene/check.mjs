@@ -1,3 +1,4 @@
+import {upper,islets,top as lakeLevel} from './src/highlands.js';
 import {tourSeconds} from './src/helicopter.js';
 import {walker} from './src/contact.js';
 import {gaits,footMotion} from './src/locomotion.js';
@@ -1736,6 +1737,32 @@ console.log('Mimico road seams, turns and station access passed');
   assert.ok(Math.hypot(px-ex,pz-ez)<1.22);
 
   const gorge=scene.getObjectByName('Niagara gorge');
+  const bed=(x,z)=>map.falls.height(...fallsRegion.point(x,z),true);
+  const river=scene.getObjectByName('Horseshoe Falls').geometry.attributes.position;
+  const lake=scene.getObjectByName('Upper Niagara lake').geometry.attributes.position;
+  const at=(p,i)=>new T.Vector3().fromBufferAttribute(p,i);
+  for(let i=0;i<=36;i++)assert.ok(at(lake,i).distanceTo(at(river,4*i))<.001,'Shared outlet');
+  for(const [p,n,rows] of [[river,144,24],[lake,36,36]]){
+    for(let j=0;j<rows;j++)for(const k of [0,n]){
+      const a=j*(n+1)+k;
+      for(let i=0;i<20;i++){
+        const {x,z}=at(p,a).lerp(at(p,a+n+1),i/20);
+        assert.ok(bed(x,z)>lakeLevel+.1,'Water edge tucked into bank at '+[x,z]);
+      }
+    }
+  }
+  for(let z=70;z<=410;z++){
+    const [x,r]=upper(z);
+    let wet=0;
+    for(let i=-20;i<=20;i++){
+      const y=bed(x+r*i/20,z);
+      assert.ok(Number.isFinite(y),'Continuous riverbed');
+      if(y<lakeLevel)wet++;
+    }
+    assert.ok(wet>20,'Open water across the channel at '+z);
+  }
+  for(const [x,z] of islets)assert.ok(bed(x,z)>lakeLevel+1,'Island above lake');
+  console.log('Upper river, lake outlet, five islands and 2400 bank samples passed');
   const local=(x,y,z)=>new T.Vector3(fallsRegion.dx+x,y,fallsRegion.dz+z);
   const solids=[];
   gorge.traverse(o=>{if(o.isMesh&&!o.material.transparent)solids.push(o)});
@@ -1877,10 +1904,12 @@ console.log('Mimico road seams, turns and station access passed');
     reset();
     previous.copy(origin);
     turn.copy(v.quaternion);
+    let lakeReached=false;
     for(let i=0;i<tourSeconds*fps;i++){
       const done=advance(1/fps,fps===20);
       assert.ok(!done||i===tourSeconds*fps-1,'No early landing');
       const {x,y,z}=v.position;
+      if(z>fallsRegion.dz+238&&y>lakeLevel+50)lakeReached=true;
       assert.ok(v.position.distanceTo(previous)*fps<15,'Continuous flight');
       assert.ok(v.quaternion.angleTo(turn)*fps<1,'Smooth turn');
       previous.copy(v.position);
@@ -1895,6 +1924,7 @@ console.log('Mimico road seams, turns and station access passed');
         assert.ok(tip.y>map.falls.height(tip.x,tip.z,true)+1,'Rotor clearance');
       }
     }
+    assert.ok(lakeReached,'Tour reaches lake before returning');
     assert.ok(advance(1/fps)&&origin.distanceTo(v.position)<.001,'Land on the same pad');
   }
   reset();

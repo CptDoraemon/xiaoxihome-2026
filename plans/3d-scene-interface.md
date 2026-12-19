@@ -105,6 +105,8 @@ version and gets a line in the change log below.
 
 ## Change log
 
+- 2026-12-19 • Niagara headwaters and maps now include the mountain lake. The 107-second tour widens the portrait view on the return. Boarding, exit and page API unchanged.
+
 - 2026-12-19 • Rounded the helicopter exterior and integrated its canopy. No public interface change.
 
 - 2026-12-19 • Hollowed the helicopter cabin around both bucket seats. Boarding, cameras and public API unchanged.

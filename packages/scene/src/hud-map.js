@@ -1,4 +1,4 @@
-import {axis,width,lip,centre,span} from './highlands.js';
+import {upper,islets,axis,width,lip,centre,span} from './highlands.js';
 import {trails} from './valley-trails.js';
 import {woods,field,fallsRegion,cityRadius,southRadius} from './regions.js';
 import {walks} from './promenades.js';
@@ -46,6 +46,7 @@ export function instruments(root,radar,{forest,airport,falls}){
   for(const sign of [-1,1])line([field.point(-62,-40.63+sign*4),field.point(-46,-40.63-sign*4)],1.4);
   island(field.dx-54,field.dz-42,24,24,5);
   island(fallsRegion.dx-237,fallsRegion.dz,208,262,35);
+  island(fallsRegion.dx-291,fallsRegion.dz+260,312,434,65);
   const crest=Array.from({length:51},(_,i)=>{
     const x=centre+span*(i/25-1);
     return fallsRegion.point(x,lip(x));
@@ -55,6 +56,12 @@ export function instruments(root,radar,{forest,airport,falls}){
     return fallsRegion.point(axis(z)+k*width(z),z);
   });
   shape(land,'polygon',{points:[...bank(-1).reverse(),...crest,...bank(1)].join(' '),fill:'#087c96'});
+  const upstream=k=>Array.from({length:85},(_,i)=>{
+    const z=32+5*i,[x,r]=upper(z);
+    return fallsRegion.point(x+k*r,z);
+  });
+  shape(land,'polygon',{points:[...upstream(-1).reverse(),...crest,...upstream(1)].join(' '),fill:'#106582'});
+  for(const [x,z,rx,ry] of islets)shape(land,'ellipse',{cx:fallsRegion.dx+x,cy:fallsRegion.dz+z,rx,ry,fill:'#274d42'});
   line(crest,2.5);
   for(const path of Object.values(trails))line(path.map(([x,,z])=>fallsRegion.point(x,z)),.9);
   const [hx,hz]=falls.destinations.Helipad;
