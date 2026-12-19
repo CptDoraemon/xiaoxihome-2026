@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C09 · Wuhan preview adds the H10 destination and a table interaction using the existing action control. Movement exits the seated view. No public API change.
+
 H13 · Adjusted dining furniture, collision bounds and the table review camera. No interface change.
 
 H13 · The five-storey residence now links 1F and 4F. Stair, balcony and roof interactions are unchanged. Preview only.

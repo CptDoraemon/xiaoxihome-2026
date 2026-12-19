@@ -7,6 +7,7 @@ import {lightBridge} from './bridge-light.js';
 import {residence} from './residence.js';
 import {secondary} from './secondary.js';
 import {primary} from './primary.js';
+import {friedRice} from './fried-rice.js';
 import {breakfast} from './breakfast.js';
 import {gallery} from './yellow-crane.js';
 import {buildStudy} from './massing.js';
@@ -25,6 +26,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const avatar=explorer(kit),{body}=avatar;
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
+  const rice=friedRice(kit,walls,body);
   const middle=secondary(kit,walls,body);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
   scene.add(body,kit.sun.target);
@@ -80,6 +82,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     location=name;
     const [x,z,yaw]=places[name];
     meal.reset();
+    rice.reset();
     school.reset();
     flatVisit.spawn();
     tower.reset();
@@ -89,9 +92,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return yaw;
   }
   function move(dx,dz,h,dt,reduced){
-    if(meal.active||school.browsing||flatVisit.viewing){
+    if(meal.active||rice.active||school.browsing||flatVisit.viewing){
       if(hypot(dx,dz)<.0001&&!h)return;
       if(meal.active)meal.reset();
+      rice.reset();
       school.reset();
       flatVisit.reset();
     }
@@ -111,7 +115,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(clear(x+dx,z+dz,false))p.set(x+dx,.12,z+dz);
     else if(clear(x+dx,z,false))p.x+=dx;
     else if(clear(x,z+dz,false))p.z+=dz;
-    p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,elevation(p.x,p.z)))+.12+h;
+    const grade=rice.floor(p.x,p.z,elevation(p.x,p.z));
+    p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12+h;
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
     avatar.pose(dist,false,h,reduced,null,dt);
@@ -126,7 +131,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function frame(camera,focus,walk){
     if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
-    else if(walk&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
+    else if(walk&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
@@ -157,7 +162,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
     if(!walk&&meal.active)meal.reset();
-    if(!walk){school.reset();flatVisit.reset()}
+    if(!walk){rice.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
     elapsed+=dt;
@@ -177,7 +182,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,school,flatVisit,
+    tower,meal,rice,school,flatVisit,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

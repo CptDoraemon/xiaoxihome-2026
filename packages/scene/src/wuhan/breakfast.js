@@ -8,7 +8,7 @@ const [cx,cz]=point([167,651]),front=cz-7.65;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
 
-function steam(kit,stall,x,y){
+export function steam(kit,stall,x,y){
   const {T}=kit;
   const plume=kit.group(x,y,0,stall);
   const geometry=new T.IcosahedronGeometry(1);

@@ -624,6 +624,52 @@ const scene=new T.Scene(),map=world(T,scene);
     visit(0,1.4);
     console.log('C08 gate, bicycle shelter, classroom aisle, court sightline and walk back passed');
   }
+  {
+    const camera=new T.PerspectiveCamera(63,16/9,.055,100);
+    city.spawn('H10 粒粒香与水塔');
+    const pos=city.body.position,x=pos.x,z=pos.z+2.1;
+    function visit(dx,dz){
+      const count=Math.ceil(Math.hypot(x+dx-pos.x,z+dz-pos.z)/.06);
+      for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Rice shop route '+[dx,dz]);
+    }
+    visit(0,4.15);
+    assert.ok(!city.clear(x+2.55,z+5.125));
+    const pan=city.scene.getObjectByName('炒锅'),fan=city.scene.getObjectByName('摇头壁扇');
+    const rotor=fan.getObjectByName('扇叶');
+    const pose=()=>[pan.position.y,fan.rotation.y,rotor.rotation.z];
+    const initial=pose();
+    city.traffic(.4);
+    const moving=pose();
+    assert.ok(moving.every((n,i)=>Math.abs(n-initial[i])>.001));
+    assert.ok(pan.getObjectByName('翻炒').position.y>.28);
+    city.update(0,true,'Day',true);
+    assert.deepEqual(pose(),initial);
+    assert.equal(city.rice.action(),'坐下');
+    assert.ok(!city.clear(x-1.35,z+4.15));
+    city.rice.interact();
+    city.frame(camera,pos.clone(),true);
+    assert.equal(city.rice.action(),'看看炒饭');
+    const gate=new T.Vector3(x+2.01,1.55,z-5.68).sub(camera.position);
+    const sight=new T.Raycaster(camera.position,gate.clone().normalize(),0,gate.length()-.1);
+    assert.equal(sight.intersectObject(city.scene.getObjectByName('粒粒香与水塔'),true).length,0,'Dining table to school gate');
+    city.rice.interact();
+    city.frame(camera,pos.clone(),true);
+    assert.equal(city.rice.action(),'起身');
+    assert.ok(!city.body.visible&&camera.position.distanceTo(new T.Vector3(x-1.35,1,z+4.15))<1.2);
+    city.rice.interact();
+    assert.ok(!city.rice.active);
+    city.rice.interact();
+    visit(0,-1.14);
+    assert.ok(!city.rice.active);
+    visit(-13.98,-1.14);
+    visit(4.51,-1.14);
+    visit(4.51,6.16);
+    visit(13.23,6.16);
+    assert.ok(!city.clear(x+10.5,z+8.68));
+    visit(15.53,6.16);
+    console.log('C09 dine-in, school view, fried rice, west crossing and east water tower lane passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

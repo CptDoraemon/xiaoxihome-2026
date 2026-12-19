@@ -20,7 +20,6 @@ const masses={
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
  H07:[[933,299,27,64,11],[992,279,49,20,13],[977,346,21,28,9],[1016,303,35,12,8]],
  H09:[[392,430,52,75,11],[504,410,65,32,13],[510,456,59,27,7]],
- H10:[[617,419,43,51,6],[707,410,36,21,7],[649,462,88,15,9]],
  H11:[[829,279,52,22,12],[849,328,37,35,8],[819,396,37,14,8],[827,437,44,18,11]],
  H14:[[393,535,26,25,6],[426,537,31,22,5],[501,530,49,19,5],[408,584,77,18,7],[511,545,30,8,6]],
  H15:[[614,522,47,16,16],[594,540,17,12,15]],
@@ -48,7 +47,6 @@ export function buildStudy(T,kit){
   for(const list of Object.values(masses))for(const m of list)volume(...m);
   // Paired facades make the two school crossings readable from street level.
   for(const [label,u,v,w,angle] of [
-    ['粒粒香炒饭',669,394,4.6,Math.PI],
     ['网吧',455,473,3.5,0],['六渡桥',455,519,3.5,Math.PI],
     ['家乐福',329,683,3.5,Math.PI/2],['民众乐园',586,529,3.7,-Math.PI/2]
   ]){
@@ -79,16 +77,7 @@ export function buildStudy(T,kit){
     grove(372+i*20,337,1.6);
     grove(605+i*35,126,1.2);
   }
-  function tower(u,v,w,h){
-    const [x,z]=point([u,v]);
-    const base=elevation(x,z);
-    cyl(white,x,base+h/2,z,w,h,w,solid);
-    cyl(slate,x,base+h,z,w*2,h*.14,w*2,solid);
-    cyl(white,x,base+h*1.2,z,.12,h*.4,.12,solid);
-    walls.push([x,z,w,w,base+h*1.4]);
-  }
   const lightTower=hanyang(kit,walls);
-  tower(744,454,1.35,7);
   volume(743,508,16,18,23);
   volume(743,508,12,14,30);
   yellowCrane(T,kit,walls);
@@ -165,7 +154,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H06','H08','H12','H13','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H06','H08','H10','H12','H13','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');
