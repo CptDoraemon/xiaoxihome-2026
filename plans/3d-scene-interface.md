@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C07 update · H13 uses E or the interaction button for two-way travel between 1F and 9F and to slide the study window. Stairwell windows remain fixed. Local #residence has eleven views. No public API or standard scene changes.
+
 C07 window · H13 has a permanently open study window and a ninth local #residence view. No input or API changes.
 
 C07 revision · H13 walking now follows the interior stairs to the ninth-floor apartment and roof. Other floors are closed. Local #residence now has eight views. No public API or standard scene changes.

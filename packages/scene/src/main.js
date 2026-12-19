@@ -556,7 +556,15 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(wuhan){
       if(mode==='walk'&&!height){
         if(wuhan.atGate())depart();
-        else if(wuhan.flatVisit.action())wuhan.flatVisit.toggle();
+        else if(wuhan.flatVisit.action()){
+          const facing=wuhan.flatVisit.interact(reduced.matches);
+          if(facing!==undefined){
+            clearMovement();
+            yaw=facing;
+            pitch=.16;
+            height=velocity=0;
+          }
+        }
         else if(wuhan.school.action())wuhan.school.toggle();
         else if(wuhan.meal.action())wuhan.meal.interact();
         else if(wuhan.tower.action()){

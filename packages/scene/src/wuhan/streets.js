@@ -183,8 +183,9 @@ export function buildStreets(kit,flat,solid,walls,links){
     box(ink,x,h+.9,z,3.1,1.8,.12,solid);
     box(amber,x,h+1.88,z+.48,3.38,.16,1.17,solid);
     box(stone,x,h+.34,z+.28,2.38,.18,.52,solid);
-    sign(name,x,h+1.35,z+.08,2,scene);
-    sign(name,x,h+1.35,z-.08,2,scene).rotation.y=PI;
+    const label=name==='街坊住宅'?'街坊':name;
+    sign(label,x,h+1.35,z+.08,2,scene);
+    sign(label,x,h+1.35,z-.08,2,scene).rotation.y=PI;
     walls.push([x,z+.2,1.55,.35,1.96+h]);
   }
   for(const [u,v] of [[640,343],[801,913],[917,888]]){

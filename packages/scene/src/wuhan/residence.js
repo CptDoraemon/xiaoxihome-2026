@@ -16,6 +16,25 @@ function stairwell(kit){
   const b=(color,u,...args)=>box(color,-u,...args,core);
   const stone=0xcbbba4,green=0x55958a,wall=0xefd4a9;
   const end=hall+depth*scale;
+  const {T}=kit;
+  const panes=new T.InstancedMesh(new T.PlaneGeometry(1,1),
+    new T.MeshBasicMaterial({color:0x9ccfea,transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false}),20);
+  panes.name='楼道窗';
+  core.add(panes);
+  let pane=0;
+  function windowBay(u,y,h,width,opening){
+    const jamb=(width-opening)/2,low=.77,high=h-.29;
+    b(green,u,y+low/2,0,width,low,.14);
+    b(wall,u,y+(high+h)/2,0,width,h-high,.14);
+    for(const s of [-1,1]){
+      b(wall,u+s*(width-jamb)/2,y+(high+low)/2,0,jamb,high-low,.14);
+      b(iron,u+s*opening/2,y+(high+low)/2,0,.05,high-low,.11);
+    }
+    b(cream,u,y+low,0,opening+.17,.073,.31);
+    for(const v of [high-.32,high])b(iron,u,y+v,0,opening,.043,.1);
+    for(const k of (u?[-1,1]:[0]))b(iron,u+k*.49,y+(high+low)/2,0,.042,high-low,.091);
+    panes.setMatrixAt(pane++,new T.Matrix4().makeScale(opening,high-low,1).setPosition(-u,y+(low+high)/2,0));
+  }
   b(stone,1.86,-.45,-end/2,5.96,1.13,end);
   b(stone,-2.94,-.45,-(end+3)/2,3.72,1.13,end-3);
   b(green,0,2.36,.5,2.66,.13,1.25);
@@ -53,20 +72,12 @@ function stairwell(kit){
       b(green,x,y+.53,-1.7,.14,1.06,hall);
     }
     // Street-facing windows and a numbered landing at every turn.
-    if(i)b(wall,0,y+h/2,0,2.16,h,.14);
+    if(i)windowBay(0,y,h,2.16,1.46);
     else b(wall,0,2.37,0,2.16,.26,.14);
-    if(i&&!top){
-      b(glass,0,y+1.44,.08,1.24,1.26,.05);
-      b(lamp,0,y+1.44,-.08,1.24,1.26,.05);
-      b(iron,0,y+1.44,-.12,.05,1.26,.04);
-    }
     if(!top){
-      b(wall,2.95,y+h/2,0,3.74,h,.13);
-      b(green,2.95,y+.52,-.08,3.74,1.04,.05);
+      windowBay(2.95,y,h,3.74,2.87);
       b(wall,2.95,y+h/2,-hall,3.74,h,.13);
       b(green,2.95,y+.52,-hall+.08,3.74,1.04,.05);
-      b(glass,2.96,y+1.55,.09,2.68,1.14,.05);
-      for(let j=0;j<3;j++)b(cream,2.1+j*.86,y+1.55,.13,.055,1.14,.06);
       if(!i)b(wall,-2.94,1.25,-3.2,3.72,2.5,.4);
       else{
         b(0xe8bc8e,-2.94,y+h/2,-1.68,3.72,h,3.36);
@@ -79,7 +90,7 @@ function stairwell(kit){
           rod(iron,[4.31,y+2,.64],[1.56,y+2,.64],.018,core);
           for(let j=-1;j<=1;j++)b([cream,0x8fc4d6,0xc45e53][j+1],-2.94+j*.64,y+1.59,.64,.52,.82,.04);
         }
-        }
+      }
       if(i!==8){
         b(wall,0,y+h/2,-(hall+end)/2,9.6,h,end-hall);
         for(const s of [-1,1])for(let j=-1;j<=1;j++){
@@ -94,9 +105,9 @@ function stairwell(kit){
       b(0x603528,0,y+1.18,-hall+.11,1.21,1.84,.06);
       b(oak,.47,y+1.07,-hall+.17,.19,.051,.08);
     }else b(green,0,y+2.26,-hall+.07,2.16,.49,.19);
-    const label=top?'天台':i===8?'9F  住宅':(i+1)+'F';
+    const label=top?'天台':(i+1)+'F';
     sign(label,0,y+(open?2.26:1.62),-hall+.19,open?1.85:1.23,core);
-    sign(top?'天台':(i+1)+'F',.99,y+1.53,-1.69,1.28,core).rotation.y=-Math.PI/2;
+    sign(label,.99,y+1.53,-1.69,1.28,core).rotation.y=-Math.PI/2;
     b(lamp,0,y+h-.095,-1.68,.87,.046,.23);
   }
   // A separate stair enclosure keeps headroom over the final flight.
@@ -106,10 +117,10 @@ function stairwell(kit){
   for(const z of [0,-hall])b(wall,2.94,roof+1.25,z,3.72,2.5,.14);
   b(cream,1.86,roof+2.54,-1.7,6.18,.18,3.64);
   for(const s of [-1,1]){
-    b(green,s*4.8,roof+.53,-4.55,.16,1.05,9.1);
-    b(cream,s*4.8,roof+1.09,-4.55,.21,.1,9.1);
-    b(green,0,roof+.53,-4.55+s*4.55,9.6,1.05,.16);
-    b(cream,0,roof+1.09,-4.55+s*4.55,9.6,.1,.21);
+    b(green,s*4.8,roof+.39,-4.55,.16,.72,9.1);
+    b(cream,s*4.8,roof+.79,-4.55,.21,.1,9.1);
+    b(green,0,roof+.39,-4.55+s*4.55,9.6,.72,.16);
+    b(cream,0,roof+.79,-4.55+s*4.55,9.6,.1,.21);
   }
   for(let j=0;j<5;j++){
     const u=-4.14+j*.55;
@@ -156,9 +167,16 @@ function riverside(ctx){
   rect('#a3acdc',0,134,256,10);
 }
 
-export function residence(kit,body){
+export function residence(kit,body,flightBeacon,pulse){
   const {group,box,ball,rock,rod,cyl,placard}=kit;
   const layout=stairwell(kit),furniture=[];
+  const liftX=street+1.89,liftZ=axis+.5;
+  const beacons=[0,ninth].map((y,i)=>{
+    const light=flightBeacon(kit,liftX,y+.135,liftZ,'H13',pulse);
+    light.name=i?'9F':'1F';
+    light.scale.set(.41,.82,.41);
+    return light;
+  });
   const room=group(entry,ninth,axis);
   room.scale.z=scale;
   room.name='住宅';
@@ -205,37 +223,52 @@ export function residence(kit,body){
       rock(j%2?cream:0xffb445,u,h,v,.079,.083,.08,room);
     }
   }
-  // Entry cabinet and lattice screen.
-  b(walnut,1.53,.57,-.43,1.05,.9,.58);
-  b(oak,1.53,1.04,-.43,1.15,.08,.68);
-  flowers(1.52,1.08,-.43);
-  solid(1.53,-.43,1.12,.66);
-  for(const z of [-.85,-2.39])b(walnut,2.13,1.58,z,.12,3,.11);
+  // Group the cabinet and screen on the dining side of the open door.
+  b(walnut,-1.74,.57,-.51,1.05,.9,.58);
+  b(oak,-1.74,1.04,-.51,1.15,.08,.68);
+  flowers(-1.74,1.08,-.51);
+  solid(-1.74,-.51,1.12,.66);
+  for(const z of [-.85,-2.39])b(walnut,-2.32,1.58,z,.12,3,.11);
   for(let j=0;j<3;j++)for(const s of [-1,1]){
-    bar(oak,[2.13,.16+j,-1.62+s*.76],[2.13,1.16+j,-1.62-s*.76],.034);
+    bar(oak,[-2.32,.16+j,-1.62+s*.76],[-2.32,1.16+j,-1.62-s*.76],.034);
   }
-  solid(2.13,-1.62,.12,1.64);
-  // Dining nook.
-  b(walnut,-2.81,.91,-3.96,1.55,.12,1.21);
-  b(cream,-2.81,.977,-3.96,.55,.016,1.23);
-  flowers(-2.81,.985,-3.96);
-  solid(-2.81,-3.96,1.6,1.22);
+  solid(-2.32,-1.62,.12,1.64);
+  // Low bed with a folded cotton cover and a pair of pillows.
+  const sheet=0x9bd6fa;
+  b(walnut,3.13,.35,-1.56,2.99,.38,2.44);
+  b(oak,4.59,.72,-1.56,.14,1.16,2.52);
+  for(let i=0;i<8;i++)b(walnut,4.505,.979,-.51-i*.3,.044,.47,.18);
+  b(sheet,3.08,.628,-1.56,2.9,.222,2.41);
+  b(0x84bfec,2.65,.755,-1.56,2.11,.115,2.46);
+  b(sheet,3.56,.828,-1.56,.39,.071,2.47);
   for(const s of [-1,1]){
-    for(const k of [-1,1])b(walnut,-2.81+s*.64,.49,-3.96+k*.48,.1,.81,.1);
-    for(const x of [-3.26,-2.36]){
-      const z=-3.96+s*.91;
+    b(sheet,2.65,.63,-1.56+s*1.22,2.13,.34,.06);
+    b(cream,4.11,.832,-1.56+s*.556,.64,.19,.94).rotation.z=.135;
+    b(0xe1f5ff,4.28,.945,-1.56+s*.556,.056,.012,.94).rotation.z=.135;
+  }
+  for(let i=0;i<3;i++)b(0xd5f1ff,1.84+i*.091,.817,-1.56,.042,.012,2.45);
+  solid(3.13,-1.56,3,2.52);
+  // Dining nook.
+  b(walnut,-3.72,.91,-4.26,1.55,.12,1.21);
+  b(cream,-3.72,.977,-4.26,.55,.016,1.23);
+  flowers(-3.72,.985,-4.26);
+  solid(-3.72,-4.26,1.6,1.22);
+  for(const s of [-1,1]){
+    for(const k of [-1,1])b(walnut,-3.72+s*.64,.49,-4.26+k*.48,.1,.81,.1);
+    for(const x of [-4.17,-3.27]){
+      const z=-4.26+s*.91;
       for(const u of [-.18,.18])for(const v of [-.18,.18])b(walnut,x+u,.34,z+v,.058,.45,.058);
       b(cream,x,.59,z,.49,.067,.48);
       b(walnut,x,.85,z+s*.22,.45,.62,.07);
       b(cream,x,1.08,z+s*.22,.47,.19,.09);
       solid(x,z,.48,.52);
     }
-    cyl(cream,-2.81+s*.5,.99,-3.96,.18,.04,.18,room);
+    cyl(cream,-3.72+s*.5,.99,-4.26,.18,.04,.18,room);
   }
   for(let i=-1;i<=1;i++){
-    const x=-2.81+i*.43,h=2.24+i*.14;
-    bar(iron,[x,h,-3.96],[x,3.09,-3.96],.015);
-    cyl(lamp,x,h,-3.96,.134,.28,.134,room);
+    const x=-3.72+i*.43,h=2.24+i*.14;
+    bar(iron,[x,h,-4.26],[x,3.09,-4.26],.015);
+    cyl(lamp,x,h,-4.26,.134,.28,.134,room);
   }
   b(oak,-2.8,1.62,-7.43,2.88,1.46,.13);
   b(0x4a9388,-2.8,1.62,-7.34,2.63,1.23,.06);
@@ -243,13 +276,31 @@ export function residence(kit,body){
   for(let i=0;i<5;i++)rock(0x24596a,-3.77+i*.485,1.48,-7.27,.314,.19+i*.059,.05,room);
   // Window alcove and study.
   for(const h of [low,high])b(iron,mid,h,-depth,4.19,.077,.26);
+  const {T}=kit;
+  const glassPane=new T.MeshBasicMaterial({color:0x82c5eb,opacity:.125,transparent:true,depthWrite:false,side:T.DoubleSide});
+  const paneShape=new T.PlaneGeometry(half-.07,high-low-.18);
+  function sash(x,z){
+    const frame=group(x,1.78,z,room);
+    for(const s of [-1,1]){
+      box(iron,0,s*1.091,0,half,.062,.062,frame);
+      box(iron,s*(half/2-.027),0,0,.054,2.23,.062,frame);
+    }
+    frame.add(new T.Mesh(paneShape,glassPane));
+    return frame;
+  }
   for(const s of [-1,1]){
-    const hinge=mid+s*half,edge=hinge-s*.35;
-    b(iron,hinge,1.78,-depth,.085,2.39,.26);
-    // Both casements swing out, clear of the desk and curtains.
-    for(const h of [.69,2.49,2.87])bar(iron,[hinge,h,-depth],[edge,h,-depth-1.29],.033);
-    b(iron,edge,1.78,-depth-1.29,.065,2.23,.08);
-    b(oak,edge-s*.042,1.59,-depth-1.25,.047,.23,.057);
+    b(iron,mid+s*half,1.78,-depth,.085,2.39,.26);
+    for(const y of [.66,2.9])b(0x869593,mid,y,-depth+s*.056,4.08,.021,.027);
+  }
+  const fixed=mid+half/2;
+  sash(fixed,-depth-.056);
+  const slider=sash(fixed-.13,-depth+.056);
+  box(oak,-.92,-.19,.072,.043,.29,.094,slider);
+  let open=true;
+  function slide(dt,reduced){
+    const target=open?fixed-.13:mid-half/2;
+    const delta=target-slider.position.x;
+    slider.position.x+=reduced?delta:Math.sign(delta)*Math.min(Math.abs(delta),dt*3.7);
   }
   b(iron,mid,1.015,-depth-.15,4.13,.057,.066);
   for(let j=-4;j<=4;j++)b(iron,mid+j*.44,.812,-depth-.15,.024,.402,.031);
@@ -320,7 +371,7 @@ export function residence(kit,body){
         'roomP=(instanceMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>');
       shader.fragmentShader='varying vec3 roomP; uniform float lampPower;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 desk=roomP-vec3(3.13,1.42,-6.67);
-        vec3 table=roomP-vec3(-2.81,2.24,-3.96);
+        vec3 table=roomP-vec3(-3.72,2.24,-4.26);
         vec3 hall=roomP-vec3(0.,2.75,.61);
         float pool=1.55/(.45+dot(desk,desk))+3.2/(1.+dot(table,table))+1.5/(1.+dot(hall,hall));
         outgoingLight+=diffuseColor.rgb*vec3(1.,.62,.29)*pool*lampPower*(1.-smoothstep(3.,3.3,roomP.y));
@@ -372,7 +423,13 @@ export function residence(kit,body){
     }
     return null;
   }
-  return {closeup,lights,layout,
+  function lift(){
+    return Math.hypot(p.x-liftX,p.z-liftZ)<.72&&(footing===.12||footing===ninth+.12);
+  }
+  function atWindow(){
+    return footing===ninth+.12&&p.x>entry+5.8*scale&&Math.abs(p.z-axis-.1)<.83;
+  }
+  return {closeup,lights,layout,beacons,slide,
     spawn(){footing=.12;viewing=false},
     clear(x,z,streetLevel=false){
       return surface(x,z,streetLevel ? .12 : footing)!==null;
@@ -387,10 +444,25 @@ export function residence(kit,body){
     },
     action(){
       if(viewing)return '离开';
+      if(lift())return footing===.12?'直达九楼':'返回一楼';
+      if(atWindow())return open?'关窗':'开窗';
       return Math.abs(footing-ninth-.12)<.01&&Math.abs(p.z-axis-2.34)<1.4&&p.x>entry+4*scale&&p.x<entry+6*scale?'看看电脑':'';
     },
     get viewing(){return viewing},
-    toggle(){viewing=!viewing},
+    interact(reduced){
+      if(lift()){
+        const up=footing===.12;
+        footing=up?ninth+.12:.12;
+        p.set(street+(up ? 2.82 : .85),footing+.12,axis);
+        const yaw=up?-Math.PI/2:Math.PI/2;
+        body.rotation.y=yaw+Math.PI;
+        return yaw;
+      }
+      if(atWindow()){
+        open=!open;
+        slide(0,reduced);
+      }else if(viewing||this.action())viewing=!viewing;
+    },
     reset(){viewing=false},
     frame(camera,focus){
       if(viewing)closeup(camera);

@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 revised after 11c1834. Ninth floor, open window and roof ready for review. Await approval before C08. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 revised after 11c1834. Updated apartment, sliding window, landing beacons and roof ready for review. Await approval before C08. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -708,3 +708,8 @@ Append implementation results, browser observations, test coverage and the next 
 ## C07 · Open study window
 
 - The ninth-floor study looks directly into the fictional city through two open casements. Removed the separate skyline texture and kept the ferry on the monitor. Added a ninth view to #residence. Checked daylight, dusk and simulated portrait night views, ray clearance and sill collision. Scene checks and production build passed.
+
+## C07 · Landing beacons and apartment layout
+
+- Replaced casements with an interactive sliding pane. Added paired 1F and 9F beacons with offset arrivals, transparent stairwell windows, a lower rooftop parapet, a bedside view and a revised dining corner. The sign reads 9F. Local #residence has eleven views.
+- Checked two-way travel, walking, furniture clearance, glazing, window motion and reduced motion. Desktop and simulated portrait views, full scene checks and production build passed.

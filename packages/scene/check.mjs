@@ -493,16 +493,27 @@ const scene=new T.Scene(),map=world(T,scene);
     step(.85,0);
     for(let i=0;i<10;i++){
       checkLevel(2.5*i+(i>8?.7:0));
+      for(const u of (i?[.29,-2.2]:[-2.2])){
+        const eye=new T.Vector3(street+.42,pos.y+1.27,z+u);
+        const through=new T.Raycaster(eye,new T.Vector3(-1,0,0),0,.65);
+        const panes=city.scene.getObjectByName('楼道窗');
+        const hits=through.intersectObject(panes.parent,true);
+        assert.ok(hits.length&&hits.every(hit=>hit.object===panes),'Stairwell glazing '+[i,u]);
+      }
       if(i===8){
         step(6.4,0);
         city.frame(camera,pos.clone(),true);
         assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.19)<.01);
         step(6.4,-1.55);
-        assert.ok(!city.flatVisit.clear(street+6.4,z-2.81));
+        assert.ok(!city.flatVisit.clear(street+6.6,z-3.72),'Dining table');
+        assert.ok(!city.flatVisit.clear(street+4.55,z+3.13),'Bed');
+        assert.ok(!city.flatVisit.clear(street+4.55,z-2.32),'Screen');
+        step(5.98,0);
+        step(5.98,2.21);
         step(6.4,2.21);
         step(7.49,2.21);
         assert.equal(city.flatVisit.action(),'看看电脑');
-        city.flatVisit.toggle();
+        city.flatVisit.interact(false);
         city.frame(camera,pos.clone(),true);
         assert.ok(city.flatVisit.viewing&&camera.position.y>ninth);
         step(7.49,.12);
@@ -510,6 +521,16 @@ const scene=new T.Scene(),map=world(T,scene);
         step(8.45,.12);
         const windowRay=new T.Raycaster(new T.Vector3(pos.x,ninth+1.5,pos.z),new T.Vector3(1,0,0),0,2);
         assert.equal(windowRay.intersectObject(city.scene.getObjectByName('住宅'),true).length,0,'Clear window');
+        assert.equal(city.flatVisit.action(),'关窗');
+        city.flatVisit.interact(false);
+        city.flatVisit.slide(1,false);
+        const hits=()=>windowRay.intersectObject(city.scene.getObjectByName('住宅'),true).length;
+        city.scene.updateMatrixWorld(true);
+        assert.ok(hits()>0);
+        assert.equal(city.flatVisit.action(),'开窗');
+        city.flatVisit.interact(true);
+        city.scene.updateMatrixWorld(true);
+        assert.equal(hits(),0);
         assert.ok(!city.flatVisit.clear(street+8.97,z+.12),'Window sill blocks walking');
         step(4,0);
       }else{
@@ -535,6 +556,16 @@ const scene=new T.Scene(),map=world(T,scene);
     city.spawn('H13 街坊住宅');
     step(.85,0);
     checkLevel(0);
+    for(const [label,yaw,level] of [['直达九楼',-Math.PI/2,ninth],['返回一楼',Math.PI/2,0]]){
+      step(1.89,0);
+      assert.equal(city.flatVisit.action(),label);
+      assert.equal(city.flatVisit.interact(false),yaw);
+      city.move(0,0,0,1/60,false);
+      checkLevel(level);
+      assert.equal(city.flatVisit.action(),'');
+      if(level){step(6,0);checkLevel(ninth)}
+    }
+    visit(0,0);
     city.spawn(city.bridge);
     console.log('C07 stairs, closed floors, ninth floor, desk, roof, descent and travel passed');
   }
