@@ -1,3 +1,4 @@
+import {fashionFloor} from './fashion.js';
 import {recordShop} from './record-shop.js';
 import {point} from './layout.js';
 import {surface} from './streets.js';
@@ -479,10 +480,10 @@ function stage({box,rod,ball,cyl,group},hall){
 }
 
 function stores(kit,hall,fixtures){
-  const {group,box,ball,cyl,rod}=kit;
-  const colors=[0xe45659,0x34738a,0xf09e32,0xa390cb,0x368977,0xfcb7cf,ivory];
+  const {group,box,ball,rod}=kit;
+  fashionFloor(kit,hall,fixtures[2],levels[2]);
   for(const [i,y] of levels.entries()){
-    if(i===1)continue;
+    if(i===1||i===2)continue;
     const p=group(.36,y,-11.201,hall);
     box(bronze,0,.94,0,4.788,1.883,.156,p);
     box(0x432631,0,.88,.092,4.535,1.473,.074,p);
@@ -490,23 +491,7 @@ function stores(kit,hall,fixtures){
     p.name=name+'店面';
     lettering(kit,p,name,1.673,2.543,.401,.173);
     fixtures[i].push([-2.08,2.84,10.351,11.53]);
-    if(i===2){
-      rod(gold,[-2.09,1.381,.32],[2.09,1.381,.32],.026,p);
-      for(let j=-4;j<=4;j++){
-        const x=j*.453,c=colors[(j+5)%7];
-        box(c,x,.863,.348,.311,.562,.092,p);
-        for(const s of [-1,1]){
-          box(c,x+s*.178,1.035,.35,.141,.23,.09,p).rotation.z=s*.45;
-          rod(gold,[x,1.291,.345],[x+s*.135,1.107,.345],.012,p);
-        }
-        box(ivory,x,1.119,.397,.075,.049,.015,p);
-        box(gold,x,1.344,.324,.026,.118,.027,p);
-      }
-      box(wine,3,.854,.188,.783,1.706,.897,p);
-      lettering(kit,group(3,0,.65,p),'大头贴',1.501,.757,.244,0);
-      for(let j=0;j<5;j++)box(j%2?0xdf5367:0x903053,2.749+j*.129,.806,.654,.13,1.077,.059,p);
-      fixtures[i].push([2.9,3.819,10.46,11.44]);
-    }else if(i===3){
+    if(i===3){
       for(let j=-9;j<=9;j++)for(const h of [1.434,1.922])ball(bulb,j*.155,h,.201,.034,.034,.042,p);
       for(const s of [-1,1]){
         box(wine,s*1.742,.866,.194,.831,1.731,.112,p);

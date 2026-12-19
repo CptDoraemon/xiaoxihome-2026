@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C12.4 · H15 adds third-floor clothing and accessory displays and a decorative photo booth. No camera access or host API change.
+
 A4.4 · Wuhan preview now lists 31 parcels. Use H14 六渡桥与小巷 for the former H18 market with distinct eyewear, cap, phone and book counters. The south alley adds a river-facing barbecue and fried noodle cart. Alley animals share the Cabin puppy model. A lit steel arch marks the H14 entrance. No changes to the host API or standard scene.
 
 C12.3 · The Wuhan record shop synthesizes music on demand via Web Audio after interaction. No public API change.
