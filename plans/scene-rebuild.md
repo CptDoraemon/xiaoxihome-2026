@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 ready for review. Await approval before C09. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 ready for review at 72ecde8. Await approval before C09. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -718,3 +718,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Black and gold gate faces H10. A sheltered bicycle row, curved teaching block, walk-in geometry classroom and red track replace the survey shapes. The bus stop retains the frozen A4.1 position east of the entrance.
 - Checked gate to shelter, classroom aisle, sightline to the court and return to street. Seven #secondary views and local IAB captures in art_concept/wuhan/06c/C08. Scene checks and build passed.
+
+## C07 · Balcony revision
+
+- Ten equal storeys, aligned windows and east balconies. Walk through the sliding glass door next to the desk. E opens and closes it from either side. Added exterior and balcony views, threshold, railing and return checks.

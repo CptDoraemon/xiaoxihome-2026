@@ -480,7 +480,7 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
       assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Residence route '+[dx,dz]);
     }
-    const {street,ninth,roof}=city.flatVisit.layout;
+    const {street,ninth,roof,storey}=city.flatVisit.layout;
     const step=(t,u)=>visit(street-x+t,u);
     const checkLevel=y=>assert.ok(Math.abs(pos.y-y-.24)<.01,'Landing '+[pos.y,y]);
     function climb(up){
@@ -492,7 +492,7 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     step(.85,0);
     for(let i=0;i<10;i++){
-      checkLevel(2.5*i+(i>8?.7:0));
+      checkLevel(storey*i);
       for(const u of (i?[.29,-2.2]:[-2.2])){
         const eye=new T.Vector3(street+.42,pos.y+1.27,z+u);
         const through=new T.Raycaster(eye,new T.Vector3(-1,0,0),0,.65);
@@ -521,17 +521,28 @@ const scene=new T.Scene(),map=world(T,scene);
         step(8.45,.12);
         const windowRay=new T.Raycaster(new T.Vector3(pos.x,ninth+1.5,pos.z),new T.Vector3(1,0,0),0,2);
         assert.equal(windowRay.intersectObject(city.scene.getObjectByName('住宅'),true).length,0,'Clear window');
-        assert.equal(city.flatVisit.action(),'关窗');
+        assert.equal(city.flatVisit.action(),'关阳台门');
         city.flatVisit.interact(false);
         city.flatVisit.slide(1,false);
         const hits=()=>windowRay.intersectObject(city.scene.getObjectByName('住宅'),true).length;
         city.scene.updateMatrixWorld(true);
         assert.ok(hits()>0);
-        assert.equal(city.flatVisit.action(),'开窗');
+        assert.ok(!city.flatVisit.clear(street+9,z+.12),'Closed balcony door');
+        assert.equal(city.flatVisit.action(),'开阳台门');
         city.flatVisit.interact(true);
         city.scene.updateMatrixWorld(true);
         assert.equal(hits(),0);
-        assert.ok(!city.flatVisit.clear(street+8.97,z+.12),'Window sill blocks walking');
+        step(9.1,.12);
+        assert.equal(city.flatVisit.action(),'');
+        step(10.2,.12);
+        checkLevel(ninth);
+        city.flatVisit.interact(true);
+        assert.ok(!city.flatVisit.clear(street+9.1,z+.12));
+        step(10.2,3.76);
+        assert.ok(!city.flatVisit.clear(street+10.61,z+3.76),'Balcony guard');
+        step(10.2,.12);
+        city.flatVisit.interact(true);
+        step(8.45,.12);
         step(4,0);
       }else{
         assert.ok(!city.flatVisit.clear(street+3.25,z),'Closed floor '+(i+1));
@@ -548,7 +559,7 @@ const scene=new T.Scene(),map=world(T,scene);
     step(6,0);
     for(let i=9;i>=0;i--){
       climb(false);
-      checkLevel(2.5*i+(i>8?.7:0));
+      checkLevel(storey*i);
     }
     visit(0,0);
     step(.85,0);

@@ -3,7 +3,12 @@ import {point} from './layout.js';
 const [west,axis]=point([231,557]);
 // Distances are measured east from the street door and south from its centre.
 const street=west+1.85,hall=3.4,entry=street+hall,depth=7.6,scale=.75;
-const levels=Array.from({length:11},(_,i)=>2.5*i+(i>8?.7:0));
+const storey=2.7,end=hall+depth*scale;
+const levels=Array.from({length:11},(_,i)=>storey*i);
+const balconyDepth=1.65,balconyMin=-.95,balconyMax=4.18;
+const mid=1.61,half=2.04,low=.14,high=2.39;
+const left=mid-half,right=mid+half;
+const windowCenters=[4.45,6.25,8.05];
 const ninth=levels[8],roof=levels[10];
 const turn=3.42,start=1.08,run=turn-start;
 const outside=(t,u)=>t<-.32||t>hall+depth*scale+.34||Math.abs(u)>5.12;
@@ -15,7 +20,6 @@ function stairwell(kit){
   // Run the stairs along the north wall, leaving the south bay over the bus stop.
   const b=(color,u,...args)=>box(color,-u,...args,core);
   const stone=0xcbbba4,green=0x55958a,wall=0xefd4a9;
-  const end=hall+depth*scale;
   const {T}=kit;
   const panes=new T.InstancedMesh(new T.PlaneGeometry(1,1),
     new T.MeshBasicMaterial({color:0x9ccfea,transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false}),20);
@@ -42,7 +46,7 @@ function stairwell(kit){
   b(0x9d4132,0,.126,.45,1.68,.024,.81);
   b(stone,0,-.04,.51,2.36,.29,1.05);
   for(let i=0;i<=10;i++){
-    const y=levels[i],h=i===8?3.2:2.5,top=i===10;
+    const y=levels[i],top=i===10,h=top?2.5:storey;
     const open=i===8||top;
     const floor=y+.12;
     // Full landing, intermediate landing and return flight.
@@ -73,30 +77,50 @@ function stairwell(kit){
     }
     // Street-facing windows and a numbered landing at every turn.
     if(i)windowBay(0,y,h,2.16,1.46);
-    else b(wall,0,2.37,0,2.16,.26,.14);
+    else b(wall,0,2.47,0,2.16,.46,.14);
     if(!top){
       windowBay(2.95,y,h,3.74,2.87);
       b(wall,2.95,y+h/2,-hall,3.74,h,.13);
       b(green,2.95,y+.52,-hall+.08,3.74,1.04,.05);
-      if(!i)b(wall,-2.94,1.25,-3.2,3.72,2.5,.4);
+      if(!i)b(wall,-2.94,h/2,-3.2,3.72,h,.4);
       else{
         b(0xe8bc8e,-2.94,y+h/2,-1.68,3.72,h,3.36);
-        b(cream,-2.94,y,.38,3.62,.12,.92);
-        b(green,-2.94,y+.31,.8,3.56,.56,.12);
-        b(iron,-2.94,y+.83,.82,3.53,.05,.05);
-        for(let j=-4;j<=4;j++)b(iron,-2.94+j*.429,y+.69,.82,.035,.31,.036);
-        for(let j=-1;j<=1;j++)b(glass,-2.94+j*.89,y+1.23,.035,.78,1.83,.06);
-        if(i%3===1){
-          rod(iron,[4.31,y+2,.64],[1.56,y+2,.64],.018,core);
-          for(let j=-1;j<=1;j++)b([cream,0x8fc4d6,0xc45e53][j+1],-2.94+j*.64,y+1.59,.64,.52,.82,.04);
-        }
+        for(let j=-1;j<=1;j++)b(glass,-2.94+j*.89,y+1.38,.035,.78,1.34,.06);
+        for(const t of [.82,2.45])b(glass,-4.82,y+1.38,-t,.055,1.34,1.1);
       }
       if(i!==8){
         b(wall,0,y+h/2,-(hall+end)/2,9.6,h,end-hall);
-        for(const s of [-1,1])for(let j=-1;j<=1;j++){
-          b(glass,s*4.82,y+1.32,-6.25+j*1.8,.05,1.24,1.16);
-          b(cream,s*4.85,y+.7,-6.25+j*1.8,.18,.08,1.31);
-          b(glass,s*2.5+j*1.05,y+1.32,-end-.03,.9,1.22,.06);
+        for(const s of [-1,1]){
+          b(glass,-mid+s*half/2,y+(high+low)/2,-end-.04,half-.07,high-low,.07);
+          b(iron,-mid+s*half,y+(high+low)/2,-end-.07,.085,high-low,.07);
+        }
+        b(iron,-mid,y+(high+low)/2,-end-.07,.055,high-low,.08);
+      }
+      for(const s of [-1,1])for(const t of windowCenters){
+        if(i!==8)b(glass,s*4.82,y+1.38,-t,.05,1.34,1.16);
+        b(cream,s*4.86,y+.7,-t,.19,.08,1.31);
+        b(iron,s*4.89,y+1.38,-t,.045,1.34,.04);
+        b(iron,s*4.89,y+1.82,-t,.045,.04,1.16);
+      }
+      for(let j=-1;j<=1;j++){
+        b(glass,2.69+j*1.06,y+1.38,-end-.095,.93,1.34,.052);
+        b(cream,2.69+j*1.06,y+.7,-end-.13,1,.08,.18);
+      }
+      if(i){
+        const width=balconyMax-balconyMin,cx=-(balconyMax+balconyMin)/2;
+        const rail=-end-balconyDepth;
+        b(cream,cx,y+.04,-end-balconyDepth/2,width,.16,balconyDepth);
+        b(green,cx,y+.28,rail,width,.32,.09);
+        b(iron,cx,y+1.01,rail,width,.065,.065);
+        for(let j=0;j<=16;j++)b(iron,cx+width*(j/16-.5),y+.72,rail,.033,.58,.033);
+        for(const x of [-balconyMin,-balconyMax]){
+          b(green,x,y+.28,rail+balconyDepth/2,.09,.32,balconyDepth);
+          b(iron,x,y+1.01,rail+balconyDepth/2,.065,.065,balconyDepth);
+          for(let j=1;j<=5;j++)b(iron,x,y+.72,rail+j*.31,.033,.58,.033);
+        }
+        if(i%3===1){
+          rod(iron,[1.34,y+2.13,rail+.26],[3.81,y+2.13,rail+.26],.018,core);
+          for(let j=0;j<3;j++)b([cream,0x8fc4d6,0xc45e53][j],-1.85-j*.72,y+1.72,rail+.26,.52,.82,.04);
         }
       }
     }
@@ -127,7 +151,7 @@ function stairwell(kit){
     b(0xac5733,-u,roof+.32,-8.56,.42,.41,.42);
     rock(j%2?leaf:0x398358,u,roof+.66,-8.56,.31,.32+j*.066,.29,core);
   }
-  return {ninth,roof,street,axis};
+  return {ninth,roof,street,axis,storey};
 }
 const walnut=0x82452e,oak=0xcd8752,cream=0xffedcd,iron=0x293440,glass=0x41677c;
 const lamp='!#ffe39b',red=0xd53830,leaf=0x618536;
@@ -195,23 +219,39 @@ export function residence(kit,body,flightBeacon,pulse){
   }
   b(0x925235,0,.045,-3.8,9.6,.13,depth);
   for(let i=0;i<24;i++)b(i%3?0xa85e38:0xb76e42,0,.115,-.16-i*.316,9.6,.01,.31);
-  b(cream,0,3.16,-3.8,9.76,.17,7.8);
-  // Leave a real aperture through the east wall, with an uninterrupted sill.
-  const mid=1.61,half=2.04,low=.62,high=2.94;
-  const left=mid-half,right=mid+half;
-  b(cream,(left-4.85)/2,1.6,-depth,left+4.85,3.2,.16);
-  b(cream,(right+4.85)/2,1.6,-depth,4.85-right,3.2,.16);
-  b(cream,mid,low/2,-depth,2*half,low,.16);
-  b(cream,mid,(high+3.2)/2,-depth,2*half,3.2-high,.16);
+  b(cream,0,storey-.05,-3.8,9.68,.14,depth);
+  const {T}=kit;
+  const glassPane=new T.MeshBasicMaterial({color:0x82c5eb,opacity:.125,transparent:true,depthWrite:false,side:T.DoubleSide});
+  const outerGlass=new T.MeshStandardMaterial({color:glass,roughness:.76});
+  const sidePane=new T.PlaneGeometry(1.16/scale,1.34);
+  b(cream,(left-4.85)/2,storey/2,-depth,left+4.85,storey,.16);
+  b(cream,(right+4.85)/2,storey/2,-depth,4.85-right,storey,.16);
+  b(cream,mid,(high+storey)/2,-depth,2*half,storey-high,.16);
   for(const s of [-1,1]){
-    b(cream,s*4.8,1.58,-3.8,.16,3.2,depth);
+    b(cream,s*4.8,.355,-3.8,.16,.71,depth);
+    b(cream,s*4.8,(storey+2.05)/2,-3.8,.16,storey-2.05,depth);
+    let edge=hall;
+    for(const t of windowCenters){
+      const gap=t-.58-edge;
+      b(cream,s*4.8,1.38,-(edge+gap/2-hall)/scale,.16,1.34,gap/scale);
+      const pane=new T.Mesh(sidePane,glassPane);
+      pane.rotation.y=Math.PI/2;
+      pane.position.set(s*4.8,1.38,-(t-hall)/scale);
+      const reflection=new T.Mesh(sidePane,outerGlass);
+      reflection.rotation.y=s*Math.PI/2;
+      reflection.position.copy(pane.position);
+      reflection.position.x+=s*.05;
+      room.add(pane,reflection);
+      edge=t+.58;
+    }
+    b(cream,s*4.8,1.38,-(edge+end-2*hall)/(2*scale),.16,1.34,(end-edge)/scale);
     solid(s*4.8,-3.8,.16,depth);
-    b(0xebb982,s*2.86,1.58,0,3.88,3.2,.18);
+    b(0xebb982,s*2.86,storey/2,0,3.88,storey,.18);
     solid(s*2.86,0,3.88,.18);
     b(walnut,s*.92,1.34,0,.13,2.53,.26);
     b(walnut,s*4.69,.22,-3.8,.06,.2,depth);
   }
-  b(walnut,0,2.84,0,1.9,.61,.23);
+  b(walnut,0,2.52,0,1.9,.36,.23);
   b(walnut,-1,1.28,-.94,.1,2.4,1.72);
   solid(-1,-.94,.1,1.72);
   ball(0xe6c35c,-.89,1.14,-1.55,.07,.07,.07,room);
@@ -228,9 +268,9 @@ export function residence(kit,body,flightBeacon,pulse){
   b(oak,-1.74,1.04,-.51,1.15,.08,.68);
   flowers(-1.74,1.08,-.51);
   solid(-1.74,-.51,1.12,.66);
-  for(const z of [-.85,-2.39])b(walnut,-2.32,1.58,z,.12,3,.11);
+  for(const z of [-.85,-2.39])b(walnut,-2.32,1.38,z,.12,2.5,.11);
   for(let j=0;j<3;j++)for(const s of [-1,1]){
-    bar(oak,[-2.32,.16+j,-1.62+s*.76],[-2.32,1.16+j,-1.62-s*.76],.034);
+    bar(oak,[-2.32,.16+j*.82,-1.62+s*.76],[-2.32,.98+j*.82,-1.62-s*.76],.034);
   }
   solid(-2.32,-1.62,.12,1.64);
   // Low bed with a folded cotton cover and a pair of pillows.
@@ -267,20 +307,18 @@ export function residence(kit,body,flightBeacon,pulse){
   }
   for(let i=-1;i<=1;i++){
     const x=-3.72+i*.43,h=2.24+i*.14;
-    bar(iron,[x,h,-4.26],[x,3.09,-4.26],.015);
+    bar(iron,[x,h,-4.26],[x,2.6,-4.26],.015);
     cyl(lamp,x,h,-4.26,.134,.28,.134,room);
   }
   b(oak,-2.8,1.62,-7.43,2.88,1.46,.13);
   b(0x4a9388,-2.8,1.62,-7.34,2.63,1.23,.06);
   ball(0xffc658,-3.43,1.86,-7.29,.21,.21,.04,room);
   for(let i=0;i<5;i++)rock(0x24596a,-3.77+i*.485,1.48,-7.27,.314,.19+i*.059,.05,room);
-  // Window alcove and study.
-  for(const h of [low,high])b(iron,mid,h,-depth,4.19,.077,.26);
-  const {T}=kit;
-  const glassPane=new T.MeshBasicMaterial({color:0x82c5eb,opacity:.125,transparent:true,depthWrite:false,side:T.DoubleSide});
+  // The inner pane slides behind the desk to open a level balcony threshold.
+  for(const h of [low,high])b(iron,mid,h,-depth,4.19,.045,.26);
   const paneShape=new T.PlaneGeometry(half-.07,high-low-.18);
   function sash(x,z){
-    const frame=group(x,1.78,z,room);
+    const frame=group(x,(high+low)/2,z,room);
     for(const s of [-1,1]){
       box(iron,0,s*1.091,0,half,.062,.062,frame);
       box(iron,s*(half/2-.027),0,0,.054,2.23,.062,frame);
@@ -289,8 +327,8 @@ export function residence(kit,body,flightBeacon,pulse){
     return frame;
   }
   for(const s of [-1,1]){
-    b(iron,mid+s*half,1.78,-depth,.085,2.39,.26);
-    for(const y of [.66,2.9])b(0x869593,mid,y,-depth+s*.056,4.08,.021,.027);
+    b(iron,mid+s*half,(high+low)/2,-depth,.085,2.39,.26);
+    for(const y of [low,high])b(0x869593,mid,y,-depth+s*.056,4.08,.021,.027);
   }
   const fixed=mid+half/2;
   sash(fixed,-depth-.056);
@@ -302,11 +340,8 @@ export function residence(kit,body,flightBeacon,pulse){
     const delta=target-slider.position.x;
     slider.position.x+=reduced?delta:Math.sign(delta)*Math.min(Math.abs(delta),dt*3.7);
   }
-  b(iron,mid,1.015,-depth-.15,4.13,.057,.066);
-  for(let j=-4;j<=4;j++)b(iron,mid+j*.44,.812,-depth-.15,.024,.402,.031);
-  b(oak,1.61,.62,-7.28,4.31,.11,.44);
   for(const s of [-1,1])for(let j=0;j<5;j++)
-    cyl(j%2?0xe59f65:0xffd194,1.61+s*(1.97+j*.13),1.67,-7.21,.097,2.71,.097,room);
+    cyl(j%2?0xe59f65:0xffd194,mid+s*(2.07+j*.13),1.36,-7.21,.097,2.42,.097,room);
   b(walnut,2.34,.899,-6.53,2.62,.09,1.14);
   solid(2.34,-6.53,2.62,1.14);
   for(const x of [1.15,3.53])b(oak,x,.49,-6.53,.11,.8,1.05);
@@ -340,22 +375,15 @@ export function residence(kit,body,flightBeacon,pulse){
     bar(iron,[3.45,.23,-5.32],[3.45+.36*Math.sin(a),.16,-5.32+.36*Math.cos(a)],.032);
   }
   solid(3.45,-5.32,.66,.7);
-  for(const y of [1.47,2.11]){
-    b(oak,4.48,y,-5.11,.47,.073,2.55);
+  for(const y of [1.34,1.93]){
+    b(oak,2.97,y,-.33,2.55,.073,.47);
     for(let i=0;i<11;i++){
       const h=.26+(i*13%7)*.033;
-      b([glass,red,cream,leaf,walnut][i%5],4.44,y+.04+h/2,-6.28+i*.146,.32,h,.132);
-      b(cream,4.273,y+.11,-6.28+i*.146,.018,.023,.106);
+      b([glass,red,cream,leaf,walnut][i%5],2+i*.146,y+.04+h/2,-.36,.132,h,.32);
+      b(cream,2+i*.146,y+.11,-.528,.106,.023,.018);
     }
   }
-  flowers(4.45,1.51,-4.2);
-  for(const y of [1.39,2.04])b(oak,-4.51,y,-4.04,.43,.06,2.29);
-  for(let i=0;i<7;i++){
-    const z=-4.96+i*.3;
-    cyl(i%2?leaf:glass,-4.49,1.57,z,.095,.31,.095,room);
-    cyl(cream,-4.49,1.77,z,.054,.124,.054,room);
-  }
-  flowers(-4.49,2.07,-4.05);
+  flowers(3.81,1.38,-.33);
   const power={value:0};
   // Restrict lamp falloff to this building's instanced material.
   function lights(){
@@ -390,6 +418,11 @@ export function residence(kit,body,flightBeacon,pulse){
   function surface(x,z,previous){
     const t=x-street,u=z-axis;
     if(previous<.5&&u>1.4&&t<2.7)return undefined;
+    if(previous===ninth+.12&&t>end-.34){
+      if(t>end+balconyDepth-.28||u<balconyMin+.28||u>balconyMax-.28)return null;
+      if(t<end+.32&&(!open||u<left+.26||u>slider.position.x-half/2-.26))return null;
+      return ninth+.12;
+    }
     if(outside(t,u))return undefined;
     if(t<.32){
       if(previous<.5&&Math.abs(u)<.76)return .12;
@@ -427,7 +460,8 @@ export function residence(kit,body,flightBeacon,pulse){
     return Math.hypot(p.x-liftX,p.z-liftZ)<.72&&(footing===.12||footing===ninth+.12);
   }
   function atWindow(){
-    return footing===ninth+.12&&p.x>entry+5.8*scale&&Math.abs(p.z-axis-.1)<.83;
+    const gap=Math.abs(p.x-(street+end));
+    return footing===ninth+.12&&gap>=.34&&gap<1.32&&Math.abs(p.z-axis-.1)<.83;
   }
   return {closeup,lights,layout,beacons,slide,
     spawn(){footing=.12;viewing=false},
@@ -445,7 +479,7 @@ export function residence(kit,body,flightBeacon,pulse){
     action(){
       if(viewing)return '离开';
       if(lift())return footing===.12?'直达九楼':'返回一楼';
-      if(atWindow())return open?'关窗':'开窗';
+      if(atWindow())return open?'关阳台门':'开阳台门';
       return Math.abs(footing-ninth-.12)<.01&&Math.abs(p.z-axis-2.34)<1.4&&p.x>entry+4*scale&&p.x<entry+6*scale?'看看电脑':'';
     },
     get viewing(){return viewing},
@@ -466,7 +500,7 @@ export function residence(kit,body,flightBeacon,pulse){
     reset(){viewing=false},
     frame(camera,focus){
       if(viewing)closeup(camera);
-      else if(!outside(p.x-street,p.z-axis)&&p.x>street-.3&&surface(p.x,p.z,footing)!=null){
+      else if(p.x>street-.3&&surface(p.x,p.z,footing)!=null){
         camera.position.copy(focus);
         camera.position.y=Math.min(footing+1.84,p.y+1.19);
         camera.rotateX(.15);

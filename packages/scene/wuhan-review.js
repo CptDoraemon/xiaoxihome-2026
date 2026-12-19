@@ -202,7 +202,7 @@ async function createView(){
       camera.position.set(x+eye[0],eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],aim[1],z+aim[2]);
     }else if(mode===12){
-      const {street:x,axis:z,ninth,roof}=city.flatVisit.layout,view=flatView();
+      const {street:x,axis:z,ninth,roof,storey}=city.flatVisit.layout,view=flatView();
       for(const light of city.flatVisit.beacons)light.visible=true;
       if(view===4)city.flatVisit.closeup(camera);
       else{
@@ -217,7 +217,9 @@ async function createView(){
           [[6.31,roof+1.61,4.31],[3.92,roof-1.58,10]],
           [[8.4,ninth+1.52,.28],[14,ninth-.44,3.67]],
           [[6.34,ninth+1.53,.33],[4.52,ninth+.91,3.09]],
-          [[.98,6.52,.21],[-4.5,4.49,-.72]]
+          [[.98,storey*2+1.52,.21],[-4.5,storey*2-.51,-.72]],
+          [[10.14,ninth+1.58,-.13],[14.98,ninth-.27,3.11]],
+          [[27,12.6,-22],[5,13.5,0]]
         ][view];
         camera.position.set(x+eye[0],eye[1],z+eye[2]);
         camera.lookAt(x+aim[0],aim[1],z+aim[2]);
@@ -489,7 +491,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===13?'C08 · 南门左侧是车棚，向右沿浅色路面进教室。沿着课桌中间走到窗边看操场。':i===12?'C07 · 一楼与九楼光柱可双向传送。书桌左侧按 E 推拉窗户。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===13?'C08 · 南门左侧是车棚，向右沿浅色路面进教室。沿着课桌中间走到窗边看操场。':i===12?'C07 · 一楼与九楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

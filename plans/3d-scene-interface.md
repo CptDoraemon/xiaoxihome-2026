@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C07 balcony · The study slider now leads to a walkable balcony. Press E or use the action button on either side. Local #residence includes the facade. No API change.
+
 C08 · Wuhan H06 uses eye level inside its classroom. Seven local #secondary views. No API or standard scene changes.
 
 C07 update · H13 uses E or the interaction button for two-way travel between 1F and 9F and to slide the study window. Stairwell windows remain fixed. Local #residence has eleven views. No public API or standard scene changes.
