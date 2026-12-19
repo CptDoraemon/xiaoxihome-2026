@@ -42,8 +42,6 @@ function arch(kit,p){
     box(steel,s*2.15,.145,0,.597,.48,.832,gate);
     box(chalk,s*2.15,2.26,0,.65,.145,.881,gate);
     for(let i=0;i<12;i++)box(rust,s*2.15,.414+i*.149,0,.518,.019,.759,gate);
-    rod(dark,[s*2.13,2.12,-.39],[s*2.13,2.12,-.69],.036,gate);
-    lantern(kit,gate,s*2.13,1.76,-.69);
   }
   for(let i=0;i<21;i++){
     const a=(i+.5)*PI/21;
@@ -63,11 +61,33 @@ function arch(kit,p){
   }
 }
 
-function lantern({ball,cyl,rod},p,x,y,z){
-  rod(dark,[x,y+.19,z],[x,y+.38,z],.017,p);
-  ball('!#f03c1c',x,y,z,.195,.239,.195,p);
-  for(const s of [-1,1])cyl(gold,x,y+s*.203,z,.103,.043,.103,p);
-  cyl(red,x,y-.293,z,.035,.184,.035,p);
+// Bake the glow and dotted LED rim once, including both sides of blade signs.
+function led(kit,parent,lines,width,height,rim,depth=0){
+  const canvas=document.createElement('canvas');
+  const w=canvas.width=640,h=canvas.height=Math.round(w*height/width);
+  const c=canvas.getContext('2d');
+  c.fillStyle='#100f22';
+  c.fillRect(0,0,w,h);
+  c.shadowColor=c.fillStyle=rim;
+  c.shadowBlur=9;
+  for(let i=10;i<w-6;i+=16)for(const y of [6,h-12])c.fillRect(i,y,7,7);
+  for(let i=22;i<h-18;i+=16)for(const x of [10,w-14])c.fillRect(x,i,7,7);
+  const row=(h-24)/lines.length;
+  c.textAlign='center';
+  c.textBaseline='middle';
+  for(const [i,[text,color]] of lines.entries()){
+    c.font='900 '+Math.floor(row*.81)+'px "Microsoft YaHei",sans-serif';
+    c.shadowColor=c.fillStyle=color;
+    c.shadowBlur=row*.13;
+    c.fillText(text,w/2,12+row*(i+.52),w-54);
+  }
+  const front=kit.placard(canvas,0,0,depth,width,parent);
+  if(depth){
+    const back=front.clone();
+    back.position.z=-depth;
+    back.rotation.y=PI;
+    parent.add(back);
+  }
 }
 
 function upper(kit,face,w,levels,i){
@@ -120,7 +140,13 @@ function frontage(kit,face,w,i,title){
     for(let j=0;j<13;j++)box(0x657377,0,.197+j*.147,.204,w*.43,.136,.062,face);
   }else{
     box(dark,0,2.413,.108,w*.974,.616,.213,face);
-    label(kit,face,title,0,2.413,.224,w*.941,
+    if(title==='阿里山蜜豆冰'){
+      label(kit,face,title,0,2.413,.234,w*.956,'#124fa8','#ffde38',115);
+    }else if(i===1||i>=6){
+      const cool=i===1;
+      const panel=kit.group(0,2.413,.235,face);
+      led(kit,panel,[[title,cool?'#77faff':'#ffda45']],w*.947,.548,cool?'#427aff':'#ff3838');
+    }else label(kit,face,title,0,2.413,.224,w*.941,
       ['#a52e1c','#13558d','#8f241c','#165447'][i%4],i%2?'#fffada':'#ffde6e',Math.floor(301/w));
   }
   const n=Math.ceil(w/.28);
@@ -132,7 +158,6 @@ function frontage(kit,face,w,i,title){
   for(const s of [-1,1])rod(roof,[s*w*.443,1.57,.135],[s*w*.443,2,.87],.023,face);
   if(title){
     ball('!#ffe295',0,1.896,.535,.079,.103,.079,face);
-    if(i%2)lantern(kit,face,w*.327,1.672,.796);
   }
 }
 
@@ -219,16 +244,16 @@ function supper(kit,p,hot){
   neighbour(kit,p,-.28,.39,0,hot?pink:chalk);
   box(steel,0,.448,1,2.585,.894,.568,p);
   box(roof,0,.924,1,2.641,.062,.623,p);
-  label(kit,p,hot?'现 炒  花 甲':'冰 粉  凉 虾',0,.527,1.293,2.38,hot?'#aa2014':'#004c7e','#ffdf73',104);
+  label(kit,p,hot?'现 炒  花 甲':'阿里山蜜豆冰',0,.527,1.293,2.38,hot?'#aa2014':'#004c7e','#ffdf73',104);
   const pan=group(-.277,.974,1,p);
-  cyl(hot?dark:steel,0,.075,0,.304,.154,.304,pan);
-  for(const s of [-1,1])box(hot?dark:steel,s*.341,.138,0,.124,.034,.054,pan);
-  for(let j=0;j<28;j++){
-    const a=j*2.4,r=.045*Math.sqrt(j);
-    const color=hot?[0xb56535,0xe8ba77,red,jade]:[chalk,0x8e3829,gold,0xf6d4b3];
-    kit.rock(color[j%4],r*sin(a),.174,r*cos(a),.052,.047,.064,pan).rotation.y=a;
-  }
   if(hot){
+    cyl(dark,0,.075,0,.304,.154,.304,pan);
+    for(const s of [-1,1])box(dark,s*.341,.138,0,.124,.034,.054,pan);
+    for(let j=0;j<28;j++){
+      const a=j*2.4,r=.045*Math.sqrt(j);
+      const color=[0xb56535,0xe8ba77,red,jade];
+      kit.rock(color[j%4],r*sin(a),.174,r*cos(a),.052,.047,.064,pan).rotation.y=a;
+    }
     steam(kit,pan,0,.178);
     rod(steel,[-.178,1.108,.74],[-.116,1.041,1.135],.026,p);
     for(let j=0;j<7;j++){
@@ -237,6 +262,29 @@ function supper(kit,p,hot){
       for(let t=0;t<3;t++)box(t%2?0xc26335:0x813a1a,x,1.008,.82+t*.091,.069,.066,.08,p);
     }
   }else{
+    // Shaved ice on a shallow steel platter with two spoons.
+    cyl(0xc6d5de,0,.024,0,.313,.062,.313,pan);
+    ball(0xf4fbff,0,.068,0,.234,.162,.22,pan);
+    kit.rock(0xfff3cf,0,.188,0,.156,.127,.145,pan);
+    for(let j=0;j<40;j++){
+      const a=j*2.4,r=.04*Math.sqrt(j);
+      const c=j<14?[0x602844,0xfff7ce]:[0x993737,0x86933d];
+      kit.rock(c[j%2],r*sin(a),.08+.22*Math.max(0,1-r*r/.048),r*cos(a),.028,.023,.032,pan);
+    }
+    for(const s of [-1,1]){
+      ball(steel,s*.179,.131,.091,.049,.018,.066,pan);
+      rod(steel,[s*.179,.132,.091],[s*.308,.246,.228],.014,pan);
+    }
+    const machine=group(.848,.956,1,p),green=0x209269;
+    box(green,0,.048,0,.479,.094,.438,machine);
+    box(green,0,.42,-.159,.229,.71,.126,machine);
+    cyl(green,0,.317,0,.202,.087,.202,machine);
+    cyl(0xc7ecff,0,.441,0,.138,.186,.138,machine);
+    cyl(steel,0,.545,0,.151,.032,.151,machine);
+    cyl(steel,0,.633,0,.036,.162,.036,machine);
+    box(green,0,.748,0,.397,.121,.431,machine);
+    rod(steel,[.18,.746,0],[.332,.63,0],.022,machine);
+    ball(red,.332,.63,0,.044,.044,.044,machine);
     for(let j=0;j<3;j++){
       const x=-1.104+j*.179;
       cyl(j%2?gold:chalk,x,1.057,1,.08,.204,.08,p);
@@ -244,7 +292,7 @@ function supper(kit,p,hot){
     }
   }
   for(let j=0;j<5;j++)cyl(chalk,.382,.995+j*.058,.953,.156,.091,.156,p);
-  for(const x of [.729,.988]){
+  if(hot)for(const x of [.729,.988]){
     cyl(x>.8?red:gold,x,1.074,1,.093,.23,.093,p);
     cyl(chalk,x,1.202,1,.063,.055,.063,p);
   }
@@ -504,7 +552,7 @@ export function liuduqiao(kit,walls){
     [-3.265,11.349,3.409,3.959,2,0xbaa583,'针线百货'],
     [.112,11.632,3.289,3.108,1,brick,'家常小炒'],
     [5.093,3.622,3.484,4.471,2,brick,'香辣花甲'],
-    [8.197,4.179,2.645,2.328,3,0xa39e91,'冰 粉'],
+    [8.197,4.179,2.645,2.328,3,0xa39e91,'阿里山蜜豆冰'],
     [7.581,11.306,2.773,1.656,1,brick,'串 串']
   ];
   for(const [i,[x,z,w,d,n,c,title]] of lots.entries()){
@@ -535,12 +583,18 @@ export function liuduqiao(kit,walls){
   neighbour(kit,at(2.633,4.1),0,0,PI/2,0xdb9463);
   neighbour(kit,at(-9.067,8.755),0,0,2.073,0x6685a7);
   for(const [x,z] of [[1.02,9.429],[1.749,9.668],[2.327,9.764]])stool(kit,at(x,z),0,0);
-  for(const [x,z,text,color] of [[3.631,6.293,'花|甲','#b73820'],[7.275,5.997,'冰|粉','#14539c'],
-    [-2.336,5.837,'汽|水','#195799'],[-7.019,6.154,'理|发','#a52318'],[6.65,10.053,'烧|烤','#ba3722']]){
-    const board=at(x,z,PI/2);
-    box(roof,0,2.384,0,.546,1.087,.133,board);
-    for(const s of [-1,1])label(kit,board,text,0,2.384,s*.073,.492,color,'#fffac0',1058).rotation.y=s<0?PI:0;
-    rod(dark,[0,2.832,0],[.715,2.832,0],.035,board);
+  // Project beyond the awning with the lower edge clear of passing heads.
+  for(const [x,z,s,lines,rim] of [
+    [3.72,5.858,1,[['香辣花甲','#ff6345'],['现炒现卖','#ffdf45']],'#ff375b'],
+    [7.44,5.343,1,[['阿里山','#67eaff'],['蜜豆冰','#ffdc38']],'#6864ff'],
+    [-2.57,5.588,1,[['冰棒汽水','#77ffff']],'#527aff'],
+    [6.53,10.478,-1,[['烧烤','#ff6331'],['烤筋子','#ffc537']],'#ff3930']
+  ]){
+    const board=at(x,z+s*1.08,PI/2);
+    const h=lines.length*.429;
+    box(roof,0,2.55,0,1.393,h+.05,.124,board);
+    led(kit,group(0,2.55,0,board),lines,1.36,h,rim,.077);
+    for(const y of [2.55-h*.33,2.55+h*.33])rod(dark,[s*.68,y,0],[s*1.09,y,0],.031,board);
   }
   kiosk(kit,at(-2.05,4.45,PI/2));
   solid(-1.528,4.45,1.007,2.464,1.53);

@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C11 · Added 阿里山蜜豆冰 and replaced lanterns with LED signs and removed the overlapping barber blade. No API change.
+
 C11 · Wuhan preview H14 adds walkable alleys, animated street life and a waiting area for the future trolley. No interface change.
 
 C10 · Removed overlapping marquee surfaces at distance. No API change.

@@ -753,4 +753,4 @@ Append implementation results, browser observations, test coverage and the next 
 ## C11 · H14 Liuduqiao and the lanes
 
 - Enter the brick arch from H09. The west lane has a corner store, laundry, a bamboo bed and a sleeping dog. The east lane leads past outdoor supper tables to the domed brick corner and the trolley stop. Boarding belongs to D3.
-- Review at #alley or travel to H14. Check the café sightline through the arch, walk both lanes and continue past the stop to the east exit. The review includes nine views. Try 街坊里巷 at dusk and 宵夜摊 at night.
+- Review at #alley or travel to H14. Check the café sightline through the arch, walk both lanes and continue past the stop to the east exit. The review includes eleven views. The ice stall serves 阿里山蜜豆冰 on a steel plate beside a green ice shaver. The barber has a single horizontal sign. LED menus replace lanterns along the lanes. Try 街坊里巷 at dusk and 宵夜摊 at night.
