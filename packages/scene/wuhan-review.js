@@ -170,10 +170,33 @@ async function createView(){
   const bus=city.scene.getObjectByName('Route 64');
   const target=new T.Vector3(),pos=city.body.position;
   const targetRotation=new T.Euler(),targetRotationPoint=new T.Vector3();
+  const court=city.court,join=$('#pickup button');
+  join.onclick=()=>{
+    if(!court.active()){
+      const [x,z]=sheetPoint([669,349]);
+      pos.set(x+9.62,.23,z-6.28);
+      slider.value=0;
+    }
+    court.interact();
+    setPlaying(court.active());
+    render();
+  };
   let previous;
   return (seconds,dt)=>{
     const guishan=hillView(),crane=towerView(),river=riverView();
-    const walk=mode===2||mode===4;
+    const playingCourt=mode===13&&middleView()===10;
+    $('#pickup').hidden=!playingCourt;
+    if(!playingCourt&&court.active())court.reset();
+    if(playingCourt){
+      court.step(dt,false);
+      if(court.action()==='结束比赛'&&playing)setPlaying(false);
+      join.disabled=court.active()&&!court.action();
+      join.textContent=court.active()?court.action()||'比赛中':'加入篮球赛';
+      $('#pickup strong').textContent=court.hint()||'五球挑战 · 在绿色区域投篮';
+      $('#pickup span').hidden=!court.aiming;
+      $('#pickup i').style.left=court.progress()*100+'%';
+    }
+    const walk=mode===2||mode===4||court.active();
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     if(Math.floor(w*renderer.getPixelRatio())!==canvas.width||Math.floor(h*renderer.getPixelRatio())!==canvas.height){
@@ -210,10 +233,16 @@ async function createView(){
         [[1.18,1.56,5.36*Math.min(k,1.22)],[.13,2.58,0]],
         [[3.82,4.34,6.19],[-3.62,4.86,-5.58]],
         [[-2.38,1.16,-3.47],[-4.53,.99,-1.92]],
-        [[4.8,1.52,-8.29],[-1.5,1.56,-8.37]],
+        [[4.8,1.91,-8.29],[-1.5,1.56,-8.37]],
         [[4.83,1.56,-8.13],[10.1,1.14,-6.11]],
         [[12.81,2.97,-4.25],[7.18,1.24,-7.08]],
-        [[0,1.59,-2.44],[0,1.62,6.3]]
+        [[0,1.59,-2.44],[0,1.62,6.3]],
+        [[-5.92,1.55,-4.43],[-6.6,1.89,-7.61]],
+        [[4.8,5.19,-8.29],[-1.5,4.84,-8.8]],
+        [[4.8,8.47,-8.29],[-1.5,8.12,-8.8]],
+        [[12.14,2.77,-3.65],[9.62,1.54,-7.02]],
+        [[-6.42,6.76,-7.24],[-6.6,2.4,-7.55]],
+        [[-4.54,1.98,-7.97],[-7.23,2.85,-11.42]]
       ][view];
       camera.position.set(x+eye[0],eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],aim[1],z+aim[2]);
@@ -403,6 +432,7 @@ async function createView(){
     }else water.sunDisk.value.set(-10000,-10000,1);
     if(city.syncShadows(1,camera.position))renderer.shadowMap.needsUpdate=true;
     renderer.info.reset();
+    if(court.active())court.frame(camera);
     city.rice.detail(camera.position,seconds);
     renderer.render(city.scene,camera);
     const {calls,triangles}=renderer.info.render,{geometries,textures}=renderer.info.memory;
@@ -482,6 +512,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   $('#controls').hidden=canvas.hidden||i===5;
   $('#rice').hidden=i!==14;
   $('#secondary').hidden=i!==13;
+  $('#pickup').hidden=i!==13||middleView()!==10;
   $('#residence').hidden=i!==12;
   $('#primary').hidden=i!==11;
   $('#breakfast').hidden=i!==10;
@@ -510,7 +541,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 南门左侧是车棚，直走进教室，右转到操场。沿着课桌中间走到窗边看操场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

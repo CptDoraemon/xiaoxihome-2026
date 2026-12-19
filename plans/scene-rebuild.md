@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 H10 ready for review. Await approval before C10. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium and basketball revision ready for review. Await approval before C10. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -738,3 +738,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Added a walk-in shop across from the middle school. The rear seat looks past the animated wok to the gate. Three batches of grains follow the toss. The wall fan sweeps above the side table and the drinks cooler sits in the rear corner.
 - Review at #rice. Check the plate, exit, west crossing, tower lane and octagonal tower exterior. The shop and motion checks run in the scene suite. Local preview only.
 - C09 follow-up after ad6d565. Only grains remain in the wok. Nearby cameras enable food detail and shop motion at 13 units and disable them beyond 16. Aligned the eyes and moved the side table forward for cooler access.
+
+## C08 · Atrium and basketball revision
+
+- H06 has three accessible classrooms. The 270-degree flights wrap around a garden and connect via quarter landings. Walk the stairs up and down and check the language, geometry and optics boards in order.
+- The pickup game uses five timed shots with passes, contest, rebound and scoring. Move to leave. The same game can be played under #secondary → 球场. Local preview only.
+- Reused Toronto's walker for Wuhan. Forward-only input follows the stair curvature. Verified at 30, 60 and 120 Hz. Added student prints and opened the ground-level approach to the planter. Subject directions removed. The first floor board illustrates the oranges passage from 背影.

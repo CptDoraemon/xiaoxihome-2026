@@ -595,12 +595,51 @@ const scene=new T.Scene(),map=world(T,scene);
     function visit(dx,dz){
       const count=Math.ceil(Math.hypot(x+dx-pos.x,z+dz-pos.z)/.065);
       for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
-      assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Middle school route '+[dx,dz]);
+      assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Middle school route '+[dx,dz,pos.x-x,pos.z-z,pos.y]);
     }
     visit(0,-3.51);
     visit(-5,-3.51);
     assert.ok(!city.clear(x-5,z-2.14));
     visit(0,-3.51);
+    const wing=(u,v)=>visit(u-6.6,v);
+    wing(.52,-3.51);
+    wing(.52,-5.32);
+    const ring=a=>wing(2.11*Math.cos(a),-7.55-2.11*Math.sin(a));
+    for(const direction of [1,1,-1,-1]){
+      const up=direction>0;
+      const base=pos.y;
+      wing(2.11,-5.94);
+      if(!up)wing(.52,-5.44);
+      for(let i=0;i<=60;i++)ring((up?i:60-i)*Math.PI/40);
+      assert.ok(Math.abs(pos.y-base-direction*3.28)<.01);
+      if(up)wing(.52,-5.44);
+      wing(2.11,-5.94);
+      wing(6.32,-5.94);
+      wing(6.32,-8.27);
+      wing(11.52,-8.27);
+      assert.ok(Math.abs(pos.y-base-direction*3.28)<.01);
+      wing(6.32,-8.27);
+      wing(6.32,-5.94);
+    }
+    wing(2.11,-5.94);
+    wing(.52,-5.32);
+    wing(.52,-3.51);
+    wing(.45,-5.44);
+    wing(-1.2,-5.44);
+    assert.ok(pos.y<.25);
+    wing(0,-5.44);
+    for(const hz of [30,60,120]){
+      wing(0,-3.51);
+      let yaw=0;
+      for(let i=0;i<hz*10&&pos.y<6.76;i++){
+        const step=city.stairStep(yaw,1/hz,true);
+        if(step)yaw=step.yaw;
+        city.move(step?.dx??-Math.sin(yaw)*4.8/hz,step?.dz??-Math.cos(yaw)*4.8/hz,0,1/hz,false);
+      }
+      assert.ok(pos.y>6.75,'Forward stair assist '+[hz,pos.x-x,pos.z-z,pos.y]);
+      city.spawn('H06 中学');
+      visit(0,-3.51);
+    }
     visit(-.28,-3.51);
     visit(-.28,-8.27);
     visit(4.92,-8.27);
@@ -618,11 +657,28 @@ const scene=new T.Scene(),map=world(T,scene);
     visit(8.36,-3.51);
     visit(8.36,-6.28);
     visit(9.62,-6.28);
+    const game=city.court;
+    assert.equal(game.action(),'加入篮球赛');
+    game.interact();
+    for(let i=0;i<5;i++){
+      game.step(.65,false);
+      assert.ok(game.aiming);
+      game.step(i===2?.12:.55,false);
+      game.interact();
+      game.step(.86,false);
+      game.step(.84,false);
+    }
+    assert.equal(game.hint(),'五球挑战 · 命中 4 / 5');
+    game.interact();
+    assert.ok(!game.active());
+    game.interact();
+    visit(9.62,-6.28);
+    assert.ok(!game.active());
     visit(8.36,-6.28);
     visit(8.36,-3.51);
     visit(0,-3.39);
     visit(0,1.4);
-    console.log('C08 gate, bicycle shelter, classroom aisle, court sightline and walk back passed');
+    console.log('C08 three floors, round trip, court sightline, five shots, scoring and exit passed');
   }
   {
     const camera=new T.PerspectiveCamera(63,16/9,.055,100);

@@ -5,6 +5,7 @@ import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
 import {lightBridge} from './bridge-light.js';
 import {residence} from './residence.js';
+import {walker} from '../contact.js';
 import {secondary} from './secondary.js';
 import {primary} from './primary.js';
 import {friedRice} from './fried-rice.js';
@@ -27,7 +28,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const rice=friedRice(kit,walls,body);
-  const middle=secondary(kit,walls,body);
+  const middle=secondary(kit,walls,avatar);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
@@ -75,15 +76,21 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     ));
   }
   function clear(x,z,streetLevel=true){
-    return flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
+    return middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
   }
+  // Use the same swept contact and side preference as Toronto. Probes
+  // must not commit stair or apartment footing until a step is accepted.
+  const pedestrian=walker(p,(x,z)=>clear(x,z,false)?0:null);
   function spawn(name){
+    pedestrian.reset();
     if(!Object.hasOwn(places,name))name=bridge;
     location=name;
     const [x,z,yaw]=places[name];
     meal.reset();
     rice.reset();
     school.reset();
+    middle.reset();
+    middle.court.reset();
     flatVisit.spawn();
     tower.reset();
     avatar.reset();
@@ -92,6 +99,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return yaw;
   }
   function move(dx,dz,h,dt,reduced){
+    if(middle.court.active()){
+      if(hypot(dx,dz)<.0001&&!h)return;
+      middle.court.reset();
+    }
     if(meal.active||rice.active||school.browsing||flatVisit.viewing){
       if(hypot(dx,dz)<.0001&&!h)return;
       if(meal.active)meal.reset();
@@ -112,10 +123,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       const correction=sign*limit-next;
       if(sign){dx+=correction*c;dz-=correction*s}
     }
-    if(clear(x+dx,z+dz,false))p.set(x+dx,.12,z+dz);
-    else if(clear(x+dx,z,false))p.x+=dx;
-    else if(clear(x,z+dz,false))p.z+=dz;
-    const grade=rice.floor(p.x,p.z,elevation(p.x,p.z));
+    pedestrian.move(dx,dz,h);
+    const grade=middle.floor(p.x,p.z,rice.floor(p.x,p.z,elevation(p.x,p.z)));
     p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12+h;
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
@@ -163,7 +172,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
     if(!walk&&meal.active)meal.reset();
-    if(!walk){rice.reset();school.reset();flatVisit.reset()}
+    if(!walk){middle.court.reset();rice.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
     elapsed+=dt;
@@ -183,7 +192,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,rice,school,flatVisit,
+    tower,meal,rice,school,flatVisit,court:middle.court,
+    stairStep:(yaw,dt,forward)=>middle.steer(p,yaw,dt,forward),
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

@@ -1,5 +1,9 @@
 # 3D scene interface
 
+Wuhan preview now uses Toronto’s contact walker and follows the middle school stair curve while moving forward. No API change.
+
+C08 · The Wuhan middle school adds a walkable spiral stair and a five-shot court game. It reuses the action button and timing meter. No public API change.
+
 C09 · Camera distance controls shop animation and rice detail. The rear cooler is accessible from the aisle. Preview only.
 
 C09 · Wuhan preview adds the H10 destination and a table interaction using the existing action control. Movement exits the seated view. No public API change.

@@ -107,7 +107,7 @@ function shelter({box,rod,part,rock},yard,solid){
 }
 
 function athletics(kit,yard,solid){
-  const {box,part,rod,ball}=kit;
+  const {box,part,rod}=kit;
   const center=0,z=0,half=1.56;
   // Straight lanes and tangent semicircles share the same radii.
   function band(radius,width,y,color){
@@ -145,67 +145,363 @@ function athletics(kit,yard,solid){
   }
   box(white,center,.1,z,.048,.011,3.48,yard);
   part('ring',white,center,.106,z,.88,.88,.11,yard).rotation.x=PI/2;
-  const dribble=kit.group(-1.96,0,.96,yard);
-  ball(0xed812e,0,0,0,.18,.18,.18,dribble);
-  for(const a of [0,PI/2])part('ring',iron,0,0,0,.179,.179,.12,dribble).rotation.y=a;
-  kit.animate.push(t=>{
-    const phase=t*1.73%1;
-    dribble.position.y=.29+.64*4*phase*(1-phase);
+}
+
+function pickup(kit,field,avatar){
+  const {body,arms}=avatar;
+  const {group,ball,part}=kit;
+  const bx=ox+fieldX,bz=oz+fieldZ;
+  const players=['dribble','guard','standing'].map((pose,i)=>{
+    const player=group(0,0,0,field);
+    const stride=student(kit,player,0,0,i===1,pose);
+    return {player,stride};
   });
+  const orange=group(0,0,0,field);
+  orange.name='篮球';
+  ball(0xed812e,0,0,0,.143,.143,.143,orange);
+  for(const a of [0,PI/2])part('ring',iron,0,0,0,.143,.143,.085,orange).rotation.y=a;
+  const p=body.position;
+  let phase='',clock=0,shots=0,score=0,hit=false,reduced=false;
+  const active=()=>!!phase;
+  const progress=()=>1-Math.abs(1-clock*(reduced?.62:1.28)%2);
+  const nearby=()=>Math.abs(p.x-bx)<2.4&&Math.abs(p.z-bz)<2.34;
+  function set(next){phase=next;clock=0}
+  function reset(){if(phase)avatar.pose(0);set('')}
+  function interact(){
+    if(!phase&&nearby()){
+      shots=score=0;
+      avatar.reset();
+      p.set(bx,.23,bz+.74);
+      body.rotation.y=PI;
+      set('pass');
+    }else if(phase==='aim'){
+      hit=progress()>=.6&&progress()<=.9;
+      set('shoot');
+    }else if(phase==='done')reset();
+  }
+  function step(dt,slow){
+    reduced=slow;
+    if(!phase)return;
+    clock+=dt;
+    if(phase==='pass'&&clock>=.62)set('aim');
+    else if(phase==='shoot'&&clock>=.85){
+      shots++;
+      if(hit)score++;
+      set('rebound');
+    }else if(phase==='rebound'&&clock>=.82)set(shots===5?'done':'pass');
+  }
+  function pose({player,stride},x,z,angle,jump){
+    player.position.set(x,jump,z);
+    player.rotation.y=angle;
+    for(const {leg,s} of stride)leg.rotation.z=s*.39*sin(orange.rotation.z*1.75)*Math.min(1,jump*13);
+  }
+  function draw(t){
+    const [mate,guard,wing]=players;
+    const wave=sin(t*2.4);
+    orange.rotation.z=-t*4;
+    if(!phase){
+      const u=t%4/4,side=u<.5?1:-1;
+      const run=-1.55*cos(2*PI*u);
+      pose(mate,run,.72+.26*wave,side>0?PI:0,.074*Math.abs(sin(t*7)));
+      pose(guard,run+.52*side,-.21+.23*wave,side>0?0:PI,.09*Math.abs(sin(t*6)));
+      pose(wing,-run,-1.16,side>0?0:PI,.069*Math.abs(sin(t*7)));
+      const bounce=t*1.8%1;
+      orange.position.set(run+side*.36,.26+.74*4*bounce*(1-bounce),mate.player.position.z-side*.28);
+      return;
+    }
+    const flight=phase==='shoot'?Math.min(1,clock/.85):0;
+    const rebound=phase==='rebound'?Math.min(1,clock/.82):0;
+    const reach=phase==='aim'?1:phase==='pass'?Math.min(1,clock/.62):phase==='shoot'?1-flight:0;
+    for(const {arm,elbow,s} of arms){
+      arm.rotation.x=-reach*(1.46+1.8*sin(PI*flight));
+      arm.rotation.z=s*(.175-.37*reach);
+      elbow.rotation.x=-.16-.43*reach;
+    }
+    const miss=hit?0:.53;
+    const collect=phase==='rebound'?rebound:phase==='done'?1:0;
+    const returnPass=phase==='pass'?Math.min(1,clock/.62):0;
+    const run=phase==='pass'?returnPass:1-collect;
+    pose(mate,2.05-.68*run,1.23-.45*(1-run),.32,.05*Math.abs(wave));
+    pose(guard,.68+.15*wave,-.28+.38*wave,0,.43*sin(PI*flight));
+    pose(wing,1.86+.36*wave,-1.24,-.5,.06*Math.abs(wave));
+    if(phase==='aim')orange.position.set(-.32,1.08,.072);
+    else if(phase==='shoot'){
+      // The descending arc crosses the rim plane before the rebound.
+      orange.position.set(-.32+2.84*flight,1.08+1.15*flight+4.85*flight*(1-flight),.072*(1-flight)+miss*flight);
+    }else if(phase==='rebound'){
+      const h=Math.max(0,1-rebound*1.9);
+      orange.position.set(2.52-.81*rebound,.27+1.96*h*h+.82*Math.max(0,(rebound-.526)*2.11),miss+(.91-miss)*rebound);
+    }else orange.position.set(1.71-2.03*returnPass,1.09-.01*returnPass+1.66*returnPass*(1-returnPass),.91-.838*returnPass);
+  }
+  kit.animate.push(draw);
+  return {
+    active,step,interact,reset,progress,
+    get aiming(){return phase==='aim'},
+    action:()=>!phase?(nearby()?'加入篮球赛':''):phase==='aim'?'投篮':phase==='done'?'结束比赛':'',
+    hint(){
+      if(!phase)return '';
+      if(phase==='done')return '五球挑战 · 命中 '+score+' / 5';
+      const cue=phase==='aim'?'绿区投篮':phase==='pass'?'接球':phase==='shoot'?'出手！':hit?'好球！':'没进';
+      return cue+' · '+Math.min(5,shots+(phase==='rebound'?0:1))+'/5 · 已进 '+score;
+    },
+    frame(camera){
+      const k=Math.max(1,.89/camera.aspect);
+      camera.position.set(bx+2.52*k,2.16+.61*k,bz+2.63*k);
+      camera.lookAt(bx,1.54,bz-.74);
+      body.visible=true;
+    }
+  };
 }
 
-function teachingBlock({box,cyl,rock},yard,solid){
-  const height=9.92;
-  box(white,.4,height/2,-9.43,8.8,height,4.16,yard);
-  box(white,-3.48,height/2,-6.35,1.04,height,2.1,yard);
-  box(white,3.9,height/2,-6.35,1.81,height,2.1,yard);
-  box(white,0,4.96,-6.35,6.1,9.92,2.1,yard);
-  solid(.4,-8.4,8.8,6.2,height);
-  cyl(white,0,height/2,-7.28,3.22,height,3.22,yard);
-  for(let j=-3;j<=3;j++){
-    const x=j*.82;
-    const edge=-7.28+Math.sqrt(3.22**2-x*x);
-    solid(x,(edge-7.27)/2,.83,edge+7.27,height);
+const pitch=3.28;
+const core=-7.55,inner=1.32,outer=2.91,sweep=1.5*PI,steps=30;
+
+function atrium(kit,yard,solid){
+  const {T,box,rod,cyl,rock,ball,part}=kit;
+  const hub=kit.group(0,0,core,yard);
+  const polar=(r,a,y)=>[r*cos(a),y,-r*sin(a)];
+  const step=sweep/steps;
+  function slab(shape,depth){
+    const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:24});
+    geo.rotateX(-PI/2);
+    return geo;
   }
-  box(tile,.4,10,-8.41,9.06,.19,6.46,yard);
-  cyl(tile,0,10,-7.28,3.42,.22,3.42,yard);
-  box(white,3.22,5.33,-5.21,.94,10.66,.78,yard);
-  solid(3.22,-5.21,.94,.78,10.66);
+  const stone=new T.MeshStandardMaterial({color:tile});
+  const wedge=new T.Shape();
+  wedge.absarc(0,0,outer,0,step,false);
+  wedge.absarc(0,0,inner,step,0,true);
+  wedge.closePath();
+  const flight=new T.InstancedMesh(slab(wedge,.18),stone,steps*2);
+  flight.name='环形楼梯';
+  hub.add(flight);
+  const matrix=new T.Matrix4();
+  function rail(a,b){
+    rod(wood,a,b,.04,hub);
+    rod(iron,[a[0],a[1]-.89,a[2]],a,.024,hub);
+    rod(iron,[a[0],a[1]-.44,a[2]],[b[0],b[1]-.44,b[2]],.018,hub);
+  }
+  for(let i=0;i<2*steps;i++){
+    const a=(i%steps)*step,y=(i+1)*pitch/steps;
+    matrix.makeRotationY(a).setPosition(0,y-.095,0);
+    flight.setMatrixAt(i,matrix);
+    rod(slate,polar(inner,a+.012,y+.086),polar(outer,a+.012,y+.086),.011,hub);
+    for(const r of [inner,outer])rail(polar(r,a,y+.91),polar(r,a+step,y+.91+pitch/steps));
+  }
+  // The remaining quarter turn is a level landing leading to the classroom.
+  const landing=new T.Shape();
+  landing.moveTo(inner,0);
+  landing.lineTo(4.8,0);
+  landing.lineTo(4.8,-2.29);
+  landing.lineTo(2.49,-2.29);
+  for(let j=6;j>=0;j--){
+    const a=j*.147;
+    landing.lineTo(3.22*sin(a),-.27-3.22*cos(a));
+  }
+  landing.absarc(0,0,inner,-PI/2,0,false);
+  landing.closePath();
+  const floor=slab(landing,.17);
   for(let level=0;level<3;level++){
-    const y=level*3.28;
-    cyl(glass,0,y+1.78,-7.28,3.25,1.85,3.25,yard);
-    for(let i=-7;i<=7;i++){
-      const a=i*PI/24;
-      box(tile,3.24*sin(a),y+1.78,-7.28+3.24*cos(a),.057,1.89,.069,yard).rotation.y=a;
+    const y=pitch*level;
+    if(level){
+      const deck=new T.Mesh(floor,stone);
+      deck.position.y=y-.085;
+      hub.add(deck);
+      for(let j=-10;j<0;j++)rail(polar(inner,j*step,y+1.02),polar(inner,(j+1)*step,y+1.02));
     }
-    for(const h of [.19,.45,.7,2.91,3.16])cyl(0xd5d3c9,0,y+h,-7.28,3.229,.018,3.229,yard);
-    for(const h of [.85,2.26,2.71])cyl(tile,0,y+h,-7.28,3.29,.061,3.29,yard);
-    for(let j=0;j<4;j++)box(glass,-4.02,1.71+y,-6.19-j*1.43,.075,1.68,1.21,yard);
-    for(let j=0;j<7;j++)box(glass,-3.34+j*1.236,y+1.71,-11.52,1.09,1.6,.06,yard);
-    if(!level)continue;
-    box(white,8.45,y+1.68,-8.28,7.34,3.3,6.4,yard);
-    for(const s of [-1,1])for(let j=0;j<6;j++)
-      box(glass,5.49+j*1.17,y+1.77,-8.28+s*3.203,1.01,1.69,.046,yard);
-    for(let j=0;j<5;j++){
-      box(glass,12.133,y+1.77,-5.83-j*1.21,.06,1.69,1.12,yard);
-      box(tile,12.177,y+1.77,-5.83-j*1.21,.049,1.69,.05,yard);
+    for(let i=0;i<6;i++){
+      const x=outer+(4.8-outer)*i/6;
+      rail([x,y+1.02,0],[x+.315,y+1.02,0]);
+      if(level===2)rail([inner+i*.265,y+1.02,0],[inner+(i+1)*.265,y+1.02,0]);
     }
-    box(tile,8.45,y+.78,-5.03,7.39,.123,.27,yard);
-    box(tile,12.16,y+.78,-8.28,.21,.123,6.42,yard);
   }
-  for(const s of [-1,1]){
-    const x=s*2.78;
-    box(tile,x,.24,-4.44,1.26,.46,.62,yard);
-    for(let j=-3;j<=3;j++){
-      rock(j%2?0x5e8d36:0x7ca639,x+j*.17,.51,-4.44,.224,.198,.256,yard);
-      if(j%2)rock(0xf99c43,x+j*.17,.69,-4.36,.072,.069,.082,yard);
-    }
-    solid(x,-4.44,1.27,.63,.74);
+  // A small planted court sits directly under the roof lantern.
+  cyl(tile,0,.24,0,1.16,.39,1.16,hub);
+  cyl(0x694634,0,.442,0,1.07,.036,1.07,hub);
+  part('ring',white,0,.444,0,1.11,1.11,1.22,hub).rotation.x=PI/2;
+  solid(0,core,1.76,1.76,.5);
+  rod(0x825031,[0,.4,0],[-.12,2.12,.03],.125,hub);
+  for(let i=0;i<7;i++){
+    const a=i*2.4,r=.58-.065*i,y=2.33+.29*i;
+    rod(0x825031,[0,1.54+i*.129,0],polar(r,a,y),.061,hub);
+    rock([0x448455,0x73a94e,0x99bd4a][i%3],...polar(r,a,y),.58,.48,.53,hub);
   }
-  box(tile,8.46,10,-8.28,7.61,.2,6.68,yard);
+  for(let i=0;i<25;i++){
+    const a=i*2.4,r=.43+.51*(i%4)/3;
+    rock(i%2?0x4a814d:0x82ad41,...polar(r,a,.58),.21,.18,.2,hub);
+    if(i%3)ball(i%2?0xffb133:0xf77962,...polar(r,a,.743),.072,.067,.073,hub);
+  }
+  const roof=new T.Shape();
+  roof.moveTo(-4.13,4.05);roof.lineTo(4.92,4.05);roof.lineTo(4.92,-2.39);
+  for(let i=7;i>=-7;i--)roof.lineTo(3.42*sin(i*.135),-.27-3.42*cos(i*.135));
+  roof.lineTo(-4.13,-2.39);roof.closePath();
+  const opening=new T.Path();
+  opening.absarc(0,0,1.44,0,2*PI,false);
+  roof.holes.push(opening);
+  const cap=new T.Mesh(slab(roof,.18),stone);
+  cap.position.y=9.91;
+  hub.add(cap);
+  part('ring',slate,0,10.1,0,1.46,1.46,1.2,hub).rotation.x=PI/2;
+  for(let j=0;j<4;j++)box(slate,0,10.1,0,2.9,.059,.048,hub).rotation.y=j*PI/4;
 }
 
-function student({box,rod,ball,rock},yard,x,z,ponytail,pose='seated'){
+// Student prints along the stair wall, at the eye height of each turn.
+function stairArt({box,group,placard},wing){
+  for(let i=0;i<6;i++){
+    const panel=group(i%3===2?-3.9:1.87-2.78*(i%3),2.02+i*1.04,i%3===2?-7.89:back+.103,wing);
+    if(i%3===2)panel.rotation.y=PI/2;
+    const canvas=document.createElement('canvas');
+    canvas.width=400;canvas.height=272;
+    const c=canvas.getContext('2d');
+    const [sky,ridge,land,sun]=[
+      ['#f5c082','#ca6b40','#623b40','#fff1ad'],
+      ['#86c6cd','#408786','#22555d','#ffe39a'],
+      ['#a4bfdb','#6675a1','#304265','#ffcb74'],
+      ['#efbba1','#ba5e56','#59354a','#fff6ce'],
+      ['#f4df9a','#82a06d','#265853','#eb7a42'],
+      ['#7693c2','#454e87','#232d54','#fff4c1']
+    ][i];
+    c.fillStyle=sky;c.fillRect(0,0,400,272);
+    const sx=i%2?290:101;
+    c.fillStyle=sun;
+    for(let j=-36;j<=36;j++){
+      const r=Math.sqrt(1296-j*j);
+      c.fillRect(sx-r,67+j,2*r,1.3);
+    }
+    for(let k=0;k<2;k++){
+      c.fillStyle=k?land:ridge;
+      c.beginPath();c.moveTo(0,225);
+      for(let x=0;x<=400;x+=40)c.lineTo(x,141+k*46+27*sin(x*.027+i+k*3));
+      c.lineTo(400,225);c.fill();
+    }
+    c.fillStyle=land;
+    if(i%2===0){
+      c.fillRect(0,147,400,8);
+      for(let j=0;j<8;j++)c.fillRect(22+j*50,154,8,66);
+      c.fillRect(267,72,5,77);c.fillRect(258,89,23,13);c.fillRect(269,42,2,31);
+    }else{
+      for(let j=0;j<4;j++){
+        c.fillRect(85-j*6,75+j*22,38+j*12,22);
+        c.fillRect(66-j*7,70+j*22,76+j*14,7);
+      }
+      c.fillRect(102,47,4,27);
+    }
+    c.fillStyle='#fff4d9';c.fillRect(0,225,400,47);
+    c.fillStyle=land;c.font='bold 26px serif';c.textAlign='center';
+    c.fillText(['江城朝霞','晴川远眺','汉水暮色','蛇山秋日','长桥飞架','月照楼台'][i],200,259);
+    box(wood,0,0,0,1.63,1.155,.072,panel);
+    box(white,0,0,.04,1.55,1.075,.017,panel);
+    placard(canvas,0,0,.052,1.43,panel);
+  }
+}
+
+function teachingBlock(kit,yard,solid){
+  const {box,sign}=kit;
+  atrium(kit,yard,solid);
+  stairArt(kit,yard);
+  box(tile,8.46,10,-8.28,7.61,.2,6.68,yard);
+  // The same openings repeat vertically except for the two ground entrances.
+  for(const [x,z,w,d] of [[-4,-8.36,.15,6.33],[.4,back,8.8,.16],
+    [-3.24,-5.27,1.55,.16],[3.62,-5.27,2.36,.16],[left,-9.11,.15,4.68]]){
+    solid(x,z,w,d,10);
+  }
+  box(white,-4,4.96,-8.36,.15,9.92,6.33,yard);
+  box(white,.4,4.96,back,8.8,9.92,.16,yard);
+  for(const [x,w] of [[-3.24,1.55],[3.62,2.36]])box(white,x,4.96,-5.27,w,9.92,.16,yard);
+  for(let level=0;level<3;level++){
+    const y=level*pitch;
+    const floor=kit.group(0,y,0,yard);
+    for(let j=0;j<7;j++)box(glass,-3.34+j*1.236,1.71,-11.55,1.09,1.61,.06,floor);
+    for(let j=0;j<4;j++)box(glass,-4.09,1.71,-6.19-j*1.43,.05,1.68,1.21,floor);
+    for(let j=-6;j<6;j++){
+      const a=(j+.5)*.147,x=3.22*sin(a),z=-7.28+3.22*cos(a);
+      if(Math.abs(x)<.91&&!level)continue;
+      if(!level)solid(x,z,.476,.18,10);
+      for(const [h,d,c] of [[.44,.88,white],[2.99,.61,white],[.86,.09,tile],[2.32,.065,tile],[2.69,.09,tile]])
+        box(c,x,h,z,.49,d,.15,floor).rotation.y=a;
+      box(tile,x-.237*cos(a),1.78,z+.237*sin(a),.055,1.89,.1,floor).rotation.y=a;
+    }
+    if(!level){
+      box(white,0,2.961,-4.16,1.95,.65,.24,floor);
+      sign('教学楼',0,2.95,-4.02,1.75,floor);
+      box(tile,.4,.006,-8.36,8.8,.15,6.23,floor);
+    }else{
+      box(white,6.15,1.62,front,1.87,3.32,.16,floor);
+      box(glass,6.15,1.82,front+.087,1.68,1.56,.036,floor);
+    }
+    box(white,left,2.985,-5.94,.16,.59,1.76,floor);
+    sign('第 '+(level+1)+' 层',left-.1,2.94,-5.94,1.42,floor).rotation.y=-PI/2;
+    box('!#fff4cc',2.4,3.08,-6.3,1.54,.061,.168,floor);
+  }
+}
+
+// The last grounded height selects the turn, independent of jump height.
+function stairs(){
+  let feet=0;
+  function grade(x,z,y){
+    if(x>=0&&z>=0)return pitch*Math.round(y/pitch);
+    const angle=(Math.atan2(-z,x)+2*PI)%(2*PI);
+    const rise=pitch*angle/sweep;
+    return rise+pitch*Math.max(0,Math.min(1,Math.round((y-rise)/pitch)));
+  }
+  function clear(x,z,street){
+    x-=ox+wingX;z-=oz;
+    if(x< -4||x>right+.32||z<back-.32||z> -3.64)return true;
+    const y=street?0:feet;
+    if(x>=left-.28)return !y||z<=front-.35;
+    const dz=z-core,r=Math.hypot(x,dz);
+    if(y>1&&z> -4.39-.16*Math.min(5,x*x))return false;
+    if(x>=0&&dz>=0){
+      if(dz<.24&&x>outer-.19)return false;
+      return r>inner+.18&&Math.abs(grade(x,dz,y)-y)<.44;
+    }
+    if(!y&&dz>1.32&&x<0)return r>inner+.18;
+    return r>inner+.18&&r<outer-.17&&Math.abs(grade(x,dz,y)-y)<.44;
+  }
+  function floor(x,z,base){
+    x-=ox+wingX;z-=oz;
+    if(x< -4||x>right||z<back||z>(x<left?-4.02:front)){
+      feet=0;
+      return base;
+    }
+    if(x<left-.28)feet=!feet&&x<0&&z-core>1.32?0:grade(x,z-core,feet);
+    return feet+.085;
+  }
+  let direction=0,heading=0;
+  function steer(p,yaw,dt,forward){
+    const x=p.x-ox-wingX,z=p.z-oz-core,r=Math.hypot(x,z);
+    const angle=Math.atan2(-z,x);
+    if(!forward||r>3.25||r<1.43||direction&&Math.cos(heading-yaw)<.93){
+      direction=0;
+      return null;
+    }
+    const landing=x>=0&&z>=0;
+    if(!direction){
+      const along=Math.cos(yaw-angle);
+      if(feet===0&&z>2.48&&Math.abs(x)<.88&&cos(yaw)>.74)direction=1;
+      else if(!landing||x>1.6&&z<.68||z>1.6&&x<.68){
+        if(Math.abs(along)<.32)return null;
+        direction=Math.sign(along);
+      }else return null;
+    }
+    if(landing&&((direction>0&&feet>=pitch*2&&angle>-.94)||
+       (direction<0&&feet===0&&angle<-.65))){
+      direction=0;
+      return null;
+    }
+    const step=Math.min(dt*2.85,.19);
+    const next=angle+direction*step/r;
+    const radius=r+Math.max(-step*.55,Math.min(step*.55,2.14-r));
+    const exiting=landing&&((feet>=pitch*2&&direction>0)||(feet===0&&direction<0));
+    const target=exiting?(direction>0?-PI/2:PI):next+(direction<0?PI:0);
+    const turn=Math.atan2(sin(target-yaw),cos(target-yaw));
+    heading=yaw+Math.max(-dt*4,Math.min(dt*4,turn));
+    return {dx:radius*cos(next)-x,dz:-radius*sin(next)-z,yaw:heading};
+  }
+  return {clear,floor,steer,reset(){feet=direction=0}};
+}
+
+function student({box,rod,ball,rock,group},yard,x,z,ponytail,pose='seated'){
+  const stride=[];
   const standing=pose!=='seated';
   const skin=0xffbd85,hair=0x30242b,y=standing?1.25:.955;
   box(blue,x,y-.12,z,.31,.41,.434,yard);
@@ -220,9 +516,17 @@ function student({box,rod,ball,rock},yard,x,z,ponytail,pose='seated'){
     const v=z+s*(standing ? .17 : .122),k=standing?x-.048:x-.28;
     const foot=standing?x+s*.175:k;
     ball(iron,x-.205,y+.359,z+s*.064,.012,.023,.014,yard);
-    rod(blue,[x,y-.23,v],[k,.548,v],.081,yard);
-    rod(blue,[k,.56,v],[foot,.225,v],.078,yard);
-    box(white,foot-.047,.175,v,.231,.102,.133,yard);
+    if(standing){
+      const leg=group(x,y-.23,v,yard);
+      stride.push({leg,s});
+      rod(blue,[0,0,0],[k-x,-.472,0],.081,leg);
+      rod(blue,[k-x,-.46,0],[foot-x,-.795,0],.078,leg);
+      box(white,foot-x-.047,-.845,0,.231,.102,.133,leg);
+    }else{
+      rod(blue,[x,y-.23,v],[k,.548,v],.081,yard);
+      rod(blue,[k,.56,v],[foot,.225,v],.078,yard);
+      box(white,foot-.047,.175,v,.231,.102,.133,yard);
+    }
     let hand=[x-.422,.952,z+s*.155];
     if(standing)hand=[x-.18,y-.27,z+s*.26];
     if(pose==='dribble'&&s>0)hand=[x-.35,y-.14,z+.27];
@@ -231,14 +535,15 @@ function student({box,rod,ball,rock},yard,x,z,ponytail,pose='seated'){
     rod(white,[x,y+.16,z+s*.237],[(x+hand[0])/2,y+.045,z+s*.24],.076,yard);
     ball(skin,...hand,.061,.056,.058,yard);
   }
+  return stride;
 }
 
-function classroom(kit,yard,solid){
+function classroom(kit,yard,solid,level){
   const {box,cyl,rod,rock,placard}=kit;
   box(0xbfac92,8.45,.047,-8.28,7.3,.095,6.33,yard);
-  box(white,8.45,3.3,-8.28,7.54,.18,6.56,yard);
+  box(white,8.45,3.28,-8.28,7.54,.18,6.56,yard);
   box(white,8.45,1.68,back,7.36,3.36,.15,yard);
-  box(white,left,1.68,-8.28,.15,3.36,6.4,yard);
+  box(white,left,1.68,-9.11,.15,3.36,4.68,yard);
   solid(8.45,back,7.36,.15,10);
   solid(right,-8.28,.16,6.36,10);
   solid(9.58,front,5.04,.16,10);
@@ -260,27 +565,63 @@ function classroom(kit,yard,solid){
   }
   for(const x of [5.23,7.06])box(wood,x,1.41,front,.089,2.8,.19,yard);
   box(white,6.15,3,front,1.87,.63,.17,yard);
-  kit.sign('教 室',6.15,2.98,front+.098,1.67,yard);
+  if(!level)kit.sign('教 室',6.15,2.98,front+.098,1.67,yard);
   const board=document.createElement('canvas');
   board.width=960;board.height=320;
   const ctx=board.getContext('2d');
   ctx.fillStyle='#19443c';ctx.fillRect(0,0,960,320);
   ctx.strokeStyle='#f9f1cf';ctx.lineWidth=4;
   ctx.fillStyle='#f9f1cf';ctx.font='28px serif';
-  ctx.beginPath();
-  ctx.moveTo(140,247);
-  for(const [x,y] of [[283,61],[387,247],[140,247],[283,61],[283,247]])ctx.lineTo(x,y);
-  for(const [c,x,y] of [['A',274,48],['B',114,266],['C',395,264]])ctx.fillText(c,x,y);
-  for(let i=0;i<=48;i++){
-    const a=i*PI/24;
-    ctx[i?'lineTo':'moveTo'](654+112*cos(a),163+112*sin(a));
+  if(level===0){
+    ctx.textAlign='center';
+    ctx.font='bold 47px serif';
+    ctx.fillText('背 影',480,71);
+    ctx.font='43px serif';
+    ctx.fillText('“我买几个橘子去。',480,157);
+    ctx.fillText('你就在此地，不要走动。”',480,231);
+    ctx.fillStyle='#ffb545';
+    for(const x of [90,142,116]){
+      const y=x===116?185:226;
+      ctx.beginPath();
+      for(let j=0;j<=16;j++){
+        const a=j*PI/8;
+        ctx[j?'lineTo':'moveTo'](x+24*cos(a),y+21*sin(a));
+      }
+      ctx.fill();
+      ctx.fillStyle='#adcd86';
+      ctx.fillRect(x+1,y-25,13,5);
+      ctx.fillStyle='#ffb545';
+    }
+  }else if(level===2){
+    ctx.font='bold 46px serif';
+    ctx.fillText('光的反射',95,98);
+    ctx.font='34px serif';
+    ctx.fillText('反射角等于入射角',80,189);
+    ctx.fillText('∠i = ∠r',145,252);
+    ctx.beginPath();
+    ctx.moveTo(453,260);ctx.lineTo(903,260);
+    ctx.moveTo(678,260);ctx.lineTo(678,32);
+    ctx.moveTo(498,70);ctx.lineTo(678,260);ctx.lineTo(858,70);
+    ctx.moveTo(557,164);ctx.lineTo(590,168);ctx.lineTo(587,137);
+    ctx.moveTo(766,131);ctx.lineTo(796,135);ctx.lineTo(791,167);
+    ctx.stroke();
+    ctx.fillText('i',633,200);ctx.fillText('r',712,200);
+  }else{
+    ctx.beginPath();
+    ctx.moveTo(140,247);
+    for(const [x,y] of [[283,61],[387,247],[140,247],[283,61],[283,247]])ctx.lineTo(x,y);
+    for(const [c,x,y] of [['A',274,48],['B',114,266],['C',395,264]])ctx.fillText(c,x,y);
+    for(let i=0;i<=48;i++){
+      const a=i*PI/24;
+      ctx[i?'lineTo':'moveTo'](654+112*cos(a),163+112*sin(a));
+    }
+    ctx.moveTo(554,213);ctx.lineTo(727,79);ctx.lineTo(737,238);ctx.lineTo(554,213);ctx.stroke();
   }
-  ctx.moveTo(554,213);ctx.lineTo(727,79);ctx.lineTo(737,238);ctx.lineTo(554,213);ctx.stroke();
-  box(wood,4.94,1.774,-8.28,.13,1.69,4.86,yard);
-  placard(board,5.012,1.774,-8.28,4.7,yard).rotation.y=PI/2;
-  box(wood,5.05,.956,-8.28,.22,.064,4.88,yard);
-  box(white,5.089,2.701,-8.28,.095,.533,2.46,yard);
-  box(iron,5.1,2.422,-8.28,.085,.043,2.57,yard);
+  box(wood,4.94,1.774,-9,.13,1.57,4.36,yard);
+  placard(board,5.012,1.774,-9,4.26,yard).rotation.y=PI/2;
+  box(wood,5.05,.956,-9,.22,.064,4.38,yard);
+  box(white,5.089,2.701,-9,.095,.533,2.46,yard);
+  box(iron,5.1,2.422,-9,.085,.043,2.57,yard);
   box(wood,5.46,.562,-8.24,.63,.92,1.57,yard);
   box(0xe1a564,5.46,1.03,-8.24,.69,.084,1.72,yard);
   solid(5.46,-8.24,.69,1.72,1.1);
@@ -316,7 +657,8 @@ function classroom(kit,yard,solid){
   for(const s of [-1,1])rod(iron,[10.1,.89,-7.35+s*.106],[10.1,1.139,-7.35],.011,yard);
 }
 
-export function secondary(kit,walls,body){
+export function secondary(kit,walls,avatar){
+  const {body}=avatar;
   const {box,group,tree}=kit;
   const yard=group(ox,0,oz);
   yard.name='中学';
@@ -330,7 +672,7 @@ export function secondary(kit,walls,body){
   const wing=group(wingX,0,0,yard);
   const wingWall=(x,...rest)=>solid(wingX+x,...rest);
   teachingBlock(kit,wing,wingWall);
-  classroom(kit,wing,wingWall);
+  for(let i=0;i<3;i++)classroom(kit,group(0,i*pitch,0,wing),i?()=>{}:wingWall,i);
   // Rotate the court so its straights follow the new pedestrian frontage.
   const field=group(fieldX,0,fieldZ,yard);
   field.rotation.y=PI/2;
@@ -340,16 +682,15 @@ export function secondary(kit,walls,body){
     tree(ox+x,oz+z,1.17,false,.04);
     solid(x,z,.29,.29,3.88);
   }
-  for(const [x,z,hair,pose] of [[-1.61,.69,false,'dribble'],[.84,-1.04,true,'guard'],[1.9,.87,false,'standing']]){
-    student(kit,field,x,z,hair,pose);
-    fieldWall(x,z,.36,.47,1.86);
-  }
+  const court=pickup(kit,field,avatar);
   return {
+    ...stairs(),court,
     frame(camera,focus){
+      if(court.active()){court.frame(camera);return true}
       const p=body.position,x=p.x-ox-wingX,z=p.z-oz;
-      if(x<=left||x>=right||z<back||z>front+.15)return false;
+      if(x<=-4||x>=right||z<back||z>(x<left?-4:front+.15))return false;
       camera.position.copy(focus);
-      camera.position.y=Math.min(2.8,p.y+1.29);
+      camera.position.y=p.y+1.29;
       camera.rotateX(.15);
       body.visible=false;
       return true;

@@ -7,6 +7,11 @@
   *{box-sizing:border-box}
   body{margin:0 auto;padding:clamp(12px,3vw,40px);max-width:1400px;background:#f6f5ee;color:#163747;font:15px system-ui,sans-serif}
   header,nav,footer,#controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #pickup:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+  #pickup button{background:#163747;color:white;min-width:110px}
+  #pickup button:disabled{opacity:.55}
+  #pickup span{width:min(210px,48%);height:12px;background:linear-gradient(90deg,#21435e 60%,#32be89 60% 90%,#21435e 90%);border-radius:5px}
+  #pickup i{display:block;position:relative;top:-3px;width:4px;height:18px;background:#f8c037}
   header{justify-content:space-between;margin-bottom:20px}
   h1{font-size:22px;margin:0}
   small,b,output{font:600 13px monospace;letter-spacing:.04em}
@@ -73,7 +78,7 @@
       <a href="/?scene=preview&amp;region=wuhan">进入武汉 ↗</a>
     </div>
     <div id="rice" hidden><button aria-pressed="true">放学过马路</button><button>堂食看校门</button><button>牛肉素鸡炒饭</button><button>灶台</button><button>水塔巷</button><button>红砖水塔</button><button>壁扇与冰柜</button></div>
-    <div id="secondary" hidden><button aria-pressed="true">中学南门</button><button>弧形白楼</button><button>自行车棚</button><button>几何课</button><button>窗外操场</button><button>红跑道</button><button>放学过街</button></div>
+    <div id="secondary" hidden><button aria-pressed="true">中学南门</button><button>弧形白楼</button><button>自行车棚</button><button>语文课</button><button>窗外操场</button><button>红跑道</button><button>放学过街</button><button>环形楼梯</button><button>数学课</button><button>物理课</button><button>球场</button><button>室内花园</button><button>楼梯画廊</button></div>
     <div id="residence" hidden><button aria-pressed="true">临街入口</button><button>玄关</button><button>餐桌</button><button>窗边书桌</button><button>轮渡画稿</button><button>楼梯</button><button>四楼入户</button><button>天台</button><button>四楼窗景</button><button>卧室</button><button>楼道窗</button><button>四楼阳台</button><button>住宅外观</button><button>餐厅窗景</button></div>
     <div id="primary" hidden><button aria-pressed="true">小学南门</button><button>文具摊</button><button>树荫院子</button><button>数学课</button><button>东门球场</button></div>
     <div id="breakfast" hidden><button aria-pressed="true">浇芝麻酱</button><button>自己拌面</button><button>烧卖和豆皮</button><button>早点街口</button><button>棚下穿行</button></div>
@@ -91,6 +96,7 @@
       <button data-time="Auto">自动</button>
       <button id="measure">测量 60 帧</button>
     </div>
+    <div hidden id="pickup"><button>加入篮球赛</button><span hidden><i></i></span><strong></strong></div>
     <article class="map">
       <div id="terrain" hidden></div>
       <svg viewBox="-102 -78 204 158" aria-label="武汉道路分级及地块入口，北向上"></svg>
