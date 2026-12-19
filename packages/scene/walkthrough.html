@@ -16,6 +16,7 @@ main.portrait canvas {max-height:345px;object-fit:contain}
 <main></main>
 <script src="/scene/toronto.js"></script>
 <script type="module">
+import {places} from './src/world.js';
 import {trails} from './src/valley-trails.js';
 import {gaits} from './src/locomotion.js';
 import {walks} from './src/promenades.js';
@@ -61,7 +62,7 @@ function capture(title){
 }
 const suites={
   Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
-  CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
+  IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
@@ -84,7 +85,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -278,6 +279,11 @@ async function run(name){
         select('Teleport',stop);
         for(let n=0;n<6;n++)tick();
         capture(stop);
+        if(stop==='Niagara'){
+          tilt(-62,-471);
+          for(let n=0;n<14;n++)tick();
+          capture('Park sign');
+        }
         if(stop==='Lumi summit'){tilt(95,-524);tick();capture('Open fruit deck')}
         if(stop==='Suspension bridge'){
           key('KeyE',true);key('KeyE',false);tick();capture('Falls panorama');
@@ -304,7 +310,16 @@ async function run(name){
       key('KeyG',true);key('KeyG',false);
     }
     if(name.startsWith('Valley')){
-      select('Teleport','Niagara');
+      if(portrait)host.querySelector('.radar').click();
+      else{key('KeyT',true);key('KeyT',false)}
+      const menu=host.querySelector('.locations');
+      const choices=[...menu.querySelectorAll('.choice')];
+      if(menu.hidden||menu.getAttribute('aria-label')!=='Travel to'||
+        choices.map(el=>el.textContent.trim()).join('|')!==Object.keys(places).join('|'))
+        throw Error('Travel menu must list only landmarks');
+      choices.find(el=>el.textContent.trim()==='Niagara').click();
+      for(let i=0;i<55&&host.querySelector('.travelling');i++)tick();
+      if(!menu.hidden||host.querySelector('.travelling'))throw Error('Travel to Niagara failed');
       let x=-163.55,z=-13.45,yaw=2.46;
       async function walk(path,expected){
         for(const [u,,v] of path){
@@ -323,6 +338,9 @@ async function run(name){
       const cliff=trails['Cliff walk'],mist=trails['Mist walk'],bridge=trails['Suspension bridge'];
       const forest=trails['Forest trail'],mountain=trails['Mountain lookout'];
       await walk([...cliff,...mist.slice(1,-1),[-195,0,34]],'Mist walk');
+      if(!host.querySelector('.offer').hidden)throw Error('Expected an empty trail');
+      key('KeyE',true);key('KeyE',false);tick();
+      if(host.querySelector('.notice').textContent)throw Error('Unexpected interaction notice');
       await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Falls panorama');
       const lulu=trails['Lulu lookout'];
       await walk([...forest.slice(0,-2),...lulu.slice(0,-1),[-287.48,0,22.8]],'Lulu lookout');
@@ -499,6 +517,22 @@ async function run(name){
       for(const stop of ['CN Tower patio','SkyPod']){
         select('Teleport',stop);tick();capture(stop);
       }
+    }
+    if(name.startsWith('IslandPier')){
+      select('Teleport','Island ferry pier');
+      tilt(118);tick();capture('North landing');
+      hold('ArrowLeft',Math.PI/2);
+      hold('KeyW',2.4/gaits.Run.speed);capture('North shore');
+      select('Teleport','Centre Island');
+      tilt(76,-318);
+      for(let i=0;i<12;i++)tick();
+      capture('Geese');
+      for(let i=0;i<100;i++)tick();
+      capture('Grazing');
+      tilt(10,-206);tick();capture('South shore');
+      hold('KeyW',5/gaits.Run.speed);capture('Airstrip bridge');
+      hold('KeyW',3/gaits.Run.speed);
+      hold('ArrowLeft',Math.PI/2);capture('Return');
     }
     if(name==='CityPier'){
       select('Teleport','City ferry pier');

@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** User requested release of updated Niagara capybaras and lower Lulu lookout. Geometry, production build and built-in desktop and portrait walkthroughs passed. Check main and the live bundle for release status.
+**Current handover status.** Walk landmark menu, quiet interactions, Niagara signs, Centre Island shore seams and geese verified locally. Production docs rebuilt. Live 0bdba49.
 
 ## Checkpoints before compaction
 
@@ -549,3 +549,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Geometry including the open summit, both walking directions, bridge rays and vault cover passed. Production build passed. Built-in Guardians, CaveRidge, Niagara, NiagaraPhone, Valley, ValleyPhone, Lumi, Through, Lookouts and OrbitFalls completed. Reviewed descent through station into the tunnel. Portrait simulated, no physical phone test. See plans/niagara-rebuild.md for profile.
 - Matching fruit follow-up. The seventh flight now emerges onto a one-person deck. Trimmed the last turn rail and narrowed the feet to clear the stairwell. Geometry, production build, Guardians, Lumi and simulated portrait LumiPhone passed. Both walk fixtures now assert arrival on foot before testing the summit Travel stop and descent. No physical phone test.
 - User-supplied Lumi and Lulu sculptures and relocated Lulu lookout. Geometry checks and production build passed. Built-in Guardians, Lumi, LumiPhone, Valley and ValleyPhone completed. Portrait simulated.
+
+### Walk navigation, Niagara trail signs and Centre Island
+- Travel to lists the shared landmarks only. T, picker and minimap use the same menu. Retain the hidden selector for detailed walkthroughs. E no longer posts a notice without an available action.
+- Smaller cedar trail markers, bilingual Niagara Falls plaque beside the cave, and shortened Centre Island planks meeting the raised coping. Grazing and swimming geese choose independent destinations with pauses and turns.
+- Full geometry and production builds passed, including 72 island seam samples and independent goose pauses. Built-in homepage menu, Valley, ValleyPhone, Niagara, NiagaraPhone, Lumi, CityPier, IslandPier and IslandPierPhone checked. Portrait simulated, no physical handset test.

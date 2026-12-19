@@ -1,8 +1,9 @@
+import {trailSign} from './trail-signs.js';
 import {wood,steel} from './palette.js';
 const {PI,sin,cos,abs,hypot,min,max}=Math;
 // Valley-local x, deck height, z. Adjacent paths share their junctions.
 // Opposite banks just upstream of the horseshoe. The guardian meshes
-// and Lumi's six flights share a local floor at -3.
+// and Lumi's seven flights share a local floor at -3.
 export const guards={lumi:[-162.5,44],lulu:[-269.5,44]};
 export const bankDeck=19,guardianRise=bankDeck+3;
 const [lx,lz]=guards.lumi;
@@ -50,7 +51,7 @@ function sample(x,z,fn){
   }
 }
 export function walkways(api,parent){
-  const {T,rod,box,rock,sign,group}=api;
+  const {T,rod,box,rock,group}=api;
   const deck=group(0,0,0,parent);
   deck.name='Niagara footpaths';
   const lamp='!#ffe299',cable=0x403948;
@@ -134,14 +135,15 @@ export function walkways(api,parent){
     }
     box(wood,x,1.97,-6,.47,.44,3.88,deck);
   }
-  for(const [label,x,y,z,yaw] of [
-    ['BRIDGE   ↑',-164,-5.65,-7.62,PI/2],['MIST WALK',-178.35,-3.5,-3.95,PI],
-    ['LUMI',-173.33,-4.05,-3.92,PI],['LULU  ↑',-272.24,19.63,29.3,PI],
-    ['LULU  /  FOREST',-253.8,-3.2,-7.55,0],['LOOKOUT  →',-285.25,11.5,2,PI/2]
-  ]){
-    sign(label,x,y,z,2.65,deck).rotation.y=yaw;
-    box(wood,x-.1*sin(yaw),y-.97,z-.1*cos(yaw),.11,1.79,.11,deck);
-  }
+  // Faces angle toward visitors arriving from the station and the bridge.
+  for(const [label,x,y,z,yaw,width] of [
+    ['Bridge ↑',-164,-5.82,-7.37,PI/3,1.28],
+    ['Mist Walk ↖',-178.35,-3.81,-4.53,PI*.81,1.56],
+    ['Lumi ↖',-173.33,-4.23,-4.49,PI*.86,1.1],
+    ['Lulu ↗',-272.55,19.38,29.3,PI*1.16,1.1],
+    ['Forest · Lulu ↑',-253.8,-3.58,-7.38,PI*.29,1.72],
+    ['Lookout →',-285.58,10.86,2,PI*1.27,1.42]
+  ])trailSign(api,deck,label,x,y,z,yaw,width);
   function locate(x,z,y){
     let best=Infinity,hit;
     sample(x,z,(s,r,h,along)=>{

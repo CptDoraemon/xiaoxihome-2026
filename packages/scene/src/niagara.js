@@ -1,3 +1,4 @@
+import {parkSign,trailSign} from './trail-signs.js';
 import {lulu,lumi} from './guardians.js';
 import {mountains} from './highlands.js';
 import {waterfall} from './waterfall.js';
@@ -12,7 +13,7 @@ const [gx,gz]=guards.lumi;
 // Local +x faces the upper lake. Each flight and its collision strip use
 // the same endpoints. At overlapping floors only accept a reachable step.
 export function niagara(api){
-  const {box,rod,cyl,group,sign,paths}=api;
+  const {box,rod,cyl,group,paths}=api;
   const valley=gorge(api);
   lumi(api,gx,gz);
   lulu(api,...guards.lulu);
@@ -80,8 +81,7 @@ export function niagara(api){
   const barrel=d=>[sx+d*sin(aim),-6.38+d*.13,sz+d*cos(aim)];
   rod(steel,barrel(-.28),barrel(.38),.15,g);
   rod(cream,barrel(.38),barrel(.45),.17,g);
-  sign('LUMI  ←',X+12.1,-6.12,Z-2.55,1.62).rotation.y=PI/2;
-  box(wood,12,-6.85,-2.55,.1,1.38,.1,g);
+  trailSign(api,g,'← Lumi',12.09,-6.16,-2.55,PI/2,1.08);
   floors.push((u,v)=>u>=12&&u<=15.6&&v>=-3.78&&v<=2.01&&
     (u<15.42||abs(v+1)<1.65)&&u>12.2&&
     !(v< -2.96&&abs(u-14)<1.21)&&clearScope(u,v)?-7.5:null);
@@ -168,6 +168,7 @@ function gorge(api){
   const {group,box,rock}=api;
   const g=group();
   g.name='Niagara gorge';
+  parkSign(api,g);
   const paths=walkways(api,g);
   const height=mountains(api,g,paths);
   const update=waterfall(api,g);

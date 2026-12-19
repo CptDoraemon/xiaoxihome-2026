@@ -1,3 +1,4 @@
+import {trailSign} from './trail-signs.js';
 import {tunnelJunction,roadStart,railStart} from './tunnel-junction.js';
 import {supercharger} from './supercharger.js';
 import {fallsRegion,tunnelEnd} from './regions.js';
@@ -247,7 +248,8 @@ export function western(api){
 
 // The road stops before the pedestrian crossing. Keep the track separate
 // until pedestrians can walk around the buffer on the west end.
-function cave({box,rock,sign,cyl,paths,block,random}){
+function cave(api){
+  const {box,rock,cyl,paths,block,random}=api;
   const stone=0x6a5661,y=-7.5;
   // The crossing and road share a level, with a common edge instead of
   // overlapping top faces. Keep the platform ends inset.
@@ -270,7 +272,7 @@ function cave({box,rock,sign,cyl,paths,block,random}){
   for(let i=-3;i<=3;i++)box(gold,-152.42,y+.66,-23.5+i*.33,.08,.23,.14).rotation.x=.5;
   block(-152.6,-23.5,.32,2.38);
   for(let i=0;i<6;i++)box(cream,-154.5,y+.012,-20.75+i,1.65,.02,.44);
-  sign('FALLS  →',-157.5,y+2.8,-18.3,3.8).rotation.y=PI/2;
+  trailSign(api,api.scene,'Falls ↑',-157.5,y+2.8,-18.3,PI/2,1.6,true);
   // Rock vault above the entire turning circle, with a single west opening.
   box(stone,-149,.48,-19.8,19,2.1,19.4);
   for(const z of [-29,-9]){

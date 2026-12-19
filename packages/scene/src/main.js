@@ -546,10 +546,7 @@ async function start(T,root,options,stage,abort){
     if(free||city.moving||tower.moving)return;
     if(riding?.drive){
       const stop=vehicleExit(map,riding,speed);
-      if(!stop){
-        ui.notify(Math.abs(speed)>(riding.boat?.8:.6)?'Stop first to get out':'Move closer to a clear landing');
-        return;
-      }
+      if(!stop)return;
       if(stop.returnToMarina){
         riding.v.position.copy(riding.berth);
         riding.v.rotation.y=riding.heading;
@@ -580,7 +577,7 @@ async function start(T,root,options,stage,abort){
         pitch=action.boat?.24:.33;
       }
       else{yaw=0;pitch=action.go?.115:.07}
-    }else ui.notify('Find a bench by the rink, on the ferry or at a lookout');
+    }
   }
   map.actions.push({points:[[3,66]],label:'Start city tour',run(){
     map.tour.depart();

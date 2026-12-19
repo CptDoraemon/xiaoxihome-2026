@@ -211,3 +211,4 @@ version and gets a line in the change log below.
 - York fountain birds feed in scattered groups and fly between paving patches. Reception uses the facade U mark. Updated the Canadian flag and canopy camera clearance. No public interface change.
 - Niagara keeps the Lumi summit Travel stop on an open tangerine deck reached by seven flights. Interact on the suspension bridge opens Falls panorama. No change to the host API.
 - Lumi summit remains an outdoor Travel stop on a smaller fruit with a single leaf. No host API change.
+- Walk Travel to shows the 14 landmarks shared with Camera views. Detailed stops remain in the hidden walkthrough selector. An unavailable E action no longer displays a notice, including blocked vehicle exits. No host API change.

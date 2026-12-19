@@ -1397,6 +1397,16 @@ console.log('Mimico road seams, turns and station access passed');
       assert.equal(map.ground(x,z),0,'City pier walking seam at '+[x,z]);
     }
   }
+  // No plank should share the island's top face behind either stone edge.
+  for(const x of [-.78,.14,.85])for(const shore of [45,61]){
+    for(let i=0;i<12;i++){
+      const z=shore+(shore===45?1:-1)*(.04+i*.088);
+      probe.ray.origin.set(x,.08,z);
+      const hits=probe.intersectObjects(scene.children,false).filter(hit=>Math.abs(hit.point.y)<.0001);
+      assert.equal(hits.length,1,'Centre Island surface at '+[x,z]);
+      assert.equal(map.ground(x,z),0,'Centre Island walking seam at '+[x,z]);
+    }
+  }
   const passenger=new T.Vector3(-24,0,41);
   for(const side of [-1,1])for(const end of [-1,1]){
     ferry.update(0);
@@ -1857,9 +1867,18 @@ console.log('Mimico road seams, turns and station access passed');
     }
     assert.ok(max-min>1.4,'York birds spread across paving instead of forming a ring');
   }
-  let height=0;
+  let height=0,independentPauses=0;
+  const previousGeese=Array.from({length:4},()=>new T.Vector3());
   for(let i=0;i<520;i++){
     update(eye,i*.05,visitor);
+    let resting=0;
+    for(let j=0;j<4;j++){
+      geese.getMatrixAt(j*11,m);
+      position.setFromMatrixPosition(m);
+      if(position.distanceTo(previousGeese[j])<.0001)resting++;
+      previousGeese[j].copy(position);
+    }
+    if(resting>0&&resting<4)independentPauses++;
     for(const [batch,size] of [[pigeons,12],[geese,11],[swimmers,11],[west,11]]){
       for(let j=0;j<batch.count;j+=size){
         batch.getMatrixAt(j,m);
@@ -1871,6 +1890,7 @@ console.log('Mimico road seams, turns and station access passed');
       }
     }
   }
+  assert.ok(independentPauses>150,'Geese graze and walk independently');
   assert.ok(height>2.5,'Pigeons take off near visitor');
   pigeons.getMatrixAt(3*12,m);
   assert.ok(position.setFromMatrixPosition(m).x< -18,'Startled York pigeon changes feeding spot');

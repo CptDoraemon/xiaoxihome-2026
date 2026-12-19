@@ -20,12 +20,13 @@ function pier(s,x,side){
   const z=channel+side*half;
 
   const city=side<0;
-  for(let i=0;i<(city?cityLanding.boards:18);i++){
+  // Stop under the raised stone coping at z=44.9, before the flat island.
+  for(let i=0;i<(city?cityLanding.boards:12);i++){
     box(i%3?wood:0xad6337,x,-.095,z+side*(i+.5)*.2,city?cityLanding.width:2.8,.19,.196);
   }
   for(const k of [-1,1]){
     const u=x+k*1.32;
-    const middle=city?1.22:1.71;
+    const middle=city?1.22:1.2;
     for(const d of [.17,middle,2*middle-.17]){
       cyl(wood,u,-.17,z+side*d,.104,1.74,.104);
       cyl(cream,u,.72,z+side*d,.117,.12,.117);
@@ -222,10 +223,13 @@ export function centreIsland(s){
 
   // Separate trestle and circular apron beyond the south shore.
   floor(0,62,1.85,4);
-  for(let i=0;i<16;i++)box(wood,0,-.08,60.125+i*.25,2.32,.16,.244);
+  // The opposite shore ends at 61. The coping covers the first board
+  // without overlapping the terrain or the airstrip at deck height.
+  const start=61.1,span=64-start,step=span/12;
+  for(let i=0;i<12;i++)box(wood,0,-.08,start+(i+.5)*step,2.32,.16,step-.006);
   for(const k of [-1,1]){
-    for(let j=0;j<=4;j++)cyl(cream,k*1.1,-.12,60+j,.077,1.62,.077);
-    box(wood,k*1.1,.59,62,.09,.09,4);
+    for(let j=0;j<=3;j++)cyl(cream,k*1.1,-.12,start+j*span/3,.077,1.62,.077);
+    box(wood,k*1.1,.59,start+span/2,.09,.09,span);
   }
   floor(-2,66,20,4);
   paths.push((a,b)=>hypot(a-8,b-66)<3.54?0:null);

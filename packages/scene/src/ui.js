@@ -171,23 +171,19 @@ export function controls(root,options,on,commands){
   // Keep one selection path for keyboard, menu choices and review fixtures.
   const data=add(root,'div');
   data.hidden=true;
-  const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...Object.keys(places)],v=>commands.view(v));
+  const landmarks=Object.keys(places);
+  const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...landmarks],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
-  const names=[...Object.keys(places),...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)];
+  // The hidden selector also supports precise stops in walkthrough tests.
+  const names=[...landmarks,...Object.keys(landings),...Object.keys(yorkLandings),...towerTravel,...Object.keys(commands.stops)];
   const dest=select(data,'',['Travel',...new Set(names)],v=>{
     if(v!=='Travel')commands.travel(v);
     dest.value='Travel';
   });
   dest.setAttribute('aria-label','Teleport');
   const list=add(locations,'div');
-  const viewGroups={Overview:'Camera','City Hall':'Landmarks'};
-  const travelGroups={
-    'City Hall':'Landmarks',[Object.keys(landings)[0]]:'City Hall',
-    [Object.keys(yorkLandings)[0]]:'York University',[towerTravel[0]]:'CN Tower',
-    'Hot dog stand':'Activities','Lumi entrance':'Niagara','Home plate':'Waterfront',
-    'TTC · City Hall':'Transit','Departure lounge':'Airport and ferry','Pine ridge':'Hiking Island'
-  };
+  const viewGroups={Overview:'Camera',[landmarks[0]]:'Landmarks'};
   function openPlaces(){
     if(!locations.hidden){close(true);return}
     const travel=current==='walk',select=travel?dest:views;
@@ -196,10 +192,9 @@ export function controls(root,options,on,commands){
     locations.setAttribute('aria-label',name);
     locations.querySelector('strong').textContent=name;
     list.replaceChildren();
-    for(const choice of select.options){
-      if(choice.disabled||choice.value==='Travel')continue;
-      const v=choice.value;
-      const group=(travel?travelGroups:viewGroups)[v];
+    const choices=travel?landmarks:Array.from(views.options).filter(o=>!o.disabled).map(o=>o.value);
+    for(const v of choices){
+      const group=viewGroups[v];
       if(group)add(list,'h3','',group);
       const item=button(list,v,()=>{
         close();
@@ -208,7 +203,7 @@ export function controls(root,options,on,commands){
         select.dispatchEvent(new Event('change'));
       },'choice',travel?'map-pin':'camera');
       add(item,'span','',v);
-      if(!travel&&choice.selected)item.setAttribute('aria-current','true');
+      if(!travel&&views.value===v)item.setAttribute('aria-current','true');
     }
     show(locations,picker);
   }

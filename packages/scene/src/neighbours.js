@@ -158,14 +158,33 @@ export function neighbours(T,scene){
       piece(0xffb446,.069*k,.287-.15*peck,.142+.077*peck,.012,.013,.012);
     }
   }
+  // Each patch stays clear of paths, flower beds and the water's edge.
+  // Offsets are relative to the flock centre for swimmers.
+  const grass=[[-3.37,57.73,.51,.94],[-1.99,58.03,.32,.96],
+    [-2.45,48.53,.73,1.32],[2.78,48.06,.86,1.14]];
+  const water=[[-1.06,-1.52,.66,1.86],[.69,-2.12,.72,1.22],
+    [.79,1.67,.69,1.73],[-1.15,2.56,.75,1.16]];
   function goose(t,i,p,swim,west=false){
-    const a=t*(swim?.19:.28)+i*tau/4;
-    const x=swim?(west?-42:-11)+1.3*cos(a):-3.06+.85*cos(a);
-    const z=swim?(west?-12:55)+3.1*sin(a):57.1+.95*sin(a);
-    const alert=!swim&&abs(p.y)<1&&hypot(p.x-x,p.z-z)<2.2;
-    const neck=swim||alert?.12:.48+.73*Math.sin(.79*t+2*i)**6;
-    body.position.set(x,swim?-.79+.032*sin(t*3+i):.042,z);
-    body.rotation.y=alert?Math.atan2(p.x-x,p.z-z):Math.atan2(-(swim?1.3:.85)*sin(a),(swim?3.1:.95)*cos(a));
+    const [cx,cz,rx,rz]=(swim?water:grass)[i];
+    const seed=1301+i*173+(west?903:swim?401:0);
+    const time=t/(4.8+noise(seed)*4)+noise(seed+1)*23;
+    const n=Math.floor(time),phase=time-n;
+    const travel=swim?.86:.49+.22*noise(seed+3*n);
+    const f=Math.min(1,phase/travel),ease=f*f*(3-2*f);
+    const offset=(j,axis)=>2*noise(seed+3*j+axis)-1;
+    const u=offset(n,1),v=offset(n,2),nextX=offset(n+1,1),nextZ=offset(n+1,2);
+    const x=cx+rx*lerp(u,nextX,ease)+(swim?(west?-42:-11):0);
+    const z=cz+rz*lerp(v,nextZ,ease)+(swim?(west?-12:55):0);
+    // Turn through the shorter arc while resting, before the next leg.
+    const heading=Math.atan2(rx*(nextX-u),rz*(nextZ-v));
+    const next=Math.atan2(rx*(offset(n+2,1)-nextX),rz*(offset(n+2,2)-nextZ));
+    const turn=Math.atan2(sin(next-heading),cos(next-heading));
+    const stride=4*f*(1-f),beat=t*(5.7+noise(seed+2)*2)+seed;
+    const alert=abs(p.y)<1?1-smoothstep(hypot(p.x-x,p.z-z),.85,2.35):0;
+    const feed=(1-stride)*(.5+.5*sin(beat*.32))**2;
+    const neck=lerp(swim?.23+.12*sin(beat*.18):.32+1.77*feed,.1,alert);
+    body.position.set(x,swim?-.79+.033*sin(beat*.45):.042+.016*stride*abs(sin(beat)),z);
+    body.rotation.y=heading+turn*smoothstep(phase,travel,1)+.1*sin(beat*.23);
     body.updateMatrix();
     piece(0x917967,0,.22,0,.193,.16,.346);
     piece(cream,0,.209,-.25,.126,.087,.159);
@@ -176,13 +195,13 @@ export function neighbours(T,scene){
     for(const k of [-1,1]){
       piece(cream,.075*k,h-.026,b,.024,.047,.079);
       piece(0x554a46,.135*k,.254,-.058,.076,.105,.279);
-      piece(steel,.071*k,.073,k*.063*sin(t*6+i),.032,.088,.049);
+      piece(steel,.071*k,.073,k*.075*stride*sin(beat),.032,.088,.049);
     }
   }
-  zone('Landing geese',-2,57,3,4,11,(t,i,p)=>goose(t,i,p,false));
-  zone('Swimming geese',-11,55,5,4,11,(t,i,p)=>goose(t,i,p,true));
+  zone('Landing geese',0,53,9,grass.length,11,(t,i,p)=>goose(t,i,p,false));
+  zone('Swimming geese',-11,55,6,water.length,11,(t,i,p)=>goose(t,i,p,true));
   function refresh(eye,t,p){for(const update of zones)update(eye,t,p)}
-  zone('York waterfront Canada geese',-42,-12,5,4,11,(t,i,p)=>goose(t+4,i,p,true,true));
+  zone('York waterfront Canada geese',-42,-12,6,water.length,11,(t,i,p)=>goose(t+4,i,p,true,true));
   zone('City Hall pigeons',-21,26,10,plaza.length,12,squarePigeon);
   return {refresh,gather};
 }

@@ -162,9 +162,12 @@ export function studio(T, scene) {
     ctx.textAlign='center';
     ctx.fillStyle=color;
     ctx.fillText(label,canvas.width/2,71,490);
+    return placard(canvas,x,y,z,width,parent);
+  }
+  function placard(canvas,x,y,z,width,parent){
     const map=new T.CanvasTexture(canvas);
     map.colorSpace=T.SRGBColorSpace;
-    const mesh=new T.Mesh(new T.PlaneGeometry(width,width*96/canvas.width),new T.MeshBasicMaterial({map}));
+    const mesh=new T.Mesh(new T.PlaneGeometry(width,width*canvas.height/canvas.width),new T.MeshBasicMaterial({map}));
     mesh.position.set(x,y,z);
     labels.push(mesh);
     parent.add(mesh);
@@ -196,7 +199,7 @@ export function studio(T, scene) {
     }
     batches.clear();
   }
-  return {group,box,cyl,ball,rock,cone,rod,sign,finish,part,tree,reflection,sightline,detail,cameraBlocked};
+  return {group,box,cyl,ball,rock,cone,rod,sign,placard,finish,part,tree,reflection,sightline,detail,cameraBlocked};
 }
 
 // Camera-facing ribbons laid flat on the lake. One additive draw for all lamps.
