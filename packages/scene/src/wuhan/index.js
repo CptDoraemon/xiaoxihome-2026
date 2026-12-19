@@ -1,5 +1,5 @@
 import {docks,surface as elevation} from './streets.js';
-import {sea,station} from './ring.js';
+import {sea,station,halfRoad} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
@@ -15,7 +15,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const shore=ground(T,kit);
   const water=lake(T,scene,{height:sea,shore});
   fillLakes(T,scene);
-  const {gate,runway,labels,flat,walls,links,drive}=buildStudy(T,kit);
+  const {gate,runway,labels,flat,walls,links,drive,bridgeFrame}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   scene.add(body,kit.sun.target);
   const pulse={value:0};
@@ -75,6 +75,17 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   function move(dx,dz,h,dt,reduced){
     const x=p.x,z=p.z;
+    const span=crossings[0],c=cos(span.yaw),s=sin(span.yaw);
+    const d=-(x-span.x)*s-(z-span.z)*c;
+    if(d>2.7&&d<span.length-2.7){
+      // Slide along the curb rail rather than letting the player walk
+      // through it. The sidewalk remains accessible from both approaches.
+      const side=(x-span.x)*c-(z-span.z)*s;
+      const next=side+dx*c-dz*s,sign=Math.sign(side);
+      const limit=abs(side)>halfRoad?Math.max(halfRoad+.24,sign*next):Math.min(halfRoad-.24,sign*next);
+      const correction=sign*limit-next;
+      if(sign){dx+=correction*c;dz-=correction*s}
+    }
     if(clear(x+dx,z+dz))p.set(x+dx,.12,z+dz);
     else if(clear(x+dx,z))p.x+=dx;
     else if(clear(x,z+dz))p.z+=dz;
@@ -102,6 +113,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       }
       body.visible=camera.position.distanceTo(focus)>.7;
     }
+    bridgeFrame(camera.position,focus,walk);
     labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
     if(labels.visible)for(const tag of labels.children){
       tag.scale.setScalar(camera.aspect<.8?1.35:1);
@@ -112,11 +124,14 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       scene.fog.far=scene.fog.near+600;
     }
   }
+  function traffic(seconds){
+    drive(seconds);
+    for(const fn of animate)fn(seconds);
+  }
   function update(dt,walk,time,reduced){
     body.visible=beacon.visible=walk;
-    drive(reduced?0:dt);
     pulse.value+=reduced?0:dt;
-    for(const fn of animate)fn(pulse.value);
+    traffic(pulse.value);
     elapsed+=dt;
     water.clock.value+=dt*(reduced?.4:1);
     transitioning=atmosphere(time,dt,reduced);
@@ -129,7 +144,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(labels);
     kit.dispose();
   }
-  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,
+  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};

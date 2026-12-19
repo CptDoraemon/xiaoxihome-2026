@@ -50,6 +50,7 @@ function ramp(t){
   return (t<.1?5*t*t:t>.9?.9-5*(1-t)**2:t-.05)/.9;
 }
 const bridge=crossings[0],start=bridge.x-samples[0].x,end=start+bridge.length;
+export const bridgeStart=start;
 const second=crossings[2];
 const north=samples.reduce((a,p)=>hypot(p.x-second.x,p.z-second.z)<hypot(a.x-second.x,a.z-second.z)?p:a).s;
 for(const p of samples){

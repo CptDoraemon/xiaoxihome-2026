@@ -1,5 +1,7 @@
 # 3D scene interface
 
+B2 · Wuhan preview adds bridge traffic and a curb rail. The local bridge review timeline controls the passing cyclist, bus and DF4B consist. No new homepage API or standard scene changes.
+
 B1 · Preview Wuhan now builds the Yangtze structural model on regional load. Local review adds /packages/scene/wuhan-review.html#bridge. No public API or standard-scene changes.
 
 A4.1 · Local review records the approved frozen survey and verifies citymodechange exit and Walk reentry on desktop and portrait. No runtime API or loader changes.

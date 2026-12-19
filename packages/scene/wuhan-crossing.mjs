@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {busPose,circuit,vehicle,station,elevation,sea,ridges,halfRoad} from './src/wuhan/ring.js';
+import {checkBridgeTraffic} from './wuhan-traffic.mjs';
 import {spans} from './src/wuhan/yangtze.js';
 import {streets} from './src/wuhan/streets.js';
 import {crossings,islands} from './src/wuhan/layout.js';
@@ -8,11 +9,13 @@ import {start,finish,sidewalk} from './wuhan-tracks.js';
 export function checkCrossing(T,city){
   // Check rendered objects too. Walk collisions omit lamps, roofs and foliage.
   const boxes=[],matrix=new T.Matrix4();
+  const rider=city.scene.getObjectByName('Bridge cyclist');
+  const train=city.scene.getObjectByName('DF4B');
   city.scene.updateMatrixWorld(true);
   const bus=city.scene.getObjectByName('Route 64');
   assert.ok(bus);
   function collect(o){
-    if(o===bus||o===city.body||o===city.labels||o===city.beacon)return;
+    if(o===train||o===rider||o===bus||o===city.body||o===city.labels||o===city.beacon)return;
     if(o.isMesh){
       const g=o.geometry;
       if(!g.boundingBox)g.computeBoundingBox();
@@ -39,6 +42,8 @@ export function checkCrossing(T,city){
   }
   collect(city.scene);
   // Check real clearances in the middle of a truss bay, between piers.
+  const track=train.parent;
+  track.remove(train);
   const {x,z,yaw,length}=crossings[0];
   assert.equal(spans,9);
   const bay=length/spans,span=bay/2;
@@ -77,6 +82,7 @@ export function checkCrossing(T,city){
   for(const x of [-1,0,1])for(const y of [-2.7,-1.8,-.72]){
     assert.ok(cast(x,y,-.1,0,0,-1)>length,'Blocked rail corridor');
   }
+  track.add(train);
   console.log('B1 eight piers, nine clear openings and lower rail corridor passed');
   for(const [i,level] of [[0,4],[2,5]]){
     for(const loop of islands[i].holes){
@@ -147,5 +153,6 @@ export function checkCrossing(T,city){
     city.move(dx,dz,0,1/60,false);
     assert.ok(Math.hypot(pos.x-x,pos.z-z)<1e-6&&Math.abs(pos.y-y)<.1,'Crossing blocked at '+s);
   }
+  checkBridgeTraffic(T,city,train,rider,bus);
   console.log('A2.3 upper deck clear, Wusheng to Yuemachang sidewalk',distance.toFixed(2),'units');
 }

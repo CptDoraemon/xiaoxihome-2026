@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A4.1 approved at 99f77f2 and frozen in 39721e3. B1 structural pass ready at /packages/scene/wuhan-review.html#bridge. Await user review before B2. No push or V2 changes.
+B1 approved at e5b0ca8. B2 ready at /packages/scene/wuhan-review.html#bridge. A4.1 frozen, no push or V2 changes. Wait for B2 approval before B3.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -652,3 +652,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Preserved the approved bridge axis, land, grades and shoulder widths. Added nine openings, eight piers, four stepped pavilion towers, continuous steel trusses and a lower rail deck. See art_concept/wuhan/06c/B1 for paired desktop and 390 × 844 IAB views of both ends, profile, mid-channel, oblique and west from Yellow Crane Tower.
 - Frozen survey, full scene regression, bridge ray probes, both sidewalk directions and upper bus deck passed. Sampled mid-bay railway clearance 2.35 and underdeck 5.60. Verify moving stock and local obstructions at B2. Multiplayer and Vite builds passed. Local only.
+
+## B2 pedestrian scale and passing traffic
+
+- Added outer filigree panels, curb rail and slab joints, center and edge markings, oval steel lamps with selective sightline hiding, an animated cyclist and orange DF4B with four coaches. Interactive riding remains D1. Added B2 timeline and three close views at #bridge.
+- B2 checks caught overlapping couplers, fixed spacing to 7.67. Verified five vehicles, static clearances, rail contact, sidewalk restraint, passing cyclist, 12 lamp views, reduced motion and frozen survey. Full scene regression, multiplayer and Vite build passed. IAB desktop and 390 × 844 screenshots in art_concept/wuhan/06c/B2. Await approval before B3.

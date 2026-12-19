@@ -1,5 +1,5 @@
-import {route,station,circuit,halfRoad,halfDeck,busPose,vehicle,elevation} from './ring.js';
-import {point} from './layout.js';
+import {route,station,bridgeStart,circuit,halfRoad,halfDeck,busPose,vehicle,elevation} from './ring.js';
+import {point,crossings as bridges} from './layout.js';
 
 const {sin,cos,hypot}=Math;
 function testBus(kit){
@@ -23,10 +23,8 @@ function testBus(kit){
   sign('64',0,1.55,-l/2-.03,1.14,bus).rotation.y=Math.PI;
   sign('64',0,1.55,l/2+.03,1.14,bus);
   bus.name='Route 64';
-  let distance=35;
-  return dt=>{
-    distance=(distance+dt*4.1)%circuit;
-    const {x,y,z,yaw,pitch}=busPose(distance);
+  return seconds=>{
+    const {x,y,z,yaw,pitch}=busPose(35+seconds*4.1);
     bus.position.set(x,y+.13,z);
     bus.rotation.set(pitch,yaw,0,'YXZ');
   };
@@ -78,6 +76,7 @@ export function arterial(kit,flat){
     box(0xf9f5de,p.x,p.y+.122,p.z,l,.018,w,flat).rotation.set(0,-p.a,slope,'YXZ');
   }
   for(let s=1;s<circuit;s+=3.25){
+    if(s>bridgeStart-.4&&s<bridgeStart+bridges[0].length+.4)continue;
     if(crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
   }
   for(const s of crossings)for(let j=-4;j<=4;j++)paint(s,j*.43,.26,1.04);

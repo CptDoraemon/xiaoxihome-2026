@@ -2,6 +2,9 @@ import {point,unit,parcels,crossings} from './layout.js';
 
 import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
 import {buildStreets,streets} from './streets.js';
+import {bridgeWalk} from './bridge-walk.js';
+import {passengerTrain} from './passenger-train.js';
+import {cyclist} from './cyclist.js';
 import {yangtze} from './yangtze.js';
 import {arterial} from './arterial.js';
 
@@ -111,14 +114,21 @@ export function buildStudy(T,kit){
     }
   }
   const drive=arterial(kit,flat);
+  cyclist(kit);
+  let bridgeFrame;
   buildStreets(kit,flat,solid,walls,links);
   for(const b of crossings){
     const {x,z,length:l,yaw,width:w}=b;
     links.push(b);
     const main=b===crossings[0],airport=b===crossings[3],h=deckHeight[crossings.indexOf(b)];
     const deck=group(x,h,z);deck.rotation.y=yaw;
-    if(main)yangtze(kit,deck,l,w);
-    else{
+    if(main){
+      yangtze(kit,deck,l,w);
+      bridgeFrame=bridgeWalk(kit,deck,l,w);
+      passengerTrain(kit,deck,l);
+      continue;
+    }
+    {
       box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
       if(airport)box(slate,0,.089,-(l-1.2)/2,w-2.8,.022,l-1.2,deck);
       const spans=Math.max(1,Math.round(l/10)),bay=l/spans;
@@ -177,5 +187,5 @@ export function buildStudy(T,kit){
     marker.material.depthTest=false;
     marker.material.depthWrite=false;
   }
-  return {gate,runway,labels,flat,walls,links,drive};
+  return {gate,runway,labels,flat,walls,links,drive,bridgeFrame};
 }
