@@ -1,3 +1,4 @@
+import {elevation,sea} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels,point} from './layout.js';
 import {land,ground} from './ground.js';
@@ -11,8 +12,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const kit=stage(T,studio,true);
   const {scene,animate}=kit;
   const shore=ground(T,kit);
-  const water=lake(T,scene,{height:-1.45,shore});
-  const {gate,runway,labels,flat,walls,links}=buildStudy(T,kit);
+  const water=lake(T,scene,{height:sea,shore});
+  const {gate,runway,labels,flat,walls,links,drive}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   scene.add(body,kit.sun.target);
   const pulse={value:0};
@@ -34,11 +35,11 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
 
   const places={};
   for(const {name,x,z,width,yaw,length} of crossings){
-    const right=width/2-.85;
+    const right=width/2-.72;
     places[name]=[x-length/2*sin(yaw)+right*cos(yaw),z-length/2*cos(yaw)-right*sin(yaw),yaw];
   }
   places[airport]=[gate[0]-5.4,gate[1],-PI/2];
-  places['汉阳转盘']=[...point([54,881]),-PI/2];
+  places['汉阳转盘']=[...point([66,892]),-PI/2];
   for(const parcel of parcels)places[parcel.id+' '+parcel.name]=parcel.entry;
   const stops=Object.entries(places);
 
@@ -62,7 +63,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     location=name;
     const [x,z,yaw]=places[name];
     avatar.reset();
-    p.set(x,.12,z);
+    p.set(x,elevation(x,z)+.12,z);
     body.rotation.y=yaw+PI;
     return yaw;
   }
@@ -71,7 +72,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(clear(x+dx,z+dz))p.set(x+dx,.12,z+dz);
     else if(clear(x+dx,z))p.x+=dx;
     else if(clear(x,z+dz))p.z+=dz;
-    p.y=.12+h;
+    p.y=elevation(p.x,p.z)+.12+h;
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
     avatar.pose(dist,false,h,reduced,null,dt);
@@ -88,7 +89,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
-        if(v.y<.26||blocked(v.x,v.z,v.y)){
+        if(v.y<elevation(v.x,v.z)+.26||blocked(v.x,v.z,v.y)){
           camera.position.lerp(focus,1-(i-1)/n);
           break;
         }
@@ -107,6 +108,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   function update(dt,walk,time,reduced){
     body.visible=beacon.visible=walk;
+    drive(reduced?0:dt);
     pulse.value+=reduced?0:dt;
     for(const fn of animate)fn(pulse.value);
     elapsed+=dt;
@@ -121,7 +123,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(labels);
     kit.dispose();
   }
-  return {scene,water,labels,syncShadows,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,
+  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,
     get location(){return location},
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};

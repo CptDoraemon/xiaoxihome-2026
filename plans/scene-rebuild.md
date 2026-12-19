@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A1 compact trial verified locally from 161cdab, awaiting user review. User requested B/5 (.14) for comparison with B (.70). Follow ignored plans/wuhan-v3.md. Stop before A2, no push. Use preview Walk → Travel to → Wuhan, toggle Walk for plan. Screens in ignored art_concept/wuhan/06c/A1 and A1-small. Flat surfaces, temporary links, entrances and height proxies only. See last log.
+A2.1 verified locally from 8568460, compact .14 scale accepted for arterial study. User requested Guishan, Sheshan and raised bridge now. See latest log and ignored plans/wuhan-v3.md. Stop for review before A2.2, no push. Preview Walk → Travel to → Wuhan, toggle Walk for plan.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -597,3 +597,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## A1 compact comparison
 
 - Scaled the plan and survey camera to B/5. Kept avatar and gaits, tuned street and bridge widths, shifted terminal clear of the sidewalk, used cone collisions at mountain entrances. All 32 entries connected. Both sides of all four crossings pass. Islands, IslandsPhone, Wuhan and WuhanPhone passed in IAB. Simulated portrait only. Full scene checks and production build passed. Land 191.24 × 148.12. Run times 11.95 / 1.77 / 7.52 / 2.78 s in crossing order, school route 6.17 s.
+
+## A2.1 · Arterial review
+
+- New ring and arterial modules, local relief, massing, street camera and test captures. Moved shore and mall after initial bus path went off the bank. Sampled both walks and bus corners around the full circuit. Initial IAB review found a terrain overlap on the turn and an airport guard reaching the ring. Corrected both, extended height sampling around the Han bridge. Added full-loop footprint and sidewalk checks. Recheck IAB, tests and build.
+- Fine-grained sampling found a remaining W05 corner, now set back. Ring sweep 2.065 within 2.12, both walks passed over 455.49 units. Reversed apron winding after browser inspection. Full pass running.
+- Flattened the inner turn after the latest image showed the apron climbing Guishan. Peak animated pitch 0.3504 rad. Full scene regression, production build, HTML lazy check, Islands, IslandsPhone, Wuhan and WuhanPhone passed. Captures in ignored art_concept/wuhan/06c/A2-1. Simulated portrait only. Relative to water, deck 9, summits 14/13, roundabout about 4.85. No passenger interaction or traffic AI. Review before A2.2.

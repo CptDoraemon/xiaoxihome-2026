@@ -19,6 +19,7 @@ import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
 import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
+import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
 import {createWuhan} from './src/wuhan/index.js';
 import {islands,crossings,parcels} from './src/wuhan/layout.js';
 const T=await import(pathToFileURL(process.argv[2]));
@@ -113,7 +114,7 @@ const scene=new T.Scene(),map=world(T,scene);
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
   assert.ok(Math.abs(extents[0]-191.24)<.01&&Math.abs(extents[1]-148.12)<.01);
-  console.log('A1 land bounds',extents.map(x=>x.toFixed(1)));
+  console.log('A2.1 land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
   const step=.25;
@@ -140,10 +141,10 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   function timedRun(name,x,z,yaw,length){
     const motion=footMotion(),dt=1/60;
-    city.body.position.set(x,.12,z);
+    city.body.position.set(x,.12+city.elevation(x,z),z);
     const dx=-Math.sin(yaw),dz=-Math.cos(yaw);
     let frames=0;
-    while(city.body.position.distanceTo({x,y:.12,z})<length){
+    while(Math.hypot(city.body.position.x-x,city.body.position.z-z)<length){
       assert.ok(++frames<(length/gaits.Run.speed+1)*60,name+' obstructed');
       const [u,v]=motion.step(dt,dx*gaits.Run.speed,dz*gaits.Run.speed);
       city.move(u,v,0,dt,false);
@@ -153,10 +154,37 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   for(const {name,x,z,width,yaw,length} of crossings){
     for(const side of [1,-1]){
-      const offset=side*(width/2-.85);
+      const offset=side*(width/2-.72);
       timedRun(name,x+offset*Math.cos(yaw),z-offset*Math.sin(yaw),yaw,length);
     }
   }
+  // Use the same axle pose as the red double-decker. Check the full
+  // swept footprint at the tight turns and both continuous sidewalks.
+  const deck=city.places[city.bridge];
+  assert.ok(Math.abs(elevation(...deck)+.12-sea-9)<.01);
+  for(const [i,p] of summits.entries())assert.ok(Math.abs(elevation(...p)+.12-sea-(14-i))<.01);
+  const previous=new Map();
+  let swept=0;
+  for(let s=0;s<circuit;s+=.1){
+    const {x,z,yaw,pitch}=busPose(s);
+    assert.ok(Math.abs(pitch)<.4,'Excessive bus pitch at '+s);
+    for(const o of [-vehicle.width/2-.05,vehicle.width/2+.05]){
+      for(const l of [-vehicle.length/2,0,vehicle.length/2]){
+        const u=x+o*Math.cos(yaw)-l*Math.sin(yaw),v=z-o*Math.sin(yaw)-l*Math.cos(yaw);
+        assert.ok(city.clear(u,v),'Bus conflict at '+s);
+        swept=Math.max(swept,roadDistance(u,v));
+      }
+    }
+    for(const side of [-2.68,2.68]){
+      const p=station(s,side),y=elevation(p.x,p.z);
+      assert.ok(city.clear(p.x,p.z),'Sidewalk obstruction at '+s);
+      assert.ok(!previous.has(side)||Math.abs(previous.get(side)-y)<.16,'Step at '+s);
+      previous.set(side,y);
+    }
+  }
+  assert.ok(swept<halfRoad);
+  assert.deepEqual(station(circuit),station(0));
+  console.log('64 loop',circuit.toFixed(2),'max swept offset',swept.toFixed(3),'both sidewalks passed');
   const entry=id=>parcels.find(p=>p.id===id).entry;
   const [x,z]=entry('H16');
   assert.equal(x,entry('H12')[0]);

@@ -617,9 +617,10 @@ async function run(name){
       if(!portrait)setResolution('High');
       tick();
       capture('Bridge walk');
+      tilt(-47,524);tick();capture('Facing Guishan');
       select('Camera views','Overview');tick();capture('Block plan');
       tilt(-151,24);tick();capture('Islands aerial');
-      for(const place of ['长江大桥','天河机场','H06 中学','W09 东湖栈道']){
+      for(const place of ['长江大桥','汉阳转盘','W01 黄鹤楼','天河机场','H06 中学','W09 东湖栈道']){
         select('Camera views',place);tick();capture(place);
       }
       host.querySelector('.walk').click();tick();
