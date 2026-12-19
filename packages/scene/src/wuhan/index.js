@@ -163,6 +163,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     rice.detail(camera.position,pulse.value);
     market.detail(camera.position);
     alley.detail(camera.position,pulse.value,reduceSigns);
+    meal.lights(reduceSigns?0:pulse.value);
     bridgeFrame(camera.position,focus,walk);
     labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
     if(labels.visible)for(const tag of labels.children){

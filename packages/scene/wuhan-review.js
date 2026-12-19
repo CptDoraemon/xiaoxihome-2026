@@ -327,11 +327,16 @@ async function createView(){
       const [x,z]=sheetPoint([167,651]);
       const pour=view===1?1:Math.min(1,(t+.75)/1.8);
       const mix=view===1?Math.min(1,(t+.46)/1.8):0;
-      city.meal.pose(pour,mix);
-      if(view<3)city.meal.frame(camera,['pour','mix','snacks'][view]);
+      if(view===5)city.meal.previewSeat(seconds);
+      else city.meal.pose(pour,mix);
+      if(view===5)city.meal.frame(camera,'eating');
+      else if(view<3)city.meal.frame(camera,['pour','mix','snacks'][view]);
       else if(view===3){
         camera.position.set(x,2.05,z-2.3);
         camera.lookAt(x,2.13,z-9);
+      }else if(view===6){
+        camera.position.set(x+.28,1.72,z-12.17);
+        camera.lookAt(x-1.74,1.04,z-13.76);
       }else{
         camera.position.set(x,1.94,z-8.98);
         camera.lookAt(x,2.06,z-17);
@@ -471,6 +476,7 @@ async function createView(){
     renderer.info.reset();
     if(court.active())court.frame(camera);
     city.alley.detail(camera.position,seconds);
+    city.meal.lights(seconds);
     city.market.detail(camera.position);
     city.rice.detail(camera.position,seconds);
     renderer.render(city.scene,camera);
@@ -582,7 +588,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

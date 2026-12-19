@@ -1,3 +1,4 @@
+import {led,stool} from './street-shop.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 
@@ -68,17 +69,34 @@ function paperBowl({T,group,cyl,ball,rock,part,rod},stall){
   }
   const sticks=group(0,.23,0,bowl);
   for(const s of [-1,1])rod(wood,[s*.011,-.025,0],[.23+s*.047,.43,.21],.01,sticks);
+  const bite=group(0,0,0,sticks);
+  for(let j=-2;j<=2;j++){
+    const x=j*.005;
+    rod(j%2?0xffbc53:0xf5a03c,[x,0,0],[x+.01,-.19+.01*j,.005*j],.005,bite);
+  }
+  const hand=group(-.165,.077,.062,bowl);
+  ball(0xf3b179,0,0,0,.062,.074,.084,hand);
+  rod(0x355e9a,[-.01,-.04,.028],[-.145,-.143,.354],.071,hand);
   const tint=new T.Color(),plain=new T.Color(0xffe086),coated=new T.Color(0xe9993f);
   let lastMix;
-  return (pour,mix)=>{
+  return (pour,mix,seat,lift=0)=>{
+    hand.visible=bite.visible=!!seat;
+    bowl.rotation.y=seat?.rotation.y??0;
+    if(seat){
+      const yaw=seat.rotation.y;
+      bowl.position.copy(seat.position).sub(stall.position);
+      bowl.position.x-=.54*sin(yaw);
+      bowl.position.z-=.54*cos(yaw);
+      bowl.position.y+=.73;
+    }else bowl.position.set(0,.96,.15+.096*ease((pour-.8)*5));
     const turn=mix*PI*5;
-    bowl.position.z=.15+.096*ease((pour-.8)*5);
     paste.visible=pour>.22&&mix<.94;
     paste.scale.setScalar(Math.max(.001,ease((pour-.22)*2)*(1-mix)));
     sticks.visible=mix>0;
     sticks.position.x=.067*cos(turn);
     sticks.position.z=.067*sin(turn);
     sticks.position.y=.23+.06*sin(turn)**2;
+    if(seat)sticks.position.set(.035,.236+.224*lift,.105*lift);
     noodles.rotation.y=turn*.7;
     if(lastMix===mix||!topping.children.length)return;
     lastMix=mix;
@@ -131,7 +149,7 @@ function vendor(kit,stall){
   const stream=group(0,1.178,.15,stall);
   cyl(sauce,0,.13,0,.018,.26,.018,stream);
   const bowl=paperBowl(kit,stall);
-  return (pour,mix)=>{
+  return (pour,mix,seat,lift)=>{
     const tilt=ease(pour*5)*(1-ease((pour-.7)/.22));
     arm.rotation.y=-1.14*(1-tilt);
     spoon.rotation.z=-.26*tilt;
@@ -139,12 +157,12 @@ function vendor(kit,stall){
     stream.position.x=-.012;
     stream.scale.y=.49;
     stream.scale.x=stream.scale.z=.25+.75*tilt;
-    bowl(pour,mix);
+    bowl(pour,mix,seat,lift);
   };
 }
 
 function counter(kit,stall,west){
-  const {box,cyl,rock,rod,sign}=kit;
+  const {box,cyl,rock,rod}=kit;
   stall.name='早点街红棚';
   for(const s of [-1,1])box(ink,s*1.21,1.1,0,.06,2.2,.06,stall);
   for(let i=-6;i<=6;i++){
@@ -155,7 +173,8 @@ function counter(kit,stall,west){
   box(wood,0,.47,0,2.43,.87,.71,stall);
   box(steel,0,.92,0,2.52,.07,.76,stall);
   box('!#ffe1a2',0,2.13,-.32,1.52,.055,.07,stall);
-  sign(west?'热干面':'烧卖 · 豆皮',0,2.032,.704,1.57,stall);
+  box(ink,0,2.097,.699,1.97,.49,.075,stall);
+  led(kit,kit.group(0,2.097,.749,stall),[[west?'热干面':'烧卖 · 豆皮',west?'#ffdc49':'#fff4bd']],1.93,.45,west?'#ff3c28':'#1ad6bf');
   for(let i=-4;i<=4;i++)box(0x884632,i*.26,.5,.36,.026,.74,.018,stall);
   const x=west?.88:-.68;
   for(let i=0;i<(west?1:3);i++){
@@ -202,9 +221,50 @@ function counter(kit,stall,west){
   for(let i=-3;i<=3;i++)rod(bamboo,[.57+i*.015,1.14,-.1],[.57+i*.03,1.43+.016*sin(i),-.11],.01,stall);
 }
 
-function lane(kit,walls){
-  const {box,group,sign,rock,cyl}=kit;
+function foldingTable({box,group,cyl,rod},walls,x,z,yaw,color,folded=false){
+  const frame=group(x,elevation(x,z)+.12,z);
+  frame.name=folded?'靠墙收桌':'早点街折叠桌';
+  frame.rotation.y=yaw;
+  const top=group(folded?-.13:0,folded?.567:.648,0,frame);
+  if(folded)top.rotation.z=1.46;
+  box(steel,0,0,0,.602,.052,.766,top);
+  box(color,0,.026,0,.581,.014,.746,top);
   for(const s of [-1,1]){
+    const a=folded?.085:.226,b=folded?.035:.202,h=folded?.878:.618;
+    const d=s>0?.292:.25;
+    for(const t of [-1,1]){
+      rod(steel,[s*a,.027,t*d],[-s*b,h,t*d],.019,frame);
+      cyl(ink,s*a,.032,t*d,.026,.064,.026,frame);
+      if(s>0)box(ink,0,(h+.027)/2,t*.314,.053,.051,.017,frame);
+    }
+    rod(steel,[-s*b,h,-d],[-s*b,h,d],.019,frame);
+  }
+  if(!folded){
+    cyl(red,-.19,.123,-.135,.064,.18,.064,top);
+    for(let j=-3;j<=3;j++)rod(bamboo,[-.19+j*.01,.18,-.135],[-.19+j*.017,.35+.012*sin(j),-.135],.007,top);
+    box(cream,-.172,.08,.099,.182,.097,.119,top);
+    box(0xffffff,-.172,.142,.099,.093,.044,.009,top);
+  }
+  walls.push([x,z,folded?.19:.316,.398,frame.position.y+(folded?.9:.69)]);
+}
+
+function lane(kit,walls,seats){
+  const {box,group,rock,cyl}=kit;
+  function place(x,z,yaw){
+    const seat=group(x,elevation(x,z)+.12,z);
+    seat.name='早点街小塑料凳';
+    seat.rotation.y=yaw;
+    stool(kit,seat,0,0);
+    seats.push(seat);
+    walls.push([x,z,.206,.206,seat.position.y+.45]);
+  }
+  foldingTable(kit,walls,cx-1.815,front-6.02,.025,0xf4cb89);
+  foldingTable(kit,walls,cx+1.81,front-8.962,PI-.04,0x7dbcb0);
+  foldingTable(kit,walls,cx+1.81,front-3.104,PI+.032,cream);
+  foldingTable(kit,walls,cx-1.965,front-11.68,PI,0x8db7d1,true);
+  foldingTable(kit,walls,cx-4.696,front-.58,-.04,cream);
+  for(const s of [-1,1]){
+    place(cx+s*4.69,front+.18,s<0?-.42:2.32);
     for(let i=0;i<3;i++){
       const x=cx+s*3.62,z=front-4.56-i*2.95,h=elevation(x,z);
       const shop=group(x,h,z);
@@ -227,22 +287,22 @@ function lane(kit,walls){
         }
       }
       const label=(s<0?['面窝','糊汤粉','豆浆油条']:['三鲜豆皮','牛肉粉','鲜肉包'])[i];
-      sign(label,0,2.17,1.418,2.26,shop);
+      box(ink,0,2.251,1.492,2.36,.477,.066,shop);
+      led(kit,group(0,2.251,1.54,shop),[[label,i===1?'#79ffff':'#ffdf65']],2.32,.436,i===1?'#327aff':'#ff3d24');
       for(let j=-5;j<=5;j++)box(j%4===0?cream:i===1?0x18817d:red,j*.265,1.895,1.78,.267,.064,.88,shop).rotation.x=.24;
       const u=i%2?.69:-.69;
-      box(wood,u,.46,1.68,1.24,.93,.46,shop);
-      box(steel,u,.93,1.68,1.29,.055,.5,shop);
+      const counter=group(u,0,1.68,shop);
+      counter.name='早点街摊台';
+      box(wood,0,.46,0,1.24,.93,.46,counter);
+      box(steel,0,.93,0,1.29,.055,.5,counter);
       for(let j=-1;j<=1;j++){
         const r=i===1?.145:.181;
         cyl(i===1?steel:bamboo,u+j*.4,1.03,1.68,r,.16,r,shop);
         cyl(i===1?ink:wood,u+j*.4,1.12,1.68,r+.004,.023,r+.004,shop);
         for(let k=-1;k<=1;k++)rock(s>0?cream:0xe49a38,u+j*.4+k*.084,1.16,1.68,.052,.065,.081,shop);
       }
-      box(red,-u,.49,1.47,.11,.92,.09,shop);
-      for(const j of [-1,1]){
-        kit.ball(red,j*1.13,1.62,1.98,.124,.153,.124,shop);
-        cyl(bamboo,j*1.13,1.454,1.98,.025,.089,.025,shop);
-      }
+      const toward=s<0?[.42,PI-.42,PI/2]:[PI-.42,.42,PI-.42];
+      place(cx+s*1.79,z-s*u+(i===2&&s<0?.17:0),s*toward[i]);
       walls.push([x-s*1.66,z+s*u,.22,.61,h+1.16]);
       walls.push([x,z,1.43,1.47,h+height]);
     }
@@ -257,6 +317,8 @@ function lane(kit,walls){
 }
 
 export function breakfast(kit,walls,body){
+  kit={...kit,ledTime:{value:0},ledCount:0};
+  const seats=[];
   const stalls=[-1,1].map(side=>{
     const x=cx+side*2.97,y=elevation(x,front);
     const stall=kit.group(x,y,front);
@@ -264,28 +326,44 @@ export function breakfast(kit,walls,body){
     walls.push([x,front-.24,1.22,.61,y+2.32]);
     return stall;
   });
-  lane(kit,walls);
+  lane(kit,walls,seats);
   const pose=vendor(kit,stalls[0]),p=body.position;
-  let stage='',elapsed=0;
+  let stage='',elapsed=0,seat;
+  const distance=s=>Math.hypot(p.x-s.position.x,p.z-s.position.z);
+  const nearest=()=>seats.reduce((a,b)=>distance(a)<distance(b)?a:b);
+  function dine(s,t){
+    seat=s;
+    pose(1,1,s,.5-.5*cos(t*3));
+  }
   function reset(){stage='';elapsed=0;pose(0,0)}
   reset();
+  const canSit=()=>stage==='done'||(!stage&&distance(nearest())<.91);
   function action(){
     if(stage==='served')return '自己拌面';
-    if(stage==='done'||stage==='snacks')return '离开';
+    if(stage==='eating')return '起身';
+    if(stage==='snacks')return '离开';
+    if(canSit())return '坐下吃面';
     if(stage||p.z<front+.56||p.z>front+2.26)return '';
     if(Math.abs(p.x-stalls[1].position.x)<1.78)return '烧卖和豆皮';
     if(p.x>=cx-4.65&&p.x<=cx+.12)return '来碗热干面';
     return '';
   }
   function interact(){
-    const label=action();
-    if(!label)return;
-    if(stage==='served')stage='mix';
+    if(!action())return;
+    if(canSit()){
+      stage='eating';
+      dine(nearest(),0);
+    }else if(stage==='served')stage='mix';
     else if(stage)return reset();
     else stage=p.x>cx+.12?'snacks':'pour';
     elapsed=0;
   }
   function update(dt,reduced){
+    if(stage==='eating'){
+      elapsed=reduced?0:elapsed+dt;
+      dine(seat,elapsed);
+      return;
+    }
     if(stage!=='mix'&&stage!=='pour')return;
     elapsed=reduced?1:clamp(elapsed+dt/1.8);
     if(stage==='pour')pose(elapsed,0);
@@ -293,6 +371,15 @@ export function breakfast(kit,walls,body){
     if(elapsed===1)stage=stage==='pour'?'served':'done';
   }
   function frame(camera,view=stage){
+    if(view==='eating'){
+      const yaw=seat.rotation.y;
+      camera.position.copy(seat.position);
+      camera.position.y+=1.327;
+      const reach=.54/Math.max(1,.85/camera.aspect);
+      camera.lookAt(seat.position.x-reach*sin(yaw),seat.position.y+1.327-.268,seat.position.z-reach*cos(yaw));
+      body.visible=false;
+      return;
+    }
     const food=view==='snacks',close=['mix','done'].includes(view);
     const {x,y,z}=stalls[food?1:0].position;
     const k=Math.max(1,(food?1.7:close?.8:1.04)/camera.aspect);
@@ -300,5 +387,8 @@ export function breakfast(kit,walls,body){
     camera.lookAt(x,y+(food?1.26:close?1.12:1.35),z+(close?.29:.05));
     body.visible=false;
   }
-  return {action,interact,update,frame,reset,pose,get active(){return !!stage}};
+  return {action,interact,update,frame,reset,pose,
+    lights(t){kit.ledTime.value=t},
+    previewSeat(t){dine(seats[1],t)},
+    get active(){return !!stage}};
 }

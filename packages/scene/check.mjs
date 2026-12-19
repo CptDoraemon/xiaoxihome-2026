@@ -421,9 +421,28 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(meal.action(),'自己拌面','Stir only on a second interaction');
     meal.interact();
     for(let frame=0;frame<4;frame++)meal.update(.5,false);
-    assert.equal(meal.action(),'离开');
+    assert.equal(meal.action(),'坐下吃面');
+    meal.interact();
+    assert.equal(meal.action(),'起身');
+    meal.update(.6,false);
+    const bowl=city.scene.getObjectByName('红纸碗');
+    assert.ok(bowl.position.y<.96);
+    const seats=city.scene.getObjectsByProperty('name','早点街小塑料凳');
+    assert.equal(seats.length,8);
+    const tables=city.scene.getObjectsByProperty('name','早点街折叠桌');
+    const counters=city.scene.getObjectsByProperty('name','早点街摊台');
+    assert.equal(tables.length,4);
+    assert.equal(counters.length,6);
+    city.scene.updateMatrixWorld(true);
+    for(const table of tables){
+      const bounds=new T.Box3().setFromObject(table);
+      for(const item of [...counters,...seats]){
+        assert.ok(!bounds.intersectsBox(new T.Box3().setFromObject(item)),'Breakfast table overlap');
+      }
+    }
     meal.interact();
     assert.ok(!meal.active);
+    assert.equal(bowl.position.y,.96);
     meal.interact();
     meal.update(0,true);
     assert.equal(meal.action(),'自己拌面');
@@ -436,6 +455,18 @@ const scene=new T.Scene(),map=world(T,scene);
     meal.interact();
     city.spawn('H16 武胜路');
     assert.ok(!meal.active);
+    for(const {position} of seats){
+      const outer=Math.abs(a-position.x)>4;
+      const x=position.x+(outer?0:.68*Math.sign(a-position.x)),z=position.z+(outer?.68:0);
+      assert.ok(city.clear(x,z));
+      city.body.position.set(x,position.y,z);
+      assert.equal(meal.action(),'坐下吃面');
+      meal.interact();
+      meal.update(0,true);
+      assert.equal(meal.action(),'起身');
+      city.move(.02,0,0,.016,false);
+      assert.ok(!meal.active);
+    }
     for(let i=-40;i<=40;i++)for(const d of [1.25,1.65,2.05]){
       assert.ok(city.clear(a+i*.1,snacks.position.z-d),'Rear stall passage');
     }

@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C05 / C11 · H12 has shared dot-matrix signs, folding tables and seated noodle actions. H14 adds 佐尔美时装. No API change.
+
 C11 · H14 LEDs blink by line and stay lit with reduced motion. No API change.
 
 C11 · H14 LED text now uses baked dot-matrix glyphs. No API change.
