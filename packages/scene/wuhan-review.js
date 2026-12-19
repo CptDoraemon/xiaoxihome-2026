@@ -295,7 +295,7 @@ async function createView(){
         [[-12.42,8.2,16.8],[1,1.5,16.8]],
         [[-9.11,1.91,16.74],[2,2.33,16.8]],
         [[-8.36,1.75,24.6],[-8.43,2,16.2]],
-        [[-.15,1.86,29.48],[-1.04,1.52,25.82]]
+        [[1.32,1.7,23.79],[-1.42,1.55,25.73]]
       ][alleyView()];
       camera.position.set(x+eye[0],city.elevation(x+eye[0],z+eye[2])+eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],city.elevation(x+aim[0],z+aim[2])+aim[1],z+aim[2]);

@@ -452,7 +452,7 @@ function shopLights(root){
       vec2 strip=vec2(abs(alleyP.z-16.8)-1.52,alleyP.y-.47);
       float market=(1.-smoothstep(10.,13.,abs(alleyP.x)))*smoothstep(.2,.65,alleyPower);
       outgoingLight+=diffuseColor.rgb*mix(vec3(1.,.77,.48),vec3(.65,.85,1.),.5+.5*sin(1.44*alleyP.x))*market*2.3/(1.+dot(strip,strip));
-      vec3 cart=alleyP-vec3(-1.79,.42,26.12);
+      vec3 cart=alleyP-vec3(-2.09,.42,25.58);
       float pool=2.74/(1.+dot(cart,cart))+2.3/(.92+dot(buffet,buffet))+1.8/(.94+dot(snack,snack))
         +1.56/(1.+dot(bed,bed))+1.96/(1.+dot(table,table));
       outgoingLight+=diffuseColor.rgb*alleyPower*(vec3(1.,.51,.19)*pool+vec3(.36,.64,1.)*1.4/(.91+dot(ice,ice)));
@@ -790,7 +790,7 @@ export function liuduqiao(kit,walls){
   const back=group(0,0,0,root),evening=[];
   const night=bazaar({...local,animate:evening},at,solid,back);
   backLanes(local,at,solid,back);
-  southCart(local,at(-1.94,25.12,0,back));
+  southCart(local,at(-1.94,26.58,PI,back));
   solid(-1.94,25.85,2.65,1.27);
   table(kit,at(.78,25.57,0,back));
   solid(.78,25.57,2.21,1.05);
