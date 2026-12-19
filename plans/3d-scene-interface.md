@@ -206,3 +206,4 @@ version and gets a line in the change log below.
 - The Mimico tunnel road now joins the TTC loop with curved shoulders and a graded pedestrian link to GO. No changes to controls or public API.
 - Mimico tunnel retaining walls now extend below lake level with a flush top edge. No API changes.
 - York University arrival looks toward the new entrance and clears the fountain rim. Vari Hall seating and facade refreshed. Same destinations, controls and public API.
+- Vari Hall has continuous floor surfaces on all three levels, a reference-based York U badge without side banners and a calculus board covering derivatives and integrals. Public methods unchanged.

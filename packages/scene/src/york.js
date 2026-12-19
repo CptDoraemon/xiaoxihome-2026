@@ -1,6 +1,19 @@
 import {yorkInterior} from './york-interior.js';
 
 const originX=-16,originZ=-18;
+// The plaza slab and the continuous indoor tile field share this boundary.
+const floorWidth=22,floorDepth=7;
+export function yorkFootprint(T,islandX,islandZ){
+  const x=originX-islandX,z=islandZ-originZ;
+  const path=new T.Path();
+  path.moveTo(x-floorWidth/2,z-floorDepth/2);
+  path.lineTo(x+floorWidth/2,z-floorDepth/2);
+  path.lineTo(x+floorWidth/2,z+floorDepth/2);
+  path.lineTo(x-floorWidth/2,z+floorDepth/2);
+  path.closePath();
+  return path;
+}
+
 const radius=3.5, galleryRadius=2.18, storey=2.65;
 const stairEnd=2.34, steps=15, roof=3*storey;
 const {PI,abs,hypot,sin,cos}=Math;
@@ -48,7 +61,7 @@ export function yorkCampus(s){
   tileMap.colorSpace=T.SRGBColorSpace;
   tileMap.wrapS=tileMap.wrapT=T.RepeatWrapping;
   const polished=new T.MeshStandardMaterial({map:tileMap,roughness:.52});
-  const classTiles=new T.InstancedMesh(new T.PlaneGeometry(4.64,6.62),polished,6);
+  const classTiles=new T.InstancedMesh(new T.PlaneGeometry(4.64,6.62),polished,4);
   const uv=classTiles.geometry.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*6,uv.getY(i)*9);
   g.add(classTiles);
@@ -86,16 +99,25 @@ export function yorkCampus(s){
     g.add(mesh);
     return material;
   }
-  function rail(a,b,base){
+  function rail(a,b,base,curved=false){
     const dx=b[0]-a[0], dz=b[1]-a[1], width=hypot(dx,dz);
     const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,angle=Math.atan2(-dz,dx);
-    B(oak,x,base+.86,z,width+.025,.065,.065).rotation.y=angle;
+    if(!curved)B(oak,x,base+.86,z,width+.025,.065,.065).rotation.y=angle;
     B(bronze,a[0],base+.41,a[1],.035,.84,.035);
     pane(x,base+.43,z,width-.028,.74,angle,true);
   }
   function annulus(y,inner,outer,depth,color){
     const shape=new T.Shape();
-    shape.absarc(0,0,outer,0,2*PI,false);
+    if(color===terrazzo){
+      // Cut the atrium out of one slab spanning all four landings.
+      // The recesses on the sides leave both stair flights open.
+      const edge=3.35,wing=6.1;
+      shape.moveTo(-wing,-radius);
+      for(const [x,z] of [[wing,-radius],[wing,-stairEnd],[edge,-stairEnd],
+        [edge,stairEnd],[wing,stairEnd],[wing,radius],[-wing,radius],
+        [-wing,stairEnd],[-edge,stairEnd],[-edge,-stairEnd],[-wing,-stairEnd]])shape.lineTo(x,z);
+      shape.closePath();
+    }else shape.absarc(0,0,outer,0,2*PI,false);
     if(inner){
       const hole=new T.Path();
       hole.absarc(0,0,inner,0,2*PI,true);
@@ -103,11 +125,7 @@ export function yorkCampus(s){
     }
     const mesh=new T.Mesh(new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:32}),
       color===terrazzo?polished:new T.MeshStandardMaterial({color,roughness:.6}));
-    // Keep the gallery slab out of the two flanking stair flights.
-    if(color===terrazzo){
-      const pos=mesh.geometry.attributes.position;
-      for(let i=0;i<pos.count;i++)pos.setX(i,Math.max(-3.35,Math.min(3.35,pos.getX(i))));
-    }
+    if(color===terrazzo)mesh.name='Vari Hall gallery slab';
     mesh.rotation.x=-PI/2;
     mesh.position.y=y-depth;
     mesh.receiveShadow=mesh.castShadow=true;
@@ -127,7 +145,7 @@ export function yorkCampus(s){
       const passage=abs(z)>2.16&&abs(z)<3.29&&abs(x)>1.33;
       const window=(!behind&&abs(x)<1.33)||(level>0&&i%6===2&&!passage);
       const panel=(c,py,w,h,d=.16)=>B(c,x,py,z,w,h,d).rotation.y=a;
-      panel(cap,y+2.53,chord+.018,.24);
+      panel(cap,y+2.51,chord+.018,.2);
       if(passage || (level===0&&end)){
         panel(bronze,y+2.36,chord+.02,.11,.18);
         continue;
@@ -156,12 +174,11 @@ export function yorkCampus(s){
       B(bronze,x,1.04,z-.47*facing,.055,2.08,.055);
       B(oak,x,1.04,z-.39*facing,.084,.31,.035);
     }
-    floor(0,0,z,1.7,.94,cap);
   }
   // A cantilevered bronze porch keeps both entrances free of columns.
   for(const face of [-1,1]){
     const depth=face>0?1.14:.87,mid=face*(3.25+depth/2);
-    B(bronze,0,2.56,mid,3.14,.17,depth);
+    B(bronze,0,2.548,mid,3.14,.146,depth);
     B(oak,0,2.457,mid,2.94,.05,depth-.08);
     for(const x of [-1.24,1.24]){
       B('!#ffe4a9',x,2.421,mid,.066,.028,depth-.2);
@@ -179,23 +196,43 @@ export function yorkCampus(s){
     ink.fillStyle='#fff8e8';ink.font='bold 58px sans-serif';
     ink.fillText(title,256,69,466);
   }
-  const crest=sign('U',0,5.28,3.68,1.06,g,'#fff9f5');
-  B(cap,0,5.28,3.601,1.16,1.16,.12);
-  // The York mark uses the white initial on a red field.
-  const mark=crest.material.map.image.getContext('2d');
-  mark.fillStyle='#bc1731';mark.fillRect(0,0,96,96);
-  mark.fillStyle='#fff9f5';mark.fillText('U',48,71);
+  // York U's white stroke runs off the top and right edges of the red square.
+  const crest=sign('U',0,5.28,3.68,1.26,g);
+  B(cap,0,5.28,3.601,1.36,1.36,.12);
+  const logo=crest.material.map.image;
+  logo.width=logo.height=256;
+  const mark=logo.getContext('2d');
+  mark.fillStyle='#e31837';
+  mark.fillRect(0,0,256,256);
+  mark.beginPath();
+  mark.moveTo(123,0);
+  mark.lineTo(123,132);
+  mark.bezierCurveTo(123,236,236,236,236,132);
+  mark.lineTo(236,0);
+  mark.lineWidth=52;
+  mark.strokeStyle='#ffffff';
+  mark.stroke();
   crest.material.map.needsUpdate=true;
 
-  annulus(0,0,3.55,.18,terrazzo);
+  const tiles=new T.PlaneGeometry(floorWidth,floorDepth);
+  const coords=tiles.attributes.uv;
+  for(let i=0;i<coords.count;i++)coords.setXY(i,coords.getX(i)*28,coords.getY(i)*10);
+  const lobby=new T.Mesh(tiles,polished);
+  lobby.name='Vari Hall ground floor';
+  lobby.rotation.x=-PI/2;
+  lobby.receiveShadow=true;
+  g.add(lobby);
   for(const y of [storey,2*storey]){
     annulus(y,galleryRadius,radius,.2,terrazzo);
+    annulus(y+.895,galleryRadius-.046,galleryRadius+.046,.072,oak);
+    const rim=new T.Mesh(new T.CylinderGeometry(galleryRadius-.014,galleryRadius-.014,.032,64,1,true),
+      new T.MeshBasicMaterial({color:0xffc876,side:T.BackSide}));
+    rim.position.y=y-.13;
+    g.add(rim);
     for(let i=0;i<32;i++){
       const a=i*2*PI/32,b=(i+1)*2*PI/32;
       const start=ringPoint(a,galleryRadius),end=ringPoint(b,galleryRadius);
-      rail(start,end,y);
-      const [x,z]=ringPoint((a+b)/2,galleryRadius+.014);
-      B('!#ffc876',x,y-.13,z,2*galleryRadius*sin(PI/32)+.015,.027,.026).rotation.y=(a+b)/2;
+      rail(start,end,y,true);
     }
   }
 
@@ -258,28 +295,21 @@ export function yorkCampus(s){
     }
     B(bronze,X(11.21),7.81,0,.31,.14,7.45);
     B(cap,X(11.22),7.94,0,.37,.13,7.51);
-    // Paired crimson standards on the brick piers, with a gold hem.
-    const bannerX=X(6.16);
-    B(bronze,bannerX,7.31,3.93,1.11,.076,.1);
-    B(bronze,bannerX,7.31,3.77,.08,.09,.33);
-    B(0xb91939,bannerX,5.55,3.93,.86,3.46,.067);
-    B(0xfcc36a,bannerX,3.91,3.97,.86,.076,.029);
-    for(const k of [-1,1])rib(cap,[bannerX+.275*k,6.91,3.976],[bannerX,6.39,3.976],.096);
-    B(cap,bannerX,6.17,3.976,.1,.5,.095);
     for(let level=0;level<3;level++){
       const y=level*storey;
-      floor(X(8.55),y,0,4.9,7);
-      const tileMatrix=new T.Matrix4().makeRotationX(-PI/2);
-      tileMatrix.setPosition(X(8.55),y+.003,0);
-      classTiles.setMatrixAt((side===-1?0:3)+level,tileMatrix);
+      if(level>0){
+        floor(X(8.55),y,0,4.9,7);
+        const tileMatrix=new T.Matrix4().makeRotationX(-PI/2);
+        tileMatrix.setPosition(X(8.55),y+.003,0);
+        classTiles.setMatrixAt((side===-1?0:2)+level-1,tileMatrix);
+      }
       for(const end of [-1,1]){
-        floor(X(3.72),y-.012,end*2.92,4.76,1.16);
         const z=end*3.5;
         B(cap,X(8.55),y+.25,z,4.99,.5,.28);
         B(stone,X(8.55),y+2.405,z,5.04,.514,.3);
         B(bronze,X(8.55),y+2.163,end*3.67,4.81,.1,.186);
         B(cap,X(8.55),y+.465,end*3.654,4.79,.104,.227);
-        B(bronze,X(4.17),y+2.55,end*3.55,3.79,.195,.162);
+        B(bronze,X(4.17),y+2.53,end*3.55,3.79,.17,.162);
         for(let i=0;i<=5;i++){
           const x=X(6.17+i*.96);
           B(cap,x,y+1.37,z,.212,1.75,.38);
@@ -291,7 +321,7 @@ export function yorkCampus(s){
         }
         B(bronze,X(2.19),y+1.3,z,.078,2.6,.19);
         pane(X(2.34),y+1.26,z,.29,2.54);
-        B(0xd29b74,X(1.77),y+1.311,z,.806,2.643,.16);
+        B(0xd29b74,X(1.77),y+1.3,z,.806,2.62,.16);
         B(bronze,X(4.29),y+.08,z,3.62,.14,.12);
         B(bronze,X(4.29),y+2.55,z,3.62,.09,.12);
         for(let i=0;i<=6;i++){
@@ -317,8 +347,7 @@ export function yorkCampus(s){
     }
     // Every slab above grade stops at the stair openings. The cap over the
     // stairs shelters the roof exit but has no walk surface.
-    floor(X(4.05),0,0,1.34,2*stairEnd);
-    floor(X(5.4),0,0,1.36,2*stairEnd);
+
     floor(X(8.55),roof,0,5.03,7.12,0xb8a394);
     for(const end of [-1,1]){
       floor(X(4.69),roof,end*2.92,2.69,1.16);

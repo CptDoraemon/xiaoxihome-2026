@@ -88,8 +88,6 @@ export function yorkInterior(s,g,obstacle){
 
   // A suspended brass halo lights the open atrium without filling the gallery sightlines.
   for(const y of [2.65,5.3]){
-    const strip=part('ring',lamp,0,y-.15,0,2.33,2.33,.045,g);
-    strip.rotation.x=-PI/2;
     for(const x of [-2.01,2.01])plant(x,y,-2.32,.78);
   }
   for(const radius of [.87,1.1]){

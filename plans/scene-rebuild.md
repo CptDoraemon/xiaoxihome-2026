@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** York renovation verified locally with toronto-10P4jKO-.js. Live release 0a3677c. Preserve unrelated Wuhan work.
+**Current handover status.** York ground floor, upper gallery seams, York U logo and calculus board verified locally with toronto-DPqkrZ9A.js. Live release 0a3677c. Preserve unrelated work.
 
 ## Checkpoints before compaction
 
@@ -540,3 +540,5 @@ Append implementation results, browser observations, test coverage and the next 
 ### York University and Vari Hall
 - Restored clear turns from the entrance with compact red seating against timber walls. Added lit porches, terracotta and bronze elevations, crimson banners and shaded windows. Closed facade and roof joins and separated the stairs from the rotunda. Retained six lectures, terraces and destinations.
 - Matched fountain camera clearance to the bowls and adjusted arrival pitch. Geometry checks include 480 facade rays, 112 roof rays, 36 passage rays and both lobby turns. Existing geometry and production builds passed. Built-in York and YorkPhone reviewed by day, dusk and night. College, Fountain and Campus completed. Portrait is simulated, physical phone untested.
+- Follow-up supersedes the banners. Redrew the supplied York U mark on the central plaque and removed both Y standards. Calculus now pairs the derivative and integral of x squared with a tangent and shaded area.
+- Removed the coincident island and entrance floors. Each upper slab includes the entire circular gallery and all landings, with continuous handrails and recessed lighting. Full geometry suite including ground and upper-face probes passed. Desktop and simulated portrait York routes completed, including the walk from the west classroom to the second floor and from the lobby to calculus. Production build passed. No physical mobile check.

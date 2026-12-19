@@ -89,7 +89,7 @@ console.log('Walk arrival framing and camera continuity passed');
   resolve.dispose();
   target.dispose();
 }
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},stroke(){},fill(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
 for(const [name,coords] of Object.entries(places)){
   assert.ok(Number.isFinite(map.ground(...coords)),name);
@@ -468,7 +468,32 @@ for(const side of [-1,1]){
 // Check rendered masonry and glazing separately from the floor sampler.
 {
   const campus=scene.getObjectByName('York University campus');
+  // Include the island and both door thresholds. Testing boxes alone misses
+  // a coincident extruded island top and the tiled lobby plane.
+  const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.09);
+  for(const u of [-8.17,-5.57,-3.94,-1.92,-.27,.39,1.91,4.09,5.35,8.37]){
+    for(const v of [-3.26,-2.89,2.79,3.22,...(Math.abs(u)<2?[-.74,.16,.93]:[])]){
+      down.ray.origin.set(-16+u,.05,-18+v);
+      const hits=down.intersectObject(scene,true).filter(h=>Math.abs(h.point.y)<.015);
+      assert.deepEqual(hits.map(h=>h.object.name),['Vari Hall ground floor'],'York floor overlap at '+[u,v]);
+    }
+  }
   const ray=new T.Raycaster();
+  // Probe each circular gallery from both sides, including the four
+  // transitions to the stairs and the old wall-cap overlap.
+  for(const y of [2.65,5.3])for(const r of [2.25,2.9,3.45]){
+    for(let i=0;i<48;i++){
+      const a=(i+.21)*Math.PI/24,x=r*Math.sin(a),z=r*Math.cos(a);
+      if(Math.abs(x)>3.34)continue;
+      for(const direction of [-1,1]){
+        down.ray.direction.y=direction;
+        down.ray.origin.set(x-16,direction<0?y+.015:y-.215,z-18);
+        down.far=.03;
+        const faces=down.intersectObject(campus,true);
+        assert.deepEqual(faces.map(h=>h.object.name),['Vari Hall gallery slab'],'Gallery join '+[y,r,i,direction]);
+      }
+    }
+  }
   for(const side of [-1,1]){
     const x=u=>-16+side*u;
     yorkRoute([-16,0,-15.75],[[x(2.18),-16.04,0],[x(2.28),-17.75,0]],'Clear lobby turn');

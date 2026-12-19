@@ -100,6 +100,11 @@ async function run(name){
   try {
     await new Promise(requestAnimationFrame);
     tick();
+    const hold=(code,seconds)=>{
+      key(code,true);
+      while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
+      key(code,false);
+    };
     if(name.startsWith('York')){
       select('Camera views','York University');
       setTime('Day');
@@ -122,8 +127,29 @@ async function run(name){
         select('Teleport',stop);
         for(let i=0;i<12;i++)tick();
         capture(stop);
-        if(stop==='Vari Hall lobby'){tilt(72,151);tick();capture('Side seating')}
+        if(stop==='York third-floor gallery'){
+          tilt(170,212);tick();capture('Gallery floor');
+          tilt(-125,280);tick();capture('Gallery windows');
+        }
+        if(stop==='Vari Hall lobby'){
+          tilt(72,151);tick();capture('Side seating');
+          tilt(157,-148);tick();capture('Terrazzo');
+          tilt(25,-352);tick();capture('Threshold');
+        }
       }
+      select('Teleport','York west classroom');
+      hold('KeyD',8.55/gaits.Run.speed);
+      if(!host.querySelector('.hint').textContent.includes('Vari Hall gallery'))throw Error('Missed second floor');
+      tilt(168,-202);tick();capture('Second floor');
+      tilt(-320,185);tick();capture('Gallery ceiling');
+      select('Teleport','Vari Hall lobby');
+      hold('KeyS',.59/gaits.Run.speed);
+      hold('KeyA',8.55/gaits.Run.speed);
+      tilt(portrait?22:10);
+      hold('KeyW',(portrait?2.9:4.31)/gaits.Run.speed);
+      for(let i=0;i<10;i++)tick();
+      capture('Calculus');
+      if(!host.querySelector('.hint').textContent.includes('York classroom 1'))throw Error('Missed calculus');
     }else if(name.startsWith('Waterline')){
       select('Camera views','GO Station');
       setTime('Day');
@@ -230,11 +256,6 @@ async function run(name){
       select('Camera views','Overview');
       key('KeyG',true);key('KeyG',false);
     }
-    const hold=(code,seconds)=>{
-      key(code,true);
-      while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
-      key(code,false);
-    };
     if(name.startsWith('Valley')){
       select('Teleport','Niagara');
       let x=-163.55,z=-13.45,yaw=2.46;

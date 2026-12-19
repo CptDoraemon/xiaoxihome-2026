@@ -10,7 +10,7 @@ import { stadium,ballparkX } from './stadium.js';
 import { aquarium as buildAquarium } from './aquarium.js';
 import { baseball } from './baseball.js';
 import { cnTower } from './cn-tower.js';
-import { yorkCampus } from './york.js';
+import { yorkCampus, yorkFootprint } from './york.js';
 import { yorkGrounds } from './york-grounds.js';
 import { cityHall } from './city-hall.js';
 import { paving } from './paving.js';
@@ -155,6 +155,7 @@ export function world(T,scene) {
         s.reflection(px,pz);
       }
     }
+    if(downtown&&x<0&&z<0)shape.holes.push(yorkFootprint(T,x,z));
     const groundMesh=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.88,bevelEnabled:false}),
       new T.MeshStandardMaterial({color:0xe3c5a8}));
     groundMesh.rotation.x=-PI/2;

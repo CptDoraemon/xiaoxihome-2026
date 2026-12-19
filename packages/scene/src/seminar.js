@@ -1,6 +1,6 @@
 const blue='#173e66',green='#127263',red='#ba4338';
 export const courses=[
-  ['Calculus','Marginal cost','C(q) = 2q² + 5q + 80',"C′(q) = 4q + 5",'C′(10) = 45','Cost','q'],
+  ['Calculus','Derivatives and integrals','f(x) = x²','f′(x) = 2x','∫ x² dx = x³/3 + C','f(x)','x'],
   ['Econometrics','Least squares','y = a + bx + e','Minimize Σ e²','Residual = y − ŷ','y','x'],
   ['Accounting','Balance sheet','Assets = liabilities + equity','Assets      $90,000','Debt $35k  +  Equity $55k','Assets','Funding'],
   ['Microeconomics','Market equilibrium','Demand   Q = 80 − 2P','Supply     Q = 20 + P','P* = 20     Q* = 40','Price','Qty'],
@@ -12,7 +12,7 @@ export function lesson(ctx,text,index){
   const [title,topic,...notes]=courses[index];
   text(ctx,title,16,31,26,blue);
   text(ctx,topic,16,60,18,red);
-  notes.slice(0,3).forEach((line,i)=>text(ctx,line,16,94+i*31,17,i===2?green:blue));
+  notes.slice(0,3).forEach((line,i)=>text(ctx,line,16,94+i*31,index===0?21:17,i===2?green:index===0&&i===1?red:blue));
   const mark=(x,y,c,size=3)=>{
     ctx.fillStyle=c;
     ctx.fillRect(320+158*x-size/2,146-101*y-size/2,size,size);
@@ -34,8 +34,18 @@ export function lesson(ctx,text,index){
   line(()=>0,blue);
   for(let i=0;i<101;i++)mark(0,i/100,blue);
   if(index===0){
-    line(x=>.1+.1*x+.8*x*x,green);
-    line(x=>.9*x-.1,red);
+    // On [0,1] the area is 1/3. The tangent at x = 1/2 has slope 1.
+    ctx.fillStyle='#a9dfcd';
+    for(let i=2;i<158;i++){
+      const height=101*(i/158)**2;
+      ctx.fillRect(320+i,146-height,1,Math.max(0,height-2));
+    }
+    line(x=>x*x,blue);
+    for(let i=40;i<=160;i++)mark(i/160,i/160-.25,red);
+    mark(.5,.25,red,7);
+    text(ctx,'Slope = 1',345,51,14,red);
+    text(ctx,'Area = 1/3',330,171,14,green);
+    text(ctx,'1',473,165,14,blue);
   }else if(index===1){
     line(x=>.16+.7*x,red);
     for(let i=1;i<18;i++)mark(i/18,.16+.7*i/18+.13*Math.sin(i*7.8),blue,6);
