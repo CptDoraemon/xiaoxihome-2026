@@ -80,10 +80,15 @@ async function check(){
   for(const stop of ['Pine ridge','Falls telescope','Home plate','Marina','Car park']){
     const travel=find('[aria-label="Teleport"]');
     if(travel.disabled)throw Error('Travel still locked');
-    click('Travel to');
-    const item=[...root.querySelectorAll('.choice')].find(b=>b.textContent===stop);
-    if(!item||!item.offsetWidth)throw Error('Missing '+stop);
-    item.click();
+    if(['Car park','Marina'].includes(stop)){
+      click('Travel to');
+      const item=[...root.querySelectorAll('.choice')].find(b=>b.textContent===stop);
+      if(!item||!item.offsetWidth)throw Error('Missing '+stop);
+      item.click();
+    }else{
+      travel.value=stop;
+      travel.dispatchEvent(new Event('change'));
+    }
     await tick();await tick();
     const startTime=performance.now();
     while(root.classList.contains('travelling')&&performance.now()-startTime<6000){
@@ -105,15 +110,20 @@ async function check(){
     }
     await tick();
   }
-  click('Fly');await sample('flight');
-  click('Streetcar');await sample('streetcar');
-  click('Walk');
-  const landing=performance.now();
-  while(find('.radar').hidden&&performance.now()-landing<6500)await tick();
-  await sample('back on foot');
-  if(!find('.radar').offsetWidth)throw Error('Walk did not leave the streetcar');
-  click('Streetcar');await tick();await tick();
-  if(find('.tram').getAttribute('aria-pressed')!=='true')throw Error('Streetcar from Walk');
+  if(root.querySelectorAll('.bar button').length!==2)throw Error('Extra control modes');
+  for(const stop of ['Island airstrip','Helipad']){
+    const travel=find('[aria-label="Teleport"]');
+    travel.value=stop;
+    travel.dispatchEvent(new Event('change'));
+    const start=performance.now();
+    while(root.classList.contains('travelling')&&performance.now()-start<6000)await tick();
+    await tick();await tick();
+    click('Interact');await tick();await tick();
+    await sample(stop+' flight');
+    click(stop==='Helipad'?'Leave':'Exit plane');
+    await tick();await tick();
+    if(find('.walk').getAttribute('aria-pressed')!=='true')throw Error('Flight exit');
+  }
   click('Orbit');await sample('return');
   click('Pause animation');await tick();
   click('Play animation');await tick();

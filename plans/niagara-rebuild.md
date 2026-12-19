@@ -35,3 +35,7 @@ Continue autonomously in this thread on main, starting at ceb1953. 40117e5 added
 - The fruit itself is the outdoor deck. Seven flights reach local elevation 18 above the guardian origin, with a protected hatch and a perimeter rail. No glass enclosure. The bridge offers Falls panorama.
 - In-app browser, 1280 by 720 automatic medium upscaled, six seconds after settling. Niagara averaged 16.7 ms, p95 17.5 ms, 45 draws, 269k triangles. This is a desktop sample, not a phone benchmark.
 - Follow-up to 9d65935. Both guardians share a tangerine profile with radii 1.89 and 1.86 and one green leaf. Lumi has a small open landing at local height 17.32 and a narrow central stair after six turns. This supersedes the larger deck at 18.
+
+## Falls tour · 2026-12-19
+
+The signed branch off Lumi approach starts at a level T junction and climbs to a fitted polygonal pad at valley coordinates (-146, 5.7, 6). Keep the rim profile in sync with the last planks. The 68-second helicopter circuit uses passenger and chase cameras and lands back at the pad. Walkthrough cases Heli and HeliPhone cover the approach, controls, landing and early return. Geometry checks sample the two joins, rotor clearance and Lumi entrance arch.

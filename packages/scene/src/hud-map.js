@@ -57,6 +57,9 @@ export function instruments(root,radar,{forest,airport,falls}){
   shape(land,'polygon',{points:[...bank(-1).reverse(),...crest,...bank(1)].join(' '),fill:'#087c96'});
   line(crest,2.5);
   for(const path of Object.values(trails))line(path.map(([x,,z])=>fallsRegion.point(x,z)),.9);
+  const [hx,hz]=falls.destinations.Helipad;
+  shape(map,'circle',{cx:hx,cy:hz,r:3.5,fill:'#143447',stroke:'#ffda74','stroke-width':.47});
+  shape(map,'path',{d:'M-1.3 -1.9V1.9M1.3 -1.9V1.9M-1.3 0H1.3',transform:'translate('+hx+' '+hz+')',stroke:'white','stroke-width':.85});
   const highway=[];
   for(let x=-35;x>=-416;x-=3)highway.push([x,section(x).z]);
   line(highway,2);

@@ -117,7 +117,7 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
   };
   const key=(k,u)=>u<0?k[1].map((v,i)=>v+(k[0][i]-v)*-u):k[1].map((v,i)=>v+(k[2][i]-v)*u);
   let lift=0,rise=0,air=0,lead=1;
-  function pose(distance,sit=false,height=0,reduced=false,climb=null,dt=1/60){
+  function pose(distance,sit=false,height=0,reduced=false,climb=null,dt=1/60,flinch=0){
     const gait=cycle.advance(distance,dt,height>0,!!(sit||climb));
     const {weight,jog,run,wave,turn,push,landing}=gait;
     if(height>0&&!lift)lead=turn<.5?1:-1;
@@ -132,6 +132,7 @@ export function explorer({T,group,box,ball,cyl,rock,cone,rod}){
     const lean=weight*(.043+.068*jog+.109*run);
     const sway=accent*sin(phase+.54);
     rig.position.y=sit?-.393:-weight*gait.drop-(reduced?.013:.075)*landing;
+    if(!reduced&&!sit)rig.position.y+=.115*flinch;
     // Stretch along the push-off, settle back to round at the apex.
     const stretch=reduced?0:.07*air*up*up;
     rig.scale.set(explorerScale*(1-stretch*.45),explorerScale*(1+stretch),explorerScale*(1-stretch*.45));

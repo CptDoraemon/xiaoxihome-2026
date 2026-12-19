@@ -154,7 +154,7 @@ export function niagara(api){
         if(hypot(x-p.x,z-p.z)<1.35)return name;
       return path.name;
     }
-    if(p.z< -11)return 'Niagara · Follow the sign to Lumi';
+    if(p.z< -11)return 'Niagara · Follow Lumi trail to the helipad';
     if(p.y>=top-.01+guardianRise)return 'Lumi summit';
     const flight=Math.min(7,1+Math.floor((p.y-bankDeck)/rise));
     return 'Lumi · Flight '+flight+' of 7';

@@ -61,7 +61,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],TunnelPhone:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -85,7 +85,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='BeaconPhone'||name==='HeliPhone'||name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -293,7 +293,12 @@ async function run(name){
       }
     }else if(name.endsWith('Arrival')){
       const far=name==='FarArrival';
-      if(name==='FlightArrival')host.querySelector('.fly').click();
+      if(name==='FlightArrival'){
+        select('Camera views','Overview');
+        key('KeyG',true);key('KeyG',false);
+        select('Teleport','Island airstrip');
+        key('KeyE',true);key('KeyE',false);
+      }
       else select('Camera views',far?'Niagara':name==='OverviewArrival'?'Overview':'Hiking Island');
       for(let i=0;i<32;i++)tick();
       capture('Origin');
@@ -309,7 +314,7 @@ async function run(name){
       select('Camera views','Overview');
       key('KeyG',true);key('KeyG',false);
     }
-    if(name.startsWith('Valley')){
+    if(name.startsWith('Valley')||name.startsWith('Heli')){
       if(portrait)host.querySelector('.radar').click();
       else{key('KeyT',true);key('KeyT',false)}
       const menu=host.querySelector('.locations');
@@ -328,6 +333,9 @@ async function run(name){
           if(Math.abs(turn)>.67)capture(expected+' · bend');
           hold('KeyW',Math.hypot(x-u,z-v)/gaits.Run.speed);
           yaw=angle;x=u;z=v;
+          if(name.startsWith('Heli')&&((u===-162&&v===8)||u===-153.35)){
+            tilt(130);tick();capture('Ramp landing');tilt(-130);tick();
+          }
           await new Promise(requestAnimationFrame);
         }
         tick();
@@ -337,16 +345,43 @@ async function run(name){
       }
       const cliff=trails['Cliff walk'],mist=trails['Mist walk'],bridge=trails['Suspension bridge'];
       const forest=trails['Forest trail'],mountain=trails['Mountain lookout'];
-      await walk([...cliff,...mist.slice(1,-1),[-195,0,34]],'Mist walk');
-      if(!host.querySelector('.offer').hidden)throw Error('Expected an empty trail');
-      key('KeyE',true);key('KeyE',false);tick();
-      if(host.querySelector('.notice').textContent)throw Error('Unexpected interaction notice');
-      await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Falls panorama');
-      const lulu=trails['Lulu lookout'];
-      await walk([...forest.slice(0,-2),...lulu.slice(0,-1),[-287.48,0,22.8]],'Lulu lookout');
-      await walk([...lulu.slice(0,-1).reverse(),...forest.slice(6,-2).reverse(),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
-      await walk([...mountain.slice(0,-1).reverse(),...forest.slice(7,-1),[-269.5,0,27]],'Falls overlook');
-      await walk([...forest.slice(0,-1).reverse(),...cliff.slice().reverse(),[-161.9,0,-13.6]],'Niagara');
+      if(name.startsWith('Heli')){
+        await walk([...cliff.slice(0,-1),...trails['Lumi approach'].slice(1,6),
+          ...trails['Helipad trail'],[-149.7,0,6]],'Board Falls tour');
+        const press=code=>{key(code,true);key(code,false)};
+        const board=()=>portrait?host.querySelector('.offer').click():press('KeyE');
+        const toggle=()=>portrait?host.querySelector('.cockpit').click():press('KeyC');
+        board();
+        const leave=host.querySelector('.leave'),cameraSwitch=host.querySelector('.cockpit');
+        const bar=host.querySelector('.bar').getBoundingClientRect();
+        if(leave.hidden||cameraSwitch.hidden||leave.getBoundingClientRect().right>bar.left||
+          cameraSwitch.getBoundingClientRect().left<bar.right)throw Error('Tour controls overlap');
+        for(let i=1;i<=1365;i++){
+          tick();
+          if(i===5&&host.querySelector('.where').textContent!=='Niagara Falls tour')throw Error('Missed boarding');
+          if(i===128){tilt(18,54);tick();tilt(-18,-54)}
+          if([55,205,450,558,821,910,1110,1225].includes(i))toggle();
+          if([22,110,260,345,419,490,596,701,767,880,1000,1160,1278,1365].includes(i))capture('Tour '+i/20+'s');
+          if(i%90===0)await new Promise(requestAnimationFrame);
+        }
+        if(!host.querySelector('.hint').textContent.includes('Board Falls tour'))throw Error('Missed return to pad');
+        board();tick();
+        if(portrait)leave.click();else press('Escape');
+        tick();
+        if(!host.querySelector('.hint').textContent.includes('Board Falls tour')||
+          !leave.hidden||!cameraSwitch.hidden)throw Error('Missed early exit');
+      }else{
+        await walk([...cliff,...mist.slice(1,-1),[-195,0,34]],'Mist walk');
+        if(!host.querySelector('.offer').hidden)throw Error('Expected an empty trail');
+        key('KeyE',true);key('KeyE',false);tick();
+        if(host.querySelector('.notice').textContent)throw Error('Unexpected interaction notice');
+        await walk([...mist.slice(0,-1).reverse(),bridge[18]],'Falls panorama');
+        const lulu=trails['Lulu lookout'];
+        await walk([...forest.slice(0,-2),...lulu.slice(0,-1),[-287.48,0,22.8]],'Lulu lookout');
+        await walk([...lulu.slice(0,-1).reverse(),...forest.slice(6,-2).reverse(),...mountain.slice(1,-1),[-286.5,0,-25]],'Mountain lookout');
+        await walk([...mountain.slice(0,-1).reverse(),...forest.slice(7,-1),[-269.5,0,27]],'Falls overlook');
+        await walk([...forest.slice(0,-1).reverse(),...cliff.slice().reverse(),[-161.9,0,-13.6]],'Niagara');
+      }
     }
     if(name.startsWith('Model3')){
       select('Teleport','Car park');
@@ -518,6 +553,23 @@ async function run(name){
         select('Teleport',stop);tick();capture(stop);
       }
     }
+    if(name.startsWith('Beacon')){
+      if(host.querySelectorAll('.bar button').length!==2)throw Error('Unexpected mode buttons');
+      select('Teleport','Airstrip return');
+      for(let i=0;i<12;i++)tick();
+      capture('Beacon');
+      hold('KeyW',4/gaits.Run.speed);
+      tick();capture('Board here');
+      const press=()=>{if(portrait)host.querySelector('.offer').click();else{key('KeyE',true);key('KeyE',false)}};
+      if(!host.querySelector('.hint').textContent.includes('Join city tour'))throw Error('Missed beacon');
+      press();
+      for(let i=0;i<50;i++)tick();
+      capture('City tour');
+      if(host.querySelector('.offer').hidden||host.querySelector('.offer').title!=='Exit plane')throw Error('Missing aircraft exit');
+      press();tick();
+      capture('Runway return');
+      if(host.querySelector('.walk').getAttribute('aria-pressed')!=='true'||host.querySelector('.where').textContent!=='Centre Island')throw Error('Missed runway return');
+    }
     if(name.startsWith('IslandPier')){
       select('Teleport','Island ferry pier');
       tilt(118);tick();capture('North landing');
@@ -554,6 +606,7 @@ async function run(name){
     if(name==='Lumi'||name==='LumiPhone'){
       const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
       select('Teleport','Lumi entrance');
+      capture('Arch');
       for(let flight=1;flight<=6;flight++){
         walk('W',flight===1?7.05:5.6);
         walk('A',flight===6?1:2);

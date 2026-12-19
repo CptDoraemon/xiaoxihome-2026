@@ -49,8 +49,8 @@ interface SceneHandle {
 
 The scene loads the Three.js 0.160 module from jsDelivr and uses the site's self-hosted font.
 The scoped `.isles` root includes the canvas, a north-up walking map and a compass.
-Top left holds Home and either camera views or Travel. Pause, Settings and fullscreen are
-at top right. The lower dock selects Orbit, Walk, Fly and Streetcar. A separate amber hand
+Top left holds Exit and either camera views or Travel. Pause, Settings and fullscreen are
+at top right. The lower dock selects Orbit and Walk. A separate amber hand
 shows the available action. Its pulsing brackets stay still with reduced motion.
 
 How the page uses it:
@@ -104,6 +104,8 @@ The full interface, rules, an example and a test page with bots are in `packages
 version and gets a line in the change log below.
 
 ## Change log
+
+- 2026-12-19 • Board at the Centre Island runway beacon or Niagara helipad via E or Interact. Interact again to leave the plane, or use Leave on the helicopter. Removed Fly and Streetcar from the dock and retired the F shortcut. TTC platform boarding remains available. No change to init, lifecycle or multiplayer.
 
 - 2026-12-16 • Preview only. Walk onto the south ferry through the open gate. Travel adds City ferry pier, Island ferry pier, Lighthouse and Island airstrip. No changes to init, the page switch or the original scene.
 

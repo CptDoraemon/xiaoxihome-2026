@@ -1,9 +1,10 @@
+import {tourSeconds} from './src/helicopter.js';
 import {walker} from './src/contact.js';
 import {gaits,footMotion} from './src/locomotion.js';
 import {cabinPuppy} from './src/puppy.js';
 import {viewRange} from './src/view-range.js';
 import {spatialResolve} from './src/resolve.js';
-import {guards,guardianRise,trails} from './src/valley-trails.js';
+import {guards,guardianRise,trails,pad} from './src/valley-trails.js';
 import {walks} from './src/promenades.js';
 import {bridgeWalk} from './bridge-walk.mjs';
 import {walkEntry,walkSpawn} from './src/walk-entry.js';
@@ -1769,6 +1770,14 @@ console.log('Mimico road seams, turns and station access passed');
   assert.equal(hit?.object.name,'Horseshoe Falls','Falls lens aim '+hit?.point.toArray());
   const up=new T.Vector3(0,1,0),down=up.clone().negate();
   const deck=scene.getObjectByName('Niagara footpaths');
+  for(const [cx,cz,h] of [[-160.61,8,1.5],[-152.6,6,5.7]]){
+    for(const dz of [-.91,-.43,.117,.67,.97])for(let i=0;i<18;i++){
+      const x=cx-.324+i*.043,z=cz+dz;
+      const ray=new T.Raycaster(local(x,h+.42,z),down,0,.81);
+      const hits=ray.intersectObjects([deck,scene.getObjectByName('Falls heliport')]);
+      assert.equal(hits.filter(a=>Math.abs(a.point.y-h)<(cx<-155?.16:.045)).length,1,'One deck surface at '+[x,z,h,hits.map(a=>a.point.y)]);
+    }
+  }
   for(const [name,line] of Object.entries(trails)){
     for(const path of [line,line.slice().reverse()]){
       let floor=path[0][1];
@@ -1804,6 +1813,16 @@ console.log('Mimico road seams, turns and station access passed');
     const [x,z]=balcony[i-1].map((v,k)=>v+(balcony[i][k]-v)*j/60);
     assert.equal(surface(x,z,-7.5),-7.5,'Balcony connection at '+[x,z]);
   }
+  // Check the stair arch from the approach. Adjacent pieces share edges,
+  // but their front faces must not cover each other at the same depth.
+  const arch=scene.getObjectByName('Lumi');
+  for(let i=0;i<72;i++){
+    const a=(i+.37)*Math.PI/72;
+    const eye=local(gx-1+1.26*Math.cos(a),guardianRise-1.55+1.26*Math.sin(a),gz-5.6);
+    const hits=new T.Raycaster(eye,new T.Vector3(0,0,1),0,.79).intersectObject(arch,true);
+    assert.equal(hits.length,1,'Single arch face '+i);
+  }
+
   const objects=['Lumi trail','Lumi stairs','Lumi','Lulu','Niagara gorge'].map(name=>scene.getObjectByName(name));
   const ray=new T.Raycaster();
   ray.far=1.55;
@@ -1830,7 +1849,46 @@ console.log('Mimico road seams, turns and station access passed');
   assert.equal(surface(gx-1.1,gz,17.32+guardianRise),null,'Stop before the tangerine railing');
   assert.equal(surface(-160,-11,-7.5),null);
   assert.equal(map.road(...fallsRegion.point(-158,-18.5),0,-7.5),null);
-  console.log('Lumi trail, seven flights, summit landing, clearance and return passed');
+  console.log('Lumi arch, trail, seven flights, summit landing, clearance and return passed');
+}
+
+{
+  const {v,advance,reset}=map.helicopter;
+  const origin=v.position.clone(),previous=origin.clone(),turn=v.quaternion.clone();
+  const deck=scene.getObjectByName('Falls heliport');
+  assert.equal(map.falls.surface(origin.x,origin.z,pad.y),null,'No walking through fuselage');
+  for(let i=0;i<32;i++){
+    const x=origin.x-6.48+i*.1;
+    assert.equal(map.falls.surface(x,origin.z,pad.y),pad.y,'Boarding path');
+    const ray=new T.Raycaster(new T.Vector3(x,pad.y+.23,origin.z),new T.Vector3(0,-1,0),0,.31);
+    assert.ok(ray.intersectObject(deck,true).length,'Pad surface');
+  }
+  for(const fps of [20,60,120]){
+    reset();
+    previous.copy(origin);
+    turn.copy(v.quaternion);
+    for(let i=0;i<tourSeconds*fps;i++){
+      const done=advance(1/fps,fps===20);
+      assert.ok(!done||i===tourSeconds*fps-1,'No early landing');
+      const {x,y,z}=v.position;
+      assert.ok(v.position.distanceTo(previous)*fps<15,'Continuous flight');
+      assert.ok(v.quaternion.angleTo(turn)*fps<1,'Smooth turn');
+      previous.copy(v.position);
+      turn.copy(v.quaternion);
+      if(i%Math.floor(fps/10))continue;
+      assert.ok(y>map.falls.height(x,z,true)+1,'Terrain clearance');
+      for(const [u,w] of Object.values(guards))
+        assert.ok(Math.hypot(x-fallsRegion.dx-u,z-fallsRegion.dz-w)>18,'Guardian clearance');
+      for(let k=0;k<8;k++){
+        const tip=new T.Vector3(4.1*Math.sin(k*Math.PI/4),2.89,4.1*Math.cos(k*Math.PI/4)-.14)
+          .applyQuaternion(v.quaternion).add(v.position);
+        assert.ok(tip.y>map.falls.height(tip.x,tip.z,true)+1,'Rotor clearance');
+      }
+    }
+    assert.ok(advance(1/fps)&&origin.distanceTo(v.position)<.001,'Land on the same pad');
+  }
+  reset();
+  console.log('Niagara helicopter, rotor clearance and landing at 20, 60 and 120 Hz passed');
 }
 
 {
@@ -1856,7 +1914,7 @@ console.log('Mimico road seams, turns and station access passed');
     assert.deepEqual(q.current,result);
   }
   const {neighbours}=await import('./src/neighbours.js');
-  const district=new T.Scene(),{refresh:update,gather}=neighbours(T,district);
+  const district=new T.Scene(),{refresh:update,gather,flinch}=neighbours(T,district);
   const eye=new T.Vector3(0,2,10),visitor=new T.Vector3(-12.54,0,-9.35);
   const [pigeons,geese,swimmers,west]=district.children;
   assert.equal(district.getObjectByName('York students'),undefined);
@@ -1910,6 +1968,19 @@ console.log('Mimico road seams, turns and station access passed');
   assert.ok(height>2.5,'Pigeons take off near visitor');
   pigeons.getMatrixAt(3*12,m);
   assert.ok(position.setFromMatrixPosition(m).x< -18,'Startled York pigeon changes feeding spot');
+  const runner=previousGeese[0].clone();
+  runner.y=0;
+  for(let frame=0;frame<=520;frame++){
+    const t=26+frame/30;
+    if(frame>12&&frame<=36)runner.x=Math.min(0,runner.x+.16);
+    if(frame>36&&frame<=101)runner.z-=.16;
+    update(eye,t,frame<240?runner:visitor);
+    geese.getMatrixAt(0,m);
+    position.setFromMatrixPosition(m);
+    if(frame===9)assert.ok(flinch(t)>.8,'Direct contact triggers a nip');
+    if(frame===198)assert.ok(position.distanceTo(runner)<.9,'Goose pursues across the plaza');
+  }
+  assert.ok(position.z>56&&position.x<-2,'Goose returned to grazing');
   const plaza=district.getObjectByName('City Hall pigeons');
   const {x,z}=walkSpawn;
   const spawn=new T.Vector3(x,0,z);

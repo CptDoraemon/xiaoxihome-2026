@@ -1,3 +1,4 @@
+import {fallsTour} from './helicopter.js';
 import {carHalfWidth,carHalfLength} from './driving.js';
 import {walkSpawn} from './walk-entry.js';
 import {streetscape} from './promenades.js';
@@ -470,6 +471,7 @@ export function world(T,scene) {
   const tram=transit({...api,barriers,car});
   const west=western({...api,water});
   const fallsApi=fallsRegion.local(api),trail=niagara(fallsApi);
+  const helicopter=fallsTour(api);
   const falls={root:fallsApi.scene,height:fallsRegion.query(trail.height),update:trail.update,surface:fallsRegion.query(trail.surface),destinations:fallsRegion.stops(trail.destinations),
     guide:p=>trail.guide({x:p.x-fallsRegion.dx,y:p.y,z:p.z-fallsRegion.dz})};
   const [tx,ty,tz]=trail.telescope.eye;
@@ -496,13 +498,14 @@ export function world(T,scene) {
   tram.v.traverse(o=>o.castShadow=false);
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
+  helicopter.v.traverse(o=>o.castShadow=false);
   const chargers=[charger,fallsRegion.point(-152.45,-10.85)];
   function updateCar(travel,braking,station,time){
     lead.visible=station!==chargers[0];
     west.lead.visible=station!==chargers[1];
     car.userData.updateVehicle(travel,braking,station,time);
   }
-  return {ice,rink,chargers,updateCar,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z,y)=>barriers.some(test=>test(x,z,y)),update(t,p,waterTime=t){
+  return {helicopter,ice,rink,chargers,updateCar,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z,y)=>barriers.some(test=>test(x,z,y)),update(t,p,waterTime=t){
     water.clock.value=waterTime;
     for(const tick of animate) tick(t,p);
   }};

@@ -40,5 +40,7 @@ export function islandView(aspect){
 export const fallsRegion=region(-270,230);
 export const tunnelEnd=fallsRegion.dx-140;
 export const caveMouth=fallsRegion.dx-158.4;
+// The east-bank path wraps around the hill above the station.
+export const inValley=(x,z)=>x<caveMouth||(x<fallsRegion.dx-125&&z>fallsRegion.dz-5);
 
 export const field=region(5.525,-1.663);

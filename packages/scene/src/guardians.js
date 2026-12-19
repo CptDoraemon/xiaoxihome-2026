@@ -181,11 +181,17 @@ export function lumi(api,x,z){
   doorway(api,g);
 }
 
-function doorway({box},g){
-  for(let i=0;i<=12;i++){
-    const a=i*PI/12;
-    box(0xe2af7c,4.55,-1.64+1.26*sin(a),-1+1.21*cos(a),.63,.44,.36,g).rotation.x=-a;
-  }
+function doorway({T,scene,box},g){
+  // Joined radial sections replace the intersecting flat fronts of the
+  // old rectangular arch blocks. Both jambs end at the spring line.
+  const arch=sculpture(T,scene,g,317);
+  const rings=Array.from({length:15},(_,i)=>{
+    const a=i*PI/14;
+    const point=(x,r)=>[x,-1.55+r*sin(a),-1+r*cos(a)];
+    return [point(4.16,1),point(4.86,1),point(4.86,1.56),point(4.16,1.56)];
+  });
+  arch.skin(rings,rings.map((_,i)=>i%2?0xe2af7c:0xd79d69));
+  arch.finish();
   for(const k of [-1,1]){
     box(0xba8866,4.36,-2.31,-1+k*1.34,.86,1.52,.69,g);
     box(0x633f37,4.61,-1.86,-1+k*1.83,.31,1.84,.42,g);

@@ -1,5 +1,5 @@
 import {insideCar,carScale} from './driving.js';
-import {caveMouth,fallsRegion,woods,field,aquariumSite} from './regions.js';
+import {inValley,fallsRegion,woods,field,aquariumSite} from './regions.js';
 import {guards,guardianRise} from './valley-trails.js';
 
 const {abs,hypot,min,sin,cos,max}=Math;
@@ -31,7 +31,7 @@ const chamber=(x,z)=>hypot(x+16,z-10.75)<2.78;
 export function indoorWalk(map,city,tower,{x,y,z}){
   if(city.active)return city.moving||city.level==='Lobby'||city.level==='Terrace'&&chamber(x,z);
   if(tower.active)return tower.moving||tower.label!=='CN Tower patio';
-  if(x<caveMouth)return y<17.27+guardianRise&&stairs(x,z);
+  if(inValley(x,z))return y<17.27+guardianRise&&stairs(x,z);
   if(x<portal&&map.west.near(x,z))return true;
   if(map.york.indoors(x,z))return y<map.york.roof-.075||abs(x+16)<6.1;
   if(hypot(x-map.park.home[0],z-15)<6.9)return map.park.opening<.95;
@@ -45,9 +45,12 @@ function walkBlock(map,zone,x,y,z){
     case 'threshold':
       return map.cameraBlocked(x,y,z)||y<.24;
     case 'valley':{
+      const heli=map.helicopter.v.position;
+      if(y<heli.y+2.84&&y>heli.y-.2&&
+        (hypot(x-heli.x,z-heli.z)<1.84||abs(x-heli.x)<.57&&z>heli.z&&z<heli.z+5.7))return true;
       const deck=map.falls.surface(x,z,y);
       if(deck!=null&&y<deck+.34)return true;
-      return x>=caveMouth||stairs(x,z)&&y<15.3+guardianRise||
+      return !inValley(x,z)||stairs(x,z)&&y<15.3+guardianRise||
         crown(x,z)&&y<15.99+guardianRise||hypot(x-lumiX,z-lumiZ)<1.9&&y<17.5+guardianRise||map.falls.height(x,z,true)>y-.24;
     }
     case 'cut':
@@ -69,7 +72,7 @@ function walkBlock(map,zone,x,y,z){
 function zoneAt(map,city,tower,{x,y,z}){
   if(tower.active)return 'patio';
   if(city.active)return 'hall';
-  if(x<caveMouth)return 'valley';
+  if(inValley(x,z))return 'valley';
   if(x<-50&&map.west.near(x,z))return 'cut';
   if(map.york.indoors(x,z)&&y>=map.york.roof-.075)return 'roof';
   return '';

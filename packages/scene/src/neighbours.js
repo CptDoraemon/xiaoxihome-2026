@@ -164,6 +164,53 @@ export function neighbours(T,scene){
     [-2.45,48.53,.73,1.32],[2.78,48.06,.86,1.14]];
   const water=[[-1.06,-1.52,.66,1.86],[.69,-2.12,.72,1.22],
     [.79,1.67,.69,1.73],[-1.15,2.56,.75,1.16]];
+  // Follow the runner's actual path around benches and over the footbridges.
+  // Reverse the same path before rejoining the grazing loop.
+  const pursuit=grass.map(()=>({until:0,cooldown:0,last:-Infinity,active:false}));
+  let biteAt=-Infinity;
+  function chase(i,t,p,x,z,heading){
+    const bird=pursuit[i],dt=t-bird.last;
+    bird.last=t;
+    const nearby=abs(p.y)<.9&&abs(p.x)<8&&abs(p.z-53)<8;
+    if(dt>.25||dt<0)bird.active=false;
+    if(!bird.active){
+      if(!nearby||p.y>.12||t<bird.cooldown||hypot(p.x-x,p.z-z)>.36)return;
+      Object.assign(bird,{x,z,heading,active:true,trail:[{x,z}],index:0,until:t+8,cooldown:t+11,next:t+.14,bite:-Infinity});
+    }
+    const distance=hypot(p.x-bird.x,p.z-bird.z);
+    const last=bird.trail.at(-1),travel=hypot(p.x-last.x,p.z-last.z);
+    if(abs(p.y)>1.8||travel>1.6||abs(p.z-53)>16||abs(p.x)>13)
+      bird.until=Math.min(t,bird.until);
+    const angry=t<bird.until;
+    if(angry&&travel>.23)bird.trail.push({x:p.x,z:p.z});
+    const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
+    let budget=(angry?5.2:3.3)*Math.min(dt,.08),step=0,dx=0,dz=0,gap=0;
+    while(budget>0){
+      const target=angry?bird.trail[bird.index+1]||p:bird.trail[bird.index]||{x,z};
+      dx=target.x-bird.x;dz=target.z-bird.z;gap=hypot(dx,dz);
+      if(!angry&&bird.index<0&&gap<.09){bird.active=false;return}
+      const move=Math.min(budget,gap,angry?Math.max(0,distance-.51-step):Infinity);
+      if(move>0){
+        bird.x+=dx*move/gap;
+        bird.z+=dz*move/gap;
+        step+=move;
+        budget-=move;
+      }
+      if(move<gap||target===p||bird.index<0)break;
+      bird.index+=angry?1:-1;
+    }
+    const face=gap>.02?Math.atan2(dx,dz):bird.heading;
+    const delta=face-bird.heading;
+    bird.heading+=bound(Math.atan2(sin(delta),cos(delta)),-11*dt,11*dt);
+
+    if(angry&&distance<.78&&p.y<.24&&t>=bird.next){
+      bird.bite=t;bird.next=t+.87;
+      biteAt=t;
+    }
+    bird.snap=1-smoothstep(abs(t-bird.bite-.115),.025,.15);
+    bird.run=smoothstep(abs(step),.001,.065*Math.max(.04,dt*20));
+    return bird;
+  }
   function goose(t,i,p,swim,west=false){
     const [cx,cz,rx,rz]=(swim?water:grass)[i];
     const seed=1301+i*173+(west?903:swim?401:0);
@@ -179,12 +226,16 @@ export function neighbours(T,scene){
     const heading=Math.atan2(rx*(nextX-u),rz*(nextZ-v));
     const next=Math.atan2(rx*(offset(n+2,1)-nextX),rz*(offset(n+2,2)-nextZ));
     const turn=Math.atan2(sin(next-heading),cos(next-heading));
-    const stride=4*f*(1-f),beat=t*(5.7+noise(seed+2)*2)+seed;
+    const direction=heading+turn*smoothstep(phase,travel,1)+.1*sin(t*.31+seed);
+    const bird=swim?null:chase(i,t,p,x,z,direction);
+    const stride=bird?bird.run:4*f*(1-f);
+    const beat=t*(bird?15:5.7+noise(seed+2)*2)+seed;
     const alert=abs(p.y)<1?1-smoothstep(hypot(p.x-x,p.z-z),.85,2.35):0;
     const feed=(1-stride)*(.5+.5*sin(beat*.32))**2;
-    const neck=lerp(swim?.23+.12*sin(beat*.18):.32+1.77*feed,.1,alert);
-    body.position.set(x,swim?-.79+.033*sin(beat*.45):.042+.016*stride*abs(sin(beat)),z);
-    body.rotation.y=heading+turn*smoothstep(phase,travel,1)+.1*sin(beat*.23);
+    const neck=bird ? .53+1.11*bird.snap:lerp(swim?.23+.12*sin(beat*.18):.32+1.77*feed,.1,alert);
+    const wings=bird&&t<bird.until ? .58+.29*sin(beat*.69):0;
+    body.position.set(bird?.x??x,swim?-.79+.033*sin(beat*.45):.042+.032*stride*abs(sin(beat)),bird?.z??z);
+    body.rotation.y=bird?.heading??direction;
     body.updateMatrix();
     piece(0x917967,0,.22,0,.193,.16,.346);
     piece(cream,0,.209,-.25,.126,.087,.159);
@@ -194,14 +245,14 @@ export function neighbours(T,scene){
     piece(steel,0,h-.015,b+.125,.054,.033,.079);
     for(const k of [-1,1]){
       piece(cream,.075*k,h-.026,b,.024,.047,.079);
-      piece(0x554a46,.135*k,.254,-.058,.076,.105,.279);
+      piece(0x554a46,(.135+.16*wings)*k,.254+.14*wings,-.058,.076+.17*wings,.105,.279,0,k*wings*.82);
       piece(steel,.071*k,.073,k*.075*stride*sin(beat),.032,.088,.049);
     }
   }
-  zone('Landing geese',0,53,9,grass.length,11,(t,i,p)=>goose(t,i,p,false));
+  zone('Landing geese',0,53,22,grass.length,11,(t,i,p)=>goose(t,i,p,false));
   zone('Swimming geese',-11,55,6,water.length,11,(t,i,p)=>goose(t,i,p,true));
   function refresh(eye,t,p){for(const update of zones)update(eye,t,p)}
   zone('York waterfront Canada geese',-42,-12,6,water.length,11,(t,i,p)=>goose(t+4,i,p,true,true));
   zone('City Hall pigeons',-21,26,10,plaza.length,12,squarePigeon);
-  return {refresh,gather};
+  return {refresh,gather,flinch:t=>1-smoothstep(abs(t-biteAt-.16),0,.15)};
 }

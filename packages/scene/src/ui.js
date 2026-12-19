@@ -157,7 +157,7 @@ export function controls(root,options,on,commands){
     notify('Settings reset',1500);
   });
   add(panel,'h3','','Controls');
-  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G enters Walk. Use WASD or hold Move to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. F for the Centre Island tour, C for cockpit. At Gate 1, E boards a parked jet. When driving, W accelerates, S reverses and Space brakes.');
+  add(panel,'p','','Drag to look around. Wheel or pinch to zoom. G enters Walk. Use WASD or hold Move to run. Hold Space or Jump to keep jumping, E to interact, T to travel. Board at either streetcar door when open. E to exit at a stop. Walk into the pink beacon on the Centre Island runway and interact to join the city tour. Interact again to leave. C switches the flight camera. At Gate 1, E boards a parked jet. In Niagara follow the Lumi trail to the helipad. Use Interact to board, Cockpit or Chase to switch views, and Leave to return early. When driving, W accelerates, S reverses and Space brakes.');
   let lastClick=0,count=0;
   const credit=add(panel,'a','','xiaoxihome.com');
   credit.href='https://xiaoxihome.com/';
@@ -211,17 +211,16 @@ export function controls(root,options,on,commands){
   bar.setAttribute('role','group');
   bar.setAttribute('aria-label','Explore mode');
   const modes={};
-  for(const [id,label,icon] of [['orbit','Orbit','orbit'],['walk','Walk','footprints'],['fly','Fly','plane'],['tram','Streetcar','tram-front']]){
+  for(const [id,label,icon] of [['orbit','Orbit','orbit'],['walk','Walk','footprints']]){
     const el=button(bar,label,()=>{
       if(el.getAttribute('aria-pressed')==='true'&&id!=='orbit'){
         canvas.focus({preventScroll:true});
         return;
       }
       if(id==='orbit')commands.view('Overview');
-      else if(id==='tram')commands.tram();
       else commands.mode(id,true,true);
     },id,icon);
-    add(el,'span','',id==='tram'?'TTC':label);
+    add(el,'span','',label);
     modes[id]=el;
   }
   const interact=button(root,'Interact',commands.interact,'offer','hand');

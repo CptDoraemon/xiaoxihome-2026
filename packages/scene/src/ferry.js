@@ -165,7 +165,7 @@ export function ferryRoute(s){
   }
   return {v,update,aboard,hint,seat,destinations:{
     'City ferry pier':[-24,37.6,PI],'Island ferry pier':[0,44.7,0],
-    Lighthouse:[4,59,0],'Island airstrip':[3,66,-PI/2]
+    Lighthouse:[4,59,0],'Island airstrip':[3,66,-PI/2],'Airstrip return':[0,63.36,-2.29]
   }};
 }
 
@@ -260,6 +260,41 @@ export function centreIsland(s){
 // ends of the tour so repeated flights never snap around at touchdown.
 function islandTour(s){
   const {T,group,box,cyl,animate,scene}=s;
+  // A luminous pink boarding zone, open at the top and fading to air.
+  const beacon=group(3,.042,66);
+  beacon.name='Centre Island flight beacon';
+  const pulse=scene.userData.lake.clock;
+  const light=new T.ShaderMaterial({
+    uniforms:{pulse},transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`varying vec2 st;
+      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 st;
+      uniform float pulse;
+      void main(){
+        float fade=pow(1.-st.y,1.65);
+        float band=1.-smoothstep(.0,.045,abs(st.y-fract(pulse*.62)));
+        vec3 tint=mix(vec3(1.,.009,.29),vec3(1.,.2,.67),st.y+band*.34);
+        gl_FragColor=vec4(tint,fade*(.38+.075*sin(pulse*4.)+.44*band));
+        #include <colorspace_fragment>
+      }`
+  });
+  light.forceSinglePass=true;
+  const column=new T.Mesh(new T.CylinderGeometry(1.2,1.2,2.48,32,1,true),light);
+  column.position.y=1.24;
+  beacon.add(column);
+  const ring=new T.Mesh(new T.RingGeometry(1.1,1.22,40),new T.MeshBasicMaterial({color:0xff4fbd,side:T.DoubleSide}));
+  ring.rotation.x=-PI/2;
+  beacon.add(ring);
+  const marker=group(0,2.23,0,beacon);
+  for(const k of [-1,1]){
+    box('!#ff5da9',k*.156,0,0,.442,.115,.115,marker).rotation.z=k*.72;
+    box('!#fff1fd',k*.156,.15,0,.442,.07,.07,marker).rotation.z=k*.72;
+  }
+  animate.push(()=>{
+    const waterTime=pulse.value;
+    marker.position.y=2.21+.14*sin(waterTime*3.4);
+    marker.rotation.y=waterTime*.93;
+  });
   const plane=group(),exterior=twinProp(s,0,0,0,0,.91,plane,true);
   plane.name='Centre Island sightseeing flight';
   const {props,gear}=exterior.userData;
@@ -308,5 +343,5 @@ function islandTour(s){
     const dx=x-plane.position.x,dz=z-plane.position.z;
     return abs(dx)<2.17&&abs(dz)<.65||abs(dx)<.69&&abs(dz)<2.91;
   }
-  return {plane,cycle,occupied,depart(){start=last-6;update(last)}};
+  return {plane,beacon,cycle,occupied,depart(){start=last-6;update(last)}};
 }
