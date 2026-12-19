@@ -384,9 +384,18 @@ function lakeGlass(T,reef,light){
       }`
   });
   glazing.forceSinglePass=true;
+  // A chase camera can still be above the road when the glass is visible
+  // through the arch. Test the opening instead of waiting for the descent.
+  const portal=new T.Box3(new T.Vector3(-79.5,-6.6,8.9),new T.Vector3(-79,-.68,20.1));
+  const frustum=new T.Frustum(),projection=new T.Matrix4();
   function capture(renderer,camera,width,height){
     size.set(0,0);
-    if(!reef.parent.visible||camera.position.y>2)return;
+    if(!reef.parent.visible)return;
+    if(camera.position.y>2){
+      if(camera.position.x<portal.min.x)return;
+      projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      if(!frustum.setFromProjectionMatrix(projection).intersectsBox(portal))return;
+    }
     size.set(width,height);
     ranges.setSize(width,height);
     renderer.setRenderTarget(ranges);

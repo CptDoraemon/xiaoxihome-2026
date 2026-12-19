@@ -63,7 +63,7 @@ function capture(title){
 const suites={
   Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
-  Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
+  Council:[],Bridge:[],TunnelPhone:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -85,7 +85,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -610,7 +610,7 @@ async function run(name){
       const district=host.querySelector('.where').textContent;
       if(district!=='Lake tunnel')throw Error('Stopped in '+district);
     }
-    if(['Tunnel','Through','Fish','Sunlight'].includes(name)){
+    if(['Tunnel','TunnelPhone','Through','Fish','Sunlight'].includes(name)){
       select('Teleport','Hot dog stand');
       capture('Hot dog stand');
       // Walk round the south side and cross after the streetcar leaves.
@@ -632,7 +632,7 @@ async function run(name){
       }
       hold('KeyD',4.75/gaits.Run.speed);
       capture('Western junction');
-      for(const [u,title] of [[-40,'Mimico'],[-52,'Ramp'],[-65,'Descent'],[-75.7,'Before'],[-76.5,'Threshold'],[-78.8,'Entrance'],[-80,'First rib'],[-85,'Inside'],[-94,'Bend']]){
+      for(const [u,title] of [[-40,'Mimico'],[-52,'Ramp'],[-57,'Slope'],[-65,'Descent'],[-75.7,'Before'],[-76.5,'Threshold'],[-78.8,'Entrance'],[-80,'First rib'],[-85,'Inside'],[-94,'Bend']]){
         hold('KeyW',(x-u)/gaits.Run.speed);x=u;
         capture(title);
         await new Promise(requestAnimationFrame);

@@ -1628,6 +1628,22 @@ console.log('Mimico road seams, turns and station access passed');
   const fish=scene.getObjectByName('Tunnel fish');
   assert.ok(fish.count>20&&fish.parent===waterShell.parent);
   assert.ok(scene.getObjectByName('GO corridor').parent!==fish.parent,'Exclude road and rails from underwater range pass');
+  // Check the actual range pass from high above the ramp and facing away.
+  const rampCamera=new T.PerspectiveCamera(52,16/9,.1,500);
+  const draws=[];
+  const renderer={setRenderTarget(){},render(s){draws.push(s)}};
+  map.update(0,new T.Vector3(-51,0,16));
+  for(const x of [-32,-45,-52,-64]){
+    rampCamera.position.set(x,4.5,17);
+    rampCamera.lookAt(-79,-4,15);
+    rampCamera.updateMatrixWorld();
+    map.west.glassPass.capture(renderer,rampCamera,640,360);
+    assert.equal(draws.pop(),fish.parent,'Water visible before descent at '+x);
+    rampCamera.lookAt(0,0,15);
+    rampCamera.updateMatrixWorld();
+    map.west.glassPass.capture(renderer,rampCamera,640,360);
+    assert.equal(draws.length,0,'Skip elevated view away from tunnel');
+  }
   const positions=Array.from({length:fish.count},()=>new T.Vector3());
   const matrix=new T.Matrix4(),point=new T.Vector3();
   for(let t=0;t<=45;t+=.5){

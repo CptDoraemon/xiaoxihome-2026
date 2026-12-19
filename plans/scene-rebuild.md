@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Walk landmark menu, quiet interactions, Niagara signs, Centre Island shore seams and geese verified locally. Production docs rebuilt. Live 0bdba49.
+**Current handover status.** Local bcd4700 plus early Toronto tunnel water verified with geometry, production build and built-in Tunnel, TunnelPhone and Through. Last published 0bdba49.
 
 ## Checkpoints before compaction
 
@@ -554,3 +554,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Travel to lists the shared landmarks only. T, picker and minimap use the same menu. Retain the hidden selector for detailed walkthroughs. E no longer posts a notice without an available action.
 - Smaller cedar trail markers, bilingual Niagara Falls plaque beside the cave, and shortened Centre Island planks meeting the raised coping. Grazing and swimming geese choose independent destinations with pauses and turns.
 - Full geometry and production builds passed, including 72 island seam samples and independent goose pauses. Built-in homepage menu, Valley, ValleyPhone, Niagara, NiagaraPhone, Lumi, CityPier, IslandPier and IslandPierPhone checked. Portrait simulated, no physical handset test.
+- Tunnel follow-up. Replaced the blanket high-camera cutoff with a portal visibility test on the ramp. Added range-pass probes in both directions and a TunnelPhone walkthrough. Geometry and production build passed. Built-in Tunnel, simulated portrait TunnelPhone and Through completed from the hot dog stand. No physical phone test.
