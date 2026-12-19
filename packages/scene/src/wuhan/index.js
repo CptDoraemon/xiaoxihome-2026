@@ -99,6 +99,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     market.reset();
     rice.reset();
     school.reset();
+    hall.records.reset();
     hall.reset();
     middle.reset();
     middle.court.reset();
@@ -114,8 +115,9 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       if(hypot(dx,dz)<.0001&&!h)return;
       middle.court.reset();
     }
-    if(market.active||meal.active||rice.active||school.browsing||flatVisit.viewing){
+    if(hall.records.active||market.active||meal.active||rice.active||school.browsing||flatVisit.viewing){
       if(hypot(dx,dz)<.0001&&!h)return;
+      hall.records.reset();
       market.reset();
       if(meal.active)meal.reset();
       rice.reset();
@@ -151,7 +153,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk&&meal.active)meal.frame(camera);
+    if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
+    else if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
     else if(walk&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
@@ -191,6 +194,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
     if(!walk&&meal.active)meal.reset();
+    if(!walk&&!redraw&&hall.records.active)hall.records.reset();
+    hall.records.update(pulse.value);
     if(!walk){market.reset();middle.court.reset();rice.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
@@ -208,6 +213,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.fog.far=walk?185:1450;
   }
   function dispose(){
+    hall.records.dispose();
     shore.dispose();
     scene.add(labels);
     kit.dispose();

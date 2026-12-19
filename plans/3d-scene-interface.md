@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C12.3 · The Wuhan record shop synthesizes music on demand via Web Audio after interaction. No public API change.
+
 C12.2 · Wuhan H15 now has a continuous four-storey walk with a first-person indoor camera. No public API changes.
 
 C12.1 · Added the H15 cinema exterior and foyer to Wuhan preview. Poster textures are requested on region creation. No public API change.

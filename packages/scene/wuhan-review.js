@@ -122,11 +122,28 @@ for(const button of times)button.onclick=()=>{
   for(const el of times)el.setAttribute('aria-pressed',el===button);
   render();
 };
+let records;
+function stopListening(){
+  records?.reset();
+  $('#listen').hidden=true;
+  $('#listen').textContent='戴耳机试听';
+}
+$('#listen').onclick=()=>{
+  if(!records)return;
+  records.next();
+  $('#listen').textContent=records.title?records.title+' · '+records.action():'戴耳机试听';
+  setPlaying(records.active);
+  render();
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&records?.active){stopListening();$('#listen').hidden=false;setPlaying(false)}
+});
 function viewSelector(id){
   let current=0;
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
+    if(id==='hall'){stopListening();$('#listen').hidden=i!==16}
     if(id==='hall'&&(i===5||i===14))slider.value=0;
     buttons.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
     render();
@@ -188,6 +205,7 @@ async function createView(){
     return advance(time,dt,reduced);
   }
   const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality,redraw:render});
+  records=city.hall.records;
   const initMs=performance.now()-setup;
   const solar=new T.Vector3();
   const camera=new T.PerspectiveCamera(61,1,.04,500);
@@ -235,7 +253,8 @@ async function createView(){
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===17){
+    if(mode===17&&hallView()>=15)records.frame(camera,hallView()===15);
+    else if(mode===17){
       const [x,z]=sheetPoint([582,529]),y=city.elevation(x,z)+.12;
       const advance=Math.min(1,seconds/6);
       const [eye,aim]=[
@@ -557,6 +576,7 @@ function render(dt=0){
   if(mode&&mode!==3&&view)view(t,dt);
 }
 function setPlaying(value){
+  if(!value&&records?.active){stopListening();$('#listen').hidden=false}
   if(!value&&sample)stopSample();
   playing=value;
   play.textContent=value?'暂停':'播放';
@@ -595,7 +615,9 @@ play.onclick=()=>{
 new ResizeObserver(()=>render()).observe(canvas);
 tabs.forEach((tab,i)=>tab.onclick=async()=>{
   setPlaying(false);
+  stopListening();
   mode=i;
+  if(i===17&&hallView()===16)$('#listen').hidden=false;
   tabs.forEach(b=>b.setAttribute('aria-pressed',b===tab));
   for(const el of ['footer','#layers','#ledger','#notes'])$(el).hidden=!!i;
   $('article').classList.toggle('map',i===0);
@@ -636,7 +658,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===17?'C12.2 · 进门右转上楼，沿江一侧三段楼梯折返到四楼。每层可绕中庭一圈。选择「逐层上楼」播放前 27 秒。':i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===17?'C12.3 · 二楼唱片店。选「耳机试听台」再点「戴耳机试听」。试玩时靠近耳机按 E 切歌，移动摘下耳机。':i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

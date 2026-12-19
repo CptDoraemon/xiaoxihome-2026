@@ -895,6 +895,14 @@ const scene=new T.Scene(),map=world(T,scene);
     go(2.71,3.47);
     go(8.61,3.47);
     assert.ok(Math.abs(p.y-floor-2.88)<.01);
+    const {records}=city.hall;
+    go(9.25,2.48);
+    assert.equal(records.action(),'翻看二手碟');
+    records.interact();assert.equal(records.action(),'放回唱片');
+    go(9.25,0);assert.equal(records.action(),'戴耳机试听');
+    records.interact();assert.ok(records.active);
+    go(9.25,2.19);assert.ok(!records.active);
+    go(8.61,2.19);
     function circuit(){
       go(8.61,2.19);go(9.7,2.19);go(9.7,-1.51);
       go(2.71,-1.51);go(2.71,2.19);go(8.61,2.19);
@@ -915,7 +923,7 @@ const scene=new T.Scene(),map=world(T,scene);
       for(const offset of [.86,1.17])assert.ok(city.clear(origin+d,z+edge+offset),'H15 river walk '+d);
     }
     go(2.71,0);go(2.71,3.47);go(8.61,3.47);
-    go(8.61,0);
+    go(8.61,1.35);
     city.move(-.85,0,0,1/60,false);
     assert.ok(p.x>origin+8.1&&Math.abs(p.y-floor-2.88)<.01,'Gallery rail');
     city.spawn('H15 民众乐园');

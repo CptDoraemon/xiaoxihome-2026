@@ -1,3 +1,4 @@
+import {recordShop} from './record-shop.js';
 import {point} from './layout.js';
 import {surface} from './streets.js';
 
@@ -241,6 +242,7 @@ export function minzhong(kit,walls,redraw,body){
   }
   const fixtures=levels.map(()=>[]);
   const interior=interiors(kit,root,outline,fixtures);
+  const records=recordShop(kit,interior,fixtures[1],levels[1],west,axis,base+levels[1],body);
   const walk=circulation(body,fixtures);
   let fill;
   return {
@@ -254,7 +256,7 @@ export function minzhong(kit,walls,redraw,body){
       fill.emissive.set(0x843f19);
     },
     light(sun){fill.emissiveIntensity=.69-.56*sun},
-    ...walk,
+    ...walk,records,
     detail(eye){
       interior.visible=eye.distanceToSquared(root.position)<36*36;
     }
@@ -480,6 +482,7 @@ function stores(kit,hall,fixtures){
   const {group,box,ball,cyl,rod}=kit;
   const colors=[0xe45659,0x34738a,0xf09e32,0xa390cb,0x368977,0xfcb7cf,ivory];
   for(const [i,y] of levels.entries()){
+    if(i===1)continue;
     const p=group(.36,y,-11.201,hall);
     box(bronze,0,.94,0,4.788,1.883,.156,p);
     box(0x432631,0,.88,.092,4.535,1.473,.074,p);
@@ -487,20 +490,7 @@ function stores(kit,hall,fixtures){
     p.name=name+'店面';
     lettering(kit,p,name,1.673,2.543,.401,.173);
     fixtures[i].push([-2.08,2.84,10.351,11.53]);
-    if(i===1){
-      for(let j=-5;j<=5;j++){
-        const x=j*.389;
-        for(let k=0;k<3;k++){
-          const h=.396+k*.371;
-          box(colors[(j+7+3*k)%7],x,h,.179,.331,.332,.055,p);
-          cyl(ink,x,h,.219,.137,.023,.137,p).rotation.x=PI/2;
-          cyl(gold,x,h,.239,.037,.019,.037,p).rotation.x=PI/2;
-        }
-      }
-      for(const h of [.207,.579,.948,1.313])box(rose,0,h,.182,4.439,.039,.209,p);
-      box(bronze,0,.338,.604,2.62,.677,.387,p);
-      for(let j=-6;j<=6;j++)box(colors[(j+7)%7],j*.184,.749,.608,.174,.201,.029,p).rotation.x=-.245;
-    }else if(i===2){
+    if(i===2){
       rod(gold,[-2.09,1.381,.32],[2.09,1.381,.32],.026,p);
       for(let j=-4;j<=4;j++){
         const x=j*.453,c=colors[(j+5)%7];
