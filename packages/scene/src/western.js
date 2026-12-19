@@ -1,3 +1,4 @@
+import {supercharger} from './supercharger.js';
 import {fallsRegion,tunnelEnd} from './regions.js';
 import {cream,steel,gold,white,wood} from './palette.js';
 import {fishShape} from './aquarium.js';
@@ -234,9 +235,10 @@ export function western(api){
     return r>-.69&&r<5.14?a.y:null;
   });
   cave(end);
+  const lead=supercharger(end,-152.45,-7.5,-10.85,-1);
   const train=goTrain(api,section);
   const remoteStation=fallsRegion.query((x,z)=>x<=-140&&x>=-152&&z>-28&&z<-24.6);
-  return {train,section,near,glassPass,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
+  return {train,lead,section,near,glassPass,station:(x,z)=>x<=-39&&x>=-51&&z>7&&z<10.4||remoteStation(x,z)};
 }
 
 // The road stops before the pedestrian crossing. Keep the track separate
@@ -258,9 +260,6 @@ function cave({box,rock,sign,cyl,paths,block,random}){
   rock(stone,-148,y+.58,-17.57,1.26,1,.87);
   for(let i=0;i<4;i++)box(white,-154+i*3.15,y+.012,-12.45,.08,.02,4.55);
   box(white,-149.28,y+.014,-10.27,9.55,.02,.085);
-  box(white,-152.45,y+.86,-10.85,.95,1.72,.41);
-  box(0xdb2834,-152.45,y+.98,-11.08,.61,.95,.1);
-  block(-152.45,-10.85,.95,.5);
   for(let i=0;i<26;i++)box(wood,-140-i*.5,y+.04,-23.5,.23,.08,2.3);
   for(const r of [-1,1])box(steel,-146.5,y+.09,-23.5+r*.68,13,.12,.12);
   box(steel,-152.6,y+.43,-23.5,.32,.86,2.38);

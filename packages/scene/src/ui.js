@@ -291,6 +291,7 @@ export function controls(root,options,on,commands){
     if(picker.disabled!==locked)picker.disabled=locked;
     if(locked&&!locations.hidden)close();
     updateMap(camera,p,current==='walk'&&!blocked&&!locked&&!aboard);
+    if(current!=='walk'&&hint.dataset.power)delete hint.dataset.power;
     const redundant=!interact.hidden&&hint.textContent==='E · '+caption.textContent;
     hint.classList.toggle('sr',redundant);
   }

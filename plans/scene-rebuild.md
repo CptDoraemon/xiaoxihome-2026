@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Published through 693f266 (live toronto-Ct7mcyrz.js). Local camera milestone verified with docs/scene/toronto-Dvn2j20Q.js. Includes Lake skyline and low orbit, room-aware walk camera and terrain checks. Physical phones untested. Preserve concurrent Wuhan files.
+**Current handover status.** Published camera through 54a4159. Local Model 3 and Superchargers verified with toronto-BO2c7LEc.js. Full geometry and builds, desktop and portrait York parking and charging, Contact and Transport passed. No new deployment. Leave unrelated Wuhan changes intact.
 
 ## Checkpoints before compaction
 
@@ -523,3 +523,9 @@ Append implementation results, browser observations, test coverage and the next 
 - The valley uses triangle heights along the chase ray. Rooftops and open decks use their own collision checks. Shifted the council terrace arrival along the aisle and reframed several outdoor arrival views.
 - Orbit reaches 24 cm above the water with a near plane safe for the horizon. Added Lake skyline and clearance around major roofs. Building clearances are approximations, not a full mesh sweep.
 - Geometry tests include 15/60/120 Hz transitions and valley, roof, chamber and lake limits. Production builds passed. IAB checked the actual homepage on desktop and 390 × 844, Lens and LensPhone, plus arrival, council, tower, GO, campus, pier, valley, tunnel, Lumi, transport, crossing and downtown routes. No physical phone or device FPS test.
+
+### Model 3 and Superchargers
+
+- Compact badge-free silver fastback with graphite Y spokes, wider tires, red calipers, rolling wheels, brake and reverse lights. Updated car footprint for road, pedestrians and TTC.
+- Battery now uses 0.25 simulated km per world unit. The 570 km gauge displays tenths of a kilometre, speed and charge status. A stopped car connects within 3.1 world units at York or the cave and stays connected after exiting. Driving away releases the lead. Both stations use a continuous shell with a recessed red lining.
+- Geometry checks included tire contact, 24 charger face rays, reverse parking, exit, charge and disconnect at both sites. Built-in browser Model3 and Model3Phone at York showed 570.0 to 567.6 km then 570.0 after parking and exiting. Contact and Transport passed. Use a fresh walkthrough page for each driving suite because the car stays parked. Cave parking tested by simulation. Physical mobile hardware untested. Production builds passed.

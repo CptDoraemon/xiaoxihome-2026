@@ -260,9 +260,11 @@ async function start(T,root,options,stage,abort){
     yaw=0;pitch=cockpit?.09:.29;
   }
   const charge=battery(map.chargers);
+  let chargeView=0;
   const parkingBay=map.car.position.clone();
   const onRails=()=>riding?.v===map.car&&tram.blocksTrack(map.car.position.x,map.car.position.z);
   function leaveVehicle(){
+    chargeView=0;
     if(riding?.boat){
       const {v,berth,heading}=riding;
       v.position.y=berth.y;
@@ -737,12 +739,18 @@ async function start(T,root,options,stage,abort){
     }else if(riding?.drive){
       const {v,boat}=riding;
       const previous=v.rotation.y,oldX=v.position.x,oldZ=v.position.z;
-      if(!boat&&!charge.range)speed=clamp(speed,-1,1);
+      const brake=keys.has('Space')||keys.has('TouchBrake');
       speed=driveStep(map,riding,speed,dt,{
         throttle:-dz,steer:-dx+axis('ArrowLeft','ArrowRight')+steering,
-        brake:keys.has('Space')||keys.has('TouchBrake')
+        brake,limit:boat||charge.range>0?Infinity:1
       });
-      if(!boat)charge.update(v.position,hypot(v.position.x-oldX,v.position.z-oldZ),dt);
+      if(!boat){
+        const travel=hypot(v.position.x-oldX,v.position.z-oldZ);
+        charge.update(v.position,travel,dt);
+        map.updateCar(speed<0?-travel:travel,brake,charge.station,reduced.matches?0:clock);
+        chargeView=reduced.matches?Number(!!charge.station):
+          T.MathUtils.clamp(chargeView+(charge.station?1:-1)*dt*2.5,0,1);
+      }
       yaw+=v.rotation.y-previous;
       player.visible=!!boat;
       if(boat){
@@ -822,17 +830,26 @@ async function start(T,root,options,stage,abort){
       ?p.z-aquariumSite.dz>17.4?'Pass either side of the tank to reach the tunnel':p.z-aquariumSite.dz<14.6?'Glass tunnel · Koi garden at the north exit':''
       :inPark(p.x,p.z)?'Follow the aisle to home plate':'';
     const movingVehicle=riding?.drive&&!available;
-    const live=movingVehicle?'off':'polite';
+    const carHud=riding?.v===map.car||action?.v===map.car;
+    const live=(movingVehicle||charge.charging&&carHud)?'off':'polite';
     if(ui.hint.getAttribute('aria-live')!==live)ui.hint.setAttribute('aria-live',live);
     let hint=exit&&onRails()?'E · Exit and send car to York':exit?.returnToMarina?'E · Return to marina':movingVehicle
       ?[riding.label,speed<0?'R':'',Math.round(Math.abs(speed)*3.6)+' km/h'].filter(Boolean).join(' · ')
       :riding?(available?'E · Exit':riding.go?.label||riding.label):action?'E · '+action.label:city.label||tower.label||platform||ferry.hint(p)||guide||map.york.label(p.x,p.y,p.z);
-    if(riding?.v===map.car){
-      const status=charge.charging?'Charging':Math.round(charge.range/5.7)+'%';
-      hint+=' · '+status+' · '+Math.round(charge.range)+' km';
+    if(carHud){
+      const status=charge.charging?'Charging':charge.station?'Fully charged':!charge.range?'Low power':
+        charge.range<57?'Low battery':'';
+      const dial=riding?.drive?(speed<0?'R ':'')+Math.round(Math.abs(speed)*10)+' km/h':'';
+      hint=[onRails()&&exit?'Exit sends car to York':dial,status,charge.percent+'%',charge.range.toFixed(1)+' km'].filter(Boolean).join(' · ');
     }
     ui.dest.disabled=city.moving||tower.moving;
     if(!transfer&&ui.hint.textContent!==hint)ui.hint.textContent=hint;
+    if(carHud){
+      const level=charge.percent+'%';
+      if(ui.hint.style.getPropertyValue('--battery')!==level)ui.hint.style.setProperty('--battery',level);
+      const state=charge.station?'connected':charge.percent<10?'low':'drive';
+      if(ui.hint.dataset.power!==state)ui.hint.dataset.power=state;
+    }else if(ui.hint.dataset.power)delete ui.hint.dataset.power;
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55 : riding ? 1.3 : 1.05;
   }
   const solarPoint=new T.Vector3();
@@ -896,7 +913,10 @@ async function start(T,root,options,stage,abort){
     player.visible=mode==='walk';
     transferEffect.root.visible=false;
     advanceTravel();
-    if(riding?.v!==map.car)charge.update(map.car.position,0,dt);
+    if(riding?.v!==map.car){
+      charge.update(map.car.position,0,dt);
+      map.updateCar(0,false,charge.station,reduced.matches?0:clock);
+    }
     if(mode==='walk'){
       if(transfer)clearMovement();
       if(arrival&&keys.size)arrival=null;
@@ -912,7 +932,7 @@ async function start(T,root,options,stage,abort){
     if(mode==='fly'&&!aircraft.visible)view('Airport');
     if(mode!=='orbit'){
       const location=mode==='fly'?(aircraft===map.plane?'Centre Island tour':'Outbound jet'):
-        tram.aboard?'Streetcar':riding?.go?'GO train':riding?.boat?'Speedboat':riding?.drive?'York sedan':
+        tram.aboard?'Streetcar':riding?.go?'GO train':riding?.boat?'Speedboat':riding?.drive?'Tesla Model 3':
         free?'Free flight':city.label||tower.label||district(p);
       if(ui.where.textContent!==location)ui.where.textContent=location;
     }
@@ -947,6 +967,13 @@ async function start(T,root,options,stage,abort){
       d=pose.distance;
       viewPitch=pose.pitch;
       walkFov=pose.fov;
+    }else if(chargeView>0&&riding?.v===map.car){
+      // Look past the post at the rear quarter while the plug is attached.
+      const t=T.MathUtils.smoothstep(chargeView,0,1);
+      angle-=1.08*t;
+      viewPitch=T.MathUtils.lerp(viewPitch,.39,t);
+      focus.y-=.5*t;
+      d=T.MathUtils.lerp(west?.075:d,4.35,t);
     }else if(west&&riding?.drive){
       player.visible=false;
       d=.075;
@@ -973,7 +1000,14 @@ async function start(T,root,options,stage,abort){
       if(free||tower.climb)focus.y+=.085;
     }else if(mode==='walk'&&riding?.drive){
       if(crossing)d=Math.min(4.7,d);
-      d=chaseDistance(map,focus,yaw,viewPitch,d,enclosed,riding.boat);
+      const requested=d;
+      const probe=a=>chaseDistance(map,focus,yaw,a,requested,enclosed,riding.boat);
+      const clear=probe(viewPitch);
+      d=clear;
+      if(!riding.boat&&clear<3.4&&viewPitch<.67){
+        const raised=probe(.67);
+        if(raised>clear+.45){viewPitch=.67;d=raised}
+      }
       driverClose=d<(driverClose?1.7:1.16);
       if(driverClose){
         player.visible=false;

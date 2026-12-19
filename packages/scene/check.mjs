@@ -759,7 +759,9 @@ for(let i=0;i<=512;i++){
   parkedArrival(map,visitor);
   assert.ok(!insideCar(car,visitor.x,visitor.z)&&visitor.distanceTo(car.position)<3,'Arrival beside parked sedan');
   const power=battery(map.chargers);
-  power.update(car.position,570000,1);
+  power.update(car.position,548,42);
+  assert.equal(power.range,433,'Map scale York to Niagara');
+  power.update(car.position,1732,140);
   assert.equal(power.range,0);
   for(const [x,z] of map.chargers){
     const spot={x,z:z+(x<-100?-2.5:2.5)};
@@ -770,6 +772,57 @@ for(let i=0;i<=512;i++){
   power.update(car.position,0,10);
   assert.equal(power.range,48);
   assert.ok(!power.charging);
+  const wheels=car.children.filter(o=>o.name==='Graphite Y spoke wheel');
+  assert.equal(wheels.length,4);
+  for(const wheel of wheels){
+    const box=new T.Box3().setFromObject(wheel);
+    const size=box.getSize(new T.Vector3());
+    assert.ok(size.x>.23&&size.x<.25&&size.y<=.6,'Wide wheels within body envelope');
+    assert.ok(Math.abs(box.min.y)<.01,'Tire contact');
+  }
+  const housings=[];
+  scene.traverse(o=>{if(o.name==='Supercharger housing')housings.push(o)});
+  assert.equal(housings.length,2);
+  for(const housing of housings){
+    for(const side of [-1,1])for(const x of [-.316,.316])for(const y of [.278,.95,1.573]){
+      const point=housing.localToWorld(new T.Vector3(x,y,side*.5));
+      const direction=new T.Vector3(0,0,-side).transformDirection(housing.matrixWorld);
+      const ray=new T.Raycaster(point,direction,0,.4);
+      const hits=ray.intersectObject(housing);
+      assert.equal(hits.length,1,'Single charger face at '+point.toArray());
+    }
+  }
+  const cable=car.getObjectByName('Charging cable');
+  const start=car.position.clone();
+  for(const [x,z] of map.chargers){
+    const side=x<-100?-1:1,y=side<0?-7.5:0;
+    const energy=battery(map.chargers);
+    energy.update(start,600,50);
+    car.position.set(x,y,z+side*5);
+    car.rotation.y=side<0?Math.PI:0;
+    let speed=0;
+    for(let i=0;i<90;i++){
+      const before=car.position.clone();
+      speed=driveStep(map,{v:car},speed,1/60,{throttle:-1,steer:0,brake:i>=40});
+      energy.update(car.position,before.distanceTo(car.position),1/60);
+      if(speed)assert.ok(!energy.station,'No cable while moving');
+    }
+    assert.ok(energy.charging&&energy.range>420,'Recharge after reversing at '+x);
+    map.updateCar(0,false,energy.station,0);
+    car.updateWorldMatrix(true,true);
+    assert.ok(cable.visible&&cable.instanceMatrix.array.every(Number.isFinite));
+    assert.ok(vehicleExit(map,{v:car,drive:true},0)?.point,'Leave car at '+x);
+    for(let i=0;i<130;i++)energy.update(car.position,0,1);
+    assert.equal(energy.range,570);
+    assert.ok(!energy.charging&&energy.percent===100);
+    energy.update(car.position,.15,.05);
+    map.updateCar(.15,false,energy.station,0);
+    assert.ok(!cable.visible&&energy.range<570,'Disconnect on movement');
+  }
+  car.position.copy(start);
+  car.rotation.set(0,Math.PI,0);
+  car.updateWorldMatrix(true,true);
+  console.log('Model 3 consumption, reverse parking, cable and full charge at both bays passed');
 }
 const boat=map.actions.find(a=>a.boat).v;
 for(const ride of [car,map.actions.find(a=>a.boat)]){

@@ -2,11 +2,13 @@ import {deflect} from './contact.js';
 const {sin,cos,abs,sign,min,max,exp}=Math;
 const axis=n=>min(1,max(-1,n));
 
+export const carHalfWidth=.8,carHalfLength=1.52;
+
 // The sedan can be parked away from York. Share this moving footprint
 // across walking, disembarkation and camera probes.
 export function insideCar(car,x,z,padding=.2){
   const dx=x-car.position.x,dz=z-car.position.z,a=car.rotation.y;
-  return abs(dx*cos(a)-dz*sin(a))<.91+padding&&abs(dx*sin(a)+dz*cos(a))<1.89+padding;
+  return abs(dx*cos(a)-dz*sin(a))<carHalfWidth+padding&&abs(dx*sin(a)+dz*cos(a))<carHalfLength+padding;
 }
 
 export function parkedArrival(map,p){
@@ -22,17 +24,20 @@ export function parkedArrival(map,p){
   }
 }
 
-// Range is in kilometres. At either charger a parked car can recover
-// without a driver. Charge tapers above 50% and again above 80%.
+// The map compresses the York to Niagara trip to about 550 world units.
+// Keep the simulated 570 km full range and price the trip at ~138 km.
+export const fullRange=570;
 export function battery(chargers){
-  let range=570,charging=false;
+  let range=fullRange,station=null;
   return {
     get range(){return range},
-    get charging(){return charging},
+    get percent(){return Math.floor(100*range/fullRange)},
+    get station(){return station},
+    get charging(){return !!station&&range<fullRange},
     update(p,metres,dt){
-      range=max(0,range-metres/1000);
-      charging=range<570&&metres===0&&chargers.some(([x,z])=>Math.hypot(p.x-x,p.z-z)<3.1);
-      if(charging)range=min(570,range+dt*(range<285?24:range<456?12:5));
+      range=max(0,range-metres*.25);
+      station=metres<1e-6?chargers.find(([x,z])=>Math.hypot(p.x-x,p.z-z)<3.1):null;
+      if(station)range=min(fullRange,range+dt*(range<285?24:range<456?12:1));
     }
   };
 }
@@ -64,7 +69,7 @@ function traffic(map,x,z,yaw){
 }
 
 const steeringAssist=new WeakMap();
-export function driveStep(map,{v,boat},speed,dt,{throttle,steer,brake}){
+export function driveStep(map,{v,boat},speed,dt,{throttle,steer,brake,limit=Infinity}){
   const steps=Math.ceil(dt*60);
   if(!steps)return speed;
   const step=dt/steps,{position,rotation}=v;
@@ -96,6 +101,7 @@ export function driveStep(map,{v,boat},speed,dt,{throttle,steer,brake}){
       speed=(speed+axis(throttle)*8*step)*exp(-step*(throttle?.35:2));
       speed=max(-5,min(boat?14:13,speed));
     }
+    speed=min(limit,max(-limit,speed));
     if((brake||!throttle)&&abs(speed)<.01)return 0;
     const yaw=rotation.y+axis(steer)*2*step*axis(speed/3);
     const x=position.x+sin(yaw)*speed*step,z=position.z+cos(yaw)*speed*step;

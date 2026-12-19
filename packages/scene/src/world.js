@@ -1,3 +1,4 @@
+import {carHalfWidth,carHalfLength} from './driving.js';
 import {walkSpawn} from './walk-entry.js';
 import {streetscape} from './promenades.js';
 import {iceCreamTruck} from './ice-cream.js';
@@ -57,7 +58,7 @@ export function world(T,scene) {
     const heading=sin(yaw),forward=cos(yaw);
     const height=ground(x,z);
     if(x<fallsRegion.dx-155.5||west.station(x,z)||z>37&&x>-79||height===null||abs(height-previousHeight)>.55||airport.indoors(x,z)||aquarium.indoors(x,z)||hypot(x-ballparkX,z-15)<6.95||york.indoors(x,z))return null;
-    for(const side of [-.87,.87])for(const end of [-1.78,1.78]){
+    for(const side of [-carHalfWidth,carHalfWidth])for(const end of [-carHalfLength,carHalfLength]){
       const a=x+side*forward+end*heading,b=z-side*heading+end*forward;
       const h=ground(a,b);
       if(a<fallsRegion.dx-155.5||west.station(a,b)||h===null||abs(h-height)>(tram.onTrack(a,b)&&tram.onTrack(x,z)?.91:.55)||airport.indoors(a,b)||aquarium.indoors(a,b)||hypot(a-ballparkX,b-15)<6.95||york.indoors(a,b))return null;
@@ -429,7 +430,7 @@ export function world(T,scene) {
   gardens({...s,block,lamp,animate,lanterns});
 
   const york=yorkCampus({...s,T,animate,water});
-  const {car,charger}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate,seats});
+  const {car,charger,lead}=yorkGrounds({...s,T,scene,lamp,block,barriers,actions,animate,seats});
 
   const tower=cnTower({...s,T,water,animate,barriers});
   iceCreamTruck({...s,block,animate,lanterns});
@@ -494,7 +495,12 @@ export function world(T,scene) {
   ferry.v.traverse(o=>o.castShadow=false);
   plane.traverse(o=>o.castShadow=false);
   const chargers=[charger,fallsRegion.point(-152.45,-10.85)];
-  return {ice,rink,chargers,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z,y)=>barriers.some(test=>test(x,z,y)),update(t,p,waterTime=t){
+  function updateCar(travel,braking,station,time){
+    lead.visible=station!==chargers[0];
+    west.lead.visible=station!==chargers[1];
+    car.userData.updateVehicle(travel,braking,station,time);
+  }
+  return {ice,rink,chargers,updateCar,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z,y)=>barriers.some(test=>test(x,z,y)),update(t,p,waterTime=t){
     water.clock.value=waterTime;
     for(const tick of animate) tick(t,p);
   }};

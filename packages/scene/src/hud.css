@@ -83,6 +83,15 @@
   .isles:not(.paused) .offer:after{animation:toronto-beacon 1.55s ease-in-out infinite}
   @keyframes toronto-beacon{0%,100%{transform:scale(.99);opacity:1}55%{transform:scale(1.1);opacity:.3}}
 }
+.isles .hint[data-power]{--level:var(--ice);font-variant-numeric:tabular-nums}
+.isles .hint[data-power=connected]{--level:#64ffbe;color:var(--level)}
+.isles .hint[data-power=low]{--level:var(--gold);color:var(--level)}
+.isles .hint[data-power]::before{
+  content:"";display:inline-block;width:21px;height:10px;vertical-align:middle;margin-right:10px;
+  border:1px solid var(--level);border-radius:2px;padding:1px;
+  background:linear-gradient(to right,var(--level) var(--battery),transparent var(--battery)) content-box;
+  box-shadow:5px 0 0 -3px var(--level);
+}
 .isles .hint,.isles .notice{bottom:calc(var(--bottom) + 74px);left:50%;transform:translateX(-50%);padding:7px 12px;width:max-content;max-width:min(440px,46%);text-align:center;color:white;pointer-events:none}
 .isles .notice{top:25%;bottom:auto}
 .isles .timing{position:absolute;bottom:calc(var(--bottom) + 75px);left:50%;transform:translateX(-50%);width:min(190px,44%);height:10px;border:2px solid white;border-radius:6px;background:linear-gradient(90deg,#183554 60%,#32be89 60% 90%,#183554 90%)}

@@ -1,3 +1,4 @@
+import {carHalfWidth,carHalfLength} from './driving.js';
 import { stations } from './stations.js';
 import { streetcar } from './streetcar.js';
 import { steel, gold, cream, wood } from './palette.js';
@@ -16,10 +17,10 @@ function overlap(tx,tz,angle,x,z,yaw){
   const dx=x-tx,dz=z-tz;
   if(dx*dx+dz*dz>49)return false;
   const c=abs(cos(angle-yaw)),s=abs(sin(angle-yaw));
-  return abs(dx*cos(angle)-dz*sin(angle))<1.24+.87*c+1.78*s&&
-    abs(dx*sin(angle)+dz*cos(angle))<4.18+1.78*c+.87*s&&
-    abs(dx*cos(yaw)-dz*sin(yaw))<.87+1.24*c+4.18*s&&
-    abs(dx*sin(yaw)+dz*cos(yaw))<1.78+4.18*c+1.24*s;
+  return abs(dx*cos(angle)-dz*sin(angle))<1.24+carHalfWidth*c+carHalfLength*s&&
+    abs(dx*sin(angle)+dz*cos(angle))<4.18+carHalfLength*c+carHalfWidth*s&&
+    abs(dx*cos(yaw)-dz*sin(yaw))<carHalfWidth+1.24*c+4.18*s&&
+    abs(dx*sin(yaw)+dz*cos(yaw))<carHalfLength+4.18*c+1.24*s;
 }
 
 // Measure distance from City Hall. Local -Z follows the rails, +X faces

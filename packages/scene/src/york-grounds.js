@@ -1,4 +1,6 @@
-import {cream, red, white, wood} from './palette.js';
+import {supercharger} from './supercharger.js';
+import {model3} from './model-3.js';
+import {cream, white, wood} from './palette.js';
 import {fountainWater} from './fountain.js';
 
 const dark=0x393b42, lawn=0x83a144, curb=0xe2ba9b;
@@ -206,57 +208,13 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   box(curb,lotX,.075,lotZ-2.22,1.52,.15,.23);
 
   const chargeX=lotX-2.88, chargeZ=lotZ-2.03;
-  box(curb,chargeX,.08,chargeZ,1.11,.16,.58);
-  for(const x of [-.31,.31]){
-    box(white,chargeX+x,.86,chargeZ,.16,1.54,.37);
-    box(red,chargeX+x*.75,.91,chargeZ+.024,.075,1.14,.38);
-  }
-  box(white,chargeX,1.57,chargeZ,.78,.26,.37);
-  box(white,chargeX,.22,chargeZ,.78,.25,.37);
-  box('!#97f2dd',chargeX,1.58,chargeZ+.19,.22,.052,.018);
-  for(let i=0;i<9;i++){
-    const point=j=>[chargeX+.23*Math.cos(j*Math.PI/9),1.31-.84*Math.sin(j*Math.PI/9),chargeZ+.24];
-    rod(dark,point(i),point(i+1),.029);
-  }
-  block(chargeX,chargeZ,.81,.41);
+  const lead=supercharger({T,group,box,rod,block},chargeX,0,chargeZ);
   gardenLight(-28.15,-24.38);
 
   const car=group(lotX+2.88,0,lotZ);
-  car.name='York silver sedan';
+  car.name='Tesla Model 3';
   car.rotation.y=Math.PI;
-  const silver=0xbfc4ca;
-  function shell(sections,color,roughness,metalness) {
-    const vertices=[], indices=[];
-    for(const [z,y,width,h] of sections){
-      vertices.push(-width,y,z,-width*.85,y+h*.7,z,-width*.55,y+h,z,
-        width*.55,y+h,z,width*.85,y+h*.7,z,width,y,z);
-    }
-    for(let i=0;i<sections.length-1;i++) for(let j=0;j<5;j++){
-      const a=i*6+j;
-      indices.push(a,a+1,a+6,a+1,a+7,a+6);
-    }
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide}));
-    mesh.castShadow=true;
-    car.add(mesh);
-  }
-  box(silver,0,.46,0,1.66,.4,3.66,car);
-  shell([[-1.96,.39,.68,.13],[-1.62,.53,.91,.17],[-.82,.54,.92,.32],
-    [.55,.54,.93,.29],[1.52,.48,.9,.21],[1.96,.39,.69,.13]],silver,.34,.44);
-  shell([[-.99,.72,.75,.035],[-.5,.79,.71,.51],[.34,.78,.7,.52],[.98,.71,.76,.04]],0x234356,.2,.24);
-  for(const side of [-1,1]){
-    box(silver,side*.95,.89,.41,.24,.12,.16,car);
-    box('!#fff2d9',side*.58,.56,1.83,.39,.055,.10,car).rotation.y=side*.28;
-    box('!#d74443',side*.63,.56,-1.85,.36,.065,.11,car).rotation.y=-side*.3;
-    for(const z of [-1.17,1.18]){
-      cyl(0x242328,side*.83,.32,z,.315,.23,.315,car).rotation.z=Math.PI/2;
-      cyl(0x9ba3ad,side*.952,.32,z,.19,.02,.19,car).rotation.z=Math.PI/2;
-    }
-  }
-  box(0x283036,0,.38,1.85,.78,.105,.11,car);
-  actions.push({v:car,label:'Drive',drive:true});
-  return {car,charger:[chargeX,chargeZ],parking:[-21.15,-24.25],garden:[-16,-25],plaza:[-13,-9.35]};
+  car.userData.updateVehicle=model3(T,car);
+  actions.push({v:car,label:'Drive Model 3',drive:true});
+  return {car,lead,charger:[chargeX,chargeZ],parking:[-21.15,-24.25],garden:[-16,-25],plaza:[-13,-9.35]};
 }
