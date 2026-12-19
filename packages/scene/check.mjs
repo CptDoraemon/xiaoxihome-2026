@@ -867,6 +867,26 @@ const scene=new T.Scene(),map=world(T,scene);
     follow(15.68,6.86);
     console.log('C11 café sightline, west lane, food stalls, trolley stop and east exit passed');
   }
+  {
+    city.spawn('H15 民众乐园');
+    const p=city.body.position,x=p.x,z=p.z;
+    const hall=city.scene.getObjectByName('民众乐园');
+    hall.updateMatrixWorld(true);
+    for(const [name,side] of [['魔戒海报',-1],['哈利波特海报',1]]){
+      const print=hall.getObjectByName(name);
+      const center=print.getWorldPosition(new T.Vector3());
+      assert.equal(Math.sign(center.z-z),side);
+      const eye=new T.Vector3(x-2,p.y+1.5,z);
+      const hit=new T.Raycaster(eye,center.sub(eye).normalize()).intersectObject(hall,true);
+      assert.equal(hit[0]?.object.name,name);
+    }
+    for(const dx of [.06,-.06]){
+      for(let n=0;n<96;n++)city.move(dx,0,0,1/60,false);
+      assert.ok(Math.abs(p.x-x-(dx>0?5.76:0))<.01);
+    }
+    assert.ok(!city.clear(x+7.18,z));
+    console.log('C12 poster sightlines, arch and foyer round trip passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

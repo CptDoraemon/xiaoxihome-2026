@@ -8,6 +8,7 @@ import {residence} from './residence.js';
 import {walker} from '../contact.js';
 import {secondary} from './secondary.js';
 import {primary} from './primary.js';
+import {minzhong} from './minzhong.js';
 import {liuduqiao} from './liuduqiao.js';
 import {computerMarket} from './computer-market.js';
 import {friedRice} from './fried-rice.js';
@@ -19,7 +20,7 @@ const {abs,hypot,PI,sin,cos}=Math;
 const bridge=crossings[0].name,airport='天河机场';
 const overview=180;
 
-export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality}){
+export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality,redraw}){
   const kit=stage(T,studio,true);
   const {scene,animate}=kit;
   const shore=ground(T,kit);
@@ -29,6 +30,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const avatar=explorer(kit),{body}=avatar;
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
+  const hall=minzhong(kit,walls,redraw);
   const alley=liuduqiao(kit,walls);
   const market=computerMarket(kit,walls,body);
   const rice=friedRice(kit,walls,body);
@@ -37,6 +39,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
+  hall.lights();
   flatVisit.lights();
   market.lights();
   alley.lights();
@@ -132,7 +135,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       if(sign){dx+=correction*c;dz-=correction*s}
     }
     pedestrian.move(dx,dz,h);
-    const groundY=market.floor(p.x,p.z,elevation(p.x,p.z));
+    const groundY=hall.floor(p.x,p.z,market.floor(p.x,p.z,elevation(p.x,p.z)));
     const grade=middle.floor(p.x,p.z,rice.floor(p.x,p.z,groundY));
     p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12+h;
     const dist=hypot(p.x-x,p.z-z);
@@ -195,6 +198,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     updateBridgeLights();
     flatVisit.light(water.sunlight.value);
     market.light(water.sunlight.value);
+    hall.light(water.sunlight.value);
     alley.light(water.sunlight.value);
     lightTower(water.sunlight.value);
     scene.background.copy(scene.fog.color);

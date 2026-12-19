@@ -20,7 +20,6 @@ const masses={
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
  H07:[[933,299,27,64,11],[992,279,49,20,13],[977,346,21,28,9],[1016,303,35,12,8]],
  H11:[[829,279,52,22,12],[849,328,37,35,8],[819,396,37,14,8],[827,437,44,18,11]],
- H15:[[614,522,47,16,16],[594,540,17,12,15]],
  H17:[[284,659,63,28,9],[284,709,60,23,10]],
  H18:[[376,661,21,17,4],[419,642,30,10,4]],
  W02:[[676,907,30,19,11],[740,842,22,29,8]],
@@ -43,9 +42,9 @@ export function buildStudy(T,kit){
     walls.push([x,z,w*unit/2,d*unit/2,h]);
   }
   for(const list of Object.values(masses))for(const m of list)volume(...m);
-  // Paired facades make the two school crossings readable from street level.
+  // Temporary entrance until the supermarket pass.
   for(const [label,u,v,w,angle] of [
-    ['家乐福',329,683,3.5,Math.PI/2],['民众乐园',586,529,3.7,-Math.PI/2]
+    ['家乐福',329,683,3.5,Math.PI/2]
   ]){
     const [x,z]=point([u,v]),gate=group(x,elevation(x,z),z);
     gate.rotation.y=angle;

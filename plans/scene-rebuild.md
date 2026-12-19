@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 ready for review. Await approval before C12. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior and vestibule ready for review. Await approval before C12.2 atrium. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -756,3 +756,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Enter the brick arch from H09. The west lane has a corner store, laundry, a bamboo bed and a sleeping dog. The east lane leads past outdoor supper tables to the domed brick corner and the trolley stop. Boarding belongs to D3.
 - Review at #alley or travel to H14. Check the café sightline through the arch, walk both lanes and continue past the stop to the east exit. The review includes eleven views. The ice stall serves 阿里山蜜豆冰 on a steel plate beside a green ice shaver. The barber has a single horizontal sign beside 佐尔美时装. LED menus replace lanterns along the lanes. Play 宵夜摊 to see chasing borders and hard on/off blinking. Single lines blink together. Paired lines alternate and then hold together. Reduced motion keeps all lines lit. Counter labels are removed. LED lettering uses a small glyph mask baked once into the existing texture. Inspect 理发店 up close and 宵夜摊 down the lane. Try 街坊里巷 at dusk and 宵夜摊 at night.
+
+## C12.1 · H15 Minzhong entrance
+
+- Review #hall or travel to H15. The rounded west entry faces H14. Original gold ring and owl prints are 200 × 280 WebP textures loaded only with Wuhan. Follow the fanlight through the foyer. Check both poster sightlines and the walk back to the pavement.
+- The doors at the back and upper galleries are scenery for this pass. C12.2 covers the glass atrium and stage. Review records, fashion and ticketing separately afterwards.

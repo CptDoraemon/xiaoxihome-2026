@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C12.1 · Added the H15 cinema exterior and foyer to Wuhan preview. Poster textures are requested on region creation. No public API change.
+
 C05 / C11 · H12 has shared dot-matrix signs, folding tables and seated noodle actions. H14 adds 佐尔美时装. No API change.
 
 C11 · H14 LEDs blink by line and stay lit with reduced motion. No API change.

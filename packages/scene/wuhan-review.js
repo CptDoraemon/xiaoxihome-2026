@@ -132,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const hallView=viewSelector('hall');
 const alleyView=viewSelector('alley');
 const marketView=viewSelector('market');
 const riceView=viewSelector('rice');
@@ -165,7 +166,7 @@ async function createView(){
     if(time==='Auto'&&mode>=6)return solarClock(T)(time,cursor,true);
     return advance(time,dt,reduced);
   }
-  const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
+  const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality,redraw:render});
   const initMs=performance.now()-setup;
   const solar=new T.Vector3();
   const camera=new T.PerspectiveCamera(61,1,.04,500);
@@ -213,7 +214,21 @@ async function createView(){
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===16){
+    if(mode===17){
+      const [x,z]=sheetPoint([582,529]),y=city.elevation(x,z)+.12;
+      const advance=Math.min(1,seconds/6);
+      const [eye,aim]=[
+        [[-4.69,3.24,9.38],[3.91,4.55,0]],
+        [[-5.31,1.65,0],[1,2.19,0]],
+        [[6.17,1.61,-5.29],[2.16,2.33,-2.13]],
+        [[-.587,1.48,-2.92],[1.02,1.48,-1.53]],
+        [[-.587,1.48,2.92],[1.02,1.48,1.53]],
+        [[-1.45+advance*5.34,1.54,0],[6.1,2.16,-.38]],
+        [[1.69,14.51,7.86],[4.14,8.86,0]]
+      ][hallView()];
+      camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
+      camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
+    }else if(mode===16){
       const [x,z]=sheetPoint([455,505]);
       const [eye,aim]=[
         [[.45,1.44,-2.39],[.56,2.61,3.42]],
@@ -555,6 +570,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#hall').hidden=i!==17;
   $('#alley').hidden=i!==16;
   $('#market').hidden=i!==15;
   $('#rice').hidden=i!==14;
@@ -588,12 +604,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===17?'C12.1 · 从六渡桥看圆角门头，沿街看橱窗和双幅海报。选「进门」播放前六秒，走入门厅。':i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#hall')tabs[17].click();
 if(location.hash==='#alley')tabs[16].click();
 if(location.hash==='#market')tabs[15].click();
 if(location.hash==='#rice')tabs[14].click();
