@@ -1,6 +1,6 @@
 # 3D scene interface
 
-A4.4 · Wuhan preview now lists 31 parcels. Use H14 六渡桥与小巷 for the former H18 market with distinct eyewear, cap, phone and book counters. No changes to the host API or standard scene.
+A4.4 · Wuhan preview now lists 31 parcels. Use H14 六渡桥与小巷 for the former H18 market with distinct eyewear, cap, phone and book counters. The south alley adds a barbecue and fried noodle cart. No changes to the host API or standard scene.
 
 C12.3 · The Wuhan record shop synthesizes music on demand via Web Audio after interaction. No public API change.
 

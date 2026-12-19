@@ -17,7 +17,7 @@ function paving({T},root){
   // Patchwork concrete over the surveyed routes, following their grade.
   for(let i=-18;i<19;i++)for(let j=0;j<43;j++){
     const x=i*.704,z=1.78+j*.668;
-    if(z>Math.min(30.5,25.8-.55*x)||x>10&&z>20)continue;
+    if(z>Math.min(30.5,26.98-.59*x)||x>10&&z>20)continue;
     const h=(u,v)=>streetY(u,v)-.014;
     const a=x+.704,b=z+.668;
     pos.push(x,h(x,z),z,x,h(x,b),b,a,h(a,z),z,a,h(a,z),z,x,h(x,b),b,a,h(a,b),b);
@@ -202,28 +202,37 @@ function kiosk(kit,p){
   }
 }
 
-function supper(kit,p,hot){
+function supper(kit,p,hot,noodles=false){
   const {box,cyl,ball,rod,group}=kit;
-  neighbour(kit,p,-.28,.39,0,hot?pink:chalk);
+  neighbour(kit,p,noodles?.26:-.28,.39,0,noodles?jade:hot?pink:chalk);
   box(steel,0,.448,1,2.585,.894,.568,p);
   box(roof,0,.924,1,2.641,.062,.623,p);
   box(hot?brick:blue,0,.739,1.294,2.56,.136,.02,p);
   box(chalk,0,.627,1.294,2.56,.036,.02,p);
-  const pan=group(-.277,.974,1,p);
+  const pan=group(noodles?.26:-.277,.974,1,p);
   if(hot){
     cyl(dark,0,.075,0,.304,.154,.304,pan);
     for(const s of [-1,1])box(dark,s*.341,.138,0,.124,.034,.054,pan);
-    for(let j=0;j<28;j++){
+    if(noodles){
+      for(let j=0;j<14;j++){
+        const a=j*2.4;
+        const loop=kit.part('ring',j%2?0xffce82:0xe8a758,.098*cos(a),.174+j*.004,.098*sin(a),.117,.079,.72,pan);
+        loop.rotation.set(PI/2,0,a);
+        box(j%2?jade:red,.163*sin(a),.226,.138*cos(a),.053,.022,.029,pan).rotation.y=a;
+      }
+      box(dark,-.75,.977,1,.878,.055,.464,p);
+      for(let i=0;i<8;i++)box('!#ff5a17',-1.09+.097*i,1.008,1,.052,.022,.358,p);
+    }else for(let j=0;j<28;j++){
       const a=j*2.4,r=.045*Math.sqrt(j);
       const color=[0xb56535,0xe8ba77,red,jade];
       kit.rock(color[j%4],r*sin(a),.174,r*cos(a),.052,.047,.064,pan).rotation.y=a;
     }
     steam(kit,pan,0,.178);
-    rod(steel,[-.178,1.108,.74],[-.116,1.041,1.135],.026,p);
+    rod(steel,[.099,.134,-.26],[.161,.067,.135],.026,pan);
     for(let j=0;j<7;j++){
-      const x=-1.124+j*.083;
-      rod(bamboo,[x,1.004,.744],[x,1.004,1.285],.011,p);
-      for(let t=0;t<3;t++)box(t%2?0xc26335:0x813a1a,x,1.008,.82+t*.091,.069,.066,.08,p);
+      const x=-1.124+j*(noodles?.12:.083);
+      rod(bamboo,[x,1.032,.744],[x,1.032,1.285],.011,p);
+      for(let t=0;t<3;t++)box(t%2?0xc26335:0x813a1a,x,1.042,.82+t*.091,.069,.066,.08,p);
     }
   }else{
     // Shaved ice on a shallow steel platter with two spoons.
@@ -255,11 +264,71 @@ function supper(kit,p,hot){
       rod(pink,[x,1.091,1],[x+.042,1.288,1.002],.013,p);
     }
   }
-  for(let j=0;j<5;j++)cyl(chalk,.382,.995+j*.058,.953,.156,.091,.156,p);
+  for(let j=0;j<5;j++)cyl(chalk,noodles?-.15:.382,.995+j*.058,.953,.156,.091,.156,p);
   if(hot)for(const x of [.729,.988]){
     cyl(x>.8?red:gold,x,1.074,1,.093,.23,.093,p);
     cyl(chalk,x,1.202,1,.063,.055,.063,p);
   }
+}
+
+function backLanes(kit,at,solid,back){
+  const {box,rod,cyl,ball}=kit;
+  // Recessed doors and surface wiring on the otherwise blind end walls.
+  for(const [i,[x,z,s,d,n]] of [
+    [-9.545,21.35,1,3.22,3],[-7.29,21.22,-1,2.98,4],
+    [2.21,21.21,1,2.85,3],[4.51,20.91,-1,2.12,2],
+    [-9.505,27.51,1,2.92,2],[-7.135,27.28,-1,2.72,3],[-3.705,27.28,1,2.72,3]
+  ].entries()){
+    const f=at(x,z,s*PI/2,back);
+    upper(kit,f,d,n,2+i);
+    box(i%2?jade:rust,-.28,1,.021,.926,2,.06,f);
+    for(let j=0;j<3;j++)box(i%2?0xf3b457:0x40525b,-.55+.27*j,1.49,.061,.219,.74,.024,f);
+    box(steel,.062,.884,.088,.047,.188,.053,f);
+    box(i%2?blue:jade,-.28,2.17,.279,1.34,.061,.65,f).rotation.x=.187;
+    for(let j=0;j<=i%3;j++){
+      const u=.39+j*.229;
+      box(steel,u,1.54,.053,.206,.33,.119,f);
+      box(dark,u,1.593,.118,.136,.083,.02,f);
+      rod(dark,[u,1.7,.072],[u,2.508,.072],.016,f);
+    }
+    for(let j=0;j<3;j++)box(dark,0,2.45+.048*j,.079,d,.022,.026,f);
+    if(i%2===0)kit.ball('!#ffcd79',-.28,2.057,.218,.067,.099,.067,f);
+    if(i===6||i===1)led(kit,kit.group(.64,1.081,.048,f),[[i===6?'冰啤酒':'配钥匙','#ffcc56']],.712,.297,'#ff3930');
+  }
+  for(const [x,z,stack] of [[-13.29,27.6,2],[-6.51,25.62,3],[-3.32,28.16,2],[6.38,22.27,1]]){
+    const p=at(x,z,.17*sin(x),back);
+    for(let j=0;j<stack;j++){
+      const color=[blue,red,jade][j],y=.135+j*.255;
+      box(color,0,y,0,.524,.243,.368,p);
+      box(color,0,y+.106,0,.547,.048,.39,p);
+      for(const s of [-1,1])box(roof,0,y+.046,s*.187,.186,.046,.016,p);
+    }
+    for(let j=0;j<8;j++){
+      const u=(j%4-1.5)*.12,v=j<4?-.09:.09,y=stack*.255;
+      if(stack===2){
+        cyl(jade,u,y+.076,v,.049,.159,.049,p);
+        cyl(jade,u,y+.182,v,.022,.087,.022,p);
+        cyl(gold,u,y+.225,v,.028,.021,.028,p);
+      }else ball(j%2?0x689542:0xa7c650,u,y+.029,v,.065,.084,.08,p);
+    }
+    solid(x,z,.55,.4);
+  }
+  bike(kit,at(-11.38,23.24,PI,back),true);
+  solid(-11.38,23.24,1.75,.45);
+}
+
+function southCart(kit,p){
+  const {box,rod,group}=kit;
+  p.name='南巷烧烤炒粉';
+  supper(kit,p,true,true);
+  for(const s of [-1,1]){
+    rod(steel,[s*1.22,.83,.81],[s*1.22,2.36,.81],.029,p);
+    kit.part('ring',dark,s*.95,.138,1.295,.139,.139,.91,p);
+  }
+  box(red,0,2.38,.7,2.81,.083,1.45,p).rotation.x=.085;
+  box('!#ffedb2',0,2.263,1.164,2.31,.065,.067,p);
+  box(roof,0,2.61,1.283,2.34,.554,.127,p);
+  led(kit,group(0,2.61,1.36,p),[['烧烤  炒粉','#ffdd61']],2.29,.507,'#ff4028');
 }
 
 function table(kit,p){
@@ -383,7 +452,8 @@ function shopLights(root){
       vec2 strip=vec2(abs(alleyP.z-16.8)-1.52,alleyP.y-.47);
       float market=(1.-smoothstep(10.,13.,abs(alleyP.x)))*smoothstep(.2,.65,alleyPower);
       outgoingLight+=diffuseColor.rgb*mix(vec3(1.,.77,.48),vec3(.65,.85,1.),.5+.5*sin(1.44*alleyP.x))*market*2.3/(1.+dot(strip,strip));
-      float pool=2.3/(.92+dot(buffet,buffet))+1.8/(.94+dot(snack,snack))
+      vec3 cart=alleyP-vec3(-1.79,.42,26.12);
+      float pool=2.74/(1.+dot(cart,cart))+2.3/(.92+dot(buffet,buffet))+1.8/(.94+dot(snack,snack))
         +1.56/(1.+dot(bed,bed))+1.96/(1.+dot(table,table));
       outgoingLight+=diffuseColor.rgb*alleyPower*(vec3(1.,.51,.19)*pool+vec3(.36,.64,1.)*1.4/(.91+dot(ice,ice)));
       #include <opaque_fragment>`);
@@ -401,13 +471,15 @@ function overhead(kit,p){
     for(const s of [-1,1])box(chalk,x+s*.299,y+5.26,z,.099,.143,.089,p);
     box(steel,x,y+1.791,z,.25,.439,.279,p);
   }
+  // Rear runs anchor directly to brickwork on either side of the lanes.
+  poles.push([-10.81,22.7],[-10.15,26.12],[-5.89,25.99],[-4.94,22.59],[1.83,22.55],[5.07,20.37],[-9.61,20.44],[-7.19,21.96]);
   function run(a,b,h,sag,offset,dia,color){
     const [x,z]=poles[a],[u,v]=poles[b];
     const peg=t=>[x+(u-x)*t+offset,h+streetY(x,z)*(1-t)+streetY(u,v)*t-sag*4*t*(1-t),z+(v-z)*t];
     for(let j=0;j<8;j++)rod(color,peg(j/8),peg((j+1)/8),dia,p);
     return peg;
   }
-  for(const [a,b] of [[0,1],[0,2],[1,2],[1,6],[2,4],[3,4],[5,6],[0,5],[1,3]]){
+  for(const [a,b] of [[0,1],[0,2],[1,2],[1,6],[2,4],[3,4],[5,6],[0,5],[1,3],[7,8],[8,9],[9,10],[7,10],[11,12],[13,14]]){
     for(let j=-1;j<=1;j++)run(a,b,5.29,.45+.156*j+.16*sin(a*b),j*.293,.015,dark);
     run(a,b,4.39,.93+.23*sin(b),0,.022,dark);
   }
@@ -418,10 +490,11 @@ function overhead(kit,p){
     rod(roof,[x,y,z],[x,y-.101,z],.026,p);
     kit.ball(j%2?'!#ffca5a':'!#fff4be',x,y-.15,z,.059,.081,.059,p);
   }
-  for(const [a,b] of [[0,2],[5,6],[3,4]]){
-    const peg=run(a,b,3.863,.244,0,.014,bamboo);
-    for(let j=1;j<=5;j++){
-      const [x,y,z]=peg(j/6);
+  for(const [a,b] of [[0,2],[5,6],[3,4],[7,8],[9,10],[11,12],[13,14]]){
+    const peg=run(a,b,a>=7?3.45:3.863,.244,0,.014,bamboo);
+    const count=a>=7?3:5;
+    for(let j=1;j<=count;j++){
+      const [x,y,z]=peg(j/(count+1));
       const shirt=group(x,y,z,p);
       shirt.rotation.y=-Math.atan2(poles[b][1]-poles[a][1],poles[b][0]-poles[a][0]);
       const c=colors[(a+j)%7];
@@ -650,7 +723,8 @@ export function liuduqiao(kit,walls){
     for(const s of [-1,1]){
       const f=at(x,z+s*d/2,s>0?0:PI,root);
       upper(kit,f,w,n,i+(s===1?0:1));
-      frontage(local,f,w,i,south===(s===1)?title:'');
+      const rear=i===10?'卤 菜':i===12?'杂 货':i===14?'缝 补':'';
+      frontage(local,f,w,i,south===(s===1)?title:rear);
     }
     if(i===2||i===7||i===5||i===6||i===0||i===9){
       const s=i===7||i===0?-1:1;
@@ -715,6 +789,11 @@ export function liuduqiao(kit,walls){
   }
   const back=group(0,0,0,root),evening=[];
   const night=bazaar({...local,animate:evening},at,solid,back);
+  backLanes(local,at,solid,back);
+  southCart(local,at(-1.94,25.12,0,back));
+  solid(-1.94,25.85,2.65,1.27);
+  table(kit,at(.78,25.57,0,back));
+  solid(.78,25.57,2.21,1.05);
   bike(kit,at(-4.87,25.4,PI,back),true);
   solid(-4.87,25.4,1.75,.44,1.6);
   neighbour(kit,at(-9.77,23.37,0,back),0,0,1.09,blue);

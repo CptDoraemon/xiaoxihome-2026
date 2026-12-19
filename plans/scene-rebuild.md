@@ -775,3 +775,4 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Keep the H14 arch and retire the separate H18 stop. The through street ends at the western junction. Two cross passages link the night market to the back lane. The 16 counters stay in place while the canopies, stock and shoppers appear at dusk. Review via #alley → 夜间 → 夜市俯瞰 / 逛夜市. Check the rear loop on foot and retain the A4.3 survey for comparison.
 - Only one booth repairs phones. The other projecting signs mark sunglasses, baseball caps and secondhand books.
+- The south cart faces the river beside a shared table. Check #alley → 南巷烧烤炒粉 and 街坊支巷 for the rear doors, laundry, meter boxes and crates. Existing building footprints remain fixed.
