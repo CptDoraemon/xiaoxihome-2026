@@ -3,6 +3,7 @@ import {sea,station,halfRoad} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
+import {lightBridge} from './bridge-light.js';
 import {buildStudy} from './massing.js';
 
 const {abs,hypot,PI,sin,cos}=Math;
@@ -21,6 +22,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pulse={value:0};
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
+  const updateBridgeLights=lightBridge(T,scene,water);
   for(const moving of [body,flat,beacon])moving.traverse(o=>o.castShadow=false);
   const p=body.position;
   const atmosphere=lighting(T,scene,kit.sun,kit.sky,water,advanceSun);
@@ -135,6 +137,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     elapsed+=dt;
     water.clock.value+=dt*(reduced?.4:1);
     transitioning=atmosphere(time,dt,reduced);
+    updateBridgeLights();
     scene.background.copy(scene.fog.color);
     scene.fog.near=walk?55:490;
     scene.fog.far=walk?185:1450;

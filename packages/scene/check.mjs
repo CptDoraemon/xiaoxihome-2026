@@ -321,16 +321,47 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(city.water.solar.value.equals(water.solar.value));
     assert.equal(city.water.sunlight.value,water.sunlight.value);
   }
+  const pools=city.scene.getObjectByName('Bridge lamp pools');
+  assert.equal(pools.count,12);
+  assert.equal(pools.material.uniforms.power,city.water.bridgePower);
+  assert.ok(!water.bridgePower,'Wuhan bridge lighting must stay regional');
+  const river=city.scene.children.find(o=>o.material?.uniforms===city.water);
+  assert.ok(river.material.fragmentShader.includes('c+=riverLights(point,clock);'));
+  assert.ok(!river.material.fragmentShader.includes('\\nvec3'));
   for(const time of ['Day','Dusk','Night','Auto']){
     light(time,3,false);
     city.update(0,true,time,false);
     compare();
+    const power=city.water.bridgePower.value;
+    assert.equal(pools.visible,power>0);
+    if(time==='Day')assert.equal(power,0);
+    if(time==='Dusk')assert.ok(power>0&&power<1);
+    if(time==='Night')assert.equal(power,1);
   }
   const initial=water.solar.value.clone();
   city.update(30,true,'Auto',false);
   assert.ok(initial.distanceTo(city.water.solar.value)>1);
   light('Auto',0,false);
   compare();
+  // Cross the entire bridge continuously at walking pace while the
+  // shared clock advances. Keep the chase lens clear of lamps and towers.
+  const span=crossings[0],camera=new T.PerspectiveCamera();
+  const dx=-Math.sin(span.yaw),dz=-Math.cos(span.yaw),p=city.body.position;
+  const count=Math.ceil(span.length/gaits.Walk.speed*30);
+  for(const side of [-2.68,2.68]){
+    const x=span.x-dz*side,z=span.z+dx*side;
+    p.set(x,city.elevation(x,z)+.12,z);
+    for(let i=1;i<=count;i++){
+      const s=span.length*i/count;
+      city.move(dx*span.length/count,dz*span.length/count,0,1/30,false);
+      city.update(1/30,true,'Auto',false);
+      assert.ok(Math.hypot(p.x-x-s*dx,p.z-z-s*dz)<.001);
+      camera.position.set(p.x-dx*4,p.y+1.8,p.z-dz*4);
+      city.frame(camera,new T.Vector3(p.x,p.y+1,p.z),true);
+      assert.ok(city.body.visible&&camera.position.distanceTo(p)>3,'Walk camera blocked at '+s);
+    }
+  }
+  console.log('B3 deck and river lighting, Auto walk both sidewalks',count/30,'seconds each');
   city.syncShadows(1,city.body.position);
   assert.ok(key.castShadow);
   city.syncShadows(0,city.body.position);

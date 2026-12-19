@@ -1,7 +1,7 @@
 // Local review only. No imports from the site or the shipped scene entry.
 import plan from './wuhan-a4.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
-import {circuit,busPose,summits} from './src/wuhan/ring.js';
+import {circuit,busPose,summits,sea} from './src/wuhan/ring.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
 import {createWuhan} from './src/wuhan/index.js';
 import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
@@ -112,9 +112,18 @@ for(const {id,name,entry:[x,y,heading],center,outline,level,area} of parcels){
   };
 }
 
-let mode=0,playing=false,last=0,ready,angle=5;
+let mode=0,playing=false,last=0,ready,angle=8;
+let period='Day',sample=null,stats;
+const times=[...document.querySelectorAll('#sunlight [data-time]')];
+for(const button of times)button.onclick=()=>{
+  if(sample)setPlaying(false);
+  period=button.dataset.time;
+  for(const el of times)el.setAttribute('aria-pressed',el===button);
+  render();
+};
 const angles=[...document.querySelectorAll('#angles button')];
 angles.forEach((b,i)=>b.onclick=()=>{
+  if(sample)setPlaying(false);
   angle=i;
   angles.forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
   render();
@@ -124,7 +133,21 @@ async function createView(){
   const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
   const renderer=new T.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun:solarClock(T),trackSun,shadowQuality});
+  const msaa=renderer.getContext().getContextAttributes().antialias;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  renderer.info.autoReset=false;
+  const setup=performance.now();
+  const advance=solarClock(T);
+  let cursor=0;
+  function advanceSun(time,dt,reduced){
+    if(time==='Auto'&&mode===6)return solarClock(T)(time,cursor,true);
+    return advance(time,dt,reduced);
+  }
+  const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
+  const initMs=performance.now()-setup;
+  const solar=new T.Vector3();
   const camera=new T.PerspectiveCamera(61,1,.04,500);
   const bus=city.scene.getObjectByName('Route 64');
   const target=new T.Vector3(),pos=city.body.position;
@@ -139,8 +162,10 @@ async function createView(){
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
     }
-    city.update(dt,walk,'Day',false);
-    if(!walk)city.frame(camera,target,false);
+    cursor=seconds;
+    city.update(dt,walk,period,!dt);
+    if(mode===6)city.water.clock.value=seconds;
+    if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
     bus.visible=walk||mode===6;
     camera.fov=mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
@@ -158,7 +183,8 @@ async function createView(){
         [[-35*range,19,mid+46*range],[0,0,mid+7]],
         [[2.71,4.12,mid+5.2],[1.2,3.18,mid-1]],
         [[-12*range,1.2,mid+9],[0,.15,mid]],
-        [[1.71,.4,mid+11],[0,.15,mid+3]]
+        [[1.71,.4,mid+11],[0,.15,mid+3]],
+        [[-24,sea+1.65,mid+22],[0,.18,mid+7]]
       ][angle];
       camera.position.copy(position(...eye));
       if(angle===5){
@@ -206,10 +232,40 @@ async function createView(){
       camera.position.set(x,y+.13,z);
       camera.position.add(target.set(0,2.12,-2.18).applyEuler(targetRotation.set(pitch,yaw,0,'YXZ')));
     }
+    camera.updateMatrixWorld();
+    const {width,height}=canvas,water=city.water;
+    water.bufferHeight.value=height;
+    solar.copy(water.solar.value).transformDirection(camera.matrixWorldInverse);
+    if(solar.z<-.001){
+      solar.applyMatrix4(camera.projectionMatrix);
+      water.sunDisk.value.set((solar.x+1)*width/2,(solar.y+1)*height/2,Math.min(width,height)*.052);
+    }else water.sunDisk.value.set(-10000,-10000,1);
+    if(city.syncShadows(1,camera.position))renderer.shadowMap.needsUpdate=true;
+    renderer.info.reset();
     renderer.render(city.scene,camera);
+    const {calls,triangles}=renderer.info.render,{geometries,textures}=renderer.info.memory;
+    stats={calls,triangles,geometries,textures,initMs,width,height,msaa};
+    if(!sample)report();
   };
 }
 
+function report(extra=''){
+  const s=stats;
+  if(!s)return;
+  $('#metrics').textContent=s.width+' × '+s.height+' · '+(s.msaa?'MSAA':'无抗锯齿')+' · 1024 阴影 · '+s.calls+' 次绘制 · '+s.triangles+' 三角面 · '+s.geometries+' 几何体 · '+s.textures+' 纹理 · 建场 '+s.initMs.toFixed(0)+' ms '+extra;
+}
+function stopSample(){
+  sample=null;
+  $('#measure').disabled=false;
+}
+$('#measure').onclick=()=>{
+  if(!view||sample)return;
+  $('#measure').disabled=true;
+  sample={frames:[],last:0};
+  $('#metrics').textContent='测量中…';
+  if(Number(slider.max)-Number(slider.value)<7){slider.value=0;render()}
+  setPlaying(true);
+};
 let view;
 function render(dt=0){
   const t=Number(slider.value);
@@ -217,12 +273,25 @@ function render(dt=0){
   if(mode&&mode!==3&&view)view(t,dt);
 }
 function setPlaying(value){
+  if(!value&&sample)stopSample();
   playing=value;
   play.textContent=value?'暂停':'播放';
   last=performance.now();
 }
 function tick(now){
   if(playing){
+    if(sample&&sample.last){
+      sample.frames.push(now-sample.last);
+      if(sample.frames.length===60){
+        const frames=sample.frames.sort((a,b)=>a-b);
+        stopSample();
+        setPlaying(false);
+        report('· 60 帧间隔中位数 '+frames[30].toFixed(1)+' ms · P95 '+frames[56].toFixed(1)+' ms');
+        requestAnimationFrame(tick);
+        return;
+      }
+    }
+    if(sample)sample.last=now;
     const t=Number(slider.value);
     slider.value=t+Math.min(.1,Math.max(0,(now-last)/1000));
     if(Number(slider.value)>t){
@@ -250,6 +319,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
   $('#angles').hidden=i!==6;
+  $('#sunlight').hidden=$('#metrics').hidden=!i||i===3;
   $('#terrain').hidden=i!==3;
   if(i===3){
     showTerrain($('#terrain'));
@@ -261,7 +331,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i===6?22:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -269,7 +339,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===6?'B2 · 拖动时间轴查看桥面会车与东风 4B 牵引的绿皮车。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

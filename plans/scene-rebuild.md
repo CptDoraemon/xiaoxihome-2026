@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B1 approved at e5b0ca8. B2 ready at /packages/scene/wuhan-review.html#bridge. A4.1 frozen, no push or V2 changes. Wait for B2 approval before B3.
+B2 approved at d2a3c43. B3 ready for review. Wait for approval before C01 W01. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -656,4 +656,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## B2 pedestrian scale and passing traffic
 
 - Added outer filigree panels, curb rail and slab joints, center and edge markings, oval steel lamps with selective sightline hiding, an animated cyclist and orange DF4B with four coaches. Interactive riding remains D1. Added B2 timeline and three close views at #bridge.
-- B2 checks caught overlapping couplers, fixed spacing to 7.67. Verified five vehicles, static clearances, rail contact, sidewalk restraint, passing cyclist, 12 lamp views, reduced motion and frozen survey. Full scene regression, multiplayer and Vite build passed. IAB desktop and 390 × 844 screenshots in art_concept/wuhan/06c/B2. Await approval before B3.
+- B2 checks caught overlapping couplers, fixed spacing to 7.67. Verified five vehicles, static clearances, rail contact, sidewalk restraint, passing cyclist, 12 lamp views, reduced motion and frozen survey. Full scene regression, multiplayer and Vite build passed. IAB desktop and 390 × 844 screenshots in art_concept/wuhan/06c/B2. B2 approved.
+
+## B3 bridge review
+
+- Local bridge lighting, instanced pavement pools and analytic river reflections follow the solar clock. Review adds ferry height, four time modes and frame sampling. IAB captures in art_concept/wuhan/06c/B3. The ferry camera is stationary until D2.
+- Each sidewalk took 30.03 s at 1.9 units/s. Night side profile with MSAA and 1024 shadows, 60 frames at 1089×523 and simulated portrait 351×456, median 16.7 ms and P95 16.9 ms for both. Last frames 139/122 calls and 439170/439056 triangles. Warm renderer 74 geometries and 57 textures. Regional construction sample 1648 ms. Lazy Wuhan chunk 45518 bytes (+4840). IAB round trip, lighting presets, A4.1 survey, scene checks, multiplayer and production build passed.

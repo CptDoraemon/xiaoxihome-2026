@@ -1,5 +1,7 @@
 # 3D scene interface
 
+B3 · Wuhan preview lights the bridge and river with the scene clock. Local #bridge adds a ferry-height view, time presets and frame sampling. No public API or standard scene changes.
+
 B2 · Wuhan preview adds bridge traffic and a curb rail. The local bridge review timeline controls the passing cyclist, bus and DF4B consist. No new homepage API or standard scene changes.
 
 B1 · Preview Wuhan now builds the Yangtze structural model on regional load. Local review adds /packages/scene/wuhan-review.html#bridge. No public API or standard-scene changes.
