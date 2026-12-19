@@ -622,6 +622,11 @@ async function run(name){
       tilt(-151,24);tick();capture('Islands aerial');
       for(const place of ['长江大桥','汉阳弯道','W01 黄鹤楼','天河机场','H06 中学','H14 六渡桥与小巷','H11 江汉路步行街','H16 武胜路','H19 江汉关与码头','W04 中华路码头','W05 螃蟹岬','W09 东湖栈道','W11 磨山观景亭']){
         select('Camera views',place);tick();capture(place);
+        if(place.startsWith('W04 ')){
+          tilt(-60,-164);
+          canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:350}));
+          tick();capture('Ferry channel');
+        }
       }
       host.querySelector('.walk').click();tick();
       const entries=Array.from(host.querySelector('[aria-label="Teleport"]').options,o=>o.value).filter(v=>/^[HW]\d\d /.test(v));

@@ -44,11 +44,11 @@ export const streets=[
   ['lane','H09 455,430 435,404 435,367'],
   ['access','589,953 605,989 625,1001 W01'],
   ['access','658,827 W02 728,892 773,883 W08'],
-  ['walk','815,738 W03 786,806 788,842 773,883'],
-  ['walk','815,738 879,706 902,679 956,646 W05'],
+  ['walk','822,744 W03 786,806 788,842 773,883'],
+  ['walk','822,744 810,728 798,708 847,680 902,649 946,625 W04 973,609'],
   ['access','W05 981,689 1011,685 1077,646 W06 1116,595 1087,582 1075,568'],
   ['access','W06 1188,578 W07 1229,473'],
-  ['access','815,738 810,728 W04 793,698'],
+  ['access','946,625 958,645 970,664 W05'],
   ['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
   ['trail','W08 W10 903,935 977,974 1051,962 1104,923 W11 1272,882 1339,818 1360,756 1346,708 W12 1308,634 1267,590 W07'],
   ['trail','W12 1287,742 1259,771 1282,824 1272,882'],
@@ -71,11 +71,11 @@ export const shelters=[
 // Both landings run from the bank to a low floating platform. Reserve the
 // open water between them for the later ferry, never a walkable river span.
 export const docks=[
-  ['武汉关',724,537,693,596],['中华路',793,698,766,638]
-].map(([name,u,v,a,b])=>{
+  ['H19','武汉关',724,537,742,601],['W04','中华路',973,609,953,546]
+].map(([id,name,u,v,a,b])=>{
   const [x,z]=point([u,v]),[endX,endZ]=point([a,b]);
   const length=hypot(endX-x,endZ-z),yaw=atan2(x-endX,z-endZ);
-  return {name,x,z,length,yaw,width:2.75,end:[endX,endZ]};
+  return {id,name,x,z,length,yaw,width:2.75,end:[endX,endZ]};
 });
 const dockHeight=(dock,d)=> (sea+.67)*Math.max(0,Math.min(1,(d-2)/(dock.length-4.4)));
 export function surface(x,z){

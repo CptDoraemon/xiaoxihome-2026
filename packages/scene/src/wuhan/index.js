@@ -1,4 +1,4 @@
-import {surface as elevation} from './streets.js';
+import {docks,surface as elevation} from './streets.js';
 import {sea,station} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
@@ -42,7 +42,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places[airport]=[gate[0]-5.4,gate[1],-PI/2];
   const bend=station(-4,2.68);
   places['汉阳弯道']=[bend.x,bend.z,-PI/2-bend.a];
-  for(const parcel of parcels)places[parcel.id+' '+parcel.name]=parcel.entry;
+  for(const {id,name,entry} of parcels){
+    const [x,z,heading]=entry,dock=docks.find(d=>d.id===id);
+    places[id+' '+name]=[x,z,dock?dock.yaw:heading];
+  }
   const stops=Object.entries(places);
 
   function deckAt(x,z){

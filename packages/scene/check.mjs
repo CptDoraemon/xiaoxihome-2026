@@ -221,13 +221,18 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(levels.every((l,i)=>l.y+l.height/2<(i?levels[i-1].y-levels[i-1].height/2:sea)));
   }
   for(const {name,at:[x,z]} of shelters)assert.ok(city.clear(x,z+1.12),name);
-  for(const {x,z,yaw,length,end} of docks){
+  for(const {id,x,z,yaw,length,end} of docks){
     assert.ok(connected.has(keyOf([x,z]))&&land(x,z));
     assert.ok(!land(...end)&&city.elevation(...end)<-1);
-    for(let i=0;i<length;i+=.05)assert.ok(city.clear(x-i*Math.sin(yaw),z-i*Math.cos(yaw)));
+    const heading=city.spawn(Object.keys(city.places).find(k=>k.startsWith(id+' ')));
+    const pos=city.body.position,run=length+Math.hypot(pos.x-x,pos.z-z)-.55;
+    for(let i=0;i<run;i+=.05)city.move(-.05*Math.sin(heading),-.05*Math.cos(heading),0,1/60,false);
+    assert.ok(Math.hypot(pos.x-end[0],pos.z-end[1])<.65&&pos.y<-1,id+' ramp alignment');
   }
   const [north,south]=docks.map(d=>d.end);
-  assert.ok(Math.hypot(north[0]-south[0],north[1]-south[1])>10);
+  const channelLength=Math.hypot(north[0]-south[0],north[1]-south[1]);
+  assert.ok(channelLength>30);
+  console.log('Wharf separation',channelLength.toFixed(2));
   const {origin:[rx,,rz],yaw:runwayYaw}=city.runway;
   for(const [edge,start,finish] of [[2.6,-18,18],[-2.6,-18,18],[-5,-2,12]]){
     for(let d=start;d<=finish;d+=.1){
@@ -239,6 +244,11 @@ const scene=new T.Scene(),map=world(T,scene);
   for(let i=1;i<50;i++){
     const p=north.map((v,j)=>v+(south[j]-v)*i/50);
     assert.ok(!city.clear(...p),'The ferry channel must stay open');
+    for(const offset of [-3,3]){
+      const x=p[0]+offset*(north[1]-south[1])/channelLength;
+      const z=p[1]+offset*(south[0]-north[0])/channelLength;
+      assert.ok(!land(x,z),'Insufficient space along ferry route');
+    }
   }
   console.log('A2.2 street entries, trail widths, transit space and ferry landings passed');
   const entry=id=>parcels.find(p=>p.id===id).entry;

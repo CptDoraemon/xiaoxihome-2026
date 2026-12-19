@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A2.2 from fee43de. Street hierarchy, transit reservations and 32 entrances verified locally. See A2-2 captures and ignored plans/wuhan-v3.md. Use ?scene=preview&region=wuhan to review. Preserve frozen V2 and stop for review before A2.3. No push.
+A2.2 ferry adjustment from 2c22b57. Shifted W04 northeast, verified 30.53 unit landing separation and the promenade to the old street. See A2-2 captures and ignored plans/wuhan-v3.md. Use ?scene=preview&region=wuhan to review. Preserve frozen V2 and stop for review before A2.3. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -620,3 +620,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Updated parcel boundaries, street, lane, walk, trail and lake routes, three metro reservations, bus shelters, bike bays, two ferry ramps and airport approach. Adjusted massing after center and side sampling. Initial flood, network and IAB tests passed. Added controller itineraries, offset ferry piers, crosswalk, terminal access and taxiway. Recheck before commit.
 - IAB found a near-camera sign at H16 and an overhang at H06. Moved or removed both and trimmed the airport guard. Shifted taxiway away from terminal after clearance test. All scene checks passed including four continuous routes (126.4, 103.9, 247.3 and 33.2 units), transit reserves, pier approaches, runway, taxiway and 64 loop. IAB Islands, IslandsPhone, Wuhan and WuhanPhone passed. Simulated portrait only. Build, lazy HTML check and frozen V2 blob verified. No underground interiors, boarding or mountain grades yet. Await review before A2.3.
+
+## A2.2 diagonal ferry crossing
+
+- Kept Wuhan Customs gate and angled the ramp. W04 moved along the Wuchang waterfront toward the second bridge, with a promenade and two crosswalks. Sampled banks and open water. Review capture and full tests pending.
+- IAB channel and walks checked. Reoriented both player arrivals to the new ramp headings. Full tests including straight walking, production build and V2 hash passed. See A2-2/channel.jpg and plan-new.jpg. Ferry navigation deferred to D2.
