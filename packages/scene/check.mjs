@@ -629,14 +629,24 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(pos.y<.25);
     wing(0,-5.44);
     for(const hz of [30,60,120]){
-      wing(0,-3.51);
-      let yaw=0;
-      for(let i=0;i<hz*10&&pos.y<6.76;i++){
-        const step=city.stairStep(yaw,1/hz,true);
-        if(step)yaw=step.yaw;
-        city.move(step?.dx??-Math.sin(yaw)*4.8/hz,step?.dz??-Math.cos(yaw)*4.8/hz,0,1/hz,false);
+      wing(.52,-3.51);
+      wing(.52,-5.32);
+      wing(2.11,-5.94);
+      // Coarse quarter turns only. Run into the outer rail between turns
+      // so the shared contact solver must slide along the curved surface.
+      for(let lap=0;lap<2;lap++){
+        for(let j=0;j<3;j++){
+          const a=j*Math.PI/2;
+          const target=(lap+(j+1)/3)*3.28+.205;
+          for(let i=0;i<hz*3&&pos.y<target-.04;i++)
+            city.move(-Math.sin(a)*4.8/hz,-Math.cos(a)*4.8/hz,0,1/hz,false);
+          assert.ok(pos.y>=target-.04,'Rail slide '+[hz,lap,j,pos.x-x,pos.z-z,pos.y]);
+        }
+        if(!lap){
+          wing(.52,-5.44);
+          wing(2.11,-5.94);
+        }
       }
-      assert.ok(pos.y>6.75,'Forward stair assist '+[hz,pos.x-x,pos.z-z,pos.y]);
       city.spawn('H06 中学');
       visit(0,-3.51);
     }

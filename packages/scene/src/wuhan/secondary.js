@@ -552,38 +552,7 @@ function stairs(){
     if(x<left-.28)feet=!feet&&x<0&&z-core>1.32?0:grade(x,z-core,feet);
     return feet+.085;
   }
-  let direction=0,heading=0;
-  function steer(p,yaw,dt,forward){
-    const x=p.x-ox-wingX,z=p.z-oz-core,r=Math.hypot(x,z);
-    const angle=Math.atan2(-z,x);
-    if(!forward||r>3.25||r<1.43||direction&&Math.cos(heading-yaw)<.93){
-      direction=0;
-      return null;
-    }
-    const landing=x>=0&&z>=0;
-    if(!direction){
-      const along=Math.cos(yaw-angle);
-      if(feet===0&&z>2.48&&Math.abs(x)<.88&&cos(yaw)>.74)direction=1;
-      else if(!landing||x>1.6&&z<.68||z>1.6&&x<.68){
-        if(Math.abs(along)<.32)return null;
-        direction=Math.sign(along);
-      }else return null;
-    }
-    if(landing&&((direction>0&&feet>=pitch*2&&angle>-.94)||
-       (direction<0&&feet===0&&angle<-.65))){
-      direction=0;
-      return null;
-    }
-    const step=Math.min(dt*2.85,.19);
-    const next=angle+direction*step/r;
-    const radius=r+Math.max(-step*.55,Math.min(step*.55,2.14-r));
-    const exiting=landing&&((feet>=pitch*2&&direction>0)||(feet===0&&direction<0));
-    const target=exiting?(direction>0?-PI/2:PI):next+(direction<0?PI:0);
-    const turn=Math.atan2(sin(target-yaw),cos(target-yaw));
-    heading=yaw+Math.max(-dt*4,Math.min(dt*4,turn));
-    return {dx:radius*cos(next)-x,dz:-radius*sin(next)-z,yaw:heading};
-  }
-  return {clear,floor,steer,reset(){feet=direction=0}};
+  return {clear,floor,reset(){feet=0}};
 }
 
 function student({box,rod,ball,rock,group},yard,x,z,ponytail,pose='seated'){

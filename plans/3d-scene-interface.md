@@ -4,7 +4,7 @@ H06 · Stairwell portraits, trim and facade updates are visual only. No interfac
 
 H06 · Removed the title from the language classroom chalkboard. No interface change.
 
-Wuhan preview now uses Toronto’s contact walker and follows the middle school stair curve while moving forward. No API change.
+Wuhan preview uses Toronto’s contact walker throughout. Middle school stairs supply only clearance and height. The player controls heading and lateral movement. No API change.
 
 C08 · The Wuhan middle school adds a walkable spiral stair and a five-shot court game. It reuses the action button and timing meter. No public API change.
 

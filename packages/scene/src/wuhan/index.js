@@ -193,7 +193,6 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
     tower,meal,rice,school,flatVisit,court:middle.court,
-    stairStep:(yaw,dt,forward)=>middle.steer(p,yaw,dt,forward),
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

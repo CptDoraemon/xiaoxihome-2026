@@ -1446,12 +1446,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       height=Math.max(0,height+(velocity-=16*dt)*dt);
       if(wuhan.tower.active)height=0;
       if(!height)velocity=0;
-      const stairs=wuhan.stairStep(yaw,dt,dz<0&&!dx&&!axis('ArrowLeft','ArrowRight')&&!height);
-      if(stairs){
-        yaw=stairs.yaw;
-        walking.stop();
-      }
-      wuhan.move(stairs?.dx??x,stairs?.dz??z,height,dt,reduced.matches);
+      wuhan.move(x,z,height,dt,reduced.matches);
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
       wuhan.court.step(delta,reduced.matches);
