@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 H16 Wusheng Road ready for review. Wait for approval before C05. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 H12 breakfast ready for review. Await approval before C06. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -684,3 +684,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Replaced H16 masses and station proxies with street-facing shops, balconies, a cyan canopy, a bus shelter with a reader and separated cycle racks. H12 southern red awnings establish the school route. Move the stall geometry out of wusheng.js when adding service in C05. The subway threshold and parked bicycles are scenery until D5 and D1. Boarding remains in D.
 - Moved a tree out of the bridge lane and projected crossing stripes onto the slope. Station connections and two sightline probes passed. H16 to H08 remains 29.3 units and 6.17 s running. Frozen survey, full scene checks, multiplayer and production build passed. IAB desktop and simulated portrait views in art_concept/wuhan/06c/C04.
+
+## C05 · H12 breakfast street
+
+- Moved both awnings into breakfast.js and replaced the H12 placeholders. Order at the west counter, wait for sesame sauce, then stir on a second action. East counter offers a close view of shaomai and doupi. Movement or travel clears service. Reduced motion skips the animations while retaining the explicit stir action.
+- IAB desktop and simulated mobile tested the interaction. Corrected slow service on throttled frames by advancing it on elapsed time separate from physics. H16 sightlines, stall passage, 6.17 s school run, meal regressions and build passed. Local #breakfast review and captures in art_concept/wuhan/06c/C05.

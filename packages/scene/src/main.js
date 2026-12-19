@@ -556,6 +556,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(wuhan){
       if(mode==='walk'&&!height){
         if(wuhan.atGate())depart();
+        else if(wuhan.meal.action())wuhan.meal.interact();
         else if(wuhan.tower.action()){
           yaw=wuhan.tower.visit(camera.aspect);
           pitch=wuhan.tower.active?wuhan.tower.pitch:.16;
@@ -956,7 +957,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     last=Math.max(last,now);
     if(journey||wuhan){
       if(journey)advanceFlight(Math.min(delta,.25));
-      else updateWuhan(dt);
+      else updateWuhan(dt,delta);
       if(journey||wuhan){
         const calls=draw();
         if(!journey)ui.frame(camera,wuhan.body.position,false,true);
@@ -1419,7 +1420,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(trip.caption.textContent!==label)trip.caption.textContent=label;
     trip.film.show(camera,shot,reduced.matches?.55:t,reduced.matches?0:dt,shot===2?null:shot===3?trip.to:trip.from);
   }
-  function updateWuhan(dt){
+  function updateWuhan(dt,delta=dt){
     const walk=mode==='walk',pos=wuhan.body.position;
     if(walk){
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
@@ -1431,7 +1432,9 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(wuhan.tower.active)height=0;
       if(!height)velocity=0;
       wuhan.move(x,z,height,dt,reduced.matches);
-      const ready=!height&&(wuhan.atGate()?'Interact':wuhan.tower.action());
+      // Only movement needs the short physics step. Keep service at real speed.
+      wuhan.meal.update(delta,reduced.matches);
+      const ready=!height&&(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action());
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
       const hint=ready?'':wuhan.guide();

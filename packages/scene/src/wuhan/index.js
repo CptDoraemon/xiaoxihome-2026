@@ -4,6 +4,7 @@ import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
 import {lightBridge} from './bridge-light.js';
+import {breakfast} from './breakfast.js';
 import {gallery} from './yellow-crane.js';
 import {buildStudy} from './massing.js';
 
@@ -19,6 +20,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   fillLakes(T,scene);
   const {gate,runway,labels,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
+  const meal=breakfast(kit,walls,body);
   scene.add(body,kit.sun.target);
   const pulse={value:0};
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
@@ -71,6 +73,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!Object.hasOwn(places,name))name=bridge;
     location=name;
     const [x,z,yaw]=places[name];
+    meal.reset();
     tower.reset();
     avatar.reset();
     p.set(x,elevation(x,z)+.12,z);
@@ -78,6 +81,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return yaw;
   }
   function move(dx,dz,h,dt,reduced){
+    if(meal.active){
+      if(hypot(dx,dz)<.0001&&!h)return;
+      meal.reset();
+    }
     if(tower.active){tower.move(dz);return}
     const x=p.x,z=p.z;
     const span=crossings[0],c=cos(span.yaw),s=sin(span.yaw);
@@ -107,7 +114,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk&&tower.active)tower.frame(camera,focus);
+    if(walk&&meal.active)meal.frame(camera);
+    else if(walk&&tower.active)tower.frame(camera,focus);
     else if(walk){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
@@ -136,6 +144,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   function update(dt,walk,time,reduced){
     body.visible=beacon.visible=walk;
+    if(!walk&&meal.active)meal.reset();
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
     elapsed+=dt;
@@ -154,7 +163,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,
+    tower,meal,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

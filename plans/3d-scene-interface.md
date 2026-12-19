@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C05 · H12 in Wuhan preview uses E or the existing interaction button to order, stir and leave. The east stall offers a food close-up. Local #breakfast adds five views. No public API or standard scene changes.
+
 C04 · Wuhan preview details H16 street-level transit landmarks. Local #wusheng review adds six views. No new interaction or public API and no standard scene changes.
 
 C03 · Wuhan preview replaces the Jianghan First Bridge placeholder. Local #jianghan review adds five views including Route 64. No public API or standard scene changes.

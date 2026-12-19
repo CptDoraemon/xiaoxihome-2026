@@ -407,6 +407,39 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('C04 station, shelter, rack and breakfast sightlines passed');
   }
+  {
+    const meal=city.meal;
+    city.spawn('H12 早点街');
+    assert.equal(meal.action(),'来碗热干面');
+    meal.interact();
+    meal.update(.9,false);
+    assert.equal(meal.action(),'');
+    meal.update(1,false);
+    assert.equal(meal.action(),'自己拌面');
+    meal.update(15,false);
+    assert.equal(meal.action(),'自己拌面','Stir only on a second interaction');
+    meal.interact();
+    for(let frame=0;frame<4;frame++)meal.update(.5,false);
+    assert.equal(meal.action(),'离开');
+    meal.interact();
+    assert.ok(!meal.active);
+    meal.interact();
+    meal.update(0,true);
+    assert.equal(meal.action(),'自己拌面');
+    city.move(.08,0,0,.016,false);
+    assert.ok(!meal.active);
+    const [a]=entry('H12');
+    const snacks=city.scene.getObjectsByProperty('name','早点街红棚').find(o=>o.position.x>a);
+    city.body.position.x=snacks.position.x;
+    assert.equal(meal.action(),'烧卖和豆皮');
+    meal.interact();
+    city.spawn('H16 武胜路');
+    assert.ok(!meal.active);
+    for(let i=-40;i<=40;i++)for(const d of [1.25,1.65,2.05]){
+      assert.ok(city.clear(a+i*.1,snacks.position.z-d),'Rear stall passage');
+    }
+    console.log('C05 ordering, manual mixing, reduced motion, exit and passage passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

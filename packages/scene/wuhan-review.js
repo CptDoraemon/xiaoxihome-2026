@@ -132,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const mealView=viewSelector('breakfast');
 const stopView=viewSelector('wusheng');
 const hillView=viewSelector('hanyang'),towerView=viewSelector('crane'),riverView=viewSelector('jianghan');
 const angles=[...document.querySelectorAll('#angles button')];
@@ -181,9 +182,23 @@ async function createView(){
     if(mode>=6)city.water.clock.value=seconds;
     if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
-    camera.fov=mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
+    camera.fov=mode===10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===9){
+    if(mode===10){
+      const view=mealView(),t=seconds%6;
+      const [x,z]=sheetPoint([167,651]);
+      const pour=view===1?1:Math.min(1,(t+.75)/1.8);
+      const mix=view===1?Math.min(1,(t+.46)/1.8):0;
+      city.meal.pose(pour,mix);
+      if(view<3)city.meal.frame(camera,['pour','mix','snacks'][view]);
+      else if(view===3){
+        camera.position.set(x,2.05,z-2.3);
+        camera.lookAt(x,2.13,z-9);
+      }else{
+        camera.position.set(x,1.94,z-8.98);
+        camera.lookAt(x,2.06,z-17);
+      }
+    }else if(mode===9){
       const [x,z]=sheetPoint([167,651]),k=Math.max(1,1/camera.aspect);
       const [eye,aim]=[
         [[.28,2.32,6],[0,2.26,-1.5]],
@@ -392,6 +407,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#breakfast').hidden=i!==10;
   $('#wusheng').hidden=i!==9;
   $('#jianghan').hidden=i!==8;
   $('#hanyang').hidden=i!==7;
@@ -417,12 +433,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#breakfast')tabs[10].click();
 if(location.hash==='#wusheng')tabs[9].click();
 if(location.hash==='#jianghan')tabs[8].click();
 if(location.hash==='#hanyang')tabs[7].click();

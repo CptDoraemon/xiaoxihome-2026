@@ -247,19 +247,4 @@ export function wusheng(kit,walls,station,stop){
     }
     walls.push([cx+a,cz+b,.135,.135,h+2.54]);
   }
-  // H12's south frontage is visible from the exit. Stall service follows in C05.
-  for(const side of [-1,1]){
-    const stall=local(cx+side*2.97,cz-7.65);
-    stall.name='早点街红棚';
-    for(const s of [-1,1])box(iron,s*1.21,1,0,.058,2.04,.058,stall);
-    for(let i=-6;i<=6;i++){
-      const tint=Math.abs(i)===5?cream:red;
-      box(tint,i*.207,2.04,0,.207,.078,1.38,stall).rotation.x=.23;
-      box(tint,i*.207,1.82,.66,.207,.17,.06,stall);
-    }
-    box(wood,0,.47,0,2.43,.87,.71,stall);
-    box(stone,0,.92,0,2.52,.07,.76,stall);
-    kit.sign(side<0?'热干面':'烧卖',0,1.65,.06,1.66,stall);
-    walls.push([stall.position.x,stall.position.z,1.22,.36,stall.position.y+2.2]);
-  }
 }
