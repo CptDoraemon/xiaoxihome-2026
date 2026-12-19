@@ -1,7 +1,123 @@
 import {point} from './layout.js';
 
 const [west,axis]=point([231,557]);
-const entry=west+2.4,depth=7.6;
+// Distances are measured east from the street door and south from its centre.
+const street=west+1.85,hall=3.4,entry=street+hall,depth=7.6,scale=.75;
+const levels=Array.from({length:11},(_,i)=>2.5*i+(i>8?.7:0));
+const ninth=levels[8],roof=levels[10];
+const turn=3.42,start=1.08,run=turn-start;
+const outside=(t,u)=>t<-.32||t>hall+depth*scale+.34||Math.abs(u)>5.12;
+
+function stairwell(kit){
+  const {group,box,rod,sign,rock}=kit;
+  const core=group(street,0,axis);
+  core.rotation.y=-Math.PI/2;
+  // Run the stairs along the north wall, leaving the south bay over the bus stop.
+  const b=(color,u,...args)=>box(color,-u,...args,core);
+  const stone=0xcbbba4,green=0x55958a,wall=0xefd4a9;
+  const end=hall+depth*scale;
+  b(stone,1.86,-.45,-end/2,5.96,1.13,end);
+  b(stone,-2.94,-.45,-(end+3)/2,3.72,1.13,end-3);
+  b(green,0,2.36,.5,2.66,.13,1.25);
+  b(lamp,0,2.27,.48,.75,.06,.22);
+  b(0x9d4132,0,.126,.45,1.68,.024,.81);
+  b(stone,0,-.04,.51,2.36,.29,1.05);
+  for(let i=0;i<=10;i++){
+    const y=levels[i],h=i===8?3.2:2.5,top=i===10;
+    const open=i===8||top;
+    const floor=y+.12;
+    // Full landing, intermediate landing and return flight.
+    b(stone,0,y+.04,-1.7,2*start,.16,hall);
+    if(!top){
+      b(stone,4.11,floor+h/2-.08,-1.7,1.38,.16,hall);
+      for(let j=0;j<8;j++){
+        const u=start+run*(j+.5)/8;
+        for(const s of [-1,1]){
+          const t=1.7+s*.85,step=floor+h/16*(s<0?j+1:16-j);
+          b(stone,u,step-.105,-t,run/8+.004,.21,1.7);
+          b(cream,u-s*run/16,step-.013,-t,.036,.027,1.66);
+          if(j%2===0)b(iron,u,step+.39,-1.7-s*.04,.034,.8,.038);
+        }
+      }
+      for(const s of [-1,1])rod(walnut,[-start,floor+.83+(s>0?h:0),-1.7-s*.04],
+        [-turn,floor+.83+h/2,-1.7-s*.04],.045,core);
+    }
+    const side=top?1.08:4.8;
+    for(const x of [-1.08,side]){
+      if(top&&x>0){
+        b(cream,x,y+2.29,-1.7,.12,.42,hall);
+        b(cream,x,y+.7,-.85,.12,1.4,1.7);
+        continue;
+      }
+      b(cream,x,y+h/2,-1.7,.12,h,hall);
+      b(green,x,y+.53,-1.7,.14,1.06,hall);
+    }
+    // Street-facing windows and a numbered landing at every turn.
+    if(i)b(wall,0,y+h/2,0,2.16,h,.14);
+    else b(wall,0,2.37,0,2.16,.26,.14);
+    if(i&&!top){
+      b(glass,0,y+1.44,.08,1.24,1.26,.05);
+      b(lamp,0,y+1.44,-.08,1.24,1.26,.05);
+      b(iron,0,y+1.44,-.12,.05,1.26,.04);
+    }
+    if(!top){
+      b(wall,2.95,y+h/2,0,3.74,h,.13);
+      b(green,2.95,y+.52,-.08,3.74,1.04,.05);
+      b(wall,2.95,y+h/2,-hall,3.74,h,.13);
+      b(green,2.95,y+.52,-hall+.08,3.74,1.04,.05);
+      b(glass,2.96,y+1.55,.09,2.68,1.14,.05);
+      for(let j=0;j<3;j++)b(cream,2.1+j*.86,y+1.55,.13,.055,1.14,.06);
+      if(!i)b(wall,-2.94,1.25,-3.2,3.72,2.5,.4);
+      else{
+        b(0xe8bc8e,-2.94,y+h/2,-1.68,3.72,h,3.36);
+        b(cream,-2.94,y,.38,3.62,.12,.92);
+        b(green,-2.94,y+.31,.8,3.56,.56,.12);
+        b(iron,-2.94,y+.83,.82,3.53,.05,.05);
+        for(let j=-4;j<=4;j++)b(iron,-2.94+j*.429,y+.69,.82,.035,.31,.036);
+        for(let j=-1;j<=1;j++)b(glass,-2.94+j*.89,y+1.23,.035,.78,1.83,.06);
+        if(i%3===1){
+          rod(iron,[4.31,y+2,.64],[1.56,y+2,.64],.018,core);
+          for(let j=-1;j<=1;j++)b([cream,0x8fc4d6,0xc45e53][j+1],-2.94+j*.64,y+1.59,.64,.52,.82,.04);
+        }
+        }
+      if(i!==8){
+        b(wall,0,y+h/2,-(hall+end)/2,9.6,h,end-hall);
+        for(const s of [-1,1])for(let j=-1;j<=1;j++){
+          b(glass,s*4.82,y+1.32,-6.25+j*1.8,.05,1.24,1.16);
+          b(cream,s*4.85,y+.7,-6.25+j*1.8,.18,.08,1.31);
+          b(glass,s*2.5+j*1.05,y+1.32,-end-.03,.9,1.22,.06);
+        }
+      }
+    }
+    if(!open){
+      b(walnut,0,y+1.15,-hall+.04,1.46,2.16,.11);
+      b(0x603528,0,y+1.18,-hall+.11,1.21,1.84,.06);
+      b(oak,.47,y+1.07,-hall+.17,.19,.051,.08);
+    }else b(green,0,y+2.26,-hall+.07,2.16,.49,.19);
+    const label=top?'天台':i===8?'9F  住宅':(i+1)+'F';
+    sign(label,0,y+(open?2.26:1.62),-hall+.19,open?1.85:1.23,core);
+    sign(top?'天台':(i+1)+'F',.99,y+1.53,-1.69,1.28,core).rotation.y=-Math.PI/2;
+    b(lamp,0,y+h-.095,-1.68,.87,.046,.23);
+  }
+  // A separate stair enclosure keeps headroom over the final flight.
+  b(stone,0,roof+.03,-6.25,9.66,.18,5.7);
+  b(stone,-2.94,roof+.03,-1.7,3.72,.18,3.4);
+  b(wall,4.8,roof+1.25,-1.7,.16,2.5,3.4);
+  for(const z of [0,-hall])b(wall,2.94,roof+1.25,z,3.72,2.5,.14);
+  b(cream,1.86,roof+2.54,-1.7,6.18,.18,3.64);
+  for(const s of [-1,1]){
+    b(green,s*4.8,roof+.53,-4.55,.16,1.05,9.1);
+    b(cream,s*4.8,roof+1.09,-4.55,.21,.1,9.1);
+    b(green,0,roof+.53,-4.55+s*4.55,9.6,1.05,.16);
+    b(cream,0,roof+1.09,-4.55+s*4.55,9.6,.1,.21);
+  }
+  for(let j=0;j<5;j++){
+    const u=-4.14+j*.55;
+    b(0xac5733,-u,roof+.32,-8.56,.42,.41,.42);
+    rock(j%2?leaf:0x398358,u,roof+.66,-8.56,.31,.32+j*.066,.29,core);
+  }
+  return {ninth,roof,street,axis};
+}
 const walnut=0x82452e,oak=0xcd8752,cream=0xffedcd,iron=0x293440,glass=0x41677c;
 const lamp='!#ffe39b',red=0xd53830,leaf=0x618536;
 
@@ -42,15 +158,17 @@ function riverside(ctx,night,paint){
   rect('#a3acdc',0,134,256,10);
 }
 
-export function residence(kit,walls,body){
+export function residence(kit,body){
   const {group,box,ball,rock,rod,cyl,placard}=kit;
-  const room=group(entry,0,axis);
+  const layout=stairwell(kit),furniture=[];
+  const room=group(entry,ninth,axis);
+  room.scale.z=scale;
   room.name='住宅';
   room.rotation.y=-Math.PI/2;
   // Local +X runs south and -Z runs into the building.
   const b=(...args)=>box(...args,room);
   const bar=(color,a,end,r)=>rod(color,a,end,r,room);
-  const solid=(x,z,w,d,h=18)=>walls.push([entry-z,axis+x,d/2,w/2,h]);
+  const solid=(x,z,w,d)=>furniture.push([x,hall-z*scale,w/2+.24,d*scale/2+.24]);
   function panel(x,y,z,w){
     const canvas=document.createElement('canvas');
     canvas.width=768;canvas.height=432;
@@ -62,11 +180,10 @@ export function residence(kit,walls,body){
       mesh.material.map.needsUpdate=true;
     };
   }
-  b(0x925235,0,-.32,-3.8,9.6,.86,depth);
+  b(0x925235,0,.045,-3.8,9.6,.13,depth);
   for(let i=0;i<24;i++)b(i%3?0xa85e38:0xb76e42,0,.115,-.16-i*.316,9.6,.01,.31);
   b(cream,0,3.16,-3.8,9.76,.17,7.8);
   b(cream,0,1.58,-depth,9.7,3.2,.16);
-  solid(0,-depth,9.7,.16);
   for(const s of [-1,1]){
     b(cream,s*4.8,1.58,-3.8,.16,3.2,depth);
     solid(s*4.8,-3.8,.16,depth);
@@ -74,44 +191,11 @@ export function residence(kit,walls,body){
     solid(s*2.86,0,3.88,.18);
     b(walnut,s*.92,1.34,0,.13,2.53,.26);
     b(walnut,s*4.69,.22,-3.8,.06,.2,depth);
-    b(glass,s*3,1.68,.1,2.32,1.56,.08);
-    for(let j=-1;j<=1;j++)b(cream,s*3+j*.77,1.68,.16,.06,1.56,.06);
-    b(cream,s*3,.89,.18,2.45,.08,.29);
   }
   b(walnut,0,2.84,0,1.9,.61,.23);
-  b(0x377563,0,2.87,.59,3.25,.19,1.55);
-  b(lamp,0,2.75,.61,.84,.08,.28);
-  b(0x9d4132,0,.13,.49,1.64,.03,.82);
-  b(0x9b9d92,0,-.04,.69,2.65,.27,1.39);
   b(walnut,-1,1.28,-.94,.1,2.4,1.72);
-  solid(-1,-.94,.1,1.72,2.5);
+  solid(-1,-.94,.1,1.72);
   ball(0xe6c35c,-.89,1.14,-1.55,.07,.07,.07,room);
-  // Nine upper levels with projecting balconies and a lit stairwell.
-  b(0xe8bc8e,0,10.35,-3.8,9.6,14.4,depth);
-  b(0x527887,0,17.63,-3.8,10,.22,8);
-  b(cream,0,18,-3.8,2,.64,2.4);
-  for(let i=0;i<9;i++){
-    const y=3.2+1.6*i;
-    b(cream,0,y+.75,.02,1.36,1.57,.12);
-    b(i%3?lamp:glass,0,y+.73,.09,.57,.73,.05);
-    for(const s of [-1,1]){
-      const x=s*2.83;
-      b(cream,x,y,.39,3.45,.12,.92);
-      b(0x51847d,x,y+.23,.8,3.44,.42,.12);
-      b(iron,x,y+.62,.82,3.45,.05,.05);
-      for(let j=-4;j<=4;j++)b(iron,x+j*.413,y+.49,.82,.036,.29,.036);
-      for(let j=-1;j<=1;j++){
-        b(glass,x+j*.86,y+.76,.05,.76,1.15,.07);
-        b(glass,s*4.81,y+.83,-3.8+j*2.27,.05,.88,1.43);
-        b(cream,s*4.85,y+.39,-3.8+j*2.27,.18,.08,1.55);
-        b(glass,x+j*.86,y+.76,-7.62,.74,1,.06);
-      }
-      if((i+s)%3===0){
-        bar(iron,[x-1.4,y+1.34,.64],[x+1.4,y+1.34,.64],.018);
-        for(let j=-1;j<=1;j++)b([cream,0x8fc4d6,0xc45e53][j+1],x+j*.61,y+1,.64,.5,.68,.04);
-      }
-    }
-  }
   function flowers(x,y,z){
     cyl(0x4c8b82,x,y+.12,z,.117,.24,.117,room);
     for(let j=0;j<6;j++){
@@ -124,17 +208,17 @@ export function residence(kit,walls,body){
   b(walnut,1.53,.57,-.43,1.05,.9,.58);
   b(oak,1.53,1.04,-.43,1.15,.08,.68);
   flowers(1.52,1.08,-.43);
-  solid(1.53,-.43,1.12,.66,1.6);
+  solid(1.53,-.43,1.12,.66);
   for(const z of [-.85,-2.39])b(walnut,2.13,1.58,z,.12,3,.11);
   for(let j=0;j<3;j++)for(const s of [-1,1]){
     bar(oak,[2.13,.16+j,-1.62+s*.76],[2.13,1.16+j,-1.62-s*.76],.034);
   }
-  solid(2.13,-1.62,.12,1.64,3);
+  solid(2.13,-1.62,.12,1.64);
   // Dining nook.
   b(walnut,-2.81,.91,-3.96,1.55,.12,1.21);
   b(cream,-2.81,.977,-3.96,.55,.016,1.23);
   flowers(-2.81,.985,-3.96);
-  solid(-2.81,-3.96,1.6,1.22,1.52);
+  solid(-2.81,-3.96,1.6,1.22);
   for(const s of [-1,1]){
     for(const k of [-1,1])b(walnut,-2.81+s*.64,.49,-3.96+k*.48,.1,.81,.1);
     for(const x of [-3.26,-2.36]){
@@ -143,7 +227,7 @@ export function residence(kit,walls,body){
       b(cream,x,.59,z,.49,.067,.48);
       b(walnut,x,.85,z+s*.22,.45,.62,.07);
       b(cream,x,1.08,z+s*.22,.47,.19,.09);
-      solid(x,z,.48,.52,1.17);
+      solid(x,z,.48,.52);
     }
     cyl(cream,-2.81+s*.5,.99,-3.96,.18,.04,.18,room);
   }
@@ -164,7 +248,7 @@ export function residence(kit,walls,body){
   for(const s of [-1,1])for(let j=0;j<5;j++)
     cyl(j%2?0xe59f65:0xffd194,1.61+s*(1.97+j*.13),1.67,-7.21,.097,2.71,.097,room);
   b(walnut,2.34,.899,-6.53,2.62,.09,1.14);
-  solid(2.34,-6.53,2.62,1.14,1.58);
+  solid(2.34,-6.53,2.62,1.14);
   for(const x of [1.15,3.53])b(oak,x,.49,-6.53,.11,.8,1.05);
   b(iron,3.18,.47,-6.61,.36,.7,.71);
   b('!#70d9ff',3.18,.68,-6.25,.084,.021,.02);
@@ -195,7 +279,7 @@ export function residence(kit,walls,body){
     const a=i*Math.PI*.4;
     bar(iron,[3.45,.23,-5.32],[3.45+.36*Math.sin(a),.16,-5.32+.36*Math.cos(a)],.032);
   }
-  solid(3.45,-5.32,.66,.7,1.38);
+  solid(3.45,-5.32,.66,.7);
   for(const y of [1.47,2.11]){
     b(oak,4.48,y,-5.11,.47,.073,2.55);
     for(let i=0;i<11;i++){
@@ -237,10 +321,58 @@ export function residence(kit,walls,body){
   let night,viewing=false;
   const p=body.position;
   function closeup(camera){
-    camera.position.set(entry+6.76-1.25*Math.max(1,1.35/camera.aspect),1.59,axis+2.08);
-    camera.lookAt(entry+6.76,1.32,axis+2.21);
+    camera.position.set(entry+6.76*scale-1.25*Math.max(1,1.35/camera.aspect),ninth+1.59,axis+2.08);
+    camera.lookAt(entry+6.76*scale,ninth+1.32,axis+2.21);
   }
-  return {closeup,lights,
+  // Choose the tread connected to the previous foot height. Jump height
+  // never selects a different storey in the same horizontal footprint.
+  let footing=.12;
+  function surface(x,z,previous){
+    const t=x-street,u=z-axis;
+    if(previous<.5&&u>1.4&&t<2.7)return undefined;
+    if(outside(t,u))return undefined;
+    if(t<.32){
+      if(previous<.5&&Math.abs(u)<.76)return .12;
+      return null;
+    }
+    if(t>hall+depth*scale-.34||Math.abs(u)>4.45)return null;
+    const near=h=>Math.abs(previous-h)<.46;
+    if(near(roof+.12)&&u>1.4)return roof+.12;
+    if(t>=hall-.32){
+      if(t<hall+.32&&Math.abs(u)>.6)return null;
+      if(near(roof+.12)){
+        if(t>8.05&&u< -1.45)return null;
+        return roof+.12;
+      }
+      if(!near(ninth+.12))return null;
+      if(furniture.some(([a,b,w,d])=>Math.abs(u-a)<w&&Math.abs(t-b)<d))return null;
+      return ninth+.12;
+    }
+    const along=-u;
+    if(along<-.76)return null;
+    if(along>start-.29&&along<turn+.29&&Math.abs(t-1.7)<.24)return null;
+    for(let i=0;i<levels.length;i++){
+      const base=levels[i]+.12;
+      if(along<=start){
+        if(near(base))return base;
+      }else if(i<10){
+        const k=Math.min(1,(along-start)/run);
+        const y=base+(levels[i+1]-levels[i])*(t<1.7?k:2-k)/2;
+        if(near(y))return y;
+      }
+    }
+    return null;
+  }
+  return {closeup,lights,layout,
+    spawn(){footing=.12;viewing=false},
+    clear(x,z,streetLevel=false){
+      return surface(x,z,streetLevel ? .12 : footing)!==null;
+    },
+    floor(x,z,y){
+      const height=surface(x,z,footing);
+      footing=height??.12;
+      return height??y;
+    },
     light(sun){
       power.value=.27+.77*(1-sun);
       if(night===(sun<.53))return;
@@ -249,19 +381,16 @@ export function residence(kit,walls,body){
     },
     action(){
       if(viewing)return '离开';
-      return Math.abs(p.z-axis-2.34)<1.4&&p.x>entry+4.45&&p.x<entry+6?'看看电脑':'';
+      return Math.abs(footing-ninth-.12)<.01&&Math.abs(p.z-axis-2.34)<1.4&&p.x>entry+4*scale&&p.x<entry+6*scale?'看看电脑':'';
     },
     get viewing(){return viewing},
     toggle(){viewing=!viewing},
     reset(){viewing=false},
-    floor(x,z,y){
-      return Math.abs(z-axis)<4.8&&x>entry&&x<entry+depth ? .12 : y;
-    },
     frame(camera,focus){
       if(viewing)closeup(camera);
-      else if(Math.abs(p.z-axis)<4.8&&p.x>entry-.2&&p.x<entry+depth){
+      else if(!outside(p.x-street,p.z-axis)&&p.x>street-.3&&surface(p.x,p.z,footing)!=null){
         camera.position.copy(focus);
-        camera.position.y=Math.min(2.8,p.y+1.19);
+        camera.position.y=Math.min(footing+1.84,p.y+1.19);
         camera.rotateX(.15);
       }else return false;
       body.visible=false;

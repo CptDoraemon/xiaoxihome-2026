@@ -480,27 +480,60 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
       assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Residence route '+[dx,dz]);
     }
-    visit(6.4,0);
-    city.frame(camera,pos.clone(),true);
-    assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.19)<.01);
-    visit(6.4,-1.55);
-    assert.ok(!city.clear(x+6.4,z-2.81));
-    visit(6.4,2.21);
-    visit(7.8,2.21);
-    assert.equal(city.flatVisit.action(),'看看电脑');
-    city.flatVisit.toggle();
-    city.frame(camera,pos.clone(),true);
-    assert.ok(city.flatVisit.viewing);
-    visit(7.8,.12);
-    assert.ok(!city.flatVisit.viewing);
-    visit(9.38,.12);
+    const {street,ninth,roof}=city.flatVisit.layout;
+    const step=(t,u)=>visit(street-x+t,u);
+    const checkLevel=y=>assert.ok(Math.abs(pos.y-y-.24)<.01,'Landing '+[pos.y,y]);
+    function climb(up){
+      const first=up ? .85 : 2.55,second=3.4-first;
+      step(first,0);
+      step(first,-4);
+      step(second,-4);
+      step(second,0);
+    }
+    step(.85,0);
+    for(let i=0;i<10;i++){
+      checkLevel(2.5*i+(i>8?.7:0));
+      if(i===8){
+        step(6.4,0);
+        city.frame(camera,pos.clone(),true);
+        assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.19)<.01);
+        step(6.4,-1.55);
+        assert.ok(!city.flatVisit.clear(street+6.4,z-2.81));
+        step(6.4,2.21);
+        step(7.49,2.21);
+        assert.equal(city.flatVisit.action(),'看看电脑');
+        city.flatVisit.toggle();
+        city.frame(camera,pos.clone(),true);
+        assert.ok(city.flatVisit.viewing&&camera.position.y>ninth);
+        step(7.49,.12);
+        assert.ok(!city.flatVisit.viewing);
+        step(8.45,.12);
+        step(4,0);
+      }else{
+        assert.ok(!city.flatVisit.clear(street+3.25,z),'Closed floor '+(i+1));
+      }
+      climb(true);
+    }
+    checkLevel(roof);
+    step(6,0);
+    step(6,3);
+    step(1,3);
+    step(6,3);
+    assert.equal(city.flatVisit.action(),'');
+    assert.ok(!city.flatVisit.clear(street+6,z+4.7));
+    step(6,0);
+    for(let i=9;i>=0;i--){
+      climb(false);
+      checkLevel(2.5*i+(i>8?.7:0));
+    }
     visit(0,0);
-    visit(6.4,0);
-    visit(7.8,2.21);
-    city.flatVisit.toggle();
+    step(.85,0);
+    climb(true);
+    city.spawn('H13 街坊住宅');
+    step(.85,0);
+    checkLevel(0);
     city.spawn(city.bridge);
-    assert.ok(!city.flatVisit.viewing);
-    console.log('C07 hall, table, desk close-up, window, sidewalk return and travel passed');
+    console.log('C07 stairs, closed floors, ninth floor, desk, roof, descent and travel passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);

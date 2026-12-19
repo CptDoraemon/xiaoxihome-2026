@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 ready for review. Await approval before C08. Preserve A4.1 and standard V2. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 revised after 11c1834. Ninth floor and roof ready for review. Await approval before C08. Preserve A4.1 and standard V2. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -699,3 +699,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Replaced H13 placeholders with one walk-in fictional apartment and nine exterior levels. Enter at street grade from the west. The desk offers a pixel-art ferry close-up. Its window uses an invented day/night river skyline. Local lamp shading only affects this building.
 - Checked the hall, table, window, desk interaction, travel reset and sidewalk return with simulated movement. IAB desktop and simulated portrait captures in art_concept/wuhan/06c/C07. Local review at #residence.
+
+## C07 revision · H13 stairs and rooftop
+
+- Supersedes the street-level interior at 11c1834. Enter from the west and turn left. Ten pairs of flights connect the lobby to the roof. Only the ninth-floor apartment and roof open from their landings. Interior depth is 75% of the first version. The south bay clears the existing bus shelter.
+- Checked continuous ascent and descent, locked floors, furniture, desk interaction, roof parapet and travel reset. Eight local #residence views including stairs, landing and roof. Desktop and portrait captures in art_concept/wuhan/06c/C07.

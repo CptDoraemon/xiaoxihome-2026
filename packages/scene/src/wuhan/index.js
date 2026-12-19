@@ -22,7 +22,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   fillLakes(T,scene);
   const {gate,runway,labels,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
-  const flatVisit=residence(kit,walls,body);
+  const flatVisit=residence(kit,body);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
   scene.add(body,kit.sun.target);
   const pulse={value:0};
@@ -70,8 +70,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       cone?hypot(x-u,z-v)<w*(1-Math.max(0,y)/h)+.28:abs(x-u)<w+.28&&abs(z-v)<d+.28
     ));
   }
-  function clear(x,z){
-    return !blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
+  function clear(x,z,streetLevel=true){
+    return flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z));
   }
   function spawn(name){
     if(!Object.hasOwn(places,name))name=bridge;
@@ -79,7 +79,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const [x,z,yaw]=places[name];
     meal.reset();
     school.reset();
-    flatVisit.reset();
+    flatVisit.spawn();
     tower.reset();
     avatar.reset();
     p.set(x,elevation(x,z)+.12,z);
@@ -106,9 +106,9 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       const correction=sign*limit-next;
       if(sign){dx+=correction*c;dz-=correction*s}
     }
-    if(clear(x+dx,z+dz))p.set(x+dx,.12,z+dz);
-    else if(clear(x+dx,z))p.x+=dx;
-    else if(clear(x,z+dz))p.z+=dz;
+    if(clear(x+dx,z+dz,false))p.set(x+dx,.12,z+dz);
+    else if(clear(x+dx,z,false))p.x+=dx;
+    else if(clear(x,z+dz,false))p.z+=dz;
     p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,elevation(p.x,p.z)))+.12+h;
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
@@ -128,7 +128,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
-        if(v.y<elevation(v.x,v.z)+.26||blocked(v.x,v.z,v.y)){
+        if(v.y<elevation(v.x,v.z)+.26||!flatVisit.clear(v.x,v.z,true)||blocked(v.x,v.z,v.y)){
           camera.position.lerp(focus,1-(i-1)/n);
           break;
         }
