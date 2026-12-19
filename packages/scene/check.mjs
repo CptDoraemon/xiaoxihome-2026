@@ -258,7 +258,7 @@ for(const {eye:[x,y,z],yaw,label} of benches){
   const hall={active:true,level:'Terrace'};
   assert.ok(room(-16,3.4,10.75,hall)&&!room(-12.32,3.4,9.9,hall),'Council doors');
   assert.ok(!room(14.18,24.84,-15.08,{},{active:true,label:'CN Tower patio'}));
-  assert.ok(room(fallsRegion.dx+guards.lumi[0],6+guardianRise,fallsRegion.dz+guards.lumi[1])&&!room(fallsRegion.dx+guards.lumi[0]-1,18+guardianRise,fallsRegion.dz+guards.lumi[1]+2.8),'Lumi stairs');
+  assert.ok(room(fallsRegion.dx+guards.lumi[0],6+guardianRise,fallsRegion.dz+guards.lumi[1])&&!room(fallsRegion.dx+guards.lumi[0],17.32+guardianRise,fallsRegion.dz+guards.lumi[1]+.78),'Lumi stairs');
   assert.ok(room(-80,-7.5,14.5)&&!room(-75,-5.5,14.5),'Tunnel mouth');
   const lens=walkCamera(map,{},{});
   const p=new T.Vector3(),focus=new T.Vector3();
@@ -1695,13 +1695,13 @@ console.log('Mimico road seams, turns and station access passed');
   const stair=(u,y,v)=>[gx+v,y+guardianRise,gz-u];
   const route=[[-158.3,-7.5,-18.5],[-161.4,-7.5,-18.5],[-161.4,-7.5,-14],[-161.9,-7.5,-14],
     ...trails['Cliff walk'].slice(0,-1),...trails['Lumi approach'].slice(1),stair(2,-3,-1)];
-  for(let i=0;i<7;i++){
-    const k=i%2?1:-1,y=i*3;
+  for(let i=0;i<6;i++){
+    const k=i%2?1:-1,y=(i+1)*2.6-3;
     route.push(stair(2*k,y,k),stair(2.8*k,y,k));
-    if(i<6)route.push(stair(2.8*k,y,-k),stair(2*k,y,-k));
+    if(i<5)route.push(stair(2.8*k,y,-k),stair(2*k,y,-k));
   }
-  route.push(stair(-2.34,18,-2.34),stair(2.34,18,-2.34),stair(2.75,18,-1),
-    stair(2.31,18,2.35),stair(0,18,2.84),stair(-2.31,18,2.35),stair(-2.8,18,-1));
+  route.push(stair(2.8,12.6,0),stair(2,12.6,0),stair(-.4,17.32,0),
+    stair(-.78,17.32,0),stair(-.7,17.32,.55));
   const scope=map.overlooks.find(s=>s.label==='View the falls');
   const [ex,,ez]=scope.eye,[px,pz]=destinations['Falls telescope'];
   assert.equal(map.falls.surface(px,pz,-7.5),-7.5);
@@ -1799,12 +1799,12 @@ console.log('Mimico road seams, turns and station access passed');
   }
   for(const [name,[x,z,,y]] of Object.entries(destinations))assert.equal(map.falls.surface(x,z,y),y,name);
   assert.equal(surface(gx,gz,1.5+guardianRise),null);
-  assert.equal(surface(gx-1,gz,18+guardianRise),null);
-  assert.equal(surface(gx+1.37,gz,18+guardianRise),18+guardianRise);
-  assert.equal(surface(gx-3.55,gz,18+guardianRise),null,'Stop before the tangerine railing');
+  assert.equal(surface(gx,gz-.1,17.32+guardianRise),null);
+  assert.equal(surface(gx,gz+.8,17.32+guardianRise),17.32+guardianRise);
+  assert.equal(surface(gx-1.1,gz,17.32+guardianRise),null,'Stop before the tangerine railing');
   assert.equal(surface(-160,-11,-7.5),null);
   assert.equal(map.road(...fallsRegion.point(-158,-18.5),0,-7.5),null);
-  console.log('Lumi trail, seven flights, summit loop, clearance and return passed');
+  console.log('Lumi trail, seven flights, summit landing, clearance and return passed');
 }
 
 {

@@ -43,27 +43,23 @@ export function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
     [12.15,5.55,5.67,fur,.52],[13.34,5.07,5.16,fur,.4],
     [14.24,4.62,4.63,fur,.23],[14.78,4.31,4.18,fur]
   ].map(band);
+  // Both fruits use the same elliptical profile. On Lumi the peel ends
+  // at the stair opening below and at the little deck above.
+  const fruit=(a)=>[16.42+1.19*sin(a),1.89*cos(a),1.86*cos(a),0xff8018];
+  const peel=[-.56,-.3,0,.3,.56,.86].map(fruit);
   if(lumi){
-    // Bulging citrus peel rolls in to meet the open summit. Leave the
-    // entire centre hollow for the stairwell and the split timber deck.
-    const peel=0xff8212;
-    surface([[14.82,3.98,3.98],[15.23,4.21,4.21,0xed680d],
-      [15.92,4.5,4.5,peel],[16.62,4.53,4.53,peel],
-      [17.25,4.34,4.34,0xff9519],[17.75,4.03,4.03,0xffa623],
-      [17.97,3.73,3.73,0xffac2e],[17.97,3.51,3.51,peel]].map(band));
-    // Leaves hang over the outer shoulder, clear of the deck and view.
-    for(const k of [-1,1]){
-      const leaf=rock(k<0?0x81be32:0xa1cb38,1.27*k,18.08,4.16,1.63,.39,.76,g);
-      leaf.rotation.z=k*.32;
-      leaf.rotation.y=k*.23;
-      rod(0x618630,[0,18.06,4.03],[k*2.15,18.38,4.13],.08,g);
-    }
-    // Round the edge of the bonnet into the base of the fruit.
-    rows.push(band([15.21,4.18,4.05,pink]),band([15.31,3.94,3.81,pink]),
-      band([15.24,3.73,3.63,ivory]),band([14.85,3.61,3.51,rose]));
+    peel.push([17.29,1.12,1.1,0xff9423]);
+    rows.push(band([15.26,4.08,4.01,pink]),band([15.54,3.18,3.16,pink]),
+      band([15.79,1.59,1.57,pink]));
   }else{
+    peel.unshift(fruit(-PI/2),fruit(-1.12),fruit(-.86));
+    peel.push(fruit(1.2),fruit(PI/2));
     rows.push(band([15.38,3.11,3.55,fur]),band([15.83,1.7,2,fur]),band([15.99,0,0,fur]));
   }
+  surface(peel.map(band));
+  const leaf=rock(0x82ae32,0,17.99,lumi?1.4:.57,.51,.33,1.02,g);
+  leaf.rotation.x=-.6;
+  if(lumi)rod(0x618630,[0,17.18,1.31],[0,17.89,1.4],.068,g);
   surface(rows,lumi);
   const oval=(c,x,y,z,w,h,d)=>ball(c,x,y,z,w,h,d,g);
   const stroke=(c,a,b,r)=>{
@@ -88,7 +84,7 @@ export function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
         const rise=[0,.22,.77][j]??.77,puff=[.1,.35,.34][j]??.34;
         const edge=Math.min(15.03,9.1+5.37*front**.91+rise+.27*cos(14*a));
         const r=6.06+puff-1.66*front**3;
-        // Ease each scallop into the same round collar below the windows.
+        // Ease each scallop into the same round collar below the fruit.
         const t=Math.max(0,j-2)*PI/10,f=cos(t);
         return [(.37+(r+.35)*cos(a))*f+4.03*cos(a)*(1-f),
           edge+(15.28-edge)*sin(t),(r*f+3.97*(1-f))*sin(a)];
@@ -106,14 +102,17 @@ export function guardian({T,scene,group,box,rock,rod,cyl,ball},x,z,lumi){
     for(const y of [4.99,5.65])oval(ivory,4.71,y,0,.2,.23,.23);
   }else{
     box(0xe35930,4.82,4.18,0,.18,.62,.38,g);
-    oval(0xff8018,0,16.42,0,1.89,1.19,1.86);
-    rock(0x82ae32,0,17.99,.57,.51,.33,1.02,g).rotation.x=-.6;
   }
   for(const k of [-1,1]){
     // Short feet and a folded hem, set forward of the stair enclosure.
-    oval(fur,2.06,1.04,k*2.68,2.36,1.27,1.93);
-    oval(fur,3.19,.46,k*2.72,1.67,.57,1.84);
-    oval(suit,2.32,2.04,k*2.67,2.31,.72,2.14);
+    // Keep the outer silhouette while clearing the stairwell inside.
+    const foot=(color,x,y,z,w,h,d)=>{
+      const inset=lumi?(2.05-z+d)/2:0;
+      oval(color,x,y,k*(z+inset),w,h,d-inset);
+    };
+    foot(fur,2.06,1.04,2.68,2.36,1.27,1.93);
+    foot(fur,3.19,.46,2.72,1.67,.57,1.84);
+    foot(suit,2.32,2.04,2.67,2.31,.72,2.14);
     for(const j of [-1,0,1])oval(fur,4.32-.2*abs(j),.39,k*2.69+j*.84,.62,.41,.64);
     const ear=oval(fur,lumi?.24:1.19,13.66,k*5.11,1.03,lumi?1.08:1.37,1.01);
     ear.rotation.x=k*.72;

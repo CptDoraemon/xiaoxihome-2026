@@ -31,13 +31,17 @@ export function niagara(api){
       if(i%3===0)box(light,x,y+.81,z,.12,.065,.12,g);
     }
   }
-  function stairs(a,b,y,rise,z,n){
+  function stairs(a,b,y,rise,z,n,width=1.8,turn=false){
     for(let i=0;i<n;i++){
       const x=a+(b-a)*(i+.5)/n;
-      slab(x,y+rise*(i+1)/n,z,abs(a-b)/n,1.8,i%2?0xd38b55:0xe4a36b);
+      slab(x,y+rise*(i+1)/n,z,abs(a-b)/n,width,i%2?0xd38b55:0xe4a36b);
     }
-    for(const k of [-.86,.86])rail([a,y,z+k],[b,y+rise,z+k],Math.ceil(n/4));
-    floors.push((u,v)=>abs(v-z)<=.65&&(u-a)*(u-b)<=0?y+rise*(u-a)/(b-a):null);
+    for(const k of [.04-width/2,width/2-.04]){
+      // Keep the centre clear where the narrow flight doubles back.
+      const t=turn&&k<0?.73:1;
+      rail([a,y,z+k],[a+(b-a)*t,y+rise*t,z+k],Math.ceil(n*t/4));
+    }
+    floors.push((u,v)=>abs(v-z)<=width/2-.25&&(u-a)*(u-b)<=0?y+rise*(u-a)/(b-a):null);
   }
 
   // Balcony projects from the station's west wall.
@@ -89,49 +93,47 @@ export function niagara(api){
   slab(3.25,-3,-1,2.5,1.8);
   floors.push((u,v)=>u>=2&&u<=4.5&&abs(v+1)<=.65?-3:null);
   for(const z of [-1.86,-.14])rail([2,-3,z],[4.5,-3,z],3);
-  for(let i=0;i<7;i++){
-    const k=i%2?1:-1,y=-3+3*i;
-    stairs(-2*k,2*k,y,3,k,16);
-    if(i===6)break;
-    slab(2.75*k,y+3,0,1.5,3.8);
+  const rise=2.6,top=17.32,landing=-3+6*rise;
+  for(let i=0;i<6;i++){
+    const k=i%2?1:-1,y=-3+rise*i,h=y+rise;
+    stairs(-2*k,2*k,y,rise,k,15,1.8,i===5);
+    slab(2.75*k,h,0,1.5,3.8);
     floors.push((u,v)=>u*k>=2&&u*k<=3.24&&abs(v)<=1.65&&
-      (u*k>=2.21||abs(abs(v)-1)<=.65)?y+3:null);
-    rail([3.43*k,y+3,-1.87],[3.43*k,y+3,1.87],4);
-    for(const side of [-1,1])rail([2*k,y+3,side*1.87],[3.43*k,y+3,side*1.87],2);
-    box(steel,k*3.46,y+4.46,0,.21,.53,.24,g);
-    box(light,k*3.34,y+4.46,0,.12,.4,.2,g);
+      (u*k>=2.21||abs(abs(v)-1)<=.65||(i===5&&abs(v)<=.34))?h:null);
+    rail([3.43*k,h,-1.87],[3.43*k,h,1.87],4);
+    for(const side of [-1,1])rail([2*k,h,side*1.87],[3.43*k,h,side*1.87],2);
+    box(steel,k*3.46,h+1.46,0,.21,.53,.24,g);
+    box(light,k*3.34,h+1.46,0,.12,.4,.2,g);
   }
 
-  // Keep the stairwell separate from the exterior ornament and hillside.
-  // The portal cuts only the lowest east panel. No cap across the hatch.
   for(const k of [-1,1]){
-    box(0xaa593f,0,7.08,k*2.12,6.86,20.16,.14,g);
+    box(0xaa593f,0,5.94,k*2.12,6.86,17.88,.14,g);
     for(let i=0;i<7;i++){
-      box(0xdb9263,0,.12+3*i,k*2.03,6.85,.14,.08,g);
-      for(const u of [-2.72,0,2.72])box(0xba7250,u,-1.5+3*i,k*2.03,.12,i===6?2.08:2.91,.09,g);
+      box(0xdb9263,0,-2.92+rise*i,k*2.03,6.85,.14,.08,g);
+      for(const u of [-2.72,0,2.72])box(0xba7250,u,-1.7+rise*i,k*2.03,.12,2.51,.09,g);
     }
   }
-  box(0xc47650,-3.51,7.08,0,.12,20.16,3.96,g);
-  box(0xc47650,3.51,8.58,0,.12,17.16,3.96,g);
+  box(0xc47650,-3.51,5.94,0,.12,17.88,3.96,g);
+  box(0xc47650,3.51,7.44,0,.12,14.88,3.96,g);
   box(0xc47650,3.51,-1.5,1,.12,3,2.08,g);
 
-  // The seventh flight comes up on the far side of the open fruit.
-  for(let i=0;i<30;i++){
-    const z=(i-14.5)*.25;
-    const edge=Math.sqrt(3.76**2-z*z);
-    if(z<0&&z>-2){
-      for(const k of [-1,1])slab(k*(edge+2)/2,18,z,edge-2,.245);
-    }else slab(0,18,z,2*edge,.245);
-  }
-  rail([2,18,0],[2,18,-2],2);
-  for(const z of [0,-2])rail([-2,18,z],[2,18,z],4);
-  const fruitRim=(i,h)=>[3.63*cos(i*PI/12),18+h,3.63*sin(i*PI/12)];
+  // A narrow ship stair runs up the centre of the fruit. Leave its
+  // opening clear between the two handrails on the tiny summit.
+  stairs(2,-.4,landing,top-landing,0,23,1.18);
   for(let i=0;i<24;i++){
-    if(i%2===0)rod(wood,fruitRim(i,-.05),fruitRim(i,.78),.055,g);
-    for(const h of [.36,.76])rod(h>.5?0xffc574:wood,fruitRim(i,h),fruitRim(i+1,h),.042,g);
+    const z=(i-11.5)*.1,edge=Math.sqrt(1.24**2-z*z);
+    const end=abs(z)<.6?-.4:edge;
+    slab((end-edge)/2,top,z,edge+end,.099);
+    if(end<0)slab((edge+1.02)/2,top,z,edge-1.02,.099);
   }
-  floors.push((u,v)=>hypot(u,v)<3.36&&
-    (u< -2.2||(u<=-2&&abs(v+1)<=.65)||u>2.2||abs(v+1)>1.2)?18:null);
+  for(const k of [-1,1])rail([-.4,top,k*.59],[1.02,top,k*.59],2);
+  const fruitRim=(i,h)=>[1.17*cos(i*PI/12),top+h,1.17*sin(i*PI/12)];
+  for(let i=0;i<24;i++){
+    if(i%3===0)rod(wood,fruitRim(i,-.09),fruitRim(i,.67),.033,g);
+    for(const h of [.32,.65])rod(h>.5?0xffc574:wood,fruitRim(i,h),fruitRim(i+1,h),.026,g);
+  }
+  floors.push((u,v)=>hypot(u,v)<.97&&
+    (u<-.58||(u<=-.4&&abs(v)<=.34)||abs(v)>.77)?top:null);
 
   function surface(x,z,y){
     const station=z< -10;
@@ -143,7 +145,7 @@ export function niagara(api){
     }
     return valley.locate(x,z,y)?.h??null;
   }
-  const destinations={'Lumi entrance':[gx-1,gz-4.25,PI,bankDeck],'Lumi summit':[gx-1,gz+2.8,1.46,18+guardianRise]};
+  const destinations={'Lumi entrance':[gx-1,gz-4.25,PI,bankDeck],'Lumi summit':[gx,gz+.78,1.46,top+guardianRise]};
   paths.push((x,z)=>x< -158.4?surface(x,z,-7.5):null);
   function guide(p){
     const path=valley.locate(p.x,p.z,p.y);
@@ -153,8 +155,8 @@ export function niagara(api){
       return path.name;
     }
     if(p.z< -11)return 'Niagara · Follow the sign to Lumi';
-    if(p.y>=17.99+guardianRise)return 'Lumi summit';
-    const flight=Math.min(7,1+Math.floor((p.y-bankDeck)/3));
+    if(p.y>=top-.01+guardianRise)return 'Lumi summit';
+    const flight=Math.min(7,1+Math.floor((p.y-bankDeck)/rise));
     return 'Lumi · Flight '+flight+' of 7';
   }
   destinations['Falls telescope']=[X+sx+.85,Z+sz,telescope.yaw,-7.5];

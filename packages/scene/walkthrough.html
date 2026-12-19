@@ -62,7 +62,7 @@ function capture(title){
 const suites={
   Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
-  Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
+  Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
   Crossings:[['West','A'],['East','D']],
   Lookouts:[['Pine ridge','E',2],['Falls telescope','E',2],['Cabin','E',2]],
@@ -84,7 +84,7 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
   function setTime(value){
@@ -517,16 +517,28 @@ async function run(name){
         hold('KeyW',1.2/gaits.Run.speed);
       }
     }
-    if(name==='Lumi'){
+    if(name==='Lumi'||name==='LumiPhone'){
+      const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
+      select('Teleport','Lumi entrance');
+      for(let flight=1;flight<=6;flight++){
+        walk('W',flight===1?7.05:5.6);
+        walk('A',flight===6?1:2);
+        hold('ArrowLeft',Math.PI/2);
+      }
+      capture('Fruit stair');
+      walk('W',3.58);
+      tick();
+      if(!host.querySelector('.hint').textContent.includes('Lumi summit'))throw Error('Missed Lumi summit');
+      for(let i=0;i<15;i++)tick();
+      capture('Reached the top');
       select('Teleport','Lumi summit');
       capture('Summit');
       hold('ArrowRight',1.46/2);
-      const walk=(code,length)=>hold('Key'+code,length/gaits.Run.speed);
       for(let flight=7;flight>0;flight--){
         if(flight<7)hold('ArrowLeft',Math.PI/2);
-        walk('W',5.6);
+        walk('W',flight===7?3.58:5.6);
         if(flight%2===0)capture('Flight '+flight);
-        if(flight>1)walk('D',2);
+        if(flight>1)walk('D',flight===7?1:2);
       }
       walk('W',1.7);
       capture('Trail');

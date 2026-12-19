@@ -31,7 +31,7 @@ const chamber=(x,z)=>hypot(x+16,z-10.75)<2.78;
 export function indoorWalk(map,city,tower,{x,y,z}){
   if(city.active)return city.moving||city.level==='Lobby'||city.level==='Terrace'&&chamber(x,z);
   if(tower.active)return tower.moving||tower.label!=='CN Tower patio';
-  if(x<caveMouth)return y<17.95+guardianRise&&stairs(x,z);
+  if(x<caveMouth)return y<17.27+guardianRise&&stairs(x,z);
   if(x<portal&&map.west.near(x,z))return true;
   if(map.york.indoors(x,z))return y<map.york.roof-.075||abs(x+16)<6.1;
   if(hypot(x-map.park.home[0],z-15)<6.9)return map.park.opening<.95;
@@ -47,8 +47,8 @@ function walkBlock(map,zone,x,y,z){
     case 'valley':{
       const deck=map.falls.surface(x,z,y);
       if(deck!=null&&y<deck+.34)return true;
-      return x>=caveMouth||stairs(x,z)&&y<18.18+guardianRise||
-        crown(x,z)&&y<18.24+guardianRise||map.falls.height(x,z,true)>y-.24;
+      return x>=caveMouth||stairs(x,z)&&y<15.3+guardianRise||
+        crown(x,z)&&y<15.99+guardianRise||hypot(x-lumiX,z-lumiZ)<1.9&&y<17.5+guardianRise||map.falls.height(x,z,true)>y-.24;
     }
     case 'cut':
       return y<map.west.section(x).y+.24||abs(z-14.5)>5.28&&y<.75||

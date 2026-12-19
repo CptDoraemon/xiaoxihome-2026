@@ -209,3 +209,4 @@ version and gets a line in the change log below.
 - Vari Hall has continuous floor surfaces on all three levels, a reference-based York U badge without side banners and a calculus board covering derivatives and integrals. Public methods unchanged.
 - York fountain birds feed in scattered groups and fly between paving patches. Reception uses the facade U mark. Updated the Canadian flag and canopy camera clearance. No public interface change.
 - Niagara keeps the Lumi summit Travel stop on an open tangerine deck reached by seven flights. Interact on the suspension bridge opens Falls panorama. No change to the host API.
+- Lumi summit remains an outdoor Travel stop on a smaller fruit with a single leaf. No host API change.
