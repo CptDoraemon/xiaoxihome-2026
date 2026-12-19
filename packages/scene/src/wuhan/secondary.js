@@ -574,14 +574,12 @@ function classroom(kit,yard,solid,level){
   ctx.fillStyle='#f9f1cf';ctx.font='28px serif';
   if(level===0){
     ctx.textAlign='center';
-    ctx.font='bold 47px serif';
-    ctx.fillText('背 影',480,71);
     ctx.font='43px serif';
-    ctx.fillText('“我买几个橘子去。',480,157);
-    ctx.fillText('你就在此地，不要走动。”',480,231);
+    ctx.fillText('“我买几个橘子去。',480,138);
+    ctx.fillText('你就在此地，不要走动。”',480,212);
     ctx.fillStyle='#ffb545';
     for(const x of [90,142,116]){
-      const y=x===116?185:226;
+      const y=x===116?140:181;
       ctx.beginPath();
       for(let j=0;j<=16;j++){
         const a=j*PI/8;
