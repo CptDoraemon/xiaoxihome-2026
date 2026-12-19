@@ -73,13 +73,31 @@ function led(kit,parent,lines,width,height,rim,depth=0){
   for(let i=10;i<w-6;i+=16)for(const y of [6,h-12])c.fillRect(i,y,7,7);
   for(let i=22;i<h-18;i+=16)for(const x of [10,w-14])c.fillRect(x,i,7,7);
   const row=(h-24)/lines.length;
-  c.textAlign='center';
-  c.textBaseline='middle';
+  // Sample one low-resolution glyph mask per line. The full-size texture
+  // keeps the lamp gaps up close and mipmaps blend them at street distance.
+  const mask=document.createElement('canvas');
+  const pitch=Math.max(3,Math.min(row*.81/18,(w-54)/(18*Math.max(...lines.map(([text])=>text.length)))));
+  const cols=mask.width=Math.floor((w-44)/pitch),rows=mask.height=Math.floor(row/pitch);
+  const glyph=mask.getContext('2d',{willReadFrequently:true});
+  glyph.textAlign='center';
+  glyph.textBaseline='middle';
+  glyph.font='bold 18px "Microsoft YaHei",sans-serif';
   for(const [i,[text,color]] of lines.entries()){
-    c.font='900 '+Math.floor(row*.81)+'px "Microsoft YaHei",sans-serif';
+    glyph.clearRect(0,0,cols,rows);
+    glyph.fillText(text,cols/2,rows/2,cols-1);
+    const pixels=glyph.getImageData(0,0,cols,rows).data;
     c.shadowColor=c.fillStyle=color;
-    c.shadowBlur=row*.13;
-    c.fillText(text,w/2,12+row*(i+.52),w-54);
+    c.shadowBlur=pitch*.65;
+    c.beginPath();
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+      const alpha=pixels[(y*cols+x)*4+3];
+      if(alpha<72)continue;
+      const u=w/2+(x+.5-cols/2)*pitch,v=12+(i+.5)*row+(y+.5-rows/2)*pitch;
+      const radius=pitch*(.29+.125*alpha/255);
+      c.moveTo(u+radius,v);
+      c.arc(u,v,radius,0,2*PI);
+    }
+    c.fill();
   }
   const front=kit.placard(canvas,0,0,depth,width,parent);
   // Only the clock changes per frame. Both faces share one texture and shader.
