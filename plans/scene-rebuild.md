@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 record shop ready for review. H14/H18 street revision requested alongside it. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 record shop ready for review. A4.4 merges H18 into H14 for review alongside it. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -770,3 +770,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C12.3 · Music shop
 
 - The secondhand CD rack faces the stairs. At the counter overlooking the atrium, interact to start, cycle three original instrumentals and release the headphones. Walking, travel, leaving walk mode, pause and hidden pages stop the preview. No audio downloads. Review via #hall → 耳机试听台 → 戴耳机试听.
+
+## A4.4 · Liuduqiao night market
+
+- Keep the H14 arch and retire the separate H18 stop. The through street ends at the western junction. Two cross passages link the night market to the back lane. The 16 counters stay in place while the canopies, stock and shoppers appear at dusk. Review via #alley → 夜间 → 夜市俯瞰 / 逛夜市. Check the rear loop on foot and retain the A4.3 survey for comparison.

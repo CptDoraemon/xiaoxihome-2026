@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A4.4 · Wuhan preview now lists 31 parcels. Use H14 六渡桥与小巷 for the former H18 market. No changes to the host API or standard scene.
+
 C12.3 · The Wuhan record shop synthesizes music on demand via Web Audio after interaction. No public API change.
 
 C12.2 · Wuhan H15 now has a continuous four-storey walk with a first-person indoor camera. No public API changes.

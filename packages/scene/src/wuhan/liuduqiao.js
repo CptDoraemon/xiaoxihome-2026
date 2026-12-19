@@ -15,9 +15,9 @@ const colors=[blue,red,0x74ac99,chalk,pink,0x675879,0xeba44c];
 function paving({T},root){
   const pos=[],rgb=[],tint=new T.Color();
   // Patchwork concrete over the surveyed routes, following their grade.
-  for(let i=-18;i<19;i++)for(let j=0;j<18;j++){
+  for(let i=-18;i<19;i++)for(let j=0;j<43;j++){
     const x=i*.704,z=1.78+j*.668;
-    if(x>6&&z>9.06-.6*(x-12)||x>3&&z>12.72)continue;
+    if(z>Math.min(30.5,25.8-.55*x)||x>10&&z>20)continue;
     const h=(u,v)=>streetY(u,v)-.014;
     const a=x+.704,b=z+.668;
     pos.push(x,h(x,z),z,x,h(x,b),b,a,h(a,z),z,a,h(a,z),z,x,h(x,b),b,a,h(a,b),b);
@@ -304,10 +304,10 @@ function bike({box,rod,part,cyl},p,motor){
   }
 }
 
-function passers(kit,p){
+function passers(kit,p,market=false){
   const {group,rod,box,ball,cyl,part}=kit;
   // Follow the bends instead of cutting through the stall fronts.
-  const route=[[-11.5,7.4],[-1.2,7.4],[.5,7.6],[4.3,8.44],[8.5,8.09],[12.3,7.22]];
+  const route=market?[[-12,16.8],[-6,16.72],[1,16.9],[10.7,16.8]]:[[-11.5,7.4],[-1.2,7.4],[.5,7.6],[4.3,8.44],[8.5,8.09],[12.3,7.22]];
   const lengths=[0];
   for(let i=1;i<route.length;i++){
     const [x,z]=route[i],a=route[i-1];
@@ -380,6 +380,9 @@ function shopLights(root){
       vec3 bed=alleyP-vec3(-6.2,.42,8.47);
       vec3 table=alleyP-vec3(8.18,.41,9.57);
       vec3 ice=alleyP-vec3(8.26,.44,6.36);
+      vec2 strip=vec2(abs(alleyP.z-16.8)-1.52,alleyP.y-.47);
+      float market=(1.-smoothstep(10.,13.,abs(alleyP.x)))*smoothstep(.2,.65,alleyPower);
+      outgoingLight+=diffuseColor.rgb*mix(vec3(1.,.77,.48),vec3(.65,.85,1.),.5+.5*sin(1.44*alleyP.x))*market*2.3/(1.+dot(strip,strip));
       float pool=2.3/(.92+dot(buffet,buffet))+1.8/(.94+dot(snack,snack))
         +1.56/(1.+dot(bed,bed))+1.96/(1.+dot(table,table));
       outgoingLight+=diffuseColor.rgb*alleyPower*(vec3(1.,.51,.19)*pool+vec3(.36,.64,1.)*1.4/(.91+dot(ice,ice)));
@@ -492,6 +495,85 @@ function stop(kit,p){
   cyl(chalk,0,.664,0,.097,.043,.097,umbrella);
 }
 
+// The counters stay put during the day so opening time never traps a walker.
+function bazaar(kit,at,solid,detail){
+  const {group,box,rod,ball}=kit;
+  const night=group(0,0,0,detail);
+  night.name='六渡桥夜市';
+  night.visible=false;
+  const roofs=[red,blue,0xffb720,0xece7d1,0x253e83,0xe44135,0x527993];
+  const positions=[-10.55,-6.02,-3.78,-1.54,.7,5.76,7.99,10.22];
+  for(const s of [1,-1])for(const [i,x] of positions.entries()){
+    const z=16.8-s*(2.04+.08*sin(i*4+s)),yaw=s===1?0:PI;
+    const base=at(x,z,yaw,detail),g=at(x,z,yaw,night);
+    const k=i+(s===1?0:3),fabric=roofs[k%7],h=2.14+.112*cos(k*4);
+    solid(x,z,1.86,1.23);
+    box(steel,0,.391,.27,1.83,.775,.636,base);
+    box(chalk,0,.796,.27,1.9,.052,.69,base);
+    box(fabric,0,.46,.602,1.82,.683,.021,base);
+    for(const a of [-1,1]){
+      for(const b of [-1,1])box(steel,a*.911,h/2,b*.574,.035,h,.035,base);
+      box(fabric,a*.511,h+.206,0,1.11,.044,1.57,g).rotation.z=-a*.389;
+      box(fabric,0,h-.059,a*.769,2.068,.137,.046,g);
+      box(dark,0,h-.131,a*.548,1.86,.082,.078,g);
+      box(k%3?'!#e6faff':'!#ffdf91',0,h-.144,a*.586,1.77,.061,.063,g);
+    }
+    box(fabric,0,h,-.568,1.87,.103,.122,base);
+    if(k%4===0){
+      box(steel,0,1.87,.21,1.82,.031,.031,g);
+      for(let j=-2;j<=2;j++){
+        const u=.352*j,c=colors[(j+k+2)%7];
+        rod(steel,[u,1.88,.21],[u,1.72,.21],.014,g);
+        box(c,u,1.4,.21,.285,.644,.112,g);
+        box(chalk,u,1.711,.21,.114,.053,.116,g);
+        for(const a of [-1,1])box(c,u+.152*a,1.531,.21,.088,.305,.126,g).rotation.z=a*.24;
+        box(c,u,.867,.39,.301,.087,.288,g);
+      }
+    }else if(k%4===1){
+      for(let j=0;j<3;j++){
+        const y=.853+.343*j;
+        box(roof,0,y,.231,1.72,.033,.392,g);
+        for(let b=0;b<5;b++){
+          const u=(b-2)*.331;
+          box(chalk,u,y+.046,.227,.247,.05,.144,g);
+          box(colors[(j+b+k)%7],u-.045,y+.109,.227,.158,.094,.142,g).rotation.z=-.17;
+        }
+      }
+      for(const a of [-1,1])box(steel,a*.834,1.178,.138,.032,.72,.037,g);
+    }else{
+      const phone=k%4===2;
+      neighbour(kit,g,.31,-.246,-.31,colors[k%7]);
+      for(let j=0;j<9;j++){
+        const u=(j-4)*.191;
+        box(dark,u,.852,.372,.169,.059,.298,g);
+        if(phone){
+          box(colors[(j+k)%7],u,.889,.372,.142,.019,.267,g);
+          box(dark,u-.041,.905,.464,.035,.014,.038,g);
+        }else{
+          for(let b=0;b<3;b++)ball(b===1?gold:pink,u,.903,.278+.089*b,.046,.026,.038,g);
+        }
+      }
+      if(phone){
+        rod(steel,[-.91,h,.574],[-.91,2.73,.574],.027,g);
+        const board=group(-.91,2.56,1.08,g);
+        board.rotation.y=PI/2;
+        box(roof,0,0,0,1.1,.68,.114,board);
+        led(kit,board,[[i%2?'手机维修':'快速换屏','#eefcff'],['专业贴膜','#59cdff']],1.05,.64,'#578eff',.069);
+      }
+    }
+    if(i%2===(s===1?1:0))neighbour(kit,g,-.28,1.054,PI+.23*sin(i),colors[(k+1)%7]);
+  }
+  passers(kit,night,true);
+  for(const x of [-10.65,-5.82,.52,6.82]){
+    for(let j=0;j<3;j++){
+      const a=x+j*.092,y=(x>0?3.81:5.62)+.31*j+.42*sin(x);
+      rod(dark,[a,y,11.9],[a+.53,y-.83,16.74],.014,detail);
+      rod(dark,[a+.53,y-.83,16.74],[a+(x>6?-.55:.94),y+.14,20.25],.014,detail);
+    }
+  }
+  return night;
+}
+
 export function liuduqiao(kit,walls){
   const {box,group,rod,cyl,rock}=kit;
   const root=group(ox,0,oz);
@@ -517,7 +599,15 @@ export function liuduqiao(kit,walls){
     [.112,11.632,3.289,3.108,1,brick,'家常小炒'],
     [5.093,3.622,3.484,4.471,2,brick,'香辣花甲'],
     [8.197,4.179,2.645,2.328,3,0xa39e91,'阿里山蜜豆冰'],
-    [7.581,11.306,2.773,1.656,1,brick,'串 串']
+    [7.581,11.306,2.773,1.656,1,brick,'串 串'],
+    [-11.32,21.35,3.55,3.22,3,brick,'改衣锁边'],
+    [-5.68,21.22,3.22,2.98,4,0xb59d85,'百货批发'],
+    [-2.44,21.2,3.13,2.89,2,brick,''],
+    [.72,21.21,2.98,2.85,3,0x999488,'皮鞋护理'],
+    [5.83,20.91,2.64,2.12,2,brick,'寄 卖'],
+    [-11.21,27.51,3.41,2.92,2,0xb5967e,'干 洗'],
+    [-5.42,27.28,3.43,2.72,3,brick,'便利店'],
+    [10.18,11.75,2.32,2.61,3,0xac9a83,'']
   ];
   for(const [i,[x,z,w,d,n,c,title]] of lots.entries()){
     const h=2.57+n*2.13,y=streetY(x,z);
@@ -591,13 +681,20 @@ export function liuduqiao(kit,walls){
     cyl(roof,0,0,0,.324,.024,.324,g);
     for(let i=-2;i<=2;i++)box(steel,0,.017,i*.088,.404,.012,.017,g);
   }
+  const back=group(0,0,0,root),evening=[];
+  const night=bazaar({...local,animate:evening},at,solid,back);
+  bike(kit,at(-4.87,25.4,PI,back),true);
+  solid(-4.87,25.4,1.75,.44,1.6);
+  neighbour(kit,at(-9.77,23.37,0,back),0,0,1.09,blue);
   let power;
   return {
     lights(){power=shopLights(root)},
-    light(sun){power.value=.87-.71*sun},
+    light(sun){power.value=.87-.71*sun;night.visible=sun<.94},
     detail(eye,t,reduced=false){
       detail.visible=eye.distanceToSquared(root.position)<36*36;
       if(detail.visible)for(const fn of motion)fn(t);
+      back.visible=(eye.x-ox)**2+(eye.z-oz-17)**2+eye.y**2<33**2;
+      if(back.visible&&night.visible)for(const fn of evening)fn(t);
       local.ledTime.value=reduced?0:t;
     }
   };
