@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Direct Wuhan link from c37e979. Check ?region=wuhan by itself and with scene=preview, lab exit and Toronto startup. Page loader and scene init changed. Wait for review before A2.2. No push.
+Direct Wuhan link from c37e979. Use ?region=wuhan to start in Walk. Both URLs, preview exit and Toronto startup checked. Wait for review before A2.2. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -610,4 +610,4 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## Direct Wuhan entry
 
-- Added region=wuhan to the page loader, reusing the preview travel shortcut before the first visible frame. Updated scene interface. Standalone and combined URLs landed on the bridge, lab exit restored Toronto. Corrected the region label and heading after inspecting the accessibility tree. Retest pending.
+- Added region=wuhan to the page loader, reusing the preview travel shortcut before the first visible frame. Updated scene interface. Standalone and combined URLs landed on the bridge, lab exit restored Toronto. Corrected the region label and heading after inspecting the accessibility tree. IAB confirmed Walk, bridge arrival, accessible labels, exit and ordinary preview. Full scene checks passed before the label adjustment, production build and HTML lazy check passed after it.
