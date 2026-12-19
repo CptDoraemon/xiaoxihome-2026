@@ -510,7 +510,7 @@ const scene=new T.Scene(),map=world(T,scene);
         step(6.4,-1.55);
         assert.ok(!city.flatVisit.clear(street+6.6,z-3.72),'Dining table');
         assert.ok(!city.flatVisit.clear(street+4.55,z+3.13),'Bed');
-        assert.ok(!city.flatVisit.clear(street+4.55,z-2.32),'Screen');
+        assert.ok(!city.flatVisit.clear(street+4.55,z-2.16),'Screen');
         step(5.98,0);
         step(5.98,2.21);
         step(6.4,2.21);

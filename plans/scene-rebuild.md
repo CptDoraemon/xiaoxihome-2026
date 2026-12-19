@@ -731,3 +731,4 @@ Append implementation results, browser observations, test coverage and the next 
 ## C07 · Five-storey revision
 
 - H13 now has five equal storeys. Only 4F and the rooftop open from the stairs. Beacons link 1F and 4F. Verified stair routes, beacon arrivals, balcony access, exterior and rooftop views. Production build and scene checks passed.
+- Follow-up after 7960475: narrowed the cabinet, moved the divider and resized the painting. Verified clearance from the dining table at two viewport widths.

@@ -284,15 +284,16 @@ export function residence(kit,body,flightBeacon,pulse){
     }
   }
   // Group the cabinet and screen on the dining side of the open door.
-  b(walnut,-1.74,.57,-.51,1.05,.9,.58);
-  b(oak,-1.74,1.04,-.51,1.15,.08,.68);
-  flowers(-1.74,1.08,-.51);
-  solid(-1.74,-.51,1.12,.66);
-  for(const z of [-.85,-2.39])b(walnut,-2.32,1.38,z,.12,2.5,.11);
+  const cabinetX=-1.59,screenX=-2.16;
+  b(walnut,cabinetX,.57,-.51,.74,.9,.58);
+  b(oak,cabinetX,1.04,-.51,.82,.08,.68);
+  flowers(cabinetX,1.08,-.51);
+  solid(cabinetX,-.51,.82,.68);
+  for(const z of [-.85,-2.39])b(walnut,screenX,1.38,z,.12,2.5,.11);
   for(let j=0;j<3;j++)for(const s of [-1,1]){
-    bar(oak,[-2.32,.16+j*.82,-1.62+s*.76],[-2.32,.98+j*.82,-1.62-s*.76],.034);
+    bar(oak,[screenX,.16+j*.82,-1.62+s*.76],[screenX,.98+j*.82,-1.62-s*.76],.034);
   }
-  solid(-2.32,-1.62,.12,1.64);
+  solid(screenX,-1.62,.12,1.64);
   // Low bed with a folded cotton cover and a pair of pillows.
   const sheet=0x9bd6fa;
   b(walnut,3.13,.35,-1.56,2.99,.38,2.44);
@@ -330,9 +331,9 @@ export function residence(kit,body,flightBeacon,pulse){
     bar(iron,[x,h,-4.26],[x,2.6,-4.26],.015);
     cyl(lamp,x,h,-4.26,.134,.28,.134,room);
   }
-  const mural=group(-3.49,1.62,-.19,room);
+  const mural=group(-3.55,1.68,-.19,room);
   mural.rotation.y=Math.PI;
-  mural.scale.set(.76,.82,1);
+  mural.scale.set(.6,.6,1);
   box(oak,0,0,0,2.88,1.46,.13,mural);
   box(0x4a9388,0,0,.09,2.63,1.23,.06,mural);
   ball(0xffc658,-.63,.24,.14,.21,.21,.04,mural);

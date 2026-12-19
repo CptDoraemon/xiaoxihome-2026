@@ -209,7 +209,7 @@ async function createView(){
         const [eye,aim]=[
           [[-6.2,2.1,-1.85],[0,2.71,0]],
           [[3.72,apartmentY+1.49,-.37],[6.85,apartmentY+1.39,.51]],
-          [[7.96,apartmentY+1.55,-1.65],[4.65,apartmentY+1.32,-3.11]],
+          [[7.96,apartmentY+1.55,-2.19],[3.61,apartmentY+1.34,-2.8]],
           [[5.41,apartmentY+1.59,.71],[8.36,apartmentY+1.39,2.18]],
           null,
           [[.85,1.48,.62],[.85,1.8,-3.49]],
