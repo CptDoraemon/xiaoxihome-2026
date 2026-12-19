@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium and basketball revision ready for review. Await approval before C10. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 ready for review. Await approval before C11. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -744,3 +744,8 @@ Append implementation results, browser observations, test coverage and the next 
 - H06 has three accessible classrooms. The 270-degree flights wrap around a garden and connect via quarter landings. Walk the stairs up and down and check the language, geometry and optics boards in order.
 - The pickup game uses five timed shots with passes, contest, rebound and scoring. Move to leave. The same game can be played under #secondary → 球场. Local preview only.
 - Reused Toronto's walker for Wuhan. Removed automatic stair steering and camera rotation. Verified manual quarter turns with the shared rail slide at 30, 60 and 120 Hz. Added six portrait quotations, sloping trim and matching classroom window bands. Opened the ground-level approach to the planter. Subject directions removed. The first floor board shows the two-line quotation and three oranges without a title.
+
+## C10 · H09 computer market and internet café
+
+- The covered aisle follows the A4.2 route between the north and south doors. The service bench has close views of the open PC and box of discs. The café has its own blue sign and street entrance, snack counter, two rows of LCDs, a rear CRT row and a front seat overlooking a pixel-art ferry desktop.
+- Review at #market or travel to H09. Use the action control near the parts counter or the front headset. Move to exit. The walk checks cover the through aisle and a separate visit to the café. Keep the approach from H14 clear when building C11.

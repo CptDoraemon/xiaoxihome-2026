@@ -570,6 +570,7 @@ async function start(T,root,options,stage,abort,directWuhan){
           wuhan.court.interact();
         }
         else if(wuhan.school.action())wuhan.school.toggle();
+        else if(wuhan.market.action())wuhan.market.interact();
         else if(wuhan.rice.action())wuhan.rice.interact();
         else if(wuhan.meal.action())wuhan.meal.interact();
         else if(wuhan.tower.action()){
@@ -1450,7 +1451,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
       wuhan.court.step(delta,reduced.matches);
-      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.flatVisit.action()));
+      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.market.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.flatVisit.action()));
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
       const hint=wuhan.court.hint()||(ready?'':wuhan.guide());

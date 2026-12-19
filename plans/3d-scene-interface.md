@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C10 · The preview adds H09 inspection views at the parts counter, disc box and front café seat. Reuses the walk interaction and exits on movement. No public API change.
+
 H06 · Stairwell portraits, trim and facade updates are visual only. No interface change.
 
 H06 · Removed the title from the language classroom chalkboard. No interface change.

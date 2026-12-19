@@ -132,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const marketView=viewSelector('market');
 const riceView=viewSelector('rice');
 const middleView=viewSelector('secondary');
 const flatView=viewSelector('residence');
@@ -211,7 +212,22 @@ async function createView(){
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===14){
+    if(mode===15){
+      const [x,z]=sheetPoint([455,485]),view=marketView();
+      if(view>=1&&view<=3)city.market.focus(camera,view);
+      else{
+        const [eye,aim]=[
+          [[.13,.61,3.42],[.056,2.067,-2.14]],null,null,null,
+          [[-.81,1.45,-2.19],[-4.31,1.16,-6.21]],
+          [[-2.81,1.56,-19.36],[-3.1,2.44,-12.31]],
+          [[4.92,1.31,.942],[4.97,1.46,-4.25]],
+          [[4.456,1.552,-1.312],[3.26,1.337,-3.57]],
+          [[5.073,1.685,-4.681],[8.33,1.34,-7.31]]
+        ][view];
+        camera.position.set(x+eye[0],eye[1],z+eye[2]);
+        camera.lookAt(x+aim[0],aim[1],z+aim[2]);
+      }
+    }else if(mode===14){
       const [x,z]=sheetPoint([669,392]),view=riceView();
       if(view===1||view===2)city.rice.seat(camera,view===2);
       else{
@@ -435,6 +451,7 @@ async function createView(){
     if(city.syncShadows(1,camera.position))renderer.shadowMap.needsUpdate=true;
     renderer.info.reset();
     if(court.active())court.frame(camera);
+    city.market.detail(camera.position);
     city.rice.detail(camera.position,seconds);
     renderer.render(city.scene,camera);
     const {calls,triangles}=renderer.info.render,{geometries,textures}=renderer.info.memory;
@@ -512,6 +529,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#market').hidden=i!==15;
   $('#rice').hidden=i!==14;
   $('#secondary').hidden=i!==13;
   $('#pickup').hidden=i!==13||middleView()!==10;
@@ -543,12 +561,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#market')tabs[15].click();
 if(location.hash==='#rice')tabs[14].click();
 if(location.hash==='#secondary')tabs[13].click();
 if(location.hash==='#residence')tabs[12].click();

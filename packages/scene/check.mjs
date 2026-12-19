@@ -745,6 +745,54 @@ const scene=new T.Scene(),map=world(T,scene);
     visit(15.53,6.16);
     console.log('C09 dine-in, school view, fried rice, west crossing and east water tower lane passed');
   }
+  {
+    city.spawn('H09 电脑城与网吧');
+    const {market,body}=city,p=body.position,x=p.x,z=p.z;
+    const camera=new T.PerspectiveCamera(63,16/9,.055,100);
+    function visit(u,v){
+      const n=Math.ceil(Math.hypot(x+u-p.x,z+v-p.z)/.063);
+      for(let i=n;i>0;i--)city.move((x+u-p.x)/i,(z+v-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(p.x-x-u,p.z-z-v)<.001,'H09 route '+[u,v,p.x-x,p.z-z]);
+    }
+    visit(0,-5.39);
+    visit(-2.83,-5.39);
+    assert.ok(!city.clear(x-4.1,z-5.39));
+    assert.equal(market.action(),'看装机');
+    for(const text of ['翻碟箱','离开柜台']){
+      market.interact();
+      city.frame(camera,p.clone(),true);
+      assert.equal(market.action(),text);
+      assert.ok(!body.visible);
+    }
+    market.interact();
+    visit(0,-7.7);
+    visit(-2.8,-11.34);
+    visit(-2.8,-14.39);
+    visit(-2.8,-11.34);
+    visit(0,-7.7);
+    visit(0,0);
+    visit(5.19,0);
+    visit(5.19,-2.35);
+    visit(5.97,-2.55);
+    assert.equal(market.action(),'上机');
+    market.interact();
+    city.frame(camera,p.clone(),true);
+    assert.equal(market.action(),'起身');
+    const cafe=city.scene.getObjectByName('网吧');
+    const hall=city.scene.getObjectByName('电脑城');
+    assert.ok(cafe.visible&&!hall.visible);
+    market.detail(new T.Vector3(x,60,z));
+    assert.ok(!cafe.visible&&!hall.visible);
+    market.detail(camera.position);
+    assert.ok(cafe.visible);
+    assert.ok(!body.visible);
+    visit(5.19,-2.35);
+    assert.ok(!market.active);
+    visit(5.19,-11.95);
+    visit(5.19,0);
+    assert.ok(!city.clear(x+1.78,z-4));
+    console.log('C10 north-south aisle, parts, discs, independent cafe, LCD seat and return passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);
