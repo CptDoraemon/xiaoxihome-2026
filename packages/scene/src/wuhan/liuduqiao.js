@@ -502,6 +502,12 @@ function bazaar(kit,at,solid,detail){
   night.name='六渡桥夜市';
   night.visible=false;
   const roofs=[red,blue,0xffb720,0xece7d1,0x253e83,0xe44135,0x527993];
+  const specials={
+    2:['时尚眼镜','太阳镜','#79ffff','#2566fc'],
+    3:['帽子专卖','十元一顶','#ffed83','#ff4732'],
+    6:['手机维修','专业贴膜','#eefcff','#578eff'],
+    7:['旧书摊','漫画杂志','#a7ff97','#21bd91']
+  };
   const positions=[-10.55,-6.02,-3.78,-1.54,.7,5.76,7.99,10.22];
   for(const s of [1,-1])for(const [i,x] of positions.entries()){
     const z=16.8-s*(2.04+.08*sin(i*4+s)),yaw=s===1?0:PI;
@@ -541,24 +547,50 @@ function bazaar(kit,at,solid,detail){
       }
       for(const a of [-1,1])box(steel,a*.834,1.178,.138,.032,.72,.037,g);
     }else{
-      const phone=k%4===2;
+      const special=k%4===2&&specials[i];
       neighbour(kit,g,.31,-.246,-.31,colors[k%7]);
-      for(let j=0;j<9;j++){
+      if(special)g.name=special[0];
+      if(special&&i===2){
+        for(let row=0;row<3;row++){
+          const y=.88+row*.212,z=.49-row*.162;
+          box(roof,0,y,z,1.67,.216,.061,g);
+          for(let j=-2;j<=2;j++){
+            const u=j*.324;
+            box(gold,u,y+.042,z+.038,.26,.016,.015,g);
+            for(const a of [-1,1])ball([dark,0x643c38,0x254164][row],u+a*.071,y,z+.05,.064,.058,.017,g);
+          }
+        }
+      }else if(special&&i===3){
+        for(let j=0;j<10;j++){
+          const u=(j%5-2)*.348,z=j<5?.44:.128,c=colors[j%7];
+          ball(c,u,.837,z,.148,.137,.142,g);
+          ball(c,u,.844,z+.111,.14,.018,.112,g);
+          box(chalk,u,.911,z+.12,.076,.044,.015,g);
+        }
+      }else if(special&&i===7){
+        for(let j=-2;j<=2;j++)for(let b=0;b<4+j%3;b++){
+          const u=j*.331,y=.847+b*.058;
+          box(chalk,u,y,.27,.302,.052,.417,g);
+          box(colors[(j+b+2)%7],u,y+.027,.27,.31,.009,.424,g);
+          box(roof,u-.156,y,.27,.011,.058,.423,g);
+        }
+      }else for(let j=0;j<9;j++){
         const u=(j-4)*.191;
         box(dark,u,.852,.372,.169,.059,.298,g);
-        if(phone){
+        if(special){
           box(colors[(j+k)%7],u,.889,.372,.142,.019,.267,g);
           box(dark,u-.041,.905,.464,.035,.014,.038,g);
         }else{
           for(let b=0;b<3;b++)ball(b===1?gold:pink,u,.903,.278+.089*b,.046,.026,.038,g);
         }
       }
-      if(phone){
+      if(special){
+        const [title,subtitle,ink,rim]=special;
         rod(steel,[-.91,h,.574],[-.91,2.73,.574],.027,g);
         const board=group(-.91,2.56,1.08,g);
         board.rotation.y=PI/2;
         box(roof,0,0,0,1.1,.68,.114,board);
-        led(kit,board,[[i%2?'手机维修':'快速换屏','#eefcff'],['专业贴膜','#59cdff']],1.05,.64,'#578eff',.069);
+        led(kit,board,[[title,ink],[subtitle,ink]],1.05,.64,rim,.069);
       }
     }
     if(i%2===(s===1?1:0))neighbour(kit,g,-.28,1.054,PI+.23*sin(i),colors[(k+1)%7]);

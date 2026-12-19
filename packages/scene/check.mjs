@@ -869,6 +869,8 @@ const scene=new T.Scene(),map=world(T,scene);
     const night=alley.getObjectByName('六渡桥夜市');
     city.alley.light(.16);
     assert.ok(night.visible);
+    for(const shop of ['时尚眼镜','帽子专卖','手机维修','旧书摊'])
+      assert.equal(night.getObjectsByProperty('name',shop).length,1,shop);
     assert.ok(!city.clear(x-6.02,z+14.76));
     follow(12.6,16.8);
     follow(-12.32,16.8);
