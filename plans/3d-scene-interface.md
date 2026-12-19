@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C11 · Wuhan preview H14 adds walkable alleys, animated street life and a waiting area for the future trolley. No interface change.
+
 C10 · Removed overlapping marquee surfaces at distance. No API change.
 
 C10 · Added matching chip marquees at both market entrances. Updated both H09 storefront names and removed the redundant café marker. No interface change.

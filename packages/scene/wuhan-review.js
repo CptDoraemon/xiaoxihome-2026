@@ -132,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const alleyView=viewSelector('alley');
 const marketView=viewSelector('market');
 const riceView=viewSelector('rice');
 const middleView=viewSelector('secondary');
@@ -212,12 +213,27 @@ async function createView(){
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===15){
+    if(mode===16){
+      const [x,z]=sheetPoint([455,505]);
+      const [eye,aim]=[
+        [[.45,1.44,-2.39],[.56,2.61,3.42]],
+        [[-.02,1.51,3.85],[3.093,2.28,-4.56]],
+        [[.411,1.36,2.24],[.54,2.783,6.98]],
+        [[1.382,1.561,4.058],[-1.932,1.334,4.415]],
+        [[-4.05,1.17,7.143],[-6.6,.812,8.96]],
+        [[.41,1.456,7.16],[-7.442,1.62,7.59]],
+        [[2.598,1.532,8.772],[7.87,1.141,7.412]],
+        [[16.152,1.66,11.217],[10.648,4.25,4.56]],
+        [[12.873,1.514,3.446],[10.51,1.318,1.633]]
+      ][alleyView()];
+      camera.position.set(x+eye[0],city.elevation(x+eye[0],z+eye[2])+eye[1],z+eye[2]);
+      camera.lookAt(x+aim[0],city.elevation(x+aim[0],z+aim[2])+aim[1],z+aim[2]);
+    }else if(mode===15){
       const [x,z]=sheetPoint([455,485]),view=marketView();
       if(view>=1&&view<=3)city.market.focus(camera,view);
       else{
         const [eye,aim]=[
-          [[0,3.59,7.83],[-.38,2.54,-1.45]],null,null,null,
+          [[.391,1.05,4.849],[.94,2.155,-1.45]],null,null,null,
           [[-.81,1.45,-2.19],[-4.31,1.16,-6.21]],
           [[-2.81,1.56,-19.36],[-3.1,2.44,-12.31]],
           [[5.53,1.278,2.49],[5.58,1.913,-2.38]],
@@ -452,6 +468,7 @@ async function createView(){
     if(city.syncShadows(1,camera.position))renderer.shadowMap.needsUpdate=true;
     renderer.info.reset();
     if(court.active())court.frame(camera);
+    city.alley.detail(camera.position,seconds);
     city.market.detail(camera.position);
     city.rice.detail(camera.position,seconds);
     renderer.render(city.scene,camera);
@@ -530,6 +547,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#alley').hidden=i!==16;
   $('#market').hidden=i!==15;
   $('#rice').hidden=i!==14;
   $('#secondary').hidden=i!==13;
@@ -562,12 +580,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===16?'C11 · 穿砖拱回望唐人网吧，西巷看竹床，东巷吃宵夜，绕圆顶街角到六渡桥站。播放可看蒲扇、晾衣和锅气。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#alley')tabs[16].click();
 if(location.hash==='#market')tabs[15].click();
 if(location.hash==='#rice')tabs[14].click();
 if(location.hash==='#secondary')tabs[13].click();

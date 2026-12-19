@@ -1,3 +1,4 @@
+import {label} from './shop-sign.js';
 import {point} from './layout.js';
 
 const [ox,oz]=point([455,485]);
@@ -6,20 +7,6 @@ const ink=0x1d2837,gray=0x576574,metal=0xb7c1ca,cream=0xffeed1,red=0xc43628;
 const gold=0xffb52d,blue=0x1752a5,green=0x277660,wood=0xc78b50,brick=0x984533;
 const front=-1.76,back=-13.25,base=.055,split=1.78;
 const benchX=-4.1,benchZ=-5.39,pcX=6.91,pcZ=-4.07;
-
-function label(kit,parent,str,x,y,z,width,bg='#1752a5',fg='#fff5d3',height=130){
-  const canvas=document.createElement('canvas');
-  canvas.width=512;canvas.height=height;
-  const c=canvas.getContext('2d');
-  c.fillStyle=bg;c.fillRect(0,0,512,height);
-  c.fillStyle=fg;c.fillRect(6,6,500,height-12);
-  c.fillStyle=bg;c.fillRect(9,9,494,height-18);
-  const lines=str.split('|'),h=height/lines.length;
-  c.fillStyle=fg;c.font='bold '+Math.min(h*.69,450/Math.max(...lines.map(s=>s.length)))+'px KaiTi,serif';
-  c.textAlign='center';
-  lines.forEach((s,i)=>c.fillText(s,256,h*(i+.72),464));
-  return kit.placard(canvas,x,y,z,width,parent);
-}
 
 function glass(kit,parent,x,y,z,w,h,d){
   const {T}=kit;

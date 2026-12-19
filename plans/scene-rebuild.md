@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 ready for review. Await approval before C11. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 ready for review. Await approval before C12. Preserve A4.1 as the baseline and A4.2 for the current parcels. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -749,3 +749,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - The covered aisle follows the A4.2 route between the north and south doors. The service bench has close views of the open PC and box of discs. The market has matching red and gold 赛博数码广场 signs with a chip emblem at both entrances. The café has a single blue 唐人网吧 marquee with a silver frame, star and italic lettering, a rear-wall age notice and street entrance, snack counter, two rows of LCDs, a rear CRT row and a front seat overlooking a pixel-art ferry desktop.
 - Review at #market or travel to H09. Use the action control near the parts counter or the front headset. Move to exit. The walk checks cover the through aisle and a separate visit to the café. Keep the approach from H14 clear when building C11. The sign faces use open housings with their rims baked into the artwork. Play 招牌远景 to inspect oblique views.
+
+## C11 · H14 Liuduqiao and the lanes
+
+- Enter the brick arch from H09. The west lane has a corner store, laundry, a bamboo bed and a sleeping dog. The east lane leads past outdoor supper tables to the domed brick corner and the trolley stop. Boarding belongs to D3.
+- Review at #alley or travel to H14. Check the café sightline through the arch, walk both lanes and continue past the stop to the east exit. The review includes nine views. Try 街坊里巷 at dusk and 宵夜摊 at night.

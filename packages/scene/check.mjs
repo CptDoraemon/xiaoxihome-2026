@@ -805,6 +805,36 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(!city.clear(x+1.78,z-4));
     console.log('C10 north-south aisle, parts, discs, independent cafe, LCD seat and return passed');
   }
+  {
+    city.spawn('H14 六渡桥与小巷');
+    const p=city.body.position,x=p.x,z=p.z;
+    function follow(u,v){
+      const steps=Math.ceil(Math.hypot(x+u-p.x,z+v-p.z)/.065);
+      for(let j=steps;j>0;j--)city.move((x+u-p.x)/j,(z+v-p.z)/j,0,1/60,false);
+      assert.ok(Math.hypot(x+u-p.x,z+v-p.z)<.001,'H14 route '+[u,v,p.x-x,p.z-z]);
+    }
+    const alley=city.scene.getObjectByName('六渡桥与小巷');
+    assert.ok(alley.getObjectByName('六渡桥砖拱'));
+    const eye=new T.Vector3(x-.02,city.elevation(x,z+3.85)+1.51,z+3.85);
+    const toSign=new T.Vector3(x+5.576,3.246,z-4.095).sub(eye);
+    city.alley.detail(eye,0);
+    alley.updateMatrixWorld(true);
+    const sight=new T.Raycaster(eye,toSign.clone().normalize(),0,toSign.length());
+    assert.ok(!sight.intersectObject(alley,true).length,'H14 north arch to café sign');
+    follow(0,7.42);
+    follow(-10.11,7.42);
+    follow(0,7.42);
+    follow(4.62,8.54);
+    follow(11.9,7.42);
+    follow(13.12,7.31);
+    follow(13.12,2.52);
+    follow(10.64,2.52);
+    assert.ok(!city.clear(x+10.64,z+1.4));
+    follow(13.12,2.52);
+    follow(13.12,7.31);
+    follow(15.68,6.86);
+    console.log('C11 café sightline, west lane, food stalls, trolley stop and east exit passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

@@ -179,6 +179,7 @@ export function buildStreets(kit,flat,solid,walls,links){
     walls.push([x,z,1.85,.98,h+2.14]);
   }
   for(const {name,at:[x,z]} of shelters.slice(1)){
+    if(name==='六渡桥')continue;
     const h=elevation(x,z);
     box(ink,x,h+.9,z,3.1,1.8,.12,solid);
     box(amber,x,h+1.88,z+.48,3.38,.16,1.17,solid);

@@ -8,6 +8,7 @@ import {residence} from './residence.js';
 import {walker} from '../contact.js';
 import {secondary} from './secondary.js';
 import {primary} from './primary.js';
+import {liuduqiao} from './liuduqiao.js';
 import {computerMarket} from './computer-market.js';
 import {friedRice} from './fried-rice.js';
 import {breakfast} from './breakfast.js';
@@ -28,6 +29,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const avatar=explorer(kit),{body}=avatar;
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
+  const alley=liuduqiao(kit,walls);
   const market=computerMarket(kit,walls,body);
   const rice=friedRice(kit,walls,body);
   const middle=secondary(kit,walls,avatar);
@@ -37,6 +39,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   kit.finish();
   flatVisit.lights();
   market.lights();
+  alley.lights();
   const updateBridgeLights=lightBridge(T,scene,water);
   for(const moving of [body,flat,beacon,...flatVisit.beacons])moving.traverse(o=>o.castShadow=false);
   const p=body.position,tower=gallery(body);
@@ -159,6 +162,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     }
     rice.detail(camera.position,pulse.value);
     market.detail(camera.position);
+    alley.detail(camera.position,pulse.value);
     bridgeFrame(camera.position,focus,walk);
     labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
     if(labels.visible)for(const tag of labels.children){
@@ -188,6 +192,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     updateBridgeLights();
     flatVisit.light(water.sunlight.value);
     market.light(water.sunlight.value);
+    alley.light(water.sunlight.value);
     lightTower(water.sunlight.value);
     scene.background.copy(scene.fog.color);
     scene.fog.near=walk?55:490;
@@ -200,7 +205,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,rice,market,school,flatVisit,court:middle.court,
+    tower,meal,rice,market,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }
