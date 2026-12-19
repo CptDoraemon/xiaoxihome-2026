@@ -142,6 +142,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       }
       body.visible=camera.position.distanceTo(focus)>.7;
     }
+    rice.detail(camera.position,pulse.value);
     bridgeFrame(camera.position,focus,walk);
     labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
     if(labels.visible)for(const tag of labels.children){

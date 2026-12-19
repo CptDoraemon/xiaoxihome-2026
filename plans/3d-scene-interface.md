@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C09 · Camera distance controls shop animation and rice detail. The rear cooler is accessible from the aisle. Preview only.
+
 C09 · Wuhan preview adds the H10 destination and a table interaction using the existing action control. Movement exits the seated view. No public API change.
 
 H13 · Adjusted dining furniture, collision bounds and the table review camera. No interface change.

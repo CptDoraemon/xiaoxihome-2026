@@ -737,3 +737,4 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Added a walk-in shop across from the middle school. The rear seat looks past the animated wok to the gate. Three batches of grains follow the toss. The wall fan sweeps above the side table and the drinks cooler sits in the rear corner.
 - Review at #rice. Check the plate, exit, west crossing, tower lane and octagonal tower exterior. The shop and motion checks run in the scene suite. Local preview only.
+- C09 follow-up after ad6d565. Only grains remain in the wok. Nearby cameras enable food detail and shop motion at 13 units and disable them beyond 16. Aligned the eyes and moved the side table forward for cooler access.

@@ -16,12 +16,13 @@ function lunch(kit,room){
   ball(white,0,.045,0,.396,.074,.396,dish);
   part('ring',blue,0,.067,0,.386,.386,.18,dish).rotation.x=PI/2;
   ball(0xe7a650,0,.102,0,.335,.134,.335,dish);
+  const grains=group(0,0,0,dish);
   for(let i=0;i<310;i++){
     const a=i*2.4,r=.335*Math.sqrt(i/310),x=r*cos(a),z=r*sin(a);
     const y=.109+.134*Math.sqrt(1-r*r/.113);
-    if(i%9===0)rock(0xffd64b,x,y+.009,z,.027,.023,.036,dish);
-    else if(i%8===0)box(0x478a39,x,y+.012,z,.014,.019,.046,dish).rotation.y=a;
-    else rock([0xffdc8c,0xf4b75e,0xf7c87c][i%3],x,y,z,.024,.013,.012,dish).rotation.y=a;
+    if(i%9===0)rock(0xffd64b,x,y+.009,z,.027,.023,.036,grains);
+    else if(i%8===0)box(0x478a39,x,y+.012,z,.014,.019,.046,grains).rotation.y=a;
+    else rock([0xffdc8c,0xf4b75e,0xf7c87c][i%3],x,y,z,.024,.013,.012,grains).rotation.y=a;
   }
   for(let i=0;i<4;i++){
     const a=i*PI/2+.25;
@@ -51,6 +52,7 @@ function lunch(kit,room){
   for(const x of [-.185,-.096])rod(red,[x,.212,.02],[x,.038,-.191],.033,bag);
   box(white,0,.039,.185,.335,.019,.01,bag);
   box(white,0,-.052,.186,.158,.036,.011,bag);
+  return grains;
 }
 
 function kitchen(kit,room){
@@ -87,12 +89,12 @@ function kitchen(kit,room){
       transform.scale.set(.023,.009,.011);
       transform.updateMatrix();
       batch.setMatrixAt(i,transform.matrix);
-      batch.setColorAt(i,color.set(i%29===0?0x589541:i%13===0?gold:[0xffefbb,0xffdd97,0xfff1ce,0xffd689][i%4]));
+      batch.setColorAt(i,color.set([0xffefbb,0xffdd97,0xfff1ce,0xffd689][i%4]));
     }
     return batch;
   });
-  ball(0xf3c579,0,-.078,0,.279,.099,.279,pan);
-  steam(kit,group(0,0,.9,room),-2.2,1.49);
+  const vapor=group(0,0,.9,room);
+  steam(kit,vapor,-2.2,1.49);
   const skin=0xffb986;
   const cook=group(0,.171,0,room);
   box(white,-2.79,.96,.28,.456,.768,.31,cook);
@@ -101,10 +103,12 @@ function kitchen(kit,room){
     box(ink,-2.79+s*.12,.211,.29,.16,.412,.19,room);
     rod(red,[-2.79+s*.15,1.49,.417],[-2.79+s*.112,.925,.478],.027,room);
   }
-  ball(skin,-2.74,1.53,.31,.204,.225,.202,cook);
+  const face=group(-2.74,1.53,.31,cook);
+  face.rotation.y=.27;
+  ball(skin,0,0,0,.204,.225,.202,face);
   rock(0x3d2822,-2.79,1.61,.259,.243,.215,.217,cook);
   rock(white,-2.78,1.77,.26,.265,.162,.253,cook);
-  for(const s of [-1,1])ball(ink,-2.694+s*.068,1.525,.493,.013,.021,.014,cook);
+  for(const s of [-1,1])ball(ink,s*.068,-.005,.192,.014,.022,.014,face);
   const arm=group(-2.939,1.427,.35,room);
   rod(skin,[0,0,0],[0,0,.485],.066,arm);
   ball(skin,0,0,.485,.079,.078,.078,arm);
@@ -134,6 +138,7 @@ function kitchen(kit,room){
     cyl(white,-1.81,1.06+j*.069,1.21,.144,.115,.144,room);
     part('ring',blue,-1.81,1.104+j*.069,1.21,.144,.144,.132,room).rotation.x=PI/2;
   }
+  return [...rice,vapor];
 }
 
 function lettering({placard},room){
@@ -256,9 +261,9 @@ function dining(kit,room,solid){
   }
   const stove=kit.group(-2.87,0,-1.48,room);
   stove.rotation.y=PI/2;
-  kitchen(kit,stove);
+  const details=kitchen(kit,stove);
   solid(-2.335,.923,1.65,1.66,2.04);
-  for(const [x,z] of [[tableX,tableZ],[2.23,3.18]]){
+  for(const [x,z] of [[tableX,tableZ],[2.23,1.86]]){
     box(wood,x,.803,z,1.39,.072,1.08,room);
     box(0xd2dfbb,x,.848,z,1.36,.019,1.06,room);
     solid(x,z,1.38,1.09,.96);
@@ -285,9 +290,10 @@ function dining(kit,room,solid){
       box(wood,x+s*.29,k===side?.445:.231,seat+k*.223,.052,k===side?.89:.462,.052,room);
     solid(x+.14,seat,.98,.61,1);
   }
-  lunch(kit,room);
+  details.push(lunch(kit,room));
   cooler(kit,room,solid);
   wallFan(kit,room);
+  return details;
 }
 
 function waterTower(kit,block,solid){
@@ -381,7 +387,22 @@ export function friedRice(kit,walls,body){
   const solid=(x,z,w,d,h)=>walls.push([ox+x,oz+z,w/2,d/2,h]);
   const room=kit.group(0,0,0,block);
   room.name='粒粒香炒饭';
-  dining(kit,room,solid);
+  const motion=[];
+  const details=dining({...kit,animate:motion},room,solid);
+  for(const move of motion)move(0);
+  for(const part of details)part.visible=false;
+  const center=new kit.T.Vector3(ox,1.4,oz+2.3);
+  let near=false;
+  function detail(eye,time){
+    // Hysteresis keeps the pan from resetting when the camera grazes the cutoff.
+    const active=eye.distanceToSquared(center)<(near?16*16:13*13);
+    if(active!==near){
+      near=active;
+      for(const part of details)part.visible=near;
+      if(!near)for(const move of motion)move(0);
+    }
+    if(near)for(const move of motion)move(time);
+  }
   lane(kit,block,solid);
   const p=body.position;
   let view=0;
@@ -399,7 +420,7 @@ export function friedRice(kit,walls,body){
     }
   }
   return {
-    seat,
+    seat,detail,
     get active(){return !!view},
     action(){
       if(view)return view===1?'看看炒饭':'起身';

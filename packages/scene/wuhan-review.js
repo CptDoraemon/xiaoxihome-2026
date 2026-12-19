@@ -189,7 +189,6 @@ async function createView(){
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
     if(mode===14){
-      city.traffic(seconds);
       const [x,z]=sheetPoint([669,392]),view=riceView();
       if(view===1||view===2)city.rice.seat(camera,view===2);
       else{
@@ -404,6 +403,7 @@ async function createView(){
     }else water.sunDisk.value.set(-10000,-10000,1);
     if(city.syncShadows(1,camera.position))renderer.shadowMap.needsUpdate=true;
     renderer.info.reset();
+    city.rice.detail(camera.position,seconds);
     renderer.render(city.scene,camera);
     const {calls,triangles}=renderer.info.render,{geometries,textures}=renderer.info.memory;
     stats={calls,triangles,geometries,textures,initMs,width,height,msaa};
