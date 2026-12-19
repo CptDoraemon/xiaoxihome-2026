@@ -243,7 +243,7 @@ function reflections(T,scene,lights){
   scene.add(mesh);
 }
 
-export function lake(T,scene,{height=-.68,banks}={}) {
+export function lake(T,scene,{height=-.68,shore}={}) {
   const uniforms={
     gorge:{value:new T.Vector2(fallsRegion.dx,fallsRegion.dz)},
     airfield:{value:new T.Vector2(...field.point(-54,-42))},
@@ -253,7 +253,7 @@ export function lake(T,scene,{height=-.68,banks}={}) {
     hazeColor:{value:scene.fog?.color ?? new T.Color(0x88d8ff)},
     hazeRange:{value:new T.Vector2(120,310)}
   };
-  if(banks)uniforms.banks={value:banks};
+  if(shore)uniforms.shore={value:shore};
   scene.userData.lake=uniforms;
   const water=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShaderMaterial({
     uniforms,
@@ -270,7 +270,7 @@ export function lake(T,scene,{height=-.68,banks}={}) {
       uniform vec3 hazeColor,solar,sunDisk;
       uniform vec2 hazeRange,forest,gorge,airfield;
       #ifdef RIVER_BANKS
-      uniform vec4 banks[RIVER_BANKS];
+      uniform sampler2D shore;
       #endif
       // Match the fourth-power coastline of the walkable islands.
       float coast(vec2 p,float r){
@@ -294,11 +294,7 @@ export function lake(T,scene,{height=-.68,banks}={}) {
         vec3 view=normalize(v);
         float range=length(v);
         #ifdef RIVER_BANKS
-        float edge=1000.;
-        for(int i=0;i<RIVER_BANKS;++i){
-          vec2 d=abs(p-banks[i].xy)-banks[i].zw;
-          edge=min(edge,length(max(d,vec2(0.))));
-        }
+        float edge=texture2D(shore,p/1024.+.5).r*8.;
         #else
         vec2 radii=vec2(${cityRadius},p.y<0.?${cityRadius}:${southRadius});
         vec2 city=(abs(p)-2.-radii)/radii;
@@ -339,7 +335,10 @@ export function lake(T,scene,{height=-.68,banks}={}) {
   water.onBeforeRender=()=>{
     if(scene.fog) uniforms.hazeRange.value.set(scene.fog.near,scene.fog.far);
   };
-  if(banks)water.material.defines={RIVER_BANKS:banks.length};
+  if(shore){
+    water.material.defines={RIVER_BANKS:1};
+    water.scale.setScalar(8);
+  }
   water.position.set(0,height,0);
   scene.add(water);
   return uniforms;

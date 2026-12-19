@@ -9,6 +9,11 @@ button {padding:7px;margin:3px}
 main {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 figure {margin:0} canvas {display:block;width:100%}
 main.portrait canvas {max-height:345px;object-fit:contain}
+figure:focus-within {outline:2px solid #fff}
+figure canvas {cursor:zoom-in}
+figure.expanded {position:fixed;inset:0;z-index:3;background:#132334;display:grid;place-items:center;font-size:0}
+body:has(figure.expanded) {overflow:hidden}
+main figure.expanded canvas {height:100vh;max-height:100vh;object-fit:contain;cursor:zoom-out}
 </style>
 <div id="city"></div>
 <nav></nav>
@@ -67,11 +72,18 @@ function capture(title){
   image.width=canvas.width;
   image.height=canvas.height;
   image.getContext('2d').drawImage(canvas,0,0);
+  card.tabIndex=0;
+  card.setAttribute('aria-label',title);
+  card.onclick=()=>card.classList.toggle('expanded');
+  card.onkeydown=e=>{
+    if(e.key==='Escape')card.classList.remove('expanded');
+    if(e.key==='Enter')card.click();
+  };
   card.append(image,title);
   out.append(card);
 }
 const suites={
-  ...(preview?{Wuhan:[],WuhanPhone:[]}:{}),
+  ...(preview?{Wuhan:[],WuhanPhone:[],Islands:[],IslandsPhone:[]}:{}),
   Upstream:[],UpstreamPhone:[],Airframe:[],Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],TunnelPhone:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
@@ -96,15 +108,20 @@ const suites={
   Portrait:[['Pine ridge','',2],['Island airstrip','E',1],['Takeoff','',78]]
 };
 async function run(name){
-  const portrait=name==='WuhanPhone'||name==='UpstreamPhone'||name==='BeaconPhone'||name==='HeliPhone'||name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
+  const portrait=name==='IslandsPhone'||name==='WuhanPhone'||name==='UpstreamPhone'||name==='BeaconPhone'||name==='HeliPhone'||name==='TunnelPhone'||name==='IslandPierPhone'||name==='LumiPhone'||name==='YorkPhone'||name==='WaterlinePhone'||name==='JunctionPhone'||name==='Model3Phone'||name==='LensPhone'||name==='TowerPhone'||name==='GOPhone'||name==='ValleyPhone'||name==='NiagaraPhone'||name==='Portrait'||name==='PhoneArrival';
   const timeInput=host.querySelector('.panel select');
   const original=timeInput.value;
+  const resolution=host.querySelectorAll('.panel select')[1],previousResolution=resolution.value;
+  function setResolution(value){
+    resolution.value=value;
+    resolution.dispatchEvent(new Event('change'));
+  }
   function setTime(value){
     timeInput.value=value;
     timeInput.dispatchEvent(new Event('change'));
   }
-  host.style.width=portrait?'390px':'720px';
-  host.style.height=portrait?'844px':'432px';
+  host.style.width=portrait?'390px':name==='Islands'?'1280px':'720px';
+  host.style.height=portrait?'844px':name==='Islands'?'720px':'432px';
   status.textContent='Walking '+name;
   out.replaceChildren();
   out.classList.toggle('portrait',portrait);
@@ -591,6 +608,33 @@ async function run(name){
       hold('KeyA',.62);hold('ArrowRight',.345);tick();capture('Canopy');
       hold('ArrowLeft',.345);hold('KeyD',1.32);hold('ArrowLeft',.36);tick();capture('Tail');
     }
+    if(name.startsWith('Islands')){
+      select('Teleport','Wuhan');
+      for(let i=0;i<240&&host.querySelector('.in-flight');i++)await new Promise(requestAnimationFrame);
+      if(host.querySelector('.in-flight'))throw Error('Direct travel timed out');
+      setTime('Day');
+      for(let i=0;i<65;i++)tick();
+      if(!portrait)setResolution('High');
+      tick();
+      capture('Bridge walk');
+      select('Camera views','Overview');tick();capture('Block plan');
+      tilt(-151,24);tick();capture('Islands aerial');
+      for(const place of ['长江大桥','天河机场','H06 中学','W09 东湖栈道']){
+        select('Camera views',place);tick();capture(place);
+      }
+      host.querySelector('.walk').click();tick();
+      const entries=Array.from(host.querySelector('[aria-label="Teleport"]').options,o=>o.value).filter(v=>/^[HW]\d\d /.test(v));
+      if(new Set(entries).size!==32)throw Error('Incomplete parcel list');
+      for(const name of entries){
+        select('Teleport',name);tick();
+        if(host.querySelector('.where').textContent!==name)throw Error('Bad landing '+name);
+      }
+      select('Teleport','天河机场');tick();hold('KeyW',1.21);tick();
+      host.querySelector('.offer').click();
+      for(let i=0;i<240&&!host.querySelector('.flight-overlay.playing');i++)await new Promise(requestAnimationFrame);
+      host.querySelector('.flight-overlay button').click();tick();
+      if(host.querySelector('.where').textContent!=='City Hall')throw Error('Return failed');
+    }
     if(name.startsWith('Wuhan')){
       const at=()=>host.querySelector('.where').textContent;
       const offer=host.querySelector('.offer');
@@ -961,6 +1005,7 @@ async function run(name){
     throw error;
   } finally {
     if(timeInput.value!==original)setTime(original);
+    if(resolution.value!==previousResolution)setResolution(previousResolution);
     handle.pause();
     for(const button of document.querySelectorAll('nav button'))button.disabled=false;
   }

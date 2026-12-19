@@ -20,6 +20,7 @@ import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
 import {createWuhan} from './src/wuhan/index.js';
+import {islands,crossings,parcels} from './src/wuhan/layout.js';
 const T=await import(pathToFileURL(process.argv[2]));
 // The first camera sample must reproduce the old view, and the last one
 // must hand control back to the ordinary chase lens without a jump.
@@ -106,6 +107,60 @@ const scene=new T.Scene(),map=world(T,scene);
   const sun=new T.DirectionalLight(),sky=new T.HemisphereLight(),water=lake(T,reference);
   const light=lighting(T,reference,sun,sky,water,advanceSun);
   const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
+  assert.equal(islands.length,4);
+  assert.equal(new Set(parcels.map(p=>p.id)).size,32);
+  assert.equal(city.labels.children.length,32);
+  const rims=islands.flatMap(i=>i.rim);
+  const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
+  assert.ok(extents[0]>2*256&&extents[1]>2*208);
+  console.log('A1 land bounds',extents.map(x=>x.toFixed(1)));
+  // Flood-fill a one-unit grid from the bridge to catch isolated entrances.
+  const visited=new Uint8Array(1024*1024),queue=[];
+  const cell=(x,z)=>(Math.round(z)+512)*1024+Math.round(x)+512;
+  const start=cell(...city.places[city.bridge]);
+  visited[start]=2;queue.push(start);
+  for(let n=0;n<queue.length;n++){
+    for(const offset of [1,-1,1024,-1024]){
+      const k=queue[n]+offset;
+      if(visited[k])continue;
+      visited[k]=1;
+      if(!city.clear(k%1024-512,(k>>10)-512))continue;
+      visited[k]=2;
+      queue.push(k);
+    }
+  }
+  for(const [name,pos] of Object.entries(city.places)){
+    assert.ok(city.clear(...pos),name+' blocked');
+    assert.equal(visited[cell(...pos)],2,name+' disconnected');
+  }
+  for(const {holes} of islands)for(const loop of holes){
+    const center=[0,1].map(i=>loop.reduce((sum,p)=>sum+p[i],0)/loop.length);
+    assert.ok(!city.clear(...center),'Inland water must not be walkable');
+  }
+  function timedRun(name,x,z,yaw,length){
+    const motion=footMotion(),dt=1/60;
+    city.body.position.set(x,.12,z);
+    const dx=-Math.sin(yaw),dz=-Math.cos(yaw);
+    let frames=0;
+    while(city.body.position.distanceTo({x,y:.12,z})<length){
+      assert.ok(++frames<(length/gaits.Run.speed+1)*60,name+' obstructed');
+      const [u,v]=motion.step(dt,dx*gaits.Run.speed,dz*gaits.Run.speed);
+      city.move(u,v,0,dt,false);
+    }
+    assert.ok(Math.hypot(city.body.position.x-x-dx*length,city.body.position.z-z-dz*length)<.1);
+    console.log(name,length.toFixed(1),'units',(frames*dt).toFixed(2),'s');
+  }
+  for(const {name,x,z,width,yaw,length} of crossings){
+    for(const side of [1,-1]){
+      const offset=side*(width/2-1.1);
+      timedRun(name,x+offset*Math.cos(yaw),z-offset*Math.sin(yaw),yaw,length);
+    }
+  }
+  const entry=id=>parcels.find(p=>p.id===id).entry;
+  const [x,z]=entry('H16');
+  assert.equal(x,entry('H12')[0]);
+  assert.equal(x,entry('H08')[0]);
+  timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);
   assert.notEqual(city.water.solar,water.solar);

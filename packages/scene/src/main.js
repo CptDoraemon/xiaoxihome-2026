@@ -348,8 +348,9 @@ async function start(T,root,options,stage,abort){
       ui.hint.textContent='';
       ui.views.value=name;
       const [x,z]=wuhan.places[name]||[0,0];
-      focus.set(x,2*wuhan.scale,z);
-      yaw=.38;pitch=.72;distance=(name==='Overview'?124:38)*wuhan.scale;
+      const overview=name==='Overview';
+      focus.set(x,overview?0:4,z);
+      yaw=0;pitch=overview?PI/2:.94;distance=overview?wuhan.overview:120;
       return;
     }
     const from=!instant&&mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'
@@ -929,6 +930,12 @@ async function start(T,root,options,stage,abort){
     renderer.setRenderTarget(composite?target:null);
     renderer.render(activeScene,camera);
     if(composite)resolve.draw(renderer);
+    // Keep study IDs legible even when dynamic resolution drops.
+    if(river&&region.labels.visible){
+      const auto=renderer.autoClear;
+      renderer.autoClear=false;
+      try{renderer.render(region.labels,camera)}finally{renderer.autoClear=auto}
+    }
     triangles=renderer.info.render.triangles;
     return renderer.info.render.calls;
   }
@@ -1423,16 +1430,16 @@ async function start(T,root,options,stage,abort){
       focus.copy(pos);focus.y+=.96;
     }
     wuhan.update(dt,walk,ui.settings.time,reduced.matches);
-    const tilt=clamp(pitch,walk?-.08:.16,1.48);
-    const radius=distance*(walk?1:Math.max(1,.88/camera.aspect));
+    const tilt=clamp(pitch,walk?-.08:.16,PI/2-.0001);
+    const radius=distance*(walk?1:Math.max(1,1.25/camera.aspect));
     camera.fov=walk?63:50;
-    camera.near=.055;
-    camera.far=800*wuhan.scale;
+    camera.near=walk?.055:Math.max(.1,radius*.035);
+    camera.far=radius+1800;
     camera.layers.set(0);
     camera.updateProjectionMatrix();
     camera.position.set(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt)).multiplyScalar(radius).add(focus);
-    wuhan.frame(camera,focus,walk);
     camera.lookAt(focus);
+    wuhan.frame(camera,focus,walk);
   }
   function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}
   function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}
@@ -1520,7 +1527,7 @@ async function start(T,root,options,stage,abort){
     if(mode==='fly'||lookout?.rest||riding?.go||tram.aboard)return;
     if(lookout?.fov){lookout.fov=clamp(lookout.fov*scale,5,lookout.panorama?108:70);return}
     if(mode==='orbit'&&!followTram){spin=false;orbitMove=null;ui.views.value='Custom'}
-    const next=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:145*(wuhan?.scale||1));
+    const next=clamp(distance*scale,mode==='walk'?2:5,mode==='walk'?14:wuhan?wuhan.overview*1.2:145);
     if(mode==='orbit'&&!followTram&&!wuhan&&x!==undefined){
       // Keep the waterline while pinching or scrolling along the lake.
       if(camera.position.y<=-.439&&next>focus.y+.5)pitch=-1.22;

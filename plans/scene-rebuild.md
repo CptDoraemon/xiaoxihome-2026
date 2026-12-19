@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-M01 from aaa82cf ready for local review. Preview Walk → Travel to → Wuhan goes directly to the bridge. The regular flight remains available. The shared clock, lighting, quality and water changes passed offline checks, production build and IAB Wuhan and WuhanPhone. See the local review at /packages/scene/dist/m01/index.html. Preserve this ignored folder when building. Stop before M02 and wait for feedback. No push.
+A1 ready for local review from 3e29df7. User approved 06C and B scale .70. Follow ignored plans/wuhan-v3.md. Stop before A2, no push. Use preview Walk → Travel to → Wuhan, toggle Walk for plan. Screens in ignored art_concept/wuhan/06c/A1. Flat surfaces, temporary links, entrances and height proxies only. See last log.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -588,3 +588,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Shared solar clock, sky, fog color, river shading, shadow quality and render pipeline. The local comparison renders pre-edit Wuhan, current Wuhan and the Toronto lakeshore. Bridge lamps illuminate the pavement. The clock now carries Auto through city changes.
 - IAB checked Day, Dusk, Night, two Auto phases, 320px portrait with shadows off, the shortcut and both airport directions. No physical device test. Main map scale stays at 2. No other milestone or release authorized.
+
+## A1 · 06C island study, scale B
+
+- Replaced the old terrain with four islands and three interior lakes. Land spans 956.2 × 740.6 world units. Off-line flood fill reaches all 32 entries. Both sidewalks tested at 60 Hz with the current controller. Long bridge 59.47 s, Han bridge 8.62 s, second bridge 37.32 s, airport link 13.68 s, H16 via H12 to H08 30.55 s.
+- Corrected W11 placement, Wuchang water clearance, the finite water edge and label orientation. IAB Islands, IslandsPhone, Wuhan, WuhanPhone, Valley and Lighting passed. Production build and scene checks passed. Portrait simulated, no device benchmark. The user will review before roads, grades or bridge detailing.
