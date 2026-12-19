@@ -1,4 +1,5 @@
 import {summits,elevation} from './ring.js';
+import {observationY} from './hanyang.js';
 import {parcels} from './layout.js';
 
 const [sx,sz]=summits[1],x=sx+.65,z=sz-.6,y=elevation(x,z)+.12;
@@ -130,7 +131,7 @@ export function gallery(body){
     // Place the TV tower's observation ring at one third of the viewport.
     // Invert perspective at the initial pitch only, leaving free look intact.
     const [tx,tz]=summits[0],dx=p.x-tx,dz=p.z-tz;
-    const rise=(elevation(tx,tz)+13-deck-eyeHeight)/Math.hypot(dx,dz);
+    const rise=(observationY-deck-eyeHeight)/Math.hypot(dx,dz);
     const third=aspect*Math.tan(63*PI/360)/3;
     const offset=Math.atan(third*cos(pitch));
     return atan2(dx,dz)-offset+Math.asin(third*sin(pitch)*rise*cos(offset));

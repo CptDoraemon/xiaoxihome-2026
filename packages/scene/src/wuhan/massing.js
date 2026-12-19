@@ -6,6 +6,7 @@ import {bridgeWalk} from './bridge-walk.js';
 import {passengerTrain} from './passenger-train.js';
 import {cyclist} from './cyclist.js';
 import {yangtze} from './yangtze.js';
+import {hanyang} from './hanyang.js';
 import {yellowCrane} from './yellow-crane.js';
 import {arterial} from './arterial.js';
 
@@ -95,15 +96,16 @@ export function buildStudy(T,kit){
     cyl(white,x,base+h*1.2,z,.12,h*.4,.12,solid);
     walls.push([x,z,w,w,base+h*1.4]);
   }
-  tower(121,813,.62,13);
+  const lightTower=hanyang(kit,walls);
   tower(744,454,1.35,7);
   volume(743,508,16,18,23);
   volume(743,508,12,14,30);
   yellowCrane(T,kit,walls);
-  for(const [i,[x,z]] of summits.entries()){
+  {
+    const [x,z]=summits[1];
     for(let j=0;j<26;j++){
       const a=j*2.4,r=4+j%5*.72,u=x+r*Math.sin(a),v=z+r*Math.cos(a);
-      if(i===0?(v>z+4||u<x-4||u>x+4):(u<x-3||v>z+5||v>z+2&&u<x+2))continue;
+      if(u<x-3||v>z+5||v>z+2&&u<x+2)continue;
       const y=elevation(u,v);
       if(y>5&&u<x+3.7&&v>z-4.6&&roadDistance(u,v)>4.5)rock(j%2?0x418358:0x68a249,u,y+.42,v,1.22,1.12,1.22,solid);
     }
@@ -182,5 +184,5 @@ export function buildStudy(T,kit){
     marker.material.depthTest=false;
     marker.material.depthWrite=false;
   }
-  return {gate,runway,labels,flat,walls,links,drive,bridgeFrame};
+  return {gate,runway,labels,flat,walls,links,drive,bridgeFrame,lightTower};
 }

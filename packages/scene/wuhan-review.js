@@ -1,7 +1,7 @@
 // Local review only. No imports from the site or the shipped scene entry.
 import plan from './wuhan-a4.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
-import {circuit,busPose,summits,sea} from './src/wuhan/ring.js';
+import {circuit,station,busPose,summits,sea} from './src/wuhan/ring.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
 import {createWuhan} from './src/wuhan/index.js';
 import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
@@ -121,6 +121,13 @@ for(const button of times)button.onclick=()=>{
   for(const el of times)el.setAttribute('aria-pressed',el===button);
   render();
 };
+let guishan=0;
+const hillViews=[...document.querySelectorAll('#hanyang button')];
+hillViews.forEach((button,i)=>button.onclick=()=>{
+  guishan=i;
+  hillViews.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
+  render();
+});
 let crane=0;
 const views=[...document.querySelectorAll('#crane button')];
 views.forEach((button,i)=>button.onclick=()=>{
@@ -149,7 +156,7 @@ async function createView(){
   const advance=solarClock(T);
   let cursor=0;
   function advanceSun(time,dt,reduced){
-    if(time==='Auto'&&mode===6)return solarClock(T)(time,cursor,true);
+    if(time==='Auto'&&mode>=6)return solarClock(T)(time,cursor,true);
     return advance(time,dt,reduced);
   }
   const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
@@ -171,12 +178,38 @@ async function createView(){
     }
     cursor=seconds;
     city.update(dt,walk,period,!dt);
-    if(mode===6)city.water.clock.value=seconds;
+    if(mode>=6)city.water.clock.value=seconds;
     if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
-    bus.visible=walk||mode===6;
-    camera.fov=mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
+    bus.visible=walk||mode===6||mode===7&&guishan!==4;
+    camera.fov=mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===6){
+    if(mode===7){
+      const k=Math.max(1,1.1/camera.aspect);
+      const distance=-20+seconds*4.1;
+      city.traffic((distance+circuit-35)/4.1);
+      if(guishan===4){
+        const p=busPose(distance);
+        camera.rotation.set(p.pitch-.095,p.yaw,0,'YXZ');
+        camera.position.set(p.x,p.y+.13,p.z).add(target.set(0,2.12,-2.18).applyEuler(targetRotation.set(p.pitch,p.yaw,0,'YXZ')));
+      }else if(guishan===1){
+        const a=station(-11,2.68),b=station(-3,1);
+        camera.position.set(a.x,a.y+1.38,a.z);
+        camera.lookAt(b.x,b.y+1.95,b.z);
+      }else{
+        const [x,z]=summits[0];
+        if(!guishan){
+          camera.position.set(x-25*k,11+22*k,z+32*k);
+          camera.lookAt(x-2,10.7,z+4);
+        }else if(guishan===2){
+          camera.position.set(x+23*k,12,z-22*k);
+          camera.lookAt(x,13.8,z);
+        }else{
+          const p=station(63,2.68);
+          camera.position.set(p.x,p.y+1.38,p.z);
+          camera.lookAt(x,10,z+7);
+        }
+      }
+    }else if(mode===6){
       city.traffic(seconds);
       const bridge=crossings[0],mid=bridge.length/2;
       const position=(u,y,d)=>new T.Vector3(bridge.x+u*Math.cos(bridge.yaw)-d*Math.sin(bridge.yaw),
@@ -334,6 +367,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#hanyang').hidden=i!==7;
   $('#crane').hidden=i!==5;
   $('#angles').hidden=i!==6;
   $('#sunlight').hidden=$('#metrics').hidden=!i||i===3;
@@ -348,7 +382,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i===6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -356,11 +390,12 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#hanyang')tabs[7].click();
 if(location.hash==='#tower')tabs[5].click();
 if(location.hash==='#bridge')tabs[6].click();

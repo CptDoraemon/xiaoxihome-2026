@@ -17,7 +17,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const shore=ground(T,kit);
   const water=lake(T,scene,{height:sea,shore});
   fillLakes(T,scene);
-  const {gate,runway,labels,flat,walls,links,drive,bridgeFrame}=buildStudy(T,kit);
+  const {gate,runway,labels,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   scene.add(body,kit.sun.target);
   const pulse={value:0};
@@ -142,6 +142,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     water.clock.value+=dt*(reduced?.4:1);
     transitioning=atmosphere(time,dt,reduced);
     updateBridgeLights();
+    lightTower(water.sunlight.value);
     scene.background.copy(scene.fog.color);
     scene.fog.near=walk?55:490;
     scene.fog.far=walk?185:1450;

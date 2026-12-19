@@ -226,6 +226,31 @@ const scene=new T.Scene(),map=world(T,scene);
     }
   }
   assert.ok(swept<halfRoad);
+  // Bring each instance into the upper and lower decks' common local box.
+  // A clear road surface alone does not guarantee headroom on a tight turn.
+  const details=[],instance=new T.Matrix4(),relative=new T.Matrix4(),bounds=new T.Box3();
+  for(const name of ['汉阳弯道','龟山山林','龟山电视塔']){
+    city.scene.getObjectByName(name).traverse(part=>{
+      if(!part.isMesh)return;
+      if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
+      for(let i=0;i<(part.isInstancedMesh?part.count:1);i++){
+        if(part.isInstancedMesh)part.getMatrixAt(i,instance);
+        else instance.identity();
+        details.push([part.geometry.boundingBox,part.matrixWorld.clone().multiply(instance),name]);
+      }
+    });
+  }
+  const busSpace=new T.Box3(new T.Vector3(-.69,0,-2.28),new T.Vector3(.69,2.76,2.28));
+  const inverse=new T.Matrix4();
+  for(let s=-21;s<11;s+=.1){
+    const {x,y,z,pitch,yaw}=busPose(s);
+    inverse.makeRotationFromEuler(new T.Euler(pitch,yaw,0,'YXZ')).setPosition(x,y+.13,z).invert();
+    for(const [box,matrix,name] of details){
+      bounds.copy(box).applyMatrix4(relative.multiplyMatrices(inverse,matrix));
+      assert.ok(!busSpace.intersectsBox(bounds),name+' clips route 64 at '+s);
+    }
+  }
+  console.log('C02 full double-decker clearance through Hanyang passed');
   checkCrossing(T,city);
   assert.deepEqual(station(circuit),station(0));
   console.log('64 loop',circuit.toFixed(2),'max swept offset',swept.toFixed(3),'both sidewalks passed');

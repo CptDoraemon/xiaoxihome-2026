@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C02 · Wuhan preview details the Hanyang bend and Guishan TV tower. The local #hanyang review adds five camera positions. No new public API or standard scene changes.
+
 C01 · Wuhan preview reuses the interaction button and E at W01 to enter and leave the fourth-floor west gallery. On entry the TV tower sits on the left third, then the visitor can look around. The local #tower review offers three views. No public API or standard scene changes.
 
 B3 · Wuhan preview lights the bridge and river with the scene clock. Local #bridge adds a ferry-height view, time presets and frame sampling. No public API or standard scene changes.
