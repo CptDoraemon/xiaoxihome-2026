@@ -66,7 +66,7 @@ export function arterial(kit,flat){
     [715,780],[1192,477]].map(p=>point(p));
   const crossings=stops.map(([x,z])=>route.reduce((a,b)=>
     hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s+2.3);
-  // Cross the embankment at both ends of the ferry promenade.
+  // Cross the riverside road toward the old street and the metro.
   for(const [x,z] of [point([810,728]),point([958,645])]){
     crossings.push(route.reduce((a,b)=>hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s);
   }

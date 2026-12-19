@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-A2.2 ferry adjustment from 2c22b57. Shifted W04 northeast, verified 30.53 unit landing separation and the promenade to the old street. See A2-2 captures and ignored plans/wuhan-v3.md. Use ?scene=preview&region=wuhan to review. Preserve frozen V2 and stop for review before A2.3. No push.
+A2.2 ferry revision from 823dbd7. Restored the original oblique banks per user feedback. W04 toward the first bridge extends west, H19 extends east. Both ramps follow the original bank tangents. See A2-2 captures and ignored plans/wuhan-v3.md. Use ?scene=preview&region=wuhan to review. Preserve frozen V2 and stop for review before A2.3. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -625,3 +625,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Kept Wuhan Customs gate and angled the ramp. W04 moved along the Wuchang waterfront toward the second bridge, with a promenade and two crosswalks. Sampled banks and open water. Review capture and full tests pending.
 - IAB channel and walks checked. Reoriented both player arrivals to the new ramp headings. Full tests including straight walking, production build and V2 hash passed. See A2-2/channel.jpg and plan-new.jpg. Ferry navigation deferred to D2.
+
+## Parallel ferry quays
+
+- Moved W04 southwest. Flat shore entrances feed east and west ramps parallel to short straightened embankments. Testing alignment, walk routes and open water between berth centers.
+- Replaced provisional straight walls with the original banks. Quays use existing shore tangents. W04 landing follows the approach slope. Verified aerial and walk views in IAB. Scene checks passed including shore alignment, walking and open water.

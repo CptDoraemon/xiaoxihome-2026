@@ -44,7 +44,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places['汉阳弯道']=[bend.x,bend.z,-PI/2-bend.a];
   for(const {id,name,entry} of parcels){
     const [x,z,heading]=entry,dock=docks.find(d=>d.id===id);
-    places[id+' '+name]=[x,z,dock?dock.yaw:heading];
+    places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):heading];
   }
   const stops=Object.entries(places);
 

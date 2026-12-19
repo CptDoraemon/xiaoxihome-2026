@@ -1,8 +1,29 @@
-import {point,parcels} from './layout.js';
+import {point,parcels,islands} from './layout.js';
 import {elevation,sea} from './ring.js';
 
 const {hypot,cos,sin,atan2,PI}=Math;
 const doors=new Map(parcels.map(p=>[p.id,p.entry.slice(0,2)]));
+// Use the actual bank tangent, travelling opposite the island winding.
+export const docks=[
+  ['H19','武汉关',0,690,561],
+  ['W04','中华路',2,675,769]
+].map(([id,name,island,u,v])=>{
+  const {rim}=islands[island],a=point([u,v]);
+  const i=rim.findIndex(([x,z])=>x===a[0]&&z===a[1]);
+  if(i<0)throw Error('Missing quay edge '+id);
+  const b=rim.at(i-1),span=hypot(b[0]-a[0],b[1]-a[1]);
+  const dx=(b[0]-a[0])/span,dz=(b[1]-a[1])/span;
+  const width=2.5,offset=width/2+.15,length=span-2.2;
+  const along=(d,h)=>[a[0]+d*dx-h*dz,a[1]+d*dz+h*dx];
+  const inset=1.45,bank=along(1.6,-inset),[x,z]=along(1.6,offset);
+  doors.set(id+'-bank',bank);
+  const yaw=atan2(-dx,-dz),end=along(1.6+length,offset);
+  const access={x:bank[0],z:bank[1],length:offset+inset,width:2.65,yaw:yaw-PI/2};
+  const top=elevation(...bank);
+  const grade=top-elevation(bank[0]-dx,bank[1]-dz);
+  return {id,name,x,z,yaw,length,width,end,bank,access,top,grade};
+});
+const dockHeight=(dock,d)=>dock.top+(sea+.67-dock.top)*Math.max(0,Math.min(1,(d-2)/(dock.length-4.4)));
 const path=s=>s.split(' ').map(key=>doors.get(key)??point(key.split(',').map(Number)));
 // Coordinates and public entrances share the 06C sheet. Only the slate
 // streets carry traffic. Paths through the old town are pedestrian only.
@@ -32,7 +53,7 @@ export const streets=[
   ['lane','455,558 488,566 540,558 567,554 H15 567,497'],
   ['lane','455,558 487,579 490,593 470,618'],
   ['walk','680,497 710,483 768,483 780,462 H11 780,367'],
-  ['walk','710,483 H19 724,537'],
+  ['walk','710,483 H19 H19-bank'],
   ['lane','H11 865,414 895,390 H07 947,366 960,320 1003,321 1020,330'],
   ['lane','865,414 870,449 H20 968,388 1049,316'],
   ['lane','H07 H20'],
@@ -45,10 +66,10 @@ export const streets=[
   ['access','589,953 605,989 625,1001 W01'],
   ['access','658,827 W02 728,892 773,883 W08'],
   ['walk','822,744 W03 786,806 788,842 773,883'],
-  ['walk','822,744 810,728 798,708 847,680 902,649 946,625 W04 973,609'],
+  ['walk','822,744 810,728 798,708 770,719 736,741 714,756 W04 W04-bank'],
   ['access','W05 981,689 1011,685 1077,646 W06 1116,595 1087,582 1075,568'],
   ['access','W06 1188,578 W07 1229,473'],
-  ['access','946,625 958,645 970,664 W05'],
+  ['access','798,708 847,680 902,649 946,625 958,645 970,664 W05'],
   ['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
   ['trail','W08 W10 903,935 977,974 1051,962 1104,923 W11 1272,882 1339,818 1360,756 1346,708 W12 1308,634 1267,590 W07'],
   ['trail','W12 1287,742 1259,771 1282,824 1272,882'],
@@ -68,21 +89,15 @@ export const shelters=[
   ['六渡桥',531,515],['中学',735,348],['阅马场',702,849],['螃蟹岬',964,696]
 ].map(([name,u,v])=>({name,at:point([u,v])}));
 
-// Both landings run from the bank to a low floating platform. Reserve the
-// open water between them for the later ferry, never a walkable river span.
-export const docks=[
-  ['H19','武汉关',724,537,742,601],['W04','中华路',973,609,953,546]
-].map(([id,name,u,v,a,b])=>{
-  const [x,z]=point([u,v]),[endX,endZ]=point([a,b]);
-  const length=hypot(endX-x,endZ-z),yaw=atan2(x-endX,z-endZ);
-  return {id,name,x,z,length,yaw,width:2.75,end:[endX,endZ]};
-});
-const dockHeight=(dock,d)=> (sea+.67)*Math.max(0,Math.min(1,(d-2)/(dock.length-4.4)));
 export function surface(x,z){
   for(const dock of docks){
     const dx=x-dock.x,dz=z-dock.z,c=cos(dock.yaw),s=sin(dock.yaw);
     const d=-dx*s-dz*c;
-    if(d>=0&&d<=dock.length+.01&&Math.abs(dx*c-dz*s)<=dock.width/2)return dockHeight(dock,d);
+    const lateral=dx*c-dz*s;
+    if(Math.abs(d)<1.33&&lateral>=-dock.access.length&&lateral<=dock.width/2){
+      return dock.top+dock.grade*(lateral<-dock.width/2?d:Math.min(0,d));
+    }
+    if(d>=0&&d<=dock.length+.01&&Math.abs(lateral)<=dock.width/2)return dockHeight(dock,d);
   }
   return elevation(x,z);
 }
@@ -143,21 +158,32 @@ export function buildStreets(kit,flat,solid,walls,links){
     }
   }
   for(const dock of docks){
-    const {x,z,length:l,yaw,width:w,name}=dock;
-    links.push(dock);
+    const {x,z,length:l,yaw,width:w,name,access,top,grade}=dock;
+    // Overlap the walkable entrance with the landing across the full turn.
+    links.push(dock,{...access,length:access.length+w/2-.45});
     const pier=group(x,0,z);pier.rotation.y=yaw;
+    // Follow the approach grade beside Snake Hill, easing onto a level head.
+    const apron=access.length-w/2;
+    box(0xb88457,-(w+apron)/2,top-.04,0,apron,.28,access.width*hypot(1,grade),pier).rotation.x=atan2(grade,1);
+    box(0xb88457,0,top-.04-.68*grade,.68,w,.28,1.36*hypot(1,grade),pier).rotation.x=atan2(grade,1);
     for(const [a,b] of [[0,2],[2,l-2.4],[l-2.4,l]]){
       const low=dockHeight(dock,a),high=dockHeight(dock,b),slope=atan2(high-low,b-a);
       const len=hypot(b-a,high-low);
       box(0xb88457,0,(high+low)/2-.04,-(a+b)/2,w,.28,len+.03,pier).rotation.x=slope;
       for(const side of [-1,1]){
+        if(side<0&&a===0)continue;
+        if(side>0&&b===l)continue;
         box(stone,side*(w/2-.08),(high+low)/2+.78,-(a+b)/2,.09,.1,len+.03,pier).rotation.x=slope;
         for(const t of [a,b])box(ink,side*(w/2-.08),dockHeight(dock,t)+.39,-t,.12,.82,.12,pier);
       }
     }
-    box(teal,0,2.02,-1.1,w+.3,.18,1.5,pier);
-    for(const side of [-1,1])box(ink,side*1.26,1,-1.1,.13,2,.13,pier);
-    sign(name+'码头',0,1.8,-.3,2.25,pier);
+    box(teal,0,top+2.28,-.28,w+.3,.18,3.35,pier);
+    for(const side of [-1,1])for(const t of [-1.2,1.78]){
+      const drop=-Math.min(0,t)*grade;
+      box(ink,side*1.2,top+1.14-drop/2,-t,.11,2.28+drop,.11,pier);
+    }
+    sign(name+'码头',0,top+1.95,1.35,2.48,pier);
+    sign(name+'码头',-1.34,top+1.95,-.28,2.8,pier).rotation.y=-PI/2;
     box(ink,0,dockHeight(dock,l)-.23,-l+1.2,w,.45,2.4,pier);
   }
 }
