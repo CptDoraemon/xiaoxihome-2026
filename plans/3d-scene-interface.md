@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C11 · H14 storefront LEDs use the existing reduced-motion-aware scene clock. No API change.
+
 C11 · Added 阿里山蜜豆冰 and replaced lanterns with LED signs and removed the overlapping barber blade. No API change.
 
 C11 · Wuhan preview H14 adds walkable alleys, animated street life and a waiting area for the future trolley. No interface change.

@@ -82,6 +82,34 @@ function led(kit,parent,lines,width,height,rim,depth=0){
     c.fillText(text,w/2,12+row*(i+.52),w-54);
   }
   const front=kit.placard(canvas,0,0,depth,width,parent);
+  // Only the clock changes per frame. Both faces share one texture and shader.
+  const shape={value:new kit.T.Vector3(h,lines.length,kit.ledCount++*.37)};
+  front.material.onBeforeCompile=shader=>{
+    shader.uniforms.ledTime=kit.ledTime;
+    shader.uniforms.ledShape=shape;
+    shader.fragmentShader='uniform float ledTime; uniform vec3 ledShape;\n'+shader.fragmentShader.replace(
+      '#include <map_fragment>',`#include <map_fragment>
+      vec2 sizePx=vec2(640.,ledShape.x);
+      vec2 p=vec2(vMapUv.x,1.-vMapUv.y)*sizePx;
+      vec2 edge=min(p,sizePx-p);
+      float t=ledTime+ledShape.z;
+      // Continuous clockwise chase around the four edges.
+      float along=edge.y<edge.x
+        ? (p.y<sizePx.y*.5?p.x:1280.+sizePx.y-p.x)
+        : (p.x<320.?1280.+2.*sizePx.y-p.y:640.+p.y);
+      float phase=fract(along/(1280.+2.*sizePx.y)*6.-t*1.35);
+      float chase=pow(phase,3.);
+      float rim=1.-smoothstep(12.,17.,min(edge.x,edge.y));
+      float row=floor((p.y-12.)/(sizePx.y-24.)*ledShape.y);
+      float beat=.5+.5*cos(3.14159*(t+row));
+      float sweep=1.-smoothstep(.0,.17,abs(vMapUv.x+.1*vMapUv.y-fract(t*.34)*1.55+.22));
+      vec3 ink=diffuseColor.rgb;
+      float mask=smoothstep(.025,.34,max(max(ink.r,ink.g),ink.b));
+      vec3 letters=ink*(.53+.82*beat)+mask*vec3(.68,.78,1.)*sweep;
+      vec3 bulbs=ink*(.32+3.*chase)+mask*chase*vec3(.8,.85,1.);
+      diffuseColor.rgb=mix(letters,bulbs,rim);
+      `);
+  };
   if(depth){
     const back=front.clone();
     back.position.z=-depth;
@@ -140,14 +168,11 @@ function frontage(kit,face,w,i,title){
     for(let j=0;j<13;j++)box(0x657377,0,.197+j*.147,.204,w*.43,.136,.062,face);
   }else{
     box(dark,0,2.413,.108,w*.974,.616,.213,face);
-    if(title==='阿里山蜜豆冰'){
-      label(kit,face,title,0,2.413,.234,w*.956,'#124fa8','#ffde38',115);
-    }else if(i===1||i>=6){
-      const cool=i===1;
-      const panel=kit.group(0,2.413,.235,face);
-      led(kit,panel,[[title,cool?'#77faff':'#ffda45']],w*.947,.548,cool?'#427aff':'#ff3838');
-    }else label(kit,face,title,0,2.413,.224,w*.941,
-      ['#a52e1c','#13558d','#8f241c','#165447'][i%4],i%2?'#fffada':'#ffde6e',Math.floor(301/w));
+    const [ink,rim]=[
+      ['#ff99dc','#ff428b'],['#77faff','#427aff'],['#ffda45','#ff3838'],['#85ffbf','#16cb97']
+    ][i%4];
+    const ice=title==='阿里山蜜豆冰';
+    led(kit,kit.group(0,2.413,.235,face),[[title,ice?'#ffdc38':ink]],w*.947,.548,ice?'#427aff':rim);
   }
   const n=Math.ceil(w/.28);
   for(let j=0;j<n;j++){
@@ -232,7 +257,7 @@ function kiosk(kit,p){
       cyl(red,x,1.243,.661,.045,.022,.045,p);
     }
   }
-  label(kit,p,'冰 棒  ·  汽 水',0,.546,.833,1.69,'#faf0ce','#af321b');
+  box(jade,0,.546,.833,1.69,.062,.026,p);
   for(const s of [-1,1]){
     box(bamboo,s*.888,.158,1.058,.541,.32,.457,p);
     for(let j=0;j<6;j++)ball(j%2?gold:0x89ad48,s*.888+.14*(j%3-1),.339,1.058+.067*(j<3?-1:1),.08,.079,.08,p);
@@ -244,7 +269,8 @@ function supper(kit,p,hot){
   neighbour(kit,p,-.28,.39,0,hot?pink:chalk);
   box(steel,0,.448,1,2.585,.894,.568,p);
   box(roof,0,.924,1,2.641,.062,.623,p);
-  label(kit,p,hot?'现 炒  花 甲':'阿里山蜜豆冰',0,.527,1.293,2.38,hot?'#aa2014':'#004c7e','#ffdf73',104);
+  box(hot?brick:blue,0,.739,1.294,2.56,.136,.02,p);
+  box(chalk,0,.627,1.294,2.56,.036,.02,p);
   const pan=group(-.277,.974,1,p);
   if(hot){
     cyl(dark,0,.075,0,.304,.154,.304,pan);
@@ -533,7 +559,8 @@ export function liuduqiao(kit,walls){
   const root=group(ox,0,oz);
   root.name='六渡桥与小巷';
   const detail=group(0,0,0,root),motion=[];
-  const local={...kit,animate:motion};
+  const local={...kit,animate:motion,ledTime:{value:0},ledCount:0};
+  motion.push(t=>local.ledTime.value=t);
   const solid=(x,z,w,d,h=2)=>walls.push([ox+x,oz+z,w/2,d/2,streetY(x,z)+h]);
   function at(x,z,yaw=0,parent=detail){
     const g=group(x,streetY(x,z),z,parent);
@@ -564,13 +591,13 @@ export function liuduqiao(kit,walls){
     for(const s of [-1,1]){
       const f=at(x,z+s*d/2,s>0?0:PI,root);
       upper(kit,f,w,n,i+(s===1?0:1));
-      frontage(kit,f,w,i,south===(s===1)?title:'');
+      frontage(local,f,w,i,south===(s===1)?title:'');
     }
     if(i===2||i===7||i===5||i===6||i===0||i===9){
       const s=i===7||i===0?-1:1;
       const end=at(x+s*w/2,z,s*PI/2,root);
       upper(kit,end,d,n,i+2);
-      frontage(kit,end,d,i+1,i===2?'小 卖 部':i===7?'生煎包':'');
+      frontage(local,end,d,i+1,i===2?'小 卖 部':i===7?'生煎包':'');
     }
   }
   corner(kit,at(10.824,4.701,0,root));
@@ -593,7 +620,7 @@ export function liuduqiao(kit,walls){
     const board=at(x,z+s*1.08,PI/2);
     const h=lines.length*.429;
     box(roof,0,2.55,0,1.393,h+.05,.124,board);
-    led(kit,group(0,2.55,0,board),lines,1.36,h,rim,.077);
+    led(local,group(0,2.55,0,board),lines,1.36,h,rim,.077);
     for(const y of [2.55-h*.33,2.55+h*.33])rod(dark,[s*.68,y,0],[s*1.09,y,0],.031,board);
   }
   kiosk(kit,at(-2.05,4.45,PI/2));
