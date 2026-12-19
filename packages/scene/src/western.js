@@ -70,21 +70,23 @@ export function western(api){
     }
     for(const r of x<=roadStart?[-.56,5.18]:[-.56])strip(r,.017,r+.065,.017,white);
     if(x<=roadStart&&(i+4)%6<3)strip(2.16,.02,2.26,.02,0xffbb43);
-    for(const r of [-1,5.35,-5.62]){
-      if(x>roadStart&&r>0)continue;
+    // One continuous parapet from the junction to the portal. The outside
+    // skirts the lake while the inside follows the descending road.
+    for(const k of [-1,1]){
+      if(x>(k>0?roadStart:-51)||x<=-79)continue;
+      const outer=k*5.6,inner=k*5.35;
+      quad(a.point(outer,.46-a.y),a.point(inner,.46-a.y),b.point(inner,.46-b.y),b.point(outer,.46-b.y),cream);
+      quad(a.point(inner),b.point(inner),b.point(inner,.46-b.y),a.point(inner,.46-a.y),0x907e76);
+      quad(a.point(outer,.46-a.y),b.point(outer,.46-b.y),
+        b.point(outer,Math.min(-.82-b.y,-.42)),a.point(outer,Math.min(-.82-a.y,-.42)),0x907e76);
+      if(i%8===0&&a.y<-.8)box(gold,x,a.y+1.1,14.5+5.31*k,.52,.18,.13);
+    }
+    for(const r of x<=-79?[-1,5.35,-5.62]:[-1]){
       for(const k of [0,.25])strip(r+k,0,r+k,.46,0x907e76);
       strip(r,.46,r+.25,.46,cream);
     }
-    if(x>-51)continue;
-    for(const k of [-1,1]){
-      const r=5.6*k;
-      if(x>-79){
-        quad(a.point(r,0),a.point(r,.45-a.y),b.point(r,.45-b.y),b.point(r,0),0x998882);
-        box(cream,x-.25,.44,14.5+r,.51,.15,.4);
-        if(i%8===0&&a.y<-.8)box(gold,x,a.y+1.1,14.5+5.5*k,.52,.18,.13);
-      }else strip(r,0,r,2.9,x<=tunnelEnd+10?0x725969:null);
-    }
     if(x>-79)continue;
+    for(const r of [-5.6,5.6])strip(r,0,r,2.9,x<=tunnelEnd+10?0x725969:null);
     for(let j=0;j<12;j++)strip(...arch(j),...arch(j+1),x<=tunnelEnd+10?(j%2?0x635160:0x745f69):null);
   }
   // Seal only the space above the entrance arch. The road and rail

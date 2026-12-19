@@ -1295,6 +1295,23 @@ console.log('Driven both underpasses and York to Niagara and back passed');
   assert.equal(map.road(-38,9.5,0,0),null,'Cars stay off station ramp');
   assert.equal(map.ground(-37.25,20.6),0,'South flare');
   assert.equal(map.ground(-37.25,12.9),0,'North flare');
+  // A top-down test misses holes between the lake and the deck.
+  for(const side of [-1,1]){
+    const z=14.5+side*5.6;
+    for(let x=-78.77;x<(side>0?-40.5:-51);x+=.25){
+      probe.ray.direction.set(0,0,-side);
+      for(const y of [-.67,-.49,-.19,.23,.45]){
+        probe.ray.origin.set(x,y,z+side*.08);
+        const hits=probe.intersectObjects(decks,false);
+        assert.equal(hits.length,1,'Ramp wall at '+[x,y,z]);
+      }
+      probe.ray.direction.set(0,-1,0);
+      probe.ray.origin.set(x,.55,z-side*.12);
+      const cap=probe.intersectObjects(decks,false);
+      assert.equal(cap.length,1,'Continuous ramp cap at '+[x,z]);
+      assert.ok(Math.abs(cap[0].point.y-.46)<.0001);
+    }
+  }
 }
 console.log('Mimico road seams, turns and station access passed');
 

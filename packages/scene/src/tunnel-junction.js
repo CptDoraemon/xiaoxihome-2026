@@ -27,8 +27,8 @@ export function tunnelJunction({T,scene,paths,cyl,reflection}){
       tri(at(loop[a],-.42),at(loop[c],-.42),at(loop[b],-.42),steel);
     }
   }
-  function wall(a,b){
-    strip(at(a),at(b),at(b,-.42),at(a,-.42),stone);
+  function wall(a,b,depth=-.42){
+    strip(at(a),at(b),at(b,depth),at(a,depth),stone);
   }
   const count=20;
   function shoulder(side,start,xEnd,zEnd){
@@ -44,7 +44,7 @@ export function tunnelJunction({T,scene,paths,cyl,reflection}){
       curve.push(p);
       if(i){
         const prev=curve[i-1];
-        if(side>0)wall(prev,p);
+        if(side>0)wall(prev,p,-.82);
         const a=(i-1)*PI/(2*count);
         const back=(offset,y)=>[prev[0]+offset*cos(a),y,prev[1]-side*offset*sin(a)];
         const w=.25*Math.min(1,(i-1)/4),h=.46*Math.min(1,(i-1)/10);
