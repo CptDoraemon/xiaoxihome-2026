@@ -846,7 +846,7 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(Math.hypot(x+u-p.x,z+v-p.z)<.001,'H14 route '+[u,v,p.x-x,p.z-z]);
     }
     const alley=city.scene.getObjectByName('六渡桥与小巷');
-    assert.ok(alley.getObjectByName('六渡桥砖拱'));
+    assert.ok(alley.getObjectByName('六渡桥灯架'));
     const eye=new T.Vector3(x-.02,city.elevation(x,z+3.85)+1.51,z+3.85);
     const toSign=new T.Vector3(x+5.576,3.246,z-4.095).sub(eye);
     city.alley.detail(eye,0);

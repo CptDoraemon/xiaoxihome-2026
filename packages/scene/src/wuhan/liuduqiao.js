@@ -36,30 +36,64 @@ function paving({T},root){
 }
 
 function arch(kit,p){
-  const {box,rod,group}=kit;
+  const {box,rod,group,cyl,ball}=kit;
   const gate=group(.54,streetY(.54,2.65),2.65,p);
-  gate.name='六渡桥砖拱';
+  gate.name='六渡桥灯架';
+  const iron=0x30313b,bronze=0x965326;
+  const bulbs=['!#ffcc5c','!#79dfff','!#ffe5ac','!#ff6794','!#aa94ff'];
   for(const s of [-1,1]){
-    box(brick,s*2.15,1.18,0,.51,2.72,.74,gate);
-    box(steel,s*2.15,.145,0,.597,.48,.832,gate);
-    box(chalk,s*2.15,2.26,0,.65,.145,.881,gate);
-    for(let i=0;i<12;i++)box(rust,s*2.15,.414+i*.149,0,.518,.019,.759,gate);
+    const x=s*2.15;
+    box(roof,x,.127,0,.49,.254,.52,gate);
+    for(const a of [-1,1])for(const b of [-1,1])
+      box(iron,x+a*.156,1.57,b*.157,.048,2.82,.048,gate);
+    for(let j=0;j<=7;j++){
+      const y=.25+j*.357;
+      box(iron,x,y,0,.369,.044,.374,gate);
+      if(j===7)break;
+      for(const a of [-1,1]){
+        const d=j%2?.156:-.156;
+        rod(iron,[x+d,y,a*.157],[x-d,y+.357,a*.157],.017,gate);
+        rod(iron,[x+a*.156,y,d],[x+a*.156,y+.357,-d],.017,gate);
+      }
+    }
   }
-  for(let i=0;i<21;i++){
-    const a=(i+.5)*PI/21;
-    const x=2.16*cos(a),y=2.31+1.17*sin(a);
-    box(i%2?brick:0xb35a3b,x,y,0,.228+.134*sin(a),.491,.716,gate)
-      .rotation.z=Math.atan2(2.16*sin(a),1.17*cos(a));
-    box(brick,x,(y+4.02)/2,0,.35*sin(a)+.058,4.02-y,.63,gate);
-    box(chalk,x,y+.173,0,.164+.19*sin(a),.094,.759,gate)
-      .rotation.z=Math.atan2(2.16*sin(a),1.17*cos(a));
+  // Two curved rails and a shallow truss frame the street without a solid lintel.
+  const curve=x=>4.235-1.18*(x/2.36)**2;
+  for(const side of [-1,1]){
+    const z=side*.156;
+    for(const y of [2.748,3.053])box(iron,0,y,z,4.97,.049,.049,gate);
+    for(let j=0;j<=32;j++){
+      const x=(j-16)*.1475,y=curve(x);
+      for(const offset of [0,-.34]){
+        if(j)rod(iron,[x-.1475,curve(x-.1475)+offset,z],[x,y+offset,z],.029,gate);
+        ball(bulbs[(j+(offset?2:0))%5],x,y+offset,z*1.17,.024,.024,.024,gate);
+      }
+      if(j%2===0){
+        rod(iron,[x,2.748,z],[x,y,z],.015,gate);
+        if(j<32)rod(iron,[x,2.748,z],[x+.295,3.053,z],.013,gate);
+        ball('!#ffdf91',x,2.91,z,.033,.042,.033,gate);
+      }
+    }
+    for(const s of [-1,1])for(const x of [.54,1.08,1.66])
+      rod(iron,[0,3.04,z],[x*s,curve(x)-.34,z],.022,gate);
   }
-  box(roof,0,4.046,0,5.23,.167,.989,gate);
-  box(chalk,0,3.899,0,4.89,.147,.829,gate);
-  for(let j=-14;j<=14;j++)rod(roof,[j*.18,4.145,-.532],[j*.18,4.145,.532],.058,gate);
-  for(const s of [-1,1]){
-    box(dark,0,3.722,s*.405,1.918,.65,.072,gate);
-    label(kit,gate,'六 渡 桥',0,3.722,s*.449,1.856,'#26383c','#ffe0a3',161).rotation.y=s>0?0:PI;
+  for(const [i,char] of [...'六渡桥'].entries()){
+    const x=(i-1)*1.21,y=curve(x)-.173;
+    cyl(bronze,x,y,0,.315,.48,.315,gate).rotation.x=PI/2;
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=256;
+    const c=canvas.getContext('2d');
+    c.fillStyle='#fffbd0';
+    c.font='bold 181px KaiTi,serif';
+    c.textAlign='center';
+    c.fillText(char,128,190);
+    for(const s of [-1,1]){
+      cyl('!#ff9a16',x,y,s*.245,.269,.022,.269,gate).rotation.x=PI/2;
+      kit.part('ring','!#fff3a0',x,y,s*.259,.264,.264,.21,gate);
+      const sign=kit.placard(canvas,x*s,y,s*.271,.545,gate);
+      sign.material.alphaTest=.44;
+      sign.rotation.y=s>0?0:PI;
+    }
   }
 }
 
