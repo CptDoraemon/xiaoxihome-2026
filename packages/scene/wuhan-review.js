@@ -1,8 +1,7 @@
 // Local review only. No imports from the site or the shipped scene entry.
-import {islands,parcels,crossings} from './src/wuhan/layout.js';
+import plan from './wuhan-a4.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
-import {route,circuit,busPose,summits} from './src/wuhan/ring.js';
-import {streets,docks} from './src/wuhan/streets.js';
+import {circuit,busPose,summits} from './src/wuhan/ring.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
 import {createWuhan} from './src/wuhan/index.js';
 import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
@@ -10,6 +9,7 @@ import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
 
+const {islands,parcels,bridges:crossings,streets,docks}=plan;
 const $=selector=>document.querySelector(selector);
 const svg=$('svg'),canvas=$('article>canvas'),status=$('#status'),slider=$('input'),play=$('#controls button');
 const tabs=[...document.querySelectorAll('nav button')];
@@ -39,11 +39,59 @@ function line(points,width,kind){
 const airport=crossings.at(-1);
 line([[airport.x,airport.z],[airport.x-airport.length*Math.sin(airport.yaw),airport.z-airport.length*Math.cos(airport.yaw)]],2.6,'street');
 for(const {kind,points,width} of streets)line(points,width*.68,kind);
-line(route.map(p=>[p.x,p.z]),3.4,'ring');
+line(plan.ring.axis.map(([x,z])=>[x,z]),3.4,'ring');
 for(const {bank,x,z,end} of docks)line([bank,[x,z],end],1.4,'walk');
+const {center:[rx,rz],yaw,length,width}=plan.airport;
+const strip=draw('rect',{x:rx-width/2,y:rz-length/2,width,height:length,fill:'#738694'});
+strip.setAttribute('transform','rotate('+(-yaw*180/Math.PI)+' '+rx+' '+rz+')');
+draw('line',{x1:rx,y1:rz-length/2+1,x2:rx,y2:rz+length/2-1,stroke:'#fff','stroke-width':.4,'stroke-dasharray':'1.3 1',transform:strip.getAttribute('transform')});
+for(const {holes} of islands)for(const loop of holes)draw('polygon',{points:loop.join(' '),fill:'#bbdce2'});
+for(const [text,x,y] of [['天河机场',-57,-62],['汉阳',-82,38],['长江大桥',-50,58],['长江二桥',72,-36],['江汉一桥',-76,29],['东湖',46,32]]){
+  draw('text',{x,y,'text-anchor':'middle',fill:'#285464','font-size':3,'font-weight':600,stroke:'#f6f5ee','stroke-width':.85,'paint-order':'stroke'}).textContent=text;
+}
 const selection=draw('polygon',{fill:'#ffc657',opacity:.72});
+const zones=parcels.map(p=>draw('path',{d:p.path,fill:'#13806b','shape-rendering':'crispEdges'}));
+const transfers=[];
+for(const {x,z} of plan.metro)transfers.push(draw('rect',{x:x-2,y:z-2,width:4,height:4,fill:'#723c83'}));
+for(const {at:[x,z]} of plan.shelters)transfers.push(draw('circle',{cx:x,cy:z,r:1.6,fill:'#ef9021',stroke:'#fff','stroke-width':.35}));
+const [a,b]=plan.docks.map(d=>d.end);
+transfers.push(draw('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#145382','stroke-dasharray':'2 1','stroke-width':.9}));
+const layerButtons=[...document.querySelectorAll('#layers button')];
+function layers(){
+  const notes=[];
+  [zones,transfers].forEach((nodes,i)=>{
+    const on=layerButtons[i].getAttribute('aria-pressed')==='true';
+    for(const node of nodes)node.style.display=on?'':'none';
+    if(on)notes.push(i?'紫方块为地铁口，橙点为候车棚，虚线为轮渡两端连线。64 路沿内环，1 路预留六渡桥经武胜路、汉阳至阅马场。':'深绿为平面候选区。按 0.25 单位网格扣除水面、路权、入口和站点。精修仍需核对坡度、视线和地基。');
+  });
+  $('#notes').textContent=notes.join(' ');
+}
+for(const button of layerButtons)button.onclick=()=>{
+  button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')!=='true');
+  layers();
+};
+layers();
+const mark=draw('circle',{r:2.2,fill:'none',stroke:'#a42621','stroke-width':.8,class:'focus',visibility:'hidden'});
+const pair=p=>p.map(n=>n.toFixed(2)).join(' / ');
+function table(head,rows){
+  const element=document.createElement('table');
+  for(const [i,row] of [head,...rows].entries()){
+    const tr=element.insertRow();
+    for(const value of row){
+      const td=document.createElement(i?'td':'th');
+      td.textContent=value;
+      tr.append(td);
+    }
+  }
+  $('#ledger').append(element);
+}
+table(['区域','东西 × 南北','西北 X / Z','东南 X / Z'],[...islands,{name:'全城',...plan.extent}].map(p=>[p.name,pair(p.size).replace(' / ',' × '),pair(p.min),pair(p.max)]));
+table(['桥轴','起点 X / Z','终点 X / Z','长度','宽度','高程','跑步秒数'],crossings.map(p=>[p.name,pair([p.x,p.z]),pair(p.end),p.length,p.width,p.level,p.seconds.toFixed(2)]));
+const note=document.createElement('p');
+note.textContent='以江面为零点，北向上。内环全长 '+plan.ring.circuit.toFixed(2)+'，总宽 6.8，车行道 4.24，两侧步道各 1.28。过桥时间按 60 Hz 从静止起跑，含加速。';
+$('#ledger').append(note);
 const buttons=[];
-for(const {id,name,entry:[x,y],center,outline} of parcels){
+for(const {id,name,entry:[x,y,heading],center,outline,level,area} of parcels){
   draw('circle',{cx:x,cy:y,r:1.05,fill:'#fff',stroke:'#133447','stroke-width':.5});
   const label=draw('text',{x:center[0],y:center[1]+.8,'text-anchor':'middle',fill:'#10354b',
     'font-size':2.65,'font-weight':700,stroke:'#faf9ed','stroke-width':.95,'paint-order':'stroke',cursor:'pointer'});
@@ -57,7 +105,9 @@ for(const {id,name,entry:[x,y],center,outline} of parcels){
     tabs[0].click();
     for(const b of buttons)b.setAttribute('aria-pressed',b===button);
     selection.setAttribute('points',outline.join(' '));
-    selection.dataset.id=id+' · '+name+'　入口  X '+x.toFixed(2)+'　Z '+y.toFixed(2);
+    mark.setAttribute('cx',x);mark.setAttribute('cy',y);mark.setAttribute('visibility','visible');
+    const direction=['北','西北','西','西南','南','东南','东','东北'][(Math.round(heading*4/Math.PI)+8)%8];
+    selection.dataset.id=id+' · '+name+'　入口 '+pair([x,y])+'　朝'+direction+'　高程 +'+level.toFixed(2)+'　候选面积 '+area.toFixed(1)+' 平方单位'+(id==='W04'?'，陆地狭窄，保留顺岸平台。':'');
     status.textContent=selection.dataset.id;
   };
 }
@@ -160,7 +210,8 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   setPlaying(false);
   mode=i;
   tabs.forEach(b=>b.setAttribute('aria-pressed',b===tab));
-  $('footer').hidden=!!i;
+  for(const el of ['footer','#layers','#ledger','#notes'])$(el).hidden=!!i;
+  $('article').classList.toggle('map',i===0);
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;

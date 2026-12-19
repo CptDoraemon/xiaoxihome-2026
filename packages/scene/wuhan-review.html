@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>武汉 · A3 地形与路网</title>
+<title>武汉 · A4.1 城市总图</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0 auto;padding:clamp(12px,3vw,40px);max-width:1400px;background:#f6f5ee;color:#163747;font:15px system-ui,sans-serif}
@@ -16,6 +16,18 @@
   button[aria-pressed=true]{background:#163747;color:white}
   main{display:grid;grid-template-columns:1fr 232px;gap:20px}
   section{min-width:0}
+  #layers{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  #layers[hidden]{display:none}
+  #layers small{margin-right:auto}
+  #layers button,#layers a{font-size:13px;padding:6px 9px}
+  a{color:#17625b}
+  details{margin:12px 0;overflow:auto}
+  summary{cursor:pointer;font-weight:600}
+  table{border-collapse:collapse;margin:12px 0;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+  td,th{padding:8px 6px;text-align:left;white-space:nowrap;border-bottom:1px solid #cedad6}
+  #status,#notes{line-height:1.65;margin:8px 0}
+  #notes{color:#285464;font-size:14px}
+  .focus{pointer-events:none}
   article{height:clamp(440px,70vh,840px);background:#bbdce2;border-radius:12px;overflow:hidden}
   svg,canvas{width:100%;height:100%;display:block}
   [hidden],#controls[hidden]{display:none}
@@ -28,7 +40,7 @@
   #terrain nav button{font-size:13px;padding:6px}
   #terrain button{margin:4px}
   #terrain svg{height:auto}
-  aside{height:clamp(440px,70vh,840px);overflow:auto}
+  aside{max-height:calc(clamp(440px,70vh,840px) + 160px);overflow:auto}
   aside button{width:100%;display:flex;align-items:center;gap:14px;border:none;text-align:left;padding:7px 10px}
   aside b{color:#137068}
   aside [aria-pressed=true] b{color:#9be3da}
@@ -36,26 +48,34 @@
   footer i{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
   input{flex:1;min-width:80px;accent-color:#137068}
   @media(max-width:760px){
-    main{display:block}article{height:54vh}aside{height:auto;display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
+    #layers small{width:100%}main{display:block}article{height:54vh}article.map{height:76vw}aside{max-height:none;display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
     button,aside button{font-size:13px;padding:8px;gap:5px}footer{gap:9px}
   }
 </style>
 <header>
-  <h1><small>武汉　/　A3</small>　地形与路网</h1>
+  <h1><small>武汉　/　A4.1</small>　城市总图</h1>
   <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼西望</button></nav>
 </header>
 <main>
   <section>
-    <article>
+    <div id="layers">
+      <small>06C　B/5　·　待确认</small>
+      <button aria-pressed="false">可建候选区</button>
+      <button aria-pressed="false">换乘预留</button>
+      <a href="/?scene=preview&amp;region=wuhan">进入武汉 ↗</a>
+    </div>
+    <article class="map">
       <div id="terrain" hidden></div>
       <svg viewBox="-102 -78 204 158" aria-label="武汉道路分级及地块入口，北向上"></svg>
       <canvas hidden></canvas>
     </article>
+    <div id="notes"></div>
     <footer></footer>
     <div id="controls" hidden>
       <button>播放</button><input type="range" min="0" value="0" step=".01" aria-label="走查进度"><output></output>
     </div>
     <p id="status" role="status">选择地块可查看入口。图中圆点为入口，北向上。</p>
+    <details open id="ledger"><summary>四岛范围与过桥计时</summary></details>
   </section>
   <aside aria-label="32 个地块入口"></aside>
 </main>

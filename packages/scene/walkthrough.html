@@ -33,6 +33,7 @@ import {bridgeWalk} from './bridge-walk.mjs';
 const host=document.querySelector('#city'),out=document.querySelector('main');
 const status=document.querySelector('p');
 const preview=new URLSearchParams(location.search).get('scene')==='preview';
+if(preview)host.classList.add('hero','is-exploring');
 let wuhanLoads=0,artLoads=0;
 const requestedWuhan=()=>performance.getEntriesByType('resource').filter(r=>/\/wuhan\/index\.js|wuhan-loader-/.test(r.name));
 const handle=await window.xiaoxihomeToronto.init(host,{keyboard:'global',
@@ -636,6 +637,19 @@ async function run(name){
         if(host.querySelector('.where').textContent!==name)throw Error('Bad landing '+name);
         if(['H06','H14','H16','H19','W04'].includes(name.slice(0,3)))capture(name.slice(0,3)+' walk');
       }
+      // Exit via the same citymodechange event as the homepage, then
+      // enter the city and revisit Wuhan before testing the return gate.
+      host.classList.remove('is-exploring');
+      host.dispatchEvent(new Event('citymodechange'));tick();
+      if(!host.querySelector('.isles').inert||!canvas.getAttribute('aria-label').startsWith('Toronto'))throw Error('Exit failed');
+      host.classList.add('is-exploring');
+      host.dispatchEvent(new Event('citymodechange'));tick();
+      host.querySelector('.walk').click();tick();
+      select('Teleport','Wuhan');
+      for(let i=0;i<240&&host.querySelector('.in-flight');i++)await new Promise(requestAnimationFrame);
+      tick();
+      if(host.querySelector('.where').textContent!=='长江大桥'||host.querySelector('.isles').inert)throw Error('Reentry failed');
+      capture('Reentry');
       select('Teleport','天河机场');tick();hold('KeyW',1.21);tick();
       host.querySelector('.offer').click();
       for(let i=0;i<240&&!host.querySelector('.flight-overlay.playing');i++)await new Promise(requestAnimationFrame);

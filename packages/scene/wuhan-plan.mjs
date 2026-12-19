@@ -1,0 +1,91 @@
+// Local survey. Run with --write only when issuing a new candidate.
+import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {parcels,contains,islands,crossings,point} from './src/wuhan/layout.js';
+import {streets,metro,docks,shelters,surface} from './src/wuhan/streets.js';
+import {route,halfDeck,halfRoad,sea,lakeLevels,circuit,ridges,summits} from './src/wuhan/ring.js';
+import {gaits,footMotion} from './src/locomotion.js';
+
+const cell=.25,pad=cell/Math.sqrt(2);
+const round=v=>Number(v.toFixed(3));
+const level=([x,z])=>round(surface(x,z)+.12-sea);
+const end=({x,z,length,yaw})=>[x-length*Math.sin(yaw),z-length*Math.cos(yaw)];
+function bounds(points){
+  const [xz,zz]=[0,1].map(i=>points.map(p=>p[i]));
+  const min=[Math.min(...xz),Math.min(...zz)],max=[Math.max(...xz),Math.max(...zz)];
+  return {min,max,size:max.map((v,i)=>v-min[i])};
+}
+function seconds(length){
+  const motion=footMotion();
+  let frames=0;
+  while(length>0){length-=motion.step(1/60,gaits.Run.speed,0)[0];frames++}
+  return round(frames/60);
+}
+const exclusions=[];
+function protect(points,radius,closed=false){
+  for(let i=closed?0:1;i<points.length;i++){
+    const [x,z]=points.at(i-1),[u,v]=points[i],dx=u-x,dz=v-z;
+    const r=radius+pad;
+    exclusions.push({x,z,dx,dz,len:dx*dx+dz*dz,r2:r*r,
+      left:Math.min(x,u)-r,right:Math.max(x,u)+r,top:Math.min(z,v)-r,bottom:Math.max(z,v)+r});
+  }
+}
+for(const {rim,holes} of islands)for(const loop of [rim,...holes])protect(loop,.16,true);
+for(const {outline,entry} of parcels){
+  protect(outline,0,true);
+  protect([entry,entry],1);
+}
+protect(route.map(({x,z})=>[x,z]),halfDeck);
+for(const {kind,points,width} of streets)protect(points,width/2+(kind==='street' ? .775 : 0));
+for(const b of [...crossings,...docks,...docks.map(d=>d.access)])protect([[b.x,b.z],end(b)],b.width/2);
+for(const {at:[x,z]} of shelters)protect([[x-1.7,z+.48],[x+1.7,z+.48]],.65);
+for(const p of [[640,343],[801,913],[917,888]]){
+  const [x,z]=point(p);
+  protect([[x-1,z],[x+1,z]],.5);
+}
+const holes=islands.flatMap(i=>i.holes);
+function survey({id,name,use,entry,center,outline}){
+  const {min,max}=bounds(outline);
+  const nearby=exclusions.filter(e=>e.right>=min[0]&&e.left<=max[0]&&e.bottom>=min[1]&&e.top<=max[1]);
+  // A full cell must fit inside one parcel, clear of public corridors and
+  // water. Reserve the whole underground station box for foundations.
+  function available(x,z){
+    if(!contains(outline,x,z)||holes.some(loop=>contains(loop,x,z)))return false;
+    if(parcels.some(p=>p.id!==id&&contains(p.outline,x,z)))return false;
+    if(metro.some(m=>Math.abs(m.x-x)<m.levels[0].width/2+cell/2&&Math.abs(m.z-z)<m.levels[0].depth/2+cell/2))return false;
+    for(const e of nearby){
+      if(x<e.left||x>e.right||z<e.top||z>e.bottom)continue;
+      const a=x-e.x,b=z-e.z,t=e.len?Math.max(0,Math.min(1,(a*e.dx+b*e.dz)/e.len)):0;
+      if((a-t*e.dx)**2+(b-t*e.dz)**2<=e.r2)return false;
+    }
+    return true;
+  }
+  let path='',area=0;
+  for(let z=Math.floor(min[1]/cell)*cell;z<max[1];z+=cell){
+    let from;
+    for(let x=Math.floor(min[0]/cell)*cell;x<=max[0]+cell;x+=cell){
+      if(available(x+cell/2,z+cell/2))from??=x;
+      else if(from!==undefined){
+        path+='M'+from+' '+z+'h'+(x-from)+'v'+cell+'H'+from+'Z';
+        area+=cell*(x-from);
+        from=undefined;
+      }
+    }
+  }
+  return {id,name,use,entry,center,level:level(entry),outline,area,path};
+}
+const plan={
+  version:'06C · B/5 · A4.1',cell,extent:bounds(islands.flatMap(i=>i.rim)),
+  islands:islands.map(i=>({...i,...bounds(i.rim)})),
+  river:0,lakeLevels,peaks:[...summits,...ridges].map(([x,z])=>[x,z,level([x,z])]),
+  airport:{center:point([220,136]),yaw:2.18,width:5.2,length:36,gate:point([240,212])},
+  bridges:crossings.map(b=>({...b,end:end(b),level:level([b.x,b.z]),seconds:seconds(b.length)})),
+  ring:{width:2*halfDeck,road:2*halfRoad,sidewalk:halfDeck-halfRoad,circuit,
+    axis:route.map(({x,z,y})=>[x,z,y+.12-sea])},
+  streets,metro,docks,shelters,parcels:parcels.map(survey)
+};
+const file=new URL('./wuhan-a4.json',import.meta.url);
+const data=JSON.stringify(plan,(_,v)=>typeof v==='number'?round(v):v)+'\n';
+if(process.argv.includes('--write'))writeFileSync(file,data);
+else assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4 differs from the survey. Review the affected geometry before reissuing.');
+console.log(plan.version,plan.parcels.map(p=>p.id+' '+p.area.toFixed(1)).join(' · '));

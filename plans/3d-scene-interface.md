@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A4.1 · Local review records the candidate survey and verifies citymodechange exit and Walk reentry on desktop and portrait. No runtime API or loader changes.
+
 A3 · Wuhan preview uses a shared terrain profile for walking and roads, separate lake levels and a climbable Moshan ridge. Local review adds profiles, a climb and the westward view. No public control or loading changes.
 
 A2.3 · The local `/packages/scene/wuhan-review.html` uses the preview road data and a named Route 64 test mesh for map and camera checks. No new homepage controls or public API changes.

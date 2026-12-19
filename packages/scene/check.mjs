@@ -158,7 +158,9 @@ const scene=new T.Scene(),map=world(T,scene);
   for(const {name,x,z,width,yaw,length} of crossings){
     for(const side of [1,-1]){
       const offset=side*(width/2-.72);
-      timedRun(name,x+offset*Math.cos(yaw),z-offset*Math.sin(yaw),yaw,length);
+      const a=x+offset*Math.cos(yaw),b=z-offset*Math.sin(yaw);
+      timedRun(name,a,b,yaw,length);
+      timedRun(name+' return',a-length*Math.sin(yaw),b-length*Math.cos(yaw),yaw+Math.PI,length);
     }
   }
   // Use the same axle pose as the red double-decker. Check the full
