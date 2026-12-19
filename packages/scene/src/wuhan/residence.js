@@ -121,25 +121,23 @@ function stairwell(kit){
 const walnut=0x82452e,oak=0xcd8752,cream=0xffedcd,iron=0x293440,glass=0x41677c;
 const lamp='!#ffe39b',red=0xd53830,leaf=0x618536;
 
-// Small pixel painting shared by the window and the desktop paint program.
-function riverside(ctx,night,paint){
+// Pixel painting on the desktop monitor.
+function riverside(ctx){
   function rect(color,x,y,w,h){
     ctx.fillStyle=color;
     ctx.fillRect(x,y,w,h);
   }
-  for(let i=0;i<6;i++)rect((night?
-    ['#121f48','#172959','#20386c','#394d80','#865377','#d67774']:
-    ['#64b5e3','#7ac5ee','#95d2ec','#b6e3ef','#d1edf3','#fff3cc'])[i],0,i*16,256,16);
+  const sky=['#121f48','#172959','#20386c','#394d80','#865377','#d67774'];
+  sky.forEach((color,i)=>rect(color,0,i*16,256,16));
   for(let i=0;i<36;i++){
     const h=5+Math.round(8*Math.cos(i*.41)+9)+(i*13)%19;
-    rect(night?'#192649':'#7895ad',i*8,87-h,7,h);
+    rect('#192649',i*8,87-h,7,h);
     for(let j=0;j<3;j++)for(let k=2;k<h-1;k+=5){
-      if((i+2*j+3*k)%5<2)rect(night?'#ffd689':'#cce8ed',i*8+1+j*2,87-h+k,1,2);
+      if((i+2*j+3*k)%5<2)rect('#ffd689',i*8+1+j*2,87-h+k,1,2);
     }
   }
-  rect(night?'#202e58':'#4797b7',0,87,256,57);
+  rect('#202e58',0,87,256,57);
   for(let i=0;i<90;i++)rect(i%3?'#6989ad':'#ffbc74',i*37%253,89+i*13%53,4+i%9,1);
-  if(!paint)return;
   rect('#222b47',72,106,109,6);
   rect('#db4d35',69,102,115,5);
   rect('#fff3d8',78,90,98,12);
@@ -172,18 +170,21 @@ export function residence(kit,body){
   function panel(x,y,z,w){
     const canvas=document.createElement('canvas');
     canvas.width=768;canvas.height=432;
-    const mesh=placard(canvas,x,y,z,w,room);
     const c=canvas.getContext('2d');
     c.scale(3,3);
-    return (night,paint=false)=>{
-      riverside(c,night,paint);
-      mesh.material.map.needsUpdate=true;
-    };
+    riverside(c);
+    placard(canvas,x,y,z,w,room);
   }
   b(0x925235,0,.045,-3.8,9.6,.13,depth);
   for(let i=0;i<24;i++)b(i%3?0xa85e38:0xb76e42,0,.115,-.16-i*.316,9.6,.01,.31);
   b(cream,0,3.16,-3.8,9.76,.17,7.8);
-  b(cream,0,1.58,-depth,9.7,3.2,.16);
+  // Leave a real aperture through the east wall, with an uninterrupted sill.
+  const mid=1.61,half=2.04,low=.62,high=2.94;
+  const left=mid-half,right=mid+half;
+  b(cream,(left-4.85)/2,1.6,-depth,left+4.85,3.2,.16);
+  b(cream,(right+4.85)/2,1.6,-depth,4.85-right,3.2,.16);
+  b(cream,mid,low/2,-depth,2*half,low,.16);
+  b(cream,mid,(high+3.2)/2,-depth,2*half,3.2-high,.16);
   for(const s of [-1,1]){
     b(cream,s*4.8,1.58,-3.8,.16,3.2,depth);
     solid(s*4.8,-3.8,.16,depth);
@@ -241,9 +242,17 @@ export function residence(kit,body){
   ball(0xffc658,-3.43,1.86,-7.29,.21,.21,.04,room);
   for(let i=0;i<5;i++)rock(0x24596a,-3.77+i*.485,1.48,-7.27,.314,.19+i*.059,.05,room);
   // Window alcove and study.
-  const windowView=panel(1.61,1.78,-7.395,4.08);
-  b(iron,1.61,1.78,-7.45,4.23,2.44,.1);
-  b(iron,.99,1.78,-7.35,.065,2.34,.068);
+  for(const h of [low,high])b(iron,mid,h,-depth,4.19,.077,.26);
+  for(const s of [-1,1]){
+    const hinge=mid+s*half,edge=hinge-s*.35;
+    b(iron,hinge,1.78,-depth,.085,2.39,.26);
+    // Both casements swing out, clear of the desk and curtains.
+    for(const h of [.69,2.49,2.87])bar(iron,[hinge,h,-depth],[edge,h,-depth-1.29],.033);
+    b(iron,edge,1.78,-depth-1.29,.065,2.23,.08);
+    b(oak,edge-s*.042,1.59,-depth-1.25,.047,.23,.057);
+  }
+  b(iron,mid,1.015,-depth-.15,4.13,.057,.066);
+  for(let j=-4;j<=4;j++)b(iron,mid+j*.44,.812,-depth-.15,.024,.402,.031);
   b(oak,1.61,.62,-7.28,4.31,.11,.44);
   for(const s of [-1,1])for(let j=0;j<5;j++)
     cyl(j%2?0xe59f65:0xffd194,1.61+s*(1.97+j*.13),1.67,-7.21,.097,2.71,.097,room);
@@ -255,7 +264,7 @@ export function residence(kit,body){
   cyl(iron,2.21,.966,-6.78,.225,.04,.157,room);
   b(iron,2.21,1.066,-6.8,.095,.16,.1);
   b(0x161e2b,2.21,1.37,-6.78,.92,.55,.064);
-  panel(2.21,1.37,-6.745,.858)(true,true);
+  panel(2.21,1.37,-6.745,.858);
   b(iron,2.19,.968,-6.26,.74,.046,.235);
   for(let j=0;j<4;j++)for(let i=0;i<13;i++)b(0x637086,1.86+i*.055,.996,-6.34+j*.053,.045,.018,.043);
   ball(iron,2.74,.983,-6.22,.066,.042,.098,room);
@@ -318,7 +327,7 @@ export function residence(kit,body){
         #include <opaque_fragment>`);
     };
   }
-  let night,viewing=false;
+  let viewing=false;
   const p=body.position;
   function closeup(camera){
     camera.position.set(entry+6.76*scale-1.25*Math.max(1,1.35/camera.aspect),ninth+1.59,axis+2.08);
@@ -375,9 +384,6 @@ export function residence(kit,body){
     },
     light(sun){
       power.value=.27+.77*(1-sun);
-      if(night===(sun<.53))return;
-      night=sun<.53;
-      windowView(night);
     },
     action(){
       if(viewing)return '离开';

@@ -198,7 +198,8 @@ async function createView(){
           null,
           [[.85,1.48,.62],[.85,1.8,-3.49]],
           [[.48,ninth+1.45,0],[3.42,ninth+1.56,0]],
-          [[6.31,roof+1.61,4.31],[3.92,roof-1.58,10]]
+          [[6.31,roof+1.61,4.31],[3.92,roof-1.58,10]],
+          [[8.4,ninth+1.52,.28],[14,ninth-.44,3.67]]
         ][view];
         camera.position.set(x+eye[0],eye[1],z+eye[2]);
         camera.lookAt(x+aim[0],aim[1],z+aim[2]);

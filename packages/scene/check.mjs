@@ -508,6 +508,9 @@ const scene=new T.Scene(),map=world(T,scene);
         step(7.49,.12);
         assert.ok(!city.flatVisit.viewing);
         step(8.45,.12);
+        const windowRay=new T.Raycaster(new T.Vector3(pos.x,ninth+1.5,pos.z),new T.Vector3(1,0,0),0,2);
+        assert.equal(windowRay.intersectObject(city.scene.getObjectByName('住宅'),true).length,0,'Clear window');
+        assert.ok(!city.flatVisit.clear(street+8.97,z+.12),'Window sill blocks walking');
         step(4,0);
       }else{
         assert.ok(!city.flatVisit.clear(street+3.25,z),'Closed floor '+(i+1));

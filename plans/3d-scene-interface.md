@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C07 window · H13 has a permanently open study window and a ninth local #residence view. No input or API changes.
+
 C07 revision · H13 walking now follows the interior stairs to the ninth-floor apartment and roof. Other floors are closed. Local #residence now has eight views. No public API or standard scene changes.
 
 C07 · Wuhan preview H13 switches to eye level indoors. E or the interaction button inspects the desk display. Moving or travelling closes the view. Local #residence adds five views. No public API or standard scene changes.
