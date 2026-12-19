@@ -1,6 +1,7 @@
-import {point,unit,line,parcels,crossings} from './layout.js';
+import {point,unit,parcels,crossings} from './layout.js';
 
 import {elevation,summits,sea,roadDistance} from './ring.js';
+import {buildStreets,streets} from './streets.js';
 import {arterial} from './arterial.js';
 
 // Axis-aligned study volumes in sheet coordinates. Leave each public frontage
@@ -11,23 +12,23 @@ const masses={
  H04:[[260,320,79,14,15],[251,341,112,19,13],[208,329,16,14,12]],
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
  H06:[[603,305,29,70,12],[823,279,77,21,15],[813,338,103,16,9]],
- H07:[[933,299,27,64,11],[992,279,49,20,13],[962,343,23,35,9],[1016,305,35,14,8]],
+ H07:[[933,299,27,64,11],[992,279,49,20,13],[977,346,21,28,9],[1016,303,35,12,8]],
  H08:[[206,404,97,20,8],[295,423,32,65,10],[226,458,64,21,6]],
  H09:[[392,430,52,75,11],[504,410,65,32,13],[510,456,59,27,7]],
- H10:[[617,419,43,51,6],[699,408,47,21,7],[649,462,88,15,9]],
- H11:[[836,397,62,16,8],[827,430,44,22,11]],
+ H10:[[617,419,43,51,6],[707,410,36,21,7],[649,462,88,15,9]],
+ H11:[[819,396,37,14,8],[827,437,44,18,11]],
  H12:[[144,559,18,68,4],[192,550,18,54,5]],
  H13:[[278,530,61,20,24],[294,576,33,30,18]],
- H14:[[399,535,67,27,6],[501,530,72,19,5],[426,583,110,19,7]],
+ H14:[[393,535,26,25,6],[426,537,31,22,5],[501,530,49,19,5],[408,584,77,18,7],[511,545,30,8,6]],
  H15:[[614,522,47,16,16],[594,540,17,12,15]],
- H16:[[143,669,21,53,12],[192,711,21,36,8]],
+ H16:[[143,670,21,38,12],[192,711,21,36,8]],
  H17:[[284,659,63,28,9],[284,709,60,23,10]],
  H18:[[376,661,21,17,4],[419,642,30,10,4]],
  W02:[[676,907,30,19,11],[740,842,22,29,8]],
- W03:[[813,802,26,23,6],[855,763,22,22,7]],
- W05:[[935,706,25,16,9],[1026,652,37,13,14]],
- W06:[[1101,605,20,22,33],[1135,578,22,25,45]],
- W08:[[849,886,33,19,5]]
+ W03:[[820,804,23,22,6],[855,763,22,22,7]],
+ W05:[[935,706,25,16,9],[1029,648,27,12,14]],
+ W06:[[1094,607,14,17,33],[1135,578,22,25,45]],
+ W08:[[841,882,25,16,5]]
 };
 export function buildStudy(T,kit){
   const {scene,box,cyl,group,sign,cone,rock}=kit;
@@ -43,6 +44,18 @@ export function buildStudy(T,kit){
     walls.push([x,z,w*unit/2,d*unit/2,h]);
   }
   for(const list of Object.values(masses))for(const m of list)volume(...m);
+  // Paired facades make the two school crossings readable from street level.
+  for(const [label,u,v,w,angle] of [
+    ['中学',669,349,4.4,0],['小学',167,472,3.6,0],['粒粒香炒饭',669,394,4.6,Math.PI],
+    ['网吧',455,473,3.5,0],['六渡桥',455,519,3.5,Math.PI],
+    ['家乐福',329,683,3.5,Math.PI/2],['民众乐园',586,529,3.7,-Math.PI/2]
+  ]){
+    const [x,z]=point([u,v]),gate=group(x,0,z);
+    gate.rotation.y=angle;
+    for(const side of [-1,1])box(white,side*(w/2-.08),1.2,0,.14,2.4,.24,gate);
+    box(roof,0,2.38,0,w+.23,.19,.64,gate);
+    sign(label,0,2.04,.15,w,gate);
+  }
   // The running track and the paired lakes are orientation cues.
   for(const [size,color,y] of [[1,0xc86144,.049],[.8,0x80b678,.064]]){
     const [x,z]=point([697,301]);
@@ -50,7 +63,12 @@ export function buildStudy(T,kit){
   }
   function grove(u,v,size=1){
     const [x,z]=point([u,v]);
-    if(roadDistance(x,z)<3.6)return;
+    if(roadDistance(x,z)<3.6||streets.some(({points,width})=>points.some(([u,v],i)=>{
+      if(!i)return false;
+      const [a,b]=points[i-1],dx=u-a,dz=v-b;
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+      return Math.hypot(x-a-t*dx,z-b-t*dz)<width/2+.7;
+    })))return;
     size*=.5;
     cyl(0x75634a,x,size,z,.22*size,2*size,.22*size,solid);
     rock(0x529c70,x,2.9*size,z,1.68*size,2*size,1.68*size,solid);
@@ -64,7 +82,7 @@ export function buildStudy(T,kit){
     grove(605+i*35,126,1.2);
   }
   // Ridge envelopes only. Walkable elevations come in the terrain pass.
-  for(const [u,v,w,height] of [[791,996,64,24],[883,1016,49,29],[1217,816,47,43],[1253,679,47,32],[1317,757,32,24]]){
+  for(const [u,v,w,height] of [[791,996,64,24],[883,1016,49,29],[1217,816,47,43],[1244,671,41,32],[1320,762,23,24]]){
     const [x,z]=point([u,v]),r=w*unit,h=height*.22;
     cone(0x588e69,x,h/2,z,r,h,r,solid);
     cone(0x92bb70,x,h*.846,z,r*.35,h*.35,r*.35,solid);
@@ -97,41 +115,15 @@ export function buildStudy(T,kit){
       if(y>5&&u<x+3.7&&v>z-4.6&&roadDistance(u,v)>4.5)rock(j%2?0x418358:0x68a249,u,y+.42,v,1.22,1.12,1.22,solid);
     }
   }
-  // Temporary walking links. Local -Z is the direction of travel.
-  function strip(a,b,width,color,y=.05,walkable=false){
-    const [x,z]=a,dx=b[0]-x,dz=b[1]-z,len=Math.hypot(dx,dz);
-    const yaw=Math.atan2(-dx,-dz);
-    box(color,x+dx/2,y-.04,z+dz/2,width,.08,len+.14,flat).rotation.y=yaw;
-    if(walkable)links.push({x,z,width,yaw,length:len});
-  }
-  function path(coords,w=2.2){
-    const points=line(coords);
-    points.forEach((p,i)=>{
-      if(i)strip(points[i-1],p,w,slate);
-      cyl(slate,p[0],.04,p[1],w/2,.02,w/2,flat);
-    });
-  }
   const drive=arterial(kit,flat);
-  path('340,264 340,738');
-  path('567,238 567,584');
-  path('895,238 895,432');
-  path('136,367 895,367');
-  path('105,497 698,497');
-  path('108,618 487,618');
-  path('223,497 223,749');
-  path('780,367 780,484',1.8);
-  for(const [u,v] of [[340,497],[567,367]]){
-    const [x,z]=point([u,v]);
-    cyl(slate,x,.05,z,2.55,.025,2.55,flat);
-    cyl(0x97bd76,x,.07,z,1,.02,1,flat);
-  }
+  buildStreets(kit,flat,solid,walls,links);
   for(const b of crossings){
     const {x,z,length:l,yaw,width:w}=b;
     links.push(b);
     const main=b===crossings[0],airport=b===crossings[3],h=main?6.5:0;
     const deck=group(x,h,z);deck.rotation.y=yaw;
     box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
-    if(airport)box(slate,0,.09,-l/2,w-2.8,.028,l,deck);
+    if(airport)box(slate,0,.089,-(l-1.2)/2,w-2.8,.022,l-1.2,deck);
     const spans=main?6:Math.max(1,Math.round(l/10)),bay=l/spans;
     for(let i=1;i<spans;i++){
       const top=main?-3:0,bottom=sea-h-.4;
@@ -154,9 +146,9 @@ export function buildStudy(T,kit){
       }
     }
     for(const s of [-1,1]){
-      const guard=airport?l-6:l;
-      box(white,s*(w/2-.12),.52,-guard/2,.2,.86,guard,deck);
-      if(airport)box(gold,s*(w/2-1.4),.115,-l/2,.15,.018,l,deck);
+      const guard=airport?l-6:l,mid=airport?-guard/2-1.5:-guard/2;
+      box(white,s*(w/2-.12),.52,mid,.2,.86,guard,deck);
+      if(airport)box(gold,s*(w/2-1.4),.115,mid,.15,.018,guard,deck);
       for(let i=3;i<guard;i+=12){
         const offset=s*(w/2-.19);
         box(slate,offset,2,-i,.14,4,.14,deck);
@@ -165,23 +157,28 @@ export function buildStudy(T,kit){
       }
     }
   }
-  for(const coords of ['724,524 724,582','810,750 790,717'])strip(...line(coords),2.2,0xbe9463,.07,true);
-  const [rx,rz]=point([238,147]),yaw=2.18;
+  const [rx,rz]=point([220,136]),yaw=2.18;
   const field=group(rx,0,rz);field.rotation.y=yaw;
   box(slate,0,.04,0,5.2,.05,36,field);
   for(let i=-16;i<=16;i+=4)box(white,0,.08,i,.2,.015,2,field);
-  volume(237,197,44,21,6);
-  const gate=point([240,219]);
+  volume(228,192,40,18,6);
+  const gate=point([240,212]);
+  // Taxiway on the apron side, clear of the public terminal approach.
+  box(slate,-3.75,.042,5,2.5,.05,14,field);
+  for(const z of [-1,11])box(slate,-2.64,.043,z,2.2,.05,2,field);
+  box(gold,-3.75,.077,5,.075,.01,12,field);
   const runway={origin:[rx,.08,rz],yaw,boardingYaw:yaw};
   // Temporary entry flags are separate from the aerial survey layer.
   for(const {id,name,entry:[x,z,a],center:[cx,cz]} of parcels){
-    let dx=1.45*Math.cos(a),dz=-1.45*Math.sin(a);
-    if(roadDistance(x+dx,z+dz)<3.5){
-      dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
+    if(!['H06','H08','H09','H10','H14','H15','H16','H17','H19','W04'].includes(id)){
+      let dx=1.45*Math.cos(a),dz=-1.45*Math.sin(a);
+      if(roadDistance(x+dx,z+dz)<3.5){
+        dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
+      }
+      const level=elevation(x+dx,z+dz);
+      box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
+      sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    const level=elevation(x+dx,z+dz);
-    box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
-    sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;

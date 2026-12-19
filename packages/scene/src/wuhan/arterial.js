@@ -66,6 +66,9 @@ export function arterial(kit,flat){
     [715,780],[964,641],[1192,477]].map(p=>point(p));
   const crossings=stops.map(([x,z])=>route.reduce((a,b)=>
     hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s+2.3);
+  // Line up the pedestrian crossing with the ferry gate on the opposite bank.
+  const [fx,fz]=point([810,728]);
+  crossings.push(route.reduce((a,b)=>hypot(fx-a.x,fz-a.z)<hypot(fx-b.x,fz-b.z)?a:b).s);
   function paint(s,o,w,l){
     const p=station(s,o),b=station(s-.15,o),f=station(s+.15,o);
     for(const q of [p,b,f])q.y=elevation(q.x,q.z);

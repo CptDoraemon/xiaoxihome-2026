@@ -19,6 +19,8 @@ import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
 import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
+import {streets,docks,metro,shelters} from './src/wuhan/streets.js';
+import {land} from './src/wuhan/ground.js';
 import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
 import {createWuhan} from './src/wuhan/index.js';
 import {islands,crossings,parcels} from './src/wuhan/layout.js';
@@ -114,7 +116,7 @@ const scene=new T.Scene(),map=world(T,scene);
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
   assert.ok(Math.abs(extents[0]-191.24)<.01&&Math.abs(extents[1]-148.12)<.01);
-  console.log('A2.1 land bounds',extents.map(x=>x.toFixed(1)));
+  console.log('A2.2 land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
   const step=.25;
@@ -185,7 +187,90 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(swept<halfRoad);
   assert.deepEqual(station(circuit),station(0));
   console.log('64 loop',circuit.toFixed(2),'max swept offset',swept.toFixed(3),'both sidewalks passed');
+  // A flood fill over open land can miss an unconnected door. Follow the
+  // actual paths from the ring, including each signed public entrance.
+  const network=new Map(),connected=new Set(),keyOf=([x,z])=>x+','+z;
+  for(const {points,width,kind} of streets){
+    for(const [i,p] of points.entries()){
+      const k=keyOf(p);
+      if(!network.has(k))network.set(k,new Set());
+      if(roadDistance(...p)<3.4)connected.add(k);
+      if(!i)continue;
+      const a=points[i-1],from=keyOf(a);
+      network.get(from).add(k);network.get(k).add(from);
+      const dx=p[0]-a[0],dz=p[1]-a[1],d=Math.hypot(dx,dz);
+      assert.ok(d>0);
+      for(const offset of [0,-.46,.46,.1-width/2,width/2-.1]){
+        const n=Math.ceil(d/.075);
+        for(let j=0;j<=n;j++){
+          const x=a[0]+dx*j/n+dz*offset/d,z=a[1]+dz*j/n-dx*offset/d;
+          assert.ok(city.clear(x,z),kind+' blocked at '+x+','+z);
+        }
+      }
+    }
+  }
+  for(const k of connected)for(const adjacent of network.get(k))connected.add(adjacent);
+  for(const {id,entry,outline} of parcels){
+    assert.ok(connected.has(keyOf(entry)),id+' has no street link');
+    assert.ok(outline.every(p=>land(...p)),id+' extends into water');
+  }
+  assert.deepEqual(metro.map(s=>s.name),['武胜路','江汉路','螃蟹岬']);
+  for(const {x,z,levels} of metro){
+    assert.equal(levels.length,3);
+    assert.ok(!city.clear(x,z)&&city.clear(x,z+1.5));
+    assert.ok(levels.every((l,i)=>l.y+l.height/2<(i?levels[i-1].y-levels[i-1].height/2:sea)));
+  }
+  for(const {name,at:[x,z]} of shelters)assert.ok(city.clear(x,z+1.12),name);
+  for(const {x,z,yaw,length,end} of docks){
+    assert.ok(connected.has(keyOf([x,z]))&&land(x,z));
+    assert.ok(!land(...end)&&city.elevation(...end)<-1);
+    for(let i=0;i<length;i+=.05)assert.ok(city.clear(x-i*Math.sin(yaw),z-i*Math.cos(yaw)));
+  }
+  const [north,south]=docks.map(d=>d.end);
+  assert.ok(Math.hypot(north[0]-south[0],north[1]-south[1])>10);
+  const {origin:[rx,,rz],yaw:runwayYaw}=city.runway;
+  for(const [edge,start,finish] of [[2.6,-18,18],[-2.6,-18,18],[-5,-2,12]]){
+    for(let d=start;d<=finish;d+=.1){
+      const x=rx+edge*Math.cos(runwayYaw)+d*Math.sin(runwayYaw);
+      const z=rz-edge*Math.sin(runwayYaw)+d*Math.cos(runwayYaw);
+      assert.ok(land(x,z)&&city.clear(x,z),'Tianhe runway or taxiway obstructed at '+d);
+    }
+  }
+  for(let i=1;i<50;i++){
+    const p=north.map((v,j)=>v+(south[j]-v)*i/50);
+    assert.ok(!city.clear(...p),'The ferry channel must stay open');
+  }
+  console.log('A2.2 street entries, trail widths, transit space and ferry landings passed');
   const entry=id=>parcels.find(p=>p.id===id).entry;
+  // Walk real controller steps along the drawn network. Each itinerary
+  // starts with one spawn and makes every subsequent stop on foot.
+  function walkRoute(...ids){
+    const pos=city.body.position;
+    const place=parcels.find(p=>p.id===ids[0]);
+    city.spawn(place.id+' '+place.name);
+    let distance=0;
+    for(const id of ids.slice(1)){
+      const from=keyOf([pos.x,pos.z]),goal=keyOf(entry(id)),via=new Map([[from,null]]);
+      for(const k of via.keys()){
+        if(k===goal)break;
+        for(const next of network.get(k))if(!via.has(next))via.set(next,k);
+      }
+      assert.ok(via.has(goal),'Missing walk to '+id);
+      const steps=[];
+      for(let k=goal;k!==from;k=via.get(k))steps.unshift(k.split(',').map(Number));
+      for(const [x,z] of steps){
+        const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz),n=Math.ceil(d*60/gaits.Run.speed);
+        distance+=d;
+        for(let i=n;i>0;i--)city.move((x-pos.x)/i,(z-pos.z)/i,0,1/60,false);
+        assert.ok(Math.hypot(pos.x-x,pos.z-z)<1e-6,'Obstructed route to '+id);
+      }
+    }
+    console.log(ids.join(' → '),distance.toFixed(1),'units');
+  }
+  walkRoute('H16','H12','H08','H09','H06','H10');
+  walkRoute('H14','H15','H11','H19');
+  walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
+  walkRoute('W04','W05');
   const [x,z]=entry('H16');
   assert.equal(x,entry('H12')[0]);
   assert.equal(x,entry('H08')[0]);

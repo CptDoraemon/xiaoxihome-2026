@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-V2 freeze from bccf216. Standard uses the original 6d16d12 built JS, selected by default including ?region=wuhan. Only ?scene=preview imports the V3 module. Use ?scene=preview&region=wuhan to review the bridge. Dev and production entry checks passed. The page only reads scene. Wait before A2.2, no push.
+A2.2 from fee43de. Street hierarchy, transit reservations and 32 entrances verified locally. See A2-2 captures and ignored plans/wuhan-v3.md. Use ?scene=preview&region=wuhan to review. Preserve frozen V2 and stop for review before A2.3. No push.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -615,3 +615,8 @@ Append implementation results, browser observations, test coverage and the next 
 ## V2 freeze and preview entry
 
 - Freeze public V2 blob 5115a761, with lab and credit in the page. V3 preview.js owns region and dynamic imports. Build and git diff checks passed. Raw V2 matches the release in public and docs. IAB verified V2 lab button and updated credits, dev direct entry via the lab, production / and ?region=wuhan requesting only V2, ?scene=preview requesting only V3 before travel, combined URL opening the bridge with one landscape WebP, and lab exit restoring V2. No deployment.
+
+## A2.2 street layout
+
+- Updated parcel boundaries, street, lane, walk, trail and lake routes, three metro reservations, bus shelters, bike bays, two ferry ramps and airport approach. Adjusted massing after center and side sampling. Initial flood, network and IAB tests passed. Added controller itineraries, offset ferry piers, crosswalk, terminal access and taxiway. Recheck before commit.
+- IAB found a near-camera sign at H16 and an overhang at H06. Moved or removed both and trimmed the airport guard. Shifted taxiway away from terminal after clearance test. All scene checks passed including four continuous routes (126.4, 103.9, 247.3 and 33.2 units), transit reserves, pier approaches, runway, taxiway and 64 loop. IAB Islands, IslandsPhone, Wuhan and WuhanPhone passed. Simulated portrait only. Build, lazy HTML check and frozen V2 blob verified. No underground interiors, boarding or mountain grades yet. Await review before A2.3.

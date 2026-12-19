@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A2.2 · Preview streets and entrances now connect all 32 parcels to the ring. The two dock ramps share a surface profile with Walk. Station entries, shelters and cycle parking are study volumes. No boarding, underground interiors or new controller methods in this pass.
+
 A2.1 · The local preview now follows elevated southwest approaches during Walk and focuses views at local ground height. Route 64 is a moving clearance model only. No page API changes.
 
 A1 · The technical preview uses the 06C four-island layout at one fifth of B per horizontal axis for local review. Avatar scale and movement speeds stay fixed. From the bridge, toggle Walk to see the north-up overview. Travel lists the 32 numbered study entrances plus crossings, the Hanyang bend and Tianhe. Only the lazy region owns the parcel geometry and shoreline. No changes to the page API.
