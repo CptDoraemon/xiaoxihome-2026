@@ -574,6 +574,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## V3 preview release · Toronto to Wuhan
 
+- Follow-up release on top of c4138d0 adds the lab icon between Pause and Settings. Both directions reopen Explore. Verified default and active controls, 360px portrait layout and production build. The base page still defers the region and its artwork.
+
 - Walk into the pink beacon at Pearson and interact. Boarding, takeoff, cruise and landing lead to 长江大桥. 天河机场 returns to City Hall. Travel follows the active region.
 - Wuhan is a rough playable layout. Only the preview query enables the lazy module and responsive art. Keep further expansion separate from this release.
 - Verified both desktop and simulated portrait walkthroughs, Beacon, page controls, scene checks and isolated production build. No physical phone test. Production build and scene checks passed.

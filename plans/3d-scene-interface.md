@@ -27,6 +27,9 @@ declare const xiaoxihomeToronto: {
 };
 
 interface SceneOptions {
+  // The lab button between Pause and Settings switches modes and reopens Explore.
+  previewLabels?: { enter: string; exit: string };
+  onTogglePreview?: () => void;
   // Preview only. The flight module is independent of the destination.
   loadFlight?: () => Promise<typeof import('../packages/scene/src/wuhan/flight.js')>;
   loadWuhan?: () => Promise<typeof import('../packages/scene/src/wuhan/index.js')>;

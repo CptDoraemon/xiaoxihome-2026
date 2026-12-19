@@ -63,6 +63,11 @@ export function controls(root,options,on,commands){
   const where=add(picker,'span','where');
   picker.append(glyph('chevron-down'));
   const pause=button(right,'Pause animation',commands.pause,'pause','pause');
+  if(options.previewLabels&&options.onTogglePreview){
+    const {enter,exit}=options.previewLabels;
+    button(right,options.loadWuhan?exit:enter,options.onTogglePreview,
+      options.loadWuhan?'preview active':'preview','flask');
+  }
   const gear=button(right,'Settings',()=>setPanel(panel.hidden),'settings','settings');
   const fullscreen=button(right,'Full screen',commands.full,'fullscreen','maximize');
   function setFullscreen(active){

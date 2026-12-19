@@ -1,5 +1,6 @@
 // Original filled glyphs from the approved HUD. No icon font or runtime dependency.
 const marks={
+ flask:'M7 2h10v2h-2v5l6.4 10a2 2 0 0 1-1.7 3H4.3a2 2 0 0 1-1.7-3L9 9V4H7zM11 4v5.6L8.2 14h7.6L13 9.6V4zM9 16a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 9 16M14 17.4a.9.9 0 1 0 0 1.8.9.9 0 1 0 0-1.8',
  brake:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M8 8h8v8H8z',
  reverse:'M2 10V6l10 8 10-8v4L12 18z',
  exit:'M2 2h10v3H5v14h7v3H2zM8 10h8V6l7 6-7 6v-4H8z',

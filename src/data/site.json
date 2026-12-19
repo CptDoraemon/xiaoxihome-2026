@@ -24,6 +24,7 @@
     "src": "/scene/toronto.js",
     "preconnect": ["https://cdn.jsdelivr.net"],
     "options": {
+      "previewLabels": { "enter": "Technical Preview", "exit": "Exit Technical Preview" },
       "loader": { "wide": "/scene/loader-wide.webp", "tall": "/scene/loader-tall.webp" }
     }
   },

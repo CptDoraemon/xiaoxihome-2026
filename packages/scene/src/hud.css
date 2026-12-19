@@ -47,6 +47,8 @@
 .isles .strip button:not(:first-child){border-top-left-radius:0;border-bottom-left-radius:0}
 .isles .strip button:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .isles .corner{top:var(--top);right:var(--right)}
+.isles .preview.active{color:var(--gold);box-shadow:inset 0 -3px var(--gold)}
+.isles:has(.corner .preview) .picker{max-width:min(200px,calc(100cqw - var(--left) - var(--right) - 234px))}
 .isles .district{top:var(--top);left:var(--left)}
 .isles .picker{max-width:min(200px,calc(100cqw - var(--left) - var(--right) - 190px));padding:0 10px}
 .isles .picker svg{width:16px}
