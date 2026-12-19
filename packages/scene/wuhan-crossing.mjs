@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {busPose,circuit,vehicle,station,elevation,sea,ridges,halfRoad} from './src/wuhan/ring.js';
+import {spans} from './src/wuhan/yangtze.js';
 import {streets} from './src/wuhan/streets.js';
 import {crossings,islands} from './src/wuhan/layout.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
@@ -39,7 +40,8 @@ export function checkCrossing(T,city){
   collect(city.scene);
   // Check real clearances in the middle of a truss bay, between piers.
   const {x,z,yaw,length}=crossings[0];
-  const span=length/12;
+  assert.equal(spans,9);
+  const bay=length/spans,span=bay/2;
   const rail=new T.Vector3(x-span*Math.sin(yaw),sea+6.1,z-span*Math.cos(yaw));
   const ray=new T.Raycaster();
   function clearance(origin,dy){
@@ -49,6 +51,33 @@ export function checkCrossing(T,city){
   const under=clearance(rail.clone().setY(sea+.01),1);
   const headroom=clearance(rail,1)+clearance(rail,-1);
   assert.ok(under>5.4&&under<5.8&&headroom>2.1&&headroom<2.5);
+  // Probe the built bridge in its own frame. Check the pier positions,
+  // the open center of every bay and the lower deck between abutments.
+  const deck=city.scene.getObjectByName('Yangtze main span');
+  assert.ok(deck);
+  function cast(u,y,d,dx,dy,dz){
+    const origin=new T.Vector3(u,y,-d).applyMatrix4(deck.matrixWorld);
+    const direction=new T.Vector3(dx,dy,dz).transformDirection(deck.matrixWorld);
+    ray.set(origin,direction);
+    return ray.intersectObject(deck,true)[0]?.distance??Infinity;
+  }
+  for(let i=1;i<spans;i++){
+    assert.ok(cast(-6,-6,i*bay,1,0,0)<4,'Missing pier '+i);
+  }
+  for(let i=0;i<spans;i++){
+    // The two shore spans include the towers. Only the interior bays
+    // reserve a full-width navigation channel.
+    for(const offset of (i===0||i===spans-1)?[0]:[-1.45,0,1.45]){
+      const d=(i+.5)*bay+offset;
+      for(const h of [-8.6,-6.5,-4]){
+        assert.ok(cast(-6,h,d,1,0,0)>12,'Obstructed opening '+i);
+      }
+    }
+  }
+  for(const x of [-1,0,1])for(const y of [-2.7,-1.8,-.72]){
+    assert.ok(cast(x,y,-.1,0,0,-1)>length,'Blocked rail corridor');
+  }
+  console.log('B1 eight piers, nine clear openings and lower rail corridor passed');
   for(const [i,level] of [[0,4],[2,5]]){
     for(const loop of islands[i].holes){
       const [u,v]=[0,1].map(k=>loop.reduce((a,p)=>a+p[k],0)/loop.length);

@@ -16,6 +16,8 @@
   button[aria-pressed=true]{background:#163747;color:white}
   main{display:grid;grid-template-columns:1fr 232px;gap:20px}
   section{min-width:0}
+  #angles{margin-bottom:10px}
+  #angles button{margin:2px}
   #layers{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
   #layers[hidden]{display:none}
   #layers small{margin-right:auto}
@@ -54,7 +56,7 @@
 </style>
 <header>
   <h1><small>武汉　/　A4.1</small>　城市总图</h1>
-  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼西望</button></nav>
+  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼西望</button><button>大桥 B1</button></nav>
 </header>
 <main>
   <section>
@@ -63,6 +65,9 @@
       <button aria-pressed="false">可建候选区</button>
       <button aria-pressed="false">换乘预留</button>
       <a href="/?scene=preview&amp;region=wuhan">进入武汉 ↗</a>
+    </div>
+    <div id="angles" hidden>
+      <button aria-pressed="true">江面侧影</button><button>汉阳桥头</button><button>武昌桥头</button><button>通航孔</button><button>斜俯视</button>
     </div>
     <article class="map">
       <div id="terrain" hidden></div>

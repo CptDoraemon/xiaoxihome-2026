@@ -2,6 +2,7 @@ import {point,unit,parcels,crossings} from './layout.js';
 
 import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
 import {buildStreets,streets} from './streets.js';
+import {yangtze} from './yangtze.js';
 import {arterial} from './arterial.js';
 
 // Axis-aligned study volumes in sheet coordinates. Leave each public frontage
@@ -116,27 +117,15 @@ export function buildStudy(T,kit){
     links.push(b);
     const main=b===crossings[0],airport=b===crossings[3],h=deckHeight[crossings.indexOf(b)];
     const deck=group(x,h,z);deck.rotation.y=yaw;
-    box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
-    if(airport)box(slate,0,.089,-(l-1.2)/2,w-2.8,.022,l-1.2,deck);
-    const spans=main?6:Math.max(1,Math.round(l/10)),bay=l/spans;
-    for(let i=1;i<spans;i++){
-      const top=main?-3:0,bottom=sea-h-.4;
-      box(0x96a5aa,0,(top+bottom)/2,-i*bay,w*.7,top-bottom,1.05,deck);
-      box(white,0,top-.35,-i*bay,w*.82,.54,1.35,deck);
-    }
-    if(main){
-      box(slate,0,-3.09,-l/2,w-.62,.36,l,deck);
-      for(const s of [-1,1]){
-        const u=s*(w/2-.48);
-        box(0x364e5b,s*.64,-2.86,-l/2,.1,.13,l,deck);
-        for(let i=0;i<spans*4;i++){
-          const a=-i*bay/4,y=i%2?-2.94:-.42;
-          kit.rod(0x395769,[u,y,a],[u,-3.36-y,a-bay/4],.14,deck);
-        }
-        for(const v of [-1.5,1.5-l]){
-          box(0xb9936d,s*3.62,.96,v,.85,2.52,1.45,deck);
-          box(white,s*3.62,2.36,v,1.15,.32,1.75,deck);
-        }
+    if(main)yangtze(kit,deck,l,w);
+    else{
+      box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
+      if(airport)box(slate,0,.089,-(l-1.2)/2,w-2.8,.022,l-1.2,deck);
+      const spans=Math.max(1,Math.round(l/10)),bay=l/spans;
+      for(let i=1;i<spans;i++){
+        const bottom=sea-h-.4;
+        box(0x96a5aa,0,bottom/2,-i*bay,w*.7,-bottom,1.05,deck);
+        box(white,0,-.35,-i*bay,w*.82,.54,1.35,deck);
       }
     }
     for(const s of [-1,1]){

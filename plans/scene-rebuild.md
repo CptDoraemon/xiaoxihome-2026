@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-User approved 99f77f2 as frozen A4.1. Keep the approved JSON immutable. B1 next, structural silhouette only. No push or V2 changes.
+A4.1 approved at 99f77f2 and frozen in 39721e3. B1 structural pass ready at /packages/scene/wuhan-review.html#bridge. Await user review before B2. No push or V2 changes.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -647,3 +647,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Added versioned wuhan-a4.json and local road, foundation reservation and transit layers. Run node packages/scene/wuhan-plan.mjs to compare the current survey. W04 has only about 4.3 square units of candidate land. Keep its approved shore alignment. Recheck slopes and sightlines before building.
 - Full scene checks including both directions on each side of four bridges, survey comparison and production build passed. No runtime or docs changes. Desktop and simulated 390 × 844 Wuhan and Islands walkthroughs passed. Fixed the harness to select Walk after intro exit, verified both airport directions, delayed art, region menus, all 32 arrivals and bridge reentry. Local evidence in art_concept/wuhan/06c/A4-1.
 - User confirmed 06C · B/5 · A4.1 at 99f77f2. The regular scene checks now verify it without a write flag.
+
+## B1 Yangtze structure
+
+- Preserved the approved bridge axis, land, grades and shoulder widths. Added nine openings, eight piers, four stepped pavilion towers, continuous steel trusses and a lower rail deck. See art_concept/wuhan/06c/B1 for paired desktop and 390 × 844 IAB views of both ends, profile, mid-channel, oblique and west from Yellow Crane Tower.
+- Frozen survey, full scene regression, bridge ray probes, both sidewalk directions and upper bus deck passed. Sampled mid-bay railway clearance 2.35 and underdeck 5.60. Verify moving stock and local obstructions at B2. Multiplayer and Vite builds passed. Local only.

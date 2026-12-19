@@ -1,5 +1,7 @@
 # 3D scene interface
 
+B1 · Preview Wuhan now builds the Yangtze structural model on regional load. Local review adds /packages/scene/wuhan-review.html#bridge. No public API or standard-scene changes.
+
 A4.1 · Local review records the approved frozen survey and verifies citymodechange exit and Walk reentry on desktop and portrait. No runtime API or loader changes.
 
 A3 · Wuhan preview uses a shared terrain profile for walking and roads, separate lake levels and a climbable Moshan ridge. Local review adds profiles, a climb and the westward view. No public control or loading changes.

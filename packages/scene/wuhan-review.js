@@ -112,7 +112,13 @@ for(const {id,name,entry:[x,y,heading],center,outline,level,area} of parcels){
   };
 }
 
-let mode=0,playing=false,last=0,ready;
+let mode=0,playing=false,last=0,ready,angle=0;
+const angles=[...document.querySelectorAll('#angles button')];
+angles.forEach((b,i)=>b.onclick=()=>{
+  angle=i;
+  angles.forEach((el,j)=>el.setAttribute('aria-pressed',i===j));
+  render();
+});
 async function createView(){
   const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
   const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -133,8 +139,24 @@ async function createView(){
       camera.updateProjectionMatrix();
     }
     city.update(dt,walk,'Day',false);
-    bus.visible=walk;
-    if(mode===5){
+    bus.visible=walk||mode===6;
+    camera.fov=mode===6?43:61;
+    camera.updateProjectionMatrix();
+    if(mode===6){
+      const bridge=crossings[0],mid=bridge.length/2;
+      const position=(u,y,d)=>new T.Vector3(bridge.x+u*Math.cos(bridge.yaw)-d*Math.sin(bridge.yaw),
+        y,bridge.z-u*Math.sin(bridge.yaw)-d*Math.cos(bridge.yaw));
+      const range=Math.max(1,1.4/camera.aspect);
+      const [eye,aim]=[
+        [[62*range,-3.6,mid-8],[0,.3,mid]],
+        [[18*range,6,16],[0,.55,1]],
+        [[18*range,6,bridge.length-16],[0,.55,bridge.length-1]],
+        [[15*range,-5.55,mid],[0,-2,mid]],
+        [[-35*range,19,mid+46*range],[0,0,mid+7]]
+      ][angle];
+      camera.position.copy(position(...eye));
+      camera.lookAt(position(...aim));
+    }else if(mode===5){
       const [x,z]=summits[1];
       camera.position.set(x-3,city.elevation(x,z)+8.2,z);
       camera.lookAt(-50,5,49);
@@ -214,7 +236,8 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   $('article').classList.toggle('map',i===0);
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
-  $('#controls').hidden=canvas.hidden||i===5;
+  $('#controls').hidden=canvas.hidden||i>=5;
+  $('#angles').hidden=i!==6;
   $('#terrain').hidden=i!==3;
   if(i===3){
     showTerrain($('#terrain'));
@@ -234,9 +257,10 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===6?'B1 · 武汉长江大桥　八墩九孔，公路在上，铁路在下。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#bridge')tabs[6].click();
