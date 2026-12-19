@@ -1,5 +1,7 @@
 # 3D scene interface
 
+C08 · Wuhan H06 uses eye level inside its classroom. Seven local #secondary views. No API or standard scene changes.
+
 C07 update · H13 uses E or the interaction button for two-way travel between 1F and 9F and to slide the study window. Stairwell windows remain fixed. Local #residence has eleven views. No public API or standard scene changes.
 
 C07 window · H13 has a permanently open study window and a ninth local #residence view. No input or API changes.

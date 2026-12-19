@@ -5,6 +5,7 @@ import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
 import {lightBridge} from './bridge-light.js';
 import {residence} from './residence.js';
+import {secondary} from './secondary.js';
 import {primary} from './primary.js';
 import {breakfast} from './breakfast.js';
 import {gallery} from './yellow-crane.js';
@@ -24,6 +25,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const avatar=explorer(kit),{body}=avatar;
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
+  const middle=secondary(kit,walls,body);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
@@ -124,7 +126,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function frame(camera,focus,walk){
     if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
-    else if(walk&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)){
+    else if(walk&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);

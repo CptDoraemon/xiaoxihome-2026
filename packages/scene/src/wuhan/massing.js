@@ -18,7 +18,6 @@ const masses={
  H03:[[942,134,35,63,57],[1027,112,43,50,44],[1053,180,30,42,32],[992,175,41,25,18]],
  H04:[[260,320,79,14,15],[251,341,112,19,13],[208,329,16,14,12]],
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
- H06:[[603,305,29,70,12],[823,279,77,21,15],[813,338,103,16,9]],
  H07:[[933,299,27,64,11],[992,279,49,20,13],[977,346,21,28,9],[1016,303,35,12,8]],
  H09:[[392,430,52,75,11],[504,410,65,32,13],[510,456,59,27,7]],
  H10:[[617,419,43,51,6],[707,410,36,21,7],[649,462,88,15,9]],
@@ -49,7 +48,7 @@ export function buildStudy(T,kit){
   for(const list of Object.values(masses))for(const m of list)volume(...m);
   // Paired facades make the two school crossings readable from street level.
   for(const [label,u,v,w,angle] of [
-    ['中学',669,349,4.4,0],['粒粒香炒饭',669,394,4.6,Math.PI],
+    ['粒粒香炒饭',669,394,4.6,Math.PI],
     ['网吧',455,473,3.5,0],['六渡桥',455,519,3.5,Math.PI],
     ['家乐福',329,683,3.5,Math.PI/2],['民众乐园',586,529,3.7,-Math.PI/2]
   ]){
@@ -58,11 +57,6 @@ export function buildStudy(T,kit){
     for(const side of [-1,1])box(white,side*(w/2-.08),1.2,0,.14,2.4,.24,gate);
     box(roof,0,2.38,0,w+.23,.19,.64,gate);
     sign(label,0,2.04,.15,w,gate);
-  }
-  // The running track and the paired lakes are orientation cues.
-  for(const [size,color,y] of [[1,0xc86144,.049],[.8,0x80b678,.064]]){
-    const [x,z]=point([697,301]);
-    cyl(color,x,y,z,48*unit*size,.015,34*unit*size,flat);
   }
   function grove(u,v,size=1){
     const [x,z]=point([u,v]);
@@ -171,7 +165,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H08','H12','H13','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H06','H08','H12','H13','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

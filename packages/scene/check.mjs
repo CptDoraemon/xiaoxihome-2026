@@ -569,6 +569,39 @@ const scene=new T.Scene(),map=world(T,scene);
     city.spawn(city.bridge);
     console.log('C07 stairs, closed floors, ninth floor, desk, roof, descent and travel passed');
   }
+  {
+    city.spawn('H06 中学');
+    const pos=city.body.position,x=pos.x,z=pos.z-1.4;
+    function visit(dx,dz){
+      const count=Math.ceil(Math.hypot(x+dx-pos.x,z+dz-pos.z)/.065);
+      for(let i=count;i>0;i--)city.move((x+dx-pos.x)/i,(z+dz-pos.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(pos.x-x-dx,pos.z-z-dz)<.001,'Middle school route '+[dx,dz]);
+    }
+    visit(0,-3.51);
+    visit(-5,-3.51);
+    assert.ok(!city.clear(x-5,z-2.14));
+    visit(0,-3.51);
+    visit(6.32,-3.51);
+    visit(6.32,-8.27);
+    visit(11.52,-8.27);
+    const eye=pos.clone();eye.y=1.56;
+    const camera=new T.PerspectiveCamera();
+    city.frame(camera,eye,true);
+    assert.ok(!city.body.visible&&Math.abs(camera.position.y-pos.y-1.29)<.01);
+    assert.ok(!city.clear(x+12.1,z-8.27));
+    const campus=city.scene.getObjectByName('中学');
+    const sight=new T.Raycaster(eye,new T.Vector3(1,0,.29).normalize(),0,7);
+    assert.equal(sight.intersectObject(campus,true).length,0,'Classroom view of court');
+    visit(6.32,-8.27);
+    visit(6.32,-3.51);
+    visit(14,-3.51);
+    visit(20.65,-3.51);
+    visit(20.65,-6.3);
+    visit(20.65,-3.51);
+    visit(0,-3.39);
+    visit(0,1.4);
+    console.log('C08 gate, bicycle shelter, classroom aisle, court sightline and walk back passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

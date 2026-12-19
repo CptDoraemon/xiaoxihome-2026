@@ -132,6 +132,7 @@ function viewSelector(id){
   });
   return ()=>current;
 }
+const middleView=viewSelector('secondary');
 const flatView=viewSelector('residence');
 const primaryView=viewSelector('primary');
 const mealView=viewSelector('breakfast');
@@ -186,7 +187,21 @@ async function createView(){
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===12){
+    if(mode===13){
+      const [x,z]=sheetPoint([669,349]),view=middleView();
+      const k=Math.max(1,1.25/camera.aspect);
+      const [eye,aim]=[
+        [[1.18,1.56,5.36*Math.min(k,1.22)],[.53,2.58,0]],
+        [[8.12,4.34,6.19],[.6,4.86,-5.58]],
+        [[-2.38,1.16,-3.47],[-4.53,.99,-1.92]],
+        [[11.4,1.52,-8.29],[5.1,1.56,-8.37]],
+        [[11.43,1.56,-8.13],[18,1.07,-5.77]],
+        [[26.47,2.42,-2.65],[15.17,1.6,-7.56]],
+        [[0,1.59,-2.44],[0,1.62,6.3]]
+      ][view];
+      camera.position.set(x+eye[0],eye[1],z+eye[2]);
+      camera.lookAt(x+aim[0],aim[1],z+aim[2]);
+    }else if(mode===12){
       const {street:x,axis:z,ninth,roof}=city.flatVisit.layout,view=flatView();
       for(const light of city.flatVisit.beacons)light.visible=true;
       if(view===4)city.flatVisit.closeup(camera);
@@ -445,6 +460,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#secondary').hidden=i!==13;
   $('#residence').hidden=i!==12;
   $('#primary').hidden=i!==11;
   $('#breakfast').hidden=i!==10;
@@ -473,12 +489,13 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===12?'C07 · 一楼与九楼光柱可双向传送。书桌左侧按 E 推拉窗户。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===13?'C08 · 南门左侧是车棚，向右沿浅色路面进教室。沿着课桌中间走到窗边看操场。':i===12?'C07 · 一楼与九楼光柱可双向传送。书桌左侧按 E 推拉窗户。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
+if(location.hash==='#secondary')tabs[13].click();
 if(location.hash==='#residence')tabs[12].click();
 if(location.hash==='#primary')tabs[11].click();
 if(location.hash==='#breakfast')tabs[10].click();

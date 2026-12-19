@@ -188,7 +188,7 @@ export function buildStreets(kit,flat,solid,walls,links){
     sign(label,x,h+1.35,z-.08,2,scene).rotation.y=PI;
     walls.push([x,z+.2,1.55,.35,1.96+h]);
   }
-  for(const [u,v] of [[640,343],[801,913],[917,888]]){
+  for(const [u,v] of [[801,913],[917,888]]){
     const [x,z]=point([u,v]);
     for(let i=-2;i<=2;i++){
       box(teal,x+i*.46,.28,z,.065,.56,.92,solid);
