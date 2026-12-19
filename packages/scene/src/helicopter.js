@@ -126,6 +126,61 @@ function instruments(api,inside,route){
   };
 }
 
+// Cross sections around the cabin leave an actual void between the
+// rear bulkhead, belly pan and roof. +Z points toward the windscreen.
+function cabinShell(T,parent){
+  const rear=[[-2.25,.088,1.33,1.53],[-2,.6,.87,1.99],[-1.47,.92,.57,2.22],
+    [-.88,1.055,.49,2.36],[-.24,1,.5,2.31]];
+  function skin(color,sections,profile){
+    const vertices=[],indices=[],n=profile.length;
+    for(const [z,w,base,top] of sections){
+      const a=vertices.length/3;
+      for(const [x,y] of profile)vertices.push(x*w,base+(top-base)*y,z);
+      if(a)for(let j=0;j<n;j++){
+        const u=a+j,v=a+(j+1)%n;
+        indices.push(u-n,v-n,v,u-n,v,u);
+      }
+    }
+    const last=vertices.length/3-n;
+    for(let j=1;j<n-1;j++)indices.push(0,j+1,j,last,last+j,last+j+1);
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color,flatShading:true}));
+    mesh.name='Cabin shell';
+    parent.add(mesh);
+  }
+  const body=[[1,.37],[.96,.77],[.8,.93],[.48,1],[-.48,1],[-.8,.93],
+    [-.96,.77],[-1,.37],[-.86,.13],[-.54,0],[.54,0],[.86,.13]];
+  skin(white,rear,body);
+  skin(red,[[-2.29,.12,.98,1.1],[-1.78,.75,.61,1.12],[-.66,1.04,.35,.79],
+    [-.24,1.05,.31,.57],[1.13,.94,.38,.57],[1.39,.85,.445,.59],[1.63,.76,.49,.93],
+    [1.96,.46,.64,.93],[2.09,.12,.76,.93]],
+    [[1,1],[-1,1],[-.99,.65],[-.88,.35],[-.62,.1],[-.35,0],[.35,0],[.62,.1],[.88,.35],[.99,.65]]);
+  skin(red,[[-1.8,.28,1.99,2.13],[-1.16,.93,2.07,2.47],[-.24,1,2.1,2.54],
+    [.77,.94,2.1,2.39],[1.12,.84,2.08,2.24],[1.5,.62,1.963,2.02]],body);
+}
+
+// Separate bolsters frame a recessed cushion and an open shoulder slot.
+function bucketSeat({group,box,rod},parent,x){
+  const seat=group(x,0,0,parent);
+  seat.name=x>0?'Passenger bucket':'Pilot bucket';
+  const pad=0x53697c;
+  box(trim,0,.754,.39,.59,.3,.58,seat);
+  box(pad,0,.91,.41,.51,.098,.66,seat);
+  box(trim,0,1.265,.026,.55,.756,.115,seat).rotation.x=-.12;
+  box(pad,0,1.246,.096,.48,.576,.077,seat).rotation.x=-.12;
+  for(const k of [-1,1]){
+    box(trim,k*.294,.963,.375,.09,.171,.63,seat);
+    rod(trim,[k*.29,.98,.15],[k*.264,1.56,.061],.064,seat);
+    rod(metal,[k*.144,1.61,-.022],[k*.144,1.78,-.042],.018,seat);
+    box(amber,k*.294,1.05,.511,.051,.01,.142,seat);
+  }
+  box(trim,0,1.825,-.047,.456,.217,.166,seat);
+  box(pad,0,1.824,.035,.367,.159,.052,seat);
+}
+
 function airframe(api){
   const {T,group,box,ball,cyl,rod}=api;
   const v=group(),outer=group(0,0,0,v),inside=group(0,0,0,v);
@@ -153,19 +208,17 @@ function airframe(api){
     box(white,k*.099,2.25,-5.17,.019,.52,.475,outer).rotation.x=-.34;
     // Door handles, step and the pilot's seat.
     box(trim,k*1.015,.86,.14,.05,.057,.25,v);
-    box(trim,k*.46,1.21,.04,.68,1.04,.17,v).rotation.x=-.12;
-    box(0x455564,k*.46,.89,.39,.67,.15,.71,v);
-    box(trim,k*.46,1.76,-.026,.44,.28,.22,v);
+    bucketSeat(api,v,k*.46);
+    box(red,k*.973,.74,.446,.111,.39,1.383,outer).rotation.y=-k*.046;
+    box(trim,k*.917,.94,.436,.104,.046,1.37,outer);
+    rod(red,[k*.95,.66,1.1],[k*.728,.83,1.63],.102,outer);
     ball(trim,k*.39,2.36,-.77,.26,.25,.64,outer);
     cyl(metal,k*.39,2.34,-1.31,.18,.44,.18,outer).rotation.x=PI/2;
     cyl(trim,k*.39,2.34,-1.54,.145,.05,.145,outer).rotation.x=PI/2;
   }
-  ball(red,0,.81,.22,1.06,.48,1.89,outer);
-  box(trim,0,.87,.54,1.74,.099,1.86,outer);
-  ball(white,0,1.42,-.81,1.055,1.008,1.44,v);
-  ball(red,0,2.08,-.19,1.035,.46,1.62,outer);
-  ball(white,0,2.12,.62,.96,.205,1.04,outer);
-  ball(red,0,1.05,-1.21,.87,.46,1.23,v);
+  cabinShell(T,outer);
+  box(trim,0,1.394,-.222,1.68,1.47,.035,v);
+  box(trim,0,.575,.54,1.76,.054,1.59,outer);
   ball('!#ffe8a9',0,.8,2.065,.145,.098,.055,outer);
   // A continuous curved windscreen wraps around both seats.
   const hood=[[-.22,1,2.1],[1.13,.92,2.06],[1.63,.74,1.89],[1.96,.45,1.66],[2.055,0,1.57]];
@@ -183,9 +236,9 @@ function airframe(api){
   windows.setAttribute('position',new T.Float32BufferAttribute(glass,3));
   windows.computeVertexNormals();
   outer.add(new T.Mesh(windows,new T.MeshStandardMaterial({color:0x4997ac,
-    side:T.DoubleSide,transparent:true,opacity:.42,roughness:.22,depthWrite:false})));
+    side:T.DoubleSide,transparent:true,opacity:.27,roughness:.22,depthWrite:false})));
   box(trim,-.44,1.1,1.35,.8,.48,.28,outer).rotation.x=-.21;
-  ball(0x263949,-.45,1.31,.38,.28,.4,.25,v);
+  ball(0x263949,-.45,1.31,.426,.28,.4,.25,v);
   ball(white,-.45,1.78,.48,.245,.255,.26,v);
   ball(0x162d39,-.45,1.79,.621,.24,.15,.172,v);
   for(const x of [-.68,-.22]){

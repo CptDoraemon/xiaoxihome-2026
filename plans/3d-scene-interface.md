@@ -105,6 +105,8 @@ version and gets a line in the change log below.
 
 ## Change log
 
+- 2026-12-19 • Hollowed the helicopter cabin around both bucket seats. Boarding, cameras and public API unchanged.
+
 - 2026-12-19 • Board at the Centre Island runway beacon or Niagara helipad via E or Interact. Interact again to leave the plane, or use Leave on the helicopter. Removed Fly and Streetcar from the dock and retired the F shortcut. TTC platform boarding remains available. No change to init, lifecycle or multiplayer.
 
 - 2026-12-16 • Preview only. Walk onto the south ferry through the open gate. Travel adds City ferry pier, Island ferry pier, Lighthouse and Island airstrip. No changes to init, the page switch or the original scene.

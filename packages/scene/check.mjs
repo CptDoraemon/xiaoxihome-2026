@@ -1855,6 +1855,16 @@ console.log('Mimico road seams, turns and station access passed');
 {
   const {v,advance,reset}=map.helicopter;
   const origin=v.position.clone(),previous=origin.clone(),turn=v.quaternion.clone();
+  const skins=v.getObjectsByProperty('name','Cabin shell');
+  assert.equal(skins.length,3);
+  for(const side of [-1,1]){
+    for(const z of [.18,.4,.62]){
+      const start=v.localToWorld(new T.Vector3(side*.46,1.67,z));
+      const down=new T.Vector3(0,-1,0).applyQuaternion(turn);
+      const hit=new T.Raycaster(start,down,0,1.4).intersectObjects(skins)[0];
+      assert.ok(hit&&hit.distance>1,'Fuselage clears seat cushion');
+    }
+  }
   const deck=scene.getObjectByName('Falls heliport');
   assert.equal(map.falls.surface(origin.x,origin.z,pad.y),null,'No walking through fuselage');
   for(let i=0;i<32;i++){

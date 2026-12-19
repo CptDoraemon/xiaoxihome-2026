@@ -26,7 +26,7 @@ placement and flight requirements. Keep all of the following on the acceptance l
 3. Bring the northwest airport closer to downtown. The Centre Island plane tours Toronto. The large jet departs away from town, disappears, then after a gap another arrives and lands. Repeat.
 4. Finish outstanding roadmap checks including the York driveway and western junction. Walk the city after the rebuild and fix visible z-fighting and camera clipping.
 
-**Current handover status.** Local main milestone after 9285294 verified and built. Niagara tour, ramp, Lumi entrance, Centre Island runway beacon, dock simplification and goose pursuit. See latest log for coverage. No push. Leave unrelated ignore file and art drafts untouched.
+**Current handover status.** After 819e382, open helicopter seating verified, production bundle toronto-Cxast7KN.js. Local main only, no push. Preserve unrelated ignore file and art drafts.
 
 ## Checkpoints before compaction
 
@@ -561,3 +561,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Niagara Falls helicopter circuit, instrument panel, camera switch, return and early exit. Rebuilt Lumi arch and connected the eased ramp to a level fork and a fitted pad edge.
 - Orbit and Walk dock. Board at the Centre Island pink beacon and interact again to exit. Direct contact triggers a goose nip and up to eight seconds of pursuit along the player's route.
 - Geometry passed including 180 seam samples, rotor clearance at three rates, goose pursuit and return. Built-in browser completed Heli, Beacon, Valley and Lumi in desktop and simulated portrait, plus Jets, FlightArrival and Portrait. Control checks passed 90 layouts per pointer type. A browser MutationObserver error appeared during the layout run without failing the checks. No physical phone test. Production build toronto-TQDeM5_E.js.
+- Seat follow-up after 819e382. Reshaped the helicopter shell around the footwell and two bucket seats. Six clearance probes, full geometry, Heli and HeliPhone walkthroughs and production build passed. No physical phone test.

@@ -349,6 +349,9 @@ async function run(name){
         await walk([...cliff.slice(0,-1),...trails['Lumi approach'].slice(1,6),
           ...trails['Helipad trail'],[-149.7,0,6]],'Board Falls tour');
         const press=code=>{key(code,true);key(code,false)};
+        hold('KeyW',.3);
+        tilt(-59);tick();capture('Passenger seat');
+        tilt(59);hold('KeyS',.3);tick();
         const board=()=>portrait?host.querySelector('.offer').click():press('KeyE');
         const toggle=()=>portrait?host.querySelector('.cockpit').click():press('KeyC');
         board();
