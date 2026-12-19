@@ -433,6 +433,51 @@ function sideStalls(kit,p,solid){
   }
 }
 
+function cyberSign(){
+  const canvas=document.createElement('canvas');
+  canvas.width=1920;canvas.height=224;
+  const c=canvas.getContext('2d');
+  for(let i=0;i<28;i++){
+    c.fillStyle='rgb('+(210-i*3)+','+(26-i*.6)+',31)';
+    c.fillRect(0,i*8,1920,8);
+  }
+  function slash(x,w,color){
+    c.fillStyle=color;c.beginPath();c.moveTo(x,0);c.lineTo(x+w,0);
+    c.lineTo(x+w-151,224);c.lineTo(x-151,224);c.fill();
+  }
+  slash(255,586,'#9c1126');
+  slash(255,13,'#ffbd42');
+  slash(836,9,'#f76e32');
+  for(let i=0;i<4;i++){
+    slash(45+i*47,24,'#ed5224');
+    slash(1713+i*66,45,['#ffce58','#ff932d','#fb6028','#ea4322'][i]);
+  }
+  // Pin grid and a cut-out C on the gold chip.
+  const gold='#ffca43';
+  c.fillStyle=gold;
+  for(let i=0;i<5;i++){
+    c.fillRect(240+24*i,17,12,180);
+    c.fillRect(204,54+24*i,180,12);
+  }
+  c.fillRect(221,34,146,146);
+  c.fillStyle='#83132a';c.fillRect(230,43,128,128);
+  c.fillStyle='#fff4a9';c.fillRect(249,62,90,90);
+  c.fillStyle='#83132a';c.fillRect(271,84,71,46);
+  c.fillStyle=gold;c.fillRect(300,100,49,13);
+  c.textAlign='center';
+  for(const [dx,dy,color] of [[8,10,'#64152c'],[3,5,'#bd6022'],[0,0,'#fff8de']]){
+    for(let i=0;i<6;i++){
+      c.font='italic 900 '+(i<2?181:151)+'px "Microsoft YaHei", sans-serif';
+      c.fillStyle=!dx&&i<2?'#ffe168':color;
+      c.fillText('赛博数码广场'[i],(i<2?516+i*198:912+(i-2)*183)+dx,(i<2?168:149)+dy,186);
+    }
+  }
+  c.fillStyle='#ffe8b0';c.font='italic bold 35px Arial, sans-serif';
+  c.fillText('C Y B E R   D I G I T A L   P L A Z A',1173,207);
+  c.fillRect(789,191,86,4);c.fillRect(1470,191,72,4);
+  return canvas;
+}
+
 function tangren(kit,p){
   const {box,group,placard}=kit;
   const marquee=group(5.576,3.191,front,p);
@@ -548,11 +593,16 @@ function envelope(kit,p,solid){
       }
     }
   }
+  const artwork=cyberSign();
   for(const [x,z,a] of [[-4.72,front,0],[-3.14,back,PI]]){
-    const banner=group(x,3.179,z,p);banner.rotation.y=a;
-    box(blue,0,0,.213,9.89,1.045,.457,banner);
-    label(kit,banner,'赛博数码广场',0,0,.449,9.813,'#ab241a','#fff4b8',52);
-    box('!#ffecc6',0,-.526,.393,9.74,.032,.068,banner);
+    const banner=group(x,3.191,z,p);banner.rotation.y=a;
+    box(ink,0,0,.213,9.89,1.19,.457,banner);
+    kit.placard(artwork,0,0,.451,9.813,banner);
+    for(const s of [-1,1]){
+      box(metal,0,s*.587,.428,9.94,.055,.086,banner);
+      box(metal,s*4.931,0,.438,.057,1.172,.064,banner);
+      box('!#ffd368',0,s*.561,.476,9.813,.022,.012,banner);
+    }
   }
   for(let j=0;j<7;j++)box(gray,5.576,2.69+j*.083,front+.081,6.44,.074,.144,p);
   tangren(kit,p);
