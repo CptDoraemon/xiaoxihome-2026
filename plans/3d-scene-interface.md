@@ -207,3 +207,4 @@ version and gets a line in the change log below.
 - Mimico tunnel retaining walls now extend below lake level with a flush top edge. No API changes.
 - York University arrival looks toward the new entrance and clears the fountain rim. Vari Hall seating and facade refreshed. Same destinations, controls and public API.
 - Vari Hall has continuous floor surfaces on all three levels, a reference-based York U badge without side banners and a calculus board covering derivatives and integrals. Public methods unchanged.
+- York fountain birds feed in scattered groups and fly between paving patches. Reception uses the facade U mark. Updated the Canadian flag and canopy camera clearance. No public interface change.

@@ -4,7 +4,7 @@ const red=0xba2634, dark=0x343538, brass=0xb98752;
 const lamp='!#ffe5ae';
 const {PI,sin,cos}=Math;
 
-export function yorkInterior(s,g,obstacle){
+export function yorkInterior(s,g,obstacle,logoMaterial){
   const {T,box,cyl,rock,rod,part}=s;
   const b=(...args)=>box(...args,g);
   const c=(...args)=>cyl(...args,g);
@@ -29,12 +29,6 @@ export function yorkInterior(s,g,obstacle){
     ctx.font=`bold ${size}px sans-serif`;
     ctx.fillStyle=color;
     ctx.fillText(content,x,y);
-  }
-  function mark(ctx,h,label){
-    text(ctx,label,23,.72*h,.62*h,'#332a28');
-    ctx.fillStyle='#ce1729';
-    ctx.fillRect(387,.12*h,.76*h,.76*h);
-    text(ctx,'U',.15*h+387,.73*h,.63*h,'#ffffff');
   }
   function plant(x,y,z,size){
     c(stone,x,y+.17*size,z,.26*size,.34*size,.26*size);
@@ -81,7 +75,10 @@ export function yorkInterior(s,g,obstacle){
     b(birch,x,.64,z,.28,.067,.43).rotation.y=i*.085;
     b(lamp,x,.074,z+.172,.247,.023,.013).rotation.y=i*.085;
   }
-  plaque(deskX,.372,deskZ+.19,.62,.125,'#e9d9c7',(ctx,h)=>mark(ctx,h,'YORK'));
+  const deskLogo=new T.Mesh(new T.PlaneGeometry(.32,.32),logoMaterial);
+  deskLogo.name='York U reception logo';
+  deskLogo.position.set(deskX,.36,deskZ+.19);
+  g.add(deskLogo);
   laptop(deskX-.29,.683,deskZ);
   book(deskX+.29,.683,deskZ,red);
   obstacle(deskX,deskZ,1.36,.51,0);

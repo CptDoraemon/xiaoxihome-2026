@@ -1103,6 +1103,7 @@ assert.ok(soles>=.545&&soles<.58,'Boat deck to boot clearance '+(soles-.545));
 map.player.pose(0);
 {
   const range=(x,y,z,yaw,pitch)=>chaseDistance(map,new T.Vector3(x,y,z),yaw,pitch,5,()=>false);
+  assert.ok(range(-16,1.11,-12.5,Math.PI,.65)<1.8,'York canopy clears the chase camera');
   assert.ok(range(-16,1.11,22,0,-1.1)<1.2,'Rink camera stays above ice');
   assert.ok(range(-20.47,2.04,-25.52,0,.33)<5,'Reverse view stops before York glazing');
   assert.ok(range(-20.47,2.04,-25.52,0,.33)>3,'Car remains visible in front of glazing');
@@ -1821,6 +1822,20 @@ console.log('Mimico road seams, turns and station access passed');
   map.york.updateView(new T.Vector3(-24.55,3.9,-16));
   assert.equal(lecture.visible,true);
   const m=new T.Matrix4(),position=new T.Vector3();
+  // Track all eight York birds through feeding, takeoff and resettling.
+  const away=new T.Vector3(0,0,0);
+  for(let frame=0;frame<240;frame++){
+    update(eye,frame*.1,away);
+    let min=Infinity,max=0;
+    for(let j=0;j<pigeons.count;j+=12){
+      pigeons.getMatrixAt(j,m);
+      position.setFromMatrixPosition(m);
+      const d=Math.hypot(position.x+16,position.z+8.92);
+      min=Math.min(min,d);max=Math.max(max,d);
+      assert.ok(d>2.55&&map.ground(position.x,position.z)===0,'York pigeon clears the fountain');
+    }
+    assert.ok(max-min>1.4,'York birds spread across paving instead of forming a ring');
+  }
   let height=0;
   for(let i=0;i<520;i++){
     update(eye,i*.05,visitor);
@@ -1836,6 +1851,8 @@ console.log('Mimico road seams, turns and station access passed');
     }
   }
   assert.ok(height>2.5,'Pigeons take off near visitor');
+  pigeons.getMatrixAt(3*12,m);
+  assert.ok(position.setFromMatrixPosition(m).x< -18,'Startled York pigeon changes feeding spot');
   const plaza=district.getObjectByName('City Hall pigeons');
   const {x,z}=walkSpawn;
   const spawn=new T.Vector3(x,0,z);

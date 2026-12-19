@@ -165,7 +165,10 @@ export function chaseDistance(map,focus,yaw,pitch,distance,enclosed,boat=false,z
        y>-.46&&y<map.tram.level(x,z)-.59)continue;
     const parked=map.car&&y<map.car.position.y+1.48*carScale&&insideCar(map.car,x,z)&&
       !insideCar(map.car,focus.x,focus.z);
-    if(y<-.46||parked||map.cameraBlocked(x,y,z)||enclosed(x,z)||map.york.indoors(x,z)||
+    // Both cantilevered York porches extend beyond the indoor boundary.
+    const porch=abs(x+16)<1.76&&y>2.21&&y<3.07&&
+      (z>-14.53&&z<-13.36||z<-21.47&&z>-22.37);
+    if(y<-.46||porch||parked||map.cameraBlocked(x,y,z)||enclosed(x,z)||map.york.indoors(x,z)||
       map.obstructed(x,z,y)||map.tram.occupied(x,z)||map.traffic.occupied(x,z,.16)||
       (map.ground(x,z)??-Infinity)>y-.21)return max(.08,s-.28);
   }

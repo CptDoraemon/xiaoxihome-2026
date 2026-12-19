@@ -63,28 +63,42 @@ export function neighbours(T,scene){
     const n=Math.floor(t),k=seed+n;
     return lerp(noise(k),noise(k+1),smoothstep(t-n,0,.72))-.5;
   }
-  const flock=Array.from({length:8},()=>({start:-Infinity,duration:1,direction:1,height:0,trip:0,near:false}));
-  zone('Fountain pigeons',-16,-8.92,6,flock.length,12,(t,i,p)=>{
+  // Feeding patches on the paving, with a separate landing spot for each bird.
+  // Leave the main entrance and the fountain rim clear.
+  const flock=[
+    [-20.45,-10.95,-13.61,-5.48],[-19.41,-10.73,-12.48,-6.27],
+    [-20.02,-9.94,-17.94,-4.38],[-12.89,-9.38,-19.26,-6.24],
+    [-11.79,-8.92,-18.38,-5.84],[-16.73,-5.64,-11.63,-11.42],
+    [-15.91,-4.48,-13.32,-11.84],[-11.92,-12.74,-20.43,-7.36]
+  ].map(([x,z,u,v])=>({x,z,u,v,start:null,trip:0}));
+  zone('Fountain pigeons',-16,-8.92,8,flock.length,12,(t,i,p)=>{
     const bird=flock[i],seed=i*97;
     const step=t*(.42+.38*noise(seed))+i*.41;
-    const home=i*tau/8+.28*wander(step,seed);
-    const radius=3.4+.42*wander(step*.83,seed+31);
-    const near=abs(p.y)<1&&hypot(p.x+16-radius*cos(home),p.z+8.92-radius*sin(home))<1.85;
-    if(near&&!bird.near&&t>bird.start+bird.duration){
-      bird.trip++;
-      const trip=seed+bird.trip;
-      bird.start=t+.17*noise(trip);
-      bird.duration=3.6+1.8*noise(trip+13);
-      bird.direction=noise(trip+20)<.5?-1:1;
-      bird.height=2.55+1.26*noise(trip+2);
+    if(bird.start!==null&&t>=bird.start+bird.duration){
+      [bird.x,bird.u]=[bird.u,bird.x];
+      [bird.z,bird.v]=[bird.v,bird.z];
+      bird.start=null;
     }
-    bird.near=near;
-    const f=T.MathUtils.clamp((t-bird.start)/bird.duration,0,1);
-    const lift=f===1?0:sin(Math.PI*f);
-    const angle=home+tau*f*bird.direction;
-    const r=radius+lift*(.43+.24*cos(i+tau*f));
-    const facing=lift>0?-angle+(bird.direction<0?Math.PI:0):tau*wander(step*.93,seed+58);
-    pigeon(t,i,-16+r*cos(angle),.057+lift*bird.height,-8.92+r*sin(angle),facing,lift,step);
+    const dx=.56*wander(step,seed),dz=.51*wander(step,seed+31);
+    const x=bird.x+dx,z=bird.z+dz;
+    if(bird.start===null&&abs(p.y)<1&&hypot(p.x-x,p.z-z)<1.85){
+      const trip=seed+(++bird.trip);
+      bird.start=t+.24*noise(trip);
+      bird.duration=2.45+1.32*noise(trip+13);
+      bird.sweep=2.5*(noise(trip+20)-.5);
+      bird.height=3.08+1.26*noise(trip+2);
+    }
+    if(bird.start===null||t<=bird.start){
+      const n=Math.floor(step);
+      const facing=Math.atan2(noise(seed+n+1)-noise(seed+n),noise(seed+n+32)-noise(seed+n+31));
+      pigeon(t,i,x,.037,z,facing,0,step);
+      return;
+    }
+    const f=(t-bird.start)/bird.duration,lift=sin(Math.PI*f);
+    const glide=smoothstep(f,0,1),vx=bird.u-bird.x,vz=bird.v-bird.z;
+    const turn=bird.sweep*Math.PI*sin(tau*f);
+    pigeon(t,i,x+vx*glide,.037+lift*bird.height,z+vz*glide+bird.sweep*lift*lift,
+      Math.atan2(vx*6*f*(1-f),vz*6*f*(1-f)+turn),lift,step);
   });
 
   // Two clear strips of paving beside the rink. Scatter over the ice

@@ -188,9 +188,10 @@ export function yorkCampus(s){
     const edge=face*(3.25+depth);
     B(0x992437,0,2.65,edge,3.18,.38,.09);
     B(cap,0,2.865,edge,3.22,.055,.14);
-    const title=face>0?'YORK UNIVERSITY':'VARI HALL';
-    const fascia=sign(title,0,2.65,edge+face*.05,face>0?1.55:1.98,g);
-    if(face<0)fascia.rotation.y=PI;
+    if(face>0)continue;
+    const title='VARI HALL';
+    const fascia=sign(title,0,2.65,edge-.05,1.98,g);
+    fascia.rotation.y=PI;
     const ink=fascia.material.map.image.getContext('2d');
     ink.fillStyle='#992437';ink.fillRect(0,0,512,96);
     ink.fillStyle='#fff8e8';ink.font='bold 58px sans-serif';
@@ -421,7 +422,7 @@ export function yorkCampus(s){
   const skylightGeometry=new T.BufferGeometry();
   skylightGeometry.setAttribute('position',new T.Float32BufferAttribute(skylights,3));
   skylightGeometry.computeVertexNormals();
-  const updateView=yorkInterior(s,g,obstacle);
+  const updateView=yorkInterior(s,g,obstacle,crest.material);
   const windows=glazing(glaze,0x478ca0,.41,true);
   g.add(new T.Mesh(skylightGeometry,windows));
   glazing(handrails,0xa1c9b8,.16);

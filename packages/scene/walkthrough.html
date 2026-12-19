@@ -60,7 +60,7 @@ function capture(title){
   out.append(card);
 }
 const suites={
-  York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
   CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -105,7 +105,17 @@ async function run(name){
       while(seconds>1e-6){tick(1000*Math.min(.05,seconds));seconds-=.05}
       key(code,false);
     };
-    if(name.startsWith('York')){
+    if(name==='Maple'){
+      select('Camera views','York University');
+      setTime('Day');
+      for(let i=0;i<65;i++)tick();
+      tilt(190,43);tick();
+      const rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-2000,clientX:rect.left+rect.width*.52,clientY:rect.bottom}));
+      tilt(-195,22);tick();capture('Canadian flag');
+      for(let i=0;i<20;i++)tick();
+      capture('Wind');
+    }else if(name.startsWith('York')){
       select('Camera views','York University');
       setTime('Day');
       for(let i=0;i<65;i++)tick();
@@ -135,8 +145,13 @@ async function run(name){
           tilt(72,151);tick();capture('Side seating');
           tilt(157,-148);tick();capture('Terrazzo');
           tilt(25,-352);tick();capture('Threshold');
+          select('Teleport',stop);
+          hold('KeyW',2.29/gaits.Run.speed);
+          tilt(105,-117);tick();capture('Reception');
         }
       }
+      select('Teleport','York University');
+      tilt(115,524);tick();capture('Fountain flock');
       select('Teleport','York west classroom');
       hold('KeyD',8.55/gaits.Run.speed);
       if(!host.querySelector('.hint').textContent.includes('Vari Hall gallery'))throw Error('Missed second floor');

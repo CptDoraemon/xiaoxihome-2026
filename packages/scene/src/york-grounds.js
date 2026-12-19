@@ -171,15 +171,20 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
   flagCanvas.height=128;
   const ctx=flagCanvas.getContext('2d');
   if(ctx?.fillRect && ctx.beginPath){
-    ctx.fillStyle='#fff8ed';
+    ctx.fillStyle='#ffffff';
     ctx.fillRect(0,0,256,128);
-    ctx.fillStyle='#d92231';
+    ctx.fillStyle='#e31828';
     ctx.fillRect(0,0,64,128);
     ctx.fillRect(192,0,64,128);
     ctx.beginPath();
-    leafShape.forEach(([x,z],i)=>ctx[i?'lineTo':'moveTo'](128+x*42,62-z*44));
+    // Mirror five points on either side of the crown. Trace the tapered
+    // stem as part of the silhouette so it stays joined as the cloth bends.
+    const half=[[10,26],[19,21],[14,52],[27,38],[30,45],[49,41],
+      [44,58],[52,61],[26,83],[29,92],[2,88],[3,119]];
+    ctx.moveTo(128,7);
+    for(const [x,y] of half)ctx.lineTo(128+x,y);
+    for(const [x,y] of half.reverse())ctx.lineTo(128-x,y);
     ctx.fill();
-    ctx.fillRect(126,83,4,28);
     const map=new T.CanvasTexture(flagCanvas);
     map.colorSpace=T.SRGBColorSpace;
     const geometry=new T.PlaneGeometry(1.58,.79,20,8);
@@ -192,7 +197,7 @@ export function yorkGrounds({T,scene,box,cyl,rock,ball,rod,group,tree,lamp,refle
     animate.push(t=>{
       for(let i=0;i<cloth.count;i++){
         const x=cloth.getX(i);
-        cloth.setZ(i,x*.14*Math.sin(x*4.8-t*3.6));
+        cloth.setZ(i,x*.095*Math.sin(x*4.1-t*3.1));
       }
       cloth.needsUpdate=true;
       geometry.computeVertexNormals();
