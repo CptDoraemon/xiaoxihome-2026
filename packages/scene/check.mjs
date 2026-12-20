@@ -25,6 +25,7 @@ import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summ
 import './wuhan-plan.mjs';
 import {checkCrossing} from './wuhan-crossing.mjs';
 import {createWuhan} from './src/wuhan/index.js';
+import {streetTune} from './src/wuhan/old-hankou.js';
 import {islands,crossings,parcels,point as sheetPoint} from './src/wuhan/layout.js';
 const T=await import(pathToFileURL(process.argv[2]));
 // The first camera sample must reproduce the old view, and the last one
@@ -1093,6 +1094,27 @@ const scene=new T.Scene(),map=world(T,scene);
     go(0,-7.865);
     assert.equal(store.action(),'');
     console.log('C13.3 Xinhua entrance, page turns, reduced motion, aisle and exit passed');
+  }
+  {
+    const pcm=streetTune();
+    let peak=0;
+    for(const v of pcm)peak=Math.max(peak,Math.abs(v));
+    assert.ok(peak>.08&&peak<1);
+    const {hankou}=city;
+    const [x,z]=sheetPoint([960,320]),pos=city.body.position;
+    city.spawn('H07 老汉口');
+    function walkTo(u,v){
+      const dx=x+u-pos.x,dz=z+v-pos.z,n=Math.ceil(Math.hypot(dx,dz)/.061);
+      for(let i=0;i<n;i++)city.move(dx/n,dz/n,0,1/60,false);
+      assert.ok(Math.hypot(pos.x-x-u,pos.z-z-v)<.005,'H07 path blocked at '+[u,v,pos.x-x,pos.z-z]);
+    }
+    walkTo(-1.82,6.44);walkTo(0,0);walkTo(1.346,.031);
+    hankou.update(1);assert.equal(hankou.action(),'');
+    hankou.update(.16);assert.equal(hankou.action(),'听曲');
+    walkTo(6.02,.14);walkTo(8.4,1.4);walkTo(9.66,1.93);
+    assert.equal(hankou.action(),'');
+    walkTo(1.12,9.52);walkTo(-9.52,19.04);
+    console.log('C14 bank, music trigger, original PCM and riverside exit passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);

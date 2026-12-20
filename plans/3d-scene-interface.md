@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H07 · Wuhan preview adds an optional street performance using the existing interaction prompt. The short instrumental loop is synthesised on request and stops on pause. No host API change.
+
 H11 crossing · Narrower stairs and deck with one stone bollard per corner and open stair approaches. Preview geometry and collisions only.
 
 H11 Xinhua · Preview uses the existing interaction key and touch button to read and turn pages. Movement exits reading. Reduced motion changes pages immediately. No host API change.

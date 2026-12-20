@@ -18,7 +18,6 @@ const masses={
  H03:[[942,134,35,63,57],[1027,112,43,50,44],[1053,180,30,42,32],[992,175,41,25,18]],
  H04:[[260,320,79,14,15],[251,341,112,19,13],[208,329,16,14,12]],
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
- H07:[[933,299,27,64,11],[992,279,49,20,13],[977,346,21,28,9],[1016,303,35,12,8]],
  H17:[[284,659,63,28,9],[284,709,60,23,10]],
  W02:[[676,907,30,19,11],[740,842,22,29,8]],
  W03:[[820,804,23,22,6],[855,763,22,22,7]],
@@ -138,7 +137,7 @@ export function buildStudy(T,kit){
   const runway={origin:[rx,.08,rz],yaw,boardingYaw:yaw};
   // Temporary entry flags are separate from the aerial survey layer.
   for(const {id,name,entry:[x,z,a],center:[cx,cz]} of parcels){
-    if(!['H06','H08','H09','H10','H11','H12','H13','H14','H15','H16','H17','H19','W01','W04'].includes(id)){
+    if(!['H06','H07','H08','H09','H10','H11','H12','H13','H14','H15','H16','H17','H19','W01','W04'].includes(id)){
       let dx=1.45*Math.cos(a),dz=-1.45*Math.sin(a);
       if(roadDistance(x+dx,z+dz)<3.5){
         dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
@@ -148,7 +147,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H06','H08','H09','H10','H11','H12','H13','H14','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

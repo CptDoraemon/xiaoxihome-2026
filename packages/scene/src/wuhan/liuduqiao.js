@@ -165,7 +165,7 @@ function frontage(kit,face,w,i,title){
   }
 }
 
-export function neighbour(kit,p,x,z,angle,shirt,seated=false,elder=false,walking=false){
+export function neighbour(kit,p,x,z,angle,shirt,seated=false,elder=false,walking=false,customArms=false){
   const {group,box,ball,rock,rod}=kit;
   const person=group(x,0,z,p);person.rotation.y=angle;
   const y=seated?.739:1.025;
@@ -181,6 +181,7 @@ export function neighbour(kit,p,x,z,angle,shirt,seated=false,elder=false,walking
       rod(dark,[s*.132,.478,knee],[s*.148,.085,knee+.066],.084,person);
       box(0x41312b,s*.148,.074,knee+.113,.159,.107,.23,person);
     }
+    if(customArms)continue;
     rod(shirt,[s*.217,y+.17,0],[s*.278,y-.062,.154],.085,person);
     rod(skin,[s*.278,y-.062,.154],[s*.18,y+.051,.363],.058,person);
     ball(skin,s*.18,y+.051,.363,.067,.065,.062,person);

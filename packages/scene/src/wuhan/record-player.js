@@ -68,7 +68,7 @@ export function sampleTrack(index){
   return samples;
 }
 
-export function listeningPlayer(){
+export function listeningPlayer(render=sampleTrack){
   let context,source,gain;
   const discs=[];
   function stop(){
@@ -85,7 +85,7 @@ export function listeningPlayer(){
     context??=new AudioContext();
     if(context.state==='suspended')context.resume().catch(()=>{});
     if(!discs[i]){
-      const pcm=sampleTrack(i);
+      const pcm=render(i);
       discs[i]=context.createBuffer(1,pcm.length,rate);
       discs[i].copyToChannel(pcm,0);
     }

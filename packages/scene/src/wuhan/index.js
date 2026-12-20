@@ -9,6 +9,7 @@ import {walker} from '../contact.js';
 import {secondary} from './secondary.js';
 import {primary} from './primary.js';
 import {minzhong} from './minzhong.js';
+import {oldHankou} from './old-hankou.js';
 import {jianghanRoad} from './jianghan-road.js';
 import {liuduqiao} from './liuduqiao.js';
 import {computerMarket} from './computer-market.js';
@@ -32,6 +33,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
+  const hankou=oldHankou(kit,walls,body);
   const promenade=jianghanRoad(kit,walls,body),{diner,store}=promenade;
   const alley=liuduqiao(kit,walls);
   const market=computerMarket(kit,walls,body);
@@ -45,6 +47,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   flatVisit.lights();
   market.lights();
   alley.lights();
+  hankou.lights();
   const updateBridgeLights=lightBridge(T,scene,water);
   for(const moving of [body,flat,beacon,...flatVisit.beacons])moving.traverse(o=>o.castShadow=false);
   const p=body.position,tower=gallery(body);
@@ -95,6 +98,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function spawn(name){
     pedestrian.reset();
     promenade.reset();
+    hankou.reset();
     if(!Object.hasOwn(places,name))name=bridge;
     location=name;
     const [x,z,yaw]=places[name];
@@ -173,6 +177,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       }
       body.visible=camera.position.distanceTo(focus)>.7;
     }
+    hankou.detail(camera.position,pulse.value);
     promenade.detail(camera.position,pulse.value);
     hall.detail(camera.position);
     rice.detail(camera.position,pulse.value);
@@ -201,6 +206,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
     if(walk)store.update(elapsedSeconds,reduced);
+    if(!walk&&hankou.active)hankou.reset();
     if(!walk&&meal.active)meal.reset();
     if(!walk&&!redraw&&hall.records.active)hall.records.reset();
     hall.records.update(pulse.value);
@@ -217,12 +223,14 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     market.light(water.sunlight.value);
     hall.light(water.sunlight.value);
     alley.light(water.sunlight.value);
+    hankou.update(water.sunlight.value);
     lightTower(water.sunlight.value);
     scene.background.copy(scene.fog.color);
     scene.fog.near=walk?55:490;
     scene.fog.far=walk?185:1450;
   }
   function dispose(){
+    hankou.dispose();
     hall.records.dispose();
     shore.dispose();
     scene.add(labels);
@@ -230,7 +238,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,rice,diner,store,market,hall,promenade,alley,school,flatVisit,court:middle.court,
+    tower,meal,rice,diner,store,market,hall,hankou,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

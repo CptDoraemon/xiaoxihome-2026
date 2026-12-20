@@ -577,6 +577,7 @@ async function start(T,root,options,stage,abort,directWuhan){
         }
         else if(wuhan.hall.records.action())wuhan.hall.records.interact();
         else if(wuhan.market.action())wuhan.market.interact();
+        else if(wuhan.hankou.action())wuhan.hankou.interact();
         else if(wuhan.store.action())wuhan.store.interact();
         else if(wuhan.diner.action())wuhan.diner.interact();
         else if(wuhan.rice.action())wuhan.rice.interact();
@@ -1459,7 +1460,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
       wuhan.court.step(delta,reduced.matches);
-      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.store.action()||wuhan.diner.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.flatVisit.action()));
+      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.hankou.action()||wuhan.store.action()||wuhan.diner.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.flatVisit.action()));
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
       const hint=wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());
@@ -1485,7 +1486,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}
   on(root,'focusout',e=>{if(!hover&&!root.contains(e.relatedTarget))clear()});
   on(window,'blur',clear);
-  on(document,'visibilitychange',()=>{if(document.hidden)wuhan?.hall.records.reset()});
+  on(document,'visibilitychange',()=>{if(document.hidden){wuhan?.hall.records.reset();wuhan?.hankou.reset()}});
   on(window,'keydown',e=>{
     if(journey){
       if(e.code==='Escape')cancelFlight();
@@ -1690,6 +1691,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     get paused(){return paused},
     pause(){
       if(paused||disposed)return;
+      wuhan?.hankou.reset();
       wuhan?.hall.records.reset();
       paused=true;ui.setPaused(true);
       clear();
