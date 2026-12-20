@@ -858,3 +858,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C21 · Supermarket
 
 - Review #grocery. Walk from Wusheng through produce and the staffed checkout lanes to the night market. C22 merged into H14. Next C23.
+
+## Preview Auto quality · 30 fps target
+
+- C21 at 45d80d5. Only the preview engine uses the adjusted quality thresholds across Toronto, Niagara and Wuhan. Keep the standard V2 script and URL unchanged.
