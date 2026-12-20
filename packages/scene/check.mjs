@@ -387,6 +387,22 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('W09','W11','W12','W07');
   walkRoute('H01','H02');
   {
+    const {lakes,body}=city,p=body.position;
+    city.spawn('H02 西北湖公园');
+    for(const path of [lakes.west,lakes.east,[...lakes.west].reverse(),[...lakes.east].reverse()]){
+      for(const [a,b] of path){
+        const n=Math.ceil(Math.hypot(p.x-a,p.z-b)/.069);
+        for(let j=n;j>0;j--)city.move((a-p.x)/j,(b-p.z)/j,0,1/60,false);
+        assert.ok(Math.hypot(p.x-a,p.z-b)<.001,'Lake walk '+[a,b,p.x,p.z]);
+      }
+    }
+    lakes.detail(new T.Vector3(p.x,2,p.z),3);
+    assert.ok(lakes.spray.mesh.visible&&lakes.spray.time.value===3);
+    lakes.detail(new T.Vector3(0,90,0),4);
+    assert.ok(!lakes.spray.mesh.visible&&lakes.spray.time.value===3);
+    console.log('C26 twin shore circuits in both directions and jet culling passed');
+  }
+  {
     const [x,,z]=city.finance.site(0,0),p=city.body.position;
     city.spawn('机场联络桥');
     const approach=streets.find(r=>r.points.at(-1)[0]===x&&r.points.at(-1)[1]===z&&r.points.length===4);

@@ -890,3 +890,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C25.1 · Financial West signage
 
 - H01 uses blue and white China Construction Bank signage. Keep the separate H07 historic frontage intact.
+
+## C26 · Xibeihu
+
+- C25.1 accepted at 4c00753. Review #lakes. Follow both shores in either direction, walk through the flush jet plaza and switch to night for the illuminated water. Independent two-ring shader, no basin. Pedal boats are scenery. C26 pending local review.

@@ -117,7 +117,7 @@ function terraces(kit,root,{length,site,spans},east){
   root.add(mesh);
 }
 
-function willow({rod,rock,cyl},p){
+export function willow({rod,rock,cyl},p){
   cyl(stone,0,.152,0,.49,.308,.49,p);
   cyl(cream,0,.313,0,.525,.067,.525,p);
   cyl(0x617835,0,.354,0,.457,.033,.457,p);

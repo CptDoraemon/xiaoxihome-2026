@@ -383,3 +383,5 @@ version and gets a line in the change log below.
 - H01 · Preview adds Financial West and a walkable bank lobby. Standard V2 and host API unchanged.
 
 - H01 · Preview bank branch signage updated. No host API change.
+
+- H02 · Preview adds Xibeihu waterfront paths and animated ground jets. No host API change.
