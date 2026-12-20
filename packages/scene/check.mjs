@@ -632,6 +632,37 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===-77.2);
     console.log('D4 three bridge lap and requested stop passed');
   }
+  {
+    const t=city.travel,p=city.body.position;
+    const exits=[[-2.57,0],[0,2.12],[-2.18,1.23]];
+    for(const [i,j] of [[0,1],[1,2],[2,1],[1,0]]){
+      const {x,z}=metro[i],dir=Math.sign(j-i);
+      p.set(x+exits[i][0],city.elevation(x,z)+.12,z+exits[i][1]);
+      assert.match(t.action(),/进入/);
+      t.interact();
+      function go(u,v){
+        const a=metro[i];
+        city.move(a.x+u-p.x,a.z+v-p.z,0,.016,false);
+        assert.ok(Math.hypot(p.x-x-u,p.z-z-v)<.01,'miss '+[i,u,v,p.x-x,p.z-z,p.y]);
+      }
+      go(6.8,4.1);go(6.8,-3.76);
+      assert.equal(p.y,-13);
+      go(-3.57,-3.76);go(-3.57,4.2);go(-6.8,4.2);go(-6.8,-3.66);
+      assert.equal(p.y,-17);
+      go(-6.8,-1.8);go(2.68*dir,-1.8);
+      assert.equal(t.action(),'乘车往'+metro[j].name);
+      t.interact();t.update(5);assert.ok(t.subway.riding);t.update(3);
+      assert.ok(!t.subway.riding);
+      const walk=(u,v)=>city.move(metro[j].x+u-p.x,metro[j].z+v-p.z,0,.016,false);
+      walk(-6.8,-2);walk(-6.8,-3.8);walk(-6.8,4.35);
+      assert.equal(p.y,-13);
+      walk(-3.57,4.35);walk(-3.57,-3.75);walk(6.8,-3.75);walk(6.8,4.1);walk(0,4.1);
+      assert.equal(t.action(),'出站');
+      t.interact();
+      assert.ok(!t.locked&&city.clear(p.x,p.z));
+    }
+    console.log('D5 all station pairs on foot and by train passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

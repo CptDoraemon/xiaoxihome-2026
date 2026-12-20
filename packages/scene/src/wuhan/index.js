@@ -259,6 +259,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return park.grade(x,z,landing.grade(x,z,eastBund.grade(x,z,bund.grade(x,z,level))));
   }
   function move(dx,dz,h,dt,reduced){
+    if(travel.subway.active)return travel.subway.move(dx,dz);
     if(travel.locked)return;
     if(travel.mounted){dx*=1.82;dz*=1.82}
     if(middle.court.active()){
@@ -318,6 +319,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
+    if(walk&&travel.subway.active){travel.frame(camera);labels.visible=false;return}
     if(walk&&travel.locked)travel.frame(camera);
     else if(walk&&suite.active)suite.frame(camera);
     else if(walk&&hall.cinema.active){hall.cinema.frame(camera,reduceSigns);body.visible=false}
@@ -390,7 +392,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!walk){market.reset();middle.court.reset();rice.reset();diner.reset();store.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
-    travel.update(walk?elapsedSeconds:0);
+    if(!walk&&travel.locked)travel.reset();
+    travel.update(walk?elapsedSeconds:0,reduced);
     if(!reduced){park.animate(pulse.value);plaza.animate(pulse.value)}
     elapsed+=dt;
     water.clock.value+=dt*(reduced?.4:1);
@@ -418,10 +421,11 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     hall.records.dispose();
     shore.dispose();
     scene.add(labels);
+    scene.add(travel.subway.scene);
     kit.dispose();
   }
   return {wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
-    get location(){return location},
+    get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};

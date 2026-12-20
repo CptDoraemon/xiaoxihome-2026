@@ -488,3 +488,7 @@ version and gets a line in the change log below.
 ## Complete D4 three-bridge double-decker circuit
 
 - Board from the east side of the shared stops or Pangxiejia. C or Jump cycles upper, chase and lower views. Request the next stop with E, or ride back to the departure bay. Full scene and circuit tests passed. Local preview only.
+
+## Connect D5 three underground stations and train interiors
+
+- Use E at any M entrance. Walk the gallery stairs or use E at the landings. On B3 select the left or right doors for the next stop. E at the B1 south exit returns to the street. Tested four directed legs with walking on both ends and full regression. See /packages/scene/wuhan-review.html#metro. Local preview only.
