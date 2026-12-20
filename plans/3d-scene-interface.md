@@ -528,3 +528,7 @@ version and gets a line in the change log below.
 ## Compact location tabs
 
 - Content-width city tabs sit above the card with transparent space around them. The mode heading and Close control stay in the card while the list scrolls.
+
+## Clear city tab surroundings
+
+- Remove the translucent location dialog scrim and shrink the tab row to the buttons. The world is visible directly behind the tabs.

@@ -170,16 +170,13 @@
   margin:auto;width:min(504px,calc(100% - var(--left) - var(--right)));
   height:fit-content;max-height:min(616px,calc(100% - var(--top) - var(--bottom)));
   display:flex;flex-direction:column;overflow:visible;padding:0;
-  background:transparent;border:0;box-shadow:none;isolation:isolate;
-}
-.isles .cities::before{
-  content:"";position:absolute;inset:0;z-index:-1;box-shadow:0 0 0 100vmax #03132380;background:#03132380;
+  background:transparent;border:0;box-shadow:none;
 }
 .isles .cities .panelHead{
   padding:0 6px 0 16px;flex:none;border:1px solid #529ab3;border-bottom:1px solid #77d5fa36;
   border-radius:12px 12px 0 0;font-size:13px;
 }
-.isles .cityTabs{display:flex;flex:none;gap:3px;align-items:flex-end;padding-left:14px;z-index:2}
+.isles .cityTabs{display:flex;flex:none;align-self:flex-start;gap:3px;align-items:flex-end;margin-left:14px;z-index:2}
 .isles .cities .cityTabs .cityTab{
   flex:none;padding:0 18px;position:relative;font-size:15px;letter-spacing:.05em;text-transform:none;
   color:#a4c8db;background:#0b293e;border:1px solid #275066;border-bottom:0;
