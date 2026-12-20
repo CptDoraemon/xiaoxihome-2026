@@ -191,6 +191,30 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     body.rotation.y=PI+PI/3;
     return PI/3;
   }
+  // Travel down the final bearing. The wide shot takes in the foot of
+  // the building before the focus rises to eye height on the terrace.
+  function opening(camera,t){
+    if(t>=5.15)return false;
+    const {smoothstep,lerp}=T.MathUtils;
+    const yaw=PI/3,turn=smoothstep(t,.32,1.95);
+    const push=smoothstep(t,2.15,5.15);
+    const arm=31*smoothstep(t,.68,2.25)*(1-push)**2;
+    const range=245/Math.min(1,camera.aspect);
+    const lift=range*(1-smoothstep(t,.32,2.95))**2;
+    const centre=smoothstep(t,.22,1.95);
+    body.visible=arm>.7||t<2;
+    camera.position.set(p.x*centre+sin(yaw*turn)*arm,(p.y+1.34)*centre+lift+.31*arm,p.z*centre+cos(yaw*turn)*arm);
+    const aim=lift+.31*arm+9.8*smoothstep(arm,0,30);
+    const pitch=lerp(Math.atan2(aim,arm),.144,1-smoothstep(arm+lift,0,4));
+    camera.rotation.set(-lerp(PI/2,pitch,turn),yaw*turn,0,'YXZ');
+    camera.fov=lerp(52,63,turn);
+    camera.near=.055+lift*.003;
+    camera.far=1805+lift;
+    camera.updateProjectionMatrix();
+    scene.fog.near=55+lift;
+    scene.fog.far=185+lift*2;
+    return true;
+  }
   function riverGrade(x,z,level){
     return park.grade(x,z,landing.grade(x,z,eastBund.grade(x,z,bund.grade(x,z,level))));
   }
@@ -348,7 +372,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(labels);
     kit.dispose();
   }
-  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,flightPose,update,move,frame,dispose,clear,traffic,
+  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return location},
     suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

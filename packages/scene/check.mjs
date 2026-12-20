@@ -473,6 +473,27 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(city.arrive(),Math.PI/3);
     assert.ok(suite.active&&suite.clear(p.x,p.z));
     assert.equal(p.y,suite.floor+suite.rise);
+    for(const aspect of [16/9,9/16]){
+      const shot=new T.PerspectiveCamera(63,aspect);
+      let last=Infinity;
+      for(let frame=135;frame<309;frame++){
+        city.opening(shot,frame/60);
+        const dx=shot.position.x-p.x,dz=shot.position.z-p.z;
+        assert.ok(Math.abs(dx*.5-dz*Math.sin(Math.PI/3))<1e-6);
+        assert.ok(Math.hypot(dx,dz)<last,'continuous straight push');
+        last=Math.hypot(dx,dz);
+        if(frame===135){
+          shot.updateMatrixWorld();
+          for(const u of [-2,3.1])for(const v of [-2.36,2.92]){
+            const [x,z]=suite.world(u,v);
+            for(const y of [p.y-19.89,p.y+1.6]){
+              const q=new T.Vector3(x,y,z).project(shot);
+              assert.ok(Math.max(Math.abs(q.x),Math.abs(q.y))<1,'tower framing');
+            }
+          }
+        }
+      }
+    }
     const roofPos=p.clone();
     for(const lift of [0,2,13,1,0])city.flightPose(lift,0);
     assert.equal(roofPos.distanceTo(p),0);

@@ -949,3 +949,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Opened four stone observation galleries directly from the sidewalks. Replaced the Hanyang retaining wall with a continuous sloped bank. Review via B3 and C02. Added four round trips and triangle clearance against the bus route.
 - Rooftop arrival now pushes straight ahead at fixed heading without lateral offset. No change to Toronto travel or the public interface.
+
+## Wuhan preview · full building approach and stone inlays
+
+- Pull back to frame the complete building and push to the terrace along a fixed 300 degree bearing. C31 review includes the wide shot. Test both landscape and portrait tower bounds and straight camera travel. Added slate blue and ochre inlays to all four galleries.

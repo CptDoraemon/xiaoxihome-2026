@@ -70,6 +70,22 @@ export function yangtze(kit,deck,length,width){
     block(ashlar,x-side,2.4,z,.23,.28,1.6);
     block(limestone,x-side*1.123,2.4,z,.04,.055,1.35);
     block(limestone,x,2.74,z,2.54,.2,2.74);
+    // Inlaid stone courses pick up the muted river blue of the trusses.
+    const slate=0x396577,ochre=0xb68556;
+    block(slate,x,2.826,z,2.39,.054,2.58);
+    block(ochre,x,2.638,z,2.42,.033,2.63);
+    block(slate,x,3.514,z,2.26,.052,2.45);
+    block(slate,x,.306,z,2.268,.059,2.493);
+    for(const face of [-1,1]){
+      for(const k of [-1,1]){
+        block(slate,x+face*1.124,1.49,z+k*1.04,.019,1.64,.063);
+        block(slate,x+face*.94,1.49,z+k*1.211,.069,1.64,.019);
+      }
+      block(slate,x,3.235,z+face*1.177,.27,.27,.051).rotation.z=Math.PI/4;
+      block(ochre,x,3.235,z+face*1.21,.134,.134,.028).rotation.z=Math.PI/4;
+      block(slate,x+face*1.09,3.235,z,.051,.27,.27).rotation.x=Math.PI/4;
+      block(ochre,x+face*1.123,3.235,z,.028,.134,.134).rotation.x=Math.PI/4;
+    }
     // Recessed stone flutes between two continuous coping courses.
     block(granite,x,2.89,z,2.26,.12,2.44);
     block(ashlar,x,3.24,z,2.13,.6,2.31);

@@ -1308,7 +1308,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     height=velocity=0;
     yaw=name?wuhan.spawn(name):wuhan.arrive();
     pitch=name ? .16 : .212;
-    arrival=name||reduced.matches?null:{elapsed:0,eye:new T.Vector3()};
+    arrival=name||reduced.matches?null:{elapsed:0};
     distance=5;
     canvas.focus({preventScroll:true});
   }
@@ -1535,28 +1535,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(!walk||reduced.matches||keys.size||pointers.size){arrival=null;return}
       const t=arrival.elapsed;
       arrival.elapsed+=Math.min(delta,.1);
-      if(t>=4.08){arrival=null;return}
-      // Settle above the terrace before pitching toward the skyline.
-      const {smoothstep,lerp}=T.MathUtils;
-      const down=smoothstep(t,.35,2.85),push=smoothstep(t,2.48,4.08);
-      const chase=smoothstep(t,1.14,2.44)*(1-push);
-      const arm=3.22*chase;
-      wuhan.body.visible=arm>.73||t<2;
-      const range=245/Math.min(1,camera.aspect);
-      const lift=Math.expm1(Math.log1p(range)*(1-smoothstep(t,.35,3.14)));
-      arrival.eye.copy(camera.position);
-      camera.position.set(0,0,0).lerp(arrival.eye,smoothstep(t,.25,1.88));
-      camera.position.x+=sin(yaw)*arm;
-      camera.position.z+=cos(yaw)*arm;
-      camera.position.y+=lift+chase*.96;
-      const depression=Math.atan2(lift+1.2*chase,arm);
-      camera.rotation.set(lerp(-depression,.068-pitch,push),yaw*smoothstep(t,.35,2.12),0,'YXZ');
-      camera.fov=lerp(52,63,down);
-      camera.near+=lift*.003;
-      camera.far+=lift;
-      camera.updateProjectionMatrix();
-      wuhan.scene.fog.near+=lift;
-      wuhan.scene.fog.far+=lift*2;
+      if(!wuhan.opening(camera,t))arrival=null;
     }
   }
   function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}
