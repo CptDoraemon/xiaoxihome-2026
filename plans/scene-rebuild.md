@@ -993,3 +993,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C34 · Moshan west ridge
 
 - W10 replaces placeholder steps with fitted stone stairs, forest and a switchback to a rock overlook. Use E to view the Yangtze bridge, E or movement to leave. Check the climb, return and five bridge sightlines. Review at /packages/scene/wuhan-review.html#ridge. Local preview only.
+
+## C35 · Moshan summit pavilion
+
+- Added a timber hexagonal lookout northeast of the W11 junction. Its west-facing openings frame the financial district and Yellow Crane Tower. E cycles both views, movement exits. Review at /packages/scene/wuhan-review.html#pavilion. Check trail clearance and portrait/landscape sightlines. Preview only.

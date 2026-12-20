@@ -522,6 +522,48 @@ const scene=new T.Scene(),map=world(T,scene);
     ridge.trail.forEach(go);
     console.log('C34 west ridge, overlook climb and bridge sightlines passed');
   }
+  {
+    const {pavilion,body:{position:p}}=city;
+    const heading=city.spawn('W11 磨山观景亭');
+    const start=p.clone();
+    const n=100,step=Math.hypot(p.x-pavilion.x,p.z-pavilion.z)/n;
+    function approach(sign){
+      for(let i=0;i<n;i++){
+        const h=p.y;
+        city.move(-sign*Math.sin(heading)*step,-sign*Math.cos(heading)*step,0,1/60,false);
+        assert.ok(Math.abs(h-p.y)<.05,'W11 entrance grade');
+      }
+    }
+    approach(1);
+    assert.ok(Math.hypot(p.x-pavilion.x,p.z-pavilion.z)<.01,'Enter W11');
+    assert.equal(pavilion.action(),'望金融区');
+    const cam=new T.PerspectiveCamera(63,16/9,.055,1800);
+    for(const targets of [[[-29.76,27,-58.64],[43.28,29,-63.45],[53.25,24,-63.52]],[[20.71,11,61.47],[20.71,15,61.47]]]){
+      const {yaw,pitch}=pavilion.interact();
+      cam.rotation.set(-pitch,yaw,0,'YXZ');
+      assert.ok(pavilion.frame(cam));
+      cam.updateMatrixWorld();
+      for(const target of targets){
+        const aim=new T.Vector3(...target);
+        const dir=aim.clone().sub(cam.position);
+        const ray=new T.Raycaster(cam.position,dir.clone().normalize(),.05,dir.length()-5);
+        const hit=ray.intersectObject(city.scene,true).find(h=>h.object.visible&&h.object.material?.visible);
+        assert.ok(!hit,'W11 obstruction toward '+target+' at '+hit?.point.toArray());
+        for(const aspect of [16/9,9/16]){
+          cam.aspect=aspect;
+          pavilion.frame(cam);
+          const q=aim.clone().project(cam);
+          assert.ok(Math.max(Math.abs(q.x),Math.abs(q.y))<1,'W11 framing '+[target,q.x,q.y]);
+        }
+      }
+    }
+    assert.equal(pavilion.action(),'退出观景');
+    approach(-1);
+    assert.ok(p.distanceTo(start)<.01,'Return to summit junction');
+    assert.equal(pavilion.action(),'');
+    assert.ok(!city.clear(pavilion.x+2.1,pavilion.z),'Pavilion railing');
+    console.log('C35 summit entrance, two skyline views and return passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {
