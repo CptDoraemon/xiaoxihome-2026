@@ -1,3 +1,4 @@
+import {cinema} from './cinema.js';
 import {fashionFloor} from './fashion.js';
 import {recordShop} from './record-shop.js';
 import {point} from './layout.js';
@@ -245,6 +246,7 @@ export function minzhong(kit,walls,redraw,body){
   const interior=interiors(kit,root,outline,fixtures);
   const records=recordShop(kit,interior,fixtures[1],levels[1],west,axis,base+levels[1],body);
   const walk=circulation(body,fixtures);
+  const theatre=cinema(kit,interior,fixtures[3],levels[3],west,axis,base+levels[3],body,walk);
   let fill;
   return {
     lights(){
@@ -257,7 +259,7 @@ export function minzhong(kit,walls,redraw,body){
       fill.emissive.set(0x843f19);
     },
     light(sun){fill.emissiveIntensity=.69-.56*sun},
-    ...walk,records,
+    ...walk,records,cinema:theatre,
     detail(eye){
       interior.visible=eye.distanceToSquared(root.position)<36*36;
     }
@@ -480,36 +482,16 @@ function stage({box,rod,ball,cyl,group},hall){
 }
 
 function stores(kit,hall,fixtures){
-  const {group,box,ball,rod}=kit;
+  const {group,box}=kit;
   fashionFloor(kit,hall,fixtures[2],levels[2]);
-  for(const [i,y] of levels.entries()){
-    if(i===1||i===2)continue;
-    const p=group(.36,y,-11.201,hall);
-    box(bronze,0,.94,0,4.788,1.883,.156,p);
-    box(0x432631,0,.88,.092,4.535,1.473,.074,p);
-    const name=['民众乐园','音乐天地','时尚衣橱','环艺电影城'][i];
-    p.name=name+'店面';
-    lettering(kit,p,name,1.673,2.543,.401,.173);
-    fixtures[i].push([-2.08,2.84,10.351,11.53]);
-    if(i===3){
-      for(let j=-9;j<=9;j++)for(const h of [1.434,1.922])ball(bulb,j*.155,h,.201,.034,.034,.042,p);
-      for(const s of [-1,1]){
-        box(wine,s*1.742,.866,.194,.831,1.731,.112,p);
-        box(bulb,s*1.742,1.176,.255,.332,.298,.021,p);
-        rod(gold,[s*1.5,.68,.285],[s*1.5,1.023,.285],.019,p);
-      }
-      box(rose,0,.391,.433,2.32,.782,.693,p);
-      box(gold,0,.801,.433,2.36,.054,.737,p);
-      box(ink,0,1.105,.272,.584,.419,.111,p);
-      lettering(kit,p,'售 票',1.106,.539,.268,.336);
-      for(let j=-5;j<=5;j++)box(j%2?bronze:wine,j*.197,.409,.793,.184,.688,.027,p);
-      box(gold,0,.109,.819,2.31,.042,.048,p);
-      for(let i=0;i<2;i++)box(0xff9aa6,.352+i*.059,.837,.651,.168,.01,.081,p).rotation.y=i*.44;
-    }else{
-      for(const s of [-1,1])windowBay(kit,group(s*1.114,0,.056,p),1.86,.842,1.234,'!#ffd585');
-      box(rose,0,.415,.523,2.48,.83,.517,p);
-      box(ivory,0,.832,.518,2.59,.046,.574,p);
-      lettering(kit,p,'服务台',.514,1.183,.322,.804);
-    }
-  }
+  const p=group(.36,0,-11.201,hall);
+  box(bronze,0,.94,0,4.788,1.883,.156,p);
+  box(0x432631,0,.88,.092,4.535,1.473,.074,p);
+  p.name='民众乐园店面';
+  lettering(kit,p,'民众乐园',1.673,2.543,.401,.173);
+  fixtures[0].push([-2.08,2.84,10.351,11.53]);
+  for(const s of [-1,1])windowBay(kit,group(s*1.114,0,.056,p),1.86,.842,1.234,'!#ffd585');
+  box(rose,0,.415,.523,2.48,.83,.517,p);
+  box(ivory,0,.832,.518,2.59,.046,.574,p);
+  lettering(kit,p,'服务台',.514,1.183,.322,.804);
 }

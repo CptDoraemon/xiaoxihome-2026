@@ -143,7 +143,13 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
-    if(id==='hall'){stopListening();$('#listen').hidden=i!==16}
+    if(id==='hall'){
+      stopListening();
+      $('#listen').hidden=i!==16;
+      slider.max=i>=22?31:120;
+      if(i>=22){slider.value=0;setPlaying(true)}
+      else setPlaying(false);
+    }
     if(id==='hall'&&(i===5||i===14))slider.value=0;
     buttons.forEach((item,j)=>item.setAttribute('aria-pressed',i===j));
     render();
@@ -251,37 +257,43 @@ async function createView(){
     if(mode>=6)city.water.clock.value=seconds;
     if(!walk&&!(mode===6&&angle===5))city.frame(camera,target,false);
     bus.visible=walk||mode===6||mode===7&&guishan!==4||mode===8&&river!==4;
+    camera.far=500;
     camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
-    if(mode===17&&[15,16].includes(hallView()))records.frame(camera,hallView()===15);
+    const show=mode===17?hallView():-1;
+    const cinemaView=city.hall.cinema.preview(camera,({20:'ticket',22:'dusk',23:'night'})[show],seconds);
+    if(mode===17&&[15,16].includes(show))records.frame(camera,show===15);
     else if(mode===17){
-      const [x,z]=sheetPoint([582,529]),y=city.elevation(x,z)+.12;
-      const advance=Math.min(1,seconds/6);
-      const [eye,aim]=[
-        [[-4.69,3.24,9.38],[3.91,4.55,0]],
-        [[-5.31,1.65,0],[1,2.19,0]],
-        [[6.17,1.61,-5.29],[2.16,2.33,-2.13]],
-        [[-.587,1.48,-2.92],[1.02,1.48,-1.53]],
-        [[-.587,1.48,2.92],[1.02,1.48,1.53]],
-        [[-1.45+advance*5.34,1.54,0],[6.1,2.16,-.38]],
-        [[1.69,14.51,7.86],[4.14,8.86,0]],
-        [[3.69,1.37,.34],[7.35,3.28,.38]],
-        [[5.57,1.31,1.36],[5.64,1.12,-1.55]],
-        [[2.31,1.48,2.91],[6.46,2.85,3.62]],
-        [[8.41,4.19,.45],[10.86,3.91,.43]],
-        [[7.84,6.22,1.19],[10.79,6.01,.97]],
-        [[8.58,8.45,.32],[11.21,8.21,.36]],
-        [[7.72,8.63,.26],[5.52,3.52,.4]],
-        [hallTour(Math.min(seconds,26)),hallTour(Math.min(seconds,26)+.79)],
-        null,null,
-        [[8.77,6.12,.28],[10.79,6.05,.28]],
-        [[8.32,6.16,2.77],[10.41,6.02,3.07]],
-        [[8.83,6.19,-1.12],[5.21,6.06,-1.83]]
-      ][hallView()];
-      camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
-      if(hallView()===14&&eye[0]>=9.31)camera.lookAt(x+11.1,y+8.29,z+.36);
-      else if(hallView()===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
-      else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
+      if(!cinemaView){
+        const [x,z]=sheetPoint([582,529]),y=city.elevation(x,z)+.12;
+        const advance=Math.min(1,seconds/6);
+        const [eye,aim]=[
+          [[-4.69,3.24,9.38],[3.91,4.55,0]],
+          [[-5.31,1.65,0],[1,2.19,0]],
+          [[6.17,1.61,-5.29],[2.16,2.33,-2.13]],
+          [[-.587,1.48,-2.92],[1.02,1.48,-1.53]],
+          [[-.587,1.48,2.92],[1.02,1.48,1.53]],
+          [[-1.45+advance*5.34,1.54,0],[6.1,2.16,-.38]],
+          [[1.69,14.51,7.86],[4.14,8.86,0]],
+          [[3.69,1.37,.34],[7.35,3.28,.38]],
+          [[5.57,1.31,1.36],[5.64,1.12,-1.55]],
+          [[2.31,1.48,2.91],[6.46,2.85,3.62]],
+          [[8.41,4.19,.45],[10.86,3.91,.43]],
+          [[7.84,6.22,1.19],[10.79,6.01,.97]],
+          [[8.14,8.36,.54],[11.21,8.21,.72]],
+          [[7.72,8.63,.26],[5.52,3.52,.4]],
+          [hallTour(Math.min(seconds,26)),hallTour(Math.min(seconds,26)+.79)],
+          null,null,
+          [[8.77,6.12,.28],[10.79,6.05,.28]],
+          [[8.32,6.16,2.77],[10.41,6.02,3.07]],
+          [[8.83,6.19,-1.12],[5.21,6.06,-1.83]],
+          null,[[8.37,8.33,2.02],[10.68,8.19,2.51]]
+        ][show];
+        camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
+        if(show===14&&eye[0]>=9.31)camera.lookAt(x+11.1,y+8.29,z+.36);
+        else if(show===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
+        else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
+      }
     }else if(mode===16){
       const [x,z]=sheetPoint([455,505]);
       const [eye,aim]=[
@@ -660,7 +672,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===17&&hallView()>=22?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -668,7 +680,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===17?'C12.4 · 三楼服饰与拍贴机。选「三楼橱窗」「大头贴」「配饰回廊」看细节。二楼仍可在耳机试听台切歌。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===17?'C12.5 · 四楼左右窗口选场取票，收好票后往右走，经过爆米花柜台到四厅入座。按 E 可提前离场，左侧电梯直达一楼。选「护藕使者」预览短片。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;

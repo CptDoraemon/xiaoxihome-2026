@@ -101,6 +101,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     school.reset();
     hall.records.reset();
     hall.reset();
+    hall.cinema.reset();
     middle.reset();
     middle.court.reset();
     flatVisit.spawn();
@@ -115,6 +116,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       if(hypot(dx,dz)<.0001&&!h)return;
       middle.court.reset();
     }
+    if(hall.cinema.active)return;
     if(hall.records.active||market.active||meal.active||rice.active||school.browsing||flatVisit.viewing){
       if(hypot(dx,dz)<.0001&&!h)return;
       hall.records.reset();
@@ -153,7 +155,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
+    if(walk&&hall.cinema.active){hall.cinema.frame(camera,reduceSigns);body.visible=false}
+    else if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
     else if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
     else if(walk&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
@@ -188,7 +191,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     for(const fn of animate)fn(seconds);
   }
   let reduceSigns=false;
-  function update(dt,walk,time,reduced){
+  function update(dt,walk,time,reduced,elapsedSeconds=dt){
     reduceSigns=reduced;
     body.visible=beacon.visible=walk;
     for(const light of flatVisit.beacons)light.visible=walk;
@@ -196,6 +199,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!walk&&meal.active)meal.reset();
     if(!walk&&!redraw&&hall.records.active)hall.records.reset();
     hall.records.update(pulse.value);
+    if(!walk&&!redraw)hall.cinema.reset();
+    else if(walk)hall.cinema.update(Math.min(.25,elapsedSeconds));
     if(!walk){market.reset();middle.court.reset();rice.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);

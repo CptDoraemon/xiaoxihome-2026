@@ -570,6 +570,11 @@ async function start(T,root,options,stage,abort,directWuhan){
           wuhan.court.interact();
         }
         else if(wuhan.school.action())wuhan.school.toggle();
+        else if(wuhan.hall.cinema.action()){
+          clearMovement();
+          const facing=wuhan.hall.cinema.interact();
+          if(facing!==undefined){yaw=facing;pitch=.16}
+        }
         else if(wuhan.hall.records.action())wuhan.hall.records.interact();
         else if(wuhan.market.action())wuhan.market.interact();
         else if(wuhan.rice.action())wuhan.rice.interact();
@@ -1446,23 +1451,23 @@ async function start(T,root,options,stage,abort,directWuhan){
       const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       height=Math.max(0,height+(velocity-=16*dt)*dt);
-      if(wuhan.tower.active)height=0;
+      if(wuhan.tower.active||wuhan.hall.cinema.active)height=0;
       if(!height)velocity=0;
       wuhan.move(x,z,height,dt,reduced.matches);
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
       wuhan.court.step(delta,reduced.matches);
-      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.flatVisit.action()));
+      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.flatVisit.action()));
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
-      const hint=wuhan.court.hint()||(ready?'':wuhan.guide());
+      const hint=wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());
       if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
       if(ui.where.textContent!==wuhan.location)ui.where.textContent=wuhan.location;
       focus.copy(pos);focus.y+=.96;
     }
     ui.timing.hidden=!walk||!wuhan.court.aiming;
     if(!ui.timing.hidden)ui.marker.style.left=wuhan.court.progress()*100+'%';
-    wuhan.update(dt,walk,ui.settings.time,reduced.matches);
+    wuhan.update(dt,walk,ui.settings.time,reduced.matches,delta);
     const tilt=clamp(pitch,walk?-.08:.16,PI/2-.0001);
     const radius=distance*(walk?1:Math.max(1,1.25/camera.aspect));
     camera.fov=walk?63:50;

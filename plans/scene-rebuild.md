@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 third-floor fashion and photo booth ready for review. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 accepted at 2df6598. C12.5 cinema ready for review. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -782,4 +782,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C12.4 · Third-floor fashion
 
 - Review #hall → 三楼服饰 / 三楼橱窗 / 大头贴 / 配饰回廊. The booth and fashion displays are scenery only. The north gallery remains walkable. Check the booth and window collisions on the way up to the fourth floor.
-- Next after approval is C12.5, the cinema.
+## C12.5 · Huanyi cinema
+
+- At the fourth-floor counter, choose the left or right printer for the dusk or evening screening. Interact to examine the pink tickets, then pocket them. Walk past popcorn to the red door. Enter to follow the aisle to row eight. Exit early with the same control or return to the foyer after 31 seconds. The lift left of the counter goes to the first floor.
+- The original silent short 护藕使者 uses animated miniature scenery in an isolated auditorium. Reduced motion skips the camera move and shows a still composition. Review via #hall → 四楼影院 / 粉色电影票 / 爆米花与四厅 / 护藕使者. Local only.

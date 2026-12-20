@@ -954,6 +954,32 @@ const scene=new T.Scene(),map=world(T,scene);
     go(2.71,2.19);go(2.71,3.47);go(8.61,3.47);
     assert.ok(Math.abs(p.y-floor-7.16)<.01);
     circuit();
+    const cinema=city.hall.cinema,cam=new T.PerspectiveCamera(63,16/9,.05,100);
+    const screen=city.scene.getObjectByName('环艺四厅');
+    go(9.38,3.24);
+    assert.ok(!cinema.action()&&cinema.hint().includes('取票'));
+    for(const [u,time] of [[-.18,'18:30'],[.91,'20:30']]){
+      go(9.38,u);
+      assert.ok(cinema.action().includes(time));
+      cinema.interact();assert.equal(cinema.action(),'收好电影票');
+      cinema.frame(cam,false);
+      cinema.interact();go(9.38,2.08);assert.ok(cinema.hint().includes('四厅'));
+      go(9.38,3.24);cinema.interact();assert.ok(screen.visible);
+      cinema.update(17);cinema.frame(cam,false);
+      assert.ok(cam.position.y< -30);
+      assert.equal(cam.far,26);
+      cam.aspect=.48;
+      cinema.frame(cam,true);
+      cam.updateMatrixWorld();
+      for(const x of [-4.8,4.8]){
+        const corner=new T.Vector3(x,screen.position.y+6.07,0).project(cam);
+        assert.ok(Math.abs(corner.x)<1&&Math.abs(corner.y)<1,'portrait screen fit');
+      }
+      cam.aspect=16/9;
+      if(u<0)cinema.interact();else cinema.update(15);
+      assert.ok(!screen.visible&&!cinema.active);
+    }
+    go(8.61,2.19);
     go(8.61,3.47);go(2.71,3.47);go(2.71,4.77);
     go(8.61,4.77);go(8.61,3.47);go(2.71,3.47);go(2.71,0);
     assert.ok(Math.abs(p.y-floor)<.01);
@@ -970,7 +996,12 @@ const scene=new T.Scene(),map=world(T,scene);
     go(2.71,0);
     assert.ok(Math.abs(p.y-floor)<.01,'Reset H15 to street level');
     go(-.98,0);
-    console.log('C12 posters, four storeys, galleries and stair round trip passed');
+    go(2.71,0);go(2.71,3.47);go(8.61,3.47);go(8.61,4.77);go(2.71,4.77);
+    go(2.71,3.47);go(8.61,3.47);go(8.61,-1.43);go(9.47,-1.43);
+    assert.equal(cinema.action(),'直达一楼');
+    cinema.interact();assert.ok(Math.abs(p.y-floor)<.01);
+    go(-.98,0);
+    console.log('C12 posters, four floors, both screenings, early exit, lift and stairs passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
