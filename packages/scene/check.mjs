@@ -388,6 +388,19 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('H04','H05');
   {
     const {site}=city.plaza,p=city.body.position;
+    for(const name of ['武士守护神','开心人头马']){
+      const full=city.scene.getObjectByName(name),lite=city.scene.getObjectByName(name+' LOD');
+      assert.ok(lite.geometry.index.count<full.geometry.index.count*.6);
+      city.plaza.detail(new T.Vector3(0,60,0));
+      assert.ok(lite.visible&&!full.visible);
+      city.plaza.detail(new T.Vector3(...site(4,0,1.6)));
+      assert.ok(!lite.visible&&full.visible);
+      for(const m of [full,lite]){
+        m.geometry.computeBoundingBox();
+        const {min,max}=m.geometry.boundingBox;
+        assert.ok(min.y>.21&&min.y<.26&&max.y>3.9&&max.y<4.3);
+      }
+    }
     const office=new T.Box3().setFromObject(city.scene.getObjectByName('Wuhan Plaza tower'));
     assert.ok(office.max.y>46&&office.min.y>6.9);
     const [x,y,z]=site(0,0);

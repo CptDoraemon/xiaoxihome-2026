@@ -1,3 +1,4 @@
+import {monuments} from './monuments.js';
 import {point} from './layout.js';
 import {label} from './shop-sign.js';
 import {neighbour} from './liuduqiao.js';
@@ -6,97 +7,10 @@ const {PI,sin,cos,abs,hypot}=Math;
 const [x,z]=point([300,328]);
 const depth=.78; // The northern ring road curves toward the back of H04.
 const site=(u,v,h=0)=>[x+u,.12+h,z+v*depth];
-const black=0x18232a,bronze=0x333d42,edge=0x515854,brass=0xc59142;
+const black=0x18232a,bronze=0x333d42,brass=0xc59142;
 const stone=0xc5ae91,ivory=0xffedce,glass=0x355870,light='!#fff2bf',wine=0x812039;
 const rise=3.68,bottom=-3,top=-9.2,run=bottom-top;
 const climb=u=>rise*Math.min(1,Math.max(0,(bottom-u)/run));
-
-// Both figures face the forecourt. Model in profile along the local X axis.
-function monuments(kit,plaza){
-  const {group,ball,rod,box,cyl,rock,cone}=kit;
-  for(const side of [-1,1]){
-    const base=group(2.292,0,2.64*side,plaza);
-    base.scale.z=1/depth;
-    const p=group(0,0,0,base);
-    p.scale.setScalar(.88);
-    p.rotation.y=PI/2+.27*side;
-    cyl(0x645a54,0,.086,0,1.036,.17,.874,p);
-    cyl(0x423f3d,0,.205,0,.917,.09,.793,p);
-    for(const k of [-1,1])ball(light,.61*k,.186,.586,.094,.033,.081,p);
-    const limb=(a,b,r,color=bronze)=>rod(color,a,b,r,p);
-    if(side<0){
-      // Rearing horse, folded forelegs and a rising arrow.
-      ball(black,-.294,1.529,0,.89,.454,.399,p).rotation.z=.42;
-      ball(bronze,-.801,1.282,0,.433,.47,.435,p);
-      limb([-.981,1.484,0],[-1.36,.94,0],.178,black);
-      limb([-1.36,.94,0],[-1.512,.554,.171],.101,black);
-      for(const k of [-1,1]){
-        const a=[-.532+.14*k,.865,k*.245],b=[-.808+.142*k,.571,k*.272];
-        limb([-.812,1.355,k*.182],a,.189);
-        limb(a,b,.103,black);
-        limb(b,[-.707+.142*k,.299,k*.272],.088);
-        box(black,-.66+.142*k,.29,k*.272,.275,.145,.192,p);
-        const knee=[.869+.087*k,1.825+.182*k,k*.248];
-        limb([.225,1.813,k*.192],knee,.128);
-        limb(knee,[.636,1.421+.19*k,k*.271],.074);
-        box(black,.593,1.376+.19*k,k*.271,.195,.163,.159,p).rotation.z=.43;
-      }
-      ball(bronze,.273,2.181,0,.356,.588,.332,p).rotation.z=.21;
-      ball(black,.153,2.578,0,.367,.332,.446,p);
-      ball(bronze,.168,3.042,0,.268,.319,.267,p);
-      rock(black,.1,3.188,-.048,.307,.253,.297,p);
-      ball(edge,.403,3.05,.033,.083,.063,.066,p);
-      for(const k of [-1,1]){
-        ball(edge,.323,3.097,k*.217,.041,.033,.026,p);
-        limb([.354,2.981,k*.158],[.377,2.95,0],.019,black);
-      }
-      const grip=[1.104,3.13,-.11],draw=[.225,2.883,.198];
-      limb([.17,2.68,-.292],grip,.104);
-      limb([.106,2.645,.31],[-.432,2.787,.283],.129);
-      limb([-.432,2.787,.283],draw,.09);
-      for(const h of [grip,draw])ball(bronze,...h,.119,.113,.109,p);
-      const bow=t=>[.74+.407*cos(t)-.264*sin(t),3.03+.111*cos(t)+.909*sin(t),-.115];
-      for(let j=-6;j<6;j++)limb(bow(j*PI/12),bow((j+1)*PI/12),.039,edge);
-      for(const k of [-1,1])limb(bow(k*PI/2),draw,.014,edge);
-      limb(draw,[1.568,3.268,-.194],.023,edge);
-      cone(edge,1.61,3.276,-.204,.073,.211,.073,p).rotation.z=-1.3;
-    }else{
-      for(const k of [-1,1]){
-        const knee=[k*.523,1.079,.186];
-        limb([k*.249,1.814,0],knee,.25);
-        limb(knee,[k*.679,.425,0],.177,black);
-        ball(edge,...knee,.238,.211,.207,p);
-        box(black,k*.679,.374,.117,.412,.248,.624,p);
-        for(let j=0;j<3;j++)box(bronze,k*(.331+j*.042),1.8-j*.152,.067,.518,.162,.777,p);
-        ball(black,k*.517,2.617,0,.339,.252,.369,p);
-        for(let j=0;j<3;j++)box(edge,k*.531,2.652-j*.113,.302,.469,.048,.088,p);
-        const elbow=[k*.717,2.18,.242];
-        limb([k*.558,2.56,0],elbow,.181);
-        limb(elbow,[k*.064,2.122+.132*k,.593],.156);
-        ball(bronze,k*.064,2.122+.132*k,.593,.176,.139,.163,p);
-      }
-      ball(bronze,0,2.307,0,.599,.67,.388,p);
-      for(let j=0;j<4;j++)box(edge,0,2.241+j*.104,.377,.788,.026,.035,p);
-      ball(edge,0,2.453,.401,.13,.127,.031,p);
-      cyl(black,0,1.936,0,.55,.16,.438,p);
-      ball(bronze,0,3.016,0,.313,.371,.292,p);
-      ball(black,0,3.277,0,.42,.289,.403,p);
-      cyl(edge,0,3.207,0,.472,.078,.468,p);
-      cone(black,0,3.639,0,.12,.316,.12,p);
-      for(const k of [-1,1])box(black,k*.125,3.064,.286,.157,.036,.042,p).rotation.z=k*.24;
-      box(edge,0,2.974,.296,.068,.156,.075,p);
-      // The guard rests both hands on the upright dao, point on the plinth.
-      limb([0,1.78,.596],[0,2.504,.596],.073,black);
-      ball(edge,0,2.528,.596,.102,.094,.103,p);
-      box(edge,0,1.791,.596,.702,.106,.207,p);
-      for(const k of [-1,1])ball(black,k*.334,1.817,.596,.086,.092,.111,p);
-      box(black,0,1.124,.596,.326,1.265,.108,p);
-      box(edge,.137,1.124,.657,.056,1.265,.024,p);
-      box(bronze,-.063,1.099,.654,.081,1.214,.016,p);
-      cone(black,0,.375,.596,.171,.27,.058,p).rotation.z=PI;
-    }
-  }
-}
 
 function escalators(kit,g){
   const {group,box,rod}=kit;
@@ -195,7 +109,7 @@ export function wuguang(kit,walls){
     box(ivory,1.95,.008,s*1.195,3.897,.019,.13,g);
     solid(2.292,2.64*s,1.71,1.938,4.24);
   }
-  monuments(kit,g);
+  const sculptureDetail=monuments(kit,g,depth);
   const animate=escalators(kit,g);
   const stock=group(0,0,0,g);
   displays(kit,g,stock);
@@ -331,6 +245,9 @@ export function wuguang(kit,walls){
       if(onBelt(u,v))return h<climb(u)+.13||h>6.66;
       return upper?h<rise+.16||h>6.66:h>rise-.35;
     },
-    detail(camera){stock.visible=hypot(camera.x-x,camera.z-z)<24&&camera.y<13}
+    detail(camera){
+      stock.visible=hypot(camera.x-x,camera.z-z)<24&&camera.y<13;
+      sculptureDetail(hypot(camera.x-x-2.292,camera.z-z,camera.y-2)<19);
+    }
   };
 }

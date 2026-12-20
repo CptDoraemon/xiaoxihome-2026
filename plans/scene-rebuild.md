@@ -874,3 +874,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C24 · Wuhan Plaza
 
 - Review #plaza. Keep the 31 window rows and stepped crown of the office tower above two public levels. Both black statues flank the entrance, dao tip down. North escalator up, south down. Walk around the atrium to the park window. Local review pending.
+
+## C24.1 · Bronze figures
+
+- C24 at ea15a87. Review the rounded helmet, stacked grip and swept blade against the supplied photo. Both sculptures have indexed smooth surfaces and lower-detail distant models.

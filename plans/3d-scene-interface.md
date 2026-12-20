@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H04 · Preview plaza sculptures now switch mesh detail with camera distance. No host API change.
+
 H04 · Wuhan Plaza adds a two-level atrium with powered escalators in the preview. Standard V2 and host API unchanged.
 
 H05 · Wuhan preview adds the park bridge, south crossing and moving fairground rides with reduced motion support. No host API change.
