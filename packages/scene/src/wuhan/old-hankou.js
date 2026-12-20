@@ -316,6 +316,103 @@ function bagong(kit,root){
   };
 }
 
+function streetCorner(kit,root,walls,body){
+  const {T,group,box,rod,cyl,rock,ball}=kit;
+  const corner=group(0,0,0,root);
+  corner.name='街角树荫';
+  // The paved pocket fits between the two paths to the embankment.
+  function pave(points,y,color){
+    const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
+    const mesh=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color}));
+    mesh.rotation.x=-PI/2;
+    mesh.position.y=y;
+    mesh.receiveShadow=true;
+    corner.add(mesh);
+  }
+  pave([[-6.75,9.6],[-1.46,6.94],[.35,7.84],[-.09,9.61],[-6.97,15.64],[-7.71,15.77]],-.02,0xb6a28b);
+  pave([[-6.55,9.77],[-1.48,7.28],[.04,8],[-.38,9.42],[-6.88,15.21],[-7.32,15.26]],-.014,0xdaccad);
+  const seatX=-4.23,seatZ=10.83,yaw=PI-.43;
+  const bench=group(seatX,0,seatZ,corner);
+  bench.rotation.y=yaw;
+  const frame=0x24433d;
+  for(let i=0;i<4;i++){
+    box(i%2?0xb86533:0xd78e47,0,.46,(i-1.5)*.139,1.845,.072,.124,bench);
+    box(i%2?0xb86533:0xd78e47,0,.59+i*.137,-.246-i*.028,1.845,.116,.066,bench).rotation.x=-.19;
+  }
+  for(const s of [-1,1]){
+    const x=s*.739;
+    box(frame,x,.387,0,.084,.074,.568,bench);
+    for(const a of [-1,1]){
+      rod(frame,[x,.414,a*.12],[x,.022,a*.258],.041,bench);
+      box(frame,x,.022,a*.251,.168,.046,.15,bench);
+    }
+    rod(frame,[x,.411,-.238],[x,1.034,-.369],.036,bench);
+    rod(frame,[x,.385,.157],[x,.682,.157],.034,bench);
+    rod(frame,[x,.682,.157],[x,.682,-.279],.034,bench);
+    for(let j=0;j<4;j++)ball(brass,x,.59+j*.137,-.208-j*.028,.017,.017,.017,bench);
+  }
+  for(const a of [-.69,-.23,.23,.69]){
+    walls.push([ox+seatX+a*cos(yaw),oz+seatZ-a*sin(yaw),.259,.259,1.18,true]);
+  }
+  const tree=group(-5.883,0,11.524,corner);
+  cyl(sand,0,.164,0,.834,.346,.834,tree);
+  cyl(cream,0,.346,0,.881,.099,.881,tree);
+  cyl(wood,0,.405,0,.739,.027,.739,tree);
+  walls.push([ox-5.883,oz+11.524,.866,.866,.545,true]);
+  walls.push([ox-5.883,oz+11.524,.209,.209,4.5,true]);
+  rod(0x64402b,[0,.386,0],[.135,2.326,-.046],.192,tree);
+  for(let j=0;j<6;j++){
+    const a=j*PI/3;
+    const x=1.283*cos(a)+.468,z=1.167*sin(a)-.388;
+    rod(0x79543b,[.113,1.845+j*.083,-.037],[x,3.307,z],.094,tree);
+    for(let k=0;k<3;k++){
+      const t=j*2.4+k*2.094;
+      rock([0x538341,0x80a340,0x44794b,0x87a649][(j+k)%4],x+.552*cos(t),3.41+.396*k,z+.53*sin(t),1.021,.781,1.095,tree);
+    }
+  }
+  rock(0x689540,.477,4.648,-.344,1.52,.746,1.346,tree);
+  for(let i=0;i<24;i++){
+    const x=.604*cos(i*PI/12),z=.604*sin(i*PI/12);
+    rock(i%2?0x498151:0x649447,x,.461,z,.155,.124,.169,tree);
+    rock(i%3?0xff9177:cream,x,.564+.03*sin(i),z,.069,.073,.071,tree);
+  }
+  // Low planting follows the river-side edge without narrowing the walking route.
+  for(let j=0;j<4;j++){
+    const x=-5.852+j*.677,z=13.273-j*.584;
+    const border=group(x,0,z,corner);
+    border.rotation.y=.712;
+    box(sand,0,.163,0,.87,.343,.571,border);
+    box(cream,0,.342,0,.881,.062,.612,border);
+    for(let i=-1;i<=1;i++){
+      rock(0x447346,i*.278,.47,0,.259,.206,.247,border);
+      rock(i===0?cream:0xe66353,i*.278,.644,.035,.09,.079,.087,border);
+    }
+    walls.push([ox+x,oz+z,.428,.428,.726,true]);
+  }
+  const [x,z]=[ox+seatX,oz+seatZ];
+  let seated=false;
+  function view(camera){
+    camera.position.set(x+.073,1.332,z-.159);
+    camera.lookAt(ox-1.44,2.029,oz+5.047);
+  }
+  return {
+    get seated(){return seated},
+    action(){
+      const u=body.position.x-x,v=body.position.z-z;
+      return seated?'起身':hypot(u,v)<1.51&&u*sin(yaw)+v*cos(yaw)>.22?'坐下歇会儿':'';
+    },
+    interact(){if(this.action())seated=!seated},
+    reset(){seated=false},
+    frame(camera){
+      if(!seated)return false;
+      view(camera);
+      body.visible=false;
+      return true;
+    },
+    view
+  };
+}
+
 export function oldHankou(kit,walls,body){
   const {group,box,ball,cyl,rod,rock}=kit;
   const root=group(ox,.118,oz),near=group(0,0,0,root);
@@ -346,6 +443,7 @@ export function oldHankou(kit,walls,body){
   building(-.195,-5.594,3.848,4.294,2,0xc58153);
   building(3.973,-5.45,4.383,4.442,3,brick);
   building(8.149,-5.692,3.855,4.056,2,0xab6a46);
+  const rest=streetCorner(kit,root,walls,body);
   const clear=bagong(kit,root);
   // Pavement follows the turn of the public lane. Keep the eastern end open.
   for(const [x,z,w,d] of [[1.402,-.715,16.77,5.73],[-.842,4.542,5.148,5.048],[-4.599,6.689,4.654,2.554]]){
@@ -417,13 +515,14 @@ export function oldHankou(kit,walls,body){
   const player=listeningPlayer(streetTune);
   let evening=false,active=false;
   const close=()=>hypot(body.position.x-ox-1.346,body.position.z-oz+1.954)<3.13;
-  function reset(){active=false;player.stop()}
+  function reset(){rest.reset();active=false;player.stop()}
   return {
-    clear,
-    get active(){return active},
-    action(){return active?'结束听曲':evening&&close()?'听曲':''},
+    clear,rest,
+    get active(){return active||rest.seated},
+    action(){return active?'结束听曲':evening&&close()?'听曲':rest.action()},
     interact(){
-      if(active)reset();
+      if(rest.action())rest.interact();
+      else if(active)reset();
       else if(this.action())active=player.play(0);
     },
     reset,dispose:player.dispose,

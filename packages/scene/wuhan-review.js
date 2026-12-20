@@ -328,6 +328,8 @@ async function createView(){
         else if(show===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
         else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
       }
+    }else if(mode===19&&oldView()===9){
+      city.hankou.rest.view(camera);
     }else if(mode===19){
       const [x,z]=sheetPoint([960,320]);
       const [eye,aim]=[
@@ -338,7 +340,8 @@ async function createView(){
         [[5.94,1.64,.019],[10.64,1.32,2.189]],
         [[8.564,17.74,16.127],[.98,1.227,0]],
         [[12.818,1.874,-.256],[4.129,3.667,3.37]],
-        [[9.723,15.69,7.47],[2.985,2.977,3.681]]
+        [[9.723,15.69,7.47],[2.985,2.977,3.681]],
+        [[-1.624,1.783,7.763],[-4.677,1.584,11.313]]
       ][oldView()];
       camera.position.set(x+eye[0],eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],aim[1],z+aim[2]);
@@ -758,7 +761,10 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     status.textContent='载入失败 · '+error.message;
   }
 });
-if(location.hash==='#bagong'){
+if(location.hash==='#rest'){
+  tabs[19].click();
+  document.querySelectorAll('#hankou button')[8].click();
+}else if(location.hash==='#bagong'){
   tabs[19].click();
   document.querySelectorAll('#hankou button')[6].click();
 }else if(location.hash==='#hankou')tabs[19].click();

@@ -808,6 +808,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## C14 · Old Hankou
 
+- Review #rest for the southwest bench. Approach from the bank side and use E to sit or stand. Movement exits the view.
+
 - Review #hankou or travel to H07. Pass the bank on Nanjing Road, turn onto Jiqing Street and continue east to the riverside path. The bank and food stalls are exterior scenery.
 - The southeast corner opposite the stalls now has a single wedge inspired by Bagong House. Review #bagong from the east or select 三角屋顶. Both public paths remain open. Keep the curved bay and the central stall free of landmark signs.
 - At dusk and night, use E near the seated musicians to start or stop an original synthesised tune. Leaving, travelling, pausing or hiding the scene stops playback. The review page has a separate audition button under 排档听曲.

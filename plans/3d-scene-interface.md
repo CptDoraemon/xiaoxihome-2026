@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H07 bench · Preview reuses the interaction control for the shaded seat on the path to the river. No host API change.
+
 H07 corner · The Wuhan preview uses the same triangular facade boundary for camera and walking clearance at Bagong House. No host API change.
 
 H07 · Wuhan preview adds an optional street performance using the existing interaction prompt. The short instrumental loop is synthesised on request and stops on pause. No host API change.
