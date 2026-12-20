@@ -920,3 +920,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C31.1 · Lake suite
 
 - Supersedes the exterior-only scope for W06. The teal tower has a tenth-floor studio, balcony and roof access. Use the entrance lift, walk right on the balcony to the stairs and return by the same route. The bench faces the lake. Review #garden.
+
+## C31.2 · Wuhan walk camera
+
+- Keep the original arm limit and rotate the lens through the remaining upward drag, up to 1.22 radians. Standard V2 is unchanged.

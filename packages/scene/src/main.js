@@ -1488,6 +1488,8 @@ async function start(T,root,options,stage,abort,directWuhan){
     camera.updateProjectionMatrix();
     camera.position.set(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt)).multiplyScalar(radius).add(focus);
     camera.lookAt(focus);
+    // Keep the chase arm above ground and aim higher with the lens alone.
+    if(walk&&pitch<tilt)camera.rotateX(tilt-pitch);
     wuhan.frame(camera,focus,walk);
   }
   function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}
