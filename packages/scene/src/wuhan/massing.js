@@ -16,7 +16,6 @@ import {arterial} from './arterial.js';
 const masses={
  H01:[[426,177,32,43,37],[484,145,42,40,65],[553,158,38,45,43],[525,193,49,22,12]],
  H03:[[942,134,35,63,57],[1027,112,43,50,44],[1053,180,30,42,32],[992,175,41,25,18]],
- H04:[[260,320,79,14,15],[251,341,112,19,13],[208,329,16,14,12]],
  W06:[[1094,607,14,17,33],[1135,578,22,25,45]],
  W08:[[841,882,25,16,5]]
 };
@@ -119,7 +118,7 @@ export function buildStudy(T,kit){
   const runway={origin:[rx,.08,rz],yaw,boardingYaw:yaw};
   // Temporary entry flags are separate from the aerial survey layer.
   for(const {id,name,entry:[x,z,a],center:[cx,cz]} of parcels){
-    if(!['H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H15','H16','H17','H19','H20','W01','W02','W03','W04','W05'].includes(id)){
+    if(!['H04','H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H15','H16','H17','H19','H20','W01','W02','W03','W04','W05'].includes(id)){
       let dx=1.45*Math.cos(a),dz=-1.45*Math.sin(a);
       if(roadDistance(x+dx,z+dz)<3.5){
         dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
@@ -129,7 +128,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H17','H19','H20','W02','W03','W04','W05'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H04','H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H17','H19','H20','W02','W03','W04','W05'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

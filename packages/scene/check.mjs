@@ -387,6 +387,33 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('W09','W11','W12','W07');
   walkRoute('H04','H05');
   {
+    const {site}=city.plaza,p=city.body.position;
+    const office=new T.Box3().setFromObject(city.scene.getObjectByName('Wuhan Plaza tower'));
+    assert.ok(office.max.y>46&&office.min.y>6.9);
+    const [x,y,z]=site(0,0);
+    for(const s of [-1,1])assert.ok(!city.clear(x+2.292,z+2.06*s));
+    assert.ok(city.clear(x+2.292,z));
+    for(const fps of [20,60,120]){
+      city.spawn('H04 武汉广场购物中心');
+      const walk=(a,b)=>{
+        const n=Math.ceil(Math.hypot(a,b)*20);
+        for(let i=0;i<n;i++)city.move(a/n,b/n,0,1/fps,false);
+      };
+      const wait=()=>{for(let j=0;j<fps*6;j++)city.move(0,0,0,1/fps,false)};
+      walk(0,z-p.z-.616);walk(-8,0);
+      wait();
+      assert.ok(Math.abs(p.y-y-3.68)<.01,'Up escalator '+[p.x-x,p.z-z,p.y]);
+      walk(-10.2-(p.x-x),0);walk(0,-1.134);walk(8.8,0);walk(0,1.75);
+      assert.ok(Math.hypot(p.x-x+1.4,p.z-z)<.01,'Park window '+[p.x-x,p.z-z]);
+      walk(0,1.75);walk(-8.8,0);walk(0,-1.134);walk(1.21,0);
+      wait();
+      assert.ok(Math.abs(p.y-y)<.01);
+      walk(7.8,0);
+      assert.ok(p.x>x+4.51,'East entrance');
+    }
+    console.log('C24 statues, paired escalators and park window at 20/60/120 Hz passed');
+  }
+  {
     const {park,body}=city,{site,fun}=park;
     const p=body.position;
     p.set(...site(-7,0));

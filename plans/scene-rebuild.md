@@ -869,4 +869,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## C23 · Zhongshan Park
 
-- C21.1 at e30f822. Review #park. Walk west gate to the arch then south across to H09. Animated rides are scenic. C21.1 and C23 pending local review.
+- C21.1 at e30f822. Review #park. Walk west gate to the arch then south across to H09. Animated rides are scenic. C21.1 and C23 accepted through 60fe260.
+
+## C24 · Wuhan Plaza
+
+- Review #plaza. Keep the 31 window rows and stepped crown of the office tower above two public levels. Both black statues flank the entrance, dao tip down. North escalator up, south down. Walk around the atrium to the park window. Local review pending.
