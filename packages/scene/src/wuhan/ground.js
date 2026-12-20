@@ -1,7 +1,7 @@
 import {southBank} from './hanyang-ground.js';
 import {westTurf} from './west-ridge.js';
 import {stairOpening} from './pangxiejia.js';
-import {line,islands,parcels,contains} from './layout.js';
+import {line,bay,islands,parcels,contains} from './layout.js';
 import {elevation,sea,lakeLevels} from './ring.js';
 
 export function land(x,z){
@@ -117,7 +117,24 @@ export function ground(T,kit){
     }
   }
   for(const {name,rim,holes} of islands){
-    surface(rim,name==='武昌'?[...holes,stairOpening]:holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
+    if(name==='武昌'){
+      // Cut the lake all the way to the outside. Skip the spillway edge
+      // when building retaining walls, so water can flow over the lip.
+      const loop=holes[0],lip=loop.indexOf(bay[12]);
+      const coast=[...loop.slice(0,lip+1).reverse(),...loop.slice(lip+1).reverse()];
+      const turn=rim.findIndex(([x,z])=>x>bay[12][0]&&z<bay[12][1])+1;
+      const shape=[...rim.slice(0,turn),...coast,...rim.slice(turn)];
+      surface(shape,[stairOpening],0xd9d7ca,0);
+      let length=0;
+      segments(shape,(x,z,u,v)=>{
+        const i=coast.findIndex(([a,b])=>x===a&&z===b);
+        const lakeEdge=i>=0&&i<coast.length-1;
+        wall(x,z,u,v,lakeEdge&&Math.min(x,u)>87,lakeEdge?-Infinity:length);
+        length+=Math.hypot(u-x,v-z);
+      });
+      continue;
+    }
+    surface(rim,holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
     let distance=0;
     segments(rim,(x,z,u,v)=>{
       wall(x,z,u,v,name==='汉阳',distance);

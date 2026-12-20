@@ -31,8 +31,12 @@ const hanyangRim=[
   [-100.35,60.76],[-99.4,52.5],[-96.5,45],[-92,42],[-88,41.3],[-79,42],[-71,40],
   [-62,40.3],[-55,38.4],[-51,38.8],[-50,40.8],[-52,44.8],[-53,49],[-54,54],[-58.5,57],[-58.75,64],[-59.65,69.2],[-63.4,73.25],[-69,74.25],[-85.5,75],[-92.8,74.2],[-98,70.6],[-100.15,65]
 ];
+// The bay shares East Lake's level. Its two eastern vertices are the spillway.
+export const bay=line('1149,748 1174,755 1195,751 1215,743 1236,741 1264,750 1281,762 1300,767 1315,772 1326,782 1345,787 1361,789 1377,786 1377,807 1358,804 1343,808 1326,816 1312,824 1292,825 1272,820 1259,811 1243,803 1227,803 1209,805 1186,794 1168,786 1147,783 1136,774');
+const lake=surveyIslands[2].holes[0];
+const eastLake=[...lake.slice(0,8),...bay,...lake.slice(9)];
 export const islands=surveyIslands.map((island,i)=>i===0
-  ?{...island,rim:[[-89.04,22.4],...island.rim.slice(1)]}:i===1?{...island,rim:hanyangRim}:i===3
+  ?{...island,rim:[[-89.04,22.4],...island.rim.slice(1)]}:i===1?{...island,rim:hanyangRim}:i===2?{...island,holes:[eastLake]}:i===3
   ?{...island,rim:island.rim.map(atAirport)}:island);
 
 // Order is stable for the travel menu. A bridge heading always points towards its second bank.
@@ -111,6 +115,9 @@ const blocks=[
   ['W11','磨山观景亭','ridge','1078,914 1153,809 1229,751 1303,817 1225,925 1142,944',[1185,867,'NW'],[1198,831]],
   ['W12','东岭森林','ridge','1186,702 1185,612 1289,537 1327,506 1364,740 1358,861 1253,984 958,1069 936,972 1024,957 1197,961 1337,864 1292,751',[1296,704,'SW'],[1280,655]]
 ];
-export const parcels=blocks.map(([id,name,use,outline,[u,v,heading],center])=>({
+export const surveyParcels=blocks.map(([id,name,use,outline,[u,v,heading],center])=>({
   id,name,use,outline:line(outline),entry:[...point([u,v]),headings[heading]],center:point(center)
 }));
+
+export const parcels=surveyParcels.map(p=>p.id==='W11'?{...p,
+  outline:line('1078,914 1153,809 1229,817 1303,837 1225,925 1142,944')}:p);

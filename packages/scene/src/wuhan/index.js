@@ -1,3 +1,4 @@
+import {moshanBay,bayFloor} from './moshan-bay.js';
 import {tiemenguan} from './qingchuan.js';
 import {officeWindows} from './office-windows.js';
 import {batchFrontages,distanceDetail} from './distance-detail.js';
@@ -55,6 +56,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const shore=ground(T,kit);
   const water=lake(T,scene,{height:sea,shore});
   fillLakes(T,scene);
+  moshanBay(kit);
   const {gate,runway,terminal,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   const scenic=tiemenguan(kit,body);
@@ -173,6 +175,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function clear(x,z,streetLevel=true){
     if(!streetLevel&&suite.active)return suite.clear(x,z);
     if(!scenic.clear(x,z,streetLevel))return false;
+    if(bayFloor(x,z)!==undefined)return true;
     const terrace=pavilion.surface(x,z);
     if(terrace!==undefined)return terrace!==null;
     const ledge=ridge.surface(x,z);
@@ -374,7 +377,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       if(sign){dx+=correction*c;dz-=correction*s}
     }
     pedestrian.move(dx+(h?0:plaza.carry(x,z,dt)),dz,0);
-    const ground=scenic.footing(p.x,p.z)??pavilion.surface(p.x,p.z)??ridge.surface(p.x,p.z)??grocery.floors.floor(p.x,p.z,junction.grade(p.x,p.z,riverGrade(p.x,p.z,elevation(p.x,p.z))));
+    const ground=bayFloor(p.x,p.z)??scenic.footing(p.x,p.z)??pavilion.surface(p.x,p.z)??ridge.surface(p.x,p.z)??grocery.floors.floor(p.x,p.z,junction.grade(p.x,p.z,riverGrade(p.x,p.z,elevation(p.x,p.z))));
     const groundY=hall.floor(p.x,p.z,market.floor(p.x,p.z,promenade.floor(p.x,p.z,ground)));
     const grade=plaza.floor(p.x,p.z,middle.floor(p.x,p.z,rice.floor(p.x,p.z,groundY)));
     p.y=(bridgeGallery(p.x,p.z)??flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12)+h;

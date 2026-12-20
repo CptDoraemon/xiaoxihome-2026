@@ -2,7 +2,7 @@ import {paintHankou,streetGardens} from './hankou-streets.js';
 import {craneWalk} from './yuemachang.js';
 import {wusheng} from './wusheng.js';
 import {atAirport,point,parcels,islands} from './layout.js';
-import {elevation,sea,hikes,station,route} from './ring.js';
+import {elevation,sea,hikes,surveyHikes,station,route} from './ring.js';
 
 const {hypot,cos,sin,atan2,PI}=Math;
 const doors=new Map(parcels.map(p=>[p.id,p.entry.slice(0,2)]));
@@ -85,8 +85,13 @@ function network(trails,...airport){
 }
 // A4.7 surveyed the temporary airport service road. The finished hall
 // replaces it with a pedestrian forecourt on the same bridge landing.
-export const surveyStreets=()=>network(hikes.slice(0,4),['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
+export const surveyStreets=()=>network(surveyHikes.slice(0,4),['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
 export const streets=network(hikes);
+const loop=streets.find(r=>r.kind==='lake').points;
+loop.splice(8,1,point([1164,796]),point([1173,742]));
+export const crossingsOnLake=[
+  [loop[8],loop[9],0,2.18],[hikes[1][2],hikes[1][3],7,1.98],[hikes[0][10],hikes[0][11],4,2.05]
+];
 streets.push({kind:'access',points:path('277,195 265,194 256,201').map(atAirport),width:styles.access[0]});
 
 export const metro=[
@@ -199,6 +204,7 @@ export function buildStreets(kit,flat,solid,walls,links){
       // Qingchuan Avenue owns the last block. The market paving owns H14.
       if(kind==='street'&&x===marketX&&z>marketZ)continue;
       if(kind==='lane'&&inside(x,z)&&(!i||inside(...prev)))continue;
+      if(i&&crossingsOnLake.some(([a,b])=>a[0]===prev[0]&&a[1]===prev[1]&&b[0]===x&&b[1]===z))continue;
       if(i&&kind==='street')segment(prev,[x,z],width+1.55,stone,.018);
       if(i){
         const [a,b]=prev,dx=x-a,dz=z-b,len=hypot(dx,dz);

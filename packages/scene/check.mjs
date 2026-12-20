@@ -649,6 +649,22 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(Math.hypot(p.x-x,p.z-z)<.01,'East forest path');
     }
     console.log('C36 east forest descent and return passed');
+    const {crossingsOnLake}=await import('./src/wuhan/streets.js');
+    const {bayFloor}=await import('./src/wuhan/moshan-bay.js');
+    for(const [[a,b],[u,v],height] of crossingsOnLake){
+      p.set(a,height+.12,b);
+      for(let i=1;i<=160;i++){
+        const t=i<=80?i/80:(160-i)/80;
+        city.move(a+(u-a)*t-p.x,b+(v-b)*t-p.z,0,.02,true);
+        assert.ok(Math.abs(p.y-height-.12)<.04,'Footbridge step '+[i,p.y]);
+      }
+      assert.ok(Math.hypot(p.x-a,p.z-b)<.01);
+    }
+    for(const at of [[1208,774],[1258,783],[1311,797],[1364,798]]){
+      const [x,z]=sheetPoint(at);
+      assert.ok(!land(x,z)&&!city.clear(x,z)&&bayFloor(x,z)===undefined);
+    }
+    assert.ok(city.scene.getObjectByName('磨山瀑布'));
   }
   {
     const {travel:t,body:{position:p}}=city;

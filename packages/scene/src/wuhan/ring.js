@@ -15,7 +15,7 @@ export const ridges=[[855,997,14,12,13],[1185,867,17,14,24],[1296,704,12,16,17]]
 const clamp=t=>min(1,max(0,t));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
 // Surveyed trail landings [sheet x, sheet z, rise above the lake plain].
-export const hikes=[
+export const surveyHikes=[
   [[824,898,0],[842,937,0],[903,935,1],[977,974,2],[1051,962,3],[1104,923,6],[1153,919,11.5],[1185,867,17],
    [1272,882,8],[1339,818,5],[1360,756,4],[1346,708,6],[1296,704,10],[1308,634,4],[1267,590,1],[1240,559,0]],
   [[1296,704,10],[1287,742,8],[1259,771,6],[1282,824,7],[1272,882,8]],
@@ -23,12 +23,19 @@ export const hikes=[
   [[842,937,0],[807,962,2.7],[855,997,6],[910,974,4],[903,935,1]],
   [[1259,771,6],[1229,755,4],[1207,780,2],[1179,773,0]]
 ].map(path=>path.map(([u,v,h])=>[...point([u,v]),h]));
-const cuts=hikes.flatMap(path=>path.slice(1).map(([u,v,h],i)=>{
+const trail=points=>points.map(([u,v,h])=>[...point([u,v]),h]);
+export const hikes=[
+  [...surveyHikes[0].slice(0,9),...trail([[1339,842,5],[1347,822,4],[1347,772,4]]),...surveyHikes[0].slice(10)],
+  trail([[1296,704,10],[1287,742,8],[1281,752,7],[1281,839,7],[1272,882,8]]),
+  surveyHikes[2],surveyHikes[3],
+  trail([[1281,752,7],[1240,724,4],[1198,733,2],[1173,742,0]])
+];
+const benches=paths=>paths.flatMap(path=>path.slice(1).map(([u,v,h],i)=>{
   const [x,z,y]=path[i],dx=u-x,dz=v-z;
   const landing=1.25/hypot(dx,dz);
   return {x,z,y,dx,dz,dy:h-y,from:y===17?landing:0,to:h===17?1-landing:1,inv:1/(dx*dx+dz*dz)};
 }));
-function relief(x,z,base){
+function relief(x,z,base,cuts){
   if(x<12||z< -3||z>66+bankShift[1])return base;
   // Cut a bench into the slopes, fading into natural ground past the trail.
   let best=16,sum=0,weights=0;
@@ -48,6 +55,7 @@ function relief(x,z,base){
 
 
 export function buildRing(crossings,shift){
+  const cuts=benches(shift?[...hikes,[[...point([1164,796]),0],[...point([1173,742]),0]]]:surveyHikes);
   const nodes=[
     [149,889,8],[611,977.935,4.65],[585,896,5],[625,854,9],[715,780,10],
     [858,701,12],[964,641,10],[1054,585,10],[1192,477,8],[1322,460,5],
@@ -175,12 +183,18 @@ export function buildRing(crossings,shift){
         const r=hypot((x-u)/w,(z-v)/d);
         h=max(h,(peak-7)*smooth((1.35-r)/1.1));
       }
+      if(shift&&x>55){
+        // Stretch the south face from its existing summit, without a second maximum.
+        const [px,pz]=ridges[1], [ex,ez]=ridges[2];
+        if(z>pz)h=max(h,17*smooth(1-hypot((x-px)/36,(z-pz)/34)));
+        if(x>ex)h=max(h,10*smooth(1-hypot((x-ex)/18,(z-ez)/25)));
+      }
       mountain=h*max(edge,east)*smooth((v-1)/8)*smooth((u-12)/6);
     }
     // Old town slopes to the waterfront. Leave the campus and airport level.
     const plain=-1.65*smooth((v+29)/36)*smooth((u+68)/34)*smooth((37-v)/11)*smooth((26-u)/34);
     const local=cells.get(key(x,z));
-    if(!local)return relief(x,z,plain+mountain);
+    if(!local)return relief(x,z,plain+mountain,cuts);
     let best=400,y=0,closest;
     for(const {p,q,dx,dz,inv} of local){
       const u=x-p.x,v=z-p.z,t=clamp((u*dx+v*dz)*inv);
@@ -210,11 +224,11 @@ export function buildRing(crossings,shift){
       const boulevard=west+(plain-west)*smooth((x+79)/19);
       base+=(boulevard-base)*fade;
     }
-    if(v<22||u>8)return relief(x,z,base+mountain);
+    if(v<22||u>8)return relief(x,z,base+mountain,cuts);
     const [a,b]=summits[x<-49?0:1];
     const peak=x<-49?7:6;
     const hill=smooth((13-hypot(x-a,z-b))/9.5)*smooth((v-23)/6);
-    return relief(x,z,base+(peak-base)*hill*smooth((d-3.55)/4.2));
+    return relief(x,z,base+(peak-base)*hill*smooth((d-3.55)/4.2),cuts);
   }
   function roadDistance(x,z){
     let d=Infinity;

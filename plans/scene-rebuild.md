@@ -1133,3 +1133,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Separated overlapping feeder roads, shoulders, crosswalks and trail junctions. Reshaped both Qingchuan approaches to meet the oblique bridge section. Checked the through lanes and sidewalks on both banks, taxi motion, the Tiemenguan staircase and battlements. Surface sampling covered the road network plus local approaches. Short intersections remain where grades cross.
 - Rebuilt the south Carrefour wall around glazed openings on both floors, keeping the shelf headers below the first window. Added opening rays and 16 bridge seam checks. Full scene regression passed. Reviewed representative junctions, tower and supermarket in Orbit. No API changes.
+
+## Moshan 04 - lake and trails
+
+- Cut an east-facing bay into the active island, sharing East Lake water with a two-stage fall. Extended the main south slope and eastern woods. Three timber crossings reconnect the loops, with a cantilevered viewing deck at the outlet.
+- Kept the original parcel and trail data for the A4.7 survey. Checked chamber and tower sightlines, ring access, return walks on each footbridge and water exclusion. Scene API unchanged.

@@ -1,5 +1,6 @@
 import {elevation} from './ring.js';
 import {streets} from './streets.js';
+import {land} from './ground.js';
 import {parcels,contains} from './layout.js';
 import {label} from './shop-sign.js';
 
@@ -15,7 +16,7 @@ export function eastForest(kit,walls){
   const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<550;i++){
     const x=95+26*rnd(),z=8+45*rnd();
-    if(!contains(outline,x,z))continue;
+    if(!land(x,z)||!contains(outline,x,z)||x>111&&z>39&&z<43)continue;
     let gap=Infinity;
     for(const s of segments){
       const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)*s.inv));
@@ -36,7 +37,20 @@ export function eastForest(kit,walls){
       part('fir',[0x19564a,0x337557,0x64984c][j],x,y+(.8+j*.36)*h,z,w,h,w,root).rotation.y=i+j;
     }
   }
-  for(const [x,z,a,line,next] of [[108.9,26.5,2.7,'东岭森林','栈道 · 西岭'],[103.99,36,2.5,'栈道 ↘','西岭 ↙'],[95.35,33.65,-.8,'东岭 ↑','← 环湖']]){
+  // Extend woodland from the main peak down the southern apron.
+  for(let i=0;i<238;i++){
+    const x=63+rnd()*54,z=49+rnd()*31;
+    if(!land(x,z)||elevation(x,z)<.24)continue;
+    if(segments.some(s=>{
+      const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)*s.inv));
+      return Math.hypot(a-t*s.dx,b-t*s.dz)<s.r+1.16;
+    }))continue;
+    const y=elevation(x,z),h=1.08+1.24*rnd();
+    box(0x765438,x,y+.35*h,z,.15,h,.15,root);
+    walls.push([x,z,.094,.094,y+1.5*h]);
+    for(let k=0;k<2;k++)part('fir',[0x2f7254,0x639151][k],x,y+(.74+k*.42)*h,z,h*(.53-k*.13),h,h*(.53-k*.13),root);
+  }
+  for(const [x,z,a,line,next] of [[108.9,26.5,2.7,'东岭森林','栈道 · 西岭'],[102.6,30.1,2.5,'栈道 ↘','西岭 ↙'],[95.35,33.65,-.8,'东岭 ↑','← 环湖']]){
     const p=group(x,elevation(x,z),z,root);
     p.rotation.y=a;
     box(0x694832,0,.43,0,.14,2.5,.14,p);
