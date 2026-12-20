@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H15 lift revision · Boarding and arrival run automatically after interaction. Reduced motion bypasses the ride. The open stair passage, indoor furnishings and facade remain local to the Wuhan preview.
+
 H15 interior revision · The existing interaction control now operates the same express lift from the 1F service desk and 4F cinema. No host API change.
 
 C12.5 · In the Wuhan preview, the existing interaction control handles fourth-floor ticket pickup, screenings, early exit and the lift. The short is rendered locally with the Wuhan scene. No host interface or standard scene change.

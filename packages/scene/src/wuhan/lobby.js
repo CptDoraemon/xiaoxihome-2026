@@ -1,5 +1,4 @@
 import {label} from './shop-sign.js';
-import {liftDoors} from './cinema.js';
 
 const {PI,sin,cos}=Math;
 const green=0x126260,navy=0x203654,brass=0xd5a454,white=0xfff1ce,black=0x242335;
@@ -8,12 +7,61 @@ export const trim=[green,navy,rose,plum];
 export const tile=[0xe0deca,0x98b8c7,0xe1b9c4,0x893953];
 const accents=[0x57c2ac,0x49b4de,0xff92a3,0xe6ab55];
 
+// Keep both the stair landings and the narrow northern gallery open.
+function amenities(kit,p,level,blocks){
+  const {box,rock,cyl,rod}=kit;
+  function pot(x,d,size,tall){
+    const z=-d,r=.197*size,h=.394*size;
+    blocks.push([x-r,x+r,d-r,d+r]);
+    cyl(trim[level],x,h*.52,z,r,h,r,p);
+    cyl(brass,x,h*.117,z,r*1.02,h*.088,r*1.02,p);
+    cyl(white,x,h,z,r*1.113,h*.151,r*1.113,p);
+    cyl(0x462d23,x,h*1.079,z,r*.97,.012,r*.97,p);
+    const leaves=[0x437c45,0x8aba54,0x2a7048,0x609445];
+    for(let j=0;j<13;j++){
+      const a=j*2.4+x,k=j/13,bend=.17+.93*k;
+      const length=size*(tall?.81:.466)*(1-k*.29);
+      const dx=sin(a)*sin(bend),dz=cos(a)*sin(bend);
+      const y=h+length*.72*cos(bend);
+      const u=x+dx*length*.49,v=z+dz*length*.49;
+      rod(0x467d43,[x,h,z],[u,y,v],.009*size,p);
+      rock(leaves[j%4],u,y,v,.076*size,length*.391,.043*size,p).rotation.set(bend,a,0,'YXZ');
+    }
+  }
+  function bin(x,d){
+    blocks.push([x-.194,x+.194,d-.176,d+.176]);
+    box(black,x,.352,-d,.376,.661,.346,p);
+    box(trim[level],x,.288,-d,.388,.477,.355,p);
+    box(brass,x,.069,-d,.396,.031,.36,p);
+    box(brass,x,.663,-d,.403,.049,.361,p);
+    for(const s of [-1,1]){
+      box(0x111820,x,.578,-d+s*.175,.291,.074,.013,p);
+      box(white,x,.323,-d+s*.181,.091,.092,.011,p);
+      box(white,x,.389,-d+s*.181,.118,.017,.011,p);
+      for(let j=-1;j<=1;j++)box(trim[level],x+.023*j,.327,-d+s*.19,.009,.068,.008,p);
+    }
+  }
+  pot(1.862,1.976,.96,level!==2);
+  if(!level){
+    pot(-1.462,1.896,1.06,true);
+    pot(1.784,9.941,.884,false);
+    pot(-1.718,3.665,.92,false);
+    bin(-1.743,7.716);
+    bin(3.52,9.95);
+  }else{
+    pot(-1.374,1.745,.82,false);
+    pot(5.329,8.07,1.03,true);
+    bin(4.124,9.688);
+  }
+}
+
 // Inside faces follow the same tapered outline as the street facade.
-export function galleries(kit,hall,outline,levels){
+export function galleries(kit,hall,outline,levels,fixtures){
   const {box,group,cyl,rod,ball}=kit;
   for(const [i,y] of levels.entries()){
     const band=trim[i],accent=accents[i],h=(levels[i+1]??9.24)-y-.125;
     const floor=group(0,y,0,hall);
+    amenities(kit,floor,i,fixtures[i]);
     floor.name=['一楼门厅','二楼音乐回廊','三楼时装回廊','四楼影院回廊'][i];
     for(const [j,[u,d]] of outline.entries()){
       const [v,e]=outline[(j+1)%outline.length];
@@ -112,7 +160,6 @@ export function lobby(kit,hall,fixtures){
   p.name='民众乐园店面';
   fixtures.push([-2.11,3.907,10.243,11.53]);
   box(green,.523,1.354,0,5.873,2.708,.16,p);
-  liftDoors(kit,p,true);
   box(brass,.52,2.594,.146,5.79,.081,.124,p);
   box(light,.52,2.532,.13,5.77,.027,.064,p);
   for(let j=0;j<19;j++){

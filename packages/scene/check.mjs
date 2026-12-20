@@ -1006,15 +1006,32 @@ const scene=new T.Scene(),map=world(T,scene);
     go(2.71,3.47);go(8.61,3.47);go(8.61,-1.43);go(9.47,-1.43);
     assert.equal(cinema.action(),'直达一楼');
     const liftX=p.x;
-    cinema.interact();assert.ok(Math.abs(p.y-floor)<.01);
+    function ride(up){
+      cinema.interact();
+      assert.ok(cinema.active&&!cinema.action());
+      const car=hall.getObjectByName('民众乐园轿厢');
+      const before=p.y;
+      cinema.update(2.8);
+      cinema.frame(cam,false);
+      assert.ok(car.visible&&cam.layers.mask===2);
+      assert.ok(Math.abs(p.y-before-(up?3.58:-3.58))<.001);
+      cinema.update(2.8);
+      assert.ok(!car.visible&&!cinema.active);
+    }
+    ride(false);assert.ok(Math.abs(p.y-floor)<.01);
     assert.ok(Math.abs(p.x-liftX)<.2);
     assert.equal(cinema.action(),'直达四楼影院');
-    cinema.interact();
+    ride(true);
     go(9.41,.33);
     assert.ok(Math.abs(p.y-floor-7.16)<.01);
     assert.ok(cinema.action().includes('取票'));
     go(9.46,-1.46);
-    cinema.interact();go(8.64,-1.42);go(8.64,0);go(-.98,0);
+    cinema.interact();cinema.update(.01,true);
+    assert.ok(!cinema.active);
+    go(8.64,-1.42);go(8.64,0);
+    go(8.64,4.68);go(2.71,4.68);
+    assert.ok(Math.abs(p.y-floor)<.01);
+    go(2.71,0);go(-.98,0);
     console.log('C12 posters, four floors, both screenings, early exit, lift and stairs passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);

@@ -58,6 +58,53 @@ function windowBay(kit,p,w,y,h,tone){
   box(ivory,0,y-h/2,.144,w+.077,.071,.141,p);
 }
 
+// Projecting jambs catch the light even when looking along the street.
+function facade(kit,p,w,index){
+  const {box,ball}=kit;
+  for(const s of [-1,1]){
+    const x=s*(w/2-.058);
+    box(ivory,x,6.303,.156,.118,5.489,.155,p);
+    box(0xc59270,x,6.295,.242,.052,5.086,.022,p);
+    for(const y of [3.711,5.352,7.164,8.888]){
+      box(stone,x,y,.194,.157,.157,.173,p);
+      box(gold,x,y+.072,.209,.163,.028,.159,p);
+    }
+  }
+  for(const y of [5.355,7.175]){
+    box(0xa87456,0,y,.148,w*.71,.286,.047,p);
+    box(ivory,0,y,.182,w*.664,.224,.038,p);
+    box(stone,0,y,.209,w*.602,.157,.021,p);
+    for(const s of [-1,1])box(gold,s*w*.249,y,.229,.086,.086,.022,p).rotation.z=PI/4;
+    box(bronze,0,y+.158,.184,w-.17,.039,.208,p);
+  }
+  // Balustrade above the canopy, with small amber footlights.
+  box(ivory,0,3.589,.293,w+.016,.107,.291,p);
+  box(0xa96d48,0,3.928,.412,w+.021,.052,.063,p);
+  box(ivory,0,3.977,.412,w+.016,.068,.104,p);
+  const n=Math.floor(w/.168);
+  for(let k=0;k<n;k++){
+    const x=w*((k+.5)/n-.5);
+    box(ivory,x,3.768,.413,.048,.288,.047,p);
+    box(stone,x,3.773,.413,.076,.084,.076,p);
+    if(k%2===0)ball(bulb,x,3.551,.441,.027,.024,.026,p);
+  }
+  box('!#ffcd72',0,9.072,.228,w,.036,.041,p);
+  for(let i=0;i<3;i++){
+    const y=4.46+i*1.82,width=w-.208;
+    const fabric=(i+index)%2?0x30656b:0x8b3739;
+    for(const s of [-1,1]){
+      box(fabric,s*width*.426,y,.184,width*.115,1.187,.023,p);
+      box(gold,s*width*.426,y-.205,.202,width*.12,.038,.022,p);
+    }
+    if((i+index)%3===0){
+      box(ink,0,y+.476,.202,.018,.296,.014,p);
+      ball('!#fff6c5',0,y+.295,.201,.079,.089,.035,p);
+    }
+    box(ink,0,y+.438,.223,width,.041,.025,p);
+    for(let j=-2;j<=2;j++)box(ink,width*.181*j,y+.536,.22,.019,.157,.016,p);
+  }
+}
+
 function bay(kit,p,w,kind,index,redraw){
   const {box,ball}=kit;
   const entry=kind==='door',print=kind==='print';
@@ -69,9 +116,8 @@ function bay(kit,p,w,kind,index,redraw){
   for(let j=0;j<3;j++){
     const y=4.46+j*1.82;
     windowBay(kit,p,w-.208,y,1.299,(index+j)%4===0?'!#ffdc87':(index+2*j)%3===1?0x615667:'!#e59e54');
-    box(rose,0,y+.898,.11,w*.64,.221,.038,p);
-    box(ivory,0,y+.899,.139,w*.581,.159,.028,p);
   }
+  facade(kit,p,w,index);
   for(const [y,h,d,tint] of [[3.428,.21,.379,ivory],[3.579,.057,.403,gold],[8.976,.138,.324,ivory],[9.157,.197,.434,stone],[9.31,.079,.482,ivory]]){
     box(tint,0,y,0,w+.066,h,d,p);
   }
@@ -92,7 +138,9 @@ function bay(kit,p,w,kind,index,redraw){
   }
   if(kind==='shop'){
     windowBay(kit,p,w-.197,1.237,1.834,'!#ffa751');
-    windowBay(kit,p,w-.228,2.835,.528,0x755557);
+    windowBay(kit,p,w-.228,2.835,.528,index%2?0x286268:0x6f3633);
+    box(gold,0,2.509,.21,w-.124,.047,.124,p);
+    for(let j=-2;j<=2;j++)ball(bulb,j*w*.154,2.052,.506,.039,.042,.039,p);
     for(let j=0;j<9;j++){
       const tint=j%2?ivory:index%3?wine:0x286767,x=w*((j+.5)/9-.5);
       box(tint,x,2.237,.385,w/9,.052,.638,p).rotation.x=.37;
@@ -103,7 +151,14 @@ function bay(kit,p,w,kind,index,redraw){
     for(let j=-1;j<=1;j++){
       const x=w*j*.278;
       const color=[0xcb4241,0x297b82,0x405789,0xeab694][(j+Math.abs(index))%4];
-      if(index<0){
+      if(index%3===0){
+        for(let k=0;k<3;k++){
+          box(bronze,x,.676+k*.389,.306,w*.281,.032,.303,p);
+          box([color,ivory,0x277167][k],x,.804+k*.389,.308,.244,.191,.121,p);
+          kit.part('letter',gold,x,.918+k*.389,.306,.068,.064,.052,p);
+          box(gold,x,.813+k*.389,.376,.061,.034,.014,p);
+        }
+      }else if(index<0){
         box(color,x,.867,.222,.437,.452,.041,p);
         kit.cyl(ink,x,.865,.251,.164,.025,.164,p).rotation.x=PI/2;
         kit.cyl(gold,x,.865,.269,.046,.019,.046,p).rotation.x=PI/2;
@@ -125,6 +180,12 @@ function entrance(kit,p){
   box(gold,0,2.834,.336,2.573,.042,1.069,p);
   box(rose,0,3.219,.292,2.566,.729,.409,p);
   lettering(kit,p,'民 众 乐 园',3.225,2.534,.69,.507);
+  for(let j=-6;j<=6;j++){
+    const a=j*.138;
+    box(0x973b2d,1.68*sin(a),2.828,-.536+1.677*cos(a),.242,.141,.334,p).rotation.y=a;
+    box(gold,1.841*sin(a),2.901,-.536+1.841*cos(a),.266,.029,.037,p).rotation.y=a;
+    ball(bulb,1.859*sin(a),2.811,-.536+1.859*cos(a),.049,.05,.049,p);
+  }
   for(const s of [-1,1]){
     box(bronze,s*1.055,1.171,0,.134,2.392,.211,p);
     box(gold,s*.983,1.106,.109,.025,2.236,.027,p);
@@ -150,8 +211,12 @@ function blade(kit,p){
   const {box,ball}=kit;
   for(const y of [4.18,6.62])box(ink,0,y,.513,.068,.079,.923,p);
   const board=kit.group(0,0,.923,p);
-  board.rotation.y=PI/2;
+  board.rotation.y=PI*.294;
   box(bronze,0,5.4,0,.827,3.52,.167,board);
+  for(const s of [-1,1]){
+    box(wine,0,5.4+s*1.761,0,.517,.517,.132,board).rotation.z=PI/4;
+    for(let i=-3;i<=3;i++)ball(bulb,i*.104,5.4+s*(2.075-.105*Math.abs(i)),0,.037,.04,.093,board);
+  }
   const face=lettering(kit,board,'环|艺|电|影|城|4F',5.4,.752,3.413,.096,true);
   const reverse=face.clone();reverse.position.z=-.096;reverse.rotation.y=PI;board.add(reverse);
   for(const s of [-1,1])for(let j=-11;j<=11;j++)ball(bulb,s*.403,5.4+j*.151,0,.037,.041,.113,board);
@@ -262,7 +327,7 @@ export function minzhong(kit,walls,redraw,body){
   const interior=interiors(kit,root,outline,fixtures);
   const records=recordShop(kit,interior,fixtures[1],levels[1],west,axis,base+levels[1],body);
   const walk=circulation(body,fixtures);
-  const theatre=cinema(kit,interior,fixtures[3],levels[3],west,axis,base+levels[3],body,walk);
+  const theatre=cinema(kit,interior,fixtures[3],levels,west,axis,base+levels[3],body,walk);
   let fill,indoor;
   return {
     lights(){
@@ -298,6 +363,7 @@ function circulation(body,fixtures){
   function ground(u,d,y){
     if(d<start||d>end||u<rails[0]||u>rails[2])return levels[nearest(y)];
     const t=(d-start)/run;
+    if(u>rails[1]&&y<.32)return 0;
     if(u>rails[1])return levels[2]-(levels[2]-levels[1])*t;
     const first=levels[1]*t,third=levels[2]+(levels[3]-levels[2])*t;
     return Math.abs(y-first)<Math.abs(y-third)?first:third;
@@ -321,8 +387,8 @@ function circulation(body,fixtures){
       if(Math.abs(next-y)>.32)return false;
       const level=nearest(next);
       if(level&&(d<1.04||d>11.08||inBox(u,d,voidBox,.24)))return false;
-      if(d>start-.21&&d<end+.21&&rails.some(edge=>Math.abs(u-edge)<.205))return false;
-      if(d>start-.2&&d<end+.2&&u>rails[1]&&level!==1&&level!==2)return false;
+      if(d>start-.21&&d<end+.21&&rails.some(edge=>(level||edge!==rails[2])&&Math.abs(u-edge)<.205))return false;
+      if(d>start-.2&&d<end+.2&&u>rails[1]&&level===3)return false;
       return !fixtures[level].some(r=>inBox(u,d,r,.25));
     },
     floor(x,z,y){
@@ -382,12 +448,12 @@ function interiors(kit,root,outline,fixtures){
         box(gold,(l+r)/2,y-.195,-d,r-l,.033,.124,hall);
       }
     }
-    for(const d of [start,end]){
-      const landing=d===start?i===0||i===2:i===1||i===3;
+    if(i)for(const d of [start,end]){
+      const landing=d===start?i===2:i===1||i===3;
       if(!landing)fence(rails[0],d,rails[2],d,y);
-      else if(!i||i===3)fence(rails[1],d,rails[2],d,y);
+      else if(i===3)fence(rails[1],d,rails[2],d,y);
     }
-    for(const x of [rails[0],rails[2]])fence(x,start,x,end,y);
+    if(i)for(const x of [rails[0],rails[2]])fence(x,start,x,end,y);
     const sign=i%2?group(4.746,y,-9.524,hall):group(4.097,y,-1.694,hall);
     sign.rotation.y=i%2?-1.133:PI;
     box(bronze,0,1.36,0,1.179,.537,.099,sign);
@@ -456,7 +522,7 @@ function interiors(kit,root,outline,fixtures){
     ball(bulb,.36,8.5,-d,.143,.141,.143,hall);
     cyl(gold,.36,8.632,-d,.134,.049,.134,hall);
   }
-  galleries(kit,hall,outline,levels);
+  galleries(kit,hall,outline,levels,fixtures);
   stage(kit,hall);
   fixtures[0].push([-2.22,-.901,4.13,7.17]);
   lobby(kit,hall,fixtures[0]);

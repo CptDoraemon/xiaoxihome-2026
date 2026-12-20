@@ -790,3 +790,5 @@ Append implementation results, browser observations, test coverage and the next 
 ## H15 · Roof and galleries
 
 - The roof slab encloses the hall around a sealed glass vault. Four floor palettes distinguish the galleries. The lobby has a staffed desk and tiled rosette. The express lift lands at matching doors on floors 1 and 4. Review via #hall → 一楼服务台 / 中庭拼花 / 玻璃穹顶 / 楼层装饰.
+- Lift revision follows the City Hall boarding and arrival timing (5.6 seconds). The cabin uses a separate layer while passing other floors and the ceiling clears the lintel. Reduced motion skips travel. Use 直梯上行 and 直梯下行 to scrub either ride.
+- The street facade has lit trim, framed bays and a curved entrance canopy. Each gallery has planters and bins. The ground floor has an open passage under the return stairs, with the sloping handrails and upper guards retained.

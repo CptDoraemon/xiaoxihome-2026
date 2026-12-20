@@ -100,8 +100,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     rice.reset();
     school.reset();
     hall.records.reset();
-    hall.reset();
     hall.cinema.reset();
+    hall.reset();
     middle.reset();
     middle.court.reset();
     flatVisit.spawn();
@@ -200,7 +200,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!walk&&!redraw&&hall.records.active)hall.records.reset();
     hall.records.update(pulse.value);
     if(!walk&&!redraw)hall.cinema.reset();
-    else if(walk)hall.cinema.update(Math.min(.25,elapsedSeconds));
+    else if(walk)hall.cinema.update(Math.min(.25,elapsedSeconds),reduced);
     if(!walk){market.reset();middle.court.reset();rice.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
