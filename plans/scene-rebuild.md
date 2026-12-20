@@ -1009,3 +1009,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Run D2 Wuhan customs and Zhonghua Road ferry
 
 - At either pier end use E to embark, change deck and disembark. Verified both destinations and walkable landing positions. Local preview only.
+
+## Connect D3 trolleybus from Liuduqiao to Yuemachang
+
+- Twin contact wires, front window and exterior views, intermediate stop request, walkable terminals. E boards or requests a stop. C or the touch jump pad switches views. Checked both outbound legs. Local preview only.

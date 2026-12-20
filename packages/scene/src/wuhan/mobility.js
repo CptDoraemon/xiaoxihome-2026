@@ -1,3 +1,4 @@
+import {busService} from './bus-service.js';
 import {riverFerry} from './river-ferry.js';
 import {cyclist} from './cyclist.js';
 import {parking} from './wusheng.js';
@@ -60,7 +61,7 @@ function traffic(kit){
 export function mobility(kit,avatar){
   traffic(kit);
   const {body,legs,arms}=avatar,p=body.position;
-  const services=[riverFerry(kit,body)];
+  const services=[riverFerry(kit,body),busService(kit,body)];
   const current=()=>services.find(s=>s.active);
   const racks=[[-71.4,15.18],[-7.3,-28.63],[41.68,54.09]];
   parking(kit,kit.group(-7.3,.02,-28.63),'中学');
@@ -95,6 +96,7 @@ export function mobility(kit,avatar){
   return {reset,action,pose,racks,get mounted(){return mounted},
     get locked(){return !!current()},
     update(dt){for(const service of services)service.update(dt)},
+    switchView(){current()?.switchView?.()},
     frame(camera){current()?.frame(camera)},
     interact(){
       if(mounted)return reset();

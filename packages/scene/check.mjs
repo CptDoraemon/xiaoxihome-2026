@@ -604,6 +604,20 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('D2 ferry both ways passed');
   }
+  {
+    const t=city.travel,p=city.body.position;
+    p.set(-23.8,.12,-7.52);
+    assert.match(t.action(),/1 路/);
+    t.interact();
+    t.switchView();
+    t.interact();
+    for(let i=0;i<200&&t.locked;i++)t.update(.1);
+    assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===-78.4);
+    t.interact();
+    for(let i=0;i<500&&t.locked;i++)t.update(.1);
+    assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===25.75);
+    console.log('D3 trolleybus transfer passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

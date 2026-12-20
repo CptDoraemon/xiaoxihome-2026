@@ -46,7 +46,7 @@ function testBus(kit){
       cyl(cream,side*.686,.291,z,.134,.025,.134,trolley).rotation.z=Math.PI/2;
     }
     box('!#fff0a9',side*.468,.487,-2.277,.172,.102,.04,trolley);
-    kit.rod(0x3d4144,[side*.21,1.69,-.41],[side*.289,2.594,2.22],.028,trolley);
+    kit.rod(0x3d4144,[side*.21,1.69,-.41],[side*.289,3.29,2.22],.028,trolley);
   }
   sign('1',0,1.524,-2.309,.62,trolley).rotation.y=Math.PI;
   sign('1',0,1.524,2.309,.62,trolley);

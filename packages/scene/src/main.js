@@ -255,6 +255,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     pitch=cockpit?(onTour()?0:.09):.29;
   }
   function toggleCockpit(){
+    if(wuhan?.travel.locked){wuhan.travel.switchView();return}
     if(mode!=='fly')return;
     cockpit=!cockpit;
     ui.cockpit(cockpit);
@@ -539,6 +540,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     arrival=null;
     if(transfer||paused||lost)return;
     if(game.active||spectator||tram.aboard||ferrySeat||lookout){interact();return}
+    if(wuhan?.travel.locked){wuhan.travel.switchView();return}
     if(!canJump())return;
     if(source)keys.add(source);
     if(!height)velocity=5.15;
