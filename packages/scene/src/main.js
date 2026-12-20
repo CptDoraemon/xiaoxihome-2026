@@ -567,6 +567,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(wuhan){
       if(mode==='walk'&&!height){
         if(wuhan.atGate())depart();
+        else if(wuhan.trailhead.action())wuhan.trailhead.interact();
         else if(wuhan.suite.action()){
           clearMovement();
           yaw=wuhan.suite.interact(reduced.matches);
@@ -1490,10 +1491,10 @@ async function start(T,root,options,stage,abort,directWuhan){
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
       wuhan.court.step(delta,reduced.matches);
-      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.snacks.action()||wuhan.quay.action()||wuhan.hankou.action()||wuhan.store.action()||wuhan.diner.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.suite.action()||wuhan.flatVisit.action()));
+      const ready=!height&&(wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.snacks.action()||wuhan.quay.action()||wuhan.hankou.action()||wuhan.store.action()||wuhan.diner.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.trailhead.action()||wuhan.suite.action()||wuhan.flatVisit.action()));
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
-      const hint=wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());
+      const hint=wuhan.trailhead.hint()||wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());
       if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
       if(ui.where.textContent!==wuhan.location)ui.where.textContent=wuhan.location;
       focus.copy(pos);focus.y+=.96;

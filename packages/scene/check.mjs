@@ -432,6 +432,34 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('H16','H12','H08','H09','H06','H10');
   walkRoute('H14','H15','H11','H19');
   walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
+  {
+    const {trailhead,body:{position:p}}=city;
+    city.spawn('W08 东湖驿站');
+    const go=(x,z)=>{
+      for(let i=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.01,'W08 access '+[x,z]);
+    };
+    go(44.54,50.62);
+    assert.equal(trailhead.action(),'喝水');
+    trailhead.interact();
+    assert.equal(trailhead.action(),'饮水中');
+    trailhead.update(2);
+    for(const [x,name] of [[45.73,'环湖平缓线'],[47.07,'磨山登山线']]){
+      go(x,50.64);
+      assert.equal(trailhead.action(),'选'+name);
+      trailhead.interact();
+      assert.ok(trailhead.hint().includes(name));
+      assert.equal(trailhead.action(),'取消路线');
+      trailhead.interact();
+      assert.equal(trailhead.hint(),'');
+      trailhead.interact();
+    }
+    go(46,52.1);go(42,52.88);
+    assert.ok(!city.clear(42,54.09));
+    city.spawn('W08 东湖驿站');
+    assert.equal(trailhead.hint(),'');
+    console.log('C32 drinking fountain, fork choices, parking and reset passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

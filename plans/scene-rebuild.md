@@ -981,3 +981,7 @@ Append implementation results, browser observations, test coverage and the next 
 - Moored a two-deck sightseeing vessel off Liuduqiao, with dusk lighting. C11 includes the cruise view. Added truss motifs, lights and inlaid floors to the galleries. Raised the opening from 64 to 72 above the terrace, and advanced the flock by 0.25 seconds.
 
 - Raised the vertical start to 120 above eye level, retaining the lower arc. Added warm night cabin panes to the sightseeing boat.
+
+## C32 · East Lake trailhead
+
+- Published b37bfe2 on main, verified the live entry and Wuhan asset. C32 stays local for review. W08 has a bike rack, drinking fountain and a two-way route map with trail markers. Review at /packages/scene/wuhan-review.html#trailhead. Cycling remains D1. No public handle changes.

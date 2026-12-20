@@ -1,3 +1,4 @@
+import {eastLakeStop} from './east-lake-stop.js';
 import {cruise as sightseeingBoat} from './cruise.js';
 import {terracePigeons} from './terrace-pigeons.js';
 import {lakeGarden} from './lake-garden.js';
@@ -61,6 +62,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const junction=pangxiejia(kit,body),suite=junction.suite;
   const square=yuemachang(kit,walls);
   const snacks=wuchangStreet(kit,body);
+  const trailhead=eastLakeStop(kit,walls,body);
   const cruiseLights=sightseeingBoat(kit);
   const landing=zhonghua(kit,walls);
   const quay=customs(kit,walls,body);
@@ -107,7 +109,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places['汉阳弯道']=[bend.x,bend.z,-PI/2-bend.a];
   for(const {id,name,entry} of parcels){
     const [x,z,heading]=entry,dock=docks.find(d=>d.id===id);
-    places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):heading];
+    const facing=id==='W08'?0:heading;
+    places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):facing];
   }
   places['湖景住宅']=[...suite.world(0,-3.68),suite.yaw+PI];
   const stops=Object.entries(places);
@@ -148,6 +151,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function spawn(name){
     pedestrian.reset();
     suite.reset();
+    trailhead.reset();
     grocery.floors.reset();
     plaza.reset();
     snacks.reset();
@@ -306,7 +310,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       camera.rotateX(.068);
       body.visible=false;
     }
-    else if(walk&&!snacks.frame(camera)&&!quay.frame(camera)&&!hankou.rest.frame(camera)&&!store.frame(camera)&&!diner.frame(camera)&&!promenade.frame(camera,body)&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
+    else if(walk&&!trailhead.frame(camera)&&!snacks.frame(camera)&&!quay.frame(camera)&&!hankou.rest.frame(camera)&&!store.frame(camera)&&!diner.frame(camera)&&!promenade.frame(camera,body)&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       const onSteps=p.y<0&&(bund.includes(p.x,p.z)||eastBund.includes(p.x,p.z)||landing.includes(p.x,p.z));
       for(let i=1;i<=n;i++){
@@ -353,6 +357,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     body.visible=beacon.visible=walk;
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
+    if(walk)trailhead.update(elapsedSeconds);else trailhead.reset();
     suite.update(Math.min(.25,elapsedSeconds),reduced||!walk);
     pigeons.update(reduced?0:Math.min(.1,elapsedSeconds),p);
     if(walk)store.update(elapsedSeconds,reduced);
@@ -396,7 +401,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
+    trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }
