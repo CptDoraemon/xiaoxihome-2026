@@ -194,29 +194,31 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   // Travel down the final bearing. The wide shot takes in the foot of
   // the building before the focus rises to eye height on the terrace.
   const descentArc=new T.CubicBezierCurve(
-    new T.Vector2(31,24),new T.Vector2(31,10),new T.Vector2(16,0),new T.Vector2(0,0)
+    new T.Vector2(31,24),new T.Vector2(31,10),new T.Vector2(16,4.8),new T.Vector2(0,0)
   );
   const bendLength=descentArc.getLength(),sample=new T.Vector2();
-  const duration=5.15,brake=.32,cruise=duration-brake/2;
-  const pathLength=aspect=>320/Math.min(1,aspect)-24+bendLength;
-  const wideTime=aspect=>cruise*(1-bendLength/pathLength(aspect));
+  // Perspective magnifies nearby motion. Spend equal time on equal
+  // ratios of distance, with a short finite approach at eye level.
+  const duration=3.6,brake=.24,cruise=duration-brake/2,eyeRange=3.5;
+  const zoom=distance=>Math.log1p(distance/eyeRange);
+  const fullZoom=aspect=>zoom(108+18*Math.max(0,1-aspect)-24+bendLength);
+  const wideTime=aspect=>cruise*(1-zoom(bendLength)/fullZoom(aspect));
   function opening(camera,t){
     if(t>=duration)return false;
-    const {smoothstep,lerp}=T.MathUtils;
+    const {lerp}=T.MathUtils;
     const yaw=PI/3;
-    // One arc-length clock across the line and bend. Only brake at eye level.
-    const total=pathLength(camera.aspect);
     const remaining=duration-t;
-    const pathLeft=total*(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
+    const fraction=(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
+    const pathLeft=eyeRange*Math.expm1(fullZoom(camera.aspect)*fraction);
     if(pathLeft>bendLength)sample.set(31,24+pathLeft-bendLength);
     else descentArc.getPointAt(1-pathLeft/bendLength,sample);
     const {x:arm,y:lift}=sample;
     body.visible=arm>.7;
     camera.position.set(p.x+sin(yaw)*arm,p.y+1.34+lift,p.z+cos(yaw)*arm);
-    const aim=lift+9.8*smoothstep(arm,0,30);
-    const pitch=lerp(.144,Math.atan2(aim,arm),smoothstep(arm,0,6));
-    camera.rotation.set(-lerp(PI/2,pitch,smoothstep(1-pathLeft/total,0,.68)),yaw,0,'YXZ');
-    camera.fov=lerp(52,63,smoothstep(1-pathLeft/total,0,.76));
+    // Tilt through the whole shot without changing the lens at the bend.
+    const pitch=lerp(.144,PI/2,fraction**1.9);
+    camera.rotation.set(-pitch,yaw,0,'YXZ');
+    camera.fov=63;
     camera.near=.055+lift*.003;
     camera.far=1805+lift;
     camera.updateProjectionMatrix();

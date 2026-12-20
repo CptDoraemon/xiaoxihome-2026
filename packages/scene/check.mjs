@@ -475,15 +475,22 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(p.y,suite.floor+suite.rise);
     for(const aspect of [16/9,9/16]){
       const shot=new T.PerspectiveCamera(63,aspect);
-      let last=Infinity,altitude=Infinity,speed;
+      let last=Infinity,altitude=Infinity,speed,previousRange;
       const previousEye=shot.position.clone(),wide=city.wideTime(aspect);
-      for(let frame=0;frame<309;frame++){
-        city.opening(shot,frame/60);
+      for(let frame=0;frame<216;frame++){
+        assert.ok(city.opening(shot,frame/60));
+        assert.ok(shot.position.y-p.y<120,'lower aerial start');
         const dx=shot.position.x-p.x,dz=shot.position.z-p.z;
         assert.ok(Math.abs(dx*.5-dz*Math.sin(Math.PI/3))<1e-6);
         const step=previousEye.distanceTo(shot.position);
-        if(frame===1)speed=step;
-        if(frame>1&&frame<290)assert.ok(Math.abs(step/speed-1)<.005,'uniform arrival speed');
+        const range=Math.hypot(dx,dz,shot.position.y-p.y-1.34);
+        // Bound apparent travel relative to the distance to the rooftop.
+        const rate=frame?step/(previousRange+3.5):0;
+        if(range>2&&range<5)assert.ok(shot.position.y>p.y+1.85,'above shoulder approach');
+        if(frame===1)speed=rate;
+        if(frame>1&&frame<202)assert.ok(Math.abs(rate/speed-1)<.2,'consistent visual pace '+rate/speed);
+        if(frame>202)assert.ok(rate<speed*1.05,'soft landing');
+        previousRange=range;
         previousEye.copy(shot.position);
         if(frame/60<=wide)assert.ok(Math.abs(Math.hypot(dx,dz)-31)<1e-6,'vertical drop');
         else assert.ok(Math.hypot(dx,dz)<last,'continuous straight push');

@@ -430,3 +430,9 @@ version and gets a line in the change log below.
 - Start 31 units behind the terrace, descend vertically and match the velocity into a forward arc. Walk fog now fades from 74 to 235 units, also used at the end of arrival. Orbit, Toronto and flight fog unchanged.
 
 - A single arc-length clock drives both vertical and curved motion. Only the last 0.32 seconds ease to rest. Check frame-to-frame speed in both orientations.
+
+## Wuhan preview · arrival pacing
+
+- Lowered the aerial start to 108 units above the eye on desktop with a small portrait allowance. Fixed the lens at 63 degrees. One 3.6 second logarithmic move slows world travel as perspective magnifies nearby motion. Check distance-normalized pace, heading and tower framing.
+
+- Raised the last arc control point and tilt earlier toward the skyline. The landing eye and heading stay fixed.
