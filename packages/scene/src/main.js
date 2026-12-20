@@ -1332,7 +1332,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     ui.update(mode);
     ui.pad('Jump');
     height=velocity=0;
-    yaw=name?wuhan.spawn(name):wuhan.arrive();
+    yaw=name?wuhan.spawn(name):wuhan.arrive(camera.aspect);
     pitch=name ? .16 : .212;
     arrival=name||reduced.matches?null:{elapsed:0};
     distance=5;

@@ -9,18 +9,20 @@ export function airportBridge({box,rod},deck,l,w,sea){
   box(pearl,0,-.1,-l/2,w,.31,l,deck);
   box(0x526072,0,.073,-l/2,w-2.66,.025,l,deck);
   for(let d=.55;d<l-5.4;d+=1.32)box(0xffcf60,0,.094,-d,.066,.01,.71,deck);
-  box(0x9aadb8,0,(sea-1)/2,-l/2,1.34,-sea,1.18,deck);
-  box(pearl,0,-.84,-l/2,w-.95,.42,1.31,deck);
+  for(const z of [-l/3,-2*l/3]){
+    box(0x9aadb8,0,(sea-1)/2,z,1.34,-sea,1.18,deck);
+    box(pearl,0,-.84,z,w-.95,.42,1.31,deck);
+    for(const side of [-1,1])rod(0x9aadb8,[0,-2.54,z],[side*1.74,-.93,z],.34,deck);
+  }
   for(const side of [-1,1]){
     const x=side*(w/2-.12);
-    rod(0x9aadb8,[0,-2.54,-l/2],[side*1.74,-.93,-l/2],.34,deck);
     const sidewalk=l-4.42;
     box(0xc2cccd,side*(w/2-.66),.094,-sidewalk/2,1.32,.073,sidewalk,deck);
     box(pearl,side*(w/2-1.41),.094,-sidewalk/2,.05,.01,sidewalk,deck);
     const span=l-6,mid=-1.5-span/2,posts=Math.ceil(span/.87);
     for(const y of [.31,.58,.88])box(y===.88?pearl:0x268da0,x,y,mid,.091,.077,span,deck);
     for(let i=0;i<=posts;i++)box(blue,x,.49,-1.5-span*i/posts,.086,.82,.09,deck);
-    for(const z of [-1.5,-1.5-span]){
+    for(const z of [-1.5,mid,-1.5-span]){
       rod(steel,[x,.1,z],[x,3.23,z],.065,deck);
       rod(steel,[x,3.21,z],[x*.77,3.49,z],.056,deck);
       box(blue,x*.73,3.5,z,.53,.12,.23,deck);

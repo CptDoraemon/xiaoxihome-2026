@@ -1,1 +1,0 @@
-import{init as e}from"./standard-S-whtGCw.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

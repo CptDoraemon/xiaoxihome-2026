@@ -22,8 +22,9 @@ export const surveyIslands=[
   ['天河机场','92,218 102,168 142,130 219,97 298,43 340,43 378,72 373,107 312,191 247,239 155,252 114,244',[]]
 ].map(([name,rim,holes])=>({name,rim:line(rim),holes:holes.map(line)}));
 
-// Extend the airport link by half a span along its original bearing.
-const airportOffset=[-31.5*unit,-34.5*unit];
+// Extend the airport link outward along its original bearing.
+const extension=1.2;
+const airportOffset=[-63*unit*extension,-69*unit*extension];
 export const atAirport=([x,z])=>[x+airportOffset[0],z+airportOffset[1]];
 export const islands=surveyIslands.map((island,i)=>i===3
   ?{...island,rim:island.rim.map(atAirport)}:island);
@@ -48,7 +49,7 @@ export const surveyCrossings=[
 export const crossings=surveyCrossings.map((bridge,i)=>{
   if(i!==3)return bridge;
   const [x,z]=atAirport([bridge.x,bridge.z]);
-  return {...bridge,x,z,length:bridge.length*1.5};
+  return {...bridge,x,z,length:bridge.length*(1+extension)};
 });
 
 export function contains(loop,x,z){

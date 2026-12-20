@@ -127,7 +127,7 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(!('labels' in city),'No planning overlay in Wuhan');
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
-  assert.ok(Math.abs(extents[0]-218.44)<.01&&Math.abs(extents[1]-158.186)<.01);
+  assert.ok(Math.abs(extents[0]-218.44)<.01&&Math.abs(extents[1]-164.948)<.01);
   console.log('Current land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
@@ -362,7 +362,7 @@ const scene=new T.Scene(),map=world(T,scene);
   const channelLength=Math.hypot(north[0]-south[0],north[1]-south[1]);
   assert.ok(channelLength>30);
   console.log('Wharf separation',channelLength.toFixed(2));
-  assert.ok(Math.abs(crossings[3].length-19.62)<.02);
+  assert.ok(Math.abs(crossings[3].length-28.78)<.02);
   const {origin:[rx,,rz],yaw:runwayYaw}=city.runway;
   for(const [edge,start,finish] of [[2.6,-18,18],[-2.6,-18,18],[-5,-2,12]]){
     for(let d=start;d<=finish;d+=.1){
@@ -839,6 +839,16 @@ const scene=new T.Scene(),map=world(T,scene);
       }
     }
     city.arrive();
+    for(const aspect of [390/844,9/16,3/4]){
+      city.arrive(aspect);
+      const portrait=new T.PerspectiveCamera(63,aspect);
+      city.opening(portrait,3.599);
+      portrait.updateMatrixWorld();
+      const [tx,tz]=summits[0];
+      const tower=new T.Vector3(tx,elevation(tx,tz)+13,tz).project(portrait);
+      assert.ok(Math.abs(tower.x+1/3)<.001&&Math.abs(tower.y)<1,'Portrait tower at left third');
+    }
+    assert.equal(city.arrive(16/9),Math.PI/3);
     const flock=city.scene.getObjectByName('Terrace pigeons');
     const bird=i=>new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(flock.instanceMatrix.array,i*12*16));
     const perch=bird(0);

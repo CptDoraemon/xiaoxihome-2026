@@ -1077,3 +1077,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Tianhe link
 
 - Move Tianhe 6.54 units northwest along the existing axis, extend the bridge from 13.08 to 19.62 and round the Hankou approach into the side street. Preserve survey inputs separately. Runway, terminal, walking routes, bridge and bus regression passed.
+
+## Portrait skyline and outer airport
+
+- Project the Guishan observation deck at one third of portrait width throughout the final approach. Keep landscape heading. Extended airport link to 28.78 with two piers and three pairs of lamps. Widened Overview to include the runway. Full scene test passed, including three portrait aspect ratios, airport access and circuit tests.

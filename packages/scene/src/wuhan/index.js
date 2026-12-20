@@ -16,7 +16,8 @@ import {wuguang} from './wuguang.js';
 import {zhongshan} from './zhongshan.js';
 import {supermarket} from './supermarket.js';
 import {docks,surface as elevation} from './streets.js';
-import {sea,station,halfRoad} from './ring.js';
+import {observationY} from './hanyang.js';
+import {sea,station,halfRoad,summits} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
@@ -44,7 +45,7 @@ import {buildStudy} from './massing.js';
 
 const {abs,hypot,PI,sin,cos}=Math;
 const bridge=crossings[0].name,airport='天河机场';
-const overview=180,walkFogNear=74,walkFogFar=235;
+const overview=194,walkFogNear=74,walkFogFar=235;
 
 export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality,redraw}){
   const kit=stage(T,(three,scene)=>studio(three,scene,signFont),true);
@@ -226,12 +227,21 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       elbow.rotation.x=-.75*brace-.15*rise;
     }
   }
-  function arrive(){
+  let arrivalYaw=PI/3;
+  function arrive(aspect=1){
     spawn('W05A 公寓');
     suite.arrive();
     pigeons.reset();
-    body.rotation.y=PI+PI/3;
-    return PI/3;
+    arrivalYaw=PI/3;
+    if(aspect<1){
+      // Project the TV observation deck one third across the portrait lens.
+      const [x,z]=summits[0],dx=p.x-x,dz=p.z-z;
+      const k=aspect*Math.tan(63*PI/360)/3,tilt=.144;
+      const a=k*cos(tilt),b=k*sin(tilt)*(p.y+1.34-observationY)/hypot(dx,dz);
+      arrivalYaw=Math.atan2(dx,dz)-Math.atan(a)-Math.asin(b/hypot(1,a));
+    }
+    body.rotation.y=PI+arrivalYaw;
+    return arrivalYaw;
   }
   // Travel down the final bearing. The wide shot takes in the foot of
   // the building before the focus rises to eye height on the terrace.
@@ -249,7 +259,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(t>=duration)return false;
     pigeons.sync(t);
     const {lerp,smoothstep}=T.MathUtils;
-    const yaw=PI/3;
+    const yaw=arrivalYaw;
     const remaining=duration-t;
     const fraction=(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
     // A vertical tangent at the top flows into a long shallow final approach.
@@ -280,7 +290,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const range=start.distanceTo(anchor),lens=camera.fov,near=camera.near;
     const offset=start.sub(anchor);
     const tilt={x:-Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),y:Math.atan2(offset.x,offset.z)};
-    const heading=PI/3,turn=Math.atan2(sin(heading-tilt.y),cos(heading-tilt.y));
+    const heading=arrivalYaw,turn=Math.atan2(sin(heading-tilt.y),cos(heading-tilt.y));
     const top=Math.max(overview*1.4,range*1.28,236/camera.aspect);
     const rise=.86+.36*Math.log(top/range);
     const endpoint=camera.clone();
