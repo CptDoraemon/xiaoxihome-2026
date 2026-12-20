@@ -1,3 +1,4 @@
+import {southPark} from './south-park.js';
 import {financialEast} from './financial-east.js';
 import {xibeihu} from './xibeihu.js';
 import {financialWest} from './financial-west.js';
@@ -47,6 +48,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
   const lakes=xibeihu(kit,walls,water.sunlight);
+  const south=southPark(kit,walls);
   const offices=financialEast(kit,walls);
   const finance=financialWest(kit,walls);
   const plaza=wuguang(kit,walls);
@@ -289,7 +291,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
+    south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

@@ -429,8 +429,8 @@ function table(kit,p){
   box(chalk,0,.837,-.084,.16,.083,.109,p);
 }
 
-function bike({box,rod,part,cyl},p,motor){
-  const c=motor?0x882927:0x74ad39;
+export function bike({box,rod,part,cyl},p,motor,empty=false){
+  const c=empty?0x3584a9:motor?0x882927:0x74ad39;
   for(const s of [-1,1]){
     part('ring',dark,s*.561,.32,0,.298,.298,motor?1.58:.736,p);
     part('ring',steel,s*.561,.32,0,.269,.269,.331,p);
@@ -451,7 +451,7 @@ function bike({box,rod,part,cyl},p,motor){
     box(dark,-.603,1,0,.32,.213,.292,p);
   }else{
     box(roof,.696,.839,0,.351,.242,.383,p);
-    box(red,.692,1.032,0,.232,.266,.244,p);
+    if(!empty)box(red,.692,1.032,0,.232,.266,.244,p);
   }
 }
 

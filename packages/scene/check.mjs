@@ -406,6 +406,23 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
+  {
+    const {trail}=city.south,p=city.body.position;
+    assert.ok(Math.hypot(...trail.at(-1).map((v,i)=>v-sheetPoint([1140,659])[i]))<1e-6);
+    for(const [i,[x,z]] of trail.entries()){
+      const [a,b]=trail[Math.max(0,i-1)],[u,v]=trail[Math.min(i+1,trail.length-1)];
+      const len=Math.hypot(u-a,v-b);
+      for(const d of [-.75,0,.75])assert.ok(city.clear(x+d*(v-b)/len,z-d*(u-a)/len),'W07 clearance '+[i,x,z,d]);
+    }
+    const start=station(215,2.68);
+    p.set(start.x,city.elevation(start.x,start.z)+.12,start.z);
+    for(const [x,z] of [...trail,...trail.slice().reverse()]){
+      const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);
+      for(let i=n;i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'C30 ramp to lake');
+    }
+    console.log('C30 W07 cycle path to East Lake and back passed');
+  }
   walkRoute('H01','H02','H03');
   {
     const p=city.body.position;
