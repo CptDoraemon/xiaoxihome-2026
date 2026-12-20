@@ -1013,3 +1013,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Connect D3 trolleybus from Liuduqiao to Yuemachang
 
 - Twin contact wires, front window and exterior views, intermediate stop request, walkable terminals. E boards or requests a stop. C or the touch jump pad switches views. Checked both outbound legs. Local preview only.
+
+## Complete D4 three-bridge double-decker circuit
+
+- Board from the east side of the shared stops or Pangxiejia. C or Jump cycles upper, chase and lower views. Request the next stop with E, or ride back to the departure bay. Full scene and circuit tests passed. Local preview only.

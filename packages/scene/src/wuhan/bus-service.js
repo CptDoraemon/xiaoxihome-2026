@@ -4,7 +4,7 @@ import {squareStop} from './arterial.js';
 
 const {cos,sin,PI,hypot,abs}=Math;
 const merge=444.8,turn=439,first=turn-55.5;
-const bays=[
+const trolleyStops=[
   [3,first,-23.8,-7.52],[0,461,-78.4,9.12],[5,circuit+squareStop,25.75,43.63]
 ];
 function laneAt(d){
@@ -19,7 +19,7 @@ function wires(kit){
   root.name='电车接触网';
   for(const side of [-1,1]){
     let prev;
-    for(let d=first-3;d<=bays[2][1]+2;d+=.78){
+    for(let d=first-3;d<=trolleyStops[2][1]+2;d+=.78){
       const {x,z,y,yaw}=laneAt(d);
       const pt=[x+side*.289*cos(yaw),y+3.42,z-side*.289*sin(yaw)];
       if(prev)kit.rod(0x34383a,prev,pt,.013,root);
@@ -27,16 +27,18 @@ function wires(kit){
     }
   }
 }
-export function busService(kit,body){
-  wires(kit);
+export function busService(kit,body,loop=false){
+  const bays=loop?[[0,461,-77.2,9.12],[5,circuit+squareStop,28.34,44.56],[6,circuit+169.48,63,23]]:trolleyStops;
+  if(!loop)wires(kit);
   const {scene,group,box,rod}=kit,p=body.position;
-  const coach=scene.getObjectByName('Route 1');
+  const coach=scene.getObjectByName(loop?'Route 64':'Route 1');
   const cab=group(),gold=0xfab82e;
-  cab.name='电车前窗';
+  cab.name=loop?'64 路二楼前排':'电车前窗';
   cab.visible=false;
   for(const side of [-1,1]){
     box(0x168f96,side*.6,1.1,-2.03,.068,1.13,.12,cab);
     box(0x225783,side*.43,.53,-.81,.36,.165,.48,cab);
+    if(loop)continue;
     for(let j=0;j<3;j++){
       const x=side*(.11+j*.138),y=1.67;
       rod(gold,[x,y,-2],[x-.063,y-.13,-2],.012,cab);
@@ -46,8 +48,18 @@ export function busService(kit,body){
   }
   box(0x284053,0,.653,-2,1.21,.105,.24,cab);
   box(0xeee2bb,0,1.72,-2.02,1.25,.13,.17,cab);
+  if(loop){
+    for(const side of [-1,1]){
+      box(0xbb3323,side*.596,2.04,-2.03,.073,1.2,.12,cab);
+      box(gold,side*.559,1.78,-1.55,.048,.064,1.02,cab);
+      box(0x235686,side*.388,1.7,-.68,.42,.42,.55,cab);
+    }
+    box(0xf5daa3,0,2.65,-2.02,1.25,.12,.17,cab);
+  }
+  let start=0,target=0;
   let active=false,index=0,reverse=false,requested=false,view=0,d=0,dwell=0;
   const bay=()=>bays.findIndex(([i])=>{
+    if((i===0||i===5)&&loop!==(p.x>shelters[i].at[0]))return false;
     const {at:[x,z]}=shelters[i];
     return hypot(p.x-x,p.z-z)<2.78&&Math.abs(p.y-elevation(x,z))<1.4;
   });
@@ -61,22 +73,27 @@ export function busService(kit,body){
     const [,,x,z]=bays[i];
     reset();
     p.set(x,elevation(x,z)+.12,z);
-    return i===2?-.77:0;
+    return bays[i][0]===5?-.77:0;
+  }
+  function advance(){
+    index=(index+(reverse?-1:1)+bays.length)%bays.length;
+    target=bays[index][1];
+    if(loop&&target<d)target+=circuit;
   }
   function update(dt){
     if(!active)return;
     if(dwell>0)dwell=Math.max(0,dwell-dt);
     else{
-      const left=abs(bays[index][1]-d);
+      const left=abs(target-d);
       const step=Math.min(left,dt*Math.min(5.8,Math.sqrt(6*left)+.25));
       d+=step*(reverse?-1:1);
       if(step===left){
-        if(requested||index===0||index===2){leave(index);return}
-        index+=reverse?-1:1;
+        if(requested||(loop?index===start:index===0||index===2)){leave(index);return}
+        advance();
         dwell=2;
       }
     }
-    const {x,y,z,yaw,pitch}=laneAt(d);
+    const {x,y,z,yaw,pitch}=loop?busPose(d):laneAt(d);
     p.set(x,y+.13,z);
     cab.position.copy(p);
     cab.rotation.set(pitch,yaw,0,'YXZ');
@@ -87,33 +104,33 @@ export function busService(kit,body){
     }
     coach.position.copy(cab.position);
     coach.quaternion.copy(cab.quaternion);
-    coach.visible=!!view;
-    cab.visible=!view;
+    coach.visible=view===1;
+    cab.visible=view!==1;
   }
   return {reset,update,get active(){return active},
     action(){
       if(active)return dwell?'下车':requested?'取消预约':'下一站下车';
-      return bay()>=0?'乘 1 路电车':'';
+      return bay()<0?'':loop?'乘 64 路':'乘 1 路电车';
     },
-    hint:()=>active?'1路 · '+(dwell?'停靠 '+name(index+(reverse?1:-1)):'下一站 '+name(index))+' · C / ↑ 换视角':'',
-    switchView(){view=1-view},
+    hint:()=>!active&&bay()>=0&&[0,5].includes(bays[bay()][0])?"站牌西侧 1 路 · 东侧 64 路":active?(loop?'64路 · ':'1路 · ')+(dwell?'停靠 '+name((index+(reverse?1:-1)+bays.length)%bays.length):'下一站 '+name(index))+' · C / ↑ 换视角':'',
+    switchView(){view=(view+1)%(loop?3:2)},
     interact(){
       if(active){
-        if(dwell)return leave(index+(reverse?1:-1));
+        if(dwell)return leave((index+(reverse?1:-1)+bays.length)%bays.length);
         requested=!requested;
         return;
       }
-      index=bay();
+      start=index=bay();
       d=bays[index][1];
-      reverse=index===2;
-      index+=reverse?-1:1;
+      reverse=!loop&&index===2;
+      advance();
       active=true;
       update(0);
     },
     frame(camera){
-      camera.position.set(0,view?3.6:1.19,view?5.8:-1.36).applyQuaternion(cab.quaternion).add(cab.position);
+      camera.position.set(0,view===1?3.6:loop&&!view?2.21:1.19,view===1?5.8:-1.36).applyQuaternion(cab.quaternion).add(cab.position);
       camera.quaternion.copy(cab.quaternion);
-      camera.rotateX(view?-.32:-.045);
+      camera.rotateX(view===1?-.32:-.045);
       body.visible=false;
     }};
 }

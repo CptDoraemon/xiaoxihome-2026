@@ -61,7 +61,7 @@ function traffic(kit){
 export function mobility(kit,avatar){
   traffic(kit);
   const {body,legs,arms}=avatar,p=body.position;
-  const services=[riverFerry(kit,body),busService(kit,body)];
+  const services=[riverFerry(kit,body),busService(kit,body),busService(kit,body,true)];
   const current=()=>services.find(s=>s.active);
   const racks=[[-71.4,15.18],[-7.3,-28.63],[41.68,54.09]];
   parking(kit,kit.group(-7.3,.02,-28.63),'中学');

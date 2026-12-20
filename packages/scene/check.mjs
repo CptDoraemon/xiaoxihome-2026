@@ -618,6 +618,20 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===25.75);
     console.log('D3 trolleybus transfer passed');
   }
+  {
+    const t=city.travel,p=city.body.position;
+    p.set(63,0,23);
+    assert.match(t.action(),/64/);
+    t.interact();
+    const cam=new T.PerspectiveCamera();
+    for(let j=0;j<3;j++){t.switchView();t.update(.1);t.frame(cam);assert.ok(Number.isFinite(cam.position.x))}
+    for(let i=0;i<1100&&t.locked;i++)t.update(.1);
+    assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===63);
+    t.interact();t.interact();
+    for(let i=0;i<700&&t.locked;i++)t.update(.1);
+    assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===-77.2);
+    console.log('D4 three bridge lap and requested stop passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {
