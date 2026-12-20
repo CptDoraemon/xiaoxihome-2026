@@ -799,5 +799,5 @@ Append implementation results, browser observations, test coverage and the next 
 - A4.5 keeps H07 intact. H11 faces the street from the west lane. The metro canopy sits west of the south stairs and retains the underground reservation. The station and stores are exterior models in this pass.
 ## C13.2 · McDonald’s
 
-- Review #mcdonalds. From the north end enter the red storefront next to Xinhua. Use E beside the window to sit, examine the wings, inspect the toy police car and stand. Walking cancels the seat. The play area is decorative.
+- Review #mcdonalds. From the north end enter the red storefront next to Xinhua. Use E beside the window to sit, examine the wings, inspect the toy police car and stand. Walking cancels the seat. A two-seat table with red and yellow chairs occupies the opposite window. The original booth remains the interactive seat.
 - Next after approval is C13.3 Xinhua Bookstore.

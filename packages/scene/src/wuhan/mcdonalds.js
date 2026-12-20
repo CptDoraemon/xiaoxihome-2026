@@ -80,24 +80,22 @@ function lunch(kit,p){
   policeCar(kit,toy);
 }
 
-function playground(kit,p){
-  const {box,rod,ball,cyl}=kit;
-  box(blue,0,.17,0,1.19,.34,1.63,p);
-  for(let i=0;i<70;i++)ball([red,yellow,blue,0x61ae67][(i*7+Math.floor(i/7))%4],i%7*.157-.46,.366+.033*sin(i),Math.floor(i/7)*.156-.71,.087,.089,.087,p);
-  for(const x of [-.53,.53])for(const z of [-.76,.76]){
-    cyl(red,x,1.19,z,.043,2.38,.043,p);
-    if(x>0)rod(yellow,[x,2.28,z],[-x,2.28,z],.033,p);
+function diningTable({box,cyl},p){
+  cyl(black,0,.04,0,.246,.056,.246,p);
+  cyl(black,0,.405,0,.071,.704,.071,p);
+  box(wine,0,.766,0,.972,.052,.717,p);
+  box(0xffc97c,0,.817,0,.99,.062,.735,p);
+  for(const s of [-1,1]){
+    const z=s*.615,color=s>0?red:yellow;
+    cyl(black,0,.04,z,.195,.056,.195,p);
+    cyl(black,0,.25,z,.056,.378,.056,p);
+    box(color,0,.469,z,.527,.098,.46,p);
+    box(color,0,.704,s*.817,.527,.494,.087,p).rotation.x=s*.112;
+    box(color,0,.969,s*.848,.45,.053,.082,p);
   }
-  box(red,0,1.31,.434,1.11,.084,.661,p);
-  for(let j=0;j<5;j++)rod(blue,[.26,.55+j*.181,.13],[.493,.55+j*.181,.13],.032,p);
-  for(let j=0;j<12;j++){
-    const t=j/11,y=1.31-.872*(1-cos(t*PI))/2,z=.12-t*.804;
-    box(yellow,-.13,y,z,.588,.116,.117,p);
-    for(const s of [-1,1])ball(yellow,-.13+s*.259,y+.069,z,.061,.115,.085,p);
-  }
-  const child=neighbour(kit,p,-.13,.34,PI,0x5eac75);
-  child.position.y=1.35;
-  child.scale.setScalar(.51);
+  box(0xb6b6ae,.33,.95,0,.183,.204,.246,p);
+  box(black,.235,.955,0,.011,.045,.164,p);
+  box(white,.209,.936,0,.073,.012,.132,p).rotation.z=.41;
 }
 
 function counter(kit,p){
@@ -163,10 +161,9 @@ export function restaurant(kit,p,walls,body,origin){
     if(i%3===1&&j%3===2)box('!#fff4d2',x,2.106,z,.397,.032,.399,p);
   }
   counter(kit,p);
-  const play=group(1.437,0,-1.116,p);
-  play.scale.y=.86;
-  playground(kit,play);
-  block(1.437,-1.116,1.19,1.63);
+  diningTable(kit,group(1.437,0,-1.116,p));
+  block(1.437,-1.116,.99,.735);
+  for(const s of [-1,1])block(1.437,-1.116+s*.648,.53,.482);
   box(red,-1.936,.618,-.881,.213,1.235,1.527,p);
   box(red,-1.735,.434,-.881,.525,.189,1.524,p);
   block(-1.735,-.881,.525,1.524);
@@ -192,7 +189,7 @@ export function restaurant(kit,p,walls,body,origin){
       [[-1.777,1.384,-.71],[.523,.535,-1.329]],
       [[-1.124-.546*k,.97+.649*k,-.865],[-1.124,.98,-.865]],
       [[-1.157-.403*k,.985+.189*k,-.554+.075*k],[-1.157,.974,-.554]],
-      [[-.593,1.295,-2.013],[1.418,1.113,-1.113]]
+      [[-.312,1.419,-1.965],[1.437,.642,-1.116]]
     ][i];
     const world=([x,y,z])=>[ox-z,oy+y,oz+x];
     camera.position.set(...world(eye));
