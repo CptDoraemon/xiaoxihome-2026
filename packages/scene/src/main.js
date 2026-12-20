@@ -184,7 +184,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       else if(paused)controller.resume();
       else controller.pause();
     },
-    stops,leave:()=>onTour()?changeMode('walk'):leaveGame(),mode:selectMode,view,travel:beginTravel,interact,configure,jump,
+    stops,leave:()=>onTour()?changeMode('walk'):leaveGame(),mode:selectMode,view,switchCity,travel:beginTravel,interact,configure,jump,
     free:()=>{
       if(transfer||journey||wuhan)return;
       if(free) view('Overview');
@@ -1359,7 +1359,15 @@ async function start(T,root,options,stage,abort,directWuhan){
     clear();
     if(!disposed&&!root.inert)canvas.focus({preventScroll:true});
   }
-  async function depart(source){
+  function switchCity(name){
+    if(journey||transfer||paused||lost||disposed)return;
+    const orbit=mode==='orbit';
+    if(!wuhan)return depart('shortcut',{name,orbit});
+    restoreToronto();
+    if(orbit)view(name,true);
+    else travel(name);
+  }
+  async function depart(source,selection){
     if(journey||paused||disposed)return;
     const direct=source==='shortcut';
     clear();
@@ -1381,7 +1389,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       }};
     const tianhe=city=>({scene:city.scene,runway:city.runway,hide:[city.body,city.beacon],
       frame:(camera,aim)=>city.frame(camera,aim,false)});
-    const trip=journey={overlay,caption,elapsed:0,from:wuhan?tianhe(wuhan):pearson,to:wuhan?pearson:null};
+    const trip=journey={overlay,caption,selection,elapsed:0,from:wuhan?tianhe(wuhan):pearson,to:wuhan?pearson:null};
     const api={T,studio,explorer,airliner,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality};
     function fail(){
       if(journey!==trip)return;
@@ -1442,7 +1450,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     }catch(error){console.warn('Airport transfer',error);fail()}
   }
   function finishFlight(){
-    const next=journey.destination;
+    const {destination:next,selection}=journey;
     journey.destination=null;
     cancelFlight();
     if(wuhan)restoreToronto();
@@ -1450,7 +1458,8 @@ async function start(T,root,options,stage,abort,directWuhan){
       wuhan=next;
       ui.region(wuhan.places);
       canvas.setAttribute('aria-label','Wuhan. Drag to look, T to travel, E to interact.');
-      enterWuhan();
+      if(selection?.orbit)view(selection.name,true);
+      else enterWuhan(selection?.name);
       updateWuhan(0);
     }
   }
@@ -1526,7 +1535,8 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(ready)ui.action(ready);
       const hint=wuhan.travel.hint()||wuhan.trailhead.hint()||wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());
       if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
-      if(ui.where.textContent!==wuhan.location)ui.where.textContent=wuhan.location;
+      const location=wuhan.location.replace(/^[HW]\d{2} /,'');
+      if(ui.where.textContent!==location)ui.where.textContent=location;
       focus.copy(pos);focus.y+=.96;
     }
     ui.timing.hidden=!walk||!wuhan.court.aiming;
@@ -1599,7 +1609,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if((riding?.drive||free)&&e.code==='Space'){keys.add('Space');e.preventDefault();return}
     const shortcuts={
       KeyG:()=>selectMode('walk'),KeyE:interact,
-      KeyT:()=>{if(mode==='walk'&&!ui.dest.disabled){ui.openPlaces()}},
+      KeyT:()=>{if(mode==='walk'||mode==='orbit')ui.openPlaces()},
       KeyC:toggleCockpit,Space:()=>jump('JumpSpace'),
       Escape:()=>{if(!ui.panel.hidden)ui.setPanel(false,true);else if(game.active||spectator)leaveGame();else if(mode==='fly')changeMode('walk');else if(mode!=='orbit')view('Overview');else leaveFull()}
     };

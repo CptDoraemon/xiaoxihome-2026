@@ -163,3 +163,47 @@
 @media(max-width:480px){
   .isles{--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right));--top:max(9px,env(safe-area-inset-top))}
 }
+
+/* The city tabs remain accessible while only the destinations scroll. */
+.isles .panel.locations.cities{
+  inset:var(--top) var(--right) var(--bottom) var(--left);
+  margin:auto;width:min(504px,calc(100% - var(--left) - var(--right)));
+  height:fit-content;max-height:min(616px,calc(100% - var(--top) - var(--bottom)));
+  display:flex;flex-direction:column;overflow:hidden;padding:0;
+  border:1px solid #76dffc85;border-radius:16px;
+  box-shadow:0 16px 60px #00101fb3,0 0 0 100vmax #03132380;
+}
+
+.isles .cities .panelHead{
+  padding:5px 8px 0 10px;gap:8px;flex:none;background:#041726;border-color:#529ab3;
+}
+.isles .cityTabs{display:flex;align-self:stretch;flex:1;gap:4px;align-items:flex-end;padding-top:4px}
+.isles .cities .cityTabs .cityTab{
+  flex:1;position:relative;font-size:15px;letter-spacing:.05em;text-transform:none;
+  color:#a4c8db;background:#0b293e;border:1px solid #275066;border-bottom:0;
+  border-radius:8px 8px 0 0;outline-offset:-5px;
+}
+.isles .cities .cityTabs .cityTab:hover{color:white;background:#133e54}
+.isles .cities .cityTabs .cityTab[aria-selected=true]{
+  min-height:45px;margin-bottom:-1px;border-color:#529ab3;color:var(--ice);
+  background:linear-gradient(#11415a,#081f30 90%);box-shadow:inset 0 2px var(--ice);
+}
+.isles .cities .wideChoice{grid-column:1/-1}
+.isles .cities .choice span{text-wrap:balance}
+.isles .cities .placeList{
+  min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#42788f transparent;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;padding:0 14px 15px;
+}
+.isles .cities h3{grid-column:1/-1;margin:12px 3px 3px;display:flex;align-items:center;gap:12px}
+.isles .cities h3::after{content:"";height:1px;flex:1;background:#77d5fa36}
+.isles .cities .choice{
+  text-transform:none;letter-spacing:.015em;font-size:14px;gap:9px;
+  border:0;background:#113248;padding:8px 10px;min-height:44px;
+}
+.isles .cities .choice:hover,.isles .cities .choice[aria-current=true]{background:#185375}
+.isles .cities .choice:focus-visible{outline-offset:-3px}
+@container(max-width:410px){
+  .isles .cities .placeList{padding-inline:8px;gap:4px}
+  .isles .cities .choice{padding:7px;gap:5px;font-size:12px}
+  .isles .cities .choice svg{width:14px}
+}

@@ -116,6 +116,8 @@ const scene=new T.Scene(),map=world(T,scene);
   const sun=new T.DirectionalLight(),sky=new T.HemisphereLight(),water=lake(T,reference);
   const light=lighting(T,reference,sun,sky,water,advanceSun);
   const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
+  const {wuhanGroups}=await import('./src/location-list.js');
+  assert.deepEqual(wuhanGroups.flatMap(([,names])=>names).sort(),Object.keys(city.places).sort());
   assert.equal(islands.length,4);
   assert.equal(new Set(parcels.map(p=>p.id)).size,31);
   assert.equal(city.labels.children.length,31);

@@ -1,3 +1,4 @@
+import {wuhanGroups} from './location-list.js';
 import {towerTravel} from './cn-tower.js';
 import {yorkLandings} from './york.js';
 import {landings} from './city-hall.js';
@@ -26,7 +27,7 @@ export function controls(root,options,on,commands){
       b.title=label;
       b.setAttribute('aria-label',label);
     }
-    on(b,'click',click);
+    if(click)on(b,'click',click);
     return b;
   }
   function toggleIcon(b,label,name){
@@ -120,7 +121,7 @@ export function controls(root,options,on,commands){
     e.stopPropagation();
     if(e.key==='Escape'||e.code==='Escape'){e.preventDefault();close(true)}
     if(e.key==='Tab'){
-      const items=[...(!panel.hidden?panel:locations).querySelectorAll('button,select,a[href]')].filter(el=>el.offsetWidth&&!el.disabled);
+      const items=[...(!panel.hidden?panel:locations).querySelectorAll('button,select,a[href]')].filter(el=>el.offsetWidth&&!el.disabled&&el.tabIndex>=0);
       if(e.target===items[e.shiftKey?0:items.length-1]){
         e.preventDefault();
         items[e.shiftKey?items.length-1:0].focus();
@@ -179,7 +180,7 @@ export function controls(root,options,on,commands){
   const toronto=Object.keys(places);
   const torontoStops=options.loadWuhan?[...toronto,'Wuhan']:toronto;
   let landmarks=toronto;
-  const display=v=>options.loadWuhan&&v==='Airport'?'Pearson Airport':v;
+  const display=v=>options.loadWuhan&&v==='Airport'?'Pearson Airport':v.replace(/^[HW]\d{2} /,'');
   const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...landmarks],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
@@ -208,30 +209,80 @@ export function controls(root,options,on,commands){
     dest.value='Travel';
     list.replaceChildren();
   }
-  const list=add(locations,'div');
-  const viewGroups={Overview:'Camera',[landmarks[0]]:'Landmarks'};
+  const tabs=[];
+  if(options.loadWuhan){
+    locations.classList.add('cities');
+    const head=locations.querySelector('.panelHead');
+    head.querySelector('strong').className='sr';
+    const row=add(head,'div','cityTabs');
+    head.insertBefore(row,head.querySelector('button'));
+    row.setAttribute('role','tablist');
+    row.setAttribute('aria-label','City');
+    for(const name of ['Toronto','Wuhan']){
+      const index=tabs.length;
+      const tab=button(row,name,()=>showCity(index),'cityTab');
+      tab.id='isles-city-'+index;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls','isles-places');
+      on(tab,'keydown',e=>{
+        const next={ArrowRight:1-index,ArrowLeft:1-index,Home:0,End:1}[e.key];
+        if(next===undefined)return;
+        e.preventDefault();
+        showCity(next);
+      });
+      tabs.push(tab);
+    }
+  }
+  const list=add(locations,'div','placeList');
+  if(tabs.length){
+    list.id='isles-places';
+    list.setAttribute('role','tabpanel');
+  }
+  on(list,'click',e=>{
+    const value=e.target.closest('button')?.dataset.place;
+    if(!value)return;
+    const selected=tabs.findIndex(tab=>tab.getAttribute('aria-selected')==='true');
+    close();
+    canvas.focus({preventScroll:true});
+    if(tabs.length&&selected!==(landmarks===toronto?0:1))commands.switchCity(value);
+    else if(current==='walk')commands.travel(value);
+    else commands.view(value);
+  });
+  function showCity(index){
+    const travel=current==='walk',local=index===(landmarks===toronto?0:1);
+    tabs.forEach((tab,i)=>{
+      tab.tabIndex=i===index?0:-1;
+      tab.setAttribute('aria-selected',String(i===index));
+    });
+    if(tabs.length){
+      list.setAttribute('aria-labelledby',tabs[index].id);
+      tabs[index].focus({preventScroll:true});
+    }
+    list.replaceChildren();
+    const groups=index?[...wuhanGroups]:[['Landmarks',toronto]];
+    if(!travel)groups.unshift(index?['镜头',['Overview']]:['Camera',['Overview','Lake skyline','Spin','TTC loop']]);
+    for(const [title,choices] of groups){
+      add(list,'h3','',title);
+      for(const value of choices){
+        const name=display(value);
+        const item=button(list,name,null,'choice',travel?'map-pin':'camera');
+        if(choices.length===1)item.classList.add('wideChoice');
+        item.dataset.place=value;
+        add(item,'span','',name);
+        if(local&&!travel&&views.value===value)item.setAttribute('aria-current','true');
+      }
+    }
+    locations.scrollTop=list.scrollTop=0;
+  }
   function openPlaces(){
     if(!locations.hidden){close(true);return}
-    const travel=current==='walk',select=travel?dest:views;
-    if(travel&&dest.disabled)return;
+    const travel=current==='walk';
+    if(current==='fly'||travel&&dest.disabled)return;
     const name=travel?'Travel to':'Camera views';
     locations.setAttribute('aria-label',name);
     locations.querySelector('strong').textContent=name;
-    list.replaceChildren();
-    const choices=travel?(landmarks===toronto?torontoStops:landmarks):Array.from(views.options).filter(o=>!o.disabled).map(o=>o.value);
-    for(const v of choices){
-      const group=viewGroups[v];
-      if(group)add(list,'h3','',group);
-      const item=button(list,display(v),()=>{
-        close();
-        canvas.focus({preventScroll:true});
-        select.value=v;
-        select.dispatchEvent(new Event('change'));
-      },'choice',travel?'map-pin':'camera');
-      add(item,'span','',display(v));
-      if(!travel&&views.value===v)item.setAttribute('aria-current','true');
-    }
     show(locations,picker);
+    showCity(landmarks===toronto?0:1);
   }
   const bar=add(root,'div','bar strip');
   bar.setAttribute('role','group');

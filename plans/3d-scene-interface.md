@@ -508,3 +508,7 @@ version and gets a line in the change log below.
 ## Remove coincident tower entrance and double-decker roof surfaces
 
 - One stone surface at Yellow Crane Tower, separate lower plinth and flush stairs. Route 64 has a single cream roof surface and upper window posts terminate at the crossbars. Both top face checks and scene regression passed. Local preview only.
+
+## Add adjoining Toronto and Wuhan tabs to Orbit and Walk locations
+
+- Both modes support cross-city destinations. Tabs browse without loading the other city. Checked keyboard, narrow screens, both directions and full scene regression. Cleared the tower camera sightline. Local preview only.
