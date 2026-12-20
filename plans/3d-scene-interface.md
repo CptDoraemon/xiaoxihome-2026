@@ -532,3 +532,7 @@ version and gets a line in the change log below.
 ## Clear city tab surroundings
 
 - Remove the translucent location dialog scrim and shrink the tab row to the buttons. The world is visible directly behind the tabs.
+
+## Location dialog backdrop
+
+- Dim the scene once, behind the complete dialog. The tabs keep their natural width and have no separate backing strip.

@@ -165,6 +165,9 @@
 }
 
 /* The city tabs remain accessible while only the destinations scroll. */
+.isles:has(.locations.cities:not([hidden]))::after{
+  content:"";position:absolute;inset:0;z-index:1;background:rgba(2,14,26,.56);pointer-events:auto;
+}
 .isles .panel.locations.cities{
   inset:var(--top) var(--right) var(--bottom) var(--left);
   margin:auto;width:min(504px,calc(100% - var(--left) - var(--right)));
