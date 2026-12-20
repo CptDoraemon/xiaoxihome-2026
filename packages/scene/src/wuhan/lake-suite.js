@@ -89,7 +89,7 @@ function terrace(kit,p){
     const z=1.94-(i+.5)*3.15/16;
     box(0xdeb78e,2.602,stairHeight(z)-.073,z,1.008,.222,3.15/16+.004,p);
   }
-  rail(3.102,front,3.102,1.94,0);
+  // The continuous balcony side panel already protects the stair landing.
   rail(3.102,1.94,3.102,-1.21,0,rise);
   rail(2.091,1.94,2.091,-1.21,0,rise);
   box(white,-.75,rise-.091,-.448,5.72,.182,3.942,p);
@@ -149,7 +149,7 @@ function facade(kit,base,night){
       box(trim,2.61,y+1.25,.28,1,2.5,5.28,base);
       box(oak,-.25,y-.088,.28,6.72,.176,5.28,base);
     }
-    box(white,-.25,y-.087,back-.059,6.76,.18,.192,base);
+    box(white,-.25,y-.096,back-.059,6.76,.224,.192,base);
     box(trim,-.25,y+2.443,back-.069,6.76,.11,.139,base);
     for(let j=0;j<=6;j++){
       const x=west+j*1.12;
@@ -160,7 +160,7 @@ function facade(kit,base,night){
     }
     for(const s of [-1,1]){
       const x=s<0?west:3.11;
-      box(white,x,y-.086,-.42,.157,.18,3.91,base);
+      box(white,x,y-.096,-.42,.157,.224,3.91,base);
       if(s===1&&i===levels-1)box(trim,3.067,y+1.249,-.42,.084,2.498,3.88,base);
       for(const z of [doorZ,.49]){
         if(i===0&&s<0&&z===doorZ)continue;
@@ -169,10 +169,12 @@ function facade(kit,base,night){
         box(ink,x+s*.052,y+1.29,z,.056,1.756,.051,base);
       }
     }
-    box(white,-.25,y-.091,front,6.76,.182,.154,base);
+    // Butt the fascia against the slab edge. Its top must never cover the deck.
+    const fascia=.154;
+    box(white,-.25,y-.091,front+fascia/2,6.76,.182,fascia,base);
     for(const x of [-2.71,-1.07,1.07,2.61]){
       const z=x>2?front:1.568;
-      pane(panes,x,y+.079,z+.035,1.446,2.264,0);
+      pane(panes,x,y+.079,z+.035,x>2?.79:1.446,2.264,0);
       if((i+Math.round(x))%3===0&&x<2)pane(lit,x,y+.079,z+.055,1.446,2.264,0);
       if(x<2)box(ink,x,y+1.21,z+.069,.062,2.27,.044,base);
     }
@@ -185,7 +187,7 @@ function facade(kit,base,night){
     box(0xb46237,-2.62,y+.534,front+.055,1.053,.206,.162,base);
     for(let j=-1;j<=1;j++)rock(j?0x629448:0xf58986,-2.62+j*.319,y+.727,front+.055,.185,.162,.131,base);
   }
-  box(white,-.25,levels*rise-.09,back-.056,6.76,.18,.19,base);
+  box(white,-.25,levels*rise-.095,back-.056,6.76,.224,.19,base);
   for(const [data,parent,material] of [[panes,base,new T.MeshStandardMaterial({color:glass,shadowSide:T.FrontSide})],
     [lit,night,new T.MeshBasicMaterial({color:0xffdfa2})]]){
     const geometry=new T.BufferGeometry();

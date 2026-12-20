@@ -595,3 +595,7 @@ version and gets a line in the change log below.
 
 - Eight matching levels share a six-bay river facade. A wider west wing accommodates the lift and bed. Opaque outward-facing panes let visitors see the Yangtze from the top flat. Moved Walk entry to the west door and centered Orbit on the tower. No change to the scene interface.
 - Verified one-sided glazing, lift, roof access, opening camera and pigeons in the full regression suite. Reviewed the elevator round trip, river view and Zhonghua waterfront in the built-in browser.
+
+## Wuchang balcony edge
+
+- Moved the front fascia outside the slab, separated side and rear trim, and removed the duplicate stair landing rail. Checked three deck positions per floor with downward rays and reviewed Walk and Orbit in the built-in browser. No API changes.

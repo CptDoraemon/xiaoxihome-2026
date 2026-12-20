@@ -942,6 +942,13 @@ const scene=new T.Scene(),map=world(T,scene);
     };
     for(let i=0;i<8;i++){
       const y=suite.floor-i*suite.rise+1.34;
+      // A downward ray just inside the railing must only hit the deck.
+      for(const u of [.23,1.51,2.66]){
+        const [x,z]=suite.world(u,2.872);
+        const ray=new T.Raycaster(new T.Vector3(x,y-1.24,z),new T.Vector3(0,-1,0),0,.12);
+        const hits=ray.intersectObject(city.scene,true);
+        assert.equal(hits.length,1,'Balcony surface count at '+[i,u]);
+      }
       assert.ok(sight(-3,1,y).length);
       assert.equal(sight(-1.51,-1,y).length,0);
     }
