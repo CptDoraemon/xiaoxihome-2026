@@ -1,3 +1,4 @@
+import {lakeSuite} from './lake-suite.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 import {neighbour} from './liuduqiao.js';
@@ -13,10 +14,12 @@ function tower(kit,walls,root,night,u,v,levels,accent){
   walls.push([x,z,1.62*scale,1.41*scale,y+height+.65]);
   box(stone,0,.84,0,3.24,2.52,2.82,p);
   box(cream,0,(height+2.1)/2,0,3.21,height-2.1,2.8,p);
-  box(accent,0,height/2+.66,-1.36,1.16,height-.6,.47,p);
+  box(accent,0,height/2+.53,-1.36,1.16,height-.6,.47,p);
   box(accent,0,height+.11,0,3.47,.22,3.06,p);
-  box(cream,0,height+.44,-.52,1.54,.72,1.23,p);
-  box(rail,0,height+.86,-.52,1.76,.12,1.39,p);
+  if(levels===7){
+    box(cream,0,height+.44,-.52,1.54,.72,1.23,p);
+    box(rail,0,height+.86,-.52,1.76,.12,1.39,p);
+  }
   for(const s of [-1,1]){
     box(accent,s*1.494,height/2,1.38,.224,height,.19,p);
     box(rail,s*.338,.96,1.428,.645,1.92,.061,p);
@@ -51,6 +54,7 @@ function tower(kit,walls,root,night,u,v,levels,accent){
       }else box(accent,a,h-.55,1.469,1.13,.103,.186,p);
     }
   }
+  return p;
 }
 
 function chess(kit,root,walls){
@@ -82,12 +86,12 @@ function chess(kit,root,walls){
   }
 }
 
-export function lakeGarden(kit,walls){
+export function lakeGarden(kit,walls,body){
   const {group,box,tree,rock,cyl}=kit;
   const root=group(),night=group(0,0,0,root);
   root.name='W06 lakeside garden';
   tower(kit,walls,root,night,1092,610,7,0xb66549);
-  tower(kit,walls,root,night,1136,578,10,0x457879);
+  const suite=lakeSuite(kit,body,tower(kit,walls,root,night,1136,578,8,0x457879));
   chess(kit,root,walls);
   const beds=[[1080,629],[1096,652],[1104,654],[1146,621],
     [1084,655],[1128,599],[1139,560],[1154,569],[1152,585],[1077,606]];
@@ -108,5 +112,5 @@ export function lakeGarden(kit,walls){
     box(rail,x,y+.991,z,.21,.055,.21,root);
     walls.push([x,z,.102,.102,y+1.038]);
   }
-  return {night,light(sun){night.visible=sun<.86}};
+  return {suite,night,light(sun){night.visible=sun<.86}};
 }

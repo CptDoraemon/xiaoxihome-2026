@@ -49,7 +49,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
   const lakes=xibeihu(kit,walls,water.sunlight);
-  const garden=lakeGarden(kit,walls);
+  const garden=lakeGarden(kit,walls,body),suite=garden.suite;
   const south=southPark(kit,walls);
   const offices=financialEast(kit,walls);
   const finance=financialWest(kit,walls);
@@ -72,6 +72,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
+  suite.init();
   hall.lights();
   flatVisit.lights();
   market.lights();
@@ -119,6 +120,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     ));
   }
   function clear(x,z,streetLevel=true){
+    if(!streetLevel&&suite.active)return suite.clear(x,z);
     if(!grocery.floors.clear(x,z,!streetLevel))return false;
     if(!streetLevel&&grocery.floors.upper)return true;
     return terminal.clear(x,z)&&lakes.clear(x,z)&&plaza.clear(x,z,!streetLevel)&&park.clear(x,z)&&junction.clear(x,z)&&square.clear(x,z)&&snacks.clear(x,z)&&hankou.clear(x,z)&&promenade.clear(x,z,streetLevel)&&hall.clear(x,z,streetLevel)&&middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z)||bund.includes(x,z)||eastBund.includes(x,z)||landing.includes(x,z));
@@ -128,6 +130,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pedestrian=walker(p,(x,z)=>clear(x,z,false)?0:null);
   function spawn(name){
     pedestrian.reset();
+    suite.reset();
     grocery.floors.reset();
     plaza.reset();
     snacks.reset();
@@ -160,6 +163,16 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(middle.court.active()){
       if(hypot(dx,dz)<.0001&&!h)return;
       middle.court.reset();
+    }
+    if(suite.active){
+      if(suite.moving)return;
+      const {x,z}=p;
+      pedestrian.move(dx,dz,0);
+      const dist=hypot(p.x-x,p.z-z);
+      suite.step(dist);
+      if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
+      avatar.pose(dist,false,0,reduced,null,dt);
+      return;
     }
     if(hall.cinema.active)return;
     if(hypot(dx,dz)>.0001||h){quay.close();snacks.reset()}
@@ -203,7 +216,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk&&hall.cinema.active){hall.cinema.frame(camera,reduceSigns);body.visible=false}
+    if(walk&&suite.active)suite.frame(camera);
+    else if(walk&&hall.cinema.active){hall.cinema.frame(camera,reduceSigns);body.visible=false}
     else if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
     else if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
@@ -254,6 +268,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     body.visible=beacon.visible=walk;
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
+    suite.update(Math.min(.25,elapsedSeconds),reduced||!walk);
     if(walk)store.update(elapsedSeconds,reduced);
     if(!walk&&hankou.active)hankou.reset();
     if(!walk&&meal.active)meal.reset();
@@ -294,7 +309,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    garden,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
+    suite,garden,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

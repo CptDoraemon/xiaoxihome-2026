@@ -395,3 +395,5 @@ version and gets a line in the change log below.
 - C30 · W07 preview adds the Second Bridge park and cycling path to East Lake. No host API change.
 
 - C31 · Preview replaces W06 study volumes with two residential exteriors and a public garden link to the East Lake path. No new interaction or host API.
+
+- C31.1 · Preview W06 uses the existing interaction button for the two-way lift and roof bench. First-person studio, balcony and exterior stairs. No host API change.
