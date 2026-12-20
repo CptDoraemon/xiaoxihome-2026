@@ -118,7 +118,7 @@ function frontage(kit,p,w,levels,name,index){
         }
       }
     }
-    return;
+    return soupCounter(kit,p);
   }
   for(const k of [-1,1]){
     const x=k*w*.177;
@@ -139,6 +139,80 @@ function frontage(kit,p,w,levels,name,index){
       kit.ball(wood,x,1.229,.442,.049,.053,.049,p);
     }
   }
+}
+
+function soupCounter(kit,p){
+  const {T,group,box,cyl,ball,rock,rod}=kit;
+  const lid=group(-.29,1.24,.458,p);
+  cyl(0x312825,0,0,0,.101,.061,.214,lid);
+  ball(0x291f1d,0,.054,0,.054,.045,.054,lid);
+  const tray=group(0,0,0,p),bowl=group(.14,.87,.879,tray);
+  box(wood,.075,.806,.912,.96,.074,.361,tray);
+  box(bamboo,.075,.853,.912,.88,.018,.34,tray);
+  const profile=[[0,0],[.081,0],[.084,.021],[.136,.061],[.169,.146],[.158,.146],[.122,.073],[.068,.029],[0,.029]];
+  bowl.add(new T.Mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),20),new T.MeshStandardMaterial({color:ivory})));
+  kit.part('ring',0x235895,0,.143,0,.165,.165,.146,bowl).rotation.x=PI/2;
+  const serving=group(0,0,0,bowl);
+  cyl(0xad5627,0,0,0,.148,.014,.148,serving);
+  for(const a of [-.052,.051]){
+    cyl(0xffdb9a,a,.012,.034,.046,.024,.046,serving);
+    for(let i=0;i<6;i++)cyl(0x995226,a+.026*cos(i*PI/3),.025,.034+.026*sin(i*PI/3),.006,.004,.006,serving);
+    rock(0x98502e,a,.02,-.054,.054,.039,.049,serving);
+    box(0xf6d6ab,a,.049,-.055,.034,.013,.029,serving);
+    for(let i=0;i<3;i++)box(0x5a9339,a+.033*cos(i*3),.014,.097*sin(i*4),.024,.014,.016,serving).rotation.y=i;
+  }
+  const scoop=group(0,0,0,tray);
+  ball(0x738992,0,0,0,.097,.052,.095,scoop);
+  cyl(0xb6662b,0,.032,0,.082,.016,.082,scoop);
+  rod(slate,[.074,0,0],[.312,.24,.016],.017,scoop);
+  rod(wood,[.31,.24,.016],[.433,.365,.022],.028,scoop);
+  const moves=[],vapor=group(-.29,1.235,.458,p);
+  steam({...kit,animate:moves},vapor,0,0);
+  const eye=new T.Vector3(-.091,1.77,1.486),aim=new T.Vector3(-.105,1.197,.624);
+  const ease=x=>{const a=Math.min(1,Math.max(0,x));return a*a*(3-2*a)};
+  let phase=0,t=0;
+  function pose(){
+    const lift=phase===1?ease(t/.62):phase===3?1-ease((t-1.48)/.49):phase?1:0;
+    lid.position.set(-.29,1.24+.236*lift+.12*sin(PI*lift),.458-.208*lift);
+    lid.rotation.x=-1.38*lift;
+    tray.visible=phase>0;
+    const ladle=ease((t-.64)/.76);
+    scoop.visible=phase===1&&t>.62&&t<1.65;
+    scoop.position.set(-.29+.43*ladle,1.261+.216*sin(PI*ladle)-.114*ladle,.458+.421*ladle);
+    scoop.rotation.z=ease((t-1.26)/.34)*1.16;
+    const sip=phase===3?ease(t/.68)-ease((t-.98)/.59):0;
+    bowl.position.set(.14-.226*sip,.87+.61*sip,.879+.39*sip);
+    bowl.rotation.x=sip*.61;
+    const fill=phase===1?ease((t-1.24)/.39):phase===3?1-ease((t-.42)/.52):1;
+    serving.visible=fill>.01;
+    serving.position.y=.04+.073*fill;
+    serving.scale.setScalar(.54+.46*fill);
+    vapor.visible=lift>.28;
+  }
+  function reset(){phase=t=0;pose()}
+  reset();
+  return {
+    reset,get active(){return !!phase},
+    action:()=>phase===2?'喝排骨藕汤':'',
+    interact(){if(!phase||phase===2){phase++;t=0;pose()}},
+    update(dt,reduced){
+      if(!phase||phase===2)return;
+      t+=dt;
+      if(reduced||t>=(phase===1?1.66:2)){
+        if(phase===3)return reset();
+        phase=2;t=0;
+      }
+      pose();
+    },
+    frame(camera){
+      camera.position.copy(eye).applyMatrix4(p.matrixWorld);
+      camera.lookAt(aim.clone().applyMatrix4(p.matrixWorld));
+    },
+    detail(time,reduced){
+      if(reduced)vapor.visible=false;
+      if(vapor.visible)for(const move of moves)move(time);
+    }
+  };
 }
 
 function roof({box,rod},p,w,d,h,tint){
@@ -239,9 +313,7 @@ export function wuchangStreet(kit,body){
   const corner=row(-2.712,4.22,1,3.04,1.278,2,0xd4c7af,'糊汤粉',3);
   const streetFace=group(0,0,-1.278,corner);
   streetFace.rotation.y=PI;
-  frontage(local,streetFace,3.04,2,'铫子煨汤',9);
-  const soupMotion=[],plume=group(-.29,1.235,.458,streetFace);
-  steam({...local,animate:soupMotion},plume,0,0);
+  const soup=frontage(local,streetFace,3.04,2,'铫子煨汤',9);
   blocks.push([-4.4,4.22,.29,1.19]);
   row(6.797,-5.892,-1,3.325,.813,2,0xcb986e,'老茶馆',4);
   row(6.819,-2.522,-1,3.255,.785,1,0xe6ceb1,'炸藕夹',5);
@@ -321,7 +393,7 @@ export function wuchangStreet(kit,body){
     camera.position.set(...site(1.454,-.237,1.783));
     camera.lookAt(...site(2.276,-.578,1.112));
   }
-  function reset(){open=false;progress=0;pose(0)}
+  function reset(){soup.reset();open=false;progress=0;pose(0)}
   reset();
   return {
     site,reset,view,pose,
@@ -332,20 +404,25 @@ export function wuchangStreet(kit,body){
       return !blocks.some(([a,b,w,d])=>Math.abs(u-a)<w+.272&&Math.abs(v-b)<d+.272);
     },
     action(){
+      if(soup.active)return soup.action();
       if(open)return '盖上蒸笼';
       const dx=body.position.x-ox,dz=body.position.z-oz,u=c*dx+s*dz,v=c*dz-s*dx;
+      if(u< -4.82&&u> -6.72&&Math.abs(v-4.22)<1.47)return '揭开铫子';
       return u>.22&&u<2.13&&Math.abs(v+.517)<1.22?'揭开蒸笼':'';
     },
     interact(){
+      if(soup.active||this.action()==='揭开铫子')return soup.interact();
       if(open)reset();
       else if(this.action())open=true;
     },
     update(dt,reduced){
+      soup.update(dt,reduced);
       if(!open)return;
       progress=reduced?1:Math.min(1,progress+dt/.54);
       pose(progress*progress*(3-2*progress));
     },
     frame(camera){
+      if(soup.active){body.visible=false;soup.frame(camera);return true}
       if(!open)return false;
       body.visible=false;
       view(camera);
@@ -353,8 +430,7 @@ export function wuchangStreet(kit,body){
     },
     detail(eye,time,reduced=false){
       const distance=eye.distanceToSquared(center);
-      plume.visible=distance<16*16&&!reduced;
-      if(plume.visible)for(const move of soupMotion)move(time);
+      soup.detail(time,reduced);
       fine.visible=distance<13*13;
       if(vapor.visible&&fine.visible)for(const move of motion)move(reduced?0:time);
       local.ledTime.value=reduced||distance>35*35?0:time;

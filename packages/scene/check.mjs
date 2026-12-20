@@ -2099,6 +2099,22 @@ const scene=new T.Scene(),map=world(T,scene);
     visit(5.23,5.5);
     visit(3.57,8.43);
     visit(2.47,9.04);
+    p.set(...snacks.site(-5.56,4.22));
+    assert.ok(city.clear(p.x,p.z));
+    const soupCam=new T.PerspectiveCamera(63,9/16,.035,1000);
+    for(const reduced of [false,true]){
+      assert.equal(snacks.action(),'揭开铫子');
+      snacks.interact();
+      assert.ok(snacks.frame(soupCam));
+      snacks.update(reduced?0:1.7,reduced);
+      assert.equal(snacks.action(),'喝排骨藕汤');
+      snacks.interact();
+      snacks.update(reduced?0:2.1,reduced);
+      assert.ok(!snacks.frame(soupCam));
+    }
+    snacks.interact();
+    visit(-5.56,4.12);
+    assert.ok(!snacks.frame(soupCam));
     console.log('C18 steamer, movement exit and both old street shortcuts passed');
   }
   {

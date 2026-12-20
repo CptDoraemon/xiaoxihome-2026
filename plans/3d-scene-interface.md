@@ -622,3 +622,7 @@ version and gets a line in the change log below.
 ## Wuchang lake-facing shops
 
 - Added rear entrances, framed glazing, planters and sills at Yuemachang and Pangxiejia. Kept the steamer windows and the corner's second frontage. Replaced the pastry counter there with a dot-matrix LED soup sign, four clay pots and a nearby steam effect respecting reduced motion. No API changes.
+
+## Yuemachang soup counter
+
+- Use the Walk interaction twice to lift the clay lid and drink the serving of pork rib and lotus root soup. Movement, travel and mode changes cancel the close-up. Reduced motion jumps to each stable phase. Checked both paths alongside the existing steamer. No API changes.
