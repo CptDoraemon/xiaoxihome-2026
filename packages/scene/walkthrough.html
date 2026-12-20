@@ -35,12 +35,12 @@ const status=document.querySelector('p');
 const preview=new URLSearchParams(location.search).get('scene')==='preview';
 if(preview)host.classList.add('hero','is-exploring');
 let wuhanLoads=0,artLoads=0;
-const requestedWuhan=()=>performance.getEntriesByType('resource').filter(r=>/\/wuhan\/index\.js|wuhan-loader-/.test(r.name));
+const requestedWuhan=()=>performance.getEntriesByType('resource').filter(r=>/\/wuhan\/index\.js/.test(r.name));
 const handle=await window.xiaoxihomeToronto.init(host,{keyboard:'global',
   loadFlight:preview?()=>import('./src/wuhan/flight.js'):undefined,
   wuhanArt:portrait=>{
     artLoads++;
-    return portrait?'/art_concept/wuhan/wuhan-loader-mobile-4.webp':'/art_concept/wuhan/wuhan-loader-desktop-4.webp';
+    return portrait?'./src/wuhan/loader-tall.webp':'./src/wuhan/loader-wide.webp';
   },
   loadWuhan:preview?()=>{wuhanLoads++;return import('./src/wuhan/index.js')}:undefined});
 const canvas=host.querySelector('canvas');
@@ -677,9 +677,9 @@ async function run(name){
           if(!overlay)break;
           const shot=overlay.querySelector('span').textContent;
           if(shot.includes('Landing')&&++landingFrames===8)capture('Touchdown');
-          if(/Boarding|Takeoff/.test(shot)&&(wuhanLoads!==before||artLoads!==before||!before&&requestedWuhan().length))throw Error('Loaded Wuhan before cruise');
+          if(/Boarding|Takeoff/.test(shot)&&(wuhanLoads!==before||!before&&requestedWuhan().length))throw Error('Loaded Wuhan before cruise');
           if(shot.includes('Cruise')){
-            if(wuhanLoads!==before+Number(outbound)||artLoads!==wuhanLoads)throw Error('Wrong destination load count');
+            if(wuhanLoads!==before+Number(outbound)||!artLoads)throw Error('Wrong destination load count');
             await new Promise(requestAnimationFrame);
           }
           if(overlay.style.backgroundImage){

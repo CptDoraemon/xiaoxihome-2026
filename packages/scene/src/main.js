@@ -1,3 +1,4 @@
+import {loadingArt} from './loading-art.js';
 import {walker} from './contact.js';
 import {footMotion,gaits} from './locomotion.js';
 import {walkEntry,walkSpawn} from './walk-entry.js';
@@ -175,6 +176,10 @@ async function start(T,root,options,stage,abort,directWuhan){
   const transferEffect=portal(T,scene);
   let controller;
   let wuhan=null,journey=null;
+  const art=loadingArt(options.loadWuhan&&options.wuhanArt,abort.signal);
+  function warmArt(){
+    if(!starting&&!paused&&!wuhan&&!journey)art.idle(camera.aspect<1);
+  }
   const ui=controls(root,options,on,{
     forest:map.forest,airport,falls:map.falls,clear,
     pause:()=>{
@@ -223,7 +228,9 @@ async function start(T,root,options,stage,abort,directWuhan){
   function resize(){
     const w=root.clientWidth||1,h=root.clientHeight||1;
     const changed=camera.aspect!==w/h;
+    const rotated=(camera.aspect<1)!==(w/h<1);
     camera.aspect=w/h;
+    if(rotated)warmArt();
     if(changed&&mode==='orbit'&&ui.views.value==='Hiking Island'&&!orbitMove)islandFrame();
     camera.updateProjectionMatrix();
     const still=paused&&reduced.matches&&ui.settings.res==='Auto';
@@ -1344,6 +1351,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     ui.region(null);
     canvas.setAttribute('aria-label','Toronto islands. Drag to orbit, G to walk, E to interact.');
     changeMode('walk',true,true);
+    warmArt();
     renderer.shadowMap.needsUpdate=true;
   }
   function cancelFlight(){
@@ -1401,8 +1409,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       trip.timeout=setTimeout(fail,20000);
       try{
         if(!starting&&options.wuhanArt){
-          const image=new Image();
-          image.src=options.wuhanArt(camera.aspect<1);
+          const image=art.get(camera.aspect<1);
           if(direct)overlay.style.backgroundImage='url("'+image.src+'")';
           trip.artPending=true;
           image.decode().then(()=>{
@@ -1789,6 +1796,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   starting=false;
   tick(performance.now());
   canvas.style.visibility='';
+  warmArt();
   return controller={
     startExploring:!!wuhan,
     get paused(){return paused},
@@ -1796,7 +1804,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(paused||disposed)return;
       wuhan?.hankou.reset();
       wuhan?.hall.records.reset();
-      paused=true;ui.setPaused(true);
+      paused=true;ui.setPaused(true);art.cancel();
       clear();
       cancelAnimationFrame(frame);
       if(reduced.matches&&ui.settings.res==='Auto')resize();
@@ -1806,6 +1814,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       paused=false;ui.setPaused(false);last=0;
       if(lost)return;
       resize();
+      warmArt();
       frame=requestAnimationFrame(tick);
     },
     dispose(){

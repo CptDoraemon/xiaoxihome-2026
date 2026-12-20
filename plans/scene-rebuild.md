@@ -1085,3 +1085,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Center the Wuhan sunset
 
 - Supersedes the portrait tower rule. Match the rooftop approach, avatar and final Walk bearing to the Dusk sun in landscape and portrait. Preserve the selected time and existing pitch. Checked actual projected sun positions at four aspect ratios and full scene regression.
+
+## Prefetch Wuhan loading art from Toronto
+
+- After the first Toronto frame, idle work fetches and decodes one low-priority orientation-specific WebP. Save-Data skips speculation. Transfer reuses the image. The Wuhan world and flight remain dynamic imports. Verified idle scheduling, decode, rotation, reuse, early demand, failure recovery, cancellation and timer fallback.

@@ -1,6 +1,6 @@
 import { init as start } from './main.js';
 
-// Both channels support direct links. Keep city assets out of the Toronto request.
+// Both channels support direct links. Only loading artwork can be prefetched after Toronto is ready.
 export function init(target, options = {}) {
   const region = new URLSearchParams(location.search).get('region');
   return start(target, {
