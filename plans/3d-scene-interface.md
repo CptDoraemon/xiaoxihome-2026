@@ -1,5 +1,7 @@
 # 3D scene interface
 
+W03 · Wuhan preview adds the old street, a pedestrian shortcut and a steamer interaction using the existing action control. No host API change.
+
 W04 · Wuhan preview adds the Zhonghua Road landing and walkable waterfront terrace. No host API change.
 
 H19 · Wuhan preview adds the Jianghan Customs clock and a ferry ticket interaction through the existing action control. No host API change.

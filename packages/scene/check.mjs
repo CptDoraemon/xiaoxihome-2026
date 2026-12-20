@@ -1197,6 +1197,34 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(p.y<sea+1);
     console.log('C17 stair edges, low terrace and return to pontoon passed');
   }
+  {
+    const {snacks,body}=city,p=body.position;
+    function visit(u,v){
+      const [x,,z]=snacks.site(u,v);
+      for(let n=Math.ceil(Math.hypot(p.x-x,p.z-z)/.055);n>0;n--)city.move((x-p.x)/n,(z-p.z)/n,0,1/60,false);
+      assert.ok(Math.hypot(p.x-x,p.z-z)<.002,'W03 obstructed at '+[u,v,p.x,p.z]);
+    }
+    city.spawn('W03 老街与小吃');
+    visit(1.24,-.51);
+    assert.equal(snacks.action(),'揭开蒸笼');
+    snacks.interact();
+    snacks.update(.1,false);
+    assert.equal(snacks.action(),'盖上蒸笼');
+    snacks.interact();
+    snacks.interact();
+    snacks.update(0,true);
+    visit(.14,-.53);
+    assert.equal(snacks.action(),'');
+    visit(.04,-3.03);
+    visit(5.23,-3.03);
+    visit(5.23,2.04);
+    visit(.04,2.04);
+    visit(5.23,2.04);
+    visit(5.23,5.5);
+    visit(3.57,8.43);
+    visit(2.47,9.04);
+    console.log('C18 steamer, movement exit and both old street shortcuts passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

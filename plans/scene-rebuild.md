@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 accepted at 2df6598. C12 approved and published through daa2c05. A4.5 and C13.1 approved at 684b210. C13 approved through 92d5985. C14 approved through 6f0d525. C15 approved through 57f9994. C16 approved and published through 1927726. C17 awaits local review. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
+B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 accepted at 2df6598. C12 approved and published through daa2c05. A4.5 and C13.1 approved at 684b210. C13 approved through 92d5985. C14 approved through 6f0d525. C15 approved through 57f9994. C16 approved and published through 1927726. C17 approved at da24259. C18 awaits local review. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
 V3 release · User approved publication of the reviewed `?scene=preview` build on main. Preserve the default homepage. Real airport shots, indoor Pearson beacon and 2x Wuhan. Load the region and one responsive WebP at cruise or Skip. The next expansion is deferred.
 
@@ -830,4 +830,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## C17 · Zhonghua Road landing
 
 - Review #landing or visit W04. The covered head of the westbound gangway leads to a 32-step terrace, the old street and the local path to the Yuemachang crossing. Keep the A4.5 survey and the ferry fairway clear.
-- Walk down the stone steps, look back at H19 from the angler’s platform and return to the pontoon. W03 buildings remain preview volumes until C18.
+- Walk down the stone steps, look back at H19 from the angler’s platform and return to the pontoon. W03 continues inland toward East Lake.
+
+## C18 · Wuchang old street
+
+- Review #snacks or travel to W03. Walk up to the red soup dumpling counter, press E to lift the lid, press E again or move to leave. Steam and pleats are only updated or shown up close.
+- Check both cross passages and the diagonal south exit back onto the W08 approach. The frozen survey and main path remain unchanged.
