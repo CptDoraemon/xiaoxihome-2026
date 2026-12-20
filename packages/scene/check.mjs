@@ -385,7 +385,23 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
-  walkRoute('H01','H02');
+  walkRoute('H01','H02','H03');
+  {
+    const p=city.body.position;
+    city.offices.light(.3);assert.ok(city.offices.night.visible);
+    city.offices.light(1);assert.ok(!city.offices.night.visible);
+    const walkTo=(a,b)=>{
+      const n=Math.ceil(Math.hypot(a-p.x,b-p.z)/.06);
+      for(let i=n;i>0;i--)city.move((a-p.x)/i,(b-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(p.x-a,p.z-b)<.002,'East plaza '+[a,b,p.x,p.z]);
+    };
+    const bridge=crossings[2];
+    const approach=[bridge.x-2.68*Math.cos(bridge.yaw),bridge.z+2.68*Math.sin(bridge.yaw)];
+    const path=[[39.48,-53.21],[28.32,-54.18],[39.48,-53.21],[52.93,-53.21],[54.59,-48.24],approach];
+    for(const [x,z] of [...path,...path.reverse()])walkTo(x,z);
+    assert.ok(!city.clear(43.39,-55.225));
+    console.log('C27 financial plaza to lake and Second Bridge sidewalk passed');
+  }
   {
     const {lakes,body}=city,p=body.position;
     city.spawn('H02 西北湖公园');

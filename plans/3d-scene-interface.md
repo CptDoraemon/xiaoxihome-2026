@@ -385,3 +385,5 @@ version and gets a line in the change log below.
 - H01 · Preview bank branch signage updated. No host API change.
 
 - H02 · Preview adds Xibeihu waterfront paths and animated ground jets. No host API change.
+
+- H03 · Preview adds the Financial East office skyline and plaza. No host API change.

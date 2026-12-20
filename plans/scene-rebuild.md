@@ -893,4 +893,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## C26 · Xibeihu
 
-- C25.1 accepted at 4c00753. Review #lakes. Follow both shores in either direction, walk through the flush jet plaza and switch to night for the illuminated water. Independent two-ring shader, no basin. Pedal boats are scenery. C26 pending local review.
+- C25.1 accepted at 4c00753. Review #lakes. Follow both shores in either direction, walk through the flush jet plaza and switch to night for the illuminated water. Independent two-ring shader, no basin. Pedal boats are scenery. C26 accepted at 6a4ece0.
+
+## C27 · Financial East
+
+- Review #east. Three office exteriors behind a pedestrian plaza. From the lakeside newspaper rack, follow the inlay south of the red sculpture to the Second Bridge sidewalk. Local review pending.
