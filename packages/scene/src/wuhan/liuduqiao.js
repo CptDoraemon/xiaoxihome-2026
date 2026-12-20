@@ -45,7 +45,8 @@ function paving({T},root){
     [21.42,9.73],[25.06,4.15],[27.06,1.92],[28.64,-3.22],[31.5,-14]];
   function patch(x0,x1,u0,u1,z,v,level,tone,turn=false){
     function vertex(x,y){
-      pos.push(x,streetY(x,y)+level,y);
+      const taper=Math.max(0,Math.min(1,-12.9-x));
+      pos.push(x,streetY(x,y)+level+.055*taper,y);
       rgb.push(tone,tone,tone);
       if(turn)uv.push(y/4.8,-x/3.68);
       else uv.push(x/4.8,y/3.68);

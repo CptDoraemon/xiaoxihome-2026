@@ -599,3 +599,8 @@ version and gets a line in the change log below.
 ## Wuchang balcony edge
 
 - Moved the front fascia outside the slab, separated side and rear trim, and removed the duplicate stair landing rail. Checked three deck positions per floor with downward rays and reviewed Walk and Orbit in the built-in browser. No API changes.
+
+## Wuhan road survey and south frontage
+
+- Separated overlapping feeder roads, shoulders, crosswalks and trail junctions. Reshaped both Qingchuan approaches to meet the oblique bridge section. Checked the through lanes and sidewalks on both banks, taxi motion, the Tiemenguan staircase and battlements. Surface sampling covered the road network plus local approaches. Short intersections remain where grades cross.
+- Rebuilt the south Carrefour wall around glazed openings on both floors, keeping the shelf headers below the first window. Added opening rays and 16 bridge seam checks. Full scene regression passed. Reviewed representative junctions, tower and supermarket in Orbit. No API changes.

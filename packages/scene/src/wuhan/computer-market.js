@@ -537,8 +537,8 @@ function envelope(kit,p,solid){
   for(let j=1;j<12;j++)box(gray,0,.012,front-j,25.32,.004,.012,p);
   for(let j=0;j<5;j++){
     const z=front+.153+j*.306,h=-.165*(j+1);
-    box(0xb4a491,0,h-.482,z,25.42,.962,.307,p);
-    box(cream,0,h,z+.129,25.42,.012,.038,p);
+    box(0xb4a491,0,h-.473,z,25.42,.966,.306,p);
+    box(cream,0,h+.022,z+.129,25.42,.012,.038,p);
   }
   const wall=(x,z,w,d,c)=>{
     box(c,x,1.55,z,w,3.14,d,p);

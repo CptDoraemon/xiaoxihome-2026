@@ -139,7 +139,7 @@ export function buildRing(crossings,shift){
     return 1.1+(hubY-1.1)*clamp((z-43.8)/10)+(2-hubY)*clamp((x+86.65)/9.37)*smooth((z-54)/2);
   }
   function elevation(x,z){
-    const y=terrain(x,z);
+    let y=terrain(x,z);
     if(shift&&x>=-77&&x< -47&&z>=37){
       if(z>=56.45&&z<=64.3)return 2;
       return hillside(x,z,southBank(x,z,y));
@@ -149,7 +149,13 @@ export function buildRing(crossings,shift){
       const blend=max(approach,smooth((z-54)/2.15));
       return hillside(x,z,southBank(x,z,y+(junctionGrade(x,z)-y)*blend));
     }
-    if(!shift||x< -74||x> -46||z<24||z>57)return y;
+    if(!shift||x< -74||x> -46||z<21||z>57)return y;
+    const q=crossings[4];
+    if(q&&Math.abs(x-q.x)<5&&z<29){
+      const along=(z-q.z)*(-cos(q.yaw))-(x-q.x)*sin(q.yaw);
+      const apron=smooth((along+2)/1.8)*smooth((5-Math.abs(x-q.x))/1.65);
+      y+=(deckHeight[4]-y)*apron;
+    }
     // Flat bridge seats and a raised east terrace. Blend both to the
     // surveyed slope before reaching the arterial or the old town.
     const bank=smooth((z-25)/8);

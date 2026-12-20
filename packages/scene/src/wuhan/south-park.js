@@ -32,7 +32,7 @@ function paving({T},root){
   }
   const turn=station(215,3.32);
   const trail=curve([[turn.x,turn.z],...line('1215,515 1200,535 1188,550 1181,572 1163,608 1160,633 1140,659')]);
-  for(const s of [-1,1])band(trail.slice(4,-5),s*.94,s*1.59,0x8cbd6a,.067);
+  for(const s of [-1,1])band(trail.slice(4,-5),s*.94,s*1.59,0x8cbd6a,.09);
   band(trail,-.88,0,0xc55943,.139);
   band(trail,0,.88,0xc55943,.139);
   for(const s of [-1,1])band(trail,s*.88,s*.94,cream,.139);

@@ -253,7 +253,7 @@ export function primary(kit,walls,body){
       rock([0x488548,0x659c40,0x94b443,0x5d9440,0xaaba3c,0x81ab3d][j],u,h,v,1.48,1.07,1.42,yard);
     }
   }
-  for(let i=0;i<14;i++)box(i%2?0xe4c79f:0xe8d3b0,0,.058,1.39-i*.42,2,.082,.412,yard);
+  for(let i=0;i<14;i++)box(i%2?0xe4c79f:0xe8d3b0,0,.073,1.39-i*.42,2,.082,.412,yard);
   for(let i=0;i<13;i++)box(i%2?0xe4c79f:0xe8d3b0,5.61,.058,-1.97-i*.26,2.21,.082,.254,yard);
   box(0xc5ae86,5.52,.048,-3.49,10.92,.068,1.78,yard);
   box(0x5e9f82,15.89,-.126,-6.52,7.22,.42,9.52,yard);

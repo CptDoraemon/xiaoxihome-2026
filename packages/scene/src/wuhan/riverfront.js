@@ -71,7 +71,8 @@ function terraces(kit,root,{length,site,spans},east){
       if(j===1)quad(p,u,{...u,y:sea-.22},{...p,y:sea-.22},stone);
       if(j===stations.length-1)quad(v,q,{...q,y:sea-.22},{...v,y:sea-.22},stone);
     };
-    const row=d=>[site(l,d),site(r,d)];
+    // Lift just the inland lip over the ring sidewalk, leaving steps intact.
+    const row=d=>[site(l,d),site(r,d)].map(p=>d<-.39?{...p,y:p.y+.026}:p);
     const shelf=(d,at)=>row(d).map((p,k)=>({...p,y:at[k].y}));
     const bands=[-2.11,-1.95,-1.86,-1.12,-.39,.21,top];
     for(let k=1;k<bands.length;k++){

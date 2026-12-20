@@ -26,7 +26,7 @@ line(q.x,q.z,-61,42);
 for(let j=0;j<32;j++){
   const t=j/32,k=1-t;
   point(-61*k*k*k-62.5*3*k*k*t+gateX*(3*k*t*t+t*t*t),42*k*k*k+44.4*3*k*k*t+46*3*k*t*t+48*t*t*t,
-    atan2(2.4*k*k+2*1.6*k*t+2*t*t,-1.5*k*k+2*(gateX+62.5)*k*t));
+    t===0?1.5*PI-q.yaw:atan2(2.4*k*k+2*1.6*k*t+2*t*t,-1.5*k*k+2*(gateX+62.5)*k*t));
 }
 line(gateX,48,gateX,63.5);
 curve(-70.61,63.5,7.2,0,PI/2);
@@ -44,48 +44,51 @@ export function southRoad(kit,root){
       for(const edge of [left,right]){
         const side=typeof edge==="function"?edge(z):edge;
         const u=x-side*sin(a),v=z+side*cos(a);
-        pos.push(u,grade(u,v)+h,v);
+        pos.push(u,grade(u,v)+(typeof h==='function'?h(z):h),v);
         colors.push(c.r,c.g,c.b);
       }
       if(i)idx.push(n-2,n-1,n,n,n-1,n+1);
     }
   };
-  const approach=[];
+  const approach=[],bend=-5.8*Math.tan(q.yaw);
   for(let j=0;j<28;j++){
     const t=j/27,u=1-t;
-    approach.push({x:q.x+2.13*t*t*u,z:21.9+3.4*t,a:atan2(3.4,4.26*t-6.39*t*t)});
+    approach.push({x:q.x+bend*t*t*u,z:19.5+5.8*t,a:atan2(5.8,bend*(2*t-3*t*t))});
   }
   const deck=avenue.filter(p=>p.z>=42&&p.d<avenue.at(-1).d-3.3);
   const tail=deck.filter(p=>hypot(p.x-hubX,p.z-hubZ)>5.6);
+  const join=(h,edge)=>z=>h+(edge-h)*Math.max(0,1-(z-42)/2);
   for(const side of [-1,1]){
     for(let j=0;j<4;j++){
       const o=side<0?-3.2+j*.27:2.12+j*.27;
-      strip(tail,o,o+.27,.135,curb,roadLevel);
+      strip(tail,o,o+.27,join(.135,.113),curb,roadLevel);
     }
-    strip(tail,side*2-.043,side*2+.043,.128,0xf7c967,roadLevel);
+    strip(tail,side*2-.043,side*2+.043,join(.128,.1445),0xf7c967,roadLevel);
   }
-  for(let j=0;j<16;j++)strip(deck,-2.12+j*.265,-2.12+(j+1)*.265,.106,asphalt,roadLevel);
+  for(let j=0;j<16;j++)strip(deck,-2.12+j*.265,-2.12+(j+1)*.265,join(.106,.1235),asphalt,roadLevel);
   for(let i=0;i<deck.length-10;i+=9)strip(deck.slice(i,i+4),-.045,.045,.134,cream,roadLevel);
   const north=[];
-  for(let j=0;j<26;j++)north.push({x:q.x,z:17.1+j*(21.9-17.1)/26,a:PI/2});
+  for(let j=0;j<26;j++)north.push({x:q.x,z:17.1+j*(19.5-17.1)/26,a:PI/2});
   const entry=north.concat(approach);
   // Ease the two-lane bridge into the narrower street beside the market.
-  const width=z=>1.3+.8*Math.min(1,Math.max(0,(z-17.1)/4.8));
+  const width=z=>1.3+.82*Math.min(1,Math.max(0,(z-17.1)/4.8));
+  const taper=(a,b,c)=>z=>a+(b-a)*Math.min(1,(z-17.1)/2)+(c-b)*Math.max(0,(z-19.5)/5.8);
+  const verge=taper(.775,.71,1.08);
   for(const side of [-1,1]){
     const edge=z=>side*width(z);
-    strip(entry,z=>edge(z)+(side<0?-.71:0),z=>edge(z)+(side>0?.71:0),.143,curb,elevation);
-    strip(entry,z=>edge(z)-side*.11-.035,z=>edge(z)-side*.11+.035,.185,cream,elevation);
+    strip(entry,z=>edge(z)+(side<0?-verge(z):0),z=>edge(z)+(side>0?verge(z):0),taper(.071,.143,.113),curb,elevation);
+    strip(entry,z=>edge(z)-side*.11-.035,z=>edge(z)-side*.11+.035,taper(.149,.185,.1445),cream,elevation);
   }
-  for(let i=0;i<10;i++)strip(entry,z=>width(z)*(i/5-1),z=>width(z)*((i+1)/5-1),.166,asphalt,elevation);
-  for(let i=0;i<entry.length-5;i+=12)strip(entry.slice(i,i+5),-.04,.04,.194,0xeac26a,elevation);
+  for(let i=0;i<10;i++)strip(entry,z=>width(z)*(i/5-1),z=>width(z)*((i+1)/5-1),taper(.125,.166,.1235),asphalt,elevation);
+  for(let i=0;i<entry.length-5;i+=12)strip(entry.slice(i,i+5),-.04,.04,taper(.149,.194,.15),0xeac26a,elevation);
   // Annular strips conform to the slight rise on the east exit.
   const hub=[];
   for(let j=0;j<=80;j++){
     const t=j*PI/40;
     hub.push({x:hubX+4.7*cos(t),z:hubZ+4.7*sin(t),a:t+PI/2});
   }
-  strip(hub,-2.53,2.25,.067,curb,elevation);
-  for(let i=0;i<8;i++)strip(hub,-1.59+i*.44,-1.59+(i+1)*.44,.119,asphalt,elevation);
+  strip(hub,-2.53,2.25,.046,curb,elevation);
+  for(let i=0;i<8;i++)strip(hub,-1.59+i*.44,-1.59+(i+1)*.44,.159,asphalt,elevation);
   strip(hub,1.57,2.25,.191,0xd5a979,elevation);
   // Fill the tangent necks where the shared strip gives way to the circle.
   for(const [x,z,a] of [[hubX,hubZ,0],[hubX,hubZ,-1.17]]){
@@ -106,7 +109,7 @@ export function southRoad(kit,root){
     rock(0x527c45,x,hubY+.41,z,.41,.29,.41,root);
     ball(j%4<2?0xffb835:0xff785b,x,hubY+.69,z,.17,.115,.17,root);
     if(j%8)continue;
-    const arrow=kit.group(hubX+4.68*cos(t),hubY+.14,hubZ+4.68*sin(t),paint);
+    const arrow=kit.group(hubX+4.68*cos(t),hubY+.19,hubZ+4.68*sin(t),paint);
     arrow.rotation.y=-t;
     box(cream,0,0,0,.114,.014,1.42,arrow);
     for(const s of [-1,1])box(cream,s*.19,0,-.45,.122,.016,.65,arrow).rotation.y=s*.68;
@@ -162,7 +165,7 @@ export function southRoad(kit,root){
 export function shoreTraffic(kit,car,player,traffic){
   const {T}=kit,points=[];
   function add(x,z){
-    const y=z>42?roadLevel(x,z):z>24.6?-.86:elevation(x,z);
+    const y=z>40?roadLevel(x,z):z>24.6?-.86:elevation(x,z);
     points.push(new T.Vector3(x,y+.14,z));
   }
   const span=avenue.filter(({x})=>x>=-86);
@@ -176,13 +179,13 @@ export function shoreTraffic(kit,car,player,traffic){
   }
   add(-93.14,65.86);add(-92.21,68.54);add(-89.86,70.43);add(-87.82,71.32);
   for(const p of span.reverse())lane(p,-.96);
-  add(-49.66,24.4);add(-49.9,21);add(-49.9,11);
-  add(-50.11,9.07);add(-51.54,7.77);add(-54,7.4);
+  add(-49.66,24.4);add(-49.9,21);add(-49.9,16);add(-49.9,11);
+  add(-50.11,9.07);add(-51.54,7.77);add(-54,7.4);add(-59,7.4);
   add(-63.7,7.4);add(-66.52,7.95);add(-67.49,10);
-  add(-67.49,14.6);add(-66.85,16.6);add(-64,17.08);
+  add(-67.49,14.6);add(-66.85,16.6);add(-64,17.08);add(-59,17.08);
   add(-53.32,17.08);add(-51.74,17.56);
   const curve=new T.CatmullRomCurve3(points,true);
-  curve.arcLengthDivisions=1800;
+  curve.arcLengthDivisions=3600;
   const length=curve.getLength(),samples=curve.getSpacedPoints(Math.ceil(length*7));
   const n=samples.length-1,step=length/n;
   const stop=samples.findIndex(v=>v.x< -87&&v.z>67);

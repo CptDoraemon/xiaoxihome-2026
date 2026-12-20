@@ -85,8 +85,8 @@ export function yangtze(kit,deck,length,width){
         block('!#ffe4a7',X-f*.05,1.91,Z,.087,.304,.133);
         for(const h of [1.741,2.079])block(ochre,X-f*.042,h,Z,.121,.046,.181);
       }
-      block(slate,x,.425,z+k*.785,1.5,.016,.043);
-      block(slate,x+k*.73,.425,z,.042,.016,1.55);
+      block(slate,x,.439,z+k*.785,1.5,.016,.043);
+      block(slate,x+k*.73,.439,z,.042,.016,1.55);
       block(slate,x,2.443,z+k*.469,1,.052,.07);
       block(slate,x+k*.469,2.443,z,.07,.052,.91);
     }

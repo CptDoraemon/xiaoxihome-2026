@@ -448,7 +448,7 @@ export function oldHankou(kit,walls,body){
   const clear=bagong(kit,root);
   // Pavement follows the turn of the public lane. Keep the eastern end open.
   for(const [x,z,w,d] of [[1.402,-.715,16.77,5.73],[-.842,4.542,5.148,5.048],[-4.599,6.689,4.654,2.554]]){
-    box(0xcab194,x,-.087,z,w,.142,d,root);
+    box(0xcab194,x,-.108,z,w,.142,d,root);
   }
   for(let j=0;j<37;j++)for(let k=0;k<11;k++){
     const x=-5.92+j*.432,z=-2.826+k*.426;
@@ -510,7 +510,7 @@ export function oldHankou(kit,walls,body){
   // Follow the diagonal from the lane end to the existing riverside path.
   for(let i=0;i<13;i++){
     const f=(i+.5)/13;
-    box(0xc7ad8e,8.4+1.26*f,-.051,1.4+.53*f,.113,.055,1.65,root).rotation.y=-.398;
+    box(0xc7ad8e,8.4+1.26*f,-.033,1.4+.53*f,.104,.055,1.65,root).rotation.y=-.398;
   }
   let fill;
   const player=listeningPlayer(streetTune);

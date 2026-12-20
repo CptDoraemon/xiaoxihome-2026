@@ -8,7 +8,12 @@ export function roadLevel(x,z){
   // Keep the crossfall flat under the railway. Rise along the river,
   // then level out before the south give-way line.
   if(x< -86)return hubY;
-  if(z<=63.5)return -.86+(tunnel+.86)*clamp((z-42.1)/14.1);
+  if(z<=63.5){
+    // Start the descent on the skew abutment, then ease into the gate axis.
+    const skew=Math.max(-2.72,Math.min(2.72,x+61))*10.46/16.7;
+    const run=z-42.1-skew*(1-ease((z-43.8)/4.2));
+    return -.86+(tunnel+.86)*clamp(Math.min(z-40,run)/14.1);
+  }
   const start=-70.61;
   const d=x>start?7.2*Math.atan2(z-63.5,x-start):7.2*Math.PI/2+start-x;
   return tunnel+(hubY-tunnel)*clamp((d-.4)/25.6);

@@ -17,6 +17,26 @@ function grade(a,b,base){
   return floor-.12+(base+.12-floor)*t;
 }
 
+// Shared bays on the river side. Keep glazing clear of shelves and floor slabs.
+function southWindows({T,box},parent,sill,head,height){
+  const center=(head+sill)/2,h=head-sill;
+  const panel=(color,x,y,w,d,z=5.29,depth=.22)=>box(color,x,y,z,w,d,depth,parent);
+  panel(white,0,sill/2,9.6,sill);
+  panel(white,0,(height+head)/2,9.6,height-head);
+  for(const side of [-1,1]){
+    panel(white,side*4.6,center,.4,h);
+    panel(steel,0,side>0?head:sill,8.87,.064,5.29,.28);
+  }
+  for(let i=-4;i<=4;i++)panel(i%2?steel:blue,i*1.09,center,i%2?.049:.105,h,5.29,.252);
+  panel(white,0,sill-.064,8.98,.064,5.36,.416);
+  const glass=new T.Mesh(new T.PlaneGeometry(8.8,h),new T.MeshBasicMaterial({
+    color:0x72b5d8,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide
+  }));
+  glass.position.set(0,center,5.29);
+  glass.name='Carrefour south glass';
+  parent.add(glass);
+}
+
 export function supermarket(kit,walls){
   const {box,group,ball,rod}=kit;
   const g=group(x,floor,z),stock=group(0,0,0,g);
@@ -28,9 +48,12 @@ export function supermarket(kit,walls){
   for(let i=-4;i<=4;i++)for(let j=-5;j<=5;j++)
     block((i+j)%2?0xe6ddcc:0xf4ead7,i*1.1,-.01,j*.97,1.095,.02,.966);
   for(const s of [-1,1]){
-    block(white,0,1.88,s*5.29,10,3.76,.22);
+    if(s>0){
+      southWindows(kit,g,2.12,2.67,rise-.22);
+      for(const end of [-1,1])block(white,end*4.9,1.865,5.323,.2,3.73,.208);
+    }else block(white,0,1.865,-5.29,10,3.73,.22);
     solid(0,s*5.29,10,.22,4.3);
-    for(let i=-4;i<=4;i++)block(0xbed0d4,i,1.91,s*5.415,.046,3.78,.06);
+    if(s<0)for(let i=-4;i<=4;i++)block(0xbed0d4,i,1.91,s*5.415,.046,3.78,.06);
     block(blue,0,3.19,s*5.46,10,.63,.14);
     block(red,0,2.78,s*5.46,10,.11,.14);
     const face=group(s*4.9,0,0,g);
@@ -42,7 +65,7 @@ export function supermarket(kit,walls){
         block(0x6392a9,side*(1.97+j*.98),1.37,0,.89,1.94,.216,face);
         block(white,side*(1.52+j*.98),1.34,0,.056,2.31,.25,face);
       }
-      block(red,side*3.44,1.01,0,3.92,.081,.25,face);
+      block(red,side*3.44,1.01,0,3.92,.081,.286,face);
       block(white,side*1.48,1.28,0,.09,2.56,.32,face);
     }
     block(white,0,3.24,0,10.13,1.54,.44,face);
@@ -120,7 +143,7 @@ export function supermarket(kit,walls){
         }
       }
     }
-    label(kit,g,s>0?'休闲食品':'酒水饮料',s*2.18,2.493,5.137,2.39).rotation.y=Math.PI;
+    label(kit,g,s>0?'休闲食品':'酒水饮料',s*2.18,1.526,4.449,2.39).rotation.y=Math.PI;
     const lane=group(2.52,0,s*1.62,g);
     solid(2.52,s*1.62,2.19,.72,1.37);
     block(blue,0,.43,0,2.19,.86,.72,lane);
@@ -172,9 +195,10 @@ function upstairs(kit,g){
   b(0xe1e4dd,0,-.11,.98,10,.22,8.84);
   for(const s of [-1,1]){
     b(0xe1e4dd,s*4.125,-.11,-4.42,1.75,.22,1.96);
-    b(white,0,1.56,s*5.29,10,3.24,.22);
+    if(s>0)southWindows(kit,room,.69,2.51,3.105);
+    else b(white,0,1.5525,-5.29,9.6,3.105,.22);
     b(blue,0,2.94,s*5.422,10,.36,.084);
-    b(white,s*4.9,1.54,0,.2,3.24,10.82);
+    b(white,s*4.9,1.5525,0,.2,3.105,10.8);
     for(let j=-3;j<=3;j++){
       b(0x496981,s*4.9,1.53,j*1.423,.255,1.68,1.29);
       b(0x789fb3,s*4.9,1.84,j*1.423,.274,.88,1.28);

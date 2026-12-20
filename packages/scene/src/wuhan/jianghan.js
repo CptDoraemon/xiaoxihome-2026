@@ -93,7 +93,7 @@ export function jianghan(kit,deck,length,width){
       }
       block(cream,x,.56,z,.14,.75,.126);
       block(stone,x,.954,z,.16,.054,.16);
-      block(0xb6a991,side*2.7,.131,z,1.04,.008,.018);
+      block(0xb6a991,side*2.7,.144,z,1.04,.008,.018);
       block(stone,x-side*.08,-.29,z,.26,.18,.115);
     }
     const plaque=sign('江汉一桥',side*(width/2+.022),-.074,-bay,1.52,deck);

@@ -86,10 +86,10 @@ function paths(kit,root){
         const h=elevation(x,z),up=elevation(x+dx/count,z+dz/count)-h;
         const stair=Math.abs(up)>.057;
         const width=k===2?1.9:1.48;
-        const block=box(stair?0xead5ae:i%3?0xd3bb96:0xdcc7a7,x,h-.28,z,width,.82,run-.001,root);
+        const block=box(stair?0xead5ae:i%3?0xd3bb96:0xdcc7a7,x,h-.251,z,width,.82,run-.001,root);
         block.rotation.y=angle;
         if(stair){
-          box(0xad8966,x,h+.134,z,width,.013,.035,root).rotation.y=angle;
+          box(0xad8966,x,h+.172,z,width,.013,.035,root).rotation.y=angle;
         }
       }
       if(j<path.length-1)cyl(stone,u,elevation(u,v)+.021,v,.79,.19,.79,root);
@@ -132,7 +132,7 @@ function roof(kit,parent,y,w,d,rise){
         const A=point(u,t),B=point(v,t),C=point(v,b),D=point(u,b);
         vertices.push(...A,...B,...C,...A,...C,...D);
         if(i===0)rod(wood,[A[0],A[1]-.077,A[2]],D,.052,parent);
-        if(j%2===0)rod(0x59737a,A,D,.034,parent);
+        if(j%2===0&&j>0)rod(0x59737a,A,D,.034,parent);
       }
     }
   }
@@ -174,7 +174,7 @@ export function tiemenguan(kit,body){
     for(const s of [-1,1]){
       const z=s*2.019;
       vertices.push(x,y,z,u,v,z,x,2.65,z,u,v,z,u,2.65,z,x,2.65,z);
-      const rim=box(j%2?sand:0xd59968,(x+u)/2,(y+v)/2+.093,s*2.063,hypot(x-u,y-v)+.017,.28,.16,hall);
+      const rim=box(j%2?sand:0xd59968,(x+u)/2,(y+v)/2+.093,s*(2.063+.015*(j%2)),hypot(x-u,y-v)+.017,.28,.16,hall);
       rim.rotation.z=Math.atan2(v-y,u-x);
     }
     vertices.push(x,y,-2.02,u,v,-2.02,x,y,2.02,u,v,-2.02,u,v,2.02,x,y,2.02);
@@ -196,11 +196,11 @@ export function tiemenguan(kit,body){
     }
     box(wall,0,top+.245,s*1.97,12.01,.49,.34,hall);
     for(let j=-8;j<=8;j++){
-      box(brick[(j+8)%4],j*.71,top+.604,s*1.97,.46,.31,.34,hall);
+      box(brick[(j+8)%4],j*.71,top+.624,s*1.97,.46,.268,.364,hall);
       box(sand,j*.71,top+.79,s*1.97,.5,.07,.39,hall);
     }
   }
-  box(wall,5.88,top+.39,0,.31,.78,3.69,hall);
+  box(wall,5.88,top+.39,0,.31,.78,3.6,hall);
   box(sand,5.88,top+.8,0,.38,.088,3.77,hall);
   // Twin dark tiled roofs over a through gallery.
   for(let level=0;level<2;level++){
@@ -208,7 +208,7 @@ export function tiemenguan(kit,body){
     for(const s of [-1,1]){
       const z=s*(level?.89:1.23);
       box(0x18525b,0,y+h,z,w*2+.53,.26,.23,hall);
-      box(gold,0,y+h-.156,z,w*2+.49,.055,.24,hall);
+      box(gold,0,y+h-.167,z,w*2+.49,.055,.26,hall);
       for(let j=-2;j<=2;j++){
         const x=j*w/2;
         cyl(wood,x,y+h/2,z,.112,h,.115,hall);
@@ -225,13 +225,15 @@ export function tiemenguan(kit,body){
     canopy.rotation.y=PI/2;
     roof(kit,canopy,0,level?1.73:2.16,w+.89,level?1.2:.79);
   }
-  const start=gateX-10.5,landing=gateX-6,foot=elevation(start,gateZ)+.12;
+  const start=gateX-10.5,landing=gateX-6.12,foot=elevation(start,gateZ)+.12;
   const steps=14;
   for(let j=0;j<steps;j++){
-    const x=start+4.5*(j+.5)/steps,y=foot+(j+1)*(top-foot)/steps;
-    box(j%2?0xc19b79:0xceae8b,x,y/2-.25,gateZ,4.5/steps,y+.5,2.21,root);
+    // End the last tread at the projecting edge of the stone coping.
+    const run=(4.5-.12)/steps;
+    const x=start+run*(j+.5),y=foot+(j+1)*(top-foot)/steps;
+    box(j%2?0xc19b79:0xceae8b,x,y/2-.25,gateZ,run,y+.5,2.21,root);
     for(const s of [-1,1]){
-      box(wall,x,y+.12,gateZ+s*1.06,.322,.29,.17,root);
+      box(wall,x,y+.12,gateZ+s*1.06,run,.29,.17,root);
       if(j%2===0)cyl(wood,x,y+.45,gateZ+s*1.06,.06,.72,.06,root);
     }
   }
@@ -241,8 +243,8 @@ export function tiemenguan(kit,body){
     const u=x-gateX,v=Math.abs(z-gateZ);
     const radius=hypot(x+92,z-59.92);
     if(radius<2.98)return 1.55+.22*Math.min(1,(2.98-radius)/.6);
-    if(x>=start&&x<landing&&v<=1.04)return foot+(top-foot)*(x-start)/4.5-.12;
-    if(upstairs()&&u>=-6&&u<6&&v<2)return top-.12;
+    if(x>=start&&x<landing&&v<=1.04)return foot+(top-foot)*(x-start)/(landing-start)-.12;
+    if(upstairs()&&u>=-6.12&&u<6&&v<2)return top-.12;
     if(x> -76.5&&x< -57.5&&z>55&&z<65&&p.y<.5)return southBank(x,z,2);
   }
   function clear(x,z,street){

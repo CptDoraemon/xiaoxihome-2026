@@ -395,6 +395,20 @@ const scene=new T.Scene(),map=world(T,scene);
   city.spawn('铁门关');
   const {avenue}=await import('./src/wuhan/south-road.js');
   const {roadLevel}=await import('./src/wuhan/hanyang-ground.js');
+  // Both rims of the skew bridge must meet the flat deck, including sidewalks.
+  const link=crossings[4];
+  const avenueMesh=city.scene.getObjectByName('晴川大道');
+  avenueMesh.updateWorldMatrix(true,false);
+  for(const d of [0,link.length])for(const side of [-3,-2.52,-1.8,-1,.4,1.8,2.52,3]){
+    const x=link.x-d*Math.sin(link.yaw)+side*Math.cos(link.yaw);
+    const z=link.z-d*Math.cos(link.yaw)-side*Math.sin(link.yaw);
+    assert.ok(Math.abs(city.elevation(x,z)+.86)<.002,'Bridge grade '+[d,side]);
+    const step=d?-.01:.01;
+    const origin=new T.Vector3(x+step*Math.sin(link.yaw),0,z+step*Math.cos(link.yaw));
+    const hit=new T.Raycaster(origin,new T.Vector3(0,-1,0)).intersectObject(avenueMesh)[0];
+    const offset=Math.abs(side)>2.12?.113:.1235;
+    assert.ok(hit&&Math.abs(hit.point.y+.86-offset)<.005,'Bridge seam '+[d,side,hit?.point.y]);
+  }
   for(const side of [-2.54,-1,1,2.54]){
     const way=avenue.map(({x,z,a})=>[x-side*Math.sin(a),z+side*Math.cos(a)]);
     const p=city.body.position;
@@ -1143,6 +1157,14 @@ const scene=new T.Scene(),map=world(T,scene);
     stride(.05,0,140);stride(0,-.05,114);
     stride(-.05,0,162);
     assert.ok(Math.abs(p.y-y)<.01);
+    const panes=city.scene.getObjectsByProperty('name','Carrefour south glass');
+    assert.equal(panes.length,2);
+    for(const glass of panes){
+      const origin=glass.localToWorld(new T.Vector3(.51,0,.57));
+      glass.parent.updateWorldMatrix(true,true);
+      const hits=new T.Raycaster(origin,new T.Vector3(0,0,-1),0,1).intersectObject(glass.parent,true);
+      assert.ok(hits.length===1&&hits[0].object===glass,'Carrefour clear window opening');
+    }
     console.log('C21 supermarket, both doorways, produce and checkout passed');
   }
   const [x,z]=entry('H16');

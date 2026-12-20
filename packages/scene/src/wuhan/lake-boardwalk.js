@@ -58,7 +58,7 @@ function timber(kit,root){
     for(const [p,q] of [[a,c],[b,d]]){
       const len=hypot(p[0]-q[0],p[1]-q[1]);
       const beam=(x,z,h,r,color)=>rod(color,[x[0],h,x[1]],[z[0],h,z[1]],r,root);
-      beam(p,q,.01,.115,wood);
+      beam(p,q,-.022,.115,wood);
       const start=i===1?mix(p,q,1.36/len):p;
       const end=i===rows.length-1?mix(q,p,1.36/len):q;
       const count=Math.ceil(hypot(start[0]-end[0],start[1]-end[1])/1.76);

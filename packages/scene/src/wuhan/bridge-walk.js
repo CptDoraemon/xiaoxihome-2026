@@ -28,7 +28,7 @@ export function bridgeWalk(kit,deck,l,w){
     for(let i=0;i<n;i++){
       const z=-pitch*(i+.5);
       block(0xb0a99a,side*2.709,.133,z,1.02,.012,.023);
-      if(i>=2&&i<n-2)block(iron,curb,.368,z,.082,.407,.103);
+      if(i>=2&&i<n-2)block(iron,curb,.35,z,.082,.37,.103);
       if(!i||i===n-1)continue;
       for(const sign of [-1,1]){
         for(const a of [-.58,-.38])block(iron,x,.646,z+sign*a,.048,.462,.041);

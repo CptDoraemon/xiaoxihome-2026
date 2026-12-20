@@ -17,7 +17,7 @@ export function airportBridge({box,rod},deck,l,w,sea){
   for(const side of [-1,1]){
     const x=side*(w/2-.12);
     const sidewalk=l-4.42;
-    box(0xc2cccd,side*(w/2-.66),.094,-sidewalk/2,1.32,.073,sidewalk,deck);
+    box(0xc2cccd,side*(w/2-.66),.075,-sidewalk/2,1.32,.073,sidewalk,deck);
     box(pearl,side*(w/2-1.41),.094,-sidewalk/2,.05,.01,sidewalk,deck);
     const span=l-6,mid=-1.5-span/2,posts=Math.ceil(span/.87);
     for(const y of [.31,.58,.88])box(y===.88?pearl:0x268da0,x,y,mid,.091,.077,span,deck);
@@ -62,8 +62,8 @@ export function tianhe(kit){
   }
   // The central strip stays open from the arrivals canopy to the bridge.
   box(0xd4ccba,1,-.054,-.9,6,.104,6.62,hall);
-  box(0xb3bfbe,.76,-.053,4.89,5.08,.1,5.04,hall);
-  for(let i=-3;i<=2;i++)box(0xb3aea4,1,.001,i,6,.006,.023,hall);
+  box(0xb3bfbe,.76,-.102,4.91,5.08,.1,5,hall);
+  for(let i=-3;i<=2;i++)box(0xb3aea4,1,.009,i,6,.006,.023,hall);
   for(const x of [-1.15,1.15])box(0xb88641,x,.009,-.9,.052,.012,6.6,hall);
   for(const x of [-1.91,3.91]){
     block(x,-.9,.14,6.6);
