@@ -5,96 +5,83 @@ import {sea} from './ring.js';
 export const spans=9;
 const steel=0x365365,flange=0x638090,edge=0x9fb3b7,shadow=0x243c4b;
 const stone=0xd4c4ab,cap=0xf4e4c7,course=0xad9c88,plinth=0x827e76;
-const tile=0x246760,gold=0xe7ae57,red=0x99452d,glass=0x274254;
-
-// Two sweeps of flared eaves, with four long faces and clipped corners.
-// Share the same faceted roof across all four pavilions.
-function roofGeometry(T){
-  const points=[],colors=[];
-  const rim=[[-1,-.68],[-.68,-1],[0,-1],[.68,-1],[1,-.68],[1,0],
-    [1,.68],[.68,1],[0,1],[-.68,1],[-1,.68],[-1,0]];
-  function sweep(rows){
-    let previous;
-    for(const [r,y,lip,tint] of rows){
-      const loop=rim.map(([x,z])=>[x*r,y+(x&&z?lip:0),z*r]);
-      if(previous){
-        const c=new T.Color(tint);
-        for(let i=0;i<rim.length;i++){
-          const j=(i+1)%rim.length;
-          for(const p of [previous[i],loop[i],loop[j],previous[i],loop[j],previous[j]]){
-            points.push(...p);colors.push(c.r,c.g,c.b);
-          }
-        }
-      }
-      previous=loop;
-    }
-  }
-  sweep([[.86,3.04,0],[1.43,3.12,.09,red],[1.43,3.18,.09,gold],
-    [1.04,3.32,0,tile],[.78,3.52,0,0x3b8171]]);
-  sweep([[.71,3.66,0],[1.18,3.72,.08,red],[1.18,3.79,.08,gold],
-    [.75,3.98,0,tile],[.36,4.22,0,0x32796a],[.04,4.58,0,tile]]);
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  g.computeVertexNormals();
-  return g;
-}
+const ashlar=0xc7c6bd,limestone=0xe6e4d9,granite=0x858987,recess=0x565d60;
 
 export function yangtze(kit,deck,length,width){
-  const {T,box,ball,cyl}=kit;
+  const {box,cyl}=kit;
   deck.name='Yangtze main span';
   const bay=length/spans,base=sea-deck.position.y;
   const block=(color,x,y,z,w,h,d)=>box(color,x,y,z,w,h,d,deck);
-  const roofs=new T.InstancedMesh(roofGeometry(T),new T.MeshStandardMaterial({
-    vertexColors:true,side:T.DoubleSide,roughness:.73
-  }),4);
-  roofs.castShadow=roofs.receiveShadow=true;
-  deck.add(roofs);
-  let roofIndex=0;
   function tower(x,z){
     const side=Math.sign(x);
     block(plinth,x,base+.25,z,2.46,1.08,2.74);
-    block(stone,x,(base+1.86)/2,z,2.12,1.86-base,2.38);
-    for(const y of [base+.85,-3.48,-.27,1.67]){
-      block(course,x,y,z,2.25,.16,2.51);
-      block(cap,x,y+.12,z,2.38,.12,2.62);
+    block(ashlar,x,(base+.39)/2,z,2.12,.39-base,2.38);
+    for(const y of [base+.85,-3.48,-.27]){
+      block(granite,x,y,z,2.25,.16,2.51);
+      block(limestone,x,y+.12,z,2.38,.12,2.62);
     }
     for(const k of [-1,1]){
-      for(const dz of [-.91,.91])block(cap,x+k*1.06,-.74,z+dz,.12,4.77,.19);
-      for(const dx of [-.77,.77])block(cap,x+dx,-.74,z+k*1.19,.2,4.77,.12);
-      for(const y of [-2,-1.16,.8]){
-        const h=y<0 ? .68 : 1.08;
+      for(const dz of [-.91,.91])block(limestone,x+k*1.06,-1.39,z+dz,.12,3.46,.19);
+      for(const dx of [-.77,.77])block(limestone,x+dx,-1.39,z+k*1.19,.2,3.46,.12);
+      for(const y of [-2,-1.16]){
+        const h=.68;
         const sill=y-h/2;
         for(const face of [-1,1]){
-          block(cap,x+face*1.1,sill,z+k*.37,.14,.075,.5);
-          block(cap,x+k*.34,sill,z+face*1.23,.49,.075,.14);
-          block(course,x+face*1.095,y+h*.18,z+k*.37,.05,.044,.37);
-          block(course,x+k*.34,y+h*.18,z+face*1.229,.36,.044,.05);
+          block(limestone,x+face*1.1,sill,z+k*.37,.14,.075,.5);
+          block(limestone,x+k*.34,sill,z+face*1.23,.49,.075,.14);
+          block(granite,x+face*1.095,y+h*.18,z+k*.37,.05,.044,.37);
+          block(granite,x+k*.34,y+h*.18,z+face*1.229,.36,.044,.05);
         }
-        block(glass,x+side*1.065,y,z+k*.37,.05,h,.37);
-        block(glass,x+k*.34,y,z+side*1.194,.36,h,.05);
-        block(glass,x+k*.34,y,z-side*1.194,.36,h,.05);
-        block(glass,x-side*1.065,y,z+k*.37,.05,h,.37);
+        block(recess,x+side*1.065,y,z+k*.37,.05,h,.37);
+        block(recess,x+k*.34,y,z+side*1.194,.36,h,.05);
+        block(recess,x+k*.34,y,z-side*1.194,.36,h,.05);
+        block(recess,x-side*1.065,y,z+k*.37,.05,h,.37);
       }
-      block(cap,x+side*1.06,-5.85,z+k*.74,.15,4.22,.17);
+      block(limestone,x+side*1.06,-5.85,z+k*.74,.15,4.22,.17);
     }
     for(const y of [-7.17,-6.3,-5.43,-4.56]){
-      block(course,x,y,z,2.143,.045,2.4);
+      block(granite,x,y,z,2.143,.045,2.4);
     }
-    block(cap,x,1.98,z,2.54,.2,2.74);
-    block(glass,x,2.54,z,1.61,.97,1.61);
-    for(const dx of [-.9,0,.9])for(const dz of [-.9,0,.9]){
-      if(dx||dz)block(red,x+dx,2.6,z+dz,.14,1.08,.14);
-    }
+    // Open gallery with a shallow stepped threshold and three river windows.
+    block(limestone,x,.354,z,2.24,.13,2.48);
+    block(granite,x-side*1.28,.186,z,.38,.105,1.5);
+    block(ashlar,x-side*1.16,.277,z,.27,.109,1.5);
+    block(ashlar,x,2.597,z,2.33,.11,2.59);
+    block(limestone,x,2.531,z,1.24,.045,1.24);
+    block(limestone,x,2.49,z,.96,.065,.96);
     for(const k of [-1,1]){
-      block(gold,x+k*.93,2.93,z,.09,.08,1.87);
-      block(gold,x,2.93,z+k*.93,1.87,.08,.09);
+      for(const f of [-1,1]){
+        const X=x+f*.94,Z=z+k*1.04;
+        block(ashlar,X,1.49,Z,.32,2.15,.33);
+        for(const h of [.51,2.39])block(limestone,X,h,Z,.398,.18,.409);
+        block(granite,X+f*.16,1.45,Z,.035,1.63,.124);
+      }
+      block(ashlar,x,.68,z+k*1.13,1.68,.53,.15);
+      block(limestone,x,.96,z+k*1.13,1.69,.09,.26);
+      block(ashlar,x,2.23,z+k*1.13,1.68,.106,.123);
+      block(limestone,x,1.13,z+k*1.11,1.68,.088,.094);
+      block(ashlar,x+side*.995,1.77,z+k*.58,.098,1.54,.105);
+      block(ashlar,x-side*.99,1.46,z+k*.745,.166,2.04,.117);
+      for(const j of [-1,1])block(ashlar,x+k*.39,2.38,z+j*1.13,.047,.29,.066);
     }
-    block(red,x,3.59,z,1.58,.34,1.58);
-    block(gold,x,3.65,z,1.62,.055,1.62);
-    roofs.setMatrixAt(roofIndex++,new T.Matrix4().makeTranslation(x,0,z));
-    cyl(gold,x,4.55,z,.1,.3,.1,deck);
-    ball(0xc4412a,x,4.79,z,.19,.19,.19,deck);
+    block(ashlar,x+side,.68,z,.15,.53,1.92);
+    block(limestone,x+side,.96,z,.264,.09,1.92);
+    for(const h of [1.13,2.23])block(limestone,x+side,h,z,.1,.089,1.92);
+    block(ashlar,x-side,2.4,z,.23,.28,1.6);
+    block(limestone,x-side*1.123,2.4,z,.04,.055,1.35);
+    block(limestone,x,2.74,z,2.54,.2,2.74);
+    // Recessed stone flutes between two continuous coping courses.
+    block(granite,x,2.89,z,2.26,.12,2.44);
+    block(ashlar,x,3.24,z,2.13,.6,2.31);
+    for(const face of [-1,1]){
+      for(let i=-3;i<=3;i++){
+        block(granite,x+face*1.067,3.23,z+i*.246,.028,.37,.113);
+        block(granite,x+i*.246,3.23,z+face*1.158,.113,.37,.028);
+      }
+      for(const k of [-1,1])block(limestone,x+face*.968,3.24,z+k*1.044,.26,.61,.273);
+    }
+    block(limestone,x,3.6,z,2.31,.15,2.49);
+    block(ashlar,x,3.76,z,2.018,.18,2.203);
   }
   // Three continuous units of three openings. Stepped cutwaters, cap
   // courses and paired steel bearings break up the waterline.

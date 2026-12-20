@@ -351,7 +351,7 @@ async function createView(){
     camera.layers.set(0);
     trolley.visible=mode===24||walk||mode===6;
     camera.far=500;
-    camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle!==5?43:61;
+    camera.fov=mode>=10?63:mode===9?62:mode===8?[56,69,72,50,61][river]:mode===7?(guishan===3?33:52):mode===5&&crane===2?63:mode===6&&angle>=9?72:mode===6&&angle!==5?43:61;
     camera.updateProjectionMatrix();
     const show=mode===17?hallView():-1;
     const cinemaView=city.hall.cinema.preview(camera,({20:'ticket',22:'dusk',23:'night',29:'up',30:'down'})[show],seconds);
@@ -877,6 +877,9 @@ async function createView(){
         if(!guishan){
           camera.position.set(x-25*k,11+22*k,z+32*k);
           camera.lookAt(x-2,10.7,z+4);
+        }else if(guishan>=5){
+          camera.position.set(x+(guishan===5?17:21)*k,guishan===5?12:6,z+(guishan===5?-21:42)*k);
+          camera.lookAt(x,5,z+3);
         }else if(guishan===2){
           camera.position.set(x+23*k,12,z-22*k);
           camera.lookAt(x,13.8,z);
@@ -901,7 +904,9 @@ async function createView(){
         [[2.71,4.12,mid+5.2],[1.2,3.18,mid-1]],
         [[-12*range,1.2,mid+9],[0,.15,mid]],
         [[1.71,.4,mid+11],[0,.15,mid+3]],
-        [[-24,sea+1.65,mid+22],[0,.18,mid+7]]
+        [[-24,sea+1.65,mid+22],[0,.18,mid+7]],
+        [[2.18,3.46,3.21],[4.32,3.62,1.38]],
+        [[4.38,3.64,.89],[5.2,3.38,4.8]]
       ][angle];
       camera.position.copy(position(...eye));
       if(angle===5){

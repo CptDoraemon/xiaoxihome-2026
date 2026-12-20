@@ -18,11 +18,11 @@ export function bridgeWalk(kit,deck,l,w){
     // Slab joints and a narrow kerb separate the walk and the traffic deck.
     block(stone,curb,.161,mid,.12,.105,l);
     block(cream,curb,.226,mid,.125,.028,l);
-    block(cream,x,.233,mid,.17,.214,l);
-    block(iron,x,.414,mid,.076,.063,l);
-    block(iron,x,.877,mid,.085,.075,l);
-    block(cream,x,.967,mid,.162,.11,l);
-    block(bronze,x,1.032,mid,.138,.036,l);
+    block(cream,x,.233,mid,.17,.214,l-5.04);
+    block(iron,x,.414,mid,.076,.063,l-5.04);
+    block(iron,x,.877,mid,.085,.075,l-5.04);
+    block(cream,x,.967,mid,.162,.11,l-5.04);
+    block(bronze,x,1.032,mid,.138,.036,l-5.04);
     // Low crash rail on the road side. Leave the approaches open.
     for(const h of [.411,.532])block(0x8fa7af,curb,h,mid,.084,.084,l-5.6);
     for(let i=0;i<n;i++){

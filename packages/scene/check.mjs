@@ -205,6 +205,23 @@ const scene=new T.Scene(),map=world(T,scene);
       timedRun(name+' return',a-length*Math.sin(yaw),b-length*Math.cos(yaw),yaw+Math.PI,length);
     }
   }
+  {
+    const {x,z,yaw,length}=crossings[0],c=Math.cos(yaw),s=Math.sin(yaw);
+    const p=city.body.position;
+    for(const k of [-1,1])for(const d of [1.38,length-1.38]){
+      const X=x-d*s,Z=z-d*c;
+      p.set(X+2.68*k*c,2.12,Z-2.68*k*s);
+      const step=n=>city.move(n*k*c,-n*k*s,0,1/60,false);
+      for(let i=0;i<34;i++)step(.05);
+      assert.ok(Math.abs(p.y-2.419)<.001&&Math.hypot(p.x-X,p.z-Z)>4.36,'gallery threshold');
+      for(let i=0;i<22;i++)step(.05);
+      assert.ok(Math.hypot(p.x-X,p.z-Z)<5.09,'gallery sill');
+      for(let i=0;i<48;i++)step(-.05);
+      assert.ok(Math.hypot(p.x-X,p.z-Z)<2.77,'gallery exit');
+    }
+    city.spawn(city.bridge);
+    console.log('Four bridge galleries passed');
+  }
   // Use the same axle pose as the red double-decker. Check the full
   // swept footprint at the tight turns and both continuous sidewalks.
   const deck=city.places[city.bridge];
@@ -253,7 +270,8 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=0;i<(part.isInstancedMesh?part.count:1);i++){
         if(part.isInstancedMesh)part.getMatrixAt(i,instance);
         else instance.identity();
-        details.push([part.geometry.boundingBox,part.matrixWorld.clone().multiply(instance),name]);
+        details.push([part.geometry.boundingBox,part.matrixWorld.clone().multiply(instance),name,
+          part.name==='Guishan slopes'?part.geometry.attributes.position:null]);
       }
     });
   }
@@ -262,9 +280,18 @@ const scene=new T.Scene(),map=world(T,scene);
   for(let s=-31;s<11;s+=.1){
     const {x,y,z,pitch,yaw}=busPose(s);
     inverse.makeRotationFromEuler(new T.Euler(pitch,yaw,0,'YXZ')).setPosition(x,y+.13,z).invert();
-    for(const [box,matrix,name] of details){
+    for(const [box,matrix,name,vertices] of details){
       bounds.copy(box).applyMatrix4(relative.multiplyMatrices(inverse,matrix));
-      assert.ok(!busSpace.intersectsBox(bounds),name+' clips route 64 at '+s);
+      if(!busSpace.intersectsBox(bounds))continue;
+      // The continuous shoreline wraps the road, so its overall box contains the bus.
+      assert.ok(vertices,name+' clips route 64 at '+s);
+      const tri=new T.Triangle();
+      for(let i=0;i<vertices.count;i+=3){
+        tri.a.fromBufferAttribute(vertices,i).applyMatrix4(relative);
+        tri.b.fromBufferAttribute(vertices,i+1).applyMatrix4(relative);
+        tri.c.fromBufferAttribute(vertices,i+2).applyMatrix4(relative);
+        assert.ok(!busSpace.intersectsTriangle(tri),'Guishan slope clips route 64 at '+s);
+      }
     }
   }
   console.log('C03 two bridge openings and double-decker clearance through Hanyang passed');

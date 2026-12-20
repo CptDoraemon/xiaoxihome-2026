@@ -69,23 +69,57 @@ function woodland(kit){
     rock(tint,x,y+1.21*size,z,size,size*1.25,size,hill).rotation.y=a;
     rock(tint,x+.38*size,y+1.71*size,z-.16*size,size*.67,size*.94,size*.7,hill);
   }
-  // Break up the sheer cut bank on the two exposed faces of Guishan.
-  for(let j=1;j<=6;j++){
-    const [x,z]=rim[j],[u,v]=rim[j+1],n=Math.ceil(hypot(u-x,v-z)/1.12);
-    for(let i=0;i<n;i++){
-      const t=(i+.5)/n,a=x+(u-x)*t,b=z+(v-z)*t;
-      if(roadDistance(a,b)<4.7)continue;
-      const h=elevation(a,b)-sea;
-      for(const k of [.18,.56,.85]){
-        const w=1.05+random()*.77;
-        rock(k>.8?0x657853:random()<.5?0x667568:0x81826b,a,sea+h*k,b,w,h*.27,w*.9,hill).rotation.y=random()*PI;
+  // Join the surveyed rim to a widening, irregular toe below the water.
+  // Averaged outward normals keep the shoulders continuous at every bend.
+  const {T}=kit,points=[],colors=[],rows=[];
+  const normals=rim.map(([x,z],i)=>{
+    const [u,v]=rim[(i+1)%rim.length],len=hypot(u-x,v-z);
+    return [(v-z)/len,(x-u)/len];
+  });
+  const bends=normals.map(([x,z],i)=>{
+    const [u,v]=normals[(i+rim.length-1)%rim.length];
+    return [(x+u)/2,(z+v)/2];
+  });
+  for(const [i,[x,z]] of rim.entries()){
+    const j=(i+1)%rim.length,[u,v]=rim[j],n=Math.ceil(hypot(u-x,v-z)/.58);
+    for(let k=0;k<n;k++){
+      const t=k/n,a=x+t*(u-x),b=z+t*(v-z),y=elevation(a,b);
+      const [dx,dz]=bends[i].map((m,l)=>m+(bends[j][l]-m)*t);
+      const broad=Math.min(1,Math.max(0,(roadDistance(a,b)-2.8)/4));
+      const width=1.35+broad*(4.3+.62*sin(a*.9)+.47*cos(b*.8));
+      const at=(r,h)=>[a+r*dx,h,b+r*dz];
+      const fall=y-sea;
+      rows.push([at(-.31,y-.25),at(.05,y+.024),at(width*.29,y-fall*(.1+random()*.04)),
+        at(width*.55,y-fall*(.35+random()*.09)),at(width*.74,y-fall*(.66+random()*.08)),at(width,sea-.48)]);
+      if(broad>.4&&random()<.36){
+        const [X,Y,Z]=at(width*.33,y-fall*(.08+.18*random()));
+        const size=.73+random()*.62;
+        rock(leaves[Math.floor(random()*5)],X,Y,Z,size,size*.84,size,hill);
+        const r=.49+.29*random();
+        const [A,H,B]=at(width*r,y-fall*(r*1.25-.26));
+        rock(random()<.45?0x687869:0x5a873f,A,H,B,1.06,1.37,.95,hill);
       }
-      rock(0x548241,a,sea+h,b,1.18,.65,1.23,hill);
-      const tint=leaves[Math.floor(random()*5)];
-      rock(tint,a,sea+h+.67,b,1.24,1.15,1.21,hill);
-      if(random()>.4)rock(tint,a+.42,sea+h*.76,b-.19,1.51,1.26,1.42,hill);
     }
   }
+  const palette=[0x95be7c,0x85ac59,0x678f4d,0x657a54,0x868575];
+  for(const [i,row] of rows.entries()){
+    const next=rows[(i+1)%rows.length];
+    for(const [j,tint] of palette.entries()){
+      const color=new T.Color(tint).multiplyScalar(.89+.19*random());
+      for(const p of [row[j],next[j],row[j+1],row[j+1],next[j],next[j+1]]){
+        points.push(...p);
+        colors.push(color.r,color.g,color.b);
+      }
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  const slope=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+  slope.name='Guishan slopes';
+  slope.receiveShadow=true;
+  hill.add(slope);
 }
 
 export function hanyang(kit,walls){

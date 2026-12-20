@@ -108,6 +108,16 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places['湖景住宅']=[...suite.world(0,-3.68),suite.yaw+PI];
   const stops=Object.entries(places);
 
+  // Mirror both approaches and both sidewalks into one gallery plan.
+  function bridgeGallery(x,z){
+    const b=crossings[0],dx=x-b.x,dz=z-b.z,c=cos(b.yaw),s=sin(b.yaw);
+    const u=abs(dx*c-dz*s);
+    if(u<=2.95||u>=5.81)return;
+    const d=-dx*s-dz*c,q=abs(Math.min(d,b.length-d)-1.38);
+    if(q>1.47)return;
+    if(u>5.08||q>(u<3.72 ? .47 : .835))return null;
+    return 2.12+.299*Math.min(1,(u-2.95)/.46);
+  }
   function deckAt(x,z){
     return links.some(b=>{
       const dx=x-b.x,dz=z-b.z;
@@ -122,6 +132,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   function clear(x,z,streetLevel=true){
     if(!streetLevel&&suite.active)return suite.clear(x,z);
+    const entry=bridgeGallery(x,z);
+    if(entry!==undefined)return entry!==null;
     if(!grocery.floors.clear(x,z,!streetLevel))return false;
     if(!streetLevel&&grocery.floors.upper)return true;
     return terminal.clear(x,z)&&lakes.clear(x,z)&&plaza.clear(x,z,!streetLevel)&&park.clear(x,z)&&junction.clear(x,z)&&square.clear(x,z)&&snacks.clear(x,z)&&hankou.clear(x,z)&&promenade.clear(x,z,streetLevel)&&hall.clear(x,z,streetLevel)&&middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z)||bund.includes(x,z)||eastBund.includes(x,z)||landing.includes(x,z));
@@ -226,7 +238,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const ground=grocery.floors.floor(p.x,p.z,junction.grade(p.x,p.z,riverGrade(p.x,p.z,elevation(p.x,p.z))));
     const groundY=hall.floor(p.x,p.z,market.floor(p.x,p.z,promenade.floor(p.x,p.z,ground)));
     const grade=plaza.floor(p.x,p.z,middle.floor(p.x,p.z,rice.floor(p.x,p.z,groundY)));
-    p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12+h;
+    p.y=(bridgeGallery(p.x,p.z)??flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12)+h;
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
     avatar.pose(dist,false,h,reduced,null,dt);
@@ -244,13 +256,19 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     else if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
     else if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
+    else if(walk&&bridgeGallery(p.x,p.z)){
+      camera.position.copy(p);
+      camera.position.y+=1.27;
+      camera.rotateX(.068);
+      body.visible=false;
+    }
     else if(walk&&!snacks.frame(camera)&&!quay.frame(camera)&&!hankou.rest.frame(camera)&&!store.frame(camera)&&!diner.frame(camera)&&!promenade.frame(camera,body)&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       const onSteps=p.y<0&&(bund.includes(p.x,p.z)||eastBund.includes(p.x,p.z)||landing.includes(p.x,p.z));
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
         const surface=onSteps&&!land(v.x,v.z)?sea:elevation(v.x,v.z);
-        if(!terminal.clear(v.x,v.z,v.y)||finance.overhead(v)||plaza.overhead(v)||grocery.overhead(v)||!junction.clear(v.x,v.z)||v.y<grocery.grade(v.x,v.z,junction.grade(v.x,v.z,riverGrade(v.x,v.z,surface)))+.26||!flatVisit.clear(v.x,v.z,true)||!square.clear(v.x,v.z,v.y)||!snacks.clear(v.x,v.z)||!hankou.clear(v.x,v.z,v.y)||(!grocery.floors.upper&&blocked(v.x,v.z,v.y))){
+        if((v.y<5&&bridgeGallery(v.x,v.z)===null)||!terminal.clear(v.x,v.z,v.y)||finance.overhead(v)||plaza.overhead(v)||grocery.overhead(v)||!junction.clear(v.x,v.z)||v.y<grocery.grade(v.x,v.z,junction.grade(v.x,v.z,riverGrade(v.x,v.z,surface)))+.26||!flatVisit.clear(v.x,v.z,true)||!square.clear(v.x,v.z,v.y)||!snacks.clear(v.x,v.z)||!hankou.clear(v.x,v.z,v.y)||(!grocery.floors.upper&&blocked(v.x,v.z,v.y))){
           camera.position.lerp(focus,1-(i-1)/n);
           break;
         }

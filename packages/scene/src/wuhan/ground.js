@@ -76,9 +76,9 @@ export function ground(T,kit){
       box(0x87918b,x+dx/2,(high+sea-.4)/2,z+dz/2,len+.04,high-sea+.4,.22,trim).rotation.y=p.rotation.y;
     }
   }
-  function wall(x,z,u,v){
+  function wall(x,z,u,v,slope){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
-    border(x,z,u,v,true);
+    if(!slope)border(x,z,u,v,true);
     for(let j=Math.floor(Math.min(z,v)-8);j<=Math.max(z,v)+8;j++){
       for(let i=Math.floor(Math.min(x,u)-8);i<=Math.max(x,u)+8;i++){
         const a=i+.5-x,b=j+.5-z,t=Math.max(0,Math.min(1,(a*dx+b*dz)/(len*len)));
@@ -89,7 +89,7 @@ export function ground(T,kit){
   }
   for(const {name,rim,holes} of islands){
     surface(rim,name==='武昌'?[...holes,stairOpening]:holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
-    for(const loop of [rim,...holes])segments(loop,wall);
+    for(const loop of [rim,...holes])segments(loop,(...edge)=>wall(...edge,name==='汉阳'));
   }
   for(const {id,use,outline} of parcels){
     // Two public entrances, one continuous park surface and perimeter.

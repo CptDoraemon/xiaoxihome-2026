@@ -944,3 +944,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Opening pauses in chase view, then moves over the shoulder to first person.
 
 - Supersedes the chase hold. Descent overlaps the shoulder push for a continuous shot.
+
+## Wuhan preview · bridge galleries and Guishan
+
+- Opened four stone observation galleries directly from the sidewalks. Replaced the Hanyang retaining wall with a continuous sloped bank. Review via B3 and C02. Added four round trips and triangle clearance against the bus route.
+- Rooftop arrival now pushes straight ahead at fixed heading without lateral offset. No change to Toronto travel or the public interface.
