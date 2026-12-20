@@ -101,7 +101,7 @@ export const shelters=[
   ['六渡桥',531,515],['中学',735,348],['阅马场',702,849],['螃蟹岬',964,696]
 ].map(([name,u,v])=>({name,at:point([u,v])}));
 
-export function surface(x,z){
+export function surface(x,z,terrain=elevation){
   for(const dock of docks){
     const dx=x-dock.x,dz=z-dock.z,c=cos(dock.yaw),s=sin(dock.yaw);
     const d=-dx*s-dz*c;
@@ -111,7 +111,7 @@ export function surface(x,z){
     }
     if(d>=0&&d<=dock.length+.01&&Math.abs(lateral)<=dock.width/2)return dockHeight(dock,d);
   }
-  return elevation(x,z);
+  return terrain(x,z);
 }
 
 const gardenStart=station(195,3.31);

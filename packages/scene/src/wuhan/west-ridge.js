@@ -220,7 +220,7 @@ export function westRidge(kit,walls,body){
     interact(){viewing=!viewing},
     frame(camera){
       if(viewing){
-        camera.position.set(45.79,12.4,71.75);
+        camera.position.set(45.79,15,77);
         camera.fov=Math.min(65,23/Math.min(1,camera.aspect));
         camera.updateProjectionMatrix();
       }else if(body.position.z>=67.16&&surface(body.position.x,body.position.z)!=null){

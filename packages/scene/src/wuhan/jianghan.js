@@ -14,7 +14,8 @@ export function jianghan(kit,deck,length,width){
   // outside walkway and parapet to the start of the curved river rail.
   // Short slab sections also bound the swept clearance test locally
   // as the bus begins to pitch up on the far bank.
-  for(let i=0;i<8;i++)block(stone,0,-.08,-(i+.5)*length/8,width,.32,length/8);
+  const sections=Math.ceil(length/.72);
+  for(let i=0;i<sections;i++)block(stone,0,-.124,-(i+.5)*length/sections,width,.29,length/sections);
   block(stone,2.72,-.08,-length-.4,1.36,.32,.82);
   block(cream,3.31,.18,-length-.4,.16,.14,.82);
   block(cream,3.31,.86,-length-.4,.115,.089,.82);
@@ -30,7 +31,7 @@ export function jianghan(kit,deck,length,width){
       for(let j=0;j<n;j++){
         const t=(j+.5)/n,px=x+t*dx,pz=z+t*dz;
         const d=-(px-cx)*sin(a)-(pz-cz)*cos(a),side=(px-cx)*cos(a)-(pz-cz)*sin(a);
-        if(Math.abs(d-bay)>6.6||Math.abs(side)>9)continue;
+        if(Math.min(Math.abs(d),Math.abs(d-length))>4.2||Math.abs(side)>9)continue;
         const top=elevation(px,pz),h=top-sea;
         for(let k=0;k<9;k++){
           const tint=k===0?0x657977:(i+j+k)%3?0x9b9d90:0xada99a;
@@ -75,14 +76,17 @@ export function jianghan(kit,deck,length,width){
   }
   for(const side of [-1,1]){
     const x=side*(width/2-.085);
-    block(cream,x,-.09,-bay,.19,.38,length);
-    block(edge,x,-.286,-bay,.19,.045,length);
-    block(cream,x,.18,-bay,.16,.14,length);
-    block(cream,x,.86,-bay,.115,.089,length);
-    block(edge,x,.914,-bay,.107,.027,length);
-    block(cream,side*halfRoad,.156,-bay,.087,.08,length);
-    for(let i=0;i<=48;i++){
-      const z=-i*length/48;
+    for(let j=0;j<6;j++){
+      const z=-length*(j+.5)/6,len=length/6;
+      block(cream,x,-.09,z,.19,.38,len);
+      block(edge,x,-.286,z,.19,.045,len);
+      block(cream,x,.18,z,.16,.14,len);
+      block(cream,x,.86,z,.115,.089,len);
+      block(edge,x,.914,z,.107,.027,len);
+      block(cream,side*halfRoad,.156,z,.087,.08,len);
+    }
+    for(let i=0;i<=108;i++){
+      const z=-i*length/108;
       if(i%6){
         block(edge,x,.53,z,.04,.6,.045);
         continue;

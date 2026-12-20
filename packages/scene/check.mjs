@@ -127,7 +127,7 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(!('labels' in city),'No planning overlay in Wuhan');
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
-  assert.ok(Math.abs(extents[0]-218.44)<.01&&Math.abs(extents[1]-164.948)<.01);
+  assert.ok(Math.abs(extents[0]-220.86)<.01&&Math.abs(extents[1]-164.948)<.01);
   console.log('Current land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
@@ -290,7 +290,7 @@ const scene=new T.Scene(),map=world(T,scene);
       bounds.copy(box).applyMatrix4(relative.multiplyMatrices(inverse,matrix));
       if(!busSpace.intersectsBox(bounds))continue;
       // The continuous shoreline wraps the road, so its overall box contains the bus.
-      assert.ok(vertices,name+' clips route 64 at '+s);
+      assert.ok(vertices,name+' clips route 64 at '+s+' '+matrix.elements.slice(12,15));
       const tri=new T.Triangle();
       for(let i=0;i<vertices.count;i+=3){
         tri.a.fromBufferAttribute(vertices,i).applyMatrix4(relative);
@@ -391,6 +391,30 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     assert.ok(city.atGate());
   }
+  const {trails}=await import('./src/wuhan/qingchuan.js');
+  city.spawn('晴川阁');
+  assert.equal(city.scenic.action(),'登晴川阁');
+  const groundY=city.body.position.y;
+  assert.ok(groundY>city.elevation(-63.5,51.7)+1);
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    city.spawn('晴川阁');
+    for(let j=0;j<38;j++)city.move(dx*.1,dz*.1,0,.03,true);
+    assert.ok(city.body.position.y<groundY-.85,'Stone stair descent');
+    for(let j=0;j<38;j++)city.move(-dx*.1,-dz*.1,0,.03,true);
+    assert.ok(Math.abs(city.body.position.y-groundY)<.01,'Stone stair ascent');
+  }
+  city.scenic.visit();
+  assert.ok(city.scenic.active&&city.body.position.y>groundY+3);
+  city.scenic.visit();
+  assert.ok(!city.scenic.active);
+  for(const route of trails)for(let i=1;i<route.length;i++){
+    const [x,z]=route[i-1],[a,b]=route[i];
+    for(let j=0;j<=40;j++){
+      const u=x+(a-x)*j/40,v=z+(b-z)*j/40;
+      assert.ok(city.clear(u,v),'Qingchuan path '+[u,v]);
+    }
+  }
+  city.spawn(city.bridge);
   console.log('C28 terminal, tower and runway clearance');
   // The boat boards alongside the pontoon. Check the fairway between
   // hull centers, starting and ending off the water-facing edges.

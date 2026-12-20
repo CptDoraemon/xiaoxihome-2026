@@ -1,3 +1,4 @@
+import {besideTrail} from './qingchuan.js';
 import {station,elevation,roadDistance,bridgeStart,summits,sea} from './ring.js';
 import {islands,contains} from './layout.js';
 
@@ -41,6 +42,7 @@ function riverside(kit,walls){
   // Short planted retaining courses on the hill side of the bend.
   for(let s=-16;s<7;s+=.48){
     const {x,z,a}=station(s,-3.64),y=elevation(x,z);
+    if(besideTrail(x,z,1.12))continue;
     box(Math.floor(s)%2?0xb1a792:0xc8b998,x,y+.09,z,.49,.34,.41,bend).rotation.y=-a;
     kit.rock(sin(s*8)>.6?0x9ab644:0x478657,x,y+.34,z,.38,.27,.32,bend);
   }
@@ -62,7 +64,7 @@ function woodland(kit){
     const a=i*2.4,r=2.5+Math.sqrt(i)*.68;
     const x=tx+cos(a)*r,z=tz+sin(a)*r*.87;
     const size=.8+random()*.74;
-    if(!contains(rim,x,z)||roadDistance(x,z)<3.72+size||hypot(x-tx,z-tz)<2.35)continue;
+    if(besideTrail(x,z,.81+size*.56)||!contains(rim,x,z)||roadDistance(x,z)<3.72+size||hypot(x-tx,z-tz)<2.35)continue;
     const y=elevation(x,z);
     cyl(0x654631,x,y+.42*size,z,.085,1.48*size,.085,hill);
     const tint=leaves[Math.floor(random()**1.3*leaves.length)];
@@ -86,12 +88,13 @@ function woodland(kit){
       const t=k/n,a=x+t*(u-x),b=z+t*(v-z),y=elevation(a,b);
       const [dx,dz]=bends[i].map((m,l)=>m+(bends[j][l]-m)*t);
       const broad=Math.min(1,Math.max(0,(roadDistance(a,b)-2.8)/4));
-      const width=1.35+broad*(4.3+.62*sin(a*.9)+.47*cos(b*.8));
+      const bank=Math.min(1,Math.max(0,(Math.hypot(a+56,b-39)-3)/4));
+      const width=1.35+bank*broad*(4.3+.62*sin(a*.9)+.47*cos(b*.8));
       const at=(r,h)=>[a+r*dx,h,b+r*dz];
       const fall=y-sea;
       rows.push([at(-.31,y-.25),at(.05,y+.024),at(width*.29,y-fall*(.1+random()*.04)),
         at(width*.55,y-fall*(.35+random()*.09)),at(width*.74,y-fall*(.66+random()*.08)),at(width,sea-.48)]);
-      if(broad>.4&&random()<.36){
+      if(broad*bank>.4&&random()<.36){
         const [X,Y,Z]=at(width*.33,y-fall*(.08+.18*random()));
         const size=.73+random()*.62;
         rock(leaves[Math.floor(random()*5)],X,Y,Z,size,size*.84,size,hill);

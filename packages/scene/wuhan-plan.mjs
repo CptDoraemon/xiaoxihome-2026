@@ -2,18 +2,23 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {parcels as currentParcels,contains,surveyIslands as islands,surveyCrossings as crossings,point,bankShift} from './src/wuhan/layout.js';
-import {surveyStreets,metro,docks,shelters as currentShelters,surface} from './src/wuhan/streets.js';
-import {route,halfDeck,halfRoad,sea,lakeLevels,circuit,ridges,summits} from './src/wuhan/ring.js';
+import {surveyStreets,metro,docks as currentDocks,shelters as currentShelters,surface} from './src/wuhan/streets.js';
+import {buildRing,halfDeck,halfRoad,sea,lakeLevels,ridges} from './src/wuhan/ring.js';
 import {gaits,footMotion} from './src/locomotion.js';
 
 // Keep the historical A4.7 land use for the frozen survey.
 const shelters=currentShelters.map(s=>s.name==='公寓'?{...s,name:'街坊住宅'}:s);
 const parcels=currentParcels.map(p=>p.id==='H13'?{...p,name:'街坊住宅'}:p.id==='W06'?{...p,name:'湖景住宅',use:'home'}:p);
 const streets=surveyStreets();
+const {route,circuit,summits,elevation}=buildRing(crossings,0);
 
+const docks=currentDocks.map(d=>{
+  const [x,z]=d.bank,top=elevation(x,z);
+  return {...d,top,grade:top-elevation(x+Math.sin(d.yaw),z+Math.cos(d.yaw))};
+});
 const cell=.25,pad=cell/Math.sqrt(2);
 const round=v=>Number(v.toFixed(3));
-const level=([x,z])=>round(surface(x,z)+.12-sea);
+const level=([x,z])=>round(surface(x,z,elevation)+.12-sea);
 const end=({x,z,length,yaw})=>[x-length*Math.sin(yaw),z-length*Math.cos(yaw)];
 function bounds(points){
   const [xz,zz]=[0,1].map(i=>points.map(p=>p[i]));

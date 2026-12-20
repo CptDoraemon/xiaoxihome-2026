@@ -1,3 +1,4 @@
+import {rainbowBridge} from './qingchuan.js';
 import {eastForest} from './east-forest.js';
 import {secondBridge} from './second-bridge.js';
 import {tianhe,airportBridge} from './tianhe.js';
@@ -39,6 +40,10 @@ export function buildStudy(T,kit){
     links.push(b);
     const main=b===crossings[0],airport=b===crossings[3],h=deckHeight[crossings.indexOf(b)];
     const deck=group(x,h,z);deck.rotation.y=yaw;
+    if(b===crossings[4]){
+      rainbowBridge(kit,deck,l,w);
+      continue;
+    }
     if(b===crossings[1]){
       jianghan(kit,deck,l,w);
       continue;

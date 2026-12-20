@@ -26,7 +26,14 @@ export const surveyIslands=[
 const extension=1.2;
 const airportOffset=[-63*unit*extension,-69*unit*extension];
 export const atAirport=([x,z])=>[x+airportOffset[0],z+airportOffset[1]];
-export const islands=surveyIslands.map((island,i)=>i===3
+export const southShift=14;
+const hanyangRim=[
+  [-98.5,60.76],[-98.6,52.5],[-96.5,45],[-92,42],[-88,41.3],[-79,42],[-71,40],
+  [-62,40.3],[-55,38.4],[-51,38.8],[-50,40.8],[-52,44.8],[-55,48],[-56,52.2],
+  [-60,56.57],[-68,56.56],[-74.9,55.8],[-75.46,62.3],[-80,64.54],[-94.4,64.26],[-98,62.72]
+];
+export const islands=surveyIslands.map((island,i)=>i===0
+  ?{...island,rim:[[-89.04,22.4],...island.rim.slice(1)]}:i===1?{...island,rim:hanyangRim}:i===3
   ?{...island,rim:island.rim.map(atAirport)}:island);
 
 // Order is stable for the travel menu. A bridge heading always points towards its second bank.
@@ -47,10 +54,19 @@ export const surveyCrossings=[
 });
 
 export const crossings=surveyCrossings.map((bridge,i)=>{
+  if(i<2){
+    const dz=-bridge.length*Math.cos(bridge.yaw)+(i===0?-southShift:southShift);
+    const dx=-bridge.length*Math.sin(bridge.yaw);
+    return {...bridge,z:bridge.z+(i===0?southShift:0),length:Math.hypot(dx,dz),yaw:Math.atan2(-dx,-dz)};
+  }
   if(i!==3)return bridge;
   const [x,z]=atAirport([bridge.x,bridge.z]);
   return {...bridge,x,z,length:bridge.length*(1+extension)};
 });
+
+// The last Han crossing connects the end of the street to Nan'anzui.
+const qx=-50.54,qz=25.3;
+crossings.push({name:'晴川桥',x:qx,z:qz,width:4.2,length:Math.hypot(7.46,19.2),yaw:Math.atan2(7.46,-19.2)});
 
 export function contains(loop,x,z){
   let inside=false;

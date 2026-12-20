@@ -1093,3 +1093,10 @@ Append implementation results, browser observations, test coverage and the next 
 ## Hankou office lights
 
 - Batched lit panes on Wuhan Plaza and three west financial offices. Seeded occupancy clusters remain unchanged across frames. Dusk, night and daytime visibility checks and scene regression passed.
+
+## Guishan and Qingchuan
+
+- Moved Guishan and the Hanyang bend 14 units south, extended Jianghan Bridge and kept the Wuchang landing fixed. Recalibrated the bus circuit and west ridge telescope. The historical planning survey uses its original alignments.
+- Added the red pedestrian arch from Hankou, a Nan'anzui promenade, hillside paths and an interactive second-floor lookout at Qingchuan Pavilion. Both location menus include the crossing and three Hanyang stops. No public API changes.
+- Full scene suite passed including two-way deck walks, route clearance, trail sampling and lookout return. Checked both Orbit views and Walk ascent and descent in the built-in browser.
+- Raised the pavilion on staggered gray masonry with a pale coping, four walkable flights and a realigned north gate. Added four-direction stair checks.
