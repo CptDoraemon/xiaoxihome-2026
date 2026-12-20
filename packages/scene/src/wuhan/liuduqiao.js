@@ -8,29 +8,88 @@ import {label,signFont} from './shop-sign.js';
 const [ox,oz]=point([455,505]);
 const {PI,sin,cos}=Math;
 const streetY=(x,z)=>elevation(ox+x,oz+z)+.158;
-const chalk=0xfce9c9,brick=0x9d4733,rust=0x763c2c,roof=0x424650;
+const chalk=0xfce9c9,brick=0x965446,rust=0x763c2c,roof=0x474e51;
 const dark=0x252936,jade=0x2c6255,red=0xd93626,gold=0xffb528,steel=0x929e9e;
 const bamboo=0xd29a4d,blue=0x3773ab,skin=0xffb581,pink=0xe37582;
 const colors=[blue,red,0x74ac99,chalk,pink,0x675879,0xeba44c];
 
+// One seamless, mipmapped tile for the whole neighbourhood. The joints
+// disappear naturally at overview scale instead of flickering between slabs.
+function flagstone(T){
+  const n=256,data=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const row=Math.floor(j/32);
+    const x=(i+(row%2)*32)%64,y=j%32;
+    const k=(row*11+Math.floor((i+row%2*32)%n/64)*7)%13;
+    const edge=Math.min(x,63-x,y,31-y);
+    const grain=((i*17+j*37+i*j*13)%11)-5;
+    const value=141+.84*k+grain*.57+(edge===0?-26:edge===1?6:0);
+    const at=(i+j*n)*4;
+    data[at]=value-5;data[at+1]=value;data[at+2]=value-2;data[at+3]=255;
+  }
+  const map=new T.DataTexture(data,n,n);
+  map.colorSpace=T.SRGBColorSpace;
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.magFilter=T.LinearFilter;
+  map.minFilter=T.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;
+  map.needsUpdate=true;
+  return map;
+}
+
 function paving({T},root){
-  const pos=[],rgb=[],tint=new T.Color();
-  // Patchwork concrete over the surveyed routes, following their grade.
-  for(let i=-18;i<19;i++)for(let j=0;j<43;j++){
-    const x=i*.704,z=1.78+j*.668;
-    if(z>Math.min(30.5,26.98-.59*x)||x>10&&z>20)continue;
-    const h=(u,v)=>streetY(u,v)-.014;
-    const a=x+.704,b=z+.668;
-    pos.push(x,h(x,z),z,x,h(x,b),b,a,h(a,z),z,a,h(a,z),z,x,h(x,b),b,a,h(a,b),b);
-    const k=Math.abs(i*31+j*73)%17;
-    tint.set(k===0?0x7b7770:k===2?0x989083:0x888379);
-    for(let l=0;l<6;l++)rgb.push(tint.r,tint.g,tint.b);
+  const pos=[],rgb=[],uv=[];
+  // Trace the east front and the slanted river boundary. Keep the arcade,
+  // night stalls and the rear food carts on one continuous grade.
+  const edge=[[.98,13.58],[9.1,13.58],[9.8,16.46],[18.48,14.42],
+    [21.42,9.73],[25.06,4.15],[27.06,1.92],[28.64,-3.22],[31.5,-14]];
+  function patch(x0,x1,u0,u1,z,v,level,tone,turn=false){
+    function vertex(x,y){
+      pos.push(x,streetY(x,y)+level,y);
+      rgb.push(tone,tone,tone);
+      if(turn)uv.push(y/4.8,-x/3.68);
+      else uv.push(x/4.8,y/3.68);
+    }
+    vertex(x0,z);vertex(u0,v);vertex(x1,z);
+    vertex(x1,z);vertex(u0,v);vertex(u1,v);
+  }
+  for(let i=1;i<edge.length;i++){
+    const [a,w]=edge[i-1],[b,d]=edge[i];
+    const rows=Math.ceil((b-a)/.48),cols=Math.ceil((14+Math.max(w,d))/.57);
+    for(let j=0;j<rows;j++){
+      const z=a+(b-a)*j/rows,v=a+(b-a)*(j+1)/rows;
+      const p=14+w+(d-w)*j/rows,q=14+w+(d-w)*(j+1)/rows;
+      for(let k=0;k<cols;k++){
+        const x=-14+p*k/cols,u=-14+q*k/cols;
+        const alley=z>19.5&&z<23.4||z>25.9&&z<29.4;
+        const worn=Math.min(Math.abs(z-7.58),Math.abs(z-16.8),Math.abs(z-24.52));
+        patch(x,x+p/cols,u,u+q/cols,z,v,-.014,1+.056*Math.max(0,1-worn/1.6),alley);
+      }
+    }
+  }
+  // Recessed edges and short drain grates, batched with the stone.
+  for(const [a,b,z] of [[-11.7,-1.98,5.93],[3.34,11.7,6.25],[-11.75,1.75,9.15],
+    [6.18,12,10.05],[-12.8,12.8,14.08],[-12.8,12.8,19.38],[-12.8,5,23.06],[-12.8,1.76,25.46]]){
+    for(let x=a;x<b;x+=.44){
+      const u=Math.min(x+.44,b);
+      patch(x,u,x,u,z,z+.225,.001,.65);
+      patch(x,u,x,u,z+.225,z+.276,.002,1.28);
+    }
+    for(let x=a+1.3;x<b-.7;x+=5.4){
+      patch(x,x+.68,x,x+.68,z,z+.213,.013,.36);
+      for(let k=0;k<7;k++){
+        const u=x+.025+k*.096;
+        patch(u,u+.041,u,u+.041,z,z+.213,.017,.9);
+      }
+    }
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
-  const lane=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true}));
+  const lane=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,map:flagstone(T)}));
+  lane.name='六渡桥石板路';
   lane.receiveShadow=true;
   root.add(lane);
 }
@@ -507,9 +566,10 @@ function passers(kit,p,market=false){
 
 function shopLights(root){
   const power={value:0};
+  const stone=root.getObjectByName("六渡桥石板路");
   let local;
   root.traverse(mesh=>{
-    if(!mesh.material?.isMeshStandardMaterial)return;
+    if(mesh===stone||!mesh.material?.isMeshStandardMaterial)return;
     local??=mesh.material.clone();
     mesh.material=local;
   });
@@ -540,6 +600,7 @@ function shopLights(root){
       outgoingLight+=diffuseColor.rgb*alleyPower*(vec3(1.,.51,.19)*pool+vec3(.36,.64,1.)*1.4/(.91+dot(ice,ice)));
       #include <opaque_fragment>`);
   };
+  stone.material.onBeforeCompile=local.onBeforeCompile;
   return power;
 }
 
@@ -776,25 +837,26 @@ export function liuduqiao(kit,walls){
   paving(kit,root);
   arch(kit,root);
   for(const x of [-1.61,2.69])solid(x,2.65,.53,.76,4);
+  const plaster=0xb7ab98,aged=0xa49989;
   const lots=[
     [-10.09,4.21,1.41,2.99,2,brick,'佐尔美时装'],
-    [-7.53,4.19,3.59,3.15,3,0xb49578,'理 发'],
+    [-7.53,4.19,3.59,3.15,3,plaster,'理 发'],
     [-3.87,4.093,3.639,2.989,2,brick,'副 食 店'],
-    [-10.138,11.279,2.467,3.416,3,0xad9e8a,''],
+    [-10.138,11.279,2.467,3.416,3,aged,''],
     [-6.939,11.389,3.825,3.829,1,brick,''],
-    [-3.265,11.349,3.409,3.959,2,0xbaa583,'针线百货'],
+    [-3.265,11.349,3.409,3.959,2,plaster,'针线百货'],
     [.112,11.632,3.289,3.108,1,brick,'家常小炒'],
     [5.093,3.622,3.484,4.471,2,brick,'香辣花甲'],
-    [8.197,4.179,2.645,2.328,3,0xa39e91,'阿里山蜜豆冰'],
+    [8.197,4.179,2.645,2.328,3,aged,'阿里山蜜豆冰'],
     [7.581,11.306,2.773,1.656,1,brick,'串 串'],
     [-11.32,21.35,3.55,3.22,3,brick,'改衣锁边'],
-    [-5.68,21.22,3.22,2.98,4,0xb59d85,'百货批发'],
+    [-5.68,21.22,3.22,2.98,4,plaster,'百货批发'],
     [-2.44,21.2,3.13,2.89,2,brick,''],
-    [.72,21.21,2.98,2.85,3,0x999488,'皮鞋护理'],
+    [.72,21.21,2.98,2.85,3,aged,'皮鞋护理'],
     [5.83,20.91,2.64,2.12,2,brick,'寄 卖'],
-    [-11.21,27.51,3.41,2.92,2,0xb5967e,'干 洗'],
+    [-11.21,27.51,3.41,2.92,2,plaster,'干 洗'],
     [-5.42,27.28,3.43,2.72,3,brick,'便利店'],
-    [10.18,11.75,2.32,2.61,3,0xac9a83,'']
+    [10.18,11.75,2.32,2.61,3,aged,'']
   ];
   for(const [i,[x,z,w,d,n,c,title]] of lots.entries()){
     const h=2.57+n*2.13,y=streetY(x,z);

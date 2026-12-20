@@ -582,3 +582,7 @@ version and gets a line in the change log below.
 ## Qingchuan silhouette
 
 - Retain the arch ribs and 22 vertical hangers at every detail setting. One depth-tested line batch fills subpixel gaps from distant views. Verified all 166 arch cylinders at desktop and mobile thresholds through 320 units. No API changes.
+
+## Hankou paving
+
+- Added center and edge markings, 18 traffic-aligned crossings and planted pockets. Draped path ends over the terrain and checked every bar at the north market gate. Liuduqiao uses a continuous grey stone apron with drains. No API changes.

@@ -1,3 +1,4 @@
+import {paintHankou,streetGardens} from './hankou-streets.js';
 import {craneWalk} from './yuemachang.js';
 import {wusheng} from './wusheng.js';
 import {atAirport,point,parcels,islands} from './layout.js';
@@ -30,7 +31,7 @@ const path=s=>s.split(' ').map(key=>doors.get(key)??point(key.split(',').map(Num
 // Coordinates and public entrances share the 06C sheet. Only the slate
 // streets carry traffic. Paths through the old town are pedestrian only.
 const styles={
-  street:[2.6,0x627386,.074],lane:[1.65,0xd3ae86,.083],
+  street:[2.6,0x627386,.104],lane:[1.65,0xd3ae86,.083],
   walk:[2.55,0xc68d70,.088],trail:[1.32,0xe2bd79,.081],
   lake:[1.65,0x72b7ac,.086],access:[1.8,0xc4ad94,.079]
 };
@@ -172,7 +173,9 @@ export function buildStreets(kit,flat,solid,walls,links){
   const [bank,turn,crossing]=path('W04-bank 647,807 658,827');
   segment(bank,turn,1.51,stone,.105);
   cyl(stone,turn[0],elevation(...turn)+.09,turn[1],.755,.029,.755,flat);
-  const [wx,wz]=point([167,618]);
+  const [marketX,marketZ]=point([340,683]);
+  const [gateX,gateZ]=point([455,505]);
+  const inside=(a,b)=>a>=gateX-13.6&&a<=gateX+13.6&&b>=gateZ+.9&&b<=gateZ+23;
   const [northX,northZ]=point([830,263]);
   for(const {points,kind,width} of streets){
     const [,tint,y]=styles[kind];
@@ -180,6 +183,9 @@ export function buildStreets(kit,flat,solid,walls,links){
     if(kind==='lane'&&points[0][0]===northX&&points[0][1]===northZ)continue; // custom pavers and footbridge
     for(const [i,[x,z]] of points.entries()){
       const prev=points[i-1];
+      // Qingchuan Avenue owns the last block. The market paving owns H14.
+      if(kind==='street'&&x===marketX&&z>marketZ)continue;
+      if(kind==='lane'&&inside(x,z)&&(!i||inside(...prev)))continue;
       if(i&&kind==='street')segment(prev,[x,z],width+1.55,stone,.058);
       if(i){
         const [a,b]=prev,dx=x-a,dz=z-b,len=hypot(dx,dz);
@@ -195,11 +201,19 @@ export function buildStreets(kit,flat,solid,walls,links){
         }else segment(prev,[x,z],width,tint,y);
       }
       // A horizontal end cap would cut across the sloped zebra stripes.
-      if((x!==wx||z!==wz)&&(x!==crossing[0]||z!==crossing[1]))cyl(tint,x,elevation(x,z)+y-.012,z,width/2,.021,width/2,flat);
+      if(x===crossing[0]&&z===crossing[1])continue;
+      const c=new kit.T.Color(tint);
+      for(let j=0;j<16;j++){
+        for(const angle of [null,(j+1)*Math.PI/8,j*Math.PI/8]){
+          const u=x+(angle===null?0:width*.5*Math.cos(angle));
+          const v=z+(angle===null?0:width*.5*Math.sin(angle));
+          positions.push(u,elevation(u,v)+y-.002,v);
+          colors.push(c.r,c.g,c.b);
+        }
+      }
     }
   }
-  // Project the Wusheng crossing onto the sloping pedestrian axis before batching.
-  for(let i=-3;i<=3;i++)segment([wx+i*.31,wz-1.22],[wx+i*.31,wz+1.22],.16,0xfff7df,.111);
+  paintHankou(segment);
   const geometry=new kit.T.BufferGeometry();
   geometry.setAttribute('position',new kit.T.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new kit.T.Float32BufferAttribute(colors,3));
@@ -207,12 +221,7 @@ export function buildStreets(kit,flat,solid,walls,links){
   const pavement=new kit.T.Mesh(geometry,new kit.T.MeshStandardMaterial({vertexColors:true,side:kit.T.DoubleSide}));
   pavement.receiveShadow=true;
   flat.add(pavement);
-  for(const [u,v,angle] of [[167,497,0],[455,497,0],[669,367,0],[340,322,PI/2],[223,683,PI/2],[340,683,PI/2],[780,367,0]]){
-    const [x,z]=point([u,v]);
-    const cross=group(x,elevation(x,z)+.098,z,flat);
-    cross.rotation.y=angle;
-    for(let i=-3;i<=3;i++)box(0xfff7df,i*.31,0,0,.16,.012,2.45,cross);
-  }
+  streetGardens(kit,walls);
   wusheng(kit,walls,metro[0],shelters[0]);
   for(const {name,at:[x,z]} of shelters.slice(1)){
     if(name==='六渡桥'||name==='阅马场'||name==='螃蟹岬')continue;

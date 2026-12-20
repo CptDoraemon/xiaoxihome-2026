@@ -41,7 +41,8 @@ export function southRoad(kit,root){
     const c=new T.Color(tint);
     for(let i=0;i<rows.length;i++){
       const {x,z,a}=rows[i],n=pos.length/3;
-      for(const side of [left,right]){
+      for(const edge of [left,right]){
+        const side=typeof edge==="function"?edge(z):edge;
         const u=x-side*sin(a),v=z+side*cos(a);
         pos.push(u,grade(u,v)+h,v);
         colors.push(c.r,c.g,c.b);
@@ -68,12 +69,15 @@ export function southRoad(kit,root){
   const north=[];
   for(let j=0;j<26;j++)north.push({x:q.x,z:17.1+j*(21.9-17.1)/26,a:PI/2});
   const entry=north.concat(approach);
+  // Ease the two-lane bridge into the narrower street beside the market.
+  const width=z=>1.3+.8*Math.min(1,Math.max(0,(z-17.1)/4.8));
   for(const side of [-1,1]){
-    strip(entry,side<0?-2.73:2.1,side<0?-2.1:2.73,.153,curb,elevation);
-    strip(entry,side*1.98-.046,side*1.98+.046,.189,0xf3c263,elevation);
+    const edge=z=>side*width(z);
+    strip(entry,z=>edge(z)+(side<0?-.71:0),z=>edge(z)+(side>0?.71:0),.143,curb,elevation);
+    strip(entry,z=>edge(z)-side*.11-.035,z=>edge(z)-side*.11+.035,.185,cream,elevation);
   }
-  for(let i=0;i<entry.length-5;i+=12)strip(entry.slice(i,i+5),-.046,.046,.195,cream,elevation);
-  for(let i=0;i<12;i++)strip(entry,-2.1+i*.35,-2.1+(i+1)*.35,.166,asphalt,elevation);
+  for(let i=0;i<10;i++)strip(entry,z=>width(z)*(i/5-1),z=>width(z)*((i+1)/5-1),.166,asphalt,elevation);
+  for(let i=0;i<entry.length-5;i+=12)strip(entry.slice(i,i+5),-.04,.04,.194,0xeac26a,elevation);
   // Annular strips conform to the slight rise on the east exit.
   const hub=[];
   for(let j=0;j<=80;j++){

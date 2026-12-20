@@ -1588,6 +1588,38 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(Math.hypot(x+u-p.x,z+v-p.z)<.001,'H14 route '+[u,v,p.x-x,p.z-z]);
     }
     const alley=city.scene.getObjectByName('六渡桥与小巷');
+    const paving=alley.getObjectByName('六渡桥石板路');
+    assert.ok(paving.material.map.generateMipmaps);
+    assert.equal(paving.geometry.attributes.uv.count,paving.geometry.attributes.position.count);
+    assert.ok(city.scene.getObjectByName('汉口街边绿化'));
+    const {paintHankou}=await import('./src/wuhan/hankou-streets.js');
+    const groups=new Map();
+    paintHankou(([x,z],[u,v],width)=>{
+      if(width!==.196)return;
+      const cx=(x+u)/2,cz=(z+v)/2;
+      const vertical=x===u;
+      const street=streets.find(r=>r.kind==='street'&&Math.abs(vertical?r.points[0][0]-cx:r.points[0][1]-cz)<1.2&&
+        (vertical?r.points[0][0]===r.points.at(-1)[0]:r.points[0][1]===r.points.at(-1)[1]));
+      const key=streets.indexOf(street)+'/'+(vertical?cz:cx).toFixed(3);
+      const row=groups.get(key)??[];
+      row.push(vertical?cx:cz);
+      groups.set(key,row);
+      assert.ok(streets.some(r=>r.kind==='street'&&r.points.some(([a,b],i)=>{
+        if(!i)return false;
+        const [c,d]=r.points[i-1];
+        return vertical?a===c&&Math.abs(cx-a)<1.2&&cz>=d&&cz<=b:
+          b===d&&Math.abs(cz-b)<1.2&&cx>=c&&cx<=a;
+      })), 'Zebra stripe misaligned '+[cx,cz]);
+    });
+    assert.equal(groups.size,18);
+    const [gx,gz]=sheetPoint([455,497]);
+    for(let i=-3;i<=3;i++){
+      const z=gz+i*.35,y=city.elevation(gx,z);
+      const ray=new T.Raycaster(new T.Vector3(gx,y+.41,z),new T.Vector3(0,-1,0),0,.47);
+      const hit=ray.intersectObject(city.scene,true)[0];
+      assert.ok(Math.abs(hit.point.y-y-.132)<.01,'Covered crossing '+i+' '+(hit.point.y-y));
+    }
+    for(const bars of groups.values())assert.equal(bars.length,7);
     assert.ok(alley.getObjectByName('六渡桥灯架'));
     const eye=new T.Vector3(x-.02,city.elevation(x,z+3.85)+1.51,z+3.85);
     const toSign=new T.Vector3(x+5.576,3.246,z-4.095).sub(eye);
