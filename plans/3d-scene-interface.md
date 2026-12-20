@@ -571,3 +571,10 @@ version and gets a line in the change log below.
 - Added the red pedestrian arch from Hankou, a Nan'anzui promenade, hillside paths and an interactive second-floor lookout at Qingchuan Pavilion. Both location menus include the crossing and three Hanyang stops. No public API changes.
 - Full scene suite passed including two-way deck walks, route clearance, trail sampling and lookout return. Checked both Orbit views and Walk ascent and descent in the built-in browser.
 - Raised the pavilion on staggered gray masonry with a pale coping, four walkable flights and a realigned north gate. Added four-direction stair checks.
+
+## Hanyang three-way roundabout and Tiemenguan
+
+- Replaced the standalone pavilion with a sandstone gate across Qingchuan Avenue. The west stairs reach a walkable battlement. Both location menus now offer Tiemenguan and Hanyang Roundabout in place of the pavilion and bend.
+- Expanded the south shore and widened Qingchuan Bridge for two lanes. The lower road crosses beneath the second Yangtze span and joins the west roundabout. The first open-water probe moved to the third span. Walk and bike retain their level through the crossing.
+- Route 64 and the trolley pass the planted center on the way to Wuchang. The returning trolley and cyclist use the short exit. Added a local taxi loop with a yield point at the south entry. The frozen survey and public scene API are unchanged.
+- Verified the actual bus sweep against the round geometry, both sides of each bridge, both lanes and both sidewalks of the lower link, the gate stairs and taxi loop. Reviewed Orbit and Walk in the built-in browser.

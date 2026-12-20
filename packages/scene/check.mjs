@@ -127,7 +127,7 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(!('labels' in city),'No planning overlay in Wuhan');
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
-  assert.ok(Math.abs(extents[0]-220.86)<.01&&Math.abs(extents[1]-164.948)<.01);
+  assert.ok(Math.abs(extents[0]-222.61)<.01&&Math.abs(extents[1]-164.948)<.01);
   console.log('Current land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
@@ -269,7 +269,7 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(blocked,t===.5,'Only the central pier should interrupt the channel');
   }
   const details=[],instance=new T.Matrix4(),relative=new T.Matrix4(),bounds=new T.Box3();
-  for(const name of ['江汉一桥','汉阳弯道','龟山山林','龟山电视塔']){
+  for(const name of ['江汉一桥','汉阳转盘','龟山山林','龟山电视塔']){
     city.scene.getObjectByName(name).traverse(part=>{
       if(!part.isMesh)return;
       if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();
@@ -277,7 +277,7 @@ const scene=new T.Scene(),map=world(T,scene);
         if(part.isInstancedMesh)part.getMatrixAt(i,instance);
         else instance.identity();
         details.push([part.geometry.boundingBox,part.matrixWorld.clone().multiply(instance),name,
-          part.name==='Guishan slopes'?part.geometry.attributes.position:null]);
+          part.name==='Guishan slopes'||name==='汉阳转盘'?part.geometry:null]);
       }
     });
   }
@@ -286,17 +286,17 @@ const scene=new T.Scene(),map=world(T,scene);
   for(let s=-31;s<11;s+=.1){
     const {x,y,z,pitch,yaw}=busPose(s);
     inverse.makeRotationFromEuler(new T.Euler(pitch,yaw,0,'YXZ')).setPosition(x,y+.13,z).invert();
-    for(const [box,matrix,name,vertices] of details){
+    for(const [box,matrix,name,geometry] of details){
       bounds.copy(box).applyMatrix4(relative.multiplyMatrices(inverse,matrix));
       if(!busSpace.intersectsBox(bounds))continue;
       // The continuous shoreline wraps the road, so its overall box contains the bus.
-      assert.ok(vertices,name+' clips route 64 at '+s+' '+matrix.elements.slice(12,15));
+      assert.ok(geometry,name+' clips route 64 at '+s+' '+matrix.elements.slice(12,15));
       const tri=new T.Triangle();
-      for(let i=0;i<vertices.count;i+=3){
-        tri.a.fromBufferAttribute(vertices,i).applyMatrix4(relative);
-        tri.b.fromBufferAttribute(vertices,i+1).applyMatrix4(relative);
-        tri.c.fromBufferAttribute(vertices,i+2).applyMatrix4(relative);
-        assert.ok(!busSpace.intersectsTriangle(tri),'Guishan slope clips route 64 at '+s);
+      const {index,attributes:{position}}=geometry;
+      const vertex=(v,i)=>v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(relative);
+      for(let i=0;i<(index??position).count;i+=3){
+        vertex(tri.a,i);vertex(tri.b,i+1);vertex(tri.c,i+2);
+        assert.ok(!busSpace.intersectsTriangle(tri),name+' clips route 64 at '+s+' '+matrix.elements.slice(12,15));
       }
     }
   }
@@ -392,21 +392,51 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(city.atGate());
   }
   const {trails}=await import('./src/wuhan/qingchuan.js');
-  city.spawn('晴川阁');
-  assert.equal(city.scenic.action(),'登晴川阁');
-  const groundY=city.body.position.y;
-  assert.ok(groundY>city.elevation(-63.5,51.7)+1);
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-    city.spawn('晴川阁');
-    for(let j=0;j<38;j++)city.move(dx*.1,dz*.1,0,.03,true);
-    assert.ok(city.body.position.y<groundY-.85,'Stone stair descent');
-    for(let j=0;j<38;j++)city.move(-dx*.1,-dz*.1,0,.03,true);
-    assert.ok(Math.abs(city.body.position.y-groundY)<.01,'Stone stair ascent');
+  city.spawn('铁门关');
+  const {avenue}=await import('./src/wuhan/south-road.js');
+  const {roadLevel}=await import('./src/wuhan/hanyang-ground.js');
+  for(const side of [-2.54,-1,1,2.54]){
+    const way=avenue.map(({x,z,a})=>[x-side*Math.sin(a),z+side*Math.cos(a)]);
+    const p=city.body.position;
+    p.set(way[0][0],-.74,way[0][1]);
+    for(const points of [way,way.slice().reverse()])for(const [x,z] of points){
+      const old=p.y,n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.08)||1;
+      for(let k=n;k>0;k--)city.move((x-p.x)/k,(z-p.z)/k,0,.02,true);
+      assert.ok(Math.hypot(p.x-x,p.z-z)<.001,'South road blocked '+[x,z,p.x,p.z]);
+      assert.ok(Math.abs(p.y-old)<.22,'Shore step '+[x,z,old,p.y]);
+      if(z>57&&z<63&&x> -67&&x< -60)assert.ok(Math.abs(p.y-roadLevel(x,z)-.12)<.01);
+    }
   }
-  city.scenic.visit();
-  assert.ok(city.scenic.active&&city.body.position.y>groundY+3);
-  city.scenic.visit();
-  assert.ok(!city.scenic.active);
+  {
+    const p=city.body.position;
+    p.set(-74,city.elevation(-74,50)+.12,50);
+    for(let i=0;i<130;i++)city.move(.08,0,0,.02,true);
+    assert.ok(p.y>2.75&&p.x> -64,'Gate stair '+p.toArray());
+    for(let i=0;i<130;i++)city.move(-.08,0,0,.02,true);
+    assert.ok(p.y<1.5&&p.x< -73.9,'Gate return '+p.toArray());
+  }
+  {
+    const {shoreTraffic}=await import('./src/wuhan/south-road.js');
+    const taxi=new T.Group(),offsite=new T.Vector3();
+    const runCab=shoreTraffic({T},taxi,offsite,[]);
+    const visited=new Set();
+    for(let i=0;i<1500;i++){
+      const before=taxi.position.clone();
+      runCab(.05);
+      const {x,y,z}=taxi.position;
+      if(i)assert.ok(before.distanceTo(taxi.position)<.25,'Cab discontinuity');
+      if(z>58&&z<62&&x>-66&&x<-60){
+        assert.ok(y<-4.2,'Cab above underpass');
+        visited.add(x<-63.41?'south':'north');
+      }
+      if(x<-86&&z<65){
+        assert.ok(Math.hypot(x+92,z-59.92)>4.45,'Cab on island');
+        visited.add('circle');
+      }
+    }
+    assert.equal(visited.size,3);
+  }
+  console.log('Tiemenguan stairs and two floors of the Hanyang crossing passed');
   for(const route of trails)for(let i=1;i<route.length;i++){
     const [x,z]=route[i-1],[a,b]=route[i];
     for(let j=0;j<=40;j++){

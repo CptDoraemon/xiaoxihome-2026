@@ -1,3 +1,4 @@
+import {shoreTraffic} from './south-road.js';
 import {underground} from './underground.js';
 import {busService} from './bus-service.js';
 import {riverFerry} from './river-ferry.js';
@@ -11,7 +12,7 @@ const {hypot,sin,cos,PI}=Math;
 // or cyclist crosses its lane, then recovers its spacing gradually.
 function traffic(kit,player){
   const {group,box,cyl}=kit;
-  const fleet=[0x8fcfc7,0x862f40,0x203956,0xdbbd91,0xa53725,0x202831].map((paint,i)=>{
+  function makeCar(paint,i){
     const car=group(),cab=i===0,three=i===4;
     car.name=['爱丽舍','富康','3 系','307','麻木','桑塔纳'][i];
     const l=three?1.53:2.51;
@@ -36,7 +37,11 @@ function traffic(kit,player){
       }
     }
     return car;
-  });
+  }
+  const fleet=[0x8fcfc7,0x862f40,0x203956,0xdbbd91,0xa53725,0x202831].map(makeCar);
+  const cab=makeCar(0x8fcfc7,0);
+  cab.name="晴川桥出租车";
+  const shore=shoreTraffic(kit,cab,player,[...fleet,kit.scene.getObjectByName("Route 64"),kit.scene.getObjectByName("Route 1")]);
   const tug=group();
   tug.name='港作拖轮';
   box(0x293d52,0,.18,0,1.89,.55,4.2,tug);
@@ -56,6 +61,7 @@ function traffic(kit,player){
   kit.animate.push(t=>{
     const dt=t-last;
     last=t;
+    shore(dt);
     // Keep a gap through bends and the shared boarding bay. The cars
     // follow the same braking curve as the coach ahead.
     fleet.forEach((car,i)=>{

@@ -77,13 +77,14 @@ export function arterial(kit,flat){
     const c=new T.Color(color);
     for(const [i,p] of route.entries()){
       const n=vertices.length/3;
+      const junctionGap=p.s>circuit-19||p.s<5.4;
       for(const o of [left,right]){
         const x=p.x-sin(p.a)*o,z=p.z+cos(p.a)*o;
-        vertices.push(x,elevation(x,z)+y,z);
+        vertices.push(x,elevation(x,z)+(y===.102&&junctionGap ? .085 : y),z);
         tints.push(c.r,c.g,c.b);
       }
       // Open both yellow edge lines where the airport road crosses the ring.
-      if(i&&(y!==.122||Math.abs(p.s-junction.s)>2.7))indices.push(n-2,n-1,n,n,n-1,n+1);
+      if(i&&(!junctionGap||y===.102)&&(y!==.122||Math.abs(p.s-junction.s)>2.7))indices.push(n-2,n-1,n,n,n-1,n+1);
     }
   }
   for(let i=-3;i<3;i++)band(i*halfRoad/3,(i+1)*halfRoad/3,.102,0x45586c);
@@ -134,7 +135,7 @@ export function arterial(kit,flat){
     const slope=Math.atan2(f.y-b.y,hypot(f.x-b.x,f.z-b.z));
     box(0xf9f5de,p.x,p.y+.122,p.z,l,.018,w,flat).rotation.set(0,-p.a,slope,'YXZ');
   }
-  for(let s=1;s<circuit;s+=3.25){
+  for(let s=7.5;s<circuit-22;s+=3.25){
     if(s>bridgeStart-.4&&s<bridgeStart+bridges[0].length+.4)continue;
     if(Math.abs(s-junction.s)>3&&crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
   }

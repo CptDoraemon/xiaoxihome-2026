@@ -28,9 +28,8 @@ const airportOffset=[-63*unit*extension,-69*unit*extension];
 export const atAirport=([x,z])=>[x+airportOffset[0],z+airportOffset[1]];
 export const southShift=14;
 const hanyangRim=[
-  [-98.5,60.76],[-98.6,52.5],[-96.5,45],[-92,42],[-88,41.3],[-79,42],[-71,40],
-  [-62,40.3],[-55,38.4],[-51,38.8],[-50,40.8],[-52,44.8],[-55,48],[-56,52.2],
-  [-60,56.57],[-68,56.56],[-74.9,55.8],[-75.46,62.3],[-80,64.54],[-94.4,64.26],[-98,62.72]
+  [-100.35,60.76],[-99.4,52.5],[-96.5,45],[-92,42],[-88,41.3],[-79,42],[-71,40],
+  [-62,40.3],[-55,38.4],[-51,38.8],[-50,40.8],[-52,44.8],[-53,49],[-54,54],[-58.5,57],[-58.75,64],[-59.65,69.2],[-63.4,73.25],[-69,74.25],[-85.5,75],[-92.8,74.2],[-98,70.6],[-100.15,65]
 ];
 export const islands=surveyIslands.map((island,i)=>i===0
   ?{...island,rim:[[-89.04,22.4],...island.rim.slice(1)]}:i===1?{...island,rim:hanyangRim}:i===3
@@ -66,7 +65,7 @@ export const crossings=surveyCrossings.map((bridge,i)=>{
 
 // The last Han crossing connects the end of the street to Nan'anzui.
 const qx=-50.54,qz=25.3;
-crossings.push({name:'晴川桥',x:qx,z:qz,width:4.2,length:Math.hypot(7.46,19.2),yaw:Math.atan2(7.46,-19.2)});
+crossings.push({name:'晴川桥',x:qx,z:qz,width:6.4,length:Math.hypot(10.46,16.7),yaw:Math.atan2(10.46,-16.7)});
 
 export function contains(loop,x,z){
   let inside=false;

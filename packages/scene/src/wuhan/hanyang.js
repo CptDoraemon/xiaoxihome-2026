@@ -1,51 +1,18 @@
+import {southRoad} from './south-road.js';
+import {southBank} from './hanyang-ground.js';
 import {besideTrail} from './qingchuan.js';
-import {station,elevation,roadDistance,bridgeStart,summits,sea} from './ring.js';
+import {elevation,roadDistance,summits,sea} from './ring.js';
 import {islands,contains} from './layout.js';
 
 const {sin,cos,PI,hypot}=Math;
-const stone=0xe6d7b5,iron=0x345267,cream=0xfff4da;
+const stone=0xe6d7b5,cream=0xfff4da;
 const [tx,tz]=summits[0],base=elevation(tx,tz);
 export const observationY=base+13;
 
-function riverside(kit,walls){
-  const {group,box,rod,cyl,ball}=kit;
-  const bend=group();
-  bend.name='汉阳弯道';
-  // Follow the longer outside arc at roughly uniform spacing, even at the
-  // tightest point. Keep a continuous walking strip inside the balustrade.
-  let last;
-  for(let s=-19;s<bridgeStart-.9;s+=.05){
-    const {x,z,a}=station(s,3.32);
-    if(last&&hypot(x-last.x,z-last.z)<.63)continue;
-    const y=elevation(x,z)+.12;
-    if(last){
-      for(const h of [.18,.61])rod(h>.5?iron:stone,[last.x,last.y+h,last.z],[x,y+h,z],h>.5?.042:.075,bend);
-      for(const t of [.33,.67]){
-        box(iron,x+(last.x-x)*t,y+(last.y-y)*t+.39,z+(last.z-z)*t,.033,.42,.033,bend).rotation.y=-a;
-      }
-    }
-    box(stone,x,y+.32,z,.13,.68,.13,bend).rotation.y=-a;
-    box(iron,x,y+.69,z,.16,.06,.16,bend).rotation.y=-a;
-    walls.push([x,z,.09,.09,y+.72]);
-    last={x,z,y};
-  }
-  for(const s of [-17.5,-12,-8,-4,0,5.8]){
-    const {x,z,a}=station(s,3.32),y=elevation(x,z)+.12;
-    cyl(iron,x,y+1.48,z,.056,2.96,.056,bend);
-    cyl(iron,x,y+.38,z,.1,.76,.1,bend);
-    const u=x+.55*sin(a),v=z-.55*cos(a);
-    rod(iron,[x,y+2.67,z],[u,y+3.01,v],.046,bend);
-    ball(iron,u,y+3,v,.33,.09,.17,bend).rotation.y=PI/2-a;
-    kit.scene.userData.lanterns.push(u,y+2.91,v);
-    ball('!#ffe5a1',u,y+2.94,v,.28,.057,.14,bend).rotation.y=PI/2-a;
-  }
-  // Short planted retaining courses on the hill side of the bend.
-  for(let s=-16;s<7;s+=.48){
-    const {x,z,a}=station(s,-3.64),y=elevation(x,z);
-    if(besideTrail(x,z,1.12))continue;
-    box(Math.floor(s)%2?0xb1a792:0xc8b998,x,y+.09,z,.49,.34,.41,bend).rotation.y=-a;
-    kit.rock(sin(s*8)>.6?0x9ab644:0x478657,x,y+.34,z,.38,.27,.32,bend);
-  }
+function riverside(kit){
+  const bend=kit.group();
+  bend.name='汉阳转盘';
+  southRoad(kit,bend);
 }
 
 function woodland(kit){
@@ -64,7 +31,7 @@ function woodland(kit){
     const a=i*2.4,r=2.5+Math.sqrt(i)*.68;
     const x=tx+cos(a)*r,z=tz+sin(a)*r*.87;
     const size=.8+random()*.74;
-    if(besideTrail(x,z,.81+size*.56)||!contains(rim,x,z)||roadDistance(x,z)<3.72+size||hypot(x-tx,z-tz)<2.35)continue;
+    if((x< -85&&z>49)||besideTrail(x,z,.81+size*.56)||!contains(rim,x,z)||roadDistance(x,z)<3.72+size||hypot(x-tx,z-tz)<2.35)continue;
     const y=elevation(x,z);
     cyl(0x654631,x,y+.42*size,z,.085,1.48*size,.085,hill);
     const tint=leaves[Math.floor(random()**1.3*leaves.length)];
@@ -85,10 +52,10 @@ function woodland(kit){
   for(const [i,[x,z]] of rim.entries()){
     const j=(i+1)%rim.length,[u,v]=rim[j],n=Math.ceil(hypot(u-x,v-z)/.58);
     for(let k=0;k<n;k++){
-      const t=k/n,a=x+t*(u-x),b=z+t*(v-z),y=elevation(a,b);
+      const t=k/n,a=x+t*(u-x),b=z+t*(v-z),y=a>=-77&&a<=-57.5&&b>=56.45&&b<=64.3?southBank(a,b,2):elevation(a,b);
       const [dx,dz]=bends[i].map((m,l)=>m+(bends[j][l]-m)*t);
       const broad=Math.min(1,Math.max(0,(roadDistance(a,b)-2.8)/4));
-      const bank=Math.min(1,Math.max(0,(Math.hypot(a+56,b-39)-3)/4));
+      const bank=b>54&&a> -79?0:Math.min(1,Math.max(0,(Math.hypot(a+56,b-39)-3)/4));
       const width=1.35+bank*broad*(4.3+.62*sin(a*.9)+.47*cos(b*.8));
       const at=(r,h)=>[a+r*dx,h,b+r*dz];
       const fall=y-sea;
@@ -126,7 +93,7 @@ function woodland(kit){
 }
 
 export function hanyang(kit,walls){
-  riverside(kit,walls);
+  riverside(kit);
   woodland(kit);
   const {T,group,cyl,box,ball}=kit;
   const tower=group(tx,base,tz);

@@ -1,5 +1,5 @@
 import {shelters} from './streets.js';
-import {station,circuit,elevation,busPose} from './ring.js';
+import {returnLane,circuit,elevation,busPose} from './ring.js';
 import {squareStop} from './arterial.js';
 
 const {cos,sin,PI,hypot,abs}=Math;
@@ -97,7 +97,13 @@ export function busService(kit,body,loop=false){
     p.set(x,y+.13,z);
     cab.position.copy(p);
     cab.rotation.set(pitch,yaw,0,'YXZ');
-    if(reverse){
+    if(reverse&&d>=circuit-19&&d<=circuit+6){
+      const at=returnLane(d,-.91),ahead=returnLane(d-.05,-.91),behind=returnLane(d+.05,-.91);
+      const dx=ahead.x-behind.x,dz=ahead.z-behind.z;
+      p.set(at.x,elevation(at.x,at.z)+.13,at.z);
+      cab.position.copy(p);
+      cab.rotation.set(0,Math.atan2(-dx,-dz),0,'YXZ');
+    }else if(reverse){
       cab.position.x-=1.89*cos(yaw);
       cab.position.z+=1.89*sin(yaw);
       cab.rotateY(PI);

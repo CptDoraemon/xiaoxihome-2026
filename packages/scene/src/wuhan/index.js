@@ -1,4 +1,4 @@
-import {qingchuan} from './qingchuan.js';
+import {tiemenguan} from './qingchuan.js';
 import {officeWindows} from './office-windows.js';
 import {batchFrontages,distanceDetail} from './distance-detail.js';
 export {prepareCity} from './distance-detail.js';
@@ -19,7 +19,7 @@ import {zhongshan} from './zhongshan.js';
 import {supermarket} from './supermarket.js';
 import {docks,surface as elevation} from './streets.js';
 import {duskYaw} from '../lighting.js';
-import {sea,station,halfRoad} from './ring.js';
+import {sea,halfRoad} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
@@ -57,7 +57,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   fillLakes(T,scene);
   const {gate,runway,terminal,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
-  const scenic=qingchuan(kit,walls,body);
+  const scenic=tiemenguan(kit,body);
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
@@ -123,15 +123,14 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     places[name]=[x-length/2*sin(yaw)+right*cos(yaw),z-length/2*cos(yaw)-right*sin(yaw),yaw];
   }
   places[airport]=[...terminal.world(0,-5.4),runway.yaw+PI];
-  const bend=station(-4,2.68);
-  places['汉阳弯道']=[bend.x,bend.z,-PI/2-bend.a];
+  places['汉阳转盘']=[-98.77,59.92,-PI/2];
   for(const {id,name,entry} of parcels){
     const [x,z,heading]=entry,dock=docks.find(d=>d.id===id);
     const facing=id==='W11'?pavilion.heading:id==='W08'?0:id==='W09' ? .259 : heading;
     places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):facing];
   }
   places['W05A 公寓']=[...suite.world(0,-3.68),suite.yaw+PI];
-  places['晴川阁']=[-63.5,51.7,-PI/2];
+  places['铁门关']=[-65.91,45.7,PI];
   places['南岸嘴']=[-53.6,41.8,-PI/3];
   places['龟山电视塔']=[-78.4,49.6,PI/2];
   const stops=Object.entries(places);
@@ -173,7 +172,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   function clear(x,z,streetLevel=true){
     if(!streetLevel&&suite.active)return suite.clear(x,z);
-    if(!scenic.clear(x,z))return false;
+    if(!scenic.clear(x,z,streetLevel))return false;
     const terrace=pavilion.surface(x,z);
     if(terrace!==undefined)return terrace!==null;
     const ledge=ridge.surface(x,z);
@@ -186,7 +185,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   // Use the same swept contact and side preference as Toronto. Probes
   // must not commit stair or apartment footing until a step is accepted.
-  const pedestrian=walker(p,(x,z)=>clear(x,z,false)?0:null);
+  const pedestrian=walker(p,(x,z)=>clear(x,z,false)?p.y:null);
   function spawn(name){
     travel.reset();
     pedestrian.reset();
@@ -214,10 +213,9 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     middle.reset();
     middle.court.reset();
     flatVisit.spawn();
-    scenic.reset();
     tower.reset();
     avatar.reset();
-    p.set(x,(scenic.footing(x,z)??elevation(x,z))+.12,z);
+    p.set(x,elevation(x,z)+.12,z);
     body.rotation.y=yaw+PI;
     return yaw;
   }
@@ -362,12 +360,11 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       school.reset();
       flatVisit.reset();
     }
-    if(scenic.active){scenic.move(dz);return}
     if(tower.active){tower.move(dz);return}
     const x=p.x,z=p.z;
     const span=crossings[0],c=cos(span.yaw),s=sin(span.yaw);
     const d=-(x-span.x)*s-(z-span.z)*c;
-    if(d>2.7&&d<span.length-2.7){
+    if(d>2.7&&d<span.length-2.7&&(p.y>.5||d>21)){
       // Slide along the curb rail rather than letting the player walk
       // through it. The sidewalk remains accessible from both approaches.
       const side=(x-span.x)*c-(z-span.z)*s;
@@ -376,7 +373,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       const correction=sign*limit-next;
       if(sign){dx+=correction*c;dz-=correction*s}
     }
-    pedestrian.move(dx+(h?0:plaza.carry(x,z,dt)),dz,h);
+    pedestrian.move(dx+(h?0:plaza.carry(x,z,dt)),dz,0);
     const ground=scenic.footing(p.x,p.z)??pavilion.surface(p.x,p.z)??ridge.surface(p.x,p.z)??grocery.floors.floor(p.x,p.z,junction.grade(p.x,p.z,riverGrade(p.x,p.z,elevation(p.x,p.z))));
     const groundY=hall.floor(p.x,p.z,market.floor(p.x,p.z,promenade.floor(p.x,p.z,ground)));
     const grade=plaza.floor(p.x,p.z,middle.floor(p.x,p.z,rice.floor(p.x,p.z,groundY)));
@@ -494,7 +491,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(travel.subway.scene);
     kit.dispose();
   }
-  return {scenic,detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,airportLink:crossings[3].name,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
+  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,airportLink:crossings[3].name,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

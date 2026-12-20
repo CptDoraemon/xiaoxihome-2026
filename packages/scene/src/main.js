@@ -366,7 +366,8 @@ async function start(T,root,options,stage,abort,directWuhan){
       focus.set(x,overview?0:wuhan.elevation(x,z)+2,z);
       yaw=0;pitch=overview?PI/2:.94;distance=overview?wuhan.overview:name===wuhan.bridge?67:32;
       if(name===wuhan.bridge)pitch=.38;
-      if(name==='晴川阁'){focus.y+=.95;yaw=1.1;pitch=.43;distance=18}
+      if(name==='铁门关'){focus.set(-63.41,1.8,50);yaw=2.85;pitch=.31;distance=20}
+      if(name==='汉阳转盘'){focus.set(-91,1.6,59.92);yaw=-.6;pitch=.97;distance=29}
       if(name==='晴川桥'){yaw=1.21;pitch=.45;distance=28}
       if(name===wuhan.airportLink){yaw=-.72;pitch=1.21;distance=26}
       return;
@@ -639,7 +640,6 @@ async function start(T,root,options,stage,abort,directWuhan){
         else if(wuhan.diner.action())wuhan.diner.interact();
         else if(wuhan.rice.action())wuhan.rice.interact();
         else if(wuhan.meal.action())wuhan.meal.interact();
-        else if(wuhan.scenic.action()){clearMovement();yaw=wuhan.scenic.visit();pitch=.12;distance=5}
         else if(wuhan.tower.action()){
           yaw=wuhan.tower.visit(camera.aspect);
           pitch=wuhan.tower.active?wuhan.tower.pitch:.16;
@@ -1532,13 +1532,13 @@ async function start(T,root,options,stage,abort,directWuhan){
       const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       height=Math.max(0,height+(velocity-=16*dt)*dt);
-      if(wuhan.travel.locked||wuhan.travel.mounted||wuhan.suite.active||wuhan.scenic.active||wuhan.tower.active||wuhan.hall.cinema.active)height=0;
+      if(wuhan.travel.locked||wuhan.travel.mounted||wuhan.suite.active||wuhan.tower.active||wuhan.hall.cinema.active)height=0;
       if(!height)velocity=0;
       wuhan.move(x,z,height,dt,reduced.matches);
       // Only movement needs the short physics step. Keep service at real speed.
       wuhan.meal.update(delta,reduced.matches);
       wuhan.court.step(delta,reduced.matches);
-      const ready=!height&&(wuhan.travel.locked?wuhan.travel.action():wuhan.travel.action()||wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.scenic.action()||wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.snacks.action()||wuhan.quay.action()||wuhan.hankou.action()||wuhan.store.action()||wuhan.diner.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.pavilion.action()||wuhan.ridge.action()||wuhan.boardwalk.action()||wuhan.trailhead.action()||wuhan.suite.action()||wuhan.flatVisit.action()));
+      const ready=!height&&(wuhan.travel.locked?wuhan.travel.action():wuhan.travel.action()||wuhan.court.action()||(wuhan.atGate()?'Interact':wuhan.tower.action()||wuhan.meal.action()||wuhan.hall.cinema.action()||wuhan.hall.records.action()||wuhan.market.action()||wuhan.snacks.action()||wuhan.quay.action()||wuhan.hankou.action()||wuhan.store.action()||wuhan.diner.action()||wuhan.rice.action()||wuhan.school.action()||wuhan.pavilion.action()||wuhan.ridge.action()||wuhan.boardwalk.action()||wuhan.trailhead.action()||wuhan.suite.action()||wuhan.flatVisit.action()));
       ui.interact.hidden=!ready;
       if(ready)ui.action(ready);
       const hint=wuhan.travel.hint()||wuhan.trailhead.hint()||wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());

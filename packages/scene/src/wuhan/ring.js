@@ -1,3 +1,5 @@
+import {southBank,hillside} from './hanyang-ground.js';
+import {roundRoute,hubY} from './roundabout.js';
 import {point,crossings as spans,bankShift,southShift} from './layout.js';
 
 // The sheet is north-up. Turn left around the two tight bends,
@@ -86,14 +88,15 @@ export function buildRing(crossings,shift){
     }
   }
   add(samples[0].x,samples[0].z,samples[0].a);
-  const circuit=distance;
+  const bridgeOrigin=samples[0].x;
+  const circuit=shift?roundRoute(samples):distance;
   const summits=[[-81.2,35.28+shift],point([650,967])];
   // Use a short vertical easement at each end of a constant grade.
   function ramp(t){
     t=clamp(t);
     return (t<.1?5*t*t:t>.9?.9-5*(1-t)**2:t-.05)/.9;
   }
-  const bridge=crossings[0],start=bridge.x-samples[0].x,end=start+bridge.length;
+  const bridge=crossings[0],start=bridge.x-bridgeOrigin,end=start+bridge.length;
   const bridgeStart=start;
   const extraSpan=hypot(...bankShift);
   const second=crossings[2];
@@ -102,7 +105,8 @@ export function buildRing(crossings,shift){
     const s=p.s>circuit-85?p.s-circuit:p.s;
     // Keep every span level. Distribute climbs over both banks with a pause
     // at the tight hairpin on the Wuchang side.
-    const west=deckHeight[1]*ramp((s+63+shift)/32)+(deckHeight[0]-deckHeight[1])*ramp((s+18)/(start+17));
+    const west=shift&&p.x< -76&&p.z>=43.8?junctionGrade(p.x,p.z):
+      deckHeight[1]*ramp((s+63+shift+circuit-distance)/32)+(shift&&s<0?0:(deckHeight[0]-deckHeight[1])*ramp((s+18)/(start+17)));
     p.y=west*ramp((end+64-s)/49)
       +deckHeight[2]*ramp((s-155-extraSpan)/26)*ramp((north+35-s)/27);
   }
@@ -131,16 +135,26 @@ export function buildRing(crossings,shift){
       cells.get(k).push(seg);
     }
   }
+  function junctionGrade(x,z){
+    return 1.1+(hubY-1.1)*clamp((z-43.8)/10)+(2-hubY)*clamp((x+86.65)/9.37)*smooth((z-54)/2);
+  }
   function elevation(x,z){
     const y=terrain(x,z);
+    if(shift&&x>=-77&&x< -47&&z>=37){
+      if(z>=56.45&&z<=64.3)return 2;
+      return hillside(x,z,southBank(x,z,y));
+    }
+    if(shift&&x< -76&&z>=38){
+      const approach=smooth((-x-83)/2)*smooth((z-38)/4);
+      const blend=max(approach,smooth((z-54)/2.15));
+      return hillside(x,z,southBank(x,z,y+(junctionGrade(x,z)-y)*blend));
+    }
     if(!shift||x< -74||x> -46||z<24||z>57)return y;
     // Flat bridge seats and a raised east terrace. Blend both to the
     // surveyed slope before reaching the arterial or the old town.
-    const bank=smooth((z-29)/7);
-    const pad=smooth((6-Math.abs(x+63.5))/2);
-    const mix=smooth((x+53+21*bank)/(1.2+4.8*bank))*smooth((-46-x)/2)*smooth((z-24)/.7)*smooth((57-z)/2.3+pad);
-    const terrace=deckHeight[4]+3.06*smooth((z-45.65+1.55*pad)/3.6)*smooth((-x-55)/3);
-    return y+(terrace-y)*mix;
+    const bank=smooth((z-25)/8);
+    const mix=smooth((x+55+20*bank)/(1.2+4.8*bank))*smooth((-46-x)/2)*smooth((z-24)/.7);
+    return y+(deckHeight[4]-y)*mix;
   }
   function terrain(x,z){
     const eastBank=z+.6*x>15;
@@ -210,4 +224,16 @@ export function busPose(s){
   const dx=f.x-b.x,dz=f.z-b.z;
   const front=elevation(f.x,f.z),back=elevation(b.x,b.z);
   return {...p,y:(front+back)/2,yaw:atan2(-dx,-dz),pitch:atan2(front-back,hypot(dx,dz))};
+}
+
+// From the Yangtze heading back to Jianghan Bridge, take the first exit.
+// Mirroring the longer outbound arc would send riders through the flowerbed.
+export function returnLane(s,offset){
+  const d=(s%circuit+circuit+30)%circuit-30;
+  if(d< -19||d>6)return station(s,offset);
+  const p=station(-19,offset),q=station(6,offset);
+  const t=(d+19)/25,u=1-t;
+  const along=(a,b,k)=>a*u**3+3*(a+k)*u*u*t+3*(b-4)*u*t*t+b*t**3;
+  return {x:along(p.x,q.x,3.3*cos(p.a)),
+    z:p.z*u**3+3*(p.z+3.3*sin(p.a))*u*u*t+q.z*(3*u*t*t+t**3)};
 }

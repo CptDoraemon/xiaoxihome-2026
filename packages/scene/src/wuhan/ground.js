@@ -1,3 +1,4 @@
+import {southBank} from './hanyang-ground.js';
 import {westTurf} from './west-ridge.js';
 import {stairOpening} from './pangxiejia.js';
 import {line,islands,parcels,contains} from './layout.js';
@@ -50,7 +51,7 @@ export function ground(T,kit){
         }
       }
       for(const p of [a,b,c]){
-        const h=westTurf(p.x,p.y,elevation(p.x,p.y));
+        const h=p.x>=-77&&p.x<=-57.5&&p.y>=56.45&&p.y<=64.3?southBank(p.x,p.y,2):westTurf(p.x,p.y,elevation(p.x,p.y));
         vertices.push(p.x,y+h,p.y);
         if(h>.3&&!y)tints.push(.17,.38,.19);
         else tints.push(color.r,color.g,color.b);

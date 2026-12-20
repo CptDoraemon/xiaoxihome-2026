@@ -1,4 +1,4 @@
-import {station,elevation,bridgeStart} from './ring.js';
+import {returnLane,elevation,bridgeStart} from './ring.js';
 import {crossings} from './layout.js';
 
 const {cos,sin,atan2,hypot,PI}=Math;
@@ -7,7 +7,7 @@ export const bikeOffset=-1.55;
 const speed=3.15;
 export function bikePose(seconds){
   const s=bridgeStart+bridge.length*.48-speed*seconds;
-  const back=station(s+.372,bikeOffset),front=station(s-.372,bikeOffset);
+  const back=returnLane(s+.372,bikeOffset),front=returnLane(s-.372,bikeOffset);
   const x=(front.x+back.x)/2,z=(front.z+back.z)/2;
   const dx=front.x-back.x,dz=front.z-back.z;
   const a=elevation(back.x,back.z),b=elevation(front.x,front.z);

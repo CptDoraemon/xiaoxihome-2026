@@ -51,7 +51,8 @@ export function checkCrossing(T,city){
   track.remove(train);
   const {x,z,yaw,length}=crossings[0];
   assert.equal(spans,9);
-  const bay=length/spans,span=bay/2;
+  // The first two bays now span the Hanyang shore and road.
+  const bay=length/spans,span=bay*2.5;
   const rail=new T.Vector3(x-span*Math.sin(yaw),sea+6.1,z-span*Math.cos(yaw));
   const ray=new T.Raycaster();
   function clearance(origin,dy){
