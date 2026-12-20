@@ -386,6 +386,30 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   walkRoute('H04','H05');
+  {
+    const {park,body}=city,{site,fun}=park;
+    const p=body.position;
+    p.set(...site(-7,0));
+    function step(dx,dz,n){
+      const a=p.x+n*dx,b=p.z+n*dz;
+      for(let j=0;j<n;j++)city.move(dx,dz,0,1/60,false);
+      assert.ok(Math.hypot(p.x-a,p.z-b)<.01,'Park walk '+[p.x,p.z,a,b]);
+    }
+    step(.05,0,140);
+    assert.ok(Math.abs(p.y-.98)<.01);
+    const [x,,z]=site(0,0);
+    assert.ok(!city.clear(x,z+2)&&!city.clear(x+9.16,z+2.83));
+    step(.05,0,98);
+    step(0,.05,222);
+    step(0,-.05,222);
+    step(-.05,0,238);
+    park.animate(3);
+    assert.ok(fun.rotor.rotation.z>0&&fun.cars.every(c=>Math.abs(c.rotation.z+fun.rotor.rotation.z)<.001));
+    const angle=fun.turn.rotation.y;
+    city.update(.1,true,'Day',true);
+    assert.equal(fun.turn.rotation.y,angle);
+    console.log('C23 west gate, arch, south crossing and upright wheel cabins passed');
+  }
   walkRoute('H11','H07','H20');
   walkRoute('H16','H17','H14');
   {

@@ -1,0 +1,193 @@
+import {point} from './layout.js';
+import {label} from './shop-sign.js';
+import {neighbour} from './liuduqiao.js';
+
+const [x,z]=point([400,310]);
+const {cos,sin,PI,abs,hypot}=Math;
+const ink=0x222a33,cream=0xffefcf,stone=0xb5b3a6,iron=0x205d60,red=0xd74337,gold=0xfcb33e;
+const bulbs='!#fff3ae',paint=[red,0x1fa3ad,gold,0x5881d6];
+const site=(u,v,h=0)=>[x+u,.12+h,z+v];
+const arch=u=>.86*Math.max(0,1-u*u/12.96);
+
+function lake(kit,g){
+  const {box,ball,cyl,rock,rod,group}=kit;
+  cyl(0x36969a,0,.064,0,3.39,.092,3.89,g);
+  for(let j=0;j<54;j++){
+    const a=j*PI/27;
+    if(abs(sin(a))<.32)continue;
+    rock(j%3?0x908d79:0xb6b49a,3.31*cos(a),.129,3.78*sin(a),.297,.177+(j%3)*.045,.324,g);
+    if(j%3===0)for(let i=-1;i<=1;i++)
+      rod(0x69832b,[3.19*cos(a),.14,3.65*sin(a)],[3.19*cos(a)+i*.15,.49+.12*cos(j+i),3.65*sin(a)],.036,g);
+  }
+  for(let i=0;i<25;i++){
+    const a=i*2.4,u=2.49*cos(a),v=2.87*sin(a);
+    if(abs(v)<1.5)continue;
+    cyl(0x7caa46,u,.119,v,.184,.014,.174,g);
+    if(i%3===0)for(let j=0;j<5;j++)
+      ball(0xff9aa8,u+.067*cos(j*1.257),.18,v+.069*sin(j*1.257),.045,.083,.047,g);
+  }
+  for(let i=0;i<24;i++){
+    const a=i*.3-3.6,b=a+.3,h=arch(a),k=arch(b);
+    const plank=box(i%2?cream:0xe0d4bc,(a+b)/2,.026+(h+k)/2,0,hypot(.3,h-k)+.006,.19,2.89,g);
+    plank.rotation.z=Math.atan2(k-h,.3);
+    for(const s of [-1,1]){
+      rod(cream,[a,.856+h,s*1.396],[b,.856+k,s*1.396],.066,g);
+      rod(stone,[a,.437+h,s*1.396],[b,.437+k,s*1.396],.052,g);
+      if(i%2===0)box(cream,a,.462+h,s*1.396,.098,.745,.098,g);
+      if(i%4===0||i===23){
+        const t=i===23?b:a;
+        box(stone,t,.512+arch(t),s*1.396,.166,.88,.166,g);
+        ball(cream,t,1.014+arch(t),s*1.396,.111,.127,.111,g);
+      }
+    }
+  }
+  const ducks=group(0,.115,2.12,g);
+  for(let i=0;i<3;i++){
+    const u=i*.589,v=i===1?.38:0,f=i?.689:1;
+    ball(cream,u,.127*f,v,.256*f,.148*f,.151*f,ducks);
+    ball(i?gold:iron,u-.161*f,.297*f,v,.114*f,.119*f,.113*f,ducks);
+    box(0xfc882f,u-.288*f,.288*f,v,.126*f,.046*f,.087*f,ducks);
+    for(const s of [-1,1])ball(0x202324,u-.199*f,.329*f,v+s*.099*f,.018,.018,.018,ducks);
+  }
+  return ducks;
+}
+
+function rides(kit,g){
+  const {box,cyl,ball,group,rod,cone}=kit;
+  const frame=group(15.64,.12,2.57,g);
+  const rotor=group(0,4.23,0,frame),cars=[];
+  const rim=(a,d)=>[3.21*cos(a),3.21*sin(a),d];
+  for(const s of [-1,1]){
+    for(const k of [-1,1])rod(iron,[k*1.93,0,s*1.13],[0,4.23,s*.826],.124,frame);
+    for(let j=0;j<24;j++){
+      const a=j*PI/12,p=rim(a,s*.496);
+      rod(cream,p,rim(a+PI/12,s*.496),.081,rotor);
+      if(j%2===0)rod(gold,[0,0,s*.496],p,.049,rotor);
+      ball(bulbs,p[0],p[1],s*.577,.063,.063,.063,rotor);
+    }
+    ball(red,0,4.23,s*.851,.43,.43,.113,frame);
+    ball(gold,0,4.23,s*.967,.26,.26,.057,frame);
+  }
+  rod(iron,[0,4.23,-.95],[0,4.23,.95],.19,frame);
+  for(let i=0;i<12;i++){
+    const car=group(...rim(i*PI/6,0),rotor);
+    cars.push(car);
+    box(paint[i%4],0,-.584,0,.79,.318,.694,car);
+    box(0x91dbde,0,-.275,0,.689,.344,.647,car);
+    box(paint[i%4],0,-.061,0,.818,.116,.718,car);
+    for(const s of [-1,1])box(cream,s*.287,-.28,0,.039,.367,.663,car);
+  }
+  const turn=group(9.16,.12,2.83,g),horses=[];
+  cyl(red,0,.121,0,2.04,.24,2.04,turn);
+  cyl(cream,0,.256,0,1.99,.061,1.99,turn);
+  cyl(iron,0,1.37,0,.398,2.33,.398,turn);
+  cone(red,0,2.984,0,2.26,1.14,2.26,turn);
+  ball(gold,0,3.62,0,.159,.178,.159,turn);
+  for(let i=0;i<16;i++){
+    const a=i*PI/8;
+    const panel=box(i%2?cream:red,2.077*sin(a),2.387,2.077*cos(a),.848,.297,.082,turn);
+    panel.rotation.y=a;
+    rod(gold,[0,3.58,0],[2.19*sin(a),2.486,2.19*cos(a)],.036,turn);
+    ball(bulbs,2.129*sin(a),2.39,2.129*cos(a),.074,.074,.074,turn);
+    if(i%2)continue;
+    const u=1.46*sin(a),v=1.46*cos(a),horse=group(u,1,v,turn);
+    horse.rotation.y=a;horses.push(horse);
+    cyl(gold,u,1.349,v,.036,2.16,.036,turn);
+    const coat=i%4?0xf6dfb1:0xfff8ea;
+    ball(coat,0,0,0,.376,.18,.142,horse);
+    box(paint[i/2%4],0,.145,0,.272,.082,.297,horse);
+    rod(coat,[.211,0,0],[.336,.31,0],.117,horse);
+    ball(coat,.39,.318,0,.166,.105,.103,horse);
+    cone(coat,.327,.464,0,.053,.155,.062,horse);
+    rod(0x99552f,[-.28,.04,0],[-.443,-.188,0],.059,horse);
+    for(const s of [-1,1]){
+      ball(ink,.407,.352,s*.091,.022,.022,.022,horse);
+      for(const k of [-1,1])rod(coat,[k*.211,0,s*.075],[k*.311,-.32,s*.088],.049,horse);
+    }
+  }
+  return {rotor,cars,turn,advance(t){
+    rotor.rotation.z=t*.193;
+    for(const car of cars)car.rotation.z=-rotor.rotation.z;
+    turn.rotation.y=t*.412;
+    horses.forEach((horse,i)=>horse.position.y=1.041+.228*sin(t*2.17+i*PI));
+  }};
+}
+
+export function zhongshan(kit,walls){
+  const {group,box,cyl,ball,rock,tree}=kit;
+  const g=group(x,0,z);
+  const ducks=lake(kit,g),fun=rides(kit,g);
+  function solid(u,v,w,d,h){walls.push([x+u,z+v,w/2,d/2,h])}
+  box(0xdab889,4.9,.083,3.329,1.828,.042,6.658,g);
+  for(let i=-3;i<=3;i++)box(cream,4.9+i*.309,.096,7.98,.163,.013,2.48,g);
+  box(0xe3bc8d,12.74,.063,1.31,14.79,.029,7.925,g);
+  for(const [u,v,s] of [[-4.55,-2.734,1.19],[-4.95,4.84,1.04],[1.84,-5.28,1.34],[4.52,-4.96,1.12],[5.85,-5.48,1.21],[10.72,-5.42,1.16],[12.53,-5.23,1.19],[16.44,-5.11,1.46],[19.36,-4.9,1.24],[20.15,.36,1.42],[20,4.75,1.17],[-.8,5.38,.79]]){
+    tree(x+u,z+v,s,false,.07);
+    solid(u,v,.21,.21,1.9);
+    for(let j=-1;j<=1;j++)rock(0x549249,u+j*.38,.29,v+.16,.383,.32,.48,g);
+  }
+  for(const s of [-1,1]){
+    const u=-5.865,v=.726+s*1.77;
+    solid(u,v,.48,.52,3.51);
+    box(0xc69d73,u,1.703,v,.48,3.23,.52,g);
+    for(const h of [.29,2.58,3.286])box(cream,u,h,v,.642,.182,.674,g);
+    ball(bulbs,u,3.59,v,.199,.226,.199,g);
+    for(let j=0;j<5;j++){
+      const d=v+s*(.483+j*.385);
+      box(iron,u,.737,d,.064,1.37,.062,g);
+      if(j%2===0)ball(gold,u,1.459,d,.068,.095,.068,g);
+    }
+    box(iron,u,1.245,v+s*1.15,.095,.084,1.837,g);
+    solid(u,v+s*1.15,.12,1.83,1.44);
+    const post=4.9+s*1.25;
+    box(0xd9b48a,post,.883,5.449,.363,1.64,.363,g);
+    ball(bulbs,post,1.851,5.449,.168,.168,.168,g);
+    solid(post,5.449,.365,.365,1.97);
+  }
+  box(cream,-5.865,2.956,.726,.465,.808,3.44,g);
+  box(iron,-5.865,3.392,.726,.642,.111,3.49,g);
+  label(kit,g,'中山公园',-6.12,2.956,.726,2.967,'#155649','#ffebaf',117).rotation.y=-PI/2;
+  for(const [u,v] of [[-2.4,-3.846],[1.6,4.422],[8.66,-4.43],[16.27,-4.448]]){
+    const s=v>0?-1:1;
+    for(let i=0;i<3;i++)box(0xb96331,u,.53,v+i*s*.146,1.881,.082,.135,g);
+    for(let i=0;i<2;i++)box(0xcb7c42,u,.804+i*.179,v-s*.063,1.88,.139,.069,g);
+    for(const k of [-1,1])box(iron,u+k*.68,.331,v+.14*s,.095,.489,.422,g);
+    solid(u,v+s*.13,1.89,.459,1.061);
+  }
+  neighbour(kit,group(0,.091,0,g),1.82,4.25,PI,0x994373,true,true);
+  neighbour(kit,group(0,.091,0,g),8.28,-4.28,0,0x4472af,true);
+  for(const [u,v] of [[-4.19,2.38],[4.31,-2.74],[11.87,1.32],[18.77,-.14]]){
+    cyl(iron,u,1.32,v,.047,2.51,.047,g);
+    ball(bulbs,u,2.64,v,.176,.207,.176,g);
+    solid(u,v,.097,.097,2.84);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6;
+      rock(0x46823f,u+.37*cos(a),.21,v+.37*sin(a),.188,.171,.191,g);
+      ball(i%2?0xf297a4:gold,u+.37*cos(a),.371,v+.37*sin(a),.079,.09,.082,g);
+    }
+  }
+  // Bedding plants between the promenade and the southern pavement.
+  for(const [a,b] of [[-4.1,-1.71],[7.1,11.15],[13.18,18.46]]){
+    const n=Math.ceil((b-a)/.42);
+    for(let i=0;i<=n;i++){
+      const u=a+(b-a)*i/n;
+      rock(i%2?0x65973c:0x55863a,u,.231,5.664,.313,.254,.305,g);
+      for(const s of [-1,1])ball(i%3?0xff827d:gold,u+s*.104,.461,5.671+s*.077,.083,.072,.083,g);
+    }
+    solid((a+b)/2,5.66,b-a,.417,.541);
+  }
+  solid(15.64,2.57,6.89,2.54,7.94);
+  return {site,fun,clear(a,b){
+    const u=a-x,v=b-z;
+    if(abs(u)>21.4||abs(v)>6.7)return true;
+    if(abs(u)<3.76&&abs(v)<1.64)return abs(v)<1.16;
+    return (u/3.65)**2+(v/4.11)**2>1&&hypot(u-9.16,v-2.83)>2.37;
+  },grade(a,b,base){
+    return abs(b-z)<1.45&&abs(a-x)<3.6?arch(a-x):base;
+  },animate(t){
+    fun.advance(t);
+    ducks.position.x=.83*cos(t*.48)-.53;
+    ducks.position.z=2.12+.187*sin(t*.79);
+    ducks.rotation.y=.26*sin(t*.54);
+  }};
+}

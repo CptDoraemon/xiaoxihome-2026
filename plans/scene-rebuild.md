@@ -857,7 +857,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## C21 · Supermarket
 
-- Review #grocery. Walk from Wusheng through produce and the staffed checkout lanes to the night market. C22 merged into H14. Next C23.
+- Review #grocery. Walk from Wusheng through produce and the staffed checkout lanes to the night market. C22 merged into H14.
 
 ## Preview Auto quality · 30 fps target
 
@@ -866,3 +866,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C21.1 · Department floor
 
 - Review #grocery. Take the back stairs from the west landing to upper bedding, appliances and television displays. Return to the east exit via the same stairs.
+
+## C23 · Zhongshan Park
+
+- C21.1 at e30f822. Review #park. Walk west gate to the arch then south across to H09. Animated rides are scenic. C21.1 and C23 pending local review.
