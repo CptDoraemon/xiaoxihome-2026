@@ -1,3 +1,4 @@
+import {secondBridge} from './second-bridge.js';
 import {tianhe,airportBridge} from './tianhe.js';
 import {point,unit,parcels,crossings} from './layout.js';
 
@@ -83,25 +84,7 @@ export function buildStudy(T,kit){
       passengerTrain(kit,deck,l);
       continue;
     }
-    {
-      box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
-      const spans=Math.max(1,Math.round(l/10)),bay=l/spans;
-      for(let i=1;i<spans;i++){
-        const bottom=sea-h-.4;
-        box(0x96a5aa,0,bottom/2,-i*bay,w*.7,-bottom,1.05,deck);
-        box(white,0,-.35,-i*bay,w*.82,.54,1.35,deck);
-      }
-    }
-    for(const s of [-1,1]){
-      const guard=l,mid=-guard/2;
-      box(white,s*(w/2-.12),.52,mid,.2,.86,guard,deck);
-      for(let i=3;i<guard;i+=12){
-        const offset=s*(w/2-.19);
-        box(slate,offset,2,-i,.14,4,.14,deck);
-        box('!#ffe297',offset,4,-i,.36,.36,.36,deck);
-        lanterns.push(x+offset*Math.cos(yaw)-i*Math.sin(yaw),4+h,z-offset*Math.sin(yaw)-i*Math.cos(yaw));
-      }
-    }
+    secondBridge(kit,deck,l,w);
   }
   const {gate,runway,terminal}=tianhe(kit);
   // Temporary entry flags are separate from the aerial survey layer.

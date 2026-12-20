@@ -421,6 +421,18 @@ const scene=new T.Scene(),map=world(T,scene);
     const path=[[39.48,-53.21],[28.32,-54.18],[39.48,-53.21],[52.93,-53.21],[54.59,-48.24],approach];
     for(const [x,z] of [...path,...path.reverse()])walkTo(x,z);
     assert.ok(!city.clear(43.39,-55.225));
+    const span=city.scene.getObjectByName('Second Yangtze span');
+    span.updateWorldMatrix(true,true);
+    const stays=span.getObjectByName('Second Bridge stays');
+    assert.equal(stays.children[0].count,80);
+    for(const side of [-2.68,2.68,-.98,.98]){
+      const eye=new T.Vector3(side,Math.abs(side)>2?1.75:2.25,0).applyMatrix4(span.matrixWorld);
+      const forward=new T.Vector3(0,0,-1).transformDirection(span.matrixWorld);
+      const ray=new T.Raycaster(eye,forward,0,bridge.length);
+      assert.equal(ray.intersectObject(span,true).length,0,'Second Bridge sightline '+side);
+    }
+    for(const d of [bridge.length,0])walkTo(approach[0]-d*Math.sin(bridge.yaw),approach[1]-d*Math.cos(bridge.yaw));
+    console.log('C29 cable fans, upper deck and both sidewalks passed');
     console.log('C27 financial plaza to lake and Second Bridge sidewalk passed');
   }
   {

@@ -9,6 +9,9 @@ import {start,finish,sidewalk} from './wuhan-tracks.js';
 export function checkCrossing(T,city){
   // Check rendered objects too. Walk collisions omit lamps, roofs and foliage.
   const boxes=[],matrix=new T.Matrix4();
+  // Preserve object-space bounds for the narrow phase. Rotating a world
+  // AABB back into bus space makes diagonal cables span multiple lanes.
+  const instances=new Map(),relative=new T.Matrix4();
   const rider=city.scene.getObjectByName('Bridge cyclist');
   const train=city.scene.getObjectByName('DF4B');
   city.scene.updateMatrixWorld(true);
@@ -26,6 +29,7 @@ export function checkCrossing(T,city){
         }else matrix.copy(o.matrixWorld);
         const box=g.boundingBox.clone().applyMatrix4(matrix);
         if(box.max.y<1.45||box.min.y>10)continue;
+        if(o.isInstancedMesh)instances.set(box,{geometry:g,transform:matrix.clone()});
         if(o.isInstancedMesh||box.max.y-box.min.y<.1)boxes.push(box);
         else{
           // The terrain and ring each share a single mesh across the city.
@@ -124,6 +128,22 @@ export function checkCrossing(T,city){
     if(!cells.has(key))cells.set(key,[]);
     cells.get(key).push(b);
   });
+  // On bends even a bus-aligned box can include empty space beside a
+  // long stay. Test the rendered triangles against the entire upper deck.
+  const triangle=new T.Triangle();
+  function intersectsUpper({geometry,transform}){
+    relative.multiplyMatrices(matrix,transform);
+    if(!local.copy(geometry.boundingBox).applyMatrix4(relative).intersectsBox(upper))return false;
+    const {index,attributes:{position}}=geometry;
+    const vertex=(out,i)=>out.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(relative);
+    for(let i=0;i<(index??position).count;i+=3){
+      vertex(triangle.a,i);
+      vertex(triangle.b,i+1);
+      vertex(triangle.c,i+2);
+      if(upper.intersectsTriangle(triangle))return true;
+    }
+    return geometry.boundingBox.containsPoint(origin.set(0,0,0).applyMatrix4(relative.invert()));
+  }
   const half=new T.Vector3(vehicle.width/2+.04,.68,vehicle.length/2+.06);
   const upper=new T.Box3(half.clone().negate(),half);
   const world=new T.Box3(),local=new T.Box3(),origin=new T.Vector3(),rotation=new T.Euler();
@@ -138,7 +158,9 @@ export function checkCrossing(T,city){
     eachCell(world,key=>{
       for(const b of cells.get(key)??[]){
         if(!world.intersectsBox(b))continue;
-        assert.ok(!local.copy(b).applyMatrix4(matrix).intersectsBox(upper),
+        const instance=instances.get(b);
+        const hit=instance?intersectsUpper(instance):local.copy(b).applyMatrix4(matrix).intersectsBox(upper);
+        assert.ok(!hit,
           'Upper deck obstruction at '+s+' '+JSON.stringify(b));
       }
     });

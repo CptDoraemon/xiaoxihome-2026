@@ -1,3 +1,4 @@
+import {secondLights} from './second-bridge.js';
 import {sea} from './ring.js';
 import {crossings} from './layout.js';
 
@@ -6,6 +7,7 @@ import {crossings} from './layout.js';
 export function lightBridge(T,scene,water){
   const deck=scene.getObjectByName('Yangtze main span');
   const length=crossings[0].length;
+  const wash=secondLights(scene);
   const power={value:0};
   const pitch=length/6;
   const materials=new Map();
@@ -119,6 +121,7 @@ export function lightBridge(T,scene,water){
   `+river.fragmentShader.replace('vec3 haze=hazeColor','c+=riverLights(point,clock);\nvec3 haze=hazeColor');
   return ()=>{
     power.value=T.MathUtils.smoothstep(1-water.sunlight.value,.005,.43);
+    wash(power.value);
     street.visible=power.value>0;
   };
 }

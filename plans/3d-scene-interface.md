@@ -389,3 +389,5 @@ version and gets a line in the change log below.
 - H03 · Preview adds the Financial East office skyline and plaza. No host API change.
 
 - C28 · Preview adds Tianhe terminal, apron and bridge. Airport teleport faces the indoor flight beacon. No host API change.
+
+- C29 · Preview replaces the Second Yangtze Bridge study deck with illuminated twin pylons and cable fans. No change to the ring alignment or host API.
