@@ -953,3 +953,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## Wuhan preview · full building approach and stone inlays
 
 - Pull back to frame the complete building and push to the terrace along a fixed 300 degree bearing. C31 review includes the wide shot. Test both landscape and portrait tower bounds and straight camera travel. Added slate blue and ochre inlays to all four galleries.
+
+## Wuhan preview · vertical approach
+
+- Start 31 units behind the terrace, descend vertically and match the velocity into a forward arc. Walk fog now fades from 74 to 235 units, also used at the end of arrival. Orbit, Toronto and flight fog unchanged.
+
+- A single arc-length clock drives both vertical and curved motion. Only the last 0.32 seconds ease to rest. Check frame-to-frame speed in both orientations.

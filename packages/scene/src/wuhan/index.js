@@ -35,7 +35,7 @@ import {buildStudy} from './massing.js';
 
 const {abs,hypot,PI,sin,cos}=Math;
 const bridge=crossings[0].name,airport='天河机场';
-const overview=180;
+const overview=180,walkFogNear=74,walkFogFar=235;
 
 export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality,redraw}){
   const kit=stage(T,(three,scene)=>studio(three,scene,signFont),true);
@@ -193,26 +193,35 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   // Travel down the final bearing. The wide shot takes in the foot of
   // the building before the focus rises to eye height on the terrace.
+  const descentArc=new T.CubicBezierCurve(
+    new T.Vector2(31,24),new T.Vector2(31,10),new T.Vector2(16,0),new T.Vector2(0,0)
+  );
+  const bendLength=descentArc.getLength(),sample=new T.Vector2();
+  const duration=5.15,brake=.32,cruise=duration-brake/2;
+  const pathLength=aspect=>320/Math.min(1,aspect)-24+bendLength;
+  const wideTime=aspect=>cruise*(1-bendLength/pathLength(aspect));
   function opening(camera,t){
-    if(t>=5.15)return false;
+    if(t>=duration)return false;
     const {smoothstep,lerp}=T.MathUtils;
-    const yaw=PI/3,turn=smoothstep(t,.32,1.95);
-    const push=smoothstep(t,2.15,5.15);
-    const arm=31*smoothstep(t,.68,2.25)*(1-push)**2;
-    const range=245/Math.min(1,camera.aspect);
-    const lift=range*(1-smoothstep(t,.32,2.95))**2;
-    const centre=smoothstep(t,.22,1.95);
-    body.visible=arm>.7||t<2;
-    camera.position.set(p.x*centre+sin(yaw*turn)*arm,(p.y+1.34)*centre+lift+.31*arm,p.z*centre+cos(yaw*turn)*arm);
-    const aim=lift+.31*arm+9.8*smoothstep(arm,0,30);
-    const pitch=lerp(Math.atan2(aim,arm),.144,1-smoothstep(arm+lift,0,4));
-    camera.rotation.set(-lerp(PI/2,pitch,turn),yaw*turn,0,'YXZ');
-    camera.fov=lerp(52,63,turn);
+    const yaw=PI/3;
+    // One arc-length clock across the line and bend. Only brake at eye level.
+    const total=pathLength(camera.aspect);
+    const remaining=duration-t;
+    const pathLeft=total*(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
+    if(pathLeft>bendLength)sample.set(31,24+pathLeft-bendLength);
+    else descentArc.getPointAt(1-pathLeft/bendLength,sample);
+    const {x:arm,y:lift}=sample;
+    body.visible=arm>.7;
+    camera.position.set(p.x+sin(yaw)*arm,p.y+1.34+lift,p.z+cos(yaw)*arm);
+    const aim=lift+9.8*smoothstep(arm,0,30);
+    const pitch=lerp(.144,Math.atan2(aim,arm),smoothstep(arm,0,6));
+    camera.rotation.set(-lerp(PI/2,pitch,smoothstep(1-pathLeft/total,0,.68)),yaw,0,'YXZ');
+    camera.fov=lerp(52,63,smoothstep(1-pathLeft/total,0,.76));
     camera.near=.055+lift*.003;
     camera.far=1805+lift;
     camera.updateProjectionMatrix();
-    scene.fog.near=55+lift;
-    scene.fog.far=185+lift*2;
+    scene.fog.near=walkFogNear+lift;
+    scene.fog.far=walkFogFar+lift*2;
     return true;
   }
   function riverGrade(x,z,level){
@@ -362,8 +371,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     hankou.update(water.sunlight.value);
     lightTower(water.sunlight.value);
     scene.background.copy(scene.fog.color);
-    scene.fog.near=walk?55:490;
-    scene.fog.far=walk?185:1450;
+    scene.fog.near=walk?walkFogNear:490;
+    scene.fog.far=walk?walkFogFar:1450;
   }
   function dispose(){
     hankou.dispose();
@@ -372,7 +381,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(labels);
     kit.dispose();
   }
-  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
+  return {wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return location},
     suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

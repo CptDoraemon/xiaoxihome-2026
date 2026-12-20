@@ -475,14 +475,22 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(p.y,suite.floor+suite.rise);
     for(const aspect of [16/9,9/16]){
       const shot=new T.PerspectiveCamera(63,aspect);
-      let last=Infinity;
-      for(let frame=135;frame<309;frame++){
+      let last=Infinity,altitude=Infinity,speed;
+      const previousEye=shot.position.clone(),wide=city.wideTime(aspect);
+      for(let frame=0;frame<309;frame++){
         city.opening(shot,frame/60);
         const dx=shot.position.x-p.x,dz=shot.position.z-p.z;
         assert.ok(Math.abs(dx*.5-dz*Math.sin(Math.PI/3))<1e-6);
-        assert.ok(Math.hypot(dx,dz)<last,'continuous straight push');
+        const step=previousEye.distanceTo(shot.position);
+        if(frame===1)speed=step;
+        if(frame>1&&frame<290)assert.ok(Math.abs(step/speed-1)<.005,'uniform arrival speed');
+        previousEye.copy(shot.position);
+        if(frame/60<=wide)assert.ok(Math.abs(Math.hypot(dx,dz)-31)<1e-6,'vertical drop');
+        else assert.ok(Math.hypot(dx,dz)<last,'continuous straight push');
+        assert.ok(shot.position.y<=altitude,'monotonic descent');
+        altitude=shot.position.y;
         last=Math.hypot(dx,dz);
-        if(frame===135){
+        if(frame===Math.round(wide*60)){
           shot.updateMatrixWorld();
           for(const u of [-2,3.1])for(const v of [-2.36,2.92]){
             const [x,z]=suite.world(u,v);

@@ -402,7 +402,7 @@ async function createView(){
       };
       if(gardenView()===11){
         city.arrive();
-        city.opening(camera,2.25);
+        city.opening(camera,city.wideTime(camera.aspect));
       }else if(gardenView()>=5){
         const {world,floor,rise}=city.suite;
         const [eye,aim]=[
