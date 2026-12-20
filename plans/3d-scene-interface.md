@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H11 dining · Preview uses the existing interaction key and touch control to sit, inspect the tray and toy, and stand. No host API change.
+
 H11 · The local Wuhan preview adds Jianghan Road and a walkable footbridge. Travel to H11 now faces east. The host API and standard V2 are unchanged.
 
 H15 lift revision · Boarding and arrival run automatically after interaction. Reduced motion bypasses the ride. The open stair passage, indoor furnishings and facade remain local to the Wuhan preview.

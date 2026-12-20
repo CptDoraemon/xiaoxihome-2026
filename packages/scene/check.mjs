@@ -1052,6 +1052,20 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(p.y<1);
     go(-6,0);go(6,0);go(-1.56,0);go(-1.56,-6.65);
     console.log('C13 footbridge, rails, road and bypasses passed');
+    go(0,-6.65);go(0,-12.14);go(2.91,-12.14);
+    const {diner}=city;
+    assert.equal(diner.action(),'');
+    go(3.94,-12.14);
+    for(const action of ['坐下','看看套餐','看看小警车','起身']){
+      assert.equal(diner.action(),action);
+      diner.interact();
+    }
+    assert.ok(!diner.active);
+    diner.interact();go(5,-12.14);
+    assert.ok(!diner.active);
+    go(0,-12.14);
+    assert.equal(diner.action(),'');
+    console.log('C13.2 entrance, seat, meal, police car and exit passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);

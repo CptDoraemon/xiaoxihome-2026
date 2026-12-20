@@ -1,3 +1,4 @@
+import {restaurant} from './mcdonalds.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 import {label} from './shop-sign.js';
@@ -138,35 +139,34 @@ function facade(kit,p,width,levels,name,i){
   const tint=cafe||books?red:[teal,blue,0x8c3742,0x33514d,0x814138][i%5];
   const top=2.55+levels*1.79;
   const n=Math.max(2,Math.floor(width/1.16)),step=width/n;
-  box(iron,0,1.101,.015,width-.204,2.165,.097,p);
+  if(!cafe)box(iron,0,1.101,.015,width-.204,2.165,.097,p);
   for(let j=0;j<n;j++){
     const x=(j+.5)*step-width/2;
-    box(j===1?0x604339:'!#ffbf66',x,1.053,.076,step-.088,1.863,.033,p);
-    if(j!==1){
-      for(let k=0;k<3;k++){
-        const y=.33+k*.393;
-        box(iron,x,y,.147,step-.09,.053,.157,p);
-        for(let l=0;l<5;l++){
-          const a=x+(l-2)*step*.153,c=[red,teal,cream,gold,blue][(j+l+k)%5];
-          if(cafe){
-            cyl(l%2?cream:red,a,y+.119,.141,.063,.177,.063,p);
-            box(cream,a,y+.21,.141,.132,.018,.132,p);
-          }else if(books||i%3===1){
-            box(c,a,y+.14,.142,.134,.189+.062*sin(l),.117,p);
-            box(cream,a,y+.114,.203,.119,.02,.018,p);
-          }else{
-            box(c,a,y+.101,.146,.135,.132,.137,p);
-            box(gold,a,y+.172,.146,.066,.035,.032,p);
+    if(!cafe){
+      box(j===1?0x604339:'!#ffbf66',x,1.053,.076,step-.088,1.863,.033,p);
+      if(j!==1){
+        for(let k=0;k<3;k++){
+          const y=.33+k*.393;
+          box(iron,x,y,.147,step-.09,.053,.157,p);
+          for(let l=0;l<5;l++){
+            const a=x+(l-2)*step*.153,c=[red,teal,cream,gold,blue][(j+l+k)%5];
+            if(books||i%3===1){
+              box(c,a,y+.14,.142,.134,.189+.062*sin(l),.117,p);
+              box(cream,a,y+.114,.203,.119,.02,.018,p);
+            }else{
+              box(c,a,y+.101,.146,.135,.132,.137,p);
+              box(gold,a,y+.172,.146,.066,.035,.032,p);
+            }
           }
         }
+      }else{
+        for(const s of [-1,1]){
+          box(0x366174,x+s*.214*step,1.068,.112,.384*step,1.631,.047,p);
+          box(gold,x+s*.068,.91,.15,.034,.371,.04,p);
+        }
       }
-    }else{
-      for(const s of [-1,1]){
-        box(0x366174,x+s*.214*step,1.068,.112,.384*step,1.631,.047,p);
-        box(gold,x+s*.068,.91,.15,.034,.371,.04,p);
-      }
+      ball(glow,x,1.789,.153,.101,.096,.101,p);
     }
-    ball(glow,x,1.789,.153,.101,.096,.101,p);
     for(let k=0;k<levels;k++){
       const y=3.337+k*1.79,w=step*.596,r=w/2;
       box(iron,x,y,.049,w,.949,.074,p);
@@ -268,7 +268,8 @@ function streetLights(kit,p){
   ball(glow,0,2.877,0,.169,.181,.169,p);
 }
 
-export function jianghanRoad(kit,walls){
+export function jianghanRoad(kit,walls,body){
+  let diner;
   const {box,group,rod,rock}=kit;
   const root=group(ox,0,oz),near=group(0,0,0,root);
   root.name='江汉路步行街';
@@ -298,9 +299,11 @@ export function jianghanRoad(kit,walls){
     const x=s*3.092,z=(a+b)/2,w=b-a,h=2.55+levels*1.79;
     const p=at(x,z,-s*PI/2,root);
     p.name='江汉路 · '+name;
-    box([brick,0xba7654,0x8f4939,0xd0a582][i%4],0,h/2-.152,-depth/2,w,h+.304,depth,p);
+    const bottom=i===0?2.15:-.304;
+    box([brick,0xba7654,0x8f4939,0xd0a582][i%4],0,(h+bottom)/2,-depth/2,w,h-bottom,depth,p);
     box(iron,0,h,-depth/2,w+.038,.122,depth+.14,p);
-    block(x+s*depth/2,z,depth,w,h);
+    if(i===0)diner=restaurant(kit,p,walls,body,[ox+x,p.position.y,oz+z]);
+    else block(x+s*depth/2,z,depth,w,h);
     facade(kit,p,w,levels,name,i);
     const rear=group(0,0,-depth,p);
     rear.rotation.y=PI;
@@ -344,7 +347,8 @@ export function jianghanRoad(kit,walls){
       legs[1].rotation.x=-legs[0].rotation.x;
     });
   }
-  return {...bridgeWalk(),detail(eye,t){
+  return {...bridgeWalk(),diner,detail(eye,t){
+    diner.detail(eye);
     near.visible=eye.distanceToSquared(root.position)<42*42;
     if(near.visible)for(const move of motion)move(t);
   }};

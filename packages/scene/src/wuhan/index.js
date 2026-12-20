@@ -32,7 +32,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
-  const promenade=jianghanRoad(kit,walls);
+  const promenade=jianghanRoad(kit,walls,body),{diner}=promenade;
   const alley=liuduqiao(kit,walls);
   const market=computerMarket(kit,walls,body);
   const rice=friedRice(kit,walls,body);
@@ -100,7 +100,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const [x,z,yaw]=places[name];
     meal.reset();
     market.reset();
-    rice.reset();
+    rice.reset();diner.reset();
     school.reset();
     hall.records.reset();
     hall.cinema.reset();
@@ -120,12 +120,12 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       middle.court.reset();
     }
     if(hall.cinema.active)return;
-    if(hall.records.active||market.active||meal.active||rice.active||school.browsing||flatVisit.viewing){
+    if(hall.records.active||market.active||meal.active||rice.active||diner.active||school.browsing||flatVisit.viewing){
       if(hypot(dx,dz)<.0001&&!h)return;
       hall.records.reset();
       market.reset();
       if(meal.active)meal.reset();
-      rice.reset();
+      rice.reset();diner.reset();
       school.reset();
       flatVisit.reset();
     }
@@ -162,7 +162,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     else if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
     else if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
-    else if(walk&&!promenade.frame(camera,body)&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
+    else if(walk&&!diner.frame(camera)&&!promenade.frame(camera,body)&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
@@ -205,7 +205,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     hall.records.update(pulse.value);
     if(!walk&&!redraw)hall.cinema.reset();
     else if(walk)hall.cinema.update(Math.min(.25,elapsedSeconds),reduced);
-    if(!walk){market.reset();middle.court.reset();rice.reset();school.reset();flatVisit.reset()}
+    if(!walk){market.reset();middle.court.reset();rice.reset();diner.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
     elapsed+=dt;
@@ -229,7 +229,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    tower,meal,rice,market,hall,promenade,alley,school,flatVisit,court:middle.court,
+    tower,meal,rice,diner,market,hall,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }
