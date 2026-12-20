@@ -919,6 +919,12 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(Math.abs(p.x-x-(dx>0?5.76:0))<.01);
     }
     const origin=x+.98;
+    assert.equal(hall.getObjectsByProperty('name','拱顶端窗').length,2);
+    const roofParts=['民众乐园屋面','中庭玻璃穹顶'].map(name=>hall.getObjectByName(name));
+    for(let d=2;d<11.2;d+=.21)for(let u=-1.42;u<3.36;u+=.22){
+      const ray=new T.Raycaster(new T.Vector3(origin+d,p.y+8,z+u),new T.Vector3(0,1,0));
+      assert.ok(ray.intersectObjects(roofParts,false).length,'H15 roof gap '+[d,u]);
+    }
     function go(d,u){
       const steps=Math.ceil(Math.hypot(origin+d-p.x,z+u-p.z)/.064);
       for(let n=steps;n>0;n--)city.move((origin+d-p.x)/n,(z+u-p.z)/n,0,1/60,false);
@@ -999,8 +1005,16 @@ const scene=new T.Scene(),map=world(T,scene);
     go(2.71,0);go(2.71,3.47);go(8.61,3.47);go(8.61,4.77);go(2.71,4.77);
     go(2.71,3.47);go(8.61,3.47);go(8.61,-1.43);go(9.47,-1.43);
     assert.equal(cinema.action(),'直达一楼');
+    const liftX=p.x;
     cinema.interact();assert.ok(Math.abs(p.y-floor)<.01);
-    go(-.98,0);
+    assert.ok(Math.abs(p.x-liftX)<.2);
+    assert.equal(cinema.action(),'直达四楼影院');
+    cinema.interact();
+    go(9.41,.33);
+    assert.ok(Math.abs(p.y-floor-7.16)<.01);
+    assert.ok(cinema.action().includes('取票'));
+    go(9.46,-1.46);
+    cinema.interact();go(8.64,-1.42);go(8.64,0);go(-.98,0);
     console.log('C12 posters, four floors, both screenings, early exit, lift and stairs passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);

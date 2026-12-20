@@ -25,6 +25,23 @@ function snacks(kit,p){
   for(let j=0;j<14;j++)rock(j%2?cream:gold,.096*cos(j*2.4),.259+.037*sin(j),.078*sin(j*2.4),.046,.045,.042,tub);
 }
 
+export function liftDoors(kit,p,up){
+  const {box,ball}=kit;
+  const lift=kit.group(-1.811,0,.169,p);
+  lift.name=up?'一楼影院直梯':'四楼影院直梯';
+  box(black,0,.932,0,1.236,1.868,.136,lift);
+  for(const s of [-1,1]){
+    box(0x698493,s*.259,.812,.074,.507,1.62,.092,lift);
+    box(0xc4c9ba,s*.259,.897,.125,.318,1.313,.016,lift);
+    for(const h of [.32,.91,1.481])box(gold,s*.259,h,.139,.32,.024,.012,lift);
+    box(gold,s*.558,.854,.084,.049,1.723,.108,lift);
+    box(lamp,s*.558,.96,.142,.021,.934,.013,lift);
+  }
+  box(gold,.592,1.072,.138,.082,.221,.043,lift);
+  ball(lamp,.592,1.077,.168,.027,.027,.019,lift);
+  label(kit,lift,up?'↑ 四楼影院':'↓ 直达一楼',0,1.746,.141,1.028,'#28394c','#ffe49b',105);
+}
+
 function foyer(kit,hall,y,fixtures){
   const {group,box,ball,rod,cyl,rock}=kit;
   const p=group(.36,y,-11.201,hall);
@@ -63,13 +80,9 @@ function foyer(kit,hall,y,fixtures){
     for(const a of [-1,1])box(gold,x+a*.233,.876,.214,.016,1.607,.018,p);
     for(let j=0;j<4;j++)for(const a of [-1,1])ball(gold,x+a*.113,.267+.365*j,.221,.022,.021,.018,p);
     rod(gold,[x-s*.177,.676,.273],[x-s*.177,1.061,.273],.026,p);
-    box(0x88767a,-1.811+s*.263,.833,.169,.514,1.665,.145,p);
   }
   label(kit,p,'4 厅',2.863,1.758,.236,1.07,'#810e26','#ffdf82',115);
-  box(black,-1.811,.84,.247,.017,1.667,.013,p);
-  box(gold,-1.228,1.11,.219,.087,.237,.039,p);
-  ball(lamp,-1.228,1.107,.241,.026,.026,.016,p);
-  label(kit,p,'↓ 直达一楼',-1.825,1.759,.272,.963,'#342336','#ffde90',114);
+  liftDoors(kit,p,false);
   for(let i=0;i<7;i++)box(lamp,1.275+i*.267,.023,1.175,.115,.018,.041,p);
   const tickets=times.map((time,i)=>{
     const pair=group(i?.537:-.537,1.041,.988,p);
@@ -153,7 +166,9 @@ export function cinema(kit,hall,fixtures,level,west,axis,height,body,walk){
   }
   function zone(){
     const p=body.position,d=p.x-west,u=p.z-axis;
-    if(abs(p.y-height)>.17||d<8.91||d>10.31)return '';
+    if(d<8.91||d>10.31)return '';
+    if(u<-.844&&abs(p.y-(height-level))<.17)return 'up';
+    if(abs(p.y-height)>.17)return '';
     if(u<-.844)return 'lift';
     if(u<1.566)return 'counter';
     if(u<2.627)return 'snacks';
@@ -164,6 +179,7 @@ export function cinema(kit,hall,fixtures,level,west,axis,height,body,walk){
     if(phase==='ticket')return '收好电影票';
     if(phase==='show')return '提前离场';
     const area=zone();
+    if(area==='up')return '直达四楼影院';
     if(area==='lift')return '直达一楼';
     if(area==='counter'){
       const slot=Number(body.position.z-axis>.36);
@@ -188,12 +204,10 @@ export function cinema(kit,hall,fixtures,level,west,axis,height,body,walk){
       phase='lobby';
       return;
     }
-    if(zone()==='lift'){
+    const area=zone();
+    if(area==='lift'||area==='up'){
       reset();
-      walk.reset();
-      body.position.set(west+2.71,height-level,axis);
-      body.rotation.y=-PI/2;
-      return PI/2;
+      return walk.takeLift(area==='up');
     }
     if(zone()==='counter'){
       choice=Number(body.position.z-axis>.36);

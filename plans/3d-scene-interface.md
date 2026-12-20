@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H15 interior revision · The existing interaction control now operates the same express lift from the 1F service desk and 4F cinema. No host API change.
+
 C12.5 · In the Wuhan preview, the existing interaction control handles fourth-floor ticket pickup, screenings, early exit and the lift. The short is rendered locally with the Wuhan scene. No host interface or standard scene change.
 
 C12.4 · H15 adds third-floor clothing and accessory displays and a decorative photo booth. No camera access or host API change.

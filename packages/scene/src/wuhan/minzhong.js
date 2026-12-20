@@ -1,3 +1,4 @@
+import {galleries,lobby,tile,trim} from './lobby.js';
 import {cinema} from './cinema.js';
 import {fashionFloor} from './fashion.js';
 import {recordShop} from './record-shop.js';
@@ -174,7 +175,7 @@ function planter(kit,p,x,z){
   }
 }
 
-// The roof tapers with the riverside boundary, leaving the central vault open.
+// Close the roof around the glazed barrel vault, including its two end panes.
 function roof(kit,root,outline){
   const {T,rod,box,ball}=kit;
   const shape=new T.Shape();
@@ -182,26 +183,41 @@ function roof(kit,root,outline){
   const hole=new T.Path();
   hole.moveTo(-.85,3.38);hole.lineTo(-.85,8.02);hole.lineTo(1.61,8.02);hole.lineTo(1.61,3.38);
   shape.holes.push(hole);
-  const deck=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color:0x967965,side:T.DoubleSide}));
-  deck.rotation.x=-PI/2;deck.position.y=9.19;root.add(deck);
-  ball(0x374459,0,9.21,-2.313,1.819,.806,1.838,root);
+  const deck=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.119,bevelEnabled:false}),
+    new T.MeshStandardMaterial({color:0xbab8a7,emissive:0x232437}));
+  deck.name='民众乐园屋面';
+  deck.rotation.x=-PI/2;deck.position.y=9.128;root.add(deck);
+  const dome=new T.Mesh(new T.SphereGeometry(1,24,8,0,2*PI,0,PI/2),
+    new T.MeshStandardMaterial({color:0x374459,flatShading:true}));
+  dome.scale.set(1.57,.84,1.35);
+  dome.position.set(0,9.245,-1.977);
+  root.add(dome);
   for(let j=0;j<12;j++){
     const a=j*PI/6;
-    for(let k=0;k<6;k++){
-      const at=t=>[1.823*cos(a)*cos(t),9.21+.826*sin(t),-2.313+1.85*sin(a)*cos(t)];
-      rod(ink,at(k*PI/12),at((k+1)*PI/12),.021,root);
-    }
+    const at=t=>[1.577*cos(a)*cos(t),9.246+.854*sin(t),-1.977+1.358*sin(a)*cos(t)];
+    for(let k=0;k<8;k++)rod(ink,at(k*PI/16),at((k+1)*PI/16),.021,root);
   }
-  const glass=new T.MeshBasicMaterial({color:0x97dff8,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false});
+  const glass=new T.MeshBasicMaterial({color:0x90d8ed,transparent:true,opacity:.46,side:T.DoubleSide,depthWrite:false});
   const vault=new T.Mesh(new T.CylinderGeometry(1.23,1.23,4.64,12,1,true,-PI/2,PI),glass);
-  vault.rotation.x=-PI/2;vault.position.set(.38,9.19,-5.7);root.add(vault);
+  vault.name='中庭玻璃穹顶';
+  vault.rotation.x=-PI/2;vault.position.set(.38,9.247,-5.7);root.add(vault);
+  const pane=new T.CircleGeometry(1.23,12,0,PI);
+  for(const z of [-3.38,-8.02]){
+    const end=new T.Mesh(pane,glass);
+    end.name='拱顶端窗';
+    end.position.set(.38,9.247,z);root.add(end);
+    box(ink,.38,9.214,z,2.52,.169,.084,root);
+    for(let j=1;j<6;j++)rod(bronze,[.38,9.247,z],[.38+1.23*cos(j*PI/6),9.247+1.23*sin(j*PI/6),z],.021,root);
+    ball('!#ffe0a2',.38,9.26,z,.123,.123,.061,root);
+  }
+  for(const x of [-.85,1.61])box(ink,x,9.21,-5.7,.087,.187,4.72,root);
   for(let i=0;i<=12;i++){
-    const a=i*PI/12,x=.38+1.23*cos(a),y=9.19+1.23*sin(a);
+    const a=i*PI/12,x=.38+1.23*cos(a),y=9.247+1.23*sin(a);
     box(ink,x,y,-5.7,.033,.033,4.64,root);
     if(i===12)break;
     for(let j=0;j<=7;j++){
       const z=-3.38-j*4.64/7;
-      rod(bronze,[x,y,z],[.38+1.23*cos(a+PI/12),9.19+1.23*sin(a+PI/12),z],.023,root);
+      rod(bronze,[x,y,z],[.38+1.23*cos(a+PI/12),9.247+1.23*sin(a+PI/12),z],.023,root);
     }
   }
 }
@@ -247,7 +263,7 @@ export function minzhong(kit,walls,redraw,body){
   const records=recordShop(kit,interior,fixtures[1],levels[1],west,axis,base+levels[1],body);
   const walk=circulation(body,fixtures);
   const theatre=cinema(kit,interior,fixtures[3],levels[3],west,axis,base+levels[3],body,walk);
-  let fill;
+  let fill,indoor;
   return {
     lights(){
       // Keep the theatre's warm stonework local to this building.
@@ -257,8 +273,11 @@ export function minzhong(kit,walls,redraw,body){
         o.material=fill;
       });
       fill.emissive.set(0x843f19);
+      indoor=fill.clone();
+      indoor.emissive.set(0x48465a);
+      interior.traverse(o=>{if(o.material===fill)o.material=indoor});
     },
-    light(sun){fill.emissiveIntensity=.69-.56*sun},
+    light(sun){fill.emissiveIntensity=.69-.56*sun;indoor.emissiveIntensity=.74-.54*sun},
     ...walk,records,cinema:theatre,
     detail(eye){
       interior.visible=eye.distanceToSquared(root.position)<36*36;
@@ -289,6 +308,12 @@ function circulation(body,fixtures){
   }
   return {
     reset(){feet=0},
+    takeLift(up){
+      feet=up?levels[3]:0;
+      body.position.set(west+9.55,base+feet,axis-1.451);
+      body.rotation.y=-PI/2;
+      return PI/2;
+    },
     clear(x,z,street){
       const u=z-axis,d=x-west;
       if(!inside(u,d))return true;
@@ -333,7 +358,7 @@ function interiors(kit,root,outline,fixtures){
       }
     }
     const geo=new T.ExtrudeGeometry(shape,{depth:.125,bevelEnabled:false});
-    const floor=new T.Mesh(geo,new T.MeshStandardMaterial({color:i?0xe7bd96:0xf1d3b2,roughness:.47,emissive:0x472913}));
+    const floor=new T.Mesh(geo,new T.MeshStandardMaterial({color:tile[i],roughness:.47,emissive:0x262338}));
     floor.rotation.x=-PI/2;floor.position.y=levels[i]-.125;
     floor.receiveShadow=true;floor.name='民众乐园 '+(i+1)+'F';hall.add(floor);
   }
@@ -348,12 +373,12 @@ function interiors(kit,root,outline,fixtures){
       const [l,r,a,b]=voidBox;
       for(const x of [l,r]){
         fence(x,a,x,b,y);
-        box(rose,x,y-.122,-(a+b)/2,.107,.213,b-a,hall);
+        box(trim[i],x,y-.122,-(a+b)/2,.107,.213,b-a,hall);
         box(gold,x,y-.195,-(a+b)/2,.122,.032,b-a,hall);
       }
       for(const d of [a,b]){
         fence(l,d,r,d,y);
-        box(rose,(l+r)/2,y-.122,-d,r-l,.213,.102,hall);
+        box(trim[i],(l+r)/2,y-.122,-d,r-l,.213,.102,hall);
         box(gold,(l+r)/2,y-.195,-d,r-l,.033,.124,hall);
       }
     }
@@ -391,6 +416,7 @@ function interiors(kit,root,outline,fixtures){
       }
     }
     for(const x of [-1.375,2.16])for(const d of [2.95,5.537,8.312]){
+      if(!i&&x<0&&d===5.537)continue;
       cyl(gold,x,y+1.847,-d,.107,.053,.107,hall);
       ball(bulb,x,y+1.791,-d,.083,.079,.083,hall);
       rod(bronze,[x,y+1.86,-d],[x,(levels[i+1]??9.19)-.09,-d],.013,hall);
@@ -414,10 +440,10 @@ function interiors(kit,root,outline,fixtures){
   }
   for(let i=0;i<4;i++){
     const y=levels[i];
-    for(const x of [-1.43,2.24]){
+    if(i)for(const x of [-1.43,2.24]){
       box(bronze,x,y+.013,-9.506,.034,.016,1.92,hall);
     }
-    box(rose,.405,y+.013,-8.555,3.736,.017,.039,hall);
+    if(i)box(rose,.405,y+.013,-8.555,3.736,.017,.039,hall);
     // Backlit display panels frame the long north gallery.
     for(const d of [2.054,9.547]){
       const panel=group(-2.132,y,-d,hall);
@@ -425,19 +451,16 @@ function interiors(kit,root,outline,fixtures){
       windowBay(kit,panel,1.33,1.009,1.413,i%2?'!#ebad68':'!#ffcc89');
     }
   }
-  for(let j=0;j<10;j++){
-    const d=1+j*1.04;
-    box(rose,.39,.005,-d,3.612,.009,.029,hall);
-  }
-  for(const u of [-.85,1.63])box(bronze,u,.009,-5.92,.036,.009,9.38,hall);
   for(const d of [4.08,5.63,7.18]){
     rod(gold,[.36,10.37,-d],[.36,8.59,-d],.017,hall);
     ball(bulb,.36,8.5,-d,.143,.141,.143,hall);
     cyl(gold,.36,8.632,-d,.134,.049,.134,hall);
   }
+  galleries(kit,hall,outline,levels);
   stage(kit,hall);
   fixtures[0].push([-2.22,-.901,4.13,7.17]);
-  stores(kit,hall,fixtures);
+  lobby(kit,hall,fixtures[0]);
+  fashionFloor(kit,hall,fixtures[2],levels[2]);
   // Reuse the entrance prints and their GPU textures in the box office.
   for(const [name,x] of [['魔戒海报',-.332],['哈利波特海报',1.052]]){
     const print=root.getObjectByName(name).clone();
@@ -467,6 +490,21 @@ function stage({box,rod,ball,cyl,group},hall){
     box(ink,s*1.212,.552,.268,.354,.529,.305,p);
     for(const h of [.46,.668])cyl(0x555462,s*1.212,h,.431,h<.5?.126:.057,.019,h<.5?.126:.057,p).rotation.x=PI/2;
   }
+  // Brass wings and opal bulbs on either side of the velvet curtain.
+  for(const s of [-1,1]){
+    box(0x124c52,s*1.771,1.45,-.422,.431,1.547,.071,p);
+    for(let j=-2;j<=2;j++){
+      const x=s*1.771+j*.072;
+      box(gold,x,1.45,-.369,.038,1.349-.236*Math.abs(j),.032,p);
+    }
+    for(let j=-4;j<=4;j++)ball(bulb,s*1.497,1.391+j*.224,-.247,.039,.039,.039,p);
+    for(let j=0;j<4;j++)rod(gold,[s*.238,1.965,-.228],[s*(.647+j*.156),2.146-j*.085,-.228],.014,p);
+  }
+  for(let j=0;j<8;j++){
+    const a=j*PI/4;
+    rod(bulb,[0,1.965,-.229],[.218*cos(a),1.965+.218*sin(a),-.229],.013,p);
+  }
+  ball(gold,0,1.965,-.214,.094,.094,.046,p);
   const guitar=group(-.48,.555,.163,p);
   guitar.rotation.z=-.22;
   for(const s of [-1,1])rod(ink,[-.48,.899,.065],[-.48+s*.147,.299,.18],.018,p);
@@ -479,19 +517,4 @@ function stage({box,rod,ball,cyl,group},hall){
   cyl(0xb6c6d2,.29,.854,.277,.019,1.063,.019,p);
   rod(ink,[.29,1.38,.277],[.127,1.51,.403],.03,p);
   ball(0xb6c6d2,.118,1.53,.409,.055,.061,.061,p);
-}
-
-function stores(kit,hall,fixtures){
-  const {group,box}=kit;
-  fashionFloor(kit,hall,fixtures[2],levels[2]);
-  const p=group(.36,0,-11.201,hall);
-  box(bronze,0,.94,0,4.788,1.883,.156,p);
-  box(0x432631,0,.88,.092,4.535,1.473,.074,p);
-  p.name='民众乐园店面';
-  lettering(kit,p,'民众乐园',1.673,2.543,.401,.173);
-  fixtures[0].push([-2.08,2.84,10.351,11.53]);
-  for(const s of [-1,1])windowBay(kit,group(s*1.114,0,.056,p),1.86,.842,1.234,'!#ffd585');
-  box(rose,0,.415,.523,2.48,.83,.517,p);
-  box(ivory,0,.832,.518,2.59,.046,.574,p);
-  lettering(kit,p,'服务台',.514,1.183,.322,.804);
 }
