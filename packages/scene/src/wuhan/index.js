@@ -259,6 +259,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return park.grade(x,z,landing.grade(x,z,eastBund.grade(x,z,bund.grade(x,z,level))));
   }
   function move(dx,dz,h,dt,reduced){
+    if(travel.locked)return;
     if(travel.mounted){dx*=1.82;dz*=1.82}
     if(middle.court.active()){
       if(hypot(dx,dz)<.0001&&!h)return;
@@ -317,7 +318,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk&&suite.active)suite.frame(camera);
+    if(walk&&travel.locked)travel.frame(camera);
+    else if(walk&&suite.active)suite.frame(camera);
     else if(walk&&hall.cinema.active){hall.cinema.frame(camera,reduceSigns);body.visible=false}
     else if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
     else if(walk&&meal.active)meal.frame(camera);
@@ -388,6 +390,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!walk){market.reset();middle.court.reset();rice.reset();diner.reset();store.reset();school.reset();flatVisit.reset()}
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
+    travel.update(walk?elapsedSeconds:0);
     if(!reduced){park.animate(pulse.value);plaza.animate(pulse.value)}
     elapsed+=dt;
     water.clock.value+=dt*(reduced?.4:1);

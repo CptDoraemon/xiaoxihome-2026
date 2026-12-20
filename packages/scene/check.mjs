@@ -586,6 +586,24 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(!t.mounted)}
     console.log('D1 bike racks passed');
   }
+  {
+    const t=city.travel,p=city.body.position;
+    for(const [i,d] of docks.entries()){
+      if(!i)p.set(...[d.end[0],sea+.79,d.end[1]]);
+      assert.match(t.action(),/登船/);
+      t.interact();
+      t.update(4);
+      assert.ok(t.locked);
+      t.interact();
+      assert.match(t.action(),/上层/);
+      t.update(15);
+      assert.match(t.action(),/下船/);
+      t.interact();
+      assert.ok(!t.locked&&city.clear(p.x,p.z));
+      assert.ok(Math.hypot(p.x-docks[1-i].end[0],p.z-docks[1-i].end[1])<1);
+    }
+    console.log('D2 ferry both ways passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

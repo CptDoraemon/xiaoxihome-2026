@@ -1005,3 +1005,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Add D1 bicycle pickup and Wuhan street traffic
 
 - Pick up bikes with E at H16, H06 or W08, steer with walking controls and park with E. Added loop traffic and working tug. Tested all three racks and full regression. Local preview only.
+
+## Run D2 Wuhan customs and Zhonghua Road ferry
+
+- At either pier end use E to embark, change deck and disembark. Verified both destinations and walkable landing positions. Local preview only.

@@ -1,3 +1,4 @@
+import {riverFerry} from './river-ferry.js';
 import {cyclist} from './cyclist.js';
 import {parking} from './wusheng.js';
 import {busPose,circuit,elevation,sea} from './ring.js';
@@ -59,6 +60,8 @@ function traffic(kit){
 export function mobility(kit,avatar){
   traffic(kit);
   const {body,legs,arms}=avatar,p=body.position;
+  const services=[riverFerry(kit,body)];
+  const current=()=>services.find(s=>s.active);
   const racks=[[-71.4,15.18],[-7.3,-28.63],[41.68,54.09]];
   parking(kit,kit.group(-7.3,.02,-28.63),'中学');
   const bike=cyclist(kit,true);
@@ -67,12 +70,15 @@ export function mobility(kit,avatar){
   body.add(bike);
   let mounted=false,phase=0;
   function reset(){
+    services.forEach(s=>s.reset());
     mounted=bike.visible=false;
     avatar.reset();
   }
   reset();
   function action(){
     if(mounted)return '停车';
+    const service=current()||services.find(s=>s.action());
+    if(service)return service.action();
     return racks.some(([x,z])=>hypot(x-p.x,z-p.z)<2.6&&Math.abs(p.y-elevation(x,z))<1)?'骑山地车':'';
   }
   function pose(distance,reduced){
@@ -87,6 +93,14 @@ export function mobility(kit,avatar){
     for(const {arm,elbow} of arms){arm.rotation.x=-.85;elbow.rotation.x=-.32}
   }
   return {reset,action,pose,racks,get mounted(){return mounted},
-    interact(){if(mounted)reset();else if(action())mounted=bike.visible=true},
-    hint:()=>mounted?'山地车 · 随时停车':''};
+    get locked(){return !!current()},
+    update(dt){for(const service of services)service.update(dt)},
+    frame(camera){current()?.frame(camera)},
+    interact(){
+      if(mounted)return reset();
+      const service=current()||services.find(s=>s.action());
+      if(service)return service.interact();
+      if(action())mounted=bike.visible=true;
+    },
+    hint:()=>current()?.hint()||(mounted?'山地车 · 随时停车':'')};
 }

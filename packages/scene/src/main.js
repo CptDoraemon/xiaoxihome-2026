@@ -531,7 +531,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     canvas.focus({preventScroll:true});
   }
   function canJump(){
-    if(wuhan)return mode==='walk'&&!journey&&!transfer;
+    if(wuhan)return !wuhan.travel.locked&&!wuhan.travel.mounted&&mode==='walk'&&!journey&&!transfer;
     return mode==='walk'&&!transfer&&!free&&!riding&&!city.active&&!tower.active&&
       !inValley(p.x,p.z)&&!enclosed(p.x,p.z)&&!map.york.indoors(p.x,p.z);
   }
@@ -1507,7 +1507,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       height=Math.max(0,height+(velocity-=16*dt)*dt);
-      if(wuhan.travel.mounted||wuhan.suite.active||wuhan.tower.active||wuhan.hall.cinema.active)height=0;
+      if(wuhan.travel.locked||wuhan.travel.mounted||wuhan.suite.active||wuhan.tower.active||wuhan.hall.cinema.active)height=0;
       if(!height)velocity=0;
       wuhan.move(x,z,height,dt,reduced.matches);
       // Only movement needs the short physics step. Keep service at real speed.
