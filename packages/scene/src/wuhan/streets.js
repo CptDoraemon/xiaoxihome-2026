@@ -1,7 +1,7 @@
 import {craneWalk} from './yuemachang.js';
 import {wusheng} from './wusheng.js';
 import {point,parcels,islands} from './layout.js';
-import {elevation,sea,hikes} from './ring.js';
+import {elevation,sea,hikes,station} from './ring.js';
 
 const {hypot,cos,sin,atan2,PI}=Math;
 const doors=new Map(parcels.map(p=>[p.id,p.entry.slice(0,2)]));
@@ -113,6 +113,9 @@ export function surface(x,z){
   return elevation(x,z);
 }
 
+const gardenStart=station(195,3.31);
+export const gardenWalk=[[gardenStart.x,gardenStart.z],...path('1116,595 W06 1110,641 1112.5,663')];
+
 export function buildStreets(kit,flat,solid,walls,links){
   const {box,cyl,group,sign,scene}=kit;
   const stone=0xe5ded0,ink=0x304d64,teal=0x037c85,amber=0xfab34e;
@@ -140,6 +143,13 @@ export function buildStreets(kit,flat,solid,walls,links){
       prev=next;
     }
   }
+  for(let i=1;i<gardenWalk.length;i++){
+    const [x,z]=gardenWalk[i];
+    if(i===2)continue; // W06 already has the north access walk.
+    segment(gardenWalk[i-1],[x,z],1.52,0xe6c898,.108);
+    if(i<gardenWalk.length-1)cyl(0xe6c898,x,elevation(x,z)+.095,z,.76,.031,.76,flat);
+  }
+  segment(point([1110,641]),point([1129,638]),1.04,0xd3bc98,.077);
   for(let i=1;i<craneWalk.length;i++){
     const [x,z]=craneWalk[i];
     const [a,b]=craneWalk[i-1];

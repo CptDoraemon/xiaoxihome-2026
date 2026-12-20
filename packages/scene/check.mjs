@@ -20,7 +20,7 @@ import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
 import {craneWalk} from './src/wuhan/yuemachang.js';
-import {streets,docks,metro,shelters} from './src/wuhan/streets.js';
+import {gardenWalk,streets,docks,metro,shelters} from './src/wuhan/streets.js';
 import {land} from './src/wuhan/ground.js';
 import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
 import './wuhan-plan.mjs';
@@ -422,6 +422,20 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'C30 ramp to lake');
     }
     console.log('C30 W07 cycle path to East Lake and back passed');
+  }
+  {
+    const p=city.body.position;
+    city.spawn('W06 湖景住宅');
+    city.garden.light(.3);assert.ok(city.garden.night.visible);
+    city.garden.light(1);assert.ok(!city.garden.night.visible);
+    const north=station(195,2.68);
+    const path=[[north.x,north.z],...gardenWalk];
+    for(const [x,z] of [...path.slice(0,3).reverse(),...path,...path.slice().reverse()]){
+      const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);
+      for(let i=n;i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'C31 garden path '+[x,z]);
+    }
+    console.log('C31 W06 street to lake walk in both directions and window lighting passed');
   }
   walkRoute('H01','H02','H03');
   {

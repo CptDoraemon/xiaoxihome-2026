@@ -393,3 +393,5 @@ version and gets a line in the change log below.
 - C29 · Preview replaces the Second Yangtze Bridge study deck with illuminated twin pylons and cable fans. No change to the ring alignment or host API.
 
 - C30 · W07 preview adds the Second Bridge park and cycling path to East Lake. No host API change.
+
+- C31 · Preview replaces W06 study volumes with two residential exteriors and a public garden link to the East Lake path. No new interaction or host API.

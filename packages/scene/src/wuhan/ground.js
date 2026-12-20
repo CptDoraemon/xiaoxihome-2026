@@ -94,7 +94,7 @@ export function ground(T,kit){
   for(const {id,use,outline} of parcels){
     const paved=['H03','H01','H04','H17','H19','W02','W03','W04','W05'].includes(id);
     const cuts=id==='H02'?islands[0].holes:id==='W05'?[stairOpening]:[];
-    surface(outline,cuts,paved?0xd7b898:colors[use],.025,id==='W02');
+    surface(outline,cuts,paved?0xd7b898:id==='W06'?0x9dc980:colors[use],.025,id==='W02');
     if(!paved)segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
   }
   const geo=new T.BufferGeometry();

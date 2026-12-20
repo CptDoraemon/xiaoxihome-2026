@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-C27 approved at 878a1ae. C28 approved at 0f15d35. C29 approved at 3011448. C30 W07 pending local review. Keep the A4.7 alignment. Keep V2 frozen.
+C27 approved at 878a1ae. C28 approved at 0f15d35. C29 approved at 3011448. C30 approved at 59a4050. C31 W06 pending local review. Keep the A4.7 alignment. Keep V2 frozen.
 
 B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 accepted at 2df6598. C12 approved and published through daa2c05. A4.5 and C13.1 approved at 684b210. C13 approved through 92d5985. C14 approved through 6f0d525. C15 approved through 57f9994. C16 approved and published through 1927726. C17 approved at da24259. C18 approved and published through cb6bcf0. C19 approved at c73d517. A4.7 and C20 published at 6c1ab3d. C21 and preview quality published at 065045a. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
@@ -912,3 +912,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C30 · South landing park
 
 - Review #south. W07 ramp sidewalk to the East Lake loop via a paved cycle path, with a shaded bench and racks at the Moshan trail junction. Walked both ways and checked the W06 access. The ten-second ride is a review camera. Playable cycling stays in D1. C31 W06 waits for approval.
+
+## C31 · Lakeside residences
+
+- Review #garden. Two exterior-only towers, balcony planters, evening windows and a public chess table. Verified the walk from the northern sidewalk through W06 to the lake loop in both directions, W07 cycling clearance and window switching. C32 W08 awaits approval.

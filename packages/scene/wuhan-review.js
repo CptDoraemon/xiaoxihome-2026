@@ -1,6 +1,7 @@
 import {createFlight} from './src/wuhan/flight.js';
 import {airliner} from './src/airliner.js';
 // Local review only. No imports from the site or the shipped scene entry.
+import {gardenWalk} from './src/wuhan/streets.js';
 import {point as sheetPoint,bankShift} from './src/wuhan/layout.js';
 import plan from './wuhan-a4-7.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
@@ -163,6 +164,11 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
+    if(id==='garden'){
+      slider.max=i===4?8:120;
+      slider.value=0;
+      setPlaying(i===4);
+    }
     if(id==='second'||id==='south'){
       slider.max=i===3?(id==='south'?10:18):120;
       slider.value=0;
@@ -227,6 +233,7 @@ function hallTour(t){
   }
   return [9.32,8.55,.36];
 }
+const gardenView=viewSelector('garden');
 const southView=viewSelector('south');
 const secondView=viewSelector('second');
 const northEnd=crossings[2];
@@ -287,6 +294,7 @@ async function createView(){
   const initMs=performance.now()-setup;
   const solar=new T.Vector3();
   const camera=new T.PerspectiveCamera(61,1,.04,500);
+  const gardenCurve=new T.CatmullRomCurve3(gardenWalk.map(([x,z])=>new T.Vector3(x,0,z)));
   const bus=city.scene.getObjectByName('Route 64');
   const target=new T.Vector3(),pos=city.body.position;
   const targetRotation=new T.Euler(),targetRotationPoint=new T.Vector3();
@@ -382,6 +390,27 @@ async function createView(){
         if(show===14&&eye[0]>=9.31)camera.lookAt(x+11.1,y+8.29,z+.36);
         else if(show===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
         else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
+      }
+    }else if(mode===36){
+      const place=(u,v,h)=>{
+        const [x,z]=sheetPoint([u,v]);
+        return [x,city.elevation(x,z)+h,z];
+      };
+      if(gardenView()===4){
+        const t=Math.min(1,seconds/8);
+        const eye=gardenCurve.getPointAt(t),aim=gardenCurve.getPointAt(Math.min(1,t+.18));
+        if(t>.82)aim.z+=(t-.82)*12;
+        camera.position.set(eye.x,city.elevation(eye.x,eye.z)+1.65,eye.z);
+        camera.lookAt(aim.x,city.elevation(aim.x,aim.z)+1.54,aim.z);
+      }else{
+        const [eye,aim]=[
+          [place(1148,773,8.2),place(1116,611,5.58)],
+          [place(1115,615,1.71),place(1116,650,1.46)],
+          [place(1129,657,1.89),place(1129,638,1.1)],
+          [place(1115,610,8.16),place(1136,578,7.78)]
+        ][gardenView()];
+        camera.position.set(...eye);
+        camera.lookAt(...aim);
       }
     }else if(mode===35){
       const {trail,at}=city.south;
@@ -1014,6 +1043,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#garden').hidden=i!==36;
   $('#south').hidden=i!==35;
   $('#second').hidden=i!==34;
   $('#tianhe').hidden=i!==33;
@@ -1059,7 +1089,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i===35&&southView()===3?10:i===34&&secondView()===3?18:i===25&&eastView()>=4?32:i===20&&[5,6].includes(bundView())?24:i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&hallView()===32?12:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===36&&gardenView()===4?8:i===35&&southView()===3?10:i===34&&secondView()===3?18:i===25&&eastView()>=4?32:i===20&&[5,6].includes(bundView())?24:i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&hallView()===32?12:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -1067,13 +1097,14 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===35?'C30 · 从二桥匝道外沿进入桥头公园。选骑向东湖，沿红色骑行道前往环湖路。':i===34?'C29 · 黄昏从汉口江滩看双塔。选 64 路过桥，从二层前排向汉口出发。':i===33?'C28 · 从联络桥步行进大厅。播放可预览登机、起飞或降落。':i===32?'C27 · 从西北湖沿报刊亭走到红色雕塑，绕过树池接二桥北侧人行道。':i===31?'C26 · 西北湖双环步道。穿过旱喷广场，切到夜间看蓝紫色水幕。':i===30?'C25 · 从机场联络桥到建设银行，穿过柱廊，经过候车亭往西北湖。':i===29?'C24 · 从两座雕塑之间进武广，乘扶梯到二楼望向中山公园。':i===28?'C23 · 西门过拱桥，东侧游乐场，南门去电脑城。':i===27?'C21 · 家乐福。武胜路西门进，穿过生鲜和收银区，从东门去六渡桥夜市。':i===26?'C20 · 螃蟹岬。沿盲道到地铁口，往湖边接东湖步道。地下站厅留到 D5。':i===25?'A4.7 · 武昌江滩，中华路向二桥方向。上层和亲水步道可全程步行。':i===24?'C19 · 阅马场换乘广场。沿双头路灯上蛇山，到黄鹤楼南门按 E 登楼。':i===23?'C18 · 靠近鲜肉汤包按 E 揭开蒸笼，移动或再按 E 盖上。铺后小巷通往东湖方向。':i===22?'C17 · 出站沿江往老街，转向另一边去阅马场。宽台阶可以下到亲水平台。':i===21?'C16 · 到售票窗按 E 买票，再按 E 收好。沿浮桥向东走到趸船，隔江望中华路。':i===20?'C15 · 沿江从二桥向江汉关走。石阶全段可上下，选上层或下层漫步自动走查。':i===19?'C14 · 从南京路的老银行转入吉庆街。选排档听曲，再点试听小曲。试玩时傍晚或夜间靠近乐手按 E。':i===18&&streetView()===17?'武汉普通招牌使用菜单字体，LED 点阵字保留原样。':i===18?'C13.3 · 新华书店进门右侧按 E 翻开航天画册，再按 E 翻页，移动放下。隔壁麦当劳按 E 坐下看套餐。':i===17?'民众乐园 · 选「直梯上行」或「直梯下行」看往返过程。试玩时在服务台或售票台左侧按 E 乘梯。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===36?'C31 · 沿两栋楼间的小径走向东湖，树下可以看棋。切换夜间看窗灯。':i===35?'C30 · 从二桥匝道外沿进入桥头公园。选骑向东湖，沿红色骑行道前往环湖路。':i===34?'C29 · 黄昏从汉口江滩看双塔。选 64 路过桥，从二层前排向汉口出发。':i===33?'C28 · 从联络桥步行进大厅。播放可预览登机、起飞或降落。':i===32?'C27 · 从西北湖沿报刊亭走到红色雕塑，绕过树池接二桥北侧人行道。':i===31?'C26 · 西北湖双环步道。穿过旱喷广场，切到夜间看蓝紫色水幕。':i===30?'C25 · 从机场联络桥到建设银行，穿过柱廊，经过候车亭往西北湖。':i===29?'C24 · 从两座雕塑之间进武广，乘扶梯到二楼望向中山公园。':i===28?'C23 · 西门过拱桥，东侧游乐场，南门去电脑城。':i===27?'C21 · 家乐福。武胜路西门进，穿过生鲜和收银区，从东门去六渡桥夜市。':i===26?'C20 · 螃蟹岬。沿盲道到地铁口，往湖边接东湖步道。地下站厅留到 D5。':i===25?'A4.7 · 武昌江滩，中华路向二桥方向。上层和亲水步道可全程步行。':i===24?'C19 · 阅马场换乘广场。沿双头路灯上蛇山，到黄鹤楼南门按 E 登楼。':i===23?'C18 · 靠近鲜肉汤包按 E 揭开蒸笼，移动或再按 E 盖上。铺后小巷通往东湖方向。':i===22?'C17 · 出站沿江往老街，转向另一边去阅马场。宽台阶可以下到亲水平台。':i===21?'C16 · 到售票窗按 E 买票，再按 E 收好。沿浮桥向东走到趸船，隔江望中华路。':i===20?'C15 · 沿江从二桥向江汉关走。石阶全段可上下，选上层或下层漫步自动走查。':i===19?'C14 · 从南京路的老银行转入吉庆街。选排档听曲，再点试听小曲。试玩时傍晚或夜间靠近乐手按 E。':i===18&&streetView()===17?'武汉普通招牌使用菜单字体，LED 点阵字保留原样。':i===18?'C13.3 · 新华书店进门右侧按 E 翻开航天画册，再按 E 翻页，移动放下。隔壁麦当劳按 E 坐下看套餐。':i===17?'民众乐园 · 选「直梯上行」或「直梯下行」看往返过程。试玩时在服务台或售票台左侧按 E 乘梯。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
-if(location.hash==='#south')tabs[35].click();
+if(location.hash==='#garden')tabs[36].click();
+else if(location.hash==='#south')tabs[35].click();
 else if(location.hash==='#second')tabs[34].click();
 else if(location.hash==='#tianhe')tabs[33].click();
 else if(location.hash==='#east')tabs[32].click();
