@@ -20,7 +20,7 @@ function studio(kit,p){
   const {box,rod,cyl,ball}=kit;
   // Keep the central sight line from the lift to the lake clear.
   box(oak,0,-.088,.28,4.22,.176,5.28,p);
-  box(0x376965,2.61,-.088,.28,1.003,.176,5.28,p);
+  box(0x376965,2.61,-.088,.28,1.0,.176,5.28,p);
   box(white,0,1.25,back,4.22,2.5,.12,p);
   for(const s of [-1,1]){
     box(linen,s*2.05,1.25,-.44,.12,2.5,3.83,p);
@@ -108,8 +108,8 @@ function terrace(kit,p){
   // Lake-facing slatted seat and a low garden on the skyline side.
   for(const x of [-1.49,-.29])box(ink,x,rise+.192,-.47,.099,.384,.46,p);
   for(let i=0;i<4;i++)box(oak,-.89,rise+.411,-.69+i*.144,1.721,.082,.123,p);
-  for(let i=0;i<5;i++){
-    const x=-1.653+i*.536;
+  for(let i=0;i<4;i++){
+    const x=-.95+i*.536;
     box(0x668681,x,rise+.208,-1.95,.524,.416,.469,p);
     plant(kit,p,x,rise+.392,-1.95,.17+.06*(i%2));
   }
@@ -143,12 +143,14 @@ function facade(kit,base,night){
   box(ink,0,2.35,.393,2.981,.128,.98,face);
   box(glow,0,2.273,.767,2.68,.029,.041,face);
   label(kit,face,'↑ 10 F',0,1.803,.128,.714,'#234556','#fff1bb',132);
-  box(linen,0,(tenth+lobbyHeight)/2,-.42,4.22,tenth-lobbyHeight,3.88,base);
-  box(trim,2.61,(tenth+lobbyHeight)/2,.28,1.003,tenth-lobbyHeight,5.28,base);
+  // Stop the core inside the top slab so only the finish is exposed.
+  const soffit=tenth-.152;
+  box(linen,0,(soffit+lobbyHeight)/2,-.42,4.22,soffit-lobbyHeight,3.88,base);
+  box(trim,2.61,(soffit+lobbyHeight)/2,.28,1.003,soffit-lobbyHeight,5.28,base);
   box(white,.5,lobbyHeight-.047,.28,5.27,.133,5.29,base);
   for(const s of [-1,1]){
-    box(trim,s*2.032,tenth/2,back-.044,.153,tenth,.096,base);
-    box(trim,s*2.032,tenth/2,2.824,.153,tenth,.168,base);
+    box(trim,s*2.032,soffit/2,back-.044,.153,soffit,.096,base);
+    box(trim,s*2.032,soffit/2,2.824,.153,soffit,.168,base);
   }
   for(let i=0;i<8;i++){
     const y=lobbyHeight+i*storey;
@@ -233,7 +235,7 @@ export function lakeSuite(kit,body,base,night){
     const roof=level==='roof'||level==='stairs'&&local(pos.x,pos.z)[1]< -1.21;
     if(roof){
       if(v>1.23||u>1.855&&v> -1.41)return null;
-      if(u<.72&&v< -1.49)return null;
+      if(u> -1.46&&u<1.13&&v< -1.49)return null;
       if(u<.22&&v> -1.02&&v<.047)return null;
       return floor+rise;
     }

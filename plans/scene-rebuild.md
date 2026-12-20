@@ -928,3 +928,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C31.3 · W05 relocation
 
 - W05 now has a single residential tower on the former west shop pair and a convenience store on the east side. W06 and W07 share one park. Verified the relocated lift, terrace, stairs and return. Keep the historic A4.7 survey intact.
+
+## Yuemachang shared stop
+
+- Added a two-line stop, street-facing bakery, W05 floor and terrace corner clearance. Animated stop only, boarding remains deferred. Keep the W05 lift entrance street-facing.

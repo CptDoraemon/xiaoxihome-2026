@@ -16,9 +16,10 @@ export function checkCrossing(T,city){
   const train=city.scene.getObjectByName('DF4B');
   city.scene.updateMatrixWorld(true);
   const bus=city.scene.getObjectByName('Route 64');
-  assert.ok(bus);
+  const trolley=city.scene.getObjectByName('Route 1');
+  assert.ok(bus&&trolley);
   function collect(o){
-    if(o===train||o===rider||o===bus||o===city.body||o===city.labels||o===city.beacon)return;
+    if(o===train||o===rider||o===trolley||o===bus||o===city.body||o===city.labels||o===city.beacon)return;
     if(o.isMesh){
       const g=o.geometry;
       if(!g.boundingBox)g.computeBoundingBox();

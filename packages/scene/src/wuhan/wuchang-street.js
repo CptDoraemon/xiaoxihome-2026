@@ -16,8 +16,16 @@ function site(u,v,h=0){
 
 // Facades face local +Z. The two roof pitches meet above the ridge beam.
 function shop(kit,p,w,d,levels,tint,name,index){
+  structure(kit,p,w,d,levels,tint);
+  frontage(kit,p,w,levels,name,index);
+}
+function structure(kit,p,w,d,levels,tint){
   const {box,cyl,group,rod,rock,ball}=kit,h=2.68+levels*1.89;
   box(tint,0,(h-.72)/2,-d/2,w,h+.72,d,p);
+  roof(kit,p,w,d,h,tint);
+}
+function frontage(kit,p,w,levels,name,index){
+  const {box,cyl,group,rock,ball}=kit;
   box(0x695951,0,-.031,.032,w,.62,.086,p);
   box(dark,0,1.16,.068,w-.16,2.19,.113,p);
   for(const k of [-1,1]){
@@ -47,20 +55,6 @@ function shop(kit,p,w,d,levels,tint,name,index){
       }
     }
   }
-  for(const k of [-1,1]){
-    const tilt=.342,len=(d*.5+.46)/cos(tilt);
-    const z=-d/2+k*(d*.25+.23);
-    box(slate,0,h+.081,z,w+.164,.128,len,p).rotation.x=k*tilt;
-    const n=Math.ceil(w/.211);
-    for(let j=0;j<=n;j++){
-      const x=(j/n-.5)*w;
-      rod(0x566068,[x,h+.175+sin(tilt)*len/2,-d/2],[x,h+.175-sin(tilt)*len/2,-d/2+k*(d/2+.46)],.044,p);
-    }
-    box(dark,0,h+.044-sin(tilt)*len/2,-d/2+k*(d/2+.39),w+.22,.158,.104,p);
-    box(tint,k*(w/2-.046),h+.119,-d/2,.137,.541,d*.89,p);
-    box(slate,k*(w/2-.046),h+.417,-d/2,.204,.098,d*.934,p);
-  }
-  rod(slate,[-w/2-.161,h+.177+(d*.5+.46)*.356,-d/2],[w/2+.161,h+.177+(d*.5+.46)*.356,-d/2],.091,p);
   box(dark,0,2.396,.196,w-.078,.586,.208,p);
   if(index%2)led(kit,group(0,2.398,.325,p),[[name,index===1?'#ffb735':'#ff6341']],w-.164,.511,'#ffcf6f');
   else label(kit,p,name,0,2.392,.325,w-.235,index===0?'#931f19':'#18483f','#ffe5ab',Math.round(267/(w-.235)));
@@ -92,6 +86,23 @@ function shop(kit,p,w,d,levels,tint,name,index){
       kit.ball(wood,x,1.229,.442,.049,.053,.049,p);
     }
   }
+}
+
+function roof({box,rod},p,w,d,h,tint){
+  for(const k of [-1,1]){
+    const tilt=.342,len=(d*.5+.46)/cos(tilt);
+    const z=-d/2+k*(d*.25+.23);
+    box(slate,0,h+.081,z,w+.164,.128,len,p).rotation.x=k*tilt;
+    const n=Math.ceil(w/.211);
+    for(let j=0;j<=n;j++){
+      const x=(j/n-.5)*w;
+      rod(0x566068,[x,h+.175+sin(tilt)*len/2,-d/2],[x,h+.175-sin(tilt)*len/2,-d/2+k*(d/2+.46)],.044,p);
+    }
+    box(dark,0,h+.044-sin(tilt)*len/2,-d/2+k*(d/2+.39),w+.22,.158,.104,p);
+    box(tint,k*(w/2-.046),h+.119,-d/2,.137,.541,d*.89,p);
+    box(slate,k*(w/2-.046),h+.417,-d/2,.204,.098,d*.934,p);
+  }
+  rod(slate,[-w/2-.161,h+.177+(d*.5+.46)*.356,-d/2],[w/2+.161,h+.177+(d*.5+.46)*.356,-d/2],.091,p);
 }
 
 function kitchen(kit,p){
@@ -172,7 +183,11 @@ export function wuchangStreet(kit,body){
   const {fine,lid,vapor}=kitchen(local,stall);
   row(2.65,-5.18,-1,2.87,2.135,1,0xc17e5b,'三鲜豆皮',1);
   row(2.974,4.012,-1,2.415,1.386,1,0xcda278,'桂花糊米酒',2);
-  row(-2.712,4.22,1,3.04,1.278,2,0xd4c7af,'糊汤粉',3);
+  const corner=row(-2.712,4.22,1,3.04,1.278,2,0xd4c7af,'糊汤粉',3);
+  const streetFace=group(0,0,-1.278,corner);
+  streetFace.rotation.y=PI;
+  frontage(local,streetFace,3.04,2,'武昌酥饼',6);
+  blocks.push([-4.4,4.22,.29,1.19]);
   row(6.797,-5.892,-1,3.325,.813,2,0xcb986e,'老茶馆',4);
   row(6.819,-2.522,-1,3.255,.785,1,0xe6ceb1,'炸藕夹',5);
   row(6.738,.826,-1,3.35,.826,2,0xd19d81,'手工糕点',6);

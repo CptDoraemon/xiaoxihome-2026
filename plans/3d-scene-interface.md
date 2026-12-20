@@ -401,3 +401,5 @@ version and gets a line in the change log below.
 - Wuhan preview Walk now uses the full upward drag range. Chase distance, Orbit and the host API are unchanged.
 
 - C31.3 · The apartment is now in W05. The residential teleport leads to the street entrance. W06 and W07 are two entrances to the same park. No host API change.
+
+- Preview · Shared Yuemachang stop, two timed arrivals, pastry shop frontage, W05 floor and terrace corner clearance. No host API change.

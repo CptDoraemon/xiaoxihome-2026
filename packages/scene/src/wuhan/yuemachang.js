@@ -85,7 +85,7 @@ function redHouse(kit,p){
   for(let j=0;j<3;j++)box(stone,0,.308-.132*j,2.119+j*.185,1.892+.124*j,.139,.214,p);
 }
 
-function shelter(kit,p,trolley){
+function shelter(kit,p){
   const {box,cyl,group,rod}=kit;
   for(const k of [-1,1]){
     cyl(teal,k*1.409,1.088,0,.068,2.488,.068,p);
@@ -99,13 +99,15 @@ function shelter(kit,p,trolley){
     const panel=group(0,0,0,p);
     if(k<0)panel.rotation.y=PI;
     label(kit,panel,'阅 马 场',0,1.821,.076,2.75,'#125540','#fff5ce',93);
-    label(kit,panel,trolley?'1 路电车  ·  六渡桥方向':'64 路  ·  内环',0,1.369,.076,2.752,'#fff3d1','#154d52',72);
-    box(iron,0,.96,.078,2.223,.027,.014,panel);
-    for(let j=-4;j<=4;j++)box(j===0?0xba301c:teal,j*.279,.96,.098,.07,.105,.034,panel);
+    label(kit,panel,'64 路  ·  内环',0,1.421,.076,2.09,'#fff3d1','#154d52',56);
+    label(kit,panel,'1 路电车  ·  六渡桥',0,1.118,.076,2.09,'#fff3d1','#154d52',56);
+    box(iron,0,.847,.078,2.223,.027,.014,panel);
+    for(let j=-4;j<=4;j++)box(j===0?0xba301c:teal,j*.279,.847,.098,.07,.105,.034,panel);
   }
   for(let j=0;j<3;j++)box(0xc17e46,0,.46,.17+.154*j,2.411,.089,.143,p);
-  neighbour(kit,p,.613,.293,0,trolley?0x428079:0xd17b31,true);
-  if(trolley){
+  neighbour(kit,p,1.043,.293,0,0x428079,true);
+  neighbour(kit,p,-1.034,.293,0,0xd17b31,true);
+  {
     const umbrella=group(-.163,.02,.561,p);
     umbrella.rotation.z=-.236;
     rod(iron,[0,0,0],[0,.957,0],.021,umbrella);
@@ -145,8 +147,7 @@ export function yuemachang(kit,walls){
     walls.push([x,z,.096,.096,elevation(x,z)+3,true]);
   }
   redHouse(kit,at(6.482,10.791,PI));
-  shelter(kit,at(2.3,6.31,PI),true);
-  shelter(kit,at(-3.87,5.19,PI),false);
+  shelter(kit,at(2.3,6.31,PI));
   const guide=at(-2.47,8.275,PI,.064);
   cyl(iron,0,.841,0,.038,1.729,.038,guide);
   label(kit,guide,'黄鹤楼  ↗',0,1.507,.053,1.36,'#204d40','#ffe3ae',133);
@@ -181,7 +182,7 @@ export function yuemachang(kit,walls){
   neighbour(kit,at(3.161,7.463),0,0,.663,0x3f7393);
   neighbour(kit,at(6.991,7.904),0,0,PI,0xa4402b);
   const bounds=[[6.482,10.791,3.67,1.473],[6.482,8.942,1.203,.677],
-    [2.3,6.152,1.5,.361],[-3.87,5.023,1.5,.361],[4.166,8.162,1.123,.413],[8.798,8.162,1.123,.413]];
+    [2.3,6.152,1.5,.361],[4.166,8.162,1.123,.413],[8.798,8.162,1.123,.413]];
   return {site,clear(x,z,h=0){
     const dx=x-origin.x,dz=z-origin.z;
     if(h>6||Math.abs(dx)>19||Math.abs(dz)>20)return true;

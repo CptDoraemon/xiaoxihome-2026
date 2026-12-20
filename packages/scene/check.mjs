@@ -1,3 +1,4 @@
+import {squareStop} from './src/wuhan/arterial.js';
 import {upper,islets,top as lakeLevel} from './src/highlands.js';
 import {tourSeconds} from './src/helicopter.js';
 import {walker} from './src/contact.js';
@@ -453,6 +454,7 @@ const scene=new T.Scene(),map=world(T,scene);
     for(const args of walk)go(...args);
     assert.ok(Math.abs(p.y-suite.floor-suite.rise)<.001);
     assert.ok(!suite.clear(...suite.world(0,2)));
+    for(const [u,v] of [[1.14,-1.26],[-1.67,-1.26],[-1.67,-2.02],[-1.67,-1.26],[1.14,-1.26],[1.14,.86]])go(u,v);
     go(-.89,.37);
     assert.equal(suite.action(),'坐下看湖');
     suite.interact(false);
@@ -1479,6 +1481,14 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   {
     const {square,body}=city,p=body.position;
+    const stop=busPose(squareStop);
+    for(const [name,lag] of [['Route 64',0],['Route 1',12]]){
+      const bus=city.scene.getObjectByName(name);
+      for(const dt of [-3,-1,0,1,3]){
+        city.traffic((squareStop-35)/4.1+lag+dt);
+        assert.equal(Math.hypot(bus.position.x-stop.x,bus.position.z-stop.z)<.001,Math.abs(dt)<=1,name+' stopping');
+      }
+    }
     function step(x,z){
       for(let j=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);j>0;j--)city.move((x-p.x)/j,(z-p.z)/j,0,1/60,false);
       assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'W02 blocked '+[x,z,p.x,p.z]);

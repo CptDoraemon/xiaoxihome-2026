@@ -1,7 +1,17 @@
-import {route,station,bridgeStart,circuit,halfRoad,halfDeck,busPose,vehicle,elevation} from './ring.js';
+import {extraSpan,route,station,bridgeStart,circuit,halfRoad,halfDeck,busPose,vehicle,elevation} from './ring.js';
 import {point,crossings as bridges} from './layout.js';
 
 const {sin,cos,hypot}=Math;
+// Both services brake into the same bay and recover their timing on
+// the straight after the stop. Elsewhere the existing tour clock is unchanged.
+export const squareStop=96+extraSpan+2.3;
+export function serviceDistance(distance){
+  const d=distance-squareStop-Math.round((distance-squareStop)/circuit)*circuit;
+  const t=Math.abs(d);
+  if(t>=31)return distance;
+  const f=Math.max(0,(t-7)/24);
+  return distance-d+Math.sign(d)*f*f*(69-38*f);
+}
 function testBus(kit){
   const {box,cyl,group,sign}=kit;
   const bus=group(),glass=0x254464,red=0xd74432,cream=0xffedb9;
@@ -23,10 +33,31 @@ function testBus(kit){
   sign('64',0,1.55,-l/2-.03,1.14,bus).rotation.y=Math.PI;
   sign('64',0,1.55,l/2+.03,1.14,bus);
   bus.name='Route 64';
+  const trolley=group(),aqua=0x168f96;
+  trolley.name='Route 1';
+  box(0xf7efda,0,.938,0,w,1.394,l,trolley);
+  box(aqua,0,.54,0,w+.027,.561,l+.036,trolley);
+  box(aqua,0,1.639,0,w+.04,.124,l+.045,trolley);
+  for(const side of [-1,1]){
+    box(glass,0,1.12,side*2.27,1.166,.666,.044,trolley);
+    for(let j=-2;j<=2;j++)box(glass,side*.644,1.134,j*.86,.036,.613,.788,trolley);
+    for(const z of [-1.42,1.42]){
+      cyl(0x27343e,side*.631,.291,z,.29,.095,.29,trolley).rotation.z=Math.PI/2;
+      cyl(cream,side*.686,.291,z,.134,.025,.134,trolley).rotation.z=Math.PI/2;
+    }
+    box('!#fff0a9',side*.468,.487,-2.277,.172,.102,.04,trolley);
+    kit.rod(0x3d4144,[side*.21,1.69,-.41],[side*.289,2.594,2.22],.028,trolley);
+  }
+  sign('1',0,1.524,-2.309,.62,trolley).rotation.y=Math.PI;
+  sign('1',0,1.524,2.309,.62,trolley);
+  function place(coach,d){
+    const {x,y,z,yaw,pitch}=busPose(serviceDistance(d));
+    coach.position.set(x,y+.13,z);
+    coach.rotation.set(pitch,yaw,0,'YXZ');
+  }
   return seconds=>{
-    const {x,y,z,yaw,pitch}=busPose(35+seconds*4.1);
-    bus.position.set(x,y+.13,z);
-    bus.rotation.set(pitch,yaw,0,'YXZ');
+    place(bus,35+seconds*4.1);
+    place(trolley,35+(seconds-12)*4.1);
   };
 }
 
