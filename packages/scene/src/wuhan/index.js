@@ -197,30 +197,31 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   // Travel down the final bearing. The wide shot takes in the foot of
   // the building before the focus rises to eye height on the terrace.
   const descentArc=new T.CubicBezierCurve(
-    new T.Vector2(31,24),new T.Vector2(31,10),new T.Vector2(16,4.8),new T.Vector2(0,0)
+    new T.Vector2(36,64),new T.Vector2(36,18),new T.Vector2(30,11.4),new T.Vector2(0,0)
   );
   const bendLength=descentArc.getLength(),sample=new T.Vector2();
   // Perspective magnifies nearby motion. Spend equal time on equal
   // ratios of distance, with a short finite approach at eye level.
   const duration=3.6,brake=.24,cruise=duration-brake/2,eyeRange=3.5;
   const zoom=distance=>Math.log1p(distance/eyeRange);
-  const fullZoom=aspect=>zoom(108+18*Math.max(0,1-aspect)-24+bendLength);
-  const wideTime=aspect=>cruise*(1-zoom(bendLength)/fullZoom(aspect));
+  const fullZoom=zoom(bendLength);
+  const wideTime=()=>cruise*(1-zoom(descentArc.getPoint(.4).length())/fullZoom);
   function opening(camera,t){
     if(t>=duration)return false;
     pigeons.sync(t);
-    const {lerp}=T.MathUtils;
+    const {lerp,smoothstep}=T.MathUtils;
     const yaw=PI/3;
     const remaining=duration-t;
     const fraction=(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
-    const pathLeft=eyeRange*Math.expm1(fullZoom(camera.aspect)*fraction);
-    if(pathLeft>bendLength)sample.set(31,24+pathLeft-bendLength);
-    else descentArc.getPointAt(1-pathLeft/bendLength,sample);
+    // A vertical tangent at the top flows into a long shallow final approach.
+    const pathLeft=eyeRange*Math.expm1(fullZoom*fraction);
+    descentArc.getPointAt(Math.max(0,1-pathLeft/bendLength),sample);
     const {x:arm,y:lift}=sample;
     body.visible=arm>.7;
     camera.position.set(p.x+sin(yaw)*arm,p.y+1.34+lift,p.z+cos(yaw)*arm);
     // Tilt through the whole shot without changing the lens at the bend.
-    const pitch=lerp(.144,PI/2,fraction**1.9);
+    const towards=Math.atan2(lift+9.8*smoothstep(arm,0,33),arm);
+    const pitch=lerp(.144,towards,smoothstep(arm,0,16))+.31*smoothstep(lift,26,64);
     camera.rotation.set(-pitch,yaw,0,'YXZ');
     camera.fov=63;
     camera.near=.055+lift*.003;

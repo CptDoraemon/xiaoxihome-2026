@@ -444,3 +444,5 @@ version and gets a line in the change log below.
 ## Wuhan preview · terrace pigeons
 
 - Five pigeons perch on the railing, take off in sequence during the final approach and forage on the lower Hankou promenade. Walk re-entry resets the flock. One instanced batch, no external assets.
+
+- Matched the side-view sketch with one cubic from 36 behind and 64 above the terrace. The vertical tangent rolls into a long shallow approach. Pitch tracks the roof and then levels out to the skyline.
