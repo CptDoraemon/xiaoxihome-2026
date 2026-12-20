@@ -878,3 +878,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C24.1 · Bronze figures
 
 - C24 at ea15a87. Review the rounded helmet, stacked grip and swept blade against the supplied photo. Both sculptures have indexed smooth surfaces and lower-detail distant models.
+
+## C24.2 · Plaza sculpture finish
+
+- Refine the chest and shoulder planes, horse silhouette and satin metal. Keep the two mesh detail levels and the grounded blade.

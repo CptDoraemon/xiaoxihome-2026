@@ -377,3 +377,5 @@ version and gets a line in the change log below.
 - Lumi summit remains an outdoor Travel stop on a smaller fruit with a single leaf. No host API change.
 - Walk Travel to shows the 14 landmarks shared with Camera views. Detailed stops remain in the hidden walkthrough selector. An unavailable E action no longer displays a notice, including blocked vehicle exits. No host API change.
 - From the Toronto approach the lake tunnel glass renders water whenever the elevated chase view includes the portal. No controller API change.
+
+- C24.2 · Preview only, adjusted the bronze figures at H04. No host API change.

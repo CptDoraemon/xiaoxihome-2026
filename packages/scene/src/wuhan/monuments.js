@@ -1,17 +1,19 @@
 const {PI,cos,sin}=Math;
 const iron=0x38414b,shadow=0x171e25,rim=0x69747c;
 
-// Loft smooth elliptical cross sections into one indexed casting per figure.
+// Broader planes on the main volumes, round sections on trim and fingers.
 // Each row specifies centre, width radius and depth radius in sculpture space.
 function casting(T,parent,name,material,coarse){
   const vertices=[],indices=[],colors=[];
   function loft(rows,color=iron,sides=12,transform=null,shape=null){
+    const broad=rows.some(row=>row[3]>.1&&row[4]>.09);
     if(coarse)sides=Math.max(5,Math.ceil(sides*.5));
     const start=vertices.length/3,tint=new T.Color(color);
     for(const [j,[x,y,z,w,d]] of rows.entries()){
       for(let i=0;i<sides;i++){
         const a=i*2*PI/sides;
-        const v=new T.Vector3(x+w*cos(a),y,z+d*sin(a));
+        const c=cos(a),s=sin(a),bevel=broad?1+.117*(2*c*s)**2:1;
+        const v=new T.Vector3(x+w*c*bevel,y,z+d*s*bevel);
         if(shape)shape(v);
         if(transform)v.applyMatrix4(transform);
         vertices.push(v.x,v.y,v.z);
@@ -60,8 +62,8 @@ function casting(T,parent,name,material,coarse){
 function guard({loft,shaft,oval,line}){
   // Waist, ribcage, trapezius and neck.
   loft([[0,1.98,0,.32,.196],[0,2.21,0,.388,.258],[0,2.51,0,.299,.193],
-    [0,2.73,0,.345,.213],[0,3.03,0,.469,.26],[0,3.228,0,.5,.226],
-    [0,3.33,0,.393,.193],[0,3.415,0,.176,.151],[0,3.594,.012,.144,.131]],iron,28,null,v=>{
+    [0,2.73,0,.345,.213],[0,2.968,0,.432,.206],[0,3.012,0,.466,.262],[0,3.228,0,.5,.226],
+    [0,3.33,0,.393,.193],[0,3.415,0,.176,.151],[0,3.594,.012,.144,.131]],iron,16,null,v=>{
     if(v.z>0){
       const chest=Math.exp(-(((v.y-3.115)/.137)**2));
       v.z+=chest*(.093-.079*Math.exp(-((v.x/.072)**2)))*Math.min(1,v.z*7);
@@ -71,7 +73,8 @@ function guard({loft,shaft,oval,line}){
     for(let i=0;i<3;i++)oval(s*.125,2.877-i*.137,.194-i*.009,.132,.092,.061);
     line([0,3.252,.191],[s*.398,3.299,.096],.026);
     const shoulder=[s*.519,3.198,0],elbow=[s*.634,2.679+s*.051,.138];
-    oval(...shoulder,.184,.188,.19);
+    loft([[s*.526,3.067,0,.151,.165],[s*.528,3.242,0,.18,.19],
+      [s*.499,3.348,0,.139,.144],[s*.469,3.377,0,.069,.096]],iron,8);
     shaft(shoulder,elbow,[[-.07,.123],[.21,.152],[.52,.174],[.81,.132],[1,.119],[1.13,.072]]);
     const hand=[s*.041,2.64+s*.119,.512];
     shaft(elbow,hand,[[-.114,.047],[0,.12],[.23,.149],[.67,.113],[.92,.088],[1,.084]]);
@@ -89,7 +92,7 @@ function guard({loft,shaft,oval,line}){
       [.217,2.109,0,.236,.234],[.188,2.334,0,.205,.192],[.184,2.432,0,.143,.152]]);
     line([s*.349,1.613,.191],[s*.282,2.277,.215],.017,rim);
     oval(s*.357,1.363,.05,.145,.181,.162);
-    oval(s*.364,1.393,.164,.113,.136,.069);
+    leg([[.364,1.242,.14,.04,.032],[.364,1.398,.158,.122,.069],[.344,1.494,.152,.105,.042]]);
     leg([[.493,.378,0,.11,.118],[.492,.564,0,.101,.109],[.462,.806,-.01,.121,.152],
       [.418,1.086,-.031,.149,.179],[.383,1.245,0,.122,.124],[.366,1.343,.04,.117,.119]]);
     for(let j=0;j<8;j++){
@@ -129,8 +132,8 @@ function guard({loft,shaft,oval,line}){
 }
 
 function archer({loft,shaft,oval,line}){
-  oval(-.32,1.592,0,.889,.378,.34,iron,.48);
-  oval(-.861,1.312,0,.462,.423,.396);
+  shaft([-1.242,1.142,0],[.366,1.975,0],[[0,.156,.181],[.108,.374,.327],
+    [.264,.441,.391],[.556,.332,.302],[.803,.357,.333],[1,.21,.259]],iron,10);
   shaft([-1.131,1.547,0],[-1.464,.43,.19],[[0,.12],[.24,.185],[.68,.119],[1,.008]],shadow);
   for(const s of [-1,1]){
     const knee=[-.556+s*.147,.915,s*.221],hock=[-.806+s*.169,.571,s*.224];
@@ -183,16 +186,22 @@ function archer({loft,shaft,oval,line}){
 
 export function monuments(kit,plaza,depth){
   const {T,box,group}=kit;
-  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.49,roughness:.295});
+  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.42,roughness:.41});
   // Reflect the warm storefront and cool sky without a per-frame cube camera.
   metal.onBeforeCompile=shader=>{
+    // Retain a softened chisel edge without duplicating the indexed vertices.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+      #include <normal_fragment_begin>
+      vec3 planeNormal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+      normal=normalize(mix(normal,planeNormal,.48));
+    `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 r=reflect(-normalize(vViewPosition),normal);
       float skyBand=smoothstep(.0,.6,r.y);
       vec3 sheen=mix(vec3(.014,.013,.011),vec3(.108,.152,.214),skyBand);
       sheen+=vec3(.37,.216,.08)*pow(max(0.,dot(r,normalize(vec3(.88,.28,.36)))),9.);
       sheen+=vec3(.14,.19,.32)*pow(max(0.,dot(r,normalize(vec3(-.91,.28,.25)))),13.);
-      outgoingLight+=sheen*(.27+min(1.,length(outgoingLight)*3.));
+      outgoingLight+=sheen*(.17+min(.65,length(outgoingLight)*2.));
       #include <opaque_fragment>
     `);
   };
