@@ -344,6 +344,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(journey)return;
     if(wuhan){
       arrival=null;
+      if(transfer){wuhan.flightPose(0,0);finishTravel()}
       clearMovement();
       mode='orbit';
       ui.update(mode);
@@ -409,7 +410,16 @@ async function start(T,root,options,stage,abort,directWuhan){
   // and the reduced-motion path place the visitor immediately.
   function beginTravel(name){
     if(mode!=='walk'||ui.dest.disabled||journey||transfer||city.moving||tower.moving||tram.aboard)return;
-    if(wuhan){enterWuhan(name);return}
+    if(wuhan){
+      if(reduced.matches){enterWuhan(name);return}
+      arrival=null;
+      clear();
+      transfer={name,elapsed:0,arrived:false};
+      ui.dest.disabled=true;
+      root.classList.add('travelling');
+      canvas.focus({preventScroll:true});
+      return;
+    }
     if(name==='Wuhan'&&options.loadWuhan){depart('shortcut');return}
     arrival=null;
     if(reduced.matches){travel(name);return}
@@ -521,7 +531,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     canvas.focus({preventScroll:true});
   }
   function canJump(){
-    if(wuhan)return mode==='walk'&&!journey;
+    if(wuhan)return mode==='walk'&&!journey&&!transfer;
     return mode==='walk'&&!transfer&&!free&&!riding&&!city.active&&!tower.active&&
       !inValley(p.x,p.z)&&!enclosed(p.x,p.z)&&!map.york.indoors(p.x,p.z);
   }
@@ -1457,6 +1467,15 @@ async function start(T,root,options,stage,abort,directWuhan){
     trip.film.show(camera,shot,reduced.matches?.55:t,reduced.matches?0:dt,shot===2?null:shot===3?trip.to:trip.from);
   }
   function updateWuhan(dt,delta=dt){
+    if(transfer){
+      transfer.elapsed+=Math.min(delta,.08);
+      const t=reduced.matches?1:Math.min(1,transfer.elapsed/1.84);
+      if(t>=.5&&!transfer.arrived){
+        transfer.arrived=true;
+        enterWuhan(transfer.name);
+      }
+      if(t===1){wuhan.flightPose(0,0);finishTravel()}
+    }
     const walk=mode==='walk',pos=wuhan.body.position;
     if(walk){
       const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
@@ -1494,20 +1513,44 @@ async function start(T,root,options,stage,abort,directWuhan){
     // Keep the chase arm above ground and aim higher with the lens alone.
     if(walk&&pitch<tilt)camera.rotateX(tilt-pitch);
     wuhan.frame(camera,focus,walk);
+    if(transfer){
+      ui.interact.hidden=true;
+      ui.hint.textContent='';
+      const t=transfer.elapsed/1.84;
+      const {smoothstep}=T.MathUtils;
+      const phase=Math.min(t,1-t);
+      const air=Math.max(0,(phase-.14)/.36);
+      const brace=smoothstep(phase,0,.105)*(1-smoothstep(phase,.105,.18));
+      const lift=18*air*air;
+      const flash=smoothstep(phase,.413,.49);
+      root.style.setProperty('--light',String(flash));
+      root.style.setProperty('--wave',(1-flash)*79+'%');
+      wuhan.flightPose(lift,brace);
+      camera.position.y+=lift-.22*brace;
+      camera.rotateX((t<.5?1:-1)*air*.34);
+      camera.fov+=air*16;
+      camera.updateProjectionMatrix();
+    }
     if(arrival){
       if(!walk||reduced.matches||keys.size||pointers.size){arrival=null;return}
       const t=arrival.elapsed;
       arrival.elapsed+=Math.min(delta,.1);
-      if(t>=2.85){arrival=null;return}
+      if(t>=4.35){arrival=null;return}
       // Settle above the terrace before pitching toward the skyline.
       const {smoothstep,lerp}=T.MathUtils;
-      const down=smoothstep(t,.35,2.85),aim=smoothstep(t,.9,2.85);
+      const down=smoothstep(t,.35,2.85),push=smoothstep(t,3.18,4.35);
+      const chase=smoothstep(t,1.14,2.78)*(1-push);
+      const arm=3.22*chase,shoulder=.56*Math.sin(PI*push);
+      wuhan.body.visible=push<.88;
       const range=245/Math.min(1,camera.aspect);
       const lift=Math.expm1(Math.log1p(range)*(1-down));
       arrival.eye.copy(camera.position);
       camera.position.set(0,0,0).lerp(arrival.eye,smoothstep(t,.25,1.88));
-      camera.position.y+=lift;
-      camera.rotation.set(lerp(-PI/2,.068-pitch,aim),yaw*aim,0,'YXZ');
+      camera.position.x+=sin(yaw)*arm+cos(yaw)*shoulder;
+      camera.position.z+=cos(yaw)*arm-sin(yaw)*shoulder;
+      camera.position.y+=lift+chase*.96;
+      const depression=Math.atan2(lift+1.2*chase,arm);
+      camera.rotation.set(lerp(-depression,.068-pitch,push),yaw*smoothstep(t,.35,2.54),0,'YXZ');
       camera.fov=lerp(52,63,down);
       camera.near+=lift*.003;
       camera.far+=lift;

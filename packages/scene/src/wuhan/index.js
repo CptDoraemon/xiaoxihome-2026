@@ -157,6 +157,22 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     body.rotation.y=yaw+PI;
     return yaw;
   }
+  function flightPose(lift,brace){
+    avatar.pose(0);
+    if(!lift&&!brace)return;
+    const rise=Math.min(1,lift*3);
+    const rig=avatar.legs[0].hip.parent;
+    rig.position.y=lift-.19*brace;
+    for(const {hip,knee,ankle,s} of avatar.legs){
+      hip.rotation.x=-.81*brace-(s>0?.67:.04)*rise;
+      knee.rotation.x=1.62*brace+(s>0?1.12:.23)*rise;
+      ankle.rotation.x=-.81*brace+.45*rise;
+    }
+    for(const {arm,elbow,s} of avatar.arms){
+      arm.rotation.x=.65*brace+(s>0?-2.97:.36)*rise;
+      elbow.rotation.x=-.75*brace-.15*rise;
+    }
+  }
   function arrive(){
     spawn('湖景住宅');
     suite.arrive();
@@ -314,7 +330,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(labels);
     kit.dispose();
   }
-  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,update,move,frame,dispose,clear,traffic,
+  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return location},
     suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

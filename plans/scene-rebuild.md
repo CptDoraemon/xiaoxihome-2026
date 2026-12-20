@@ -936,3 +936,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## Wuhan preview · rooftop arrival
 
 - Direct entry, shortcut and landing descend from overview to W05 at 300 degrees. Reduced motion skips the descent. Named travel still uses street entrances. No public handle changes.
+
+## Wuhan preview · city travel
+
+- Wuhan Walk destinations use a crouch, vertical launch, flash and landing. First-person views follow the lift. Reduced motion skips the effect. Toronto retains the portal.
+
+- Opening pauses in chase view, then moves over the shoulder to first person.
