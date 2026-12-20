@@ -874,7 +874,12 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=n;i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
       assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'C30 ramp to lake');
     }
-    console.log('C30 W07 cycle path to East Lake and back passed');
+    const garden=await import('./src/wuhan/layout.js');
+    for(const route of ['1301,547 1325,521 1334,492 1331,460 1323,441 1306,426 1293,428','1334,490 1326,491 1319,493','1331,461 1342,462 1352,468']){
+      const path=new T.CatmullRomCurve3(garden.line(route).map(([x,z])=>new T.Vector3(x,0,z)));
+      for(const {x,z} of path.getSpacedPoints(160))assert.ok(city.clear(x,z),'Garden walk '+[x,z]);
+    }
+    console.log('C30 W07 garden, cycle path to East Lake and back passed');
   }
   {
     const p=city.body.position;

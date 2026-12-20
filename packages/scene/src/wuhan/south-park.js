@@ -39,6 +39,11 @@ function paving({T},root){
   for(let i=15;i<trail.length-16;i+=9)band(trail.slice(i,i+4),-.026,.026,cream,.153);
   const walk=curve(line('1200,535 1219,533 1237,533 1253,541'));
   band(walk,-.73,.73,0xe3c397,.106);
+  const garden=curve(line('1301,547 1325,521 1334,492 1331,460 1323,441 1306,426 1293,428'));
+  for(const side of [-1,1])band(garden,side*.68,side*.78,cream,.082);
+  band(garden,-.68,.68,0xe0bb89,.082);
+  band(curve(line('1334,490 1326,491 1319,493')),-.58,.58,0xdcb98d,.091);
+  band(curve(line('1331,461 1342,462 1352,468')),-.58,.58,0xe0bb89,.094);
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -81,12 +86,55 @@ function shelter(kit,walls){
   neighbour(kit,p,-.91,-.46,.27,0xea774c,true);
 }
 
+function waterfrontGarden(kit,root,walls){
+  const {rock,box,tree}=kit;
+  // Curved ribbons of flowers follow the contour below the bridge ramp.
+  const beds=[
+    [1298,455,2.08,3.32,6.12,0xf57582],
+    [1345,477,1.24,.23,2.03,0xffc859],
+    [1303,506,1.81,-.54,1.52,0xee7161],
+    [1334,543,1.54,3.44,5.83,0xb98ddf],
+    [1311,465,1.34,3.14,5.51,0xffda70]
+  ];
+  for(const [u,v,r,start,end,tint] of beds){
+    const [cx,cz]=point([u,v]),n=Math.ceil(r*(end-start)/.47);
+    for(let j=0;j<=n;j++){
+      const a=start+(end-start)*j/n,x=cx+r*cos(a),z=cz+r*sin(a),y=elevation(x,z);
+      for(const side of [-1,1]){
+        const X=x+side*.48*cos(a),Z=z+side*.48*sin(a);
+        box(0xe1c49a,X,elevation(X,Z)+.068,Z,.115,.32,(r+side*.48)*(end-start)/n+.014,root).rotation.y=-a;
+      }
+      rock(j%2?0x42743a:0x629536,x,y+.21,z,.52,.37,.504,root);
+      for(let k=-1;k<=1;k++){
+        const X=x+.22*k*cos(a),Z=z+.22*k*sin(a);
+        rock((j+k)%5?tint:0xfff3d6,X,y+.55+.058*cos(j*3+k),Z,.148,.129,.154,root);
+      }
+      if(j%2===0)walls.push([x,z,.338,.338,y+.54]);
+    }
+  }
+  for(const [i,[u,v]] of [[1322,414],[1333,432],[1344,451],[1346,499],[1336,524],[1310,547],[1290,455]].entries()){
+    const [x,z]=point([u,v]),y=elevation(x,z);
+    tree(x,z,.87+i%3*.11,false,y,false,i%2?[0x30735a,0x61964a,0x9cb957]:[0xc35067,0xf48d99,0xffcbca]);
+    walls.push([x,z,.12,.12,y+2.28]);
+  }
+  for(const [u,v] of [[1314,448],[1323,478],[1321,505]]){
+    const [x,z]=point([u,v]),y=elevation(x,z);
+    for(const d of [-.77,.77])box(iron,x,y+.248,z+d,.58,.47,.103,root);
+    for(let j=0;j<4;j++){
+      box(wood,x-.24+j*.16,y+.49,z,.148,.079,2.12,root);
+      box(wood,x-.33,y+.61+j*.139,z,.082,.122,2.12,root);
+    }
+    walls.push([x,z,.32,1.05,y+1.08]);
+  }
+}
+
 export function southPark(kit,walls){
   const {box,group,rock,cyl,tree,rod}=kit;
   const root=group();
   root.name='W07 south landing';
   const trail=paving(kit,root);
   shelter(kit,walls);
+  waterfrontGarden(kit,root,walls);
   function at(u,v){
     const [x,z]=point([u,v]);
     return [x,elevation(x,z),z];

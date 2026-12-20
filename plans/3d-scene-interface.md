@@ -614,3 +614,7 @@ version and gets a line in the change log below.
 
 - Added a two-way open chairlift from the northeast of Second Bridge park to the main peak, with a 55-second ride, seat bars, queue cancellation, two camera modes, automatic exits and instant reduced-motion travel. Both location menus include the lift and waterfall. No public API changes.
 - Moved the upper wheel 1.42 units back along the line to protect the pavilion approach. Verified trail clearances, summit stairs, both skyline views, boarding and return, and switching destinations during a ride. Full scene checks passed. Reviewed the ride and bay in the built-in browser.
+
+## Moshan woods and Second Bridge garden
+
+- Added four groves with grass along the west ridge, lake trail and southern shore. Extended the lower station landscaping with flowering trees, curved borders, benches and paths to the water. Tested the garden paths, cycling route, hiking trails and pavilion views. No API changes.

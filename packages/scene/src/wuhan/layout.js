@@ -39,6 +39,19 @@ export const islands=surveyIslands.map((island,i)=>i===0
   ?{...island,rim:[[-89.04,22.4],...island.rim.slice(1)]}:i===1?{...island,rim:hanyangRim}:i===2?{...island,holes:[eastLake]}:i===3
   ?{...island,rim:island.rim.map(atAirport)}:island);
 
+// Lowland woods fill the clearings between the trails and the outer lake.
+export const moshanWoods=[
+  '698,877 776,888 808,922 789,948 744,931',
+  '848,917 923,886 983,875 1105,865 1055,941 957,939',
+  '635,1041 729,1002 813,1058 813,1102 641,1068',
+  '862,1110 945,1060 982,979 1083,1008 1179,1079 1088,1116'
+].map(line);
+const landingGarden=line('1281,420 1336,401 1370,476 1344,563 1287,555 1309,510 1327,478 1282,458');
+export function parkGrass(x,z){
+  if(x>108&&z<7)return contains(landingGarden,x,z);
+  return x>17&&x<95&&z>47&&moshanWoods.some(loop=>contains(loop,x,z));
+}
+
 // Order is stable for the travel menu. A bridge heading always points towards its second bank.
 export const surveyCrossings=[
   ['长江大桥','149,889 549,966',6.8],
