@@ -481,7 +481,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(travel.subway.scene);
     kit.dispose();
   }
-  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
+  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,airportLink:crossings[3].name,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

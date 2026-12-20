@@ -359,6 +359,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       focus.set(x,overview?0:wuhan.elevation(x,z)+2,z);
       yaw=0;pitch=overview?PI/2:.94;distance=overview?wuhan.overview:name===wuhan.bridge?67:32;
       if(name===wuhan.bridge)pitch=.38;
+      if(name===wuhan.airportLink){yaw=-.72;pitch=1.21;distance=26}
       return;
     }
     const from=!instant&&mode==='orbit'&&!reduced.matches&&!followTram&&name!=='TTC loop'

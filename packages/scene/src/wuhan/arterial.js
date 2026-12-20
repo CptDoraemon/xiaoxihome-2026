@@ -67,6 +67,10 @@ function transitTraffic(kit){
 export function arterial(kit,flat){
   const {T,box}=kit;
   const vertices=[],tints=[],indices=[];
+  const link=bridges[3],dx=-sin(link.yaw),dz=-cos(link.yaw);
+  const endX=link.x+link.length*dx,endZ=link.z+link.length*dz;
+  const junction=route.reduce((a,b)=>hypot(a.x-endX,a.z-endZ)<hypot(b.x-endX,b.z-endZ)?a:b);
+
   // Build shared strips so the pavement bends through the turns without
   // seams between straight boxes. The raised verges belong to walkers.
   function band(left,right,y,color){
@@ -78,7 +82,8 @@ export function arterial(kit,flat){
         vertices.push(x,elevation(x,z)+y,z);
         tints.push(c.r,c.g,c.b);
       }
-      if(i)indices.push(n-2,n-1,n,n,n-1,n+1);
+      // Open both yellow edge lines where the airport road crosses the ring.
+      if(i&&(y!==.122||Math.abs(p.s-junction.s)>2.7))indices.push(n-2,n-1,n,n,n-1,n+1);
     }
   }
   for(let i=-3;i<3;i++)band(i*halfRoad/3,(i+1)*halfRoad/3,.102,0x45586c);
@@ -86,6 +91,25 @@ export function arterial(kit,flat){
     band(sign<0?-halfDeck:halfRoad,sign<0?-halfRoad:halfDeck,.127,0xdddbca);
     band(sign*2.01-.047,sign*2.01+.047,.122,0xfbc668);
   }
+  // Round the diagonal approach into the southbound street. A shallow
+  // bellmouth covers both kerbs, tapering back to the local road width.
+  const asphalt=new T.Color(0x45586c),street=new T.Color(0x627386);
+  for(let i=0;i<=32;i++){
+    const t=i/32,u=1-t;
+    const x=endX-6*dx*u*u,z=endZ-6*dz*u*u+5*t*t;
+    const a=Math.atan2(6*dz*u+5*t,6*dx*u);
+    const half=1.37-.07*t+.64*Math.sin(Math.PI*t)**2;
+    const n=vertices.length/3;
+    const color=asphalt.clone().lerp(street,Math.max(0,5*t-4));
+    for(const side of [-1,1]){
+      vertices.push(x-side*half*sin(a),.152,z+side*half*cos(a));
+      tints.push(color.r,color.g,color.b);
+    }
+    if(i)indices.push(n-2,n-1,n,n,n-1,n+1);
+  }
+  // Stop bars on the side roads leave the through lanes clear.
+  box(0xfff5d9,endX+.63,.164,endZ+2.46,1.08,.012,.12,flat);
+  box(0xfff5d9,endX-4.15*dx-.63*dz,.164,endZ-4.15*dz+.63*dx,1.08,.012,.12,flat).rotation.y=Math.atan2(dx,dz);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
@@ -99,6 +123,7 @@ export function arterial(kit,flat){
     [715,780],[1192,477]].map(p=>point(p));
   const crossings=stops.map(([x,z])=>route.reduce((a,b)=>
     hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s+2.3);
+  crossings[3]=junction.s+4.7;
   // Cross the riverside road toward the old street and the metro.
   for(const [x,z] of [point([658,827]),point([810,728]),point([958,645])]){
     crossings.push(route.reduce((a,b)=>hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s);
@@ -111,7 +136,7 @@ export function arterial(kit,flat){
   }
   for(let s=1;s<circuit;s+=3.25){
     if(s>bridgeStart-.4&&s<bridgeStart+bridges[0].length+.4)continue;
-    if(crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
+    if(Math.abs(s-junction.s)>3&&crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
   }
   for(const s of crossings)for(let j=-4;j<=4;j++)paint(s,j*.43,.26,1.04);
 

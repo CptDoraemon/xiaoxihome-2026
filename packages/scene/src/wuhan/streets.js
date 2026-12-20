@@ -1,6 +1,6 @@
 import {craneWalk} from './yuemachang.js';
 import {wusheng} from './wusheng.js';
-import {point,parcels,islands} from './layout.js';
+import {atAirport,point,parcels,islands} from './layout.js';
 import {elevation,sea,hikes,station} from './ring.js';
 
 const {hypot,cos,sin,atan2,PI}=Math;
@@ -85,7 +85,8 @@ function network(trails,...airport){
 // A4.7 surveyed the temporary airport service road. The finished hall
 // replaces it with a pedestrian forecourt on the same bridge landing.
 export const surveyStreets=()=>network(hikes.slice(0,4),['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
-export const streets=network(hikes,['access','277,195 265,194 256,201']);
+export const streets=network(hikes);
+streets.push({kind:'access',points:path('277,195 265,194 256,201').map(atAirport),width:styles.access[0]});
 
 export const metro=[
   ['武胜路',191,651],['江汉路',851,385],['螃蟹岬',997,664]

@@ -1,7 +1,7 @@
 // A4.1 is frozen. Subsequent surveys must use a separate version and file.
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {parcels as currentParcels,contains,islands,crossings,point,bankShift} from './src/wuhan/layout.js';
+import {parcels as currentParcels,contains,surveyIslands as islands,surveyCrossings as crossings,point,bankShift} from './src/wuhan/layout.js';
 import {surveyStreets,metro,docks,shelters as currentShelters,surface} from './src/wuhan/streets.js';
 import {route,halfDeck,halfRoad,sea,lakeLevels,circuit,ridges,summits} from './src/wuhan/ring.js';
 import {gaits,footMotion} from './src/locomotion.js';

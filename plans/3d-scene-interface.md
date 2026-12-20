@@ -544,3 +544,7 @@ version and gets a line in the change log below.
 ## Wuhan satellite approach
 
 - Orbit to Walk captures the rendered orbit, pulls back to a satellite view, then joins the rooftop opening at its initial vertical speed. Direct entry and flights unchanged. Tested wide and portrait overview and off-axis views, continuity and landing, full regression passed.
+
+## Tianhe link
+
+- Move Tianhe 6.54 units northwest along the existing axis, extend the bridge from 13.08 to 19.62 and round the Hankou approach into the side street. Preserve survey inputs separately. Runway, terminal, walking routes, bridge and bus regression passed.

@@ -12,7 +12,7 @@ export function point([u,v]){
 export function line(s){
   return s.split(' ').map(pair=>point(pair.split(',').map(Number)));
 }
-export const islands=[
+export const surveyIslands=[
   ['汉口','65,711 54,629 56,513 80,405 119,311 177,260 320,228 369,208 389,150 462,101 512,89 586,105 700,99 805,99 929,50 1068,44 1154,51 1187,87 1132,137 1102,197 1111,269 1063,321 1022,382 953,451 871,487 770,533 690,561 591,609 544,666 489,688 410,750 302,773 250,784 144,738 103,732',[
     '610,167 632,145 679,133 720,142 744,163 727,187 688,199 641,195 617,182',
     '770,159 804,132 849,136 888,151 894,172 876,191 819,201 784,185']],
@@ -22,8 +22,14 @@ export const islands=[
   ['天河机场','92,218 102,168 142,130 219,97 298,43 340,43 378,72 373,107 312,191 247,239 155,252 114,244',[]]
 ].map(([name,rim,holes])=>({name,rim:line(rim),holes:holes.map(line)}));
 
+// Extend the airport link by half a span along its original bearing.
+const airportOffset=[-31.5*unit,-34.5*unit];
+export const atAirport=([x,z])=>[x+airportOffset[0],z+airportOffset[1]];
+export const islands=surveyIslands.map((island,i)=>i===3
+  ?{...island,rim:island.rim.map(atAirport)}:island);
+
 // Order is stable for the travel menu. A bridge heading always points towards its second bank.
-export const crossings=[
+export const surveyCrossings=[
   ['长江大桥','149,889 549,966',6.8],
   ['江汉一桥','94,721 69,774',6.8],
   ['长江二桥','1093,254 1278,421',6.8],
@@ -37,6 +43,12 @@ export const crossings=[
   }
   const [[x,z],[u,v]]=ends,dx=u-x,dz=v-z;
   return {name,x,z,width,length:Math.hypot(dx,dz),yaw:Math.atan2(-dx,-dz)};
+});
+
+export const crossings=surveyCrossings.map((bridge,i)=>{
+  if(i!==3)return bridge;
+  const [x,z]=atAirport([bridge.x,bridge.z]);
+  return {...bridge,x,z,length:bridge.length*1.5};
 });
 
 export function contains(loop,x,z){
