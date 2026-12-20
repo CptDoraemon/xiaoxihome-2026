@@ -191,6 +191,131 @@ function musicians(kit,p){
   };
 }
 
+// The long face follows Jiqing Street. The diagonal returns along the river walk.
+function bagong(kit,root){
+  const {T,group,box,cyl,rod,ball}=kit;
+  const house=group(0,0,0,root);
+  house.name='巴公房子';
+  const cx=5.76,cz=2.61,r=.843;
+  const curve=Array.from({length:9},(_,j)=>{
+    const t=-PI/2+j*(PI/2+.846)/8;
+    return [cx+r*cos(t),cz+r*sin(t)];
+  });
+  const outline=[[.883,1.633],...curve,[1.382,7.306],[.043,6.633]];
+  const edges=outline.map(([x,z],i)=>{
+    const [u,v]=outline[(i+1)%outline.length],length=hypot(u-x,v-z);
+    return {x,z,u,v,length,nx:(v-z)/length,nz:(x-u)/length};
+  });
+  const shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,z)));
+  function slab(color,y,h){
+    const mesh=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false}),
+      new T.MeshStandardMaterial({color,roughness:1}));
+    mesh.rotation.x=PI/2;
+    mesh.position.y=y+h;
+    mesh.castShadow=mesh.receiveShadow=true;
+    house.add(mesh);
+  }
+  const clay=0x9f3926,terra=0xbc5935,buff=0xf4c798,roof=0x394149;
+  slab(clay,-.151,6.394);
+  slab(roof,6.243,.125);
+  for(const [i,{x,z,u,v,length:w}] of edges.entries()){
+    const face=group((x+u)/2,0,(z+v)/2,house);
+    face.rotation.y=Math.atan2(v-z,x-u);
+    const rounded=i>=1&&i<=8;
+    for(const y of [.23,2.28,4.208,6.183]){
+      box(buff,0,y,.035,w+.056,.114,.165,face);
+      box(terra,0,y-.104,.023,w+.043,.089,.129,face);
+    }
+    if(rounded)continue;
+    box(terra,0,6.452,0,w,.329,.141,face);
+    box(buff,0,6.638,0,w+.099,.075,.218,face);
+    const count=Math.max(1,Math.round(w/1.39)),step=w/count;
+    for(let j=0;j<count;j++){
+      const a=(j+.5)*step-w/2;
+      const door=(i===10||i===11&&j===1);
+      for(let k=0;k<3;k++){
+        const y=1.08+k*1.93;
+        if(k===0&&door){
+          box(buff,a,1.089,.083,1.088,2.115,.188,face);
+          box(jade,a,1.019,.188,.901,2.034,.085,face);
+          for(const s of [-1,1]){
+            box(light,a+s*.202,1.342,.238,.337,.814,.028,face);
+            box(brass,a+s*.074,.812,.258,.037,.256,.033,face);
+          }
+          box(roof,a,2.106,.331,1.22,.068,.686,face).rotation.x=.135;
+        }else{
+          const w0=step*.515;
+          box(iron,a,y,.038,w0,1.217,.108,face);
+          box((j+2*k+i)%4===0?0x385062:'!#ffbe6d',a,y,.102,w0-.094,1.111,.035,face);
+          box(iron,a,y,.13,.046,1.161,.044,face);
+          box(iron,a,y+.212,.128,w0,.045,.047,face);
+          box(buff,a,y-.642,.104,w0+.204,.085,.226,face);
+          for(let m=-3;m<=3;m++){
+            box(m===0?buff:terra,a+m*w0*.152,y+.708-.016*m*m,.084,w0*.149,.187,.169,face).rotation.z=-m*.164;
+          }
+        }
+        const col=a-step/2+.066;
+        box(terra,col,y+.122,.069,.137,1.824,.155,face);
+        for(const dy of [-.623,.615])box(buff,col,y+.122+dy,.094,.166,.074,.189,face);
+        if(k>0&&(j+i)%3===0&&w>2){
+          box(buff,a,y-.617,.263,step*.92,.083,.566,face);
+          for(let n=-4;n<=4;n++)box(iron,a+n*step*.106,y-.359,.514,.027,.487,.032,face);
+          for(const h of [-.473,-.12])box(iron,a,y+h,.514,step*.911,.043,.046,face);
+          for(const s of [-1,1])rod(iron,[a+s*step*.431,y-.12,.516],[a+s*step*.431,y-.12,0],.024,face);
+        }
+      }
+      if(j%2===0){
+        box(terra,a,6.496,.019,.254,.461,.248,face);
+        box(buff,a,6.748,.019,.314,.083,.293,face);
+      }
+    }
+  }
+  const tip=group(cx,0,cz,house);
+  tip.rotation.y=PI/2+.362;
+  cyl(clay,0,3.232,0,r,6.522,r,tip);
+  for(const h of [.22,2.28,4.208,6.183,6.508])cyl(buff,0,h,0,r+.105,.123,r+.105,tip);
+  for(let j=-1;j<=1;j++){
+    const a=j*.764,face=group(r*sin(a),0,r*cos(a),tip);
+    face.rotation.y=a;
+    for(const y of [1.068,3.011,4.951]){
+      box(iron,0,y,0,.507,1.252,.081,face);
+      box(light,0,y,.052,.432,1.155,.035,face);
+      box(iron,0,y,.097,.031,1.19,.042,face);
+      box(iron,0,y+.202,.091,.462,.04,.044,face);
+      box(buff,0,y-.661,.064,.584,.089,.18,face);
+      box(buff,0,y+.679,.07,.568,.141,.169,face);
+      box(terra,.302,y,.022,.088,1.497,.123,face);
+    }
+    if(j!==0)ball(light,0,1.748,.265,.078,.105,.078,face);
+  }
+  // Flared metal cap and finial above the rounded bay.
+  const profile=[[6.55,1.039],[6.719,.956],[6.912,.818],[7.245,.764],[7.519,.641],[7.737,.346],[7.944,.069]];
+  const cap=new T.Mesh(new T.LatheGeometry(profile.map(([y,r])=>new T.Vector2(r,y)),16),
+    new T.MeshStandardMaterial({color:roof,flatShading:true}));
+  tip.add(cap);
+  for(let i=1;i<profile.length;i++){
+    const [y,b]=profile[i-1],[top,t]=profile[i];
+    for(let j=0;j<12;j++){
+      const a=j*PI/6;
+      rod(0x706657,[b*sin(a),y,b*cos(a)],[t*sin(a),top,t*cos(a)],.018,tip);
+    }
+  }
+  cyl(brass,0,8.036,0,.033,.454,.033,tip);
+  ball(brass,0,8.212,0,.086,.089,.086,tip);
+  for(const [x,z] of [[1.221,2.507],[1.006,5.775],[3.368,2.659]]){
+    box(clay,x,6.797,z,.452,.938,.382,house);
+    box(buff,x,7.22,z,.536,.097,.467,house);
+    box(roof,x,7.306,z,.444,.088,.343,house);
+  }
+  // Use the same convex footprint for walker clearance and camera clipping.
+  return (x,z,y=0)=>{
+    const u=x-ox,v=z-oz;
+    if(u<-.38||u>7.1||v<1.2||v>7.8||y>8.46)return true;
+    if(y>6.87)return hypot(u-cx,v-cz)>1.23;
+    return edges.some(e=>(u-e.x)*e.nx+(v-e.z)*e.nz>.36);
+  };
+}
+
 export function oldHankou(kit,walls,body){
   const {group,box,ball,cyl,rod,rock}=kit;
   const root=group(ox,.118,oz),near=group(0,0,0,root);
@@ -221,8 +346,7 @@ export function oldHankou(kit,walls,body){
   building(-.195,-5.594,3.848,4.294,2,0xc58153);
   building(3.973,-5.45,4.383,4.442,3,brick);
   building(8.149,-5.692,3.855,4.056,2,0xab6a46);
-  building(3.537,2.923,4.069,2.019,2,0x907768);
-  building(1.319,5.516,2.202,2.214,3,brick);
+  const clear=bagong(kit,root);
   // Pavement follows the turn of the public lane. Keep the eastern end open.
   for(const [x,z,w,d] of [[1.402,-.715,16.77,5.73],[-.842,4.542,5.148,5.048],[-4.599,6.689,4.654,2.554]]){
     box(0xcab194,x,-.087,z,w,.142,d,root);
@@ -232,10 +356,12 @@ export function oldHankou(kit,walls,body){
     if((x<-2.852&&z>-2.19)||(x>6.22&&z>1.2-(x-6.22)))continue;
     box([0xb8a999,0xbfae98,0xc7b69e][(j*5+k*7)%3],x,-.031,z,.426,.059,.419,near);
   }
-  for(const [x,z,name,color] of [[-4.45,-3.253,'老汉口茶馆',jade],[-.195,-3.413,'吉庆街',red],[3.973,-3.197,'鲜鱼糊汤粉',red],[8.149,-3.63,'江城大排档',jade]]){
+  for(const [x,z,name,color] of [[-4.45,-3.253,'老汉口茶馆',jade],[-.195,-3.413,'',red],[3.973,-3.197,'鲜鱼糊汤粉',red],[8.149,-3.63,'江城大排档',jade]]){
     const p=group(x,0,z,root);
-    box(color,0,2.618,.203,3.406,.634,.226,p);
-    label(kit,p,name,0,2.617,.333,name==='吉庆街'?2.153:2.837,color===red?'#991e19':'#123e40','#ffe59c',name==='吉庆街'?141:104);
+    if(name){
+      box(color,0,2.618,.203,3.406,.634,.226,p);
+      label(kit,p,name,0,2.617,.333,2.837,color===red?'#991e19':'#123e40','#ffe59c',104);
+    }
     for(let k=-6;k<=6;k++){
       box(k%2?cream:color,k*.268,2.165,.473,.265,.046,.914,p).rotation.x=.28;
       box(k%2?cream:color,k*.268,1.978,.904,.265,.139,.043,p);
@@ -249,29 +375,20 @@ export function oldHankou(kit,walls,body){
       ball(light,s*1.44,1.973,.79,.104,.123,.104,p);
     }
   }
-  for(const [x,z,yaw,name] of [[-2.419,3.121,PI/2,'南京路'],[.106,4.186,PI,'吉庆街']]){
-    const p=group(x,0,z,root);
-    p.rotation.y=yaw;
+  {
+    const p=group(-2.419,0,3.121,root);
+    p.rotation.y=PI/2;
     cyl(iron,0,1.246,0,.039,2.5,.039,p);
-    for(const s of [-1,1])label(kit,p,name,0,2.32,s*.064,1.21,'#164e75','#fff7df',169).rotation.y=s>0?0:PI;
-    block(x,z,.056,.056);
+    for(const s of [-1,1])label(kit,p,'南京路',0,2.32,s*.064,1.21,'#164e75','#fff7df',169).rotation.y=s>0?0:PI;
+    block(-2.419,3.121,.056,.056);
   }
-  for(const [x,z] of [[-5.075,5.797],[-2.438,1.58],[.263,6.876],[6.359,-2.543]]){
+  for(const [x,z] of [[-5.075,5.797],[-2.438,1.58],[6.359,-2.543]]){
     const p=group(x,0,z,near);
     cyl(wood,0,1.424,0,.112,2.84,.112,p);
     cyl(sand,0,.191,0,.359,.386,.359,p);
     for(let i=0;i<9;i++)rock([0x4b7040,0x6e9239,0x326340][i%3],.569*cos(i*2.4),2.979+.165*(i%4),.632*sin(i*2.4),.825,.881,.797,p);
     block(x,z,.357,.357,true);
   }
-  // Opposite the food stalls, a balcony and striped canvas shade the windows.
-  for(let j=0;j<16;j++){
-    const x=1.666+j*.249;
-    box(j%2?jade:cream,x,2.206,1.583,.247,.058,.742,root).rotation.x=-.32;
-    box(j%2?jade:cream,x,2.029,1.238,.247,.148,.049,root);
-    box(iron,x,3.132,1.536,.037,.698,.038,root);
-  }
-  box(cream,3.537,2.802,1.701,4.106,.096,.55,root);
-  box(iron,3.537,3.481,1.532,4.106,.061,.065,root);
   const bulbs=group(0,0,0,near);
   for(const x of [1.037,2.719,4.419,6.744]){
     const at=i=>[x+i*(x>6?-.112:.049),3.4+.55*((i-6)/6)**2,(x>6?-3.7:-3.42)+i*(x>6?.482:.459)];
@@ -302,6 +419,7 @@ export function oldHankou(kit,walls,body){
   const close=()=>hypot(body.position.x-ox-1.346,body.position.z-oz+1.954)<3.13;
   function reset(){active=false;player.stop()}
   return {
+    clear,
     get active(){return active},
     action(){return active?'结束听曲':evening&&close()?'听曲':''},
     interact(){

@@ -336,7 +336,9 @@ async function createView(){
         [[-1.86,1.625,.773],[3.424,1.43,-.812]],
         [[1.487,1.345,.43],[1.346,1.226,-1.84]],
         [[5.94,1.64,.019],[10.64,1.32,2.189]],
-        [[8.564,17.74,16.127],[.98,1.227,0]]
+        [[8.564,17.74,16.127],[.98,1.227,0]],
+        [[12.818,1.874,-.256],[4.129,3.667,3.37]],
+        [[9.723,15.69,7.47],[2.985,2.977,3.681]]
       ][oldView()];
       camera.position.set(x+eye[0],eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],aim[1],z+aim[2]);
@@ -756,7 +758,10 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     status.textContent='载入失败 · '+error.message;
   }
 });
-if(location.hash==='#hankou')tabs[19].click();
+if(location.hash==='#bagong'){
+  tabs[19].click();
+  document.querySelectorAll('#hankou button')[6].click();
+}else if(location.hash==='#hankou')tabs[19].click();
 else if(location.hash==='#xinhua'){
   tabs[18].click();
   document.querySelectorAll('#promenade button')[11].click();

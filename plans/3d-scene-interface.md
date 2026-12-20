@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H07 corner · The Wuhan preview uses the same triangular facade boundary for camera and walking clearance at Bagong House. No host API change.
+
 H07 · Wuhan preview adds an optional street performance using the existing interaction prompt. The short instrumental loop is synthesised on request and stops on pause. No host API change.
 
 H11 crossing · Narrower stairs and deck with one stone bollard per corner and open stair approaches. Preview geometry and collisions only.

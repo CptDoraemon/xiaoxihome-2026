@@ -1108,6 +1108,8 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=0;i<n;i++)city.move(dx/n,dz/n,0,1/60,false);
       assert.ok(Math.hypot(pos.x-x-u,pos.z-z-v)<.005,'H07 path blocked at '+[u,v,pos.x-x,pos.z-z]);
     }
+    for(const [u,v] of [[1,6],[3,3],[5.76,2.61]])assert.ok(!city.clear(x+u,z+v),'Bagong footprint');
+    for(const [u,v] of [[-.86,5],[4,5.66],[6.99,2.61]])assert.ok(city.clear(x+u,z+v),'Bagong perimeter');
     walkTo(-1.82,6.44);walkTo(0,0);walkTo(1.346,.031);
     hankou.update(1);assert.equal(hankou.action(),'');
     hankou.update(.16);assert.equal(hankou.action(),'听曲');
