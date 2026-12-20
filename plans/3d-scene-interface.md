@@ -460,3 +460,7 @@ version and gets a line in the change log below.
 ## C33 · East Lake boardwalk
 
 - W09 adds a two-ended timber walk, a widened overlook with two seats, lotus beds and a signed north-shore path back to Pangxiejia station. E sits or stands and walking releases the seat. Review at /packages/scene/wuhan-review.html#boardwalk. Preview only, no public handle changes.
+
+## C34 · Moshan west ridge
+
+- W10 replaces placeholder steps with fitted stone stairs, forest and a switchback to a rock overlook. Use E to view the Yangtze bridge, E or movement to leave. Check the climb, return and five bridge sightlines. Review at /packages/scene/wuhan-review.html#ridge. Local preview only.

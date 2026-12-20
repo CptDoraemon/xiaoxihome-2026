@@ -175,6 +175,7 @@ export function buildStreets(kit,flat,solid,walls,links){
   const [northX,northZ]=point([830,263]);
   for(const {points,kind,width} of streets){
     const [,tint,y]=styles[kind];
+    if(kind==='trail'&&points[0][0]===hikes[3][0][0]&&points[0][1]===hikes[3][0][1])continue;
     if(kind==='lane'&&points[0][0]===northX&&points[0][1]===northZ)continue; // custom pavers and footbridge
     for(const [i,[x,z]] of points.entries()){
       const prev=points[i-1];

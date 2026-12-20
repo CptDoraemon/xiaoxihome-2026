@@ -484,6 +484,44 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('C33 W09 boardwalk, seats, north metro path and return passed');
   }
+  {
+    const {ridge,body:{position:p}}=city;
+    const go=([x,z,y])=>{
+      for(let n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.042);n>0;n--){
+        const h=p.y;
+        city.move((x-p.x)/n,(z-p.z)/n,0,1/60,false);
+        assert.ok(Math.abs(p.y-h)<.13,'W10 discontinuity '+[p.x,p.z,h,p.y]);
+      }
+      assert.ok(Math.hypot(p.x-x,p.z-z)<.005&&Math.abs(p.y-y-.12)<.035,'W10 landing '+[x,z,y,p.x,p.z,p.y]);
+    };
+    city.spawn('W10 磨山西岭');
+    const ascent=[...ridge.trail.slice(0,3),...ridge.turns,[47,72,11.12]];
+    const west=city.scene.getObjectByName('磨山西岭');
+    const down=new T.Vector3(0,-1,0);
+    for(let i=1;i<ascent.length;i++){
+      const [x,z]=ascent[i-1],[u,v]=ascent[i];
+      for(let j=0;j<=24;j++){
+        const a=x+(u-x)*j/24,b=z+(v-z)*j/24,h=ridge.surface(a,b)??elevation(a,b);
+        const ray=new T.Raycaster(new T.Vector3(a,h+2.12,b),down,0,1.81);
+        assert.equal(ray.intersectObject(west,true).length,0,'Clear W10 steps at '+[a,b]);
+      }
+    }
+    ascent.forEach(go);
+    assert.equal(ridge.action(),'远眺长江大桥');
+    ridge.interact();
+    const cam=new T.PerspectiveCamera(63,16/9);
+    assert.ok(ridge.frame(cam)&&cam.fov===23);
+    const b=crossings[0];
+    for(const f of [.05,.25,.5,.75,.94]){
+      const dir=new T.Vector3(b.x-f*b.length*Math.sin(b.yaw),2.65,b.z-f*b.length*Math.cos(b.yaw)).sub(cam.position);
+      const ray=new T.Raycaster(cam.position,dir.clone().normalize(),.1,dir.length()-2);
+      assert.ok(!ray.intersectObject(city.scene,true).some(hit=>hit.object.visible&&hit.object.material?.visible),'W10 sightline '+f);
+    }
+    ascent.reverse().forEach(go);
+    assert.equal(ridge.action(),undefined);
+    ridge.trail.forEach(go);
+    console.log('C34 west ridge, overlook climb and bridge sightlines passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

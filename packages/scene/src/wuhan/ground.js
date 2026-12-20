@@ -1,3 +1,4 @@
+import {westTurf} from './west-ridge.js';
 import {stairOpening} from './pangxiejia.js';
 import {line,islands,parcels,contains} from './layout.js';
 import {elevation,sea,lakeLevels} from './ring.js';
@@ -52,7 +53,7 @@ export function ground(T,kit){
         }
       }
       for(const p of [a,b,c]){
-        const h=elevation(p.x,p.y);
+        const h=westTurf(p.x,p.y,elevation(p.x,p.y));
         vertices.push(p.x,y+h,p.y);
         if((h>.3&&!y)||(hillside&&h>1.81))tints.push(.17,.38,.19);
         else tints.push(color.r,color.g,color.b);
