@@ -388,6 +388,21 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('H04','H05');
   walkRoute('H11','H07','H20');
   walkRoute('H16','H17','H14');
+  {
+    const {site}=city.grocery;
+    const [x,y,z]=site(0,0);
+    for(const side of [-1,1]){
+      assert.ok(!city.clear(x-2,z+side*1.94)&&!city.clear(x+2.52,z+side*1.62));
+      assert.ok(city.clear(x+side*4.15,z-3.3));
+      city.body.position.set(x-7*side,y,z);
+      for(let j=0;j<280;j++){
+        city.move(side*.05,0,0,1/60,false);
+        if(Math.abs(city.body.position.x-x)<4.9)assert.ok(Math.abs(city.body.position.y-y)<.01);
+      }
+      assert.ok(Math.abs(city.body.position.x-x-7*side)<.01);
+    }
+    console.log('C21 supermarket, both doorways, produce and checkout passed');
+  }
   const [x,z]=entry('H16');
   assert.equal(x,entry('H12')[0]);
   assert.equal(x,entry('H08')[0]);

@@ -18,7 +18,6 @@ const masses={
  H03:[[942,134,35,63,57],[1027,112,43,50,44],[1053,180,30,42,32],[992,175,41,25,18]],
  H04:[[260,320,79,14,15],[251,341,112,19,13],[208,329,16,14,12]],
  H05:[[398,281,29,13,4],[516,327,18,15,5]],
- H17:[[284,659,63,28,9],[284,709,60,23,10]],
  W06:[[1094,607,14,17,33],[1135,578,22,25,45]],
  W08:[[841,882,25,16,5]]
 };
@@ -36,16 +35,6 @@ export function buildStudy(T,kit){
     walls.push([x,z,w*unit/2,d*unit/2,h]);
   }
   for(const list of Object.values(masses))for(const m of list)volume(...m);
-  // Temporary entrance until the supermarket pass.
-  for(const [label,u,v,w,angle] of [
-    ['家乐福',329,683,3.5,Math.PI/2]
-  ]){
-    const [x,z]=point([u,v]),gate=group(x,elevation(x,z),z);
-    gate.rotation.y=angle;
-    for(const side of [-1,1])box(white,side*(w/2-.08),1.2,0,.14,2.4,.24,gate);
-    box(roof,0,2.38,0,w+.23,.19,.64,gate);
-    sign(label,0,2.04,.15,w,gate);
-  }
   function grove([x,z],size=1){
     if(roadDistance(x,z)<3.6||streets.some(({points,width})=>points.some(([u,v],i)=>{
       if(!i)return false;
@@ -142,7 +131,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H19','H20','W02','W03','W04','W05'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H17','H19','H20','W02','W03','W04','W05'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

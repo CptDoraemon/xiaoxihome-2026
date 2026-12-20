@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H17 · Preview adds a walk-through supermarket between Wusheng and Liuduqiao. No host API change.
+
 A4.7 · Wider Wuhan channel and longer Second Bridge in preview. No host API change.
 
 W05 · The Wuhan preview adds a walkable first flight at the metro entrance and a separate bus shelter. No host API change.
