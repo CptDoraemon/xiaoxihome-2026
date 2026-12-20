@@ -1,3 +1,4 @@
+import {corridor} from './lift-route.js';
 import {elevation} from './ring.js';
 import {streets} from './streets.js';
 import {land} from './ground.js';
@@ -16,7 +17,7 @@ export function eastForest(kit,walls){
   const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<550;i++){
     const x=95+26*rnd(),z=8+45*rnd();
-    if(!land(x,z)||!contains(outline,x,z)||x>111&&z>39&&z<43)continue;
+    if(corridor(x,z)||!land(x,z)||!contains(outline,x,z)||x>111&&z>39&&z<43)continue;
     let gap=Infinity;
     for(const s of segments){
       const a=x-s.x,b=z-s.z,t=Math.max(0,Math.min(1,(a*s.dx+b*s.dz)*s.inv));

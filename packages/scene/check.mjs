@@ -667,6 +667,42 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(city.scene.getObjectByName('磨山瀑布'));
   }
   {
+    const {world,length}=await import('./src/wuhan/lift-route.js');
+    const t=city.travel,p=city.body.position;
+    city.spawn('磨山索道');
+    t.update(.5,false);
+    t.interact();
+    assert.equal(t.action(),'取消候车');
+    t.interact();
+    assert.ok(!t.locked);
+    for(const action of ['乘索道上山','乘索道下山']){
+      assert.equal(t.action(),action);
+      t.interact();
+      let frames=0;
+      for(let i=0;i<1930&&t.locked;i++){
+        t.update(1/30,false);
+        if(!t.lift.riding)continue;
+        assert.ok(p.y-city.elevation(p.x,p.z)>.42,'Chair clearance');
+        frames++;
+      }
+      assert.ok(!t.locked&&Math.abs(frames-1650)<2);
+    }
+    t.interact(true);
+    assert.equal(t.action(),'乘索道下山');
+    for(const [x,z] of [world(-2.12,length+.6),world(1.1,length+.64),world(.8,length+2.46),[94.96,48.076]]){
+      const dx=(x-p.x)/70,dz=(z-p.z)/70;
+      for(let i=0;i<70;i++)city.move(dx,dz,0,.02,true);
+      assert.ok(Math.hypot(p.x-x,p.z-z)<.01);
+    }
+    assert.ok(Math.abs(p.y-17.12)<.02);
+    city.spawn('磨山索道');
+    t.interact();
+    t.update(12,false);
+    city.spawn('磨山瀑布');
+    assert.ok(!t.locked);
+    console.log('Moshan chairlift, return, summit steps and transfer passed');
+  }
+  {
     const {travel:t,body:{position:p}}=city;
     for(const [x,z] of t.racks){
       p.set(x,city.elevation(x,z)+.12,z+1);

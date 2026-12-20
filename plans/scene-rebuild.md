@@ -1138,3 +1138,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Cut an east-facing bay into the active island, sharing East Lake water with a two-stage fall. Extended the main south slope and eastern woods. Three timber crossings reconnect the loops, with a cantilevered viewing deck at the outlet.
 - Kept the original parcel and trail data for the A4.7 survey. Checked chamber and tower sightlines, ring access, return walks on each footbridge and water exclusion. Scene API unchanged.
+
+## Moshan 04 - chairlift and summit landing
+
+- Added a two-way open chairlift from the northeast of Second Bridge park to the main peak, with a 55-second ride, seat bars, queue cancellation, two camera modes, automatic exits and instant reduced-motion travel. Both location menus include the lift and waterfall. No public API changes.
+- Moved the upper wheel 1.42 units back along the line to protect the pavilion approach. Verified trail clearances, summit stairs, both skyline views, boarding and return, and switching destinations during a ride. Full scene checks passed. Reviewed the ride and bay in the built-in browser.

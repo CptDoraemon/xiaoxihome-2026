@@ -91,7 +91,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const rice=friedRice(kit,walls,body);
   const middle=secondary(kit,walls,avatar);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
-  const travel=mobility(kit,avatar);
+  const travel=mobility(kit,avatar,walls);
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
@@ -132,6 +132,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):facing];
   }
   places['W05A 公寓']=[...suite.world(-5,-1.51),suite.yaw-PI/2];
+  places['磨山索道']=[...travel.lift.lower,Math.PI-.31];
+  places['磨山瀑布']=[123.49,41.776,.044];
   places['铁门关']=[-65.91,45.7,PI];
   places['南岸嘴']=[-53.6,41.8,-PI/3];
   places['龟山电视塔']=[-78.4,49.6,PI/2];
@@ -218,7 +220,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     flatVisit.spawn();
     tower.reset();
     avatar.reset();
-    p.set(x,elevation(x,z)+.12,z);
+    p.set(x,(bayFloor(x,z)??elevation(x,z))+.12,z);
     body.rotation.y=yaw+PI;
     return yaw;
   }
@@ -463,7 +465,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     pulse.value+=reduced?0:dt;
     traffic(pulse.value);
     if(!walk&&travel.locked)travel.reset();
-    travel.update(walk?elapsedSeconds:0,reduced);
+    travel.update(elapsedSeconds,reduced,walk);
     if(!reduced){park.animate(pulse.value);plaza.animate(pulse.value)}
     elapsed+=dt;
     water.clock.value+=dt*(reduced?.4:1);
@@ -495,7 +497,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     kit.dispose();
   }
   return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,airportLink:crossings[3].name,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
-    get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
+    get location(){return travel.lift.active?'磨山索道':travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};

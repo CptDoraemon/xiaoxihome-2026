@@ -9,20 +9,20 @@ export const wuhanGroups=[
   ]],
   ['汉阳',['龟山电视塔','铁门关','南岸嘴']],
   ['武昌',['W01 黄鹤楼','W02 阅马场','W03 老街与小吃','W04 中华路码头','W05 螃蟹岬','W05A 公寓','W06 桥头公园','W07 二桥南口']],
-  ['东湖与磨山',['W08 东湖驿站','W09 东湖栈道','W10 磨山西岭','W11 磨山观景亭','W12 东岭森林']]
+  ['东湖与磨山',['磨山索道','磨山瀑布','W08 东湖驿站','W09 东湖栈道','W10 磨山西岭','W11 磨山观景亭','W12 东岭森林']]
 ];
 
 const categories={
   camera:['Overview','Lake skyline','Spin'],
   school:['York University','H06','H08'],
-  'tram-front':['GO Station','TTC loop','H16','W02','W05'],
+  'tram-front':['磨山索道','GO Station','TTC loop','H16','W02','W05'],
   stadium:['Rogers Centre'],
   landmark:['龟山电视塔','铁门关','City Hall','CN Tower','Aquarium','H07','H15','W01','W11'],
   bridge:['Equinox','长江大桥','江汉一桥','晴川桥','长江二桥','机场联络桥','W07'],
   house:['Cabin','H13','W05A'],
   plane:['Airport','天河机场'],
   ferry:['Marina','H19','W04'],
-  park:['南岸嘴','Hiking Island','Centre Island','Niagara','H02','H05','H20','W06','W08','W09','W10','W12'],
+  park:['磨山瀑布','南岸嘴','Hiking Island','Centre Island','Niagara','H02','H05','H20','W06','W08','W09','W10','W12'],
   shop:['H04','H09','H11','H17'],
   food:['H10','H12','W03'],
   parking:['Car park'],

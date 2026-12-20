@@ -67,6 +67,12 @@ function cascade({T,box,rock,group,animate},root){
     rock(i%2?0x807a69:0x716b64,u,-2.65,side*(span*.55+.35+sin(i)*.17),.86,3.8-u*.94,.76,p);
     rock(0x5f8952,u,.84-u*.95,side*(span*.55+.42),.68,.3,.62,p);
   }
+  // Fan out into boulders below the lip of the stone embankment.
+  for(const side of [-1,1])for(let i=0;i<8;i++){
+    const d=span*.5+1.1+i*.54, h=1.1+.64*cos(i*2.16+side);
+    rock(i%2?0x706c65:0x8a8274,.8+.54*sin(i),-5+.43*h,side*d,1.25,h,.88,p);
+    rock(0x716e62,1.9+.46*cos(i),-4.93,side*d,.84,h*.48,.72,p);
+  }
   const drops=[];
   for(const [start,y,end,bottom] of [[-.12,0,1.38,-2.07],[1.32,-2.07,3.45,sea-lake-.13]]){
     box(0x696257,(start+end)/2,bottom-.42,0,end-start,.78,span+.4,p);

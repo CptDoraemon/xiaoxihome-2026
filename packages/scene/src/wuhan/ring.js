@@ -1,3 +1,4 @@
+import {terrace} from './lift-route.js';
 import {southBank,hillside} from './hanyang-ground.js';
 import {roundRoute,hubY} from './roundabout.js';
 import {point,crossings as spans,bankShift,southShift} from './layout.js';
@@ -148,6 +149,7 @@ export function buildRing(crossings,shift){
   }
   function elevation(x,z){
     let y=terrain(x,z);
+    if(shift&&x>87&&z>36)y=terrace(x,z,y);
     if(shift&&x>=-77&&x< -47&&z>=37){
       if(z>=56.45&&z<=64.3)return 2;
       return hillside(x,z,southBank(x,z,y));

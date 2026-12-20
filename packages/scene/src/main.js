@@ -373,6 +373,8 @@ async function start(T,root,options,stage,abort,directWuhan){
       }
       if(name==='铁门关'){focus.set(-63.41,1.8,50);yaw=2.85;pitch=.31;distance=20}
       if(name==='汉阳转盘'){focus.set(-91,1.6,59.92);yaw=-.6;pitch=.97;distance=29}
+      if(name==='磨山瀑布'){focus.set(122.6,-1.55,38.2);yaw=1.07;pitch=.43;distance=21}
+      if(name==='磨山索道'){focus.set(103,8.9,20);yaw=1.13;pitch=.38;distance=44}
       if(name==='晴川桥'){yaw=1.21;pitch=.45;distance=28}
       if(name===wuhan.airportLink){yaw=-.72;pitch=1.21;distance=26}
       return;
@@ -589,7 +591,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(mode==='walk'&&!height){
         if(wuhan.travel.action()){
           clearMovement();
-          const facing=wuhan.travel.interact();
+          const facing=wuhan.travel.interact(reduced.matches);
           if(Number.isFinite(facing)){yaw=facing;pitch=.09}
         }else if(wuhan.atGate())depart();
         else if(wuhan.pavilion.action()){

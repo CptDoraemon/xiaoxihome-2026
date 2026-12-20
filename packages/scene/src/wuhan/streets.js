@@ -92,6 +92,7 @@ loop.splice(8,1,point([1164,796]),point([1173,742]));
 export const crossingsOnLake=[
   [loop[8],loop[9],0,2.18],[hikes[1][2],hikes[1][3],7,1.98],[hikes[0][10],hikes[0][11],4,2.05]
 ];
+streets.push({kind:'access',points:path('1229,473 1243,481 1261,476 1284,486'),width:1.8});
 streets.push({kind:'access',points:path('277,195 265,194 256,201').map(atAirport),width:styles.access[0]});
 
 export const metro=[
