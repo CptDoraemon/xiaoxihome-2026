@@ -618,3 +618,7 @@ version and gets a line in the change log below.
 ## Moshan woods and Second Bridge garden
 
 - Added four groves with grass along the west ridge, lake trail and southern shore. Extended the lower station landscaping with flowering trees, curved borders, benches and paths to the water. Tested the garden paths, cycling route, hiking trails and pavilion views. No API changes.
+
+## Wuchang lake-facing shops
+
+- Added rear entrances, framed glazing, planters and sills at Yuemachang and Pangxiejia. Kept the steamer windows and the corner's second frontage. Replaced the pastry counter there with a dot-matrix LED soup sign, four clay pots and a nearby steam effect respecting reduced motion. No API changes.

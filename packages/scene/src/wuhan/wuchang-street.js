@@ -18,6 +18,37 @@ function site(u,v,h=0){
 function shop(kit,p,w,d,levels,tint,name,index){
   structure(kit,p,w,d,levels,tint);
   frontage(kit,p,w,levels,name,index);
+  // The corner has a second storefront facing the road.
+  if(index===3)return;
+  const {group,box,rock}=kit,back=group(0,0,-d,p);
+  back.rotation.y=PI;
+  box(slate,0,.045,.026,w-.04,.56,.094,back);
+  if(index!==0){
+    const door=index%2?-.24:.24;
+    box(dark,door*w,1.025,.07,.947,2.15,.137,back);
+    box(wood,door*w,.68,.158,.77,1.19,.065,back);
+    box(amber,door*w,1.64,.153,.78,.643,.052,back);
+    box(wood,door*w,1.64,.201,.047,.66,.054,back);
+    box(slate,door*w,2.18,.173,1.24,.09,.393,back).rotation.x=.16;
+    box(dark,-door*w,1.46,.063,.97,.967,.126,back);
+    for(let k=-1;k<=1;k++)box(0x486065,-door*w+k*.284,1.46,.143,.232,.787,.06,back);
+  }
+  for(let j=0;j<levels;j++){
+    const y=3.568+j*1.89;
+    box(wood,0,y-.853,.052,w-.01,.102,.133,back);
+    for(const side of [-1,1]){
+      const x=side*w*.226;
+      box(dark,x,y,.062,.886,1.175,.135,back);
+      box((index+side+j)%3?0x3a5559:amber,x,y,.144,.743,1.036,.054,back);
+      for(const dx of [-.178,0,.178])box(wood,x+dx,y,.192,.033,1.053,.051,back);
+      for(const dy of [-.295,.287])box(wood,x,y+dy,.187,.769,.046,.042,back);
+      box(0xb8a38d,x,y-.63,.128,.966,.099,.307,back);
+      if(side===(index%2?1:-1)){
+        box(rim,x,y-.483,.191,.694,.182,.187,back);
+        for(let k=-2;k<=2;k++)rock(k%2?0x599040:0x779d46,x+k*.126,y-.333,.212,.124,.143,.135,back);
+      }
+    }
+  }
 }
 function structure(kit,p,w,d,levels,tint){
   const {box,cyl,group,rod,rock,ball}=kit,h=2.68+levels*1.89;
@@ -67,6 +98,28 @@ function frontage(kit,p,w,levels,name,index){
   if(!index)return;
   box(wood,0,.383,.447,w*.757,.777,.493,p);
   box(ivory,0,.814,.448,w*.811,.087,.584,p);
+  if(index===9){
+    const clay=0x312825;
+    for(let j=0;j<4;j++){
+      const x=(j-1.5)*.58;
+      cyl(0x553c30,x,.889,.458,.226,.061,.213,p);
+      cyl(clay,x,1.046,.458,.204,.286,.157,p);
+      cyl(0x493631,x,1.182,.458,.22,.056,.216,p);
+      for(const side of [-1,1])box(clay,x+side*.224,1.129,.458,.089,.053,.123,p);
+      if(j!==1){
+        cyl(clay,x,1.24,.458,.101,.061,.214,p);
+        ball(0x291f1d,x,1.294,.458,.054,.045,.054,p);
+      }else{
+        cyl(0xb35f2c,x,1.214,.458,.189,.018,.189,p);
+        for(const a of [-.086,.061]){
+          cyl(0xf2c993,x+a,1.236,.491,.058,.032,.058,p);
+          for(let i=0;i<5;i++)cyl(0x9c522e,x+a+.032*cos(i*1.257),1.254,.491+.032*sin(i*1.257),.009,.006,.009,p);
+          rock(0xbc8461,x+a,1.231,.384,.065,.041,.048,p);
+        }
+      }
+    }
+    return;
+  }
   for(const k of [-1,1]){
     const x=k*w*.177;
     if(index%2){
@@ -186,7 +239,9 @@ export function wuchangStreet(kit,body){
   const corner=row(-2.712,4.22,1,3.04,1.278,2,0xd4c7af,'糊汤粉',3);
   const streetFace=group(0,0,-1.278,corner);
   streetFace.rotation.y=PI;
-  frontage(local,streetFace,3.04,2,'武昌酥饼',6);
+  frontage(local,streetFace,3.04,2,'铫子煨汤',9);
+  const soupMotion=[],plume=group(-.29,1.235,.458,streetFace);
+  steam({...local,animate:soupMotion},plume,0,0);
   blocks.push([-4.4,4.22,.29,1.19]);
   row(6.797,-5.892,-1,3.325,.813,2,0xcb986e,'老茶馆',4);
   row(6.819,-2.522,-1,3.255,.785,1,0xe6ceb1,'炸藕夹',5);
@@ -298,6 +353,8 @@ export function wuchangStreet(kit,body){
     },
     detail(eye,time,reduced=false){
       const distance=eye.distanceToSquared(center);
+      plume.visible=distance<16*16&&!reduced;
+      if(plume.visible)for(const move of soupMotion)move(time);
       fine.visible=distance<13*13;
       if(vapor.visible&&fine.visible)for(const move of motion)move(reduced?0:time);
       local.ledTime.value=reduced||distance>35*35?0:time;

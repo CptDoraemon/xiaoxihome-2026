@@ -117,6 +117,32 @@ function shops(kit,p,w,n,i,name){
   box(color,0,h/2-.128,-1.114,w,h+.256,2.228,p);
   box(steel,0,h,-1.114,w+.175,.135,2.383,p);
   box(color,.34,h+.362,-1.241,w*.51,.689,1.087,p);
+  const back=kit.group(0,0,-2.228,p);
+  back.rotation.y=PI;
+  box(steel,0,.176,.032,w-.02,.4,.093,back);
+  box(steel,-.764,1.04,.077,1.026,2.089,.126,back);
+  box(wood,-.764,.68,.152,.854,1.282,.05,back);
+  box(light,-.764,1.667,.155,.849,.589,.049,back);
+  box(jade,-.764,2.189,.216,1.36,.112,.528,back).rotation.x=.162;
+  box(steel,.677,1.398,.076,1.163,1.052,.127,back);
+  for(const side of [-1,1])box(0x46697a,.677+side*.267,1.398,.154,.493,.926,.064,back);
+  for(let j=0;j<n;j++){
+    const y=3.168+j*1.723;
+    box(cream,0,y-.697,.047,w-.02,.088,.13,back);
+    for(const side of [-1,1]){
+      const a=side*w*.218;
+      box(steel,a,y,.06,1.116,1.088,.124,back);
+      for(const k of [-1,1])box((i+j+side+k)%4?0x426477:light,a+k*.256,y,.142,.468,.963,.058,back);
+      box(steel,a,y+.184,.191,1.07,.05,.054,back);
+      if((j+i)%2===(side+1)/2){
+        box(wood,a,y-.475,.226,.9,.189,.226,back);
+        for(let k=-2;k<=2;k++)rock(k%2?0x518b40:0x82a837,a+k*.164,y-.317,.24,.152,.147,.135,back);
+      }else{
+        box(cream,a,y-.64,.19,.648,.316,.287,back);
+        cyl(steel,a-.125,y-.64,.347,.12,.041,.12,back).rotation.x=PI/2;
+      }
+    }
+  }
   for(const k of [-1,1]){
     box(steel,w*.221*k,1.069,.05,w*.425,1.963,.099,p);
     box(k===1?0x456172:light,w*.221*k,1.111,.112,w*.379,1.706,.036,p);
