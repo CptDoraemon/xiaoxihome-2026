@@ -116,7 +116,11 @@ const scene=new T.Scene(),map=world(T,scene);
   const sun=new T.DirectionalLight(),sky=new T.HemisphereLight(),water=lake(T,reference);
   const light=lighting(T,reference,sun,sky,water,advanceSun);
   const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
-  const {wuhanGroups}=await import('./src/location-list.js');
+  const {wuhanGroups,locationLabel,locationIcon}=await import('./src/location-list.js');
+  const apartments=Object.keys(city.places).filter(key=>locationLabel(key)==='公寓');
+  assert.equal(apartments.length,2);
+  assert.ok(apartments.every(key=>locationIcon(key)==='house'));
+  assert.notDeepEqual(city.places[apartments[0]],city.places[apartments[1]]);
   assert.deepEqual(wuhanGroups.flatMap(([,names])=>names).sort(),Object.keys(city.places).sort());
   assert.equal(islands.length,4);
   assert.equal(new Set(parcels.map(p=>p.id)).size,31);
@@ -838,7 +842,7 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(roofPos.distanceTo(p),0);
     go(-1.67,-1.26);
     go(1.14,-1.26);
-    city.spawn('湖景住宅');
+    city.spawn('W05A 公寓');
     go(0,-3.34);
     assert.equal(suite.action(),'上十楼');
     suite.interact(false);
@@ -1155,7 +1159,7 @@ const scene=new T.Scene(),map=world(T,scene);
     console.log('C06 stationery, south gate, classroom aisle, east and north exits passed');
   }
   {
-    city.spawn('H13 街坊住宅');
+    city.spawn('H13 公寓');
     const pos=city.body.position,{x,z}=pos,camera=new T.PerspectiveCamera();
     function visit(dx,dz){
       const count=Math.ceil(Math.hypot(x+dx-pos.x,z+dz-pos.z)/.06);
@@ -1255,7 +1259,7 @@ const scene=new T.Scene(),map=world(T,scene);
     visit(0,0);
     step(.85,0);
     climb(true);
-    city.spawn('H13 街坊住宅');
+    city.spawn('H13 公寓');
     step(.85,0);
     checkLevel(0);
     for(const [label,yaw,level] of [['直达四楼',-Math.PI/2,apartmentY],['返回一楼',Math.PI/2,0]]){

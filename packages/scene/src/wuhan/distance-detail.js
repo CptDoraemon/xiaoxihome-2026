@@ -142,7 +142,7 @@ export async function prepareCity(city,renderer,alive,waitForDraws,T){
   if(!alive())return;
   const camera=new T.PerspectiveCamera(102,1.25,.08,530);
   const target=new T.WebGLRenderTarget(48,40);
-  const [x,z]=city.places['湖景住宅'];
+  const [x,z]=city.places['W05A 公寓'];
   try{
     camera.position.set(x,34,z);
     camera.lookAt(0,2,0);

@@ -1,4 +1,4 @@
-import {wuhanGroups,locationIcon} from './location-list.js';
+import {wuhanGroups,locationIcon,locationLabel} from './location-list.js';
 import {towerTravel} from './cn-tower.js';
 import {yorkLandings} from './york.js';
 import {landings} from './city-hall.js';
@@ -180,7 +180,7 @@ export function controls(root,options,on,commands){
   const toronto=Object.keys(places);
   const torontoStops=options.loadWuhan?[...toronto,'Wuhan']:toronto;
   let landmarks=toronto;
-  const display=v=>options.loadWuhan&&v==='Airport'?'Pearson Airport':v.replace(/^[HW]\d{2} /,'');
+  const display=v=>options.loadWuhan&&v==='Airport'?'Pearson Airport':locationLabel(v);
   const views=select(data,'',['Overview','Lake skyline','Spin','TTC loop',...landmarks],v=>commands.view(v));
   add(views,'option','','Custom').disabled=true;
   views.setAttribute('aria-label','Camera views');
@@ -203,9 +203,9 @@ export function controls(root,options,on,commands){
     if(heading)heading.textContent=points?'XiaoxiHome - Wuhan':'XiaoxiHome - Toronto';
     if(originalLabel)host.setAttribute('aria-label',points?'Interactive 3D model of Wuhan':originalLabel);
     landmarks=points?Object.keys(points):toronto;
-    views.replaceChildren(...(points?['Overview',...landmarks,'Custom'].map(v=>new Option(v,v)):originalViews));
+    views.replaceChildren(...(points?['Overview',...landmarks,'Custom'].map(v=>new Option(display(v),v)):originalViews));
     views.lastElementChild.disabled=true;
-    dest.replaceChildren(...(points?['Travel',...landmarks].map(v=>new Option(v,v)):originalStops));
+    dest.replaceChildren(...(points?['Travel',...landmarks].map(v=>new Option(display(v),v)):originalStops));
     dest.value='Travel';
     list.replaceChildren();
   }
@@ -213,9 +213,8 @@ export function controls(root,options,on,commands){
   if(options.loadWuhan){
     locations.classList.add('cities');
     const head=locations.querySelector('.panelHead');
-    head.querySelector('strong').className='sr';
-    const row=add(head,'div','cityTabs');
-    head.insertBefore(row,head.querySelector('button'));
+    const row=add(locations,'div','cityTabs');
+    head.before(row);
     row.setAttribute('role','tablist');
     row.setAttribute('aria-label','City');
     for(const name of ['Toronto','Wuhan']){
@@ -373,7 +372,7 @@ export function controls(root,options,on,commands){
     toggleIcon(pause,value?'Play animation':'Pause animation',value?'play':'pause');
     for(const el of [bar,picker,canvas,radar,interact,jump,move,reverse,cockpit,leave])el.inert=value;
   }
-  return {region,releasePads,where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
+  return {display,region,releasePads,where,notify,setPanel,openPlaces,setFullscreen,setPaused,frame,action,pad,timing,marker,leave,settings,views,panel,stats,hint,interact,dest,reverse,
     cockpit(active){toggleIcon(cockpit,active?'Chase':'Cockpit','view')},
     update(mode){
       close();

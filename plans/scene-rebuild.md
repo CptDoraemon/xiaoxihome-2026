@@ -1049,3 +1049,11 @@ Append implementation results, browser observations, test coverage and the next 
 ## City tabs and landmark symbols
 
 - Raised Toronto and Wuhan tabs meet the panel edge. Both modes share compact inline category icons keyed by destination. No new network dependency.
+
+## Apartment labels
+
+- Both public apartment destinations use the same label. H13 and W05A distinguish the Hankou and Wuchang targets in Orbit and Walk. Full scene checks passed, including two distinct positions and both house icons. Frozen survey names remain in the historical fixture.
+
+## Compact location tabs
+
+- Content-width city tabs sit above the card with transparent space around them. The mode heading and Close control stay in the card while the list scrolls.

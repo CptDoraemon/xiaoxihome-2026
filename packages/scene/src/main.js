@@ -1535,7 +1535,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(ready)ui.action(ready);
       const hint=wuhan.travel.hint()||wuhan.trailhead.hint()||wuhan.court.hint()||wuhan.hall.cinema.hint()||(ready?'':wuhan.guide());
       if(ui.hint.textContent!==hint)ui.hint.textContent=hint;
-      const location=wuhan.location.replace(/^[HW]\d{2} /,'');
+      const location=ui.display(wuhan.location);
       if(ui.where.textContent!==location)ui.where.textContent=location;
       focus.copy(pos);focus.y+=.96;
     }

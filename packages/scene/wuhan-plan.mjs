@@ -2,12 +2,13 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {parcels as currentParcels,contains,islands,crossings,point,bankShift} from './src/wuhan/layout.js';
-import {surveyStreets,metro,docks,shelters,surface} from './src/wuhan/streets.js';
+import {surveyStreets,metro,docks,shelters as currentShelters,surface} from './src/wuhan/streets.js';
 import {route,halfDeck,halfRoad,sea,lakeLevels,circuit,ridges,summits} from './src/wuhan/ring.js';
 import {gaits,footMotion} from './src/locomotion.js';
 
 // Keep the historical A4.7 land use for the frozen survey.
-const parcels=currentParcels.map(p=>p.id==='W06'?{...p,name:'湖景住宅',use:'home'}:p);
+const shelters=currentShelters.map(s=>s.name==='公寓'?{...s,name:'街坊住宅'}:s);
+const parcels=currentParcels.map(p=>p.id==='H13'?{...p,name:'街坊住宅'}:p.id==='W06'?{...p,name:'湖景住宅',use:'home'}:p);
 const streets=surveyStreets();
 
 const cell=.25,pad=cell/Math.sqrt(2);

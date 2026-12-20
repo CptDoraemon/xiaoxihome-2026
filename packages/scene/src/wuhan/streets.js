@@ -96,7 +96,7 @@ export const metro=[
   return {name,x:doorX,z:doorZ,levels:[-9,-13,-17].map(y=>({x,y,z,width:12,depth:7,height:3.4}))};
 });
 export const shelters=[
-  ['武胜路',141,634],['小学',204,479],['街坊住宅',248,587],
+  ['武胜路',141,634],['小学',204,479],['公寓',248,587],
   ['六渡桥',531,515],['中学',735,348],['阅马场',702,849],['螃蟹岬',964,696]
 ].map(([name,u,v])=>({name,at:point([u,v])}));
 
@@ -219,9 +219,8 @@ export function buildStreets(kit,flat,solid,walls,links){
     box(ink,x,h+.9,z,3.1,1.8,.12,solid);
     box(amber,x,h+1.88,z+.48,3.38,.16,1.17,solid);
     box(stone,x,h+.34,z+.28,2.38,.18,.52,solid);
-    const label=name==='街坊住宅'?'街坊':name;
-    sign(label,x,h+1.35,z+.08,2,scene);
-    sign(label,x,h+1.35,z-.08,2,scene).rotation.y=PI;
+    sign(name,x,h+1.35,z+.08,2,scene);
+    sign(name,x,h+1.35,z-.08,2,scene).rotation.y=PI;
     walls.push([x,z+.2,1.55,.35,1.96+h]);
   }
   for(const [u,v] of [[801,913],[917,888]]){
