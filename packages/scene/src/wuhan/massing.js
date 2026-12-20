@@ -1,9 +1,10 @@
+import {eastForest} from './east-forest.js';
 import {secondBridge} from './second-bridge.js';
 import {tianhe,airportBridge} from './tianhe.js';
 import {parcels,crossings} from './layout.js';
 
 import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
-import {buildStreets,streets} from './streets.js';
+import {buildStreets} from './streets.js';
 import {bridgeWalk} from './bridge-walk.js';
 import {passengerTrain} from './passenger-train.js';
 import {cyclist} from './cyclist.js';
@@ -17,24 +18,7 @@ export function buildStudy(T,kit){
   const {scene,box,cyl,group,sign,rock}=kit;
   const solid=group(),flat=group(),labels=new T.Scene(),walls=[],links=[],lanterns=[];
   scene.userData.lanterns=lanterns;
-  const slate=0x52667a,gold=0xffc351;
-  function grove([x,z],size=1){
-    if(roadDistance(x,z)<3.6||streets.some(({points,width})=>points.some(([u,v],i)=>{
-      if(!i)return false;
-      const [a,b]=points[i-1],dx=u-a,dz=v-b;
-      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
-      return Math.hypot(x-a-t*dx,z-b-t*dz)<width/2+.7;
-    })))return;
-    const base=elevation(x,z);
-    size*=.5;
-    cyl(0x75634a,x,base+size,z,.22*size,2*size,.22*size,solid);
-    rock(0x529c70,x,base+2.9*size,z,1.68*size,2*size,1.68*size,solid);
-  }
-  for(const {use,outline,id} of parcels){
-    if(id==='W11'||id==='W10'||id==='W09'||id==='W08'||id==='W06'||id==='W07'||id==='H20'||id==='H05'||id==='H02')continue;
-    if(use!=='park'&&use!=='ridge')continue;
-    for(const [x,z] of outline)grove([x,z],1.4);
-  }
+  eastForest(kit,walls);
   const lightTower=hanyang(kit,walls);
   yellowCrane(T,kit,walls);
   {
@@ -72,18 +56,7 @@ export function buildStudy(T,kit){
     secondBridge(kit,deck,l,w);
   }
   const {gate,runway,terminal}=tianhe(kit);
-  // Temporary entry flags are separate from the aerial survey layer.
-  for(const {id,name,entry:[x,z,a],center:[cx,cz]} of parcels){
-    if(!['H01','H02','H03','H04','H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H15','H16','H17','H19','H20','W01','W02','W03','W04','W05','W06','W07','W08','W09','W10','W11'].includes(id)){
-      let dx=1.45*Math.cos(a),dz=-1.45*Math.sin(a);
-      if(roadDistance(x+dx,z+dz)<3.5){
-        dx-=1.4*Math.sin(a);dz-=1.4*Math.cos(a);
-      }
-      const level=elevation(x+dx,z+dz);
-      box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
-      sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
-    }
-    if(!['W01','H01','H02','H03','H04','H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H17','H19','H20','W02','W03','W04','W05','W06','W07','W08','W09','W10','W11'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+  for(const {id,center:[cx,cz]} of parcels){
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

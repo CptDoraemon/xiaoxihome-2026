@@ -77,15 +77,15 @@ const cityStreets=[
   ['access','798,708 847,680 902,649 946,625 958,645 970,664 W05'],
   ['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
 ];
-function network(...airport){
+function network(trails,...airport){
   const roads=[...cityStreets,...airport].map(([kind,s])=>({kind,points:path(s),width:styles[kind][0]}));
-  for(const trail of hikes)roads.push({kind:'trail',points:trail.map(([x,z])=>[x,z]),width:styles.trail[0]});
+  for(const trail of trails)roads.push({kind:'trail',points:trail.map(([x,z])=>[x,z]),width:styles.trail[0]});
   return roads;
 }
 // A4.7 surveyed the temporary airport service road. The finished hall
 // replaces it with a pedestrian forecourt on the same bridge landing.
-export const surveyStreets=()=>network(['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
-export const streets=network(['access','277,195 265,194 256,201']);
+export const surveyStreets=()=>network(hikes.slice(0,4),['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
+export const streets=network(hikes,['access','277,195 265,194 256,201']);
 
 export const metro=[
   ['武胜路',191,651],['江汉路',851,385],['螃蟹岬',997,664]

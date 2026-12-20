@@ -564,6 +564,17 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(!city.clear(pavilion.x+2.1,pavilion.z),'Pavilion railing');
     console.log('C35 summit entrance, two skyline views and return passed');
   }
+  {
+    const {hikes}=await import('./src/wuhan/ring.js');
+    const path=hikes[4],p=city.body.position;
+    city.spawn('W12 东岭森林');
+    for(const [x,z] of [...hikes[1].slice(1,3),...path,...path.slice().reverse(),...hikes[1].slice(0,2).reverse()]){
+      const n=Math.ceil(Math.hypot(p.x-x,p.z-z)/.08);
+      for(let k=n;k;k--)city.move((x-p.x)/k,(z-p.z)/k,0,.016,false);
+      assert.ok(Math.hypot(p.x-x,p.z-z)<.01,'East forest path');
+    }
+    console.log('C36 east forest descent and return passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

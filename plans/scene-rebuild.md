@@ -997,3 +997,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C35 · Moshan summit pavilion
 
 - Added a timber hexagonal lookout northeast of the W11 junction. Its west-facing openings frame the financial district and Yellow Crane Tower. E cycles both views, movement exits. Review at /packages/scene/wuhan-review.html#pavilion. Check trail clearance and portrait/landscape sightlines. Preview only.
+
+## Connect C36 east forest descent to the lakeshore
+
+- W12 conifers and autumn maples, fork markers, a new stepped path to W09 and a return via the saddle. The frozen survey retains the four original paths. Checked round trip and full scene regression. Review at /packages/scene/wuhan-review.html#forest. Local preview only.
