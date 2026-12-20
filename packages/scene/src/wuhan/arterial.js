@@ -16,7 +16,7 @@ function transitTraffic(kit){
   const {box,cyl,group,sign}=kit;
   const bus=group(),glass=0x254464,red=0xd74432,cream=0xffedb9;
   const {length:l,width:w,height:h}=vehicle;
-  box(red,0,h/2+.11,0,w,h-.22,l,bus);
+  box(red,0,h/2+.06,0,w,h-.32,l,bus);
   box(cream,0,h-.05,0,w+.03,.1,l+.02,bus);
   box(cream,0,.55,0,w+.02,.09,l+.02,bus);
   for(const side of [-1,1]){

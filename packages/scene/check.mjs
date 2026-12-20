@@ -633,6 +633,21 @@ const scene=new T.Scene(),map=world(T,scene);
     t.interact();t.interact();
     for(let i=0;i<700&&t.locked;i++)t.update(.1);
     assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===-77.2);
+    function horizontalFaces(name){
+      const faces=[],matrix=new T.Matrix4();
+      const root=city.scene.getObjectByName(name);
+      for(const part of root.children){
+        if(!part.isInstancedMesh||part.geometry.type!=='BoxGeometry')continue;
+        for(let i=0;i<part.count;i++){
+          part.getMatrixAt(i,matrix);
+          const e=matrix.elements;
+          if(Math.abs(e[0])>1&&Math.abs(e[10])>1)faces.push(e[13]+e[5]/2);
+        }
+      }
+      return faces;
+    }
+    assert.equal(horizontalFaces('黄鹤楼').filter(y=>Math.abs(y)<.001).length,1);
+    assert.equal(horizontalFaces('Route 64').filter(y=>Math.abs(y-vehicle.height)<.001).length,1);
     console.log('D4 three bridge lap and requested stop passed');
   }
   {

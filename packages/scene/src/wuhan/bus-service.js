@@ -36,7 +36,7 @@ export function busService(kit,body,loop=false){
   cab.name=loop?'64 路二楼前排':'电车前窗';
   cab.visible=false;
   for(const side of [-1,1]){
-    box(0x168f96,side*.6,1.1,-2.03,.068,1.13,.12,cab);
+    box(0x168f96,side*.6,1.095,-2.03,.068,1.12,.12,cab);
     box(0x225783,side*.43,.53,-.81,.36,.165,.48,cab);
     if(loop)continue;
     for(let j=0;j<3;j++){
@@ -50,8 +50,8 @@ export function busService(kit,body,loop=false){
   box(0xeee2bb,0,1.72,-2.02,1.25,.13,.17,cab);
   if(loop){
     for(const side of [-1,1]){
-      box(0xbb3323,side*.596,2.04,-2.03,.073,1.2,.12,cab);
-      box(gold,side*.559,1.78,-1.55,.048,.064,1.02,cab);
+      box(0xbb3323,side*.596,2.1875,-2.03,.073,.805,.12,cab);
+      box(gold,side*.559,1.83,-1.505,.048,.064,.93,cab);
       box(0x235686,side*.388,1.7,-.68,.42,.42,.55,cab);
     }
     box(0xf5daa3,0,2.65,-2.02,1.25,.12,.17,cab);

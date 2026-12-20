@@ -51,16 +51,17 @@ export function yellowCrane(T,kit,walls){
   const tower=group(x,y,z);
   tower.name='黄鹤楼';
   roofs(T,tower);
-  box(0xb6a388,0,-1.9,0,5.4,3.8,5.4,tower);
+  box(0xb6a388,0,-2.01,0,5.4,3.58,5.4,tower);
   box(0xf4dfb9,0,-.11,0,5.55,.22,5.55,tower);
   for(let i=0;i<6;i++){
-    box(i%2?0xe6cda3:0xf1ddba,-.61,-.17-i*.016,2.79+i*.26,2.84,.32,.265,tower);
+    box(i%2?0xe6cda3:0xf1ddba,-.61,-.17-i*.016,2.905+i*.26,2.84,.32,.26,tower);
   }
   walls.push([x,z,2.7,2.7,deck]);
   for(let i=0;i<floors;i++){
     const h=i*storey,r=balconyRadius(i);
     box(wood,0,h+1,0,2.78,2,2.78,tower);
-    box(red,0,h-.09,0,r*2,.18,r*2,tower);
+    // The stone cap is the only walking surface at the entrance.
+    if(i)box(red,0,h-.09,0,r*2,.18,r*2,tower);
     for(let side=0;side<4;side++){
       // Bake face transforms before instancing so all bays share batches.
       const angle=side*PI/2,c=cos(angle),s=sin(angle);

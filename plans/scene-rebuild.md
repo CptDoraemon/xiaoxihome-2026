@@ -1033,3 +1033,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Keep Wuhan skyline detail and batch static street facades
 
 - D6 published at 4b0e5fd. Retain windows, roof lines and lit trim without an ultra-far tier. Cull school and shop furniture separately. Resolution changes no longer trigger the phone cutoff. C31 rooftop looking at Hankou at dusk went from 797 to 745 calls, 752938 to 922898 triangles, C13 from 1051 to 973 calls. Scene regression passed including room restoration. Local preview only.
+
+## Remove coincident tower entrance and double-decker roof surfaces
+
+- One stone surface at Yellow Crane Tower, separate lower plinth and flush stairs. Route 64 has a single cream roof surface and upper window posts terminate at the crossbars. Both top face checks and scene regression passed. Local preview only.
