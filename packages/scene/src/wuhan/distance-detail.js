@@ -83,6 +83,7 @@ export function distanceDetail({T,scene}){
     }
     if(!mesh.isInstancedMesh||!mesh.instanceColor||mesh.instanceMatrix.usage!==T.StaticDrawUsage)return;
     if(!['BoxGeometry','CylinderGeometry','DodecahedronGeometry','SphereGeometry','TorusGeometry'].includes(mesh.geometry.type))return;
+    if(mesh.parent.userData.keepArch&&mesh.geometry.type==='CylinderGeometry')return;
     // Keep indexed animations (including food, bridge lamps and foliage)
     // out of the sorted static batches.
     if(mesh.userData.regional||!mesh.count)return;

@@ -1,0 +1,1 @@
+import{init as e}from"./standard-C98vWCQX.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

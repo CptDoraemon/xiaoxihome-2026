@@ -1107,3 +1107,7 @@ Append implementation results, browser observations, test coverage and the next 
 - Expanded the south shore and widened Qingchuan Bridge for two lanes. The lower road crosses beneath the second Yangtze span and joins the west roundabout. The first open-water probe moved to the third span. Walk and bike retain their level through the crossing.
 - Route 64 and the trolley pass the planted center on the way to Wuchang. The returning trolley and cyclist use the short exit. Added a local taxi loop with a yield point at the south entry. The frozen survey and public scene API are unchanged.
 - Verified the actual bus sweep against the round geometry, both sides of each bridge, both lanes and both sidewalks of the lower link, the gate stairs and taxi loop. Reviewed Orbit and Walk in the built-in browser.
+
+## Qingchuan silhouette
+
+- Retain the arch ribs and 22 vertical hangers at every detail setting. One depth-tested line batch fills subpixel gaps from distant views. Verified all 166 arch cylinders at desktop and mobile thresholds through 320 units. No API changes.

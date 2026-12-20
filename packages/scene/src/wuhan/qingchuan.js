@@ -8,8 +8,10 @@ const warm='!#ffe1a0',tile=0x344956,wood=0x9f3830;
 
 // A single tied arch leaves the Han River clear all the way to the confluence.
 export function rainbowBridge(kit,deck,length,width){
-  const {box,rod,scene}=kit;
+  const {T,box,rod,scene}=kit;
+  const wires=[];
   deck.name='晴川桥';
+  deck.userData.keepArch=true;
   // Leave level approaches on the paved banks.
   const span=length-7.1;
   const foot=d=>2.55+d*span;
@@ -43,13 +45,22 @@ export function rainbowBridge(kit,deck,length,width){
       beam(warm,x+.161*side,.036,.024);
       if(j%2||!j)continue;
       const h=crown(a);
-      rod(0xe9b288,[x,.19,-foot(a)],[x,h,-foot(a)],.032,deck);
+      const start=[x,.19,-foot(a)],end=[x,h,-foot(a)];
+      rod(0xe9b288,start,end,.032,deck);
+      wires.push(...start,...end);
       if(j%6===0){
         const z=-foot(a),c=cos(deck.rotation.y),s=sin(deck.rotation.y);
         scene.userData.lanterns.push(deck.position.x+x*c+z*s,1,deck.position.z-x*s+z*c);
       }
     }
   }
+  // The opaque cylinders hide the centerlines up close. They fill in
+  // subpixel gaps in the silhouette from the opposite bank.
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(wires,3));
+  const lines=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xffcf91}));
+  lines.name='Qingchuan hangers';
+  deck.add(lines);
 }
 
 // The west fork climbs to Guishan. Keep a clear path beside the tower

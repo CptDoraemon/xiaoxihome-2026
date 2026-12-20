@@ -2101,6 +2101,15 @@ const scene=new T.Scene(),map=world(T,scene);
       });
       return count;
     };
+    const arch=city.scene.getObjectByName('晴川桥');
+    const hangers=arch.getObjectByName('Qingchuan hangers');
+    assert.equal(hangers.geometry.attributes.position.count,44);
+    const ribs=arch.children.filter(m=>m.geometry?.type==='CylinderGeometry');
+    assert.equal(ribs.reduce((n,m)=>n+m.count,0),166);
+    for(const mobile of [false,true]){
+      drawCount(115,18,33,mobile);
+      assert.ok(ribs.every(m=>m.count===m.instanceMatrix.count&&camera.layers.test(m.layers)));
+    }
     const interiors=[];
     city.scene.traverse(o=>{if(o.userData.furnishings)interiors.push(o)});
     assert.ok(interiors.length>=7);
