@@ -98,7 +98,7 @@ function displays(kit,g,stock){
   }
 }
 
-export function wuguang(kit,walls){
+export function wuguang(kit,walls,windows){
   const {group,box,cyl,ball,rod}=kit;
   const g=group(x,.12,z);
   g.scale.z=depth;
@@ -186,6 +186,7 @@ export function wuguang(kit,walls){
   function tier(first,count,w,d){
     const y=first*pitch,h=count*pitch,mid=y+h/2;
     box(0x28465e,0,mid,0,w,h,d,tower);
+    windows.add(tower,y,w,d,count,pitch,8);
     for(let i=0;i<count;i++){
       box(i%6===5?brass:stone,0,y+(i+.92)*pitch,0,w+.073,.216,d+.086,tower);
     }

@@ -11,11 +11,12 @@ const blue=0x004599,silver=0xc7d9e6;
 const jade=0x155450,glass=0x245665,brass=0xc99243,glow='!#fff2c9';
 
 // Keep the glass crown and the masonry bank on a common set of vertical bays.
-function skyline(kit,g,solid){
+function skyline(kit,g,solid,windows){
   const {box,group,cyl,ball}=kit;
   function office(u,v,w,d,n,base,tint,frame){
     const p=group(u,base,v,g),pitch=1.37,h=n*pitch;
     box(tint,0,h/2,0,w,h,d,p);
+    windows.add(p,0,w,d,n,pitch,6);
     for(let i=1;i<=n;i++){
       const ledge=i%5===0;
       box(ledge?frame:ink,0,i*pitch-.086,0,w+(ledge?.24:.065),ledge?.28:.151,d+(ledge?.24:.065),p);
@@ -145,11 +146,11 @@ function hall(kit,g,solid){
   bankSign(kit,g,0,3.514,-9.863,3.784,true);
 }
 
-export function financialWest(kit,walls){
+export function financialWest(kit,walls,windows){
   const {group,box,cyl,ball,tree,rock}=kit;
   const g=group(x,.12,z);
   const solid=(u,v,w,d,h)=>walls.push([x+u,z+v,w/2,d/2,h+.12]);
-  skyline(kit,g,solid);
+  skyline(kit,g,solid,windows);
   hall(kit,g,solid);
   // Leave a through route between the columns and the glazed lobby.
   box(0xe6d7bc,0,-.046,-3.076,11.157,.079,4.18,g);

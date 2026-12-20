@@ -560,3 +560,7 @@ version and gets a line in the change log below.
 ## Prefetch Wuhan loading art from Toronto
 
 - After the first Toronto frame, idle work fetches and decodes one low-priority orientation-specific WebP. Save-Data skips speculation. Transfer reuses the image. The Wuhan world and flight remain dynamic imports. Verified idle scheduling, decode, rotation, reuse, early demand, failure recovery, cancellation and timer fallback.
+
+## Hankou office lights
+
+- Batched lit panes on Wuhan Plaza and three west financial offices. Seeded occupancy clusters remain unchanged across frames. Dusk, night and daytime visibility checks and scene regression passed.

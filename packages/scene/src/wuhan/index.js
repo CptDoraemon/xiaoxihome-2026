@@ -1,3 +1,4 @@
+import {officeWindows} from './office-windows.js';
 import {batchFrontages,distanceDetail} from './distance-detail.js';
 export {prepareCity} from './distance-detail.js';
 import {mobility} from './mobility.js';
@@ -61,9 +62,11 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const lakes=xibeihu(kit,walls,water.sunlight);
   lakeGarden(kit,walls);
   const south=southPark(kit,walls);
+  const windows=officeWindows(T,scene);
   const offices=financialEast(kit,walls);
-  const finance=financialWest(kit,walls);
-  const plaza=wuguang(kit,walls);
+  const finance=financialWest(kit,walls,windows);
+  const plaza=wuguang(kit,walls,windows);
+  const lightWindows=windows.finish();
   const park=zhongshan(kit,walls);
   const grocery=supermarket(kit,walls);
   const junction=pangxiejia(kit,body),suite=junction.suite;
@@ -463,6 +466,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     finance.clock(water.solar.value);
     junction.light(water.sunlight.value);
     offices.light(water.sunlight.value);
+    lightWindows(water.sunlight.value);
     updateBridgeLights();
     flatVisit.light(water.sunlight.value);
     market.light(water.sunlight.value);

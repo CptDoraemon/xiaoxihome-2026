@@ -902,6 +902,12 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('H01','H02','H03');
   {
     const p=city.body.position;
+    const windows=city.scene.getObjectByName('Hankou office windows');
+    assert.ok(windows.count>450&&windows.count<1300);
+    for(const time of ['Day','Dusk','Night','Day']){
+      city.update(0,true,time,true);
+      assert.equal(windows.visible,time!=='Day');
+    }
     city.offices.light(.3);assert.ok(city.offices.night.visible);
     city.offices.light(1);assert.ok(!city.offices.night.visible);
     const walkTo=(a,b)=>{
