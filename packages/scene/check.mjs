@@ -1267,6 +1267,24 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('A4.6 Wuchang return walk passed',length);
   }
+  {
+    const {junction,body}=city,p=body.position;
+    function step(u,v){
+      const [x,,z]=junction.site(u,v);
+      for(let i=Math.ceil(Math.hypot(x-p.x,z-p.z)/.045);i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'W05 blocked at '+[u,v,p.x,p.z]);
+    }
+    city.spawn('W05 螃蟹岬');
+    step(-6.28,.16);
+    step(-2.53,.02);
+    step(-.33,0);
+    assert.ok(p.y<-.92);
+    step(-2.53,0);
+    step(-2.53,3.9);
+    step(-2.53,5.44);
+    assert.ok(Math.abs(p.y-.12)<.01);
+    console.log('C20 shelter, station stairs and lake path passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

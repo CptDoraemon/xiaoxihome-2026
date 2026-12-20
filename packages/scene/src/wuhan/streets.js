@@ -197,21 +197,8 @@ export function buildStreets(kit,flat,solid,walls,links){
     for(let i=-3;i<=3;i++)box(0xfff7df,i*.31,0,0,.16,.012,2.45,cross);
   }
   wusheng(kit,walls,metro[0],shelters[0]);
-  for(const {x,z,name} of metro.slice(1)){
-    if(name==='江汉路')continue;
-    const h=elevation(x,z);
-    box(ink,x,h+.09,z,3.7,.18,1.95,solid);
-    for(const side of [-1,1]){
-      box(0x8ec2cf,x,h+.49,z+side*.91,3.7,.8,.13,solid);
-      for(const dx of [-1.72,1.72])box(ink,x+dx,h+1,z+side*.91,.11,2,.11,solid);
-    }
-    box(teal,x,h+2.02,z,4,.23,2.14,solid);
-    sign('M  '+name,x,h+1.86,z+1.09,3,scene);
-    sign('M  '+name,x,h+1.86,z-1.09,3,scene).rotation.y=PI;
-    walls.push([x,z,1.85,.98,h+2.14]);
-  }
   for(const {name,at:[x,z]} of shelters.slice(1)){
-    if(name==='六渡桥'||name==='阅马场')continue;
+    if(name==='六渡桥'||name==='阅马场'||name==='螃蟹岬')continue;
     const h=elevation(x,z);
     box(ink,x,h+.9,z,3.1,1.8,.12,solid);
     box(amber,x,h+1.88,z+.48,3.38,.16,1.17,solid);

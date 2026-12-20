@@ -1,3 +1,4 @@
+import {stairOpening} from './pangxiejia.js';
 import {islands,parcels,contains} from './layout.js';
 import {elevation,sea,lakeLevels} from './ring.js';
 
@@ -87,12 +88,14 @@ export function ground(T,kit){
     }
   }
   for(const {name,rim,holes} of islands){
-    surface(rim,holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
+    surface(rim,name==='武昌'?[...holes,stairOpening]:holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
     for(const loop of [rim,...holes])segments(loop,wall);
   }
   for(const {id,use,outline} of parcels){
-    surface(outline,id==='H02'?islands[0].holes:[],id==='H19'||id==='W04'||id==='W03'||id==='W02'?0xd7b898:colors[use],.025,id==='W02');
-    if(id!=='H19'&&id!=='W04'&&id!=='W03'&&id!=='W02')segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
+    const paved=['H19','W02','W03','W04','W05'].includes(id);
+    const cuts=id==='H02'?islands[0].holes:id==='W05'?[stairOpening]:[];
+    surface(outline,cuts,paved?0xd7b898:colors[use],.025,id==='W02');
+    if(!paved)segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));

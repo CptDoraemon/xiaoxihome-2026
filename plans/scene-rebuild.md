@@ -846,3 +846,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - The A4.5 survey stays on disk. Wuchang moves by (12.8, 2.464) as a unit. Deck lengths are 70.063 and 45.361. The ring is 476.924 units. Recalculate the D2 ferry run from the new berths.
 - Review #eastbank for both banks, the extended bridges and the upper and lower promenade from Zhonghua Road toward the Second Bridge. Keep both ends clear for the crossings.
+
+## C20 · Pangxiejia
+
+- Review #junction. Walk between the shelter and cyan metro canopy and follow the tactile paving toward East Lake. The first flight ends at a closed gate. The station boxes and connection remain for D5.
