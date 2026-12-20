@@ -12,23 +12,24 @@ const base=(x,z)=>elevation(ox+x,oz+z)+.124;
 const cream=0xffe7bd,stone=0xdcb68b,brick=0xb45139,iron=0x29303b,red=0xcd2431;
 const gold=0xe9ad47,glow='!#ffe096',teal=0x21646a,blue=0x254978;
 const landing=1.94,foot=5.39,deck=3.19;
+const halfWidth=.87,walkLimit=halfWidth-.25;
 const rise=z=>Math.min(1,Math.max(0,(foot-abs(z))/(foot-landing)));
 
 function footbridge(kit,parent){
   const {box,rod,group,ball}=kit;
   const p=group(0,0,0,parent);
   p.name='江汉路人行天桥';
-  box(0x486479,0,deck-.174,0,2.287,.337,landing*2,p);
-  box(0xc9d5d1,0,deck-.014,0,2.303,.028,landing*2,p);
+  box(0x486479,0,deck-.174,0,2*halfWidth+.102,.337,landing*2,p);
+  box(0xc9d5d1,0,deck-.014,0,2*halfWidth+.118,.028,landing*2,p);
   for(const s of [-1,1]){
     const start=base(0,s*foot),step=(foot-landing)/21;
     for(let j=0;j<21;j++){
       const z=foot-(j+.5)*step,y=start+(deck-start)*(j+1)/21;
-      box(0x9baaaa,0,y-.147,s*z,2.18,.294,step+.002,p);
-      box(cream,0,y-.024,s*(z+.073),2.195,.052,.057,p);
+      box(0x9baaaa,0,y-.147,s*z,2*halfWidth,.294,step+.002,p);
+      box(cream,0,y-.024,s*(z+.073),2*halfWidth+.015,.052,.057,p);
     }
     for(const a of [-1,1]){
-      const x=a*1.093;
+      const x=a*halfWidth;
       box(0x416175,x,1.529,s*1.856,.195,2.979,.281,p);
       for(let j=0;j<14;j++){
         const k=j/14,z=landing+(foot-landing)*k,y=deck+(start-deck)*k;
@@ -41,10 +42,10 @@ function footbridge(kit,parent){
       box(0x416175,x,support/2,s*(foot+landing)/2,.151,support,.216,p);
       rod(0x486479,[x,deck-.227,s*landing],[x,start-.15,s*foot],.112,p);
     }
-    const x=s*1.092;
+    const x=s*halfWidth;
     for(let j=-8;j<=8;j++)box(iron,x,deck+.409,j*.24,.047,.854,.047,p);
     for(const h of [.17,.817,.869])rod(h===.817?glow:iron,[x,deck+h,-landing],[x,deck+h,landing],.038,p);
-    const panel=group(s*1.161,deck-.14,0,p);
+    const panel=group(s*(halfWidth+.069),deck-.14,0,p);
     panel.rotation.y=s*PI/2;
     label(kit,panel,'江 汉 路 步 行 街',0,-.028,.012,2.846,'#15485a','#ffe6a2',65);
     for(const a of [-1,1]){
@@ -62,14 +63,15 @@ function bridgeWalk(){
     clear(x,z,survey){
       const a=abs(x-ox),b=abs(z-oz);
       if(b>foot+.06)return true;
-      if(!survey&&onDeck)return a<.873;
+      if(!survey&&onDeck)return a<walkLimit;
       if(b<1.42)return true;
-      if(a>1.427)return true;
-      return a<.873&&(survey||b>foot-.38);
+      if(a>halfWidth+.34)return true;
+      // Survey the paved width, then allow shoulder clearance during play.
+      return survey?a<halfWidth-.1:a<walkLimit&&b>foot-.38;
     },
     floor(x,z,ground){
       const u=x-ox,v=z-oz;
-      if(abs(v)>=foot||abs(u)>=.873)onDeck=false;
+      if(abs(v)>=foot||abs(u)>=walkLimit)onDeck=false;
       else if(abs(v)>foot-.38)onDeck=true;
       return onDeck?ground+(deck-.12-ground)*rise(v):ground;
     },
@@ -282,6 +284,17 @@ export function jianghanRoad(kit,walls,body){
   const block=(x,z,w,d,h)=>walls.push([ox+x,oz+z,w/2,d/2,base(x,z)+h]);
   pave(kit,root);
   footbridge(kit,root);
+  // Keep a pedestrian gap between the bridge piers and the first granite ball.
+  for(const side of [-1,1])for(const end of [-1,1]){
+    const z=end*1.785;
+    for(const offset of [2.14,3.33,4.52]){
+      const x=side*offset,y=base(x,z)-(offset>3.16?.056:0);
+      kit.cyl(0x85878a,x,y+.038,z,.232,.086,.232,root);
+      kit.cyl(0xb6b6b1,x,y+.093,z,.193,.043,.193,root);
+      kit.ball(0xa2a4a6,x,y+.291,z,.203,.203,.203,root);
+      walls.push([ox+x,oz+z,.232,.232,y+.494,true]);
+    }
+  }
   entrance(kit,root,walls);
   // Southbound, the east storefronts read left-to-right toward the river.
   const shops=[

@@ -1046,12 +1046,16 @@ const scene=new T.Scene(),map=world(T,scene);
     go(0,6.58);go(0,0);
     assert.ok(Math.abs(p.y-3.19)<.03);
     city.move(1.45,0,0,1/60,false);
-    assert.ok(p.x<x+.88);
+    assert.ok(p.x<x+.625);
     go(0,0);go(0,-13);go(0,0);go(0,6.58);
     go(1.56,6.58);go(1.56,0);go(0,0);
     assert.ok(p.y<1);
     go(-6,0);go(6,0);go(-1.56,0);go(-1.56,-6.65);
-    console.log('C13 footbridge, rails, road and bypasses passed');
+    for(const s of [-1,1])for(const a of [-1,1]){
+      for(const u of [2.14,3.33,4.52])assert.ok(!city.clear(x+s*u,z+a*1.785));
+      for(const u of [1.56,2.735,3.925])assert.ok(city.clear(x+s*u,z+a*1.785));
+    }
+    console.log('C13 footbridge, rails, road, bollards and bypasses passed');
     go(0,-6.65);go(0,-12.14);go(2.91,-12.14);
     const {diner}=city;
     assert.equal(diner.action(),'');
