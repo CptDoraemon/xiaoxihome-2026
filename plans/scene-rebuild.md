@@ -965,3 +965,7 @@ Append implementation results, browser observations, test coverage and the next 
 - Lowered the aerial start to 108 units above the eye on desktop with a small portrait allowance. Fixed the lens at 63 degrees. One 3.6 second logarithmic move slows world travel as perspective magnifies nearby motion. Check distance-normalized pace, heading and tower framing.
 
 - Raised the last arc control point and tilt earlier toward the skyline. The landing eye and heading stay fixed.
+
+## Wuhan preview · Walk re-entry
+
+- Returning from Orbit to Walk resets the visitor to the terrace and replays the same arrival as direct entry. Named destinations retain their own landings.

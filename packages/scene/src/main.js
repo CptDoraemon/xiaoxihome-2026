@@ -289,7 +289,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(journey)return;
     if(wuhan){
       if(mode==='walk'&&!force)view('Overview');
-      else enterWuhan(wuhan.location);
+      else enterWuhan();
       return;
     }
     const enter=next==='walk'&&mode!=='fly'&&(mode!=='walk'||force);
