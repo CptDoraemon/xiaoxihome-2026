@@ -460,6 +460,30 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(trailhead.hint(),'');
     console.log('C32 drinking fountain, fork choices, parking and reset passed');
   }
+  {
+    const {boardwalk,body:{position:p}}=city;
+    const loop=streets.find(s=>s.kind==='lake').points;
+    const go=([x,z])=>{
+      for(let i=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.01,'W09 blocked toward '+[x,z]+' at '+[p.x,p.z]);
+    };
+    city.spawn('W09 东湖栈道');
+    const route=[...boardwalk.path,...loop.slice(8,13),...boardwalk.north];
+    for(const pt of [...route,...route.slice().reverse()])go(pt);
+    for(const pt of boardwalk.path.slice(0,6))go(pt);
+    for(const x of [72.48,75.52]){
+      go([x,42.2]);go([x,41.48]);
+      assert.equal(boardwalk.action(),'坐下看湖');
+      boardwalk.interact();
+      assert.equal(boardwalk.action(),'起身');
+      const camera=new T.PerspectiveCamera();
+      assert.ok(boardwalk.frame(camera)&&camera.position.x===x);
+      go([x,42.2]);
+      assert.ok(!boardwalk.frame(camera));
+      assert.ok(!city.clear(x,40.58)&&!city.clear(x,38.8));
+    }
+    console.log('C33 W09 boardwalk, seats, north metro path and return passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

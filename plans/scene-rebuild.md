@@ -985,3 +985,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C32 · East Lake trailhead
 
 - Published b37bfe2 on main, verified the live entry and Wuhan asset. C32 stays local for review. W08 has a bike rack, drinking fountain and a two-way route map with trail markers. Review at /packages/scene/wuhan-review.html#trailhead. Cycling remains D1. No public handle changes.
+
+## C33 · East Lake boardwalk
+
+- W09 adds a two-ended timber walk, a widened overlook with two seats, lotus beds and a signed north-shore path back to Pangxiejia station. E sits or stands and walking releases the seat. Review at /packages/scene/wuhan-review.html#boardwalk. Preview only, no public handle changes.
