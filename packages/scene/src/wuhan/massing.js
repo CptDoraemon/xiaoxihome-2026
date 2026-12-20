@@ -47,8 +47,7 @@ export function buildStudy(T,kit){
     box(roof,0,2.38,0,w+.23,.19,.64,gate);
     sign(label,0,2.04,.15,w,gate);
   }
-  function grove(u,v,size=1){
-    const [x,z]=point([u,v]);
+  function grove([x,z],size=1){
     if(roadDistance(x,z)<3.6||streets.some(({points,width})=>points.some(([u,v],i)=>{
       if(!i)return false;
       const [a,b]=points[i-1],dx=u-a,dz=v-b;
@@ -63,11 +62,11 @@ export function buildStudy(T,kit){
   for(const {use,outline,id} of parcels){
     if(id==='H20')continue;
     if(use!=='park'&&use!=='ridge')continue;
-    for(const [x,z] of outline)grove(701+x/unit,561+z/unit,1.4);
+    for(const [x,z] of outline)grove([x,z],1.4);
   }
   for(let i=0;i<9;i++){
-    grove(372+i*20,337,1.6);
-    grove(605+i*35,126,1.2);
+    grove(point([372+i*20,337]),1.6);
+    grove(point([605+i*35,126]),1.2);
   }
   const lightTower=hanyang(kit,walls);
   yellowCrane(T,kit,walls);

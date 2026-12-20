@@ -1,4 +1,4 @@
-import {crossings,contains,islands,parcels} from './src/wuhan/layout.js';
+import {across,crossings,contains,islands,parcels} from './src/wuhan/layout.js';
 import {elevation,sea,lakeLevels,ridges,route,summits,hikes} from './src/wuhan/ring.js';
 import {docks,surface} from './src/wuhan/streets.js';
 
@@ -23,7 +23,7 @@ export const {at:climb,length:climbLength}=track(hikes[2].slice().reverse());
 const span=({x,z,yaw,length})=>[[x,z],[x-sin(yaw)*length,z-cos(yaw)*length]];
 const lines=[
   ['汉口 · 汉阳 · 黄鹤楼',[foot('H16'),...span(crossings[1]),summits[0],...span(crossings[0]),summits[1]]],
-  ['武汉关 · 中华路 · 东湖 · 磨山',[foot('H19'),docks[0].bank,[docks[0].x,docks[0].z],docks[0].end,docks[1].end,[docks[1].x,docks[1].z],docks[1].bank,foot('W05'),[44,32],ridges[1]]],
+  ['武汉关 · 中华路 · 东湖 · 磨山',[foot('H19'),docks[0].bank,[docks[0].x,docks[0].z],docks[0].end,docks[1].end,[docks[1].x,docks[1].z],docks[1].bank,foot('W05'),across([44,32]),ridges[1]]],
   ['西北湖 · 二桥 · 武昌',[[18,-56],foot('H03'),...span(crossings[2]),foot('W07'),foot('W06')]]
 ];
 const decks=[...crossings,...docks,...docks.map(d=>d.access)];
@@ -46,12 +46,12 @@ export function showTerrain(host){
   const map=document.createElement('canvas'),graph=document.createElement('canvas');
   const nav=document.createElement('nav');
   host.append(nav,map,graph);
-  map.width=1000;map.height=790;graph.width=1000;graph.height=220;
+  map.width=1060;map.height=790;graph.width=1000;graph.height=220;
   const ctx=map.getContext('2d'),g=graph.getContext('2d');
   const base=document.createElement('canvas');
-  base.width=600;base.height=474;
+  base.width=636;base.height=474;
   const paint=base.getContext('2d');
-  for(let j=0;j<474;j++)for(let i=0;i<600;i++){
+  for(let j=0;j<474;j++)for(let i=0;i<636;i++){
     const h=sample(i/3-100,j/3-79);
     paint.fillStyle=color(h);
     paint.fillRect(i,j,1,1);
@@ -69,7 +69,7 @@ export function showTerrain(host){
     for(const path of hikes)stroke(path,'#ffe0a0',2);
     stroke(points,'#fff',7);stroke(points,'#b73722',4);
     ctx.font='bold 19px system-ui';
-    for(const [name,[x,z]] of [['龟山',summits[0]],['黄鹤楼',summits[1]],['磨山',ridges[1]],['东湖',[42,30]],['西北湖',[18,-56]]]){
+    for(const [name,[x,z]] of [['龟山',summits[0]],['黄鹤楼',summits[1]],['磨山',ridges[1]],['东湖',across([42,30])],['西北湖',[18,-56]]]){
       ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.fillStyle='#173642';
       const text=name+' +'+Math.abs(sample(x,z)).toFixed(0);
       ctx.strokeText(text,x*5+470,z*5+386);ctx.fillText(text,x*5+470,z*5+386);

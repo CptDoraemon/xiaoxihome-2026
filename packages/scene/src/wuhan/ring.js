@@ -1,4 +1,4 @@
-import {point,crossings} from './layout.js';
+import {point,crossings,bankShift} from './layout.js';
 
 // The sheet is north-up. Turn left around the two tight bends,
 // keeping the right-hand traffic lane on the outside of the city loop.
@@ -51,6 +51,7 @@ function ramp(t){
 }
 const bridge=crossings[0],start=bridge.x-samples[0].x,end=start+bridge.length;
 export const bridgeStart=start;
+export const extraSpan=hypot(...bankShift);
 const second=crossings[2];
 const north=samples.reduce((a,p)=>hypot(p.x-second.x,p.z-second.z)<hypot(a.x-second.x,a.z-second.z)?p:a).s;
 for(const p of samples){
@@ -59,7 +60,7 @@ for(const p of samples){
   // at the tight hairpin on the Wuchang side.
   const west=deckHeight[1]*ramp((s+63)/32)+(deckHeight[0]-deckHeight[1])*ramp((s+18)/(start+17));
   p.y=west*ramp((end+64-s)/49)
-    +deckHeight[2]*ramp((s-155)/26)*ramp((north+35-s)/27);
+    +deckHeight[2]*ramp((s-155-extraSpan)/26)*ramp((north+35-s)/27);
 }
 export const route=samples;
 export function station(s,offset=0){
@@ -88,7 +89,7 @@ const cuts=hikes.flatMap(path=>path.slice(1).map(([u,v,h],i)=>{
   return {x,z,y,dx,dz,dy:h-y,from:y===17?landing:0,to:h===17?1-landing:1,inv:1/(dx*dx+dz*dz)};
 }));
 function relief(x,z,base){
-  if(x<12||z< -3||z>66)return base;
+  if(x<12||z< -3||z>66+bankShift[1])return base;
   // Cut a bench into the slopes, fading into natural ground past the trail.
   let best=16,sum=0,weights=0;
   for(const p of cuts){
@@ -118,20 +119,22 @@ for(let i=0;i<samples.length-1;i++){
   }
 }
 export function elevation(x,z){
+  const eastBank=z+.6*x>15;
+  const u=eastBank?x-bankShift[0]:x,v=eastBank?z-bankShift[1]:z;
   let mountain=0;
-  if(x>12&&z>1){
+  if(u>12&&v>1){
     // A low saddle joins the ridges. Keep the lakeside circuit level.
-    const edge=smooth((z-50+.42*(x-32))/7);
-    const east=smooth((x-67)/9);
+    const edge=smooth((v-50+.42*(u-32))/7);
+    const east=smooth((u-67)/9);
     let h=0;
     for(const [u,v,w,d,peak] of ridges){
       const r=hypot((x-u)/w,(z-v)/d);
       h=max(h,(peak-7)*smooth((1.35-r)/1.1));
     }
-    mountain=h*max(edge,east)*smooth((z-1)/8)*smooth((x-12)/6);
+    mountain=h*max(edge,east)*smooth((v-1)/8)*smooth((u-12)/6);
   }
   // Old town slopes to the waterfront. Leave the campus and airport level.
-  const plain=-1.65*smooth((z+29)/36)*smooth((x+68)/34)*smooth((37-z)/11)*smooth((26-x)/34);
+  const plain=-1.65*smooth((v+29)/36)*smooth((u+68)/34)*smooth((37-v)/11)*smooth((26-u)/34);
   const local=cells.get(key(x,z));
   if(!local)return relief(x,z,plain+mountain);
   let best=400,y=0,closest;
@@ -163,10 +166,10 @@ export function elevation(x,z){
     const boulevard=west+(plain-west)*smooth((x+79)/19);
     base+=(boulevard-base)*fade;
   }
-  if(z<22||x>8)return relief(x,z,base+mountain);
+  if(v<22||u>8)return relief(x,z,base+mountain);
   const [a,b]=summits[x<-49?0:1];
   const peak=x<-49?7:6;
-  const hill=smooth((13-hypot(x-a,z-b))/9.5)*smooth((z-23)/6);
+  const hill=smooth((13-hypot(x-a,z-b))/9.5)*smooth((v-23)/6);
   return relief(x,z,base+(peak-base)*hill*smooth((d-3.55)/4.2));
 }
 export function roadDistance(x,z){

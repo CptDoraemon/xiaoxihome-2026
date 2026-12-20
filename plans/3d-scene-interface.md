@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A4.6 · Wuhan preview moves Wuchang, lengthens both Yangtze crossings and adds a second walkable riverfront. No host API change.
+
 W02 · Wuhan preview adds Yuemachang stops, the Red Building exterior and a path to the existing tower action. No host API change.
 
 W03 · Wuhan preview adds the old street, a pedestrian shortcut and a steamer interaction using the existing action control. No host API change.

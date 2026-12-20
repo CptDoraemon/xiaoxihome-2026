@@ -120,8 +120,8 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.equal(city.labels.children.length,31);
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
-  assert.ok(Math.abs(extents[0]-191.24)<.01&&Math.abs(extents[1]-148.12)<.01);
-  console.log('A2.2 land bounds',extents.map(x=>x.toFixed(1)));
+  assert.ok(Math.abs(extents[0]-204.04)<.01&&Math.abs(extents[1]-150.584)<.01);
+  console.log('A4.6 land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
   const step=.25;
@@ -1241,6 +1241,31 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(city.tower.action(),'登黄鹤楼');
     for(const target of craneWalk.slice().reverse())step(...target);
     console.log('C19 trolley and bus transfer, hill walk and tower return passed');
+  }
+  {
+    const {length,site}=city.eastBund,p=city.body.position;
+    city.spawn('W04 中华路码头');
+    function step(x,z){
+      for(let j=Math.ceil(Math.hypot(x-p.x,z-p.z)/.06);j>0;j--)city.move((x-p.x)/j,(z-p.z)/j,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'East bank blocked at '+[x,z,p.x,p.z]);
+    }
+    function reach(s,d){
+      const q=site(s,d);
+      step(q.x,q.z);
+      assert.ok(Math.abs(p.y-q.y)<.013,'Wuchang stair grade at '+[s,d]);
+    }
+    step(...sheetPoint([714,756]));
+    reach(.8,-2.06);
+    reach(.8,-.6);
+    for(let s=1;s<length-1;s+=.21)reach(s,-.6);
+    reach(length-1,6.39);
+    for(let s=length-1;s>1;s-=.21)reach(s,6.39);
+    reach(.8,-.6);
+    for(let s=1;s<length;s+=1){
+      const a=site(s,7.86);
+      assert.ok(!city.clear(a.x,a.z),'East bank railing');
+    }
+    console.log('A4.6 Wuchang return walk passed',length);
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);

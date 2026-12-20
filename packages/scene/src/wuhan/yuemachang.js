@@ -1,10 +1,10 @@
-import {station,elevation} from './ring.js';
-import {point} from './layout.js';
+import {station,elevation,extraSpan} from './ring.js';
+import {point,across} from './layout.js';
 import {label} from './shop-sign.js';
 import {neighbour} from './liuduqiao.js';
 
 const {PI,sin,cos,hypot}=Math;
-const origin=station(96),c=cos(origin.a),s=sin(origin.a);
+const origin=station(96+extraSpan),c=cos(origin.a),s=sin(origin.a);
 const brick=0xb64932,clay=0x953d2e,cream=0xf3d6a5,stone=0xc6a984;
 const roof=0x434958,iron=0x243842,teal=0x155a50,glow='!#ffe6ab';
 function site(u,v,h=0){
@@ -13,7 +13,7 @@ function site(u,v,h=0){
 }
 
 // Connect the transfer square to the south entrance, around the east flank of Snake Hill.
-export const craneWalk=[point([696,875]),[-2.69,46.06],[-1.43,48.58],[-1.43,54.75],[-2.168,58.611],[-3.91,60.34],point([646,992])];
+export const craneWalk=[point([696,875]),...[[-2.69,46.06],[-1.43,48.58],[-1.43,54.75],[-2.168,58.611],[-3.91,60.34]].map(across),point([646,992])];
 
 // The arcade faces the ring road. The centre portico extends into the square.
 function redHouse(kit,p){
@@ -134,13 +134,13 @@ export function yuemachang(kit,walls){
     if(r)walls.push([x,z,r,r,y+3,true]);
     return p;
   }
-  for(const [x,z] of [[-5.88,48.3],[-.04,54.63],[-.35,57.96],[-6.696,62.27]]){
+  for(const [x,z] of [[-5.88,48.3],[-.04,54.63],[-.35,57.96],[-6.696,62.27]].map(across)){
     const g=group(x,elevation(x,z),z);
     cyl(0x6d543c,0,1.03,0,.107,2.11,.107,g);
     for(let j=0;j<5;j++)rock(j%2?0x4c7c37:0x759b42,.623*sin(j*2.4),2.145+j*.149,.625*cos(j*2.4),.831,.836,.813,g);
     walls.push([x,z,.124,.124,elevation(x,z)+2,true]);
   }
-  for(const [x,z] of [[-3.87,46.19],[-.42,49.08],[-2.48,52.756],[-.77,57.21],[-3.892,61.358]]){
+  for(const [x,z] of [[-3.87,46.19],[-.42,49.08],[-2.48,52.756],[-.77,57.21],[-3.892,61.358]].map(across)){
     lamp(kit,group(x,elevation(x,z)+.12,z));
     walls.push([x,z,.096,.096,elevation(x,z)+3,true]);
   }

@@ -1,8 +1,8 @@
 // Local review only. No imports from the site or the shipped scene entry.
-import {point as sheetPoint} from './src/wuhan/layout.js';
-import plan from './wuhan-a4-5.json';
+import {point as sheetPoint,bankShift} from './src/wuhan/layout.js';
+import plan from './wuhan-a4-6.json';
 import {showTerrain,climb,climbLength} from './wuhan-survey.js';
-import {circuit,station,busPose,summits,sea} from './src/wuhan/ring.js';
+import {extraSpan,circuit,station,busPose,summits,sea} from './src/wuhan/ring.js';
 import {start,finish,sidewalk} from './wuhan-tracks.js';
 import {streetTune} from './src/wuhan/old-hankou.js';
 import {listeningPlayer} from './src/wuhan/record-player.js';
@@ -12,6 +12,7 @@ import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
 
+const shifted=([x,y,z])=>[x+bankShift[0],y,z+bankShift[1]];
 const {islands,parcels,bridges:crossings,streets,docks}=plan;
 const $=selector=>document.querySelector(selector);
 const svg=$('svg'),canvas=$('article>canvas'),status=$('#status'),slider=$('input'),play=$('#controls button');
@@ -160,6 +161,11 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
+    if(id==='eastbank'){
+      slider.max=i>=4?32:120;
+      slider.value=0;
+      setPlaying(i>=4);
+    }
     if(id==='square'){
       slider.value=0;
       setPlaying(i===2);
@@ -214,6 +220,7 @@ function hallTour(t){
   }
   return [9.32,8.55,.36];
 }
+const eastView=viewSelector('eastbank');
 const squareView=viewSelector('square');
 const snacksView=viewSelector('snacks');
 const landingView=viewSelector('landing');
@@ -348,14 +355,31 @@ async function createView(){
         else if(show===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
         else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
       }
+    }else if(mode===25){
+      const {site,length}=city.eastBund;
+      const at=(s,d,h)=>{
+        const p=site(s,d);
+        return [p.x,p.y+h,p.z];
+      };
+      const i=eastView(),s=1+(length-6)*Math.min(1,seconds/32),d=i===4?-.73:6.41;
+      const [eye,aim]=[
+        [at(30,3.8,5.53),at(13,5.4,5.88)],
+        [[3,60,37],[46,-4,1]],
+        [[-5,6,16],[-36,1,52]],
+        [[57,5,-8],[78,.2,-28]],
+        [at(s,d,1.59),at(s+4,d,1.421)],
+        [at(s,d,1.59),at(s+4,d,1.421)]
+      ][i];
+      camera.position.set(...eye);
+      camera.lookAt(...aim);
     }else if(mode===24){
       const {site}=city.square,i=squareView();
-      city.traffic((circuit+55+seconds*4.1)/4.1);
+      city.traffic((circuit+55+extraSpan+seconds*4.1)/4.1);
       const [eye,aim]=[
         [site(12.87,2.597,1.635),site(.12,9.454,4.79)],
         [site(7.93,3.721,1.651),site(6.47,10.791,2.58)],
         [site(-8.16,2.939,1.597),site(-2.252,4.207,1.666)],
-        [[-.555,2.932,43.728],[-3.164,6.17,53.72]],
+        [[-.555,2.932,43.728],[-3.164,6.17,53.72]].map(shifted),
         [site(1.41,-3.811,17.75),site(1.41,8.3)]
       ][i];
       camera.position.set(...eye);
@@ -384,9 +408,9 @@ async function createView(){
         return [x,y+h,z];
       };
       const [eye,aim]=[
-        [[-13.37,4.1,12.56],[-4.38,1.64,28.11]],
+        [[-13.37,4.1,12.56],[-4.38,1.64,28.11]].map(shifted),
         [at(9.25,.14,2.68),at(4.61,2.42,2.62)],
-        [[-1.59,2.734,32.85],[-5.75,3.61,29.04]],
+        [[-1.59,2.734,32.85],[-5.75,3.61,29.04]].map(shifted),
         [at(5.31,4.72,1.34),at(8.62,5.07,1.31)],
         [at(6.18,.26,1.58),[7.76,2.1,-7.95]]
       ][landingView()];
@@ -401,7 +425,7 @@ async function createView(){
           [[12.33,7.648,-2.163],[7.76,7.41,-7.95]],
           null,null,
           [[.28,.846,.782],[7.16,-3.17,-1.67]],
-          [[9.02,-4.58,-1.62],[-6.58,1.34,29.05]]
+          [[9.02,-4.58,-1.62],shifted([-6.58,1.34,29.05])]
         ][i];
         camera.position.set(...eye);
         camera.lookAt(...aim);
@@ -733,6 +757,7 @@ async function createView(){
     renderer.info.reset();
     if(court.active())court.frame(camera);
     city.snacks.detail(camera.position,seconds);
+    city.eastBund.detail(camera.position,seconds);
     city.bund.detail(camera.position,seconds);
     city.hankou.detail(camera.position,seconds);
     city.promenade.detail(camera.position,seconds);
@@ -821,6 +846,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
   svg.style.display=i?'none':'block';
   canvas.hidden=!i||i===3;
   $('#controls').hidden=canvas.hidden||i===5;
+  $('#eastbank').hidden=i!==25;
   $('#square').hidden=i!==24;
   $('#snacks').hidden=i!==23;
   $('#landing').hidden=i!==22;
@@ -855,7 +881,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i===20&&[5,6].includes(bundView())?24:i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&hallView()===32?12:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===25&&eastView()>=4?32:i===20&&[5,6].includes(bundView())?24:i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&hallView()===32?12:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -863,13 +889,14 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===24?'C19 · 阅马场换乘广场。沿双头路灯上蛇山，到黄鹤楼南门按 E 登楼。':i===23?'C18 · 靠近鲜肉汤包按 E 揭开蒸笼，移动或再按 E 盖上。铺后小巷通往东湖方向。':i===22?'C17 · 出站沿江往老街，转向另一边去阅马场。宽台阶可以下到亲水平台。':i===21?'C16 · 到售票窗按 E 买票，再按 E 收好。沿浮桥向东走到趸船，隔江望中华路。':i===20?'C15 · 沿江从二桥向江汉关走。石阶全段可上下，选上层或下层漫步自动走查。':i===19?'C14 · 从南京路的老银行转入吉庆街。选排档听曲，再点试听小曲。试玩时傍晚或夜间靠近乐手按 E。':i===18&&streetView()===17?'武汉普通招牌使用菜单字体，LED 点阵字保留原样。':i===18?'C13.3 · 新华书店进门右侧按 E 翻开航天画册，再按 E 翻页，移动放下。隔壁麦当劳按 E 坐下看套餐。':i===17?'民众乐园 · 选「直梯上行」或「直梯下行」看往返过程。试玩时在服务台或售票台左侧按 E 乘梯。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===25?'A4.6 · 武昌江滩，中华路向二桥方向。上层和亲水步道可全程步行。':i===24?'C19 · 阅马场换乘广场。沿双头路灯上蛇山，到黄鹤楼南门按 E 登楼。':i===23?'C18 · 靠近鲜肉汤包按 E 揭开蒸笼，移动或再按 E 盖上。铺后小巷通往东湖方向。':i===22?'C17 · 出站沿江往老街，转向另一边去阅马场。宽台阶可以下到亲水平台。':i===21?'C16 · 到售票窗按 E 买票，再按 E 收好。沿浮桥向东走到趸船，隔江望中华路。':i===20?'C15 · 沿江从二桥向江汉关走。石阶全段可上下，选上层或下层漫步自动走查。':i===19?'C14 · 从南京路的老银行转入吉庆街。选排档听曲，再点试听小曲。试玩时傍晚或夜间靠近乐手按 E。':i===18&&streetView()===17?'武汉普通招牌使用菜单字体，LED 点阵字保留原样。':i===18?'C13.3 · 新华书店进门右侧按 E 翻开航天画册，再按 E 翻页，移动放下。隔壁麦当劳按 E 坐下看套餐。':i===17?'民众乐园 · 选「直梯上行」或「直梯下行」看往返过程。试玩时在服务台或售票台左侧按 E 乘梯。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
-if(location.hash==='#square')tabs[24].click();
+if(location.hash==='#eastbank')tabs[25].click();
+else if(location.hash==='#square')tabs[24].click();
 else if(location.hash==='#snacks')tabs[23].click();
 else if(location.hash==='#landing')tabs[22].click();
 else if(location.hash==='#quay')tabs[21].click();

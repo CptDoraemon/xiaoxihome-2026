@@ -3,44 +3,52 @@ import {elevation,sea} from './ring.js';
 import {neighbour} from './liuduqiao.js';
 
 const {PI,hypot,cos,sin}=Math;
-const path=line('1063,321 1022,382 953,451 871,487 770,533');
+const hankou=line('1063,321 1022,382 953,451 871,487 770,533');
+const wuchang=line('733,731 852,660 954,604 1041,558 1104,514 1189,448');
 const top=.37,foot=5.51,edge=7.93,low=sea+1.36;
 const iron=0x343842,stone=0xdbb895,cream=0xffe4c1,glow='!#ffe096';
 const clamp=t=>Math.min(1,Math.max(0,t));
 
-// Stations run southwest. Miter the bends so all steps and both paths share
+// Follow each bank with the water on its left. Miter the bends so all steps and both paths share
 // a continuous seam. The cross-shore coordinate is positive toward the water.
-let length=0;
-const spans=path.slice(1).map(([u,v],i)=>{
-  const [x,z]=path[i],l=hypot(u-x,v-z),s=length;
-  length+=l;
-  return {x,z,s,l,dx:(u-x)/l,dz:(v-z)/l};
-});
-for(const [i,p] of spans.entries()){
-  const bend=q=>(p.dx*q.dz-p.dz*q.dx)/(1+p.dx*q.dx+p.dz*q.dz);
-  p.left=bend(spans[i-1]??p);
-  p.right=bend(spans[i+1]??p);
-}
-
-function site(s,d){
-  const p=spans.find(p=>s<=p.s+p.l)??spans.at(-1);
-  const t=clamp((s-p.s)/p.l);
-  const along=t*p.l+d*(t*p.right+(1-t)*p.left);
-  const x=p.x+p.dx*along+p.dz*d,z=p.z+p.dz*along-p.dx*d;
-  const y=elevation(p.x+t*p.l*p.dx,p.z+t*p.l*p.dz)+.124;
-  return {x,z,y:y+(low-y)*clamp((d-top)/(foot-top)),yaw:Math.atan2(p.dz,-p.dx)};
-}
-function locate(x,z){
-  if(x<8||x>61||z< -34||z>7)return;
-  for(const p of spans){
-    const u=x-p.x,v=z-p.z,d=u*p.dz-v*p.dx;
-    if(d< -2.11||d>edge)continue;
-    const a=u*p.dx+v*p.dz-d*p.left,l=p.l+d*(p.right-p.left);
-    if(a>=-1e-6&&a<=l+1e-6)return {s:p.s+p.l*a/l,d};
+function profile(path,offset,scale){
+  const minX=Math.min(...path.map(p=>p[0]))-11,maxX=Math.max(...path.map(p=>p[0]))+11;
+  const minZ=Math.min(...path.map(p=>p[1]))-11,maxZ=Math.max(...path.map(p=>p[1]))+11;
+  let length=0;
+  const spans=path.slice(1).map(([u,v],i)=>{
+    const [x,z]=path[i],l=hypot(u-x,v-z),s=length;
+    length+=l;
+    return {x,z,s,l,dx:(u-x)/l,dz:(v-z)/l};
+  });
+  for(const [i,p] of spans.entries()){
+    const bend=q=>(p.dx*q.dz-p.dz*q.dx)/(1+p.dx*q.dx+p.dz*q.dz);
+    p.left=bend(spans[i-1]??p);
+    p.right=bend(spans[i+1]??p);
   }
+
+  function site(s,d){
+    const p=spans.find(p=>s<=p.s+p.l)??spans.at(-1);
+    const t=clamp((s-p.s)/p.l);
+    const lateral=d*scale+offset;
+    const along=t*p.l+lateral*(t*p.right+(1-t)*p.left);
+    const x=p.x+p.dx*along+p.dz*lateral,z=p.z+p.dz*along-p.dx*lateral;
+    const y=elevation(p.x+t*p.l*p.dx,p.z+t*p.l*p.dz)+.124;
+    return {x,z,y:y+(low-y)*clamp((d-top)/(foot-top)),yaw:Math.atan2(p.dz,-p.dx)};
+  }
+  function locate(x,z){
+    if(x<minX||x>maxX||z<minZ||z>maxZ)return;
+    for(const p of spans){
+      const u=x-p.x,v=z-p.z,d=u*p.dz-v*p.dx;
+      if(d<offset-2.11*scale||d>edge*scale+offset)continue;
+      const a=u*p.dx+v*p.dz-d*p.left,l=p.l+d*(p.right-p.left);
+      if(a>=-1e-6&&a<=l+1e-6)return {s:p.s+p.l*a/l,d:(d-offset)/scale};
+    }
+  }
+
+  return {length,site,locate,spans};
 }
 
-function terraces(kit,root){
+function terraces(kit,root,{length,site,spans},east){
   const {T}=kit;
   const xyz=[],rgb=[];
   function quad(a,b,c,d,color){
@@ -88,15 +96,17 @@ function terraces(kit,root){
     strip(prev,prev.map(p=>({...p,y:sea-.27})),0x86736c);
   }
   // Taper the upper paving into the existing customs-house approach.
-  const [tx,tz]=point([724,516]);
-  const a=site(length,-2.11),b=site(length,top);
-  const join=(t,side)=>{
-    const begin=side?a:b,x=begin.x+(tx-begin.x)*t,z=begin.z+(tz+(side?-.65:.65)-begin.z)*t;
-    return {x,z,y:t===0?begin.y:elevation(x,z)+.136};
-  };
-  for(let i=0;i<15;i++){
-    const t=i/15,u=(i+1)/15;
-    quad(join(t,true),join(u,true),join(u,false),join(t,false),i%2?0xdacbac:0xcdbd9e);
+  if(!east){
+    const [tx,tz]=point([724,516]);
+    const a=site(length,-2.11),b=site(length,top);
+    const join=(t,side)=>{
+      const begin=side?a:b,x=begin.x+(tx-begin.x)*t,z=begin.z+(tz+(side?-.65:.65)-begin.z)*t;
+      return {x,z,y:t===0?begin.y:elevation(x,z)+.136};
+    };
+    for(let i=0;i<15;i++){
+      const t=i/15,u=(i+1)/15;
+      quad(join(t,true),join(u,true),join(u,false),join(t,false),i%2?0xdacbac:0xcdbd9e);
+    }
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
@@ -188,18 +198,21 @@ function swallow(kit,parent){
   return p;
 }
 
-export function riverfront(kit,walls){
+export function riverfront(kit,walls,east=false){
+  // Keep the Wuchang upper promenade outside the ring road's sidewalks.
+  const bank=profile(east?wuchang:hankou,east?1.37:0,east?.72:1);
+  const {site,locate,length}=bank;
   const {group,cyl,rod,ball}=kit;
   const root=group(),near=group(0,0,0,root);
-  root.name='汉口江滩';
-  terraces(kit,root);
+  root.name=east?'武昌江滩':'汉口江滩';
+  terraces(kit,root,bank,east);
   function at(s,d,r=0,parent=root){
     const {x,y,z,yaw}=site(s,d),p=group(x,y,z,parent);
     p.rotation.y=yaw;
     if(r)walls.push([x,z,r,r,y+3,true]);
     return p;
   }
-  for(const s of [10.6,16.83,22.63,28.34,35.83,41.63,47.74]){
+  for(const s of east?[14.28,20.15,25.84,30.4,37.2,44.1,51.9,58.8,65.4,72.1]:[10.6,16.83,22.63,28.34,35.83,41.63,47.74]){
     willow(kit,at(s,-1.825,.428));
     lamp(kit,at(s-2.44,-1.819,.125));
   }
@@ -224,7 +237,7 @@ export function riverfront(kit,walls){
   const n=Math.ceil(length/1.68);
   fence(Array.from({length:n+1},(_,i)=>[length*i/n,edge-.143]));
   for(const s of [0,length])fence(Array.from({length:9},(_,i)=>[s,top+i*(edge-top-.144)/8]));
-  for(const [i,s] of [5,6,15,23,24,32,40,48].entries()){
+  for(const [i,s] of (east?[3,12,13,19,33,34,47,58,59,69]:[5,6,15,23,24,32,40,48]).entries()){
     const p=at(s,1.442+(i%3)*1.285,0,near);
     neighbour(kit,p,0,0,0,[0xce4733,0x259499,0x364d72,0xe5ad42][i%4],true,i===4);
     p.position.y-=.312;
@@ -233,29 +246,38 @@ export function riverfront(kit,walls){
     const p=at(s,7.231,0,near);
     neighbour(kit,p,0,0,i%2?.23:-.31,i%2?0xe1b35e:0x42888e);
   }
-  const child=at(26.71,4.96,0,near);
-  neighbour(kit,child,0,0,0,0x3765aa).scale.setScalar(.748);
-  const kite=swallow(kit,near);
-  const flyer=at(13.21,5.48,0,near);
-  neighbour(kit,flyer,0,0,0,0xd54637,false,true);
-  rod(cream,[-.18,1.076,.363],[.18,1.076,.363],.055,flyer);
-  for(const side of [-1,1])cyl(iron,side*.083,1.076,.363,.119,.028,.119,flyer).rotation.z=PI/2;
-  const small=diamond(kit,near);
-  const up=new kit.T.Vector3(0,1,0),dir=new kit.T.Vector3();
-  function tether(body,person,x,y,z){
-    const anchor=person.localToWorld(new kit.T.Vector3(x,y,z));
-    const thread=group(anchor.x,anchor.y,anchor.z,near);
-    cyl(cream,0,.5,0,.009,1,.009,thread);
-    return (dx,dy,dz)=>{
-      dir.set(dx,dy,dz);
-      body.position.copy(anchor).add(dir);
-      thread.scale.y=dir.length();
-      thread.quaternion.setFromUnitVectors(up,dir.normalize());
+  function flyKites(){
+    const child=at(26.71,4.96,0,near);
+    neighbour(kit,child,0,0,0,0x3765aa).scale.setScalar(.748);
+    const kite=swallow(kit,near);
+    const flyer=at(13.21,5.48,0,near);
+    neighbour(kit,flyer,0,0,0,0xd54637,false,true);
+    rod(cream,[-.18,1.076,.363],[.18,1.076,.363],.055,flyer);
+    for(const side of [-1,1])cyl(iron,side*.083,1.076,.363,.119,.028,.119,flyer).rotation.z=PI/2;
+    const small=diamond(kit,near);
+    const up=new kit.T.Vector3(0,1,0),dir=new kit.T.Vector3();
+    function tether(body,person,x,y,z){
+      const anchor=person.localToWorld(new kit.T.Vector3(x,y,z));
+      const thread=group(anchor.x,anchor.y,anchor.z,near);
+      cyl(cream,0,.5,0,.009,1,.009,thread);
+      return (dx,dy,dz)=>{
+        dir.set(dx,dy,dz);
+        body.position.copy(anchor).add(dir);
+        thread.scale.y=dir.length();
+        thread.quaternion.setFromUnitVectors(up,dir.normalize());
+      };
+    }
+    const flySwallow=tether(kite,child,.14,.796,.267);
+    const flyDiamond=tether(small,flyer,0,1.076,.363);
+    return t=>{
+      flySwallow(6.13+1.27*sin(t*.67),9.24+.57*sin(t*1.3),3.28+.89*cos(t*.92));
+      kite.rotation.set(.13*cos(t),-2.62,.33*sin(t*.9)-.32);
+      flyDiamond(3.93+.72*cos(t*.72),6.97+.41*sin(t*1.21),3.27+.58*sin(t*.83));
+      small.rotation.set(.16*sin(t*.79),2.94,.23*cos(t*1.32)+.17);
     };
   }
-  const flySwallow=tether(kite,child,.14,.796,.267);
-  const flyDiamond=tether(small,flyer,0,1.076,.363);
-  const walkers=[2,14,25,38].map((start,i)=>{
+  const wind=east?null:flyKites();
+  const walkers=(east?[1,13,24,36,49,61]:[2,14,25,38]).map((start,i)=>{
     const p=group(0,0,0,near);
     const body=neighbour(kit,p,0,0,0,[0xcd604b,0x3e6b7b,0xdc9946,0x577544][i],false,false,true);
     const legs=[-1,1].map(s=>{
@@ -278,12 +300,10 @@ export function riverfront(kit,walls){
     near.visible=eye.distanceToSquared(center)<64*64;
     if(!near.visible)return;
     for(const move of walkers)move(t);
-    flySwallow(6.13+1.27*sin(t*.67),9.24+.57*sin(t*1.3),3.28+.89*cos(t*.92));
-    kite.rotation.set(.13*cos(t),-2.62,.33*sin(t*.9)-.32);
-    flyDiamond(3.93+.72*cos(t*.72),6.97+.41*sin(t*1.21),3.27+.58*sin(t*.83));
-    small.rotation.set(.16*sin(t*.79),2.94,.23*cos(t*1.32)+.17);
+    wind?.(t);
   }
-  const center=new kit.T.Vector3(34,0,-13);
+  const middle=site(length/2,0);
+  const center=new kit.T.Vector3(middle.x,0,middle.z);
   detail(center,0);
   return {
     length,site,detail,
