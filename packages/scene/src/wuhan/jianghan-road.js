@@ -199,7 +199,7 @@ function facade(kit,p,width,levels,name,i){
     box(cream,s*(width*.5-.102),1.05,.154,.187,2.121,.206,p);
   }
   box(tint,0,2.279,.172,width-.137,.49,.344,p);
-  label(kit,p,name,0,2.283,.361,Math.min(width-.394,name.length*.461),cafe?'#bc1223':books?'#ab1d29':'#233443','#ffedbe',132);
+  label(kit,p,name,0,2.283,.361,Math.min(width-.394,name.length*.461),cafe?'#bc1223':books?'#ab1d29':'#233443','#ffedbe',132,books);
   for(let j=0;j<14;j++){
     const x=(j-6.5)*(width-.163)/14,c=j%2&&!cafe?cream:tint;
     box(c,x,1.949,.398,(width-.16)/14,.062,.689,p).rotation.x=.297;
