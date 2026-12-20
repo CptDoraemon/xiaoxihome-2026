@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H20 · Wuhan preview extends pedestrian and camera terrain onto the riverfront steps. No host API change.
+
 H15 facade · Window frames, mouldings and poster offsets revised in the Wuhan preview. No camera or host contract change.
 
 H07 bench · Preview reuses the interaction control for the shaded seat on the path to the river. No host API change.

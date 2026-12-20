@@ -1123,6 +1123,33 @@ const scene=new T.Scene(),map=world(T,scene);
     walkTo(1.12,9.52);walkTo(-9.52,19.04);
     console.log('C14 bank, music trigger, original PCM and riverside exit passed');
   }
+  {
+    const {site,length}=city.bund,p=city.body.position;
+    function stepTo(x,z){
+      const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.056);
+      for(let j=n;j>0;j--)city.move((x-p.x)/j,(z-p.z)/j,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'H20 blocked at '+[x,z,p.x,p.z]);
+    }
+    function onBund(s,d){
+      const target=site(s,d);
+      stepTo(target.x,target.z);
+      assert.ok(Math.abs(p.y-target.y)<.012,'H20 grade '+[s,d,p.y,target.y]);
+    }
+    for(const d of [-.716,6.622]){
+      city.spawn('H20 汉口江滩');
+      stepTo(...sheetPoint([968,388]));
+      stepTo(...sheetPoint([1049,316]));
+      onBund(1,-.716);onBund(1,d);
+      for(let s=1;s<length-1;s+=.11)onBund(s,d);
+      onBund(length-1,-.716);onBund(length,-.716);
+      stepTo(...entry('H19').slice(0,2));
+    }
+    for(const s of [1,12,24,36,48]){
+      const outer=site(s,7.865);
+      assert.ok(!city.clear(outer.x,outer.z),'H20 water edge');
+    }
+    console.log('C15 upper and lower promenades, stair grade and H19 approach passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);
