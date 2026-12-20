@@ -37,7 +37,7 @@ export const streets=[
   ['street','340,260 340,322 340,367 340,497 340,558 340,618 340,683 340,733'],
   ['street','567,238 567,292 567,367 567,497 567,554'],
   ['street','895,238 895,367 895,390'],
-  ['street','136,367 340,367 435,367 567,367 669,367 780,367 895,367'],
+  ['street','136,367 340,367 435,367 567,367 669,367 780,367 830,367 895,367'],
   ['street','105,497 167,497 223,497 340,497 455,497 567,497 680,497'],
   ['street','108,618 167,618 223,618 340,618'],
   ['street','223,497 223,557 223,618 223,683 223,742'],
@@ -57,7 +57,8 @@ export const streets=[
   ['lane','455,558 487,579 479,593 479,625'],
   ['walk','680,497 710,483 768,483 780,462 H11 780,367 780,263'],
   ['walk','710,483 H19 H19-bank'],
-  ['lane','H11 865,414 895,390 H07 947,366 960,320 1003,321 1020,330'],
+  ['lane','H11 830,414 865,414 895,390 H07 947,366 960,320 1003,321 1020,330'],
+  ['lane','830,263 830,367 830,414 822,474'],
   ['lane','865,414 870,449 H20 968,388 1049,316'],
   ['lane','H07 H20'],
   ['lane','780,462 822,474 870,449'],
@@ -84,7 +85,9 @@ export const metro=[
   ['武胜路',191,651],['江汉路',851,385],['螃蟹岬',997,664]
 ].map(([name,u,v])=>{
   const [x,z]=point([u,v]);
-  return {name,x,z,levels:[-9,-13,-17].map(y=>({x,y,z,width:12,depth:7,height:3.4}))};
+  // The west entrance connects laterally to the existing underground reservation.
+  const [doorX,doorZ]=name==='江汉路'?point([806,394]):[x,z];
+  return {name,x:doorX,z:doorZ,levels:[-9,-13,-17].map(y=>({x,y,z,width:12,depth:7,height:3.4}))};
 });
 export const shelters=[
   ['武胜路',141,634],['小学',204,479],['街坊住宅',248,587],
@@ -132,8 +135,10 @@ export function buildStreets(kit,flat,solid,walls,links){
     }
   }
   const [wx,wz]=point([167,618]);
+  const [northX,northZ]=point([830,263]);
   for(const {points,kind,width} of streets){
     const [,tint,y]=styles[kind];
+    if(kind==='lane'&&points[0][0]===northX&&points[0][1]===northZ)continue; // custom pavers and footbridge
     for(const [i,[x,z]] of points.entries()){
       const prev=points[i-1];
       if(i&&kind==='street')segment(prev,[x,z],width+1.55,stone,.058);
@@ -169,6 +174,7 @@ export function buildStreets(kit,flat,solid,walls,links){
   }
   wusheng(kit,walls,metro[0],shelters[0]);
   for(const {x,z,name} of metro.slice(1)){
+    if(name==='江汉路')continue;
     const h=elevation(x,z);
     box(ink,x,h+.09,z,3.7,.18,1.95,solid);
     for(const side of [-1,1]){

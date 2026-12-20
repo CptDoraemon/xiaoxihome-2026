@@ -52,7 +52,7 @@ function survey({id,name,use,entry,center,outline}){
   function available(x,z){
     if(!contains(outline,x,z)||holes.some(loop=>contains(loop,x,z)))return false;
     if(parcels.some(p=>p.id!==id&&contains(p.outline,x,z)))return false;
-    if(metro.some(m=>Math.abs(m.x-x)<m.levels[0].width/2+cell/2&&Math.abs(m.z-z)<m.levels[0].depth/2+cell/2))return false;
+    if(metro.some(m=>Math.abs(m.levels[0].x-x)<m.levels[0].width/2+cell/2&&Math.abs(m.levels[0].z-z)<m.levels[0].depth/2+cell/2))return false;
     for(const e of nearby){
       if(x<e.left||x>e.right||z<e.top||z>e.bottom)continue;
       const a=x-e.x,b=z-e.z,t=e.len?Math.max(0,Math.min(1,(a*e.dx+b*e.dz)/e.len)):0;
@@ -75,7 +75,7 @@ function survey({id,name,use,entry,center,outline}){
   return {id,name,use,entry,center,level:level(entry),outline,area,path};
 }
 const plan={
-  version:'06C · B/5 · A4.4',cell,extent:bounds(islands.flatMap(i=>i.rim)),
+  version:'06C · B/5 · A4.5',cell,extent:bounds(islands.flatMap(i=>i.rim)),
   islands:islands.map(i=>({...i,...bounds(i.rim)})),
   river:0,lakeLevels,peaks:[...summits,...ridges].map(([x,z])=>[x,z,level([x,z])]),
   airport:{center:point([220,136]),yaw:2.18,width:5.2,length:36,gate:point([240,212])},
@@ -84,11 +84,32 @@ const plan={
     axis:route.map(({x,z,y})=>[x,z,y+.12-sea])},
   streets,metro,docks,shelters,parcels:parcels.map(survey)
 };
-const file=new URL('./wuhan-a4-4.json',import.meta.url);
+const file=new URL('./wuhan-a4-5.json',import.meta.url);
 const data=JSON.stringify(plan,(_,v)=>typeof v==='number'?round(v):v)+'\n';
 const base=JSON.parse(readFileSync(new URL('./wuhan-a4.json',import.meta.url),'utf8'));
 const next=JSON.parse(readFileSync(new URL('./wuhan-a4-3.json',import.meta.url),'utf8'));
-const merged=JSON.parse(data);
+const merged=JSON.parse(readFileSync(new URL('./wuhan-a4-4.json',import.meta.url),'utf8'));
+const pedestrian=JSON.parse(data);
+const old=structuredClone(merged);
+old.version=pedestrian.version;
+[old.metro[1].x,old.metro[1].z]=point([806,394]).map(round);
+for(const parcel of old.parcels){
+  const updated=pedestrian.parcels.find(p=>p.id===parcel.id);
+  if(parcel.id==='H11')Object.assign(parcel,{entry:[...parcel.entry.slice(0,2),round(-Math.PI/2)],area:updated.area,path:updated.path});
+  assert.deepEqual(parcel,updated,'A4.5 changed '+parcel.id);
+}
+const crossing=point([830,367]).map(round),junction=point([830,414]).map(round);
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+for(const road of old.streets){
+  for(const [anchor,node] of [[[780,367],crossing],[[789,414],junction]]){
+    const i=road.points.findIndex(p=>same(p,point(anchor).map(round)));
+    if(i>=0&&road.points[i+1]?.[0]>node[0])road.points.splice(i+1,0,node);
+  }
+}
+old.streets.splice(old.streets.findIndex(r=>r.points.includes(junction))+1,0,{
+  kind:'lane',width:1.65,points:[point([830,263]).map(round),crossing,junction,point([822,474]).map(round)]
+});
+assert.deepEqual(pedestrian,old,'Only the H11 pedestrian link and station entrance may change');
 const allowed=structuredClone(next);
 allowed.version=merged.version;
 allowed.parcels=allowed.parcels.filter(p=>p.id!=='H18');
@@ -126,6 +147,6 @@ assert.ok(north);
 north.points.pop();
 base.version=next.version;
 assert.deepEqual(next,base,'Only H06, H11, H15 and the north pedestrian link may change');
-if(process.argv.includes('--write-a4-4'))writeFileSync(file,data);
-assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4.4 differs from the survey.');
+if(process.argv.includes('--write-a4-5'))writeFileSync(file,data);
+assert.ok(readFileSync(file,'utf8').trim()===data.trim(),'Wuhan A4.5 differs from the survey.');
 console.log(plan.version,'frozen survey matched');

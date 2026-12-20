@@ -165,7 +165,7 @@ function frontage(kit,face,w,i,title){
   }
 }
 
-function neighbour(kit,p,x,z,angle,shirt,seated=false,elder=false,walking=false){
+export function neighbour(kit,p,x,z,angle,shirt,seated=false,elder=false,walking=false){
   const {group,box,ball,rock,rod}=kit;
   const person=group(x,0,z,p);person.rotation.y=angle;
   const y=seated?.739:1.025;

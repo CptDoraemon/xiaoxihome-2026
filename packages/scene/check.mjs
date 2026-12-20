@@ -25,7 +25,7 @@ import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summ
 import './wuhan-plan.mjs';
 import {checkCrossing} from './wuhan-crossing.mjs';
 import {createWuhan} from './src/wuhan/index.js';
-import {islands,crossings,parcels} from './src/wuhan/layout.js';
+import {islands,crossings,parcels,point as sheetPoint} from './src/wuhan/layout.js';
 const T=await import(pathToFileURL(process.argv[2]));
 // The first camera sample must reproduce the old view, and the last one
 // must hand control back to the ordinary chase lens without a jump.
@@ -1033,6 +1033,25 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(Math.abs(p.y-floor)<.01);
     go(2.71,0);go(-.98,0);
     console.log('C12 posters, four floors, both screenings, early exit, lift and stairs passed');
+  }
+  {
+    city.spawn('H11 江汉路步行街');
+    const p=city.body.position;
+    const [x,z]=sheetPoint([830,367]);
+    const go=(u,v)=>{
+      const dx=x+u-p.x,dz=z+v-p.z,n=Math.ceil(Math.hypot(dx,dz)/.065);
+      for(let j=0;j<n;j++)city.move(dx/n,dz/n,0,1/60,false);
+      assert.ok(Math.hypot(p.x-x-u,p.z-z-v)<.002,'H11 obstruction at '+[u,v,p.x-x,p.z-z]);
+    };
+    go(0,6.58);go(0,0);
+    assert.ok(Math.abs(p.y-3.19)<.03);
+    city.move(1.45,0,0,1/60,false);
+    assert.ok(p.x<x+.88);
+    go(0,0);go(0,-13);go(0,0);go(0,6.58);
+    go(1.56,6.58);go(1.56,0);go(0,0);
+    assert.ok(p.y<1);
+    go(-6,0);go(6,0);go(-1.56,0);go(-1.56,-6.65);
+    console.log('C13 footbridge, rails, road and bypasses passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
