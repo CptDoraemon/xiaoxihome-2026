@@ -1,5 +1,7 @@
 # 3D scene interface
 
+W04 · Wuhan preview adds the Zhonghua Road landing and walkable waterfront terrace. No host API change.
+
 H19 · Wuhan preview adds the Jianghan Customs clock and a ferry ticket interaction through the existing action control. No host API change.
 
 Wuhan preview · Ordinary signs use menu lettering. LED lettering is unchanged. H20 adds a second flyer with a small diamond kite. No host API change.

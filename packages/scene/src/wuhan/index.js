@@ -10,6 +10,7 @@ import {secondary} from './secondary.js';
 import {primary} from './primary.js';
 import {minzhong} from './minzhong.js';
 import {signFont} from './shop-sign.js';
+import {zhonghua} from './zhonghua.js';
 import {customs} from './customs.js';
 import {riverfront} from './riverfront.js';
 import {oldHankou} from './old-hankou.js';
@@ -36,6 +37,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
+  const landing=zhonghua(kit,walls);
   const quay=customs(kit,walls,body);
   const bund=riverfront(kit,walls);
   const hankou=oldHankou(kit,walls,body);
@@ -95,7 +97,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     ));
   }
   function clear(x,z,streetLevel=true){
-    return hankou.clear(x,z)&&promenade.clear(x,z,streetLevel)&&hall.clear(x,z,streetLevel)&&middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z)||bund.includes(x,z));
+    return hankou.clear(x,z)&&promenade.clear(x,z,streetLevel)&&hall.clear(x,z,streetLevel)&&middle.clear(x,z,streetLevel)&&flatVisit.clear(x,z,streetLevel)&&!blocked(x,z,0)&&(land(x,z)||deckAt(x,z)||bund.includes(x,z)||landing.includes(x,z));
   }
   // Use the same swept contact and side preference as Toronto. Probes
   // must not commit stair or apartment footing until a step is accepted.
@@ -155,7 +157,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       if(sign){dx+=correction*c;dz-=correction*s}
     }
     pedestrian.move(dx,dz,h);
-    const ground=bund.grade(p.x,p.z,elevation(p.x,p.z));
+    const ground=landing.grade(p.x,p.z,bund.grade(p.x,p.z,elevation(p.x,p.z)));
     const groundY=hall.floor(p.x,p.z,market.floor(p.x,p.z,promenade.floor(p.x,p.z,ground)));
     const grade=middle.floor(p.x,p.z,rice.floor(p.x,p.z,groundY));
     p.y=flatVisit.floor(p.x,p.z,school.floor(p.x,p.z,grade))+.12+h;
@@ -177,11 +179,11 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     else if(walk&&tower.active)tower.frame(camera,focus);
     else if(walk&&!quay.frame(camera)&&!hankou.rest.frame(camera)&&!store.frame(camera)&&!diner.frame(camera)&&!promenade.frame(camera,body)&&!hall.frame(camera,focus)&&!market.frame(camera,focus)&&!rice.frame(camera,focus)&&!flatVisit.frame(camera,focus)&&!school.frame(camera,focus)&&!middle.frame(camera,focus)){
       const n=Math.ceil(camera.position.distanceTo(focus)/.12);
-      const onSteps=p.y<0&&bund.includes(p.x,p.z);
+      const onSteps=p.y<0&&(bund.includes(p.x,p.z)||landing.includes(p.x,p.z));
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
         const surface=onSteps&&!land(v.x,v.z)?sea:elevation(v.x,v.z);
-        if(v.y<bund.grade(v.x,v.z,surface)+.26||!flatVisit.clear(v.x,v.z,true)||!hankou.clear(v.x,v.z,v.y)||blocked(v.x,v.z,v.y)){
+        if(v.y<landing.grade(v.x,v.z,bund.grade(v.x,v.z,surface))+.26||!flatVisit.clear(v.x,v.z,true)||!hankou.clear(v.x,v.z,v.y)||blocked(v.x,v.z,v.y)){
           camera.position.lerp(focus,1-(i-1)/n);
           break;
         }
@@ -252,7 +254,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    quay,tower,meal,rice,diner,store,market,hall,hankou,bund,promenade,alley,school,flatVisit,court:middle.court,
+    landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

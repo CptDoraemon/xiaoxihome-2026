@@ -1168,6 +1168,35 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(quay.action(),'');
     console.log('C16 customs walls, ticket purchase, storage and reinspection passed');
   }
+  {
+    const {site,edge,dock}=city.landing,p=city.body.position;
+    function step(x,z){
+      for(let j=Math.ceil(Math.hypot(x-p.x,z-p.z)/.04);j>0;j--)city.move((x-p.x)/j,(z-p.z)/j,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.001,'W04 blocked at '+[x,z,p.x,p.z]);
+    }
+    city.spawn('W04 中华路码头');
+    for(const a of [4.69,6.72,8.94]){
+      for(const d of [-1.77,-.064,2,4,edge-.71,3,-.064,-1.77]){
+        const q=site(a,d);
+        step(q.x,q.z);
+        assert.ok(Math.abs(p.y-q.y-.12)<.012,'W04 stair grade');
+      }
+      const q=site(a,edge-.04);
+      assert.ok(!city.clear(q.x,q.z));
+    }
+    step(...entry('W04'));
+    step(...dock.bank);
+    step(...sheetPoint([647,807]));
+    step(...sheetPoint([658,827]));
+    step(...entry('W02'));
+    step(...sheetPoint([658,827]));
+    step(...sheetPoint([647,807]));
+    step(...dock.bank);
+    step(dock.x,dock.z);
+    step(dock.end[0]+.65*Math.sin(dock.yaw),dock.end[1]+.65*Math.cos(dock.yaw));
+    assert.ok(p.y<sea+1);
+    console.log('C17 stair edges, low terrace and return to pontoon passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);
