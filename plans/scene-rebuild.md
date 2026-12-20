@@ -975,3 +975,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Five pigeons perch on the railing, take off in sequence during the final approach and forage on the lower Hankou promenade. Walk re-entry resets the flock. One instanced batch, no external assets.
 
 - Matched the side-view sketch with one cubic from 36 behind and 64 above the terrace. The vertical tangent rolls into a long shallow approach. Pitch tracks the roof and then levels out to the skyline.
+
+## Wuhan preview · waterfront and galleries
+
+- Moored a two-deck sightseeing vessel off Liuduqiao, with dusk lighting. C11 includes the cruise view. Added truss motifs, lights and inlaid floors to the galleries. Raised the opening from 64 to 72 above the terrace, and advanced the flock by 0.25 seconds.
+
+- Raised the vertical start to 120 above eye level, retaining the lower arc. Added warm night cabin panes to the sightseeing boat.

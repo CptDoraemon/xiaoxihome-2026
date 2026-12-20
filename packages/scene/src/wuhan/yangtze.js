@@ -72,6 +72,30 @@ export function yangtze(kit,deck,length,width){
     block(limestone,x,2.74,z,2.54,.2,2.74);
     // Inlaid stone courses pick up the muted river blue of the trusses.
     const slate=0x396577,ochre=0xb68556;
+    // Echo the steel lattice on the inner window aprons.
+    for(const k of [-1,1]){
+      block(slate,x,.694,z+k*1.046,1.53,.34,.044);
+      for(let i=0;i<8;i++){
+        block(ochre,x-.665+i*.19,.692,z+k*1.013,.032,.327,.033).rotation.z=(i%2?1:-1)*.61;
+      }
+      for(const h of [.548,.838])block(limestone,x,h,z+k*1.01,1.53,.034,.037);
+      for(const f of [-1,1]){
+        const X=x+f*.77,Z=z+k*.963;
+        block(slate,X,1.91,Z,.092,.461,.164);
+        block('!#ffe4a7',X-f*.05,1.91,Z,.087,.304,.133);
+        for(const h of [1.741,2.079])block(ochre,X-f*.042,h,Z,.121,.046,.181);
+      }
+      block(slate,x,.425,z+k*.785,1.5,.016,.043);
+      block(slate,x+k*.73,.425,z,.042,.016,1.55);
+      block(slate,x,2.443,z+k*.469,1,.052,.07);
+      block(slate,x+k*.469,2.443,z,.07,.052,.91);
+    }
+    block(ochre,x,.43,z,.861,.012,.861).rotation.y=Math.PI/4;
+    block(slate,x,.439,z,.773,.012,.773).rotation.y=Math.PI/4;
+    block(limestone,x,.447,z,.42,.01,.42);
+    block('!#ffedbf',x,2.444,z,.738,.058,.738);
+    block(slate,x+side*.908,.688,z,.047,.341,1.72);
+    kit.sign('武汉长江大桥',x+side*.875,.69,z,1.52,deck).rotation.y=-side*Math.PI/2;
     block(slate,x,2.826,z,2.39,.054,2.58);
     block(ochre,x,2.638,z,2.42,.033,2.63);
     block(slate,x,3.514,z,2.26,.052,2.45);

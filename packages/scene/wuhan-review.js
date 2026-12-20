@@ -704,6 +704,9 @@ async function createView(){
       ][streetView()];
       camera.position.set(x+eye[0],eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],aim[1],z+aim[2]);
+    }else if(mode===16&&alleyView()===17){
+      camera.position.set(-16,sea+5.9,36);
+      camera.lookAt(-29,sea+2.4,24);
     }else if(mode===16){
       const [x,z]=sheetPoint([455,505]);
       const [eye,aim]=[

@@ -1,3 +1,4 @@
+import {cruise as sightseeingBoat} from './cruise.js';
 import {terracePigeons} from './terrace-pigeons.js';
 import {lakeGarden} from './lake-garden.js';
 import {southPark} from './south-park.js';
@@ -60,6 +61,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const junction=pangxiejia(kit,body),suite=junction.suite;
   const square=yuemachang(kit,walls);
   const snacks=wuchangStreet(kit,body);
+  const cruiseLights=sightseeingBoat(kit);
   const landing=zhonghua(kit,walls);
   const quay=customs(kit,walls,body);
   const bund=riverfront(kit,walls),eastBund=riverfront(kit,walls,true);
@@ -197,14 +199,14 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   // Travel down the final bearing. The wide shot takes in the foot of
   // the building before the focus rises to eye height on the terrace.
   const descentArc=new T.CubicBezierCurve(
-    new T.Vector2(36,64),new T.Vector2(36,18),new T.Vector2(30,11.4),new T.Vector2(0,0)
+    new T.Vector2(36,72),new T.Vector2(36,18),new T.Vector2(30,11.4),new T.Vector2(0,0)
   );
   const bendLength=descentArc.getLength(),sample=new T.Vector2();
   // Perspective magnifies nearby motion. Spend equal time on equal
   // ratios of distance, with a short finite approach at eye level.
   const duration=3.6,brake=.24,cruise=duration-brake/2,eyeRange=3.5;
   const zoom=distance=>Math.log1p(distance/eyeRange);
-  const fullZoom=zoom(bendLength);
+  const startHeight=120,fullZoom=zoom(bendLength+startHeight-72);
   const wideTime=()=>cruise*(1-zoom(descentArc.getPoint(.4).length())/fullZoom);
   function opening(camera,t){
     if(t>=duration)return false;
@@ -215,13 +217,15 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const fraction=(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
     // A vertical tangent at the top flows into a long shallow final approach.
     const pathLeft=eyeRange*Math.expm1(fullZoom*fraction);
-    descentArc.getPointAt(Math.max(0,1-pathLeft/bendLength),sample);
+    if(pathLeft>bendLength)sample.set(36,72+pathLeft-bendLength);
+    else descentArc.getPointAt(1-pathLeft/bendLength,sample);
     const {x:arm,y:lift}=sample;
     body.visible=arm>.7;
     camera.position.set(p.x+sin(yaw)*arm,p.y+1.34+lift,p.z+cos(yaw)*arm);
     // Tilt through the whole shot without changing the lens at the bend.
     const towards=Math.atan2(lift+9.8*smoothstep(arm,0,33),arm);
-    const pitch=lerp(.144,towards,smoothstep(arm,0,16))+.31*smoothstep(lift,26,64);
+    const overhead=lerp(.31,.255,smoothstep(lift,72,startHeight));
+    const pitch=lerp(.144,towards,smoothstep(arm,0,16))+overhead*smoothstep(lift,26,72);
     camera.rotation.set(-pitch,yaw,0,'YXZ');
     camera.fov=63;
     camera.near=.055+lift*.003;
@@ -375,6 +379,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     flatVisit.light(water.sunlight.value);
     market.light(water.sunlight.value);
     hall.light(water.sunlight.value);
+    cruiseLights(water.sunlight.value);
     alley.light(water.sunlight.value);
     hankou.update(water.sunlight.value);
     lightTower(water.sunlight.value);

@@ -14,7 +14,7 @@ export function terracePigeons(T,scene,suite,bund){
       new T.Vector3(x-8-i,start.y+6+i*.63,z-5+i*.72),
       new T.Vector3(end.x-dx*.19,end.y+2.7,end.z-dz*.19),
       new T.Vector3(end.x,end.y,end.z));
-    return {start,end,route,s,delay:2.86+i*.119,duration:5.7+i*.23};
+    return {start,end,route,s,delay:2.61+i*.119,duration:5.7+i*.23};
   });
   const flock=new T.InstancedMesh(new T.DodecahedronGeometry(),new T.MeshStandardMaterial({roughness:.86}),birds.length*12);
   flock.name='Terrace pigeons';
