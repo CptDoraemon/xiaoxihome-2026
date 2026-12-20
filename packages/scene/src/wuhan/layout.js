@@ -1,9 +1,9 @@
 // 06C survey. Coordinates follow the north-up 1402 x 1122 sheet.
 // Convert footprint coordinates once. Building heights and street widths are world units.
 export const unit=.14; // A1 compact trial, one fifth of B per axis.
-// A4.6 moves the entire Wuchang bank along the Yangtze bridge axis.
+// A4.7 moves the entire Wuchang bank along the Yangtze bridge axis.
 // The separating line lies in open water on the original 06C sheet.
-export const bankShift=[12.8,12.8*77/400];
+export const bankShift=[27.2,27.2*77/400];
 export const across=([x,z])=>[x+bankShift[0],z+bankShift[1]];
 export function point([u,v]){
   const p=[(u-701)*unit,(v-561)*unit];
@@ -31,9 +31,9 @@ export const crossings=[
 ].map(([name,path,width])=>{
   const ends=line(path);
   if(name==='长江二桥'){
-    // Extend the north abutment far enough inland for both sidewalks.
+    // Extend both abutments far enough inland for both sidewalks.
     const a=point([1075,238]),b=point([1322,460]);
-    for(const [i,t] of [10/247,203/247].entries())ends[i]=a.map((n,j)=>n+(b[j]-n)*t);
+    for(const [i,t] of [10/247,209/247].entries())ends[i]=a.map((n,j)=>n+(b[j]-n)*t);
   }
   const [[x,z],[u,v]]=ends,dx=u-x,dz=v-z;
   return {name,x,z,width,length:Math.hypot(dx,dz),yaw:Math.atan2(-dx,-dz)};

@@ -5,8 +5,9 @@ const black=0x222e39,iron=0x52616d,silver=0xd9d7bd,windowBlue=0x214357;
 export const spacing=7.67;
 const speed=4.9;
 export const carCount=5;
+export const trainPeriod=length=>(length+carCount*spacing+8)/speed;
 export function trainPosition(seconds,length){
-  const travel=length+carCount*spacing+8;
+  const travel=trainPeriod(length)*speed;
   return (seconds*speed+length*.54+5)%travel-5;
 }
 

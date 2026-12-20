@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {carCount,spacing} from './src/wuhan/passenger-train.js';
+import {carCount,spacing,trainPeriod} from './src/wuhan/passenger-train.js';
 import {halfRoad} from './src/wuhan/ring.js';
 import {crossings} from './src/wuhan/layout.js';
 
@@ -26,7 +26,7 @@ export function checkBridgeTraffic(T,city,train,rider,bus){
     assert.ok(Math.abs(box.min.z+spacing/2)<.001&&Math.abs(box.max.z-spacing/2)<.001,'Couplers must meet');
   }
   let passing=false;
-  for(let i=0;i<=720;i++){
+  for(let i=0;i<=Math.ceil(trainPeriod(length)*30);i++){
     city.traffic(i/30);
     for(const [j,car] of train.children.entries()){
       if(Math.abs(car.position.z+length/2)<.15&&car.visible)spans.add(j);

@@ -120,8 +120,8 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.equal(city.labels.children.length,31);
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
-  assert.ok(Math.abs(extents[0]-204.04)<.01&&Math.abs(extents[1]-150.584)<.01);
-  console.log('A4.6 land bounds',extents.map(x=>x.toFixed(1)));
+  assert.ok(Math.abs(extents[0]-218.44)<.01&&Math.abs(extents[1]-153.356)<.01);
+  console.log('A4.7 land bounds',extents.map(x=>x.toFixed(1)));
   // Flood-fill a quarter-unit grid from the bridge to catch isolated entrances.
   const visited=new Uint8Array(1024*1024),queue=[];
   const step=.25;
@@ -338,7 +338,11 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   // The boat boards alongside the pontoon. Check the fairway between
   // hull centers, starting and ending off the water-facing edges.
-  const [startBerth,endBerth]=docks.map(({end,yaw})=>[end[0]+4.5*Math.cos(yaw),end[1]-4.5*Math.sin(yaw)]);
+  const [startBerth,endBerth]=docks.map(({end,yaw,id})=>{
+    // Allow the Hankou departure to turn clear of the diagonal pontoon.
+    const clearance=id==='H19'?6:4.5;
+    return [end[0]+clearance*Math.cos(yaw),end[1]-clearance*Math.sin(yaw)];
+  });
   const sailing=Math.hypot(startBerth[0]-endBerth[0],startBerth[1]-endBerth[1]);
   for(let i=0;i<=50;i++){
     const p=startBerth.map((v,j)=>v+(endBerth[j]-v)*i/50);
@@ -1265,7 +1269,7 @@ const scene=new T.Scene(),map=world(T,scene);
       const a=site(s,7.86);
       assert.ok(!city.clear(a.x,a.z),'East bank railing');
     }
-    console.log('A4.6 Wuchang return walk passed',length);
+    console.log('A4.7 Wuchang return walk passed',length);
   }
   {
     const {junction,body}=city,p=body.position;

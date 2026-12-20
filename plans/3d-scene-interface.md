@@ -1,5 +1,7 @@
 # 3D scene interface
 
+A4.7 · Wider Wuhan channel and longer Second Bridge in preview. No host API change.
+
 W05 · The Wuhan preview adds a walkable first flight at the metro entrance and a separate bus shelter. No host API change.
 
 A4.6 · Wuhan preview moves Wuchang, lengthens both Yangtze crossings and adds a second walkable riverfront. No host API change.
