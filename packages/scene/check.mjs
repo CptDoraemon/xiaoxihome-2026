@@ -1150,6 +1150,24 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('C15 upper and lower promenades, stair grade and H19 approach passed');
   }
+  {
+    const {quay}=city;
+    city.spawn('H19 江汉关与码头');
+    assert.ok(!city.clear(7.76,-7.95)&&!city.clear(-1.14,-5.98));
+    assert.equal(quay.action(),'');
+    for(let j=0;j<40;j++)city.move(-.044,.018,0,1/60,false);
+    assert.equal(quay.action(),'买船票');
+    quay.interact();
+    assert.equal(quay.action(),'收好船票');
+    city.move(.04,0,0,1/60,false);
+    assert.equal(quay.action(),'查看船票');
+    quay.interact();
+    quay.interact();
+    assert.equal(quay.action(),'查看船票');
+    city.spawn('H19 江汉关与码头');
+    assert.equal(quay.action(),'');
+    console.log('C16 customs walls, ticket purchase, storage and reinspection passed');
+  }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
   const fill=city.scene.children.find(o=>o.isHemisphereLight);

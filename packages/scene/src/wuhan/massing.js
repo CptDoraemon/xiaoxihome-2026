@@ -72,8 +72,6 @@ export function buildStudy(T,kit){
     grove(605+i*35,126,1.2);
   }
   const lightTower=hanyang(kit,walls);
-  volume(743,508,16,18,23);
-  volume(743,508,12,14,30);
   yellowCrane(T,kit,walls);
   {
     const [x,z]=summits[1];
@@ -148,7 +146,7 @@ export function buildStudy(T,kit){
       box(slate,x+dx,level+1.1,z+dz,.08,2.2,.08,solid);
       sign(id+' '+name,x+dx,level+2.1,z+dz,2.3,scene).rotation.y=a;
     }
-    if(!['W01','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H20'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
+    if(!['W01','H06','H07','H08','H09','H10','H11','H12','H13','H14','H16','H19','H20'].includes(id))box(gold,x,elevation(x,z)+.14,z,1.8,.018,.65,flat).rotation.y=a;
     const canvas=document.createElement('canvas');
     canvas.width=160;canvas.height=80;
     const ctx=canvas.getContext('2d');

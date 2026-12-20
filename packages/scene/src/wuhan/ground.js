@@ -91,8 +91,8 @@ export function ground(T,kit){
     for(const loop of [rim,...holes])segments(loop,wall);
   }
   for(const {id,use,outline} of parcels){
-    surface(outline,id==='H02'?islands[0].holes:[],colors[use],.025);
-    segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
+    surface(outline,id==='H02'?islands[0].holes:[],id==='H19'?0xd7b898:colors[use],.025);
+    if(id!=='H19')segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));

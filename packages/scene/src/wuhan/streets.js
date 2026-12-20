@@ -236,7 +236,7 @@ export function buildStreets(kit,flat,solid,walls,links){
       const drop=-Math.min(0,t)*grade;
       box(ink,side*1.2,top+1.14-drop/2,-t,.11,2.28+drop,.11,pier);
     }
-    sign(name+'码头',0,top+1.95,1.35,2.48,pier);
+    if(dock.id!=='H19')sign(name+'码头',0,top+1.95,1.35,2.48,pier);
     sign(name+'码头',-1.34,top+1.95,-.28,2.8,pier).rotation.y=-PI/2;
     box(ink,0,dockHeight(dock,l)-.23,-l+1.2,w,.45,2.4,pier);
   }

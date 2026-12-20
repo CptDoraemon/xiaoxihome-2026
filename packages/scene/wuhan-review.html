@@ -25,9 +25,9 @@
   #metrics{font:13px/1.65 monospace}
   #sunlight button{padding:5px 12px;margin-bottom:3px}
   #measure{color:#126f63}
-  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund):not([hidden])){display:block}
-  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund):not([hidden])) aside{display:none}
-  @media(min-width:761px){main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund):not([hidden])) article{height:clamp(350px,58vh,800px)}}
+  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay):not([hidden])){display:block}
+  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay):not([hidden])) aside{display:none}
+  @media(min-width:761px){main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay):not([hidden])) article{height:clamp(350px,58vh,800px)}}
   #angles button{margin:2px}
   #layers{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
   #layers[hidden]{display:none}
@@ -67,7 +67,7 @@
 </style>
 <header>
   <h1><small>武汉　/　A4.5</small>　城市总图</h1>
-  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼 C01</button><button>大桥 B3</button><button>汉阳 C02</button><button>江汉一桥 C03</button><button>武胜路 C04</button><button>早点街 C05</button><button>小学 C06</button><button>住宅 C07</button><button>中学 C08</button><button>粒粒香与水塔 C09</button><button>电脑城与网吧 C10</button><button>六渡桥与小巷 C11</button><button>民众乐园 C12</button><button>江汉路 C13</button><button>老汉口 C14</button><button>汉口江滩 C15</button></nav>
+  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼 C01</button><button>大桥 B3</button><button>汉阳 C02</button><button>江汉一桥 C03</button><button>武胜路 C04</button><button>早点街 C05</button><button>小学 C06</button><button>住宅 C07</button><button>中学 C08</button><button>粒粒香与水塔 C09</button><button>电脑城与网吧 C10</button><button>六渡桥与小巷 C11</button><button>民众乐园 C12</button><button>江汉路 C13</button><button>老汉口 C14</button><button>汉口江滩 C15</button><button>江汉关 C16</button></nav>
 </header>
 <main>
   <section>
@@ -78,6 +78,7 @@
       <a href="/?scene=preview&amp;region=wuhan">进入武汉 ↗</a>
     </div>
     <button id="listen" hidden>戴耳机试听</button>
+    <div id="quay" hidden><button aria-pressed="true">江上回望</button><button>四面钟</button><button>售票处</button><button>船票</button><button>浮桥</button><button>看中华路</button></div>
     <div id="bund" hidden><button aria-pressed="true">江滩全景</button><button>柳荫步道</button><button>亲水台阶</button><button>燕子风筝</button><button>看二桥</button><button>上层漫步</button><button>下层漫步</button><button>菱形风筝</button></div>
     <div id="hankou" hidden><button aria-pressed="true">南京路</button><button>银行转角</button><button>吉庆街</button><button>排档听曲</button><button>江滩出口</button><button>街区俯瞰</button><button>巴公房子</button><button>三角屋顶</button><button>街角树荫</button><button>坐看街景</button></div>
     <button id="folk" hidden>试听小曲</button>
