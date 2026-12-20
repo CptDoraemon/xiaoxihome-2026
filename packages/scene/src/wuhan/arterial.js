@@ -66,7 +66,7 @@ export function arterial(kit,flat){
   const crossings=stops.map(([x,z])=>route.reduce((a,b)=>
     hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s+2.3);
   // Cross the riverside road toward the old street and the metro.
-  for(const [x,z] of [point([810,728]),point([958,645])]){
+  for(const [x,z] of [point([658,827]),point([810,728]),point([958,645])]){
     crossings.push(route.reduce((a,b)=>hypot(x-a.x,z-a.z)<hypot(x-b.x,z-b.z)?a:b).s);
   }
   function paint(s,o,w,l){

@@ -32,7 +32,7 @@ export function ground(T,kit){
   const {box,scene,group}=kit;
   const edge=new Uint8Array(1024*1024).fill(255);
   const vertices=[],tints=[],trim=group();
-  function surface(rim,holes,tint,y){
+  function surface(rim,holes,tint,y,hillside=false){
     const ring=loop=>loop.map(([x,z])=>new T.Vector2(x,z));
     const path=ring(rim),cuts=holes.map(ring),all=[...path,...cuts.flat()];
     const color=new T.Color(tint);
@@ -53,7 +53,7 @@ export function ground(T,kit){
       for(const p of [a,b,c]){
         const h=elevation(p.x,p.y);
         vertices.push(p.x,y+h,p.y);
-        if(h>.3&&!y)tints.push(.17,.38,.19);
+        if((h>.3&&!y)||(hillside&&h>1.81))tints.push(.17,.38,.19);
         else tints.push(color.r,color.g,color.b);
       }
     }
@@ -91,8 +91,8 @@ export function ground(T,kit){
     for(const loop of [rim,...holes])segments(loop,wall);
   }
   for(const {id,use,outline} of parcels){
-    surface(outline,id==='H02'?islands[0].holes:[],id==='H19'||id==='W04'||id==='W03'?0xd7b898:colors[use],.025);
-    if(id!=='H19'&&id!=='W04'&&id!=='W03')segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
+    surface(outline,id==='H02'?islands[0].holes:[],id==='H19'||id==='W04'||id==='W03'||id==='W02'?0xd7b898:colors[use],.025,id==='W02');
+    if(id!=='H19'&&id!=='W04'&&id!=='W03'&&id!=='W02')segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));

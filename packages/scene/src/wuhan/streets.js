@@ -1,3 +1,4 @@
+import {craneWalk} from './yuemachang.js';
 import {wusheng} from './wusheng.js';
 import {point,parcels,islands} from './layout.js';
 import {elevation,sea,hikes} from './ring.js';
@@ -134,10 +135,26 @@ export function buildStreets(kit,flat,solid,walls,links){
       prev=next;
     }
   }
+  for(let i=1;i<craneWalk.length;i++){
+    const [x,z]=craneWalk[i];
+    const [a,b]=craneWalk[i-1];
+    const count=Math.ceil(hypot(x-a,z-b)/.373);
+    const at=j=>[a+(x-a)*j/count,b+(z-b)*j/count];
+    for(let j=0;j<count;j++)segment(at(j),at(j+1),1.563,j%2?0xc9b095:0xbda28b,.104);
+    if(i<craneWalk.length-1){
+      // Fan the corner into the hillside to avoid floating level pads.
+      for(let j=0;j<16;j++){
+        const a=j*PI/8,b=(j+1)*PI/8;
+        for(const [u,v] of [[x,z],[x+.79*cos(a),z+.79*sin(a)],[x+.79*cos(b),z+.79*sin(b)]]){
+          positions.push(u,elevation(u,v)+.113,v);
+          colors.push(.576,.389,.23);
+        }
+      }
+    }
+  }
   // Local paving between the landing and the existing road crossing.
   const [bank,turn,crossing]=path('W04-bank 647,807 658,827');
   segment(bank,turn,1.51,stone,.105);
-  segment(turn,crossing,1.51,stone,.105);
   cyl(stone,turn[0],elevation(...turn)+.09,turn[1],.755,.029,.755,flat);
   const [wx,wz]=point([167,618]);
   const [northX,northZ]=point([830,263]);
@@ -150,7 +167,9 @@ export function buildStreets(kit,flat,solid,walls,links){
       if(i){
         const [a,b]=prev,dx=x-a,dz=z-b,len=hypot(dx,dz);
         const low=elevation(a,b),rise=elevation(x,z)-low;
-        if((kind==='trail'||kind==='access')&&Math.abs(rise)>.16*len){
+        if(a===crossing[0]&&b===crossing[1]){
+          segment([a+dx*3.28/len,b+dz*3.28/len],[x,z],width,tint,y);
+        }else if((kind==='trail'||kind==='access')&&Math.abs(rise)>.16*len){
           const steps=Math.ceil(Math.abs(rise)/.13);
           for(let j=0;j<steps;j++){
             const t=(j+.5)/steps,u=a+t*dx,v=b+t*dz;
@@ -159,7 +178,7 @@ export function buildStreets(kit,flat,solid,walls,links){
         }else segment(prev,[x,z],width,tint,y);
       }
       // A horizontal end cap would cut across the sloped zebra stripes.
-      if(x!==wx||z!==wz)cyl(tint,x,elevation(x,z)+y-.012,z,width/2,.021,width/2,flat);
+      if((x!==wx||z!==wz)&&(x!==crossing[0]||z!==crossing[1]))cyl(tint,x,elevation(x,z)+y-.012,z,width/2,.021,width/2,flat);
     }
   }
   // Project the Wusheng crossing onto the sloping pedestrian axis before batching.
@@ -192,7 +211,7 @@ export function buildStreets(kit,flat,solid,walls,links){
     walls.push([x,z,1.85,.98,h+2.14]);
   }
   for(const {name,at:[x,z]} of shelters.slice(1)){
-    if(name==='六渡桥')continue;
+    if(name==='六渡桥'||name==='阅马场')continue;
     const h=elevation(x,z);
     box(ink,x,h+.9,z,3.1,1.8,.12,solid);
     box(amber,x,h+1.88,z+.48,3.38,.16,1.17,solid);

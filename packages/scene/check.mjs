@@ -19,6 +19,7 @@ import {lighting,solarClock,shadowQuality,trackSun} from './src/lighting.js';
 import {studio,lake} from './src/studio.js';
 import {explorer} from './src/explorer.js';
 import {flightBeacon} from './src/ferry.js';
+import {craneWalk} from './src/wuhan/yuemachang.js';
 import {streets,docks,metro,shelters} from './src/wuhan/streets.js';
 import {land} from './src/wuhan/ground.js';
 import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
@@ -1224,6 +1225,22 @@ const scene=new T.Scene(),map=world(T,scene);
     visit(3.57,8.43);
     visit(2.47,9.04);
     console.log('C18 steamer, movement exit and both old street shortcuts passed');
+  }
+  {
+    const {square,body}=city,p=body.position;
+    function step(x,z){
+      for(let j=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);j>0;j--)city.move((x-p.x)/j,(z-p.z)/j,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.002,'W02 blocked '+[x,z,p.x,p.z]);
+    }
+    city.spawn('W02 阅马场');
+    for(const [u,v] of [[-.61,4.03],[2.31,4.91],[2.31,3.81],[-3.87,3.81],[-.61,3.81]]){
+      const [x,,z]=square.site(u,v);
+      step(x,z);
+    }
+    for(const target of craneWalk)step(...target);
+    assert.equal(city.tower.action(),'登黄鹤楼');
+    for(const target of craneWalk.slice().reverse())step(...target);
+    console.log('C19 trolley and bus transfer, hill walk and tower return passed');
   }
   timedRun('H16 to H08 via H12',x,z,0,z-entry('H08')[1]);
   const key=city.scene.children.find(o=>o.isDirectionalLight);
