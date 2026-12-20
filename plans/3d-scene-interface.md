@@ -381,3 +381,5 @@ version and gets a line in the change log below.
 - C24.2 · Preview only, adjusted the bronze figures at H04. No host API change.
 
 - H01 · Preview adds Financial West and a walkable bank lobby. Standard V2 and host API unchanged.
+
+- H01 · Preview bank branch signage updated. No host API change.

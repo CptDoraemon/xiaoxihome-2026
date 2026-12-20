@@ -886,3 +886,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C25 · Financial West
 
 - Review #finance. From the airport bridge walk to the bank counters, follow the colonnade to the 64 shelter and continue toward the lakes. The double-sided street clock follows Jianghan Customs. Transport interactions remain scheduled for D milestones.
+
+## C25.1 · Financial West signage
+
+- H01 uses blue and white China Construction Bank signage. Keep the separate H07 historic frontage intact.

@@ -1,12 +1,13 @@
 import {clockHands} from './customs.js';
 import {point} from './layout.js';
-import {label} from './shop-sign.js';
+import {label,signFont} from './shop-sign.js';
 import {neighbour} from './liuduqiao.js';
 
 const [x,z]=point([480,219]);
 const site=(u,v,h=0)=>[x+u,.12+h,z+v];
 const {PI,sin,cos,abs}=Math;
 const cream=0xffe9be,stone=0xd3b58b,sand=0xae8963,ink=0x233646;
+const blue=0x004599,silver=0xc7d9e6;
 const jade=0x155450,glass=0x245665,brass=0xc99243,glow='!#fff2c9';
 
 // Keep the glass crown and the masonry bank on a common set of vertical bays.
@@ -55,6 +56,28 @@ function skyline(kit,g,solid){
   solid(-7.57,-6.42,3.616,3.97,9.48);
 }
 
+function bankSign(kit,parent,u,h,v,width,inverse=false,title='中国建设银行'){
+  const canvas=document.createElement('canvas');
+  canvas.width=896;canvas.height=132;
+  const c=canvas.getContext('2d'),blueInk='#004599',white='#ffffff';
+  const bg=inverse?white:blueInk,fg=inverse?blueInk:white;
+  c.fillStyle=bg;
+  c.fillRect(0,0,896,132);
+  c.fillStyle=fg;
+  c.beginPath();c.arc(80,66,55,0,2*PI);c.fill();
+  c.fillStyle=bg;
+  c.beginPath();
+  c.moveTo(80,37);
+  for(const [a,b] of [[106,63],[144,25],[144,42],[112,74],[104,71],[80,95],[51,66]])
+    c.lineTo(a,b);
+  c.fill();
+  c.fillStyle=fg;
+  signFont(c,106);
+  c.textAlign='center';
+  c.fillText(title,516,103,704);
+  kit.placard(canvas,u,h,v,width,parent);
+}
+
 function hall(kit,g,solid){
   const {box,group,cyl,ball}=kit;
   const wall=(u,v,w,d)=>{
@@ -67,13 +90,13 @@ function hall(kit,g,solid){
     wall(s*3.26,-4.54,4.165,.178);
     for(let i=0;i<3;i++){
       const u=s*(1.884+1.29*i);
-      box(jade,u,2.147,-4.397,1.156,3.757,.154,g);
-      box(glass,u,2.265,-4.295,.991,3.162,.074,g);
-      box(brass,u,2.265,-4.246,.044,3.186,.044,g);
-      for(const h of [1.288,3.146])box(brass,u,h,-4.229,1.011,.057,.037,g);
+      box(blue,u,2.147,-4.397,1.156,3.757,.154,g);
+      box(0x35628a,u,2.265,-4.295,.991,3.162,.074,g);
+      box(silver,u,2.265,-4.246,.044,3.186,.044,g);
+      for(const h of [1.288,3.146])box(silver,u,h,-4.229,1.011,.057,.037,g);
     }
-    box(jade,s*1.138,1.598,-4.473,.112,3.211,.354,g);
-    box(brass,s*1.134,1.626,-4.274,.053,3.258,.046,g);
+    box(blue,s*1.138,1.598,-4.473,.112,3.211,.354,g);
+    box(silver,s*1.134,1.626,-4.274,.053,3.258,.046,g);
     box(ink,s*1.766,.447,-7.803,3.532,.881,.817,g);
     box(stone,s*1.766,.947,-7.803,3.532,.128,.902,g);
     solid(s*1.766,-7.803,3.532,.9,1.146);
@@ -86,8 +109,8 @@ function hall(kit,g,solid){
       box(ink,u-.364,1.241,-7.791,.587,.427,.091,g);
       box(0x517078,u-.364,1.057,-7.791,.083,.174,.087,g);
       box(cream,u+.33,1.027,-7.562,.427,.029,.243,g);
-      label(kit,g,'0'+(s<0?2-i:3+i),u,2.36,-7.809,.642,'#124746','#fff6cc',334);
-      box(brass,u,3.324,-7.84,.032,1.634,.037,g);
+      label(kit,g,'0'+(s<0?2-i:3+i),u,2.36,-7.809,.642,'#004599','#fff6cc',334);
+      box(brass,u+s*.26,3.324,-7.84,.024,1.634,.037,g);
       box(brass,u+s*.836,1.883,-7.683,.053,1.763,.059,g);
     }
     for(let j=0;j<3;j++){
@@ -97,18 +120,18 @@ function hall(kit,g,solid){
       box(ink,s*3.83,.207,v,.082,.427,.082,g);
     }
     solid(s*3.9,-5.836,.757,1.857,1);
-    cyl(jade,s*4.477,.32,-7.498,.32,.66,.32,g);
+    cyl(blue,s*4.477,.32,-7.498,.32,.66,.32,g);
     for(let i=-2;i<=2;i++)ball(0x3d8058,s*4.477+i*.103,.979,-7.498,.133,.529,.173,g).rotation.z=-i*.236;
     solid(s*4.477,-7.498,.62,.62,1.44);
   }
-  box(jade,0,3.676,-4.528,2.36,1.302,.216,g);
-  label(kit,g,'营业厅',0,3.537,-4.379,1.73,'#174640');
+  box(blue,0,3.676,-4.528,2.36,1.302,.216,g);
+  label(kit,g,'营业厅',0,3.537,-4.379,1.73,'#004599');
   // Queue dispenser and waiting area keep the centre aisle open.
-  box(jade,1.974,.556,-5.17,.613,1.112,.468,g);
+  box(blue,1.974,.556,-5.17,.613,1.112,.468,g);
   box(ink,1.974,1.299,-5.17,.617,.471,.462,g);
   box(0x90c8bb,1.974,1.281,-4.933,.476,.292,.027,g);
   box(cream,1.974,.953,-4.901,.177,.029,.16,g);
-  label(kit,g,'取号',1.974,1.713,-5.12,.66,'#164e48','#fff2cf',212);
+  label(kit,g,'取号',1.974,1.713,-5.12,.66,'#004599','#fff2cf',212);
   solid(1.974,-5.17,.643,.532,1.84);
   neighbour(kit,g,-3.794,-5.818,PI/2,0x9d6541,true,true);
   neighbour(kit,g,2.413,-6.739,PI-.18,0x416a68);
@@ -119,7 +142,7 @@ function hall(kit,g,solid){
     box(glow,i*1.827,4.106,-7.611,.178,.051,4.062,g);
     box(0xf6dcbc,i*1.827,2.148,-9.965,1.524,3.481,.115,g);
   }
-  label(kit,g,'汉口银行',0,3.301,-9.863,3.255,'#144844');
+  bankSign(kit,g,0,3.514,-9.863,3.784,true);
 }
 
 export function financialWest(kit,walls){
@@ -132,10 +155,10 @@ export function financialWest(kit,walls){
   box(0xe6d7bc,0,-.046,-3.076,11.157,.079,4.18,g);
   for(let i=-5;i<=5;i++)box(sand,i*1.003,-.003,-2.769,.027,.01,3.319,g);
   box(stone,0,4.397,-5.727,11.063,.478,9.298,g);
-  box(jade,0,5.063,-5.727,11.165,.922,9.371,g);
+  box(blue,0,5.063,-5.727,11.165,.922,9.371,g);
   for(const [y,w] of [[4.506,11.29],[5.596,11.56],[5.842,11.378]])
-    box(y===5.596?cream:brass,0,y,-5.728,w,.149,9.729,g);
-  label(kit,g,'汉口银行',0,5.084,-1.019,3.774,'#124840','#ffdf93',116);
+    box(y===5.596?cream:silver,0,y,-5.728,w,.149,9.729,g);
+  bankSign(kit,g,0,5.084,-1.019,5.902);
   for(const s of [-1,1]){
     for(const i of [0,1,2]){
       const u=s*(1.37+i*1.717);
@@ -146,11 +169,11 @@ export function financialWest(kit,walls){
       cyl(glow,u,4.091,-3.143,.21,.064,.21,g);
     }
     for(const v of [-1.561,-4.196,-7.512,-9.967])box(sand,s*5.371,5.095,v,.07,.887,.193,g);
-    for(let i=0;i<3;i++)box(brass,s*3.701,4.872+i*.213,-1.01,2.878,.036,.041,g);
+    for(let i=0;i<3;i++)box(silver,s*4.231,4.913+i*.163,-1.01,1.957,.023,.041,g);
   }
   // Cash machines tucked into the western approach.
-  box(jade,-7.59,1.471,-4.376,3.445,2.918,.341,g);
-  label(kit,g,'24H 自助银行',-7.59,2.562,-4.192,2.526,'#164e48');
+  box(blue,-7.59,1.471,-4.376,3.445,2.918,.341,g);
+  bankSign(kit,g,-7.59,2.565,-4.192,3.144,false,'24小时自助银行');
   for(const u of [-8.311,-6.849]){
     box(0xbac1bd,u,1.081,-3.989,1.134,2.147,.457,g);
     box(ink,u,1.481,-3.734,.726,.517,.052,g);
