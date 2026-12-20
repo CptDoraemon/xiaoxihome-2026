@@ -2,9 +2,11 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {parcels,contains,islands,crossings,point,bankShift} from './src/wuhan/layout.js';
-import {streets,metro,docks,shelters,surface} from './src/wuhan/streets.js';
+import {surveyStreets,metro,docks,shelters,surface} from './src/wuhan/streets.js';
 import {route,halfDeck,halfRoad,sea,lakeLevels,circuit,ridges,summits} from './src/wuhan/ring.js';
 import {gaits,footMotion} from './src/locomotion.js';
+
+const streets=surveyStreets();
 
 const cell=.25,pad=cell/Math.sqrt(2);
 const round=v=>Number(v.toFixed(3));

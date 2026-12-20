@@ -25,9 +25,9 @@
   #metrics{font:13px/1.65 monospace}
   #sunlight button{padding:5px 12px;margin-bottom:3px}
   #measure{color:#126f63}
-  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay,#landing,#snacks,#square,#eastbank,#junction,#grocery,#park,#plaza,#finance,#lakes,#east):not([hidden])){display:block}
-  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay,#landing,#snacks,#square,#eastbank,#junction,#grocery,#park,#plaza,#finance,#lakes,#east):not([hidden])) aside{display:none}
-  @media(min-width:761px){main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay,#landing,#snacks,#square,#eastbank,#junction,#grocery,#park,#plaza,#finance,#lakes,#east):not([hidden])) article{height:clamp(350px,58vh,800px)}}
+  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay,#landing,#snacks,#square,#eastbank,#junction,#grocery,#park,#plaza,#finance,#lakes,#east,#tianhe):not([hidden])){display:block}
+  main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay,#landing,#snacks,#square,#eastbank,#junction,#grocery,#park,#plaza,#finance,#lakes,#east,#tianhe):not([hidden])) aside{display:none}
+  @media(min-width:761px){main:has(:is(#angles,#crane,#hanyang,#jianghan,#wusheng,#breakfast,#primary,#residence,#secondary,#rice,#market,#alley,#hall,#promenade,#hankou,#bund,#quay,#landing,#snacks,#square,#eastbank,#junction,#grocery,#park,#plaza,#finance,#lakes,#east,#tianhe):not([hidden])) article{height:clamp(350px,58vh,800px)}}
   #angles button{margin:2px}
   #layers{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
   #layers[hidden]{display:none}
@@ -67,7 +67,7 @@
 </style>
 <header>
   <h1><small>武汉　/　A4.7</small>　城市总图</h1>
-  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼 C01</button><button>大桥 B3</button><button>汉阳 C02</button><button>江汉一桥 C03</button><button>武胜路 C04</button><button>早点街 C05</button><button>小学 C06</button><button>住宅 C07</button><button>中学 C08</button><button>粒粒香与水塔 C09</button><button>电脑城与网吧 C10</button><button>六渡桥与小巷 C11</button><button>民众乐园 C12</button><button>江汉路 C13</button><button>老汉口 C14</button><button>汉口江滩 C15</button><button>江汉关 C16</button><button>中华路 C17</button><button>武昌老街 C18</button><button>阅马场 C19</button><button>两岸江滩 A4.7</button><button>螃蟹岬 C20</button><button>家乐福 C21</button><button>中山公园 C23</button><button>武汉广场 C24</button><button>金融西街 C25</button><button>西北湖 C26</button><button>金融东街 C27</button></nav>
+  <nav><button aria-pressed="true">道路与入口</button><button>64 路二楼</button><button>步行过江</button><button>等高与剖面</button><button>登磨山</button><button>黄鹤楼 C01</button><button>大桥 B3</button><button>汉阳 C02</button><button>江汉一桥 C03</button><button>武胜路 C04</button><button>早点街 C05</button><button>小学 C06</button><button>住宅 C07</button><button>中学 C08</button><button>粒粒香与水塔 C09</button><button>电脑城与网吧 C10</button><button>六渡桥与小巷 C11</button><button>民众乐园 C12</button><button>江汉路 C13</button><button>老汉口 C14</button><button>汉口江滩 C15</button><button>江汉关 C16</button><button>中华路 C17</button><button>武昌老街 C18</button><button>阅马场 C19</button><button>两岸江滩 A4.7</button><button>螃蟹岬 C20</button><button>家乐福 C21</button><button>中山公园 C23</button><button>武汉广场 C24</button><button>金融西街 C25</button><button>西北湖 C26</button><button>金融东街 C27</button><button>天河机场 C28</button></nav>
 </header>
 <main>
   <section>
@@ -78,6 +78,7 @@
       <a href="/?scene=preview&amp;region=wuhan">进入武汉 ↗</a>
     </div>
     <button id="listen" hidden>戴耳机试听</button>
+    <div id="tianhe" hidden><button aria-pressed="true">航站楼</button><button>接机大厅</button><button>机场联络桥</button><button>跑道与塔台</button><button>登机</button><button>起飞</button><button>降落</button></div>
     <div id="east" hidden><button aria-pressed="true">湖畔天际线</button><button>红色雕塑</button><button>报刊亭</button><button>桥头广场</button></div>
     <div id="lakes" hidden><button aria-pressed="true">双湖鸟瞰</button><button>旱喷广场</button><button>西侧步道</button><button>东侧湖岸</button><button>南入口</button></div>
     <div id="finance" hidden><button aria-pressed="true">银行正门</button><button>柱廊</button><button>营业厅</button><button>金融街站台</button><button>机场桥望街区</button></div>

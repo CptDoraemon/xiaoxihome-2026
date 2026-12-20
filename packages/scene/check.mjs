@@ -336,6 +336,27 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(land(x,z)&&city.clear(x,z),'Tianhe runway or taxiway obstructed at '+d);
     }
   }
+  for(let i=-54;i<=56;i++){
+    assert.ok(city.clear(...city.terminal.world(0,i/10)),'Tianhe aisle '+i);
+  }
+  assert.ok(!city.clear(...city.terminal.world(3.91,0)));
+  assert.ok(!city.clear(...city.terminal.world(2.28,11.6)));
+  {
+    const heading=city.spawn('天河机场');
+    assert.ok(!city.atGate());
+    for(let i=0;i<72;i++)city.move(-.08*Math.sin(heading),-.08*Math.cos(heading),0,1/60,false);
+    assert.ok(city.atGate(),'Airport spawn faces the indoor beacon');
+    city.spawn('机场联络桥');
+    const p=city.body.position;
+    const approach=streets.find(({points:[[x,z]]})=>x===crossings[3].x&&z===crossings[3].z);
+    for(const [x,z] of [...approach.points,city.terminal.world(0,2),city.terminal.world(0,0)]){
+      const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.05);
+      for(let i=n;i>0;i--)city.move((x-p.x)/i,(z-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(x-p.x,z-p.z)<.01,'Bridge to terminal');
+    }
+    assert.ok(city.atGate());
+  }
+  console.log('C28 terminal, tower and runway clearance');
   // The boat boards alongside the pontoon. Check the fairway between
   // hull centers, starting and ending off the water-facing edges.
   const [startBerth,endBerth]=docks.map(({end,yaw,id})=>{

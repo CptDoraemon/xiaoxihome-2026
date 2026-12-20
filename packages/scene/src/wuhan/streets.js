@@ -34,7 +34,7 @@ const styles={
   walk:[2.55,0xc68d70,.088],trail:[1.32,0xe2bd79,.081],
   lake:[1.65,0x72b7ac,.086],access:[1.8,0xc4ad94,.079]
 };
-export const streets=[
+const cityStreets=[
   ['street','340,260 340,322 340,367 340,497 340,558 340,618 340,683 340,733'],
   ['street','567,238 567,292 567,367 567,497 567,554'],
   ['street','895,238 895,367 895,390'],
@@ -76,11 +76,16 @@ export const streets=[
   ['access','W06 1188,578 W07 1229,473'],
   ['access','798,708 847,680 902,649 946,625 958,645 970,664 W05'],
   ['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
-  ['street','277,195 265,207 253,215 239,216 201,216'],
-  ['access','239,216 232,207'],
-].map(([kind,s])=>({kind,points:path(s),width:styles[kind][0]}));
-
-for(const path of hikes)streets.push({kind:'trail',points:path.map(([x,z])=>[x,z]),width:styles.trail[0]});
+];
+function network(...airport){
+  const roads=[...cityStreets,...airport].map(([kind,s])=>({kind,points:path(s),width:styles[kind][0]}));
+  for(const trail of hikes)roads.push({kind:'trail',points:trail.map(([x,z])=>[x,z]),width:styles.trail[0]});
+  return roads;
+}
+// A4.7 surveyed the temporary airport service road. The finished hall
+// replaces it with a pedestrian forecourt on the same bridge landing.
+export const surveyStreets=()=>network(['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
+export const streets=network(['access','277,195 265,194 256,201']);
 
 export const metro=[
   ['武胜路',191,651],['江汉路',851,385],['螃蟹岬',997,664]

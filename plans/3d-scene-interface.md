@@ -387,3 +387,5 @@ version and gets a line in the change log below.
 - H02 · Preview adds Xibeihu waterfront paths and animated ground jets. No host API change.
 
 - H03 · Preview adds the Financial East office skyline and plaza. No host API change.
+
+- C28 · Preview adds Tianhe terminal, apron and bridge. Airport teleport faces the indoor flight beacon. No host API change.

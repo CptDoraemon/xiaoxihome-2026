@@ -1,3 +1,4 @@
+import {tianhe,airportBridge} from './tianhe.js';
 import {point,unit,parcels,crossings} from './layout.js';
 
 import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
@@ -72,6 +73,10 @@ export function buildStudy(T,kit){
       jianghan(kit,deck,l,w);
       continue;
     }
+    if(airport){
+      airportBridge(kit,deck,l,w,sea);
+      continue;
+    }
     if(main){
       yangtze(kit,deck,l,w);
       bridgeFrame=bridgeWalk(kit,deck,l,w);
@@ -80,7 +85,6 @@ export function buildStudy(T,kit){
     }
     {
       box(0xb2bbc3,0,-.25,-l/2,w,.62,l,deck);
-      if(airport)box(slate,0,.089,-(l-1.2)/2,w-2.8,.022,l-1.2,deck);
       const spans=Math.max(1,Math.round(l/10)),bay=l/spans;
       for(let i=1;i<spans;i++){
         const bottom=sea-h-.4;
@@ -89,9 +93,8 @@ export function buildStudy(T,kit){
       }
     }
     for(const s of [-1,1]){
-      const guard=airport?l-6:l,mid=airport?-guard/2-1.5:-guard/2;
+      const guard=l,mid=-guard/2;
       box(white,s*(w/2-.12),.52,mid,.2,.86,guard,deck);
-      if(airport)box(gold,s*(w/2-1.4),.115,mid,.15,.018,guard,deck);
       for(let i=3;i<guard;i+=12){
         const offset=s*(w/2-.19);
         box(slate,offset,2,-i,.14,4,.14,deck);
@@ -100,17 +103,7 @@ export function buildStudy(T,kit){
       }
     }
   }
-  const [rx,rz]=point([220,136]),yaw=2.18;
-  const field=group(rx,0,rz);field.rotation.y=yaw;
-  box(slate,0,.04,0,5.2,.05,36,field);
-  for(let i=-16;i<=16;i+=4)box(white,0,.08,i,.2,.015,2,field);
-  volume(228,192,40,18,6);
-  const gate=point([240,212]);
-  // Taxiway on the apron side, clear of the public terminal approach.
-  box(slate,-3.75,.042,5,2.5,.05,14,field);
-  for(const z of [-1,11])box(slate,-2.64,.043,z,2.2,.05,2,field);
-  box(gold,-3.75,.077,5,.075,.01,12,field);
-  const runway={origin:[rx,.08,rz],yaw,boardingYaw:yaw};
+  const {gate,runway,terminal}=tianhe(kit);
   // Temporary entry flags are separate from the aerial survey layer.
   for(const {id,name,entry:[x,z,a],center:[cx,cz]} of parcels){
     if(!['H01','H02','H03','H04','H05','H06','H07','H08','H09','H10','H11','H12','H13','H14','H15','H16','H17','H19','H20','W01','W02','W03','W04','W05'].includes(id)){
@@ -137,5 +130,5 @@ export function buildStudy(T,kit){
     marker.material.depthTest=false;
     marker.material.depthWrite=false;
   }
-  return {gate,runway,labels,flat,walls,links,drive,bridgeFrame,lightTower};
+  return {gate,runway,terminal,labels,flat,walls,links,drive,bridgeFrame,lightTower};
 }
