@@ -778,6 +778,25 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(suite.active&&suite.clear(p.x,p.z));
     assert.equal(p.y,suite.floor+suite.rise);
     for(const aspect of [16/9,9/16]){
+      for(const [range,tilt,yaw] of [[180*Math.max(1,1.25/aspect),Math.PI/2-.0001,0],[32,.94,-2.8]]){
+        const lens=new T.PerspectiveCamera(50,aspect,range*.035,range+1800);
+        const center=new T.Vector3(0,0,0);
+        lens.position.set(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(range);
+        lens.lookAt(center);
+        const start=lens.clone(),entry=city.orbitEntry(lens,center);
+        entry(lens,0);
+        assert.ok(start.position.distanceTo(lens.position)<.001&&start.quaternion.angleTo(lens.quaternion)<.001);
+        let peak=0,done=false;
+        for(let frame=1;frame<600;frame++){
+          const before=lens.position.clone(),rotation=lens.quaternion.clone();
+          if(!entry(lens,frame/60)){done=true;break}
+          if(lens.position.y>peak)peak=lens.position.y;
+          assert.ok(before.distanceTo(lens.position)<.07*Math.max(12,before.y),'continuous satellite approach');
+          assert.ok(rotation.angleTo(lens.quaternion)<.09,'smooth camera heading');
+        }
+        assert.ok(done&&peak>range*1.2&&peak>240);
+        assert.ok(lens.position.distanceTo(p.clone().setY(p.y+1.34))<.005);
+      }
       const shot=new T.PerspectiveCamera(63,aspect);
       let last=Infinity,altitude=Infinity,speed,previousRange;
       const previousEye=shot.position.clone(),wide=city.wideTime(aspect);

@@ -290,7 +290,10 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(journey)return;
     if(wuhan){
       if(mode==='walk'&&!force)view('Overview');
-      else enterWuhan();
+      else{
+        enterWuhan();
+        if(arrival)arrival.shot=wuhan.orbitEntry(camera,focus);
+      }
       return;
     }
     const enter=next==='walk'&&mode!=='fly'&&(mode!=='walk'||force);
@@ -1578,7 +1581,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(!walk||reduced.matches||keys.size||pointers.size){arrival=null;return}
       const t=arrival.elapsed;
       arrival.elapsed+=Math.min(delta,.1);
-      if(!wuhan.opening(camera,t))arrival=null;
+      if(!(arrival.shot??wuhan.opening)(camera,t))arrival=null;
     }
   }
   function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}

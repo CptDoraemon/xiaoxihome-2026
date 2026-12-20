@@ -1069,3 +1069,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Remove Wuhan planning graphics
 
 - Removed the 31 label textures and their extra render pass, parcel borders and zoning colors. Preserve lawns, seawalls, roads, transit and destination data. The planning fixture remains separate. Full scene regression passed.
+
+## Wuhan satellite approach
+
+- Orbit to Walk captures the rendered orbit, pulls back to a satellite view, then joins the rooftop opening at its initial vertical speed. Direct entry and flights unchanged. Tested wide and portrait overview and off-axis views, continuity and landing, full regression passed.

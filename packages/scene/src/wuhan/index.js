@@ -272,6 +272,52 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.fog.far=walkFogFar+lift*2;
     return true;
   }
+  // Only Orbit -> Walk adds this approach. Sample the rendered orbit before
+  // Walk replaces its focus, then join the normal descent at its vertical speed.
+  function orbitEntry(camera,focus){
+    const {smoothstep,lerp}=T.MathUtils;
+    const start=camera.position.clone(),anchor=focus.clone();
+    const range=start.distanceTo(anchor),lens=camera.fov,near=camera.near;
+    const offset=start.sub(anchor);
+    const tilt={x:-Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),y:Math.atan2(offset.x,offset.z)};
+    const heading=PI/3,turn=Math.atan2(sin(heading-tilt.y),cos(heading-tilt.y));
+    const top=Math.max(overview*1.4,range*1.28,236/camera.aspect);
+    const rise=.86+.36*Math.log(top/range);
+    const endpoint=camera.clone();
+    opening(endpoint,0);
+    const drop=top-endpoint.position.y;
+    const speed=(eyeRange+bendLength+startHeight-72)*fullZoom/cruise;
+    const fall=Math.min(1.7,Math.log(top/endpoint.position.y)*1.3);
+    const total=rise+fall;
+    const fogNear=range+310,fogFar=fogNear+600;
+    return (shot,t)=>{
+      if(t>=total)return opening(shot,t-total);
+      pigeons.sync(0);
+      const up=smoothstep(t,0,rise),down=smoothstep(t,rise,total);
+      const sweep=smoothstep(t,rise*.65,total);
+      const angle=tilt.y+turn*smoothstep(t,0,total);
+      const pitch=lerp(tilt.x,-PI/2,up);
+      if(t<rise){
+        const radius=range*Math.pow(top/range,up);
+        shot.position.set(sin(angle)*cos(pitch),-sin(pitch),cos(angle)*cos(pitch))
+          .multiplyScalar(radius).addScaledVector(anchor,1-up);
+      }else{
+        const u=(t-rise)/fall;
+        shot.position.set(0,top-drop*down+speed*fall*u*u*(1-u),0);
+      }
+      shot.position.x+=endpoint.position.x*sweep;
+      shot.position.z+=endpoint.position.z*sweep;
+      shot.rotation.set(lerp(pitch,endpoint.rotation.x,down),angle,0,'YXZ');
+      shot.fov=lerp(lens,endpoint.fov,down);
+      shot.near=lerp(near,endpoint.near,sweep);
+      shot.far=1800+shot.position.y+range*(1-up);
+      shot.updateProjectionMatrix();
+      const lift=shot.position.y-p.y-1.34;
+      scene.fog.near=lerp(fogNear,walkFogNear+lift,sweep);
+      scene.fog.far=lerp(fogFar,walkFogFar+lift*2,sweep);
+      return true;
+    };
+  }
   function riverGrade(x,z,level){
     return park.grade(x,z,landing.grade(x,z,eastBund.grade(x,z,bund.grade(x,z,level))));
   }
@@ -435,7 +481,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(travel.subway.scene);
     kit.dispose();
   }
-  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
+  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
