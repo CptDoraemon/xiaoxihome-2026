@@ -1,3 +1,4 @@
+import {lakeSuite,suiteScale} from './lake-suite.js';
 import {metro,shelters} from './streets.js';
 import {parking} from './wusheng.js';
 import {neighbour} from './liuduqiao.js';
@@ -127,6 +128,16 @@ function shops(kit,p,w,n,i,name){
     box(tint,a,1.782,.44,w/13+.001,.064,.798,p).rotation.x=.24;
     box(tint,a,1.634,.825,w/13+.001,.121,.06,p);
   }
+  if(i===2){
+    for(const h of [.43,.89,1.35]){
+      box(cream,-w*.221,h,.185,1.28,.052,.121,p);
+      for(let j=0;j<6;j++){
+        const a=-w*.221+(j-2.5)*.194;
+        cyl([red,teal,0xffbf43][(j+Math.round(h*2))%3],a,h+.143,.191,.063,.236,.063,p);
+        cyl(cream,a,h+.278,.191,.039,.037,.039,p);
+      }
+    }
+  }
   // Give the two end walls facing the interchange their own windows.
   if(i===1||i===2){
     const end=kit.group((i===1?-1:1)*w/2,0,-1.114,p);
@@ -167,7 +178,7 @@ function shops(kit,p,w,n,i,name){
   }
 }
 
-export function pangxiejia(kit){
+export function pangxiejia(kit,body){
   const {group,box,ball,cyl,rod,rock}=kit;
   const root=group(x,0,z);
   root.rotation.y=angle;
@@ -185,11 +196,16 @@ export function pangxiejia(kit){
   rack.scale.setScalar(.77);
   parking(kit,rack,'螃蟹岬');
   const bounds=[[busU,busV-.231,1.401,.322],[-5.67,3.41,1.215,.473]];
-  for(const [u,v,w,n,i,name] of [[-12.52,.021,2.942,2,0,'街坊便利店'],[-9.514,.021,2.963,3,1,'鲜果店'],[4.542,-.03,3.228,3,2,'湖畔照相馆'],[7.809,-.03,3.173,4,3,'面包房']]){
+  const night=[],u0=-11.5,v0=1.02;
+  const base=group(...site(u0,v0));
+  base.rotation.y=angle;
+  const suite=lakeSuite(kit,body,base,night);
+  bounds.push([u0+.5*suiteScale,v0-.42*suiteScale,2.61*suiteScale,1.94*suiteScale]);
+  for(const [u,v,w,n,i,name] of [[4.542,-.03,3.228,3,2,'便利店'],[7.809,-.03,3.173,4,3,'面包房']]){
     shops(kit,at(u,v,PI),w,n,i,name);
     bounds.push([u,v+1.114,w/2,1.114]);
   }
-  for(const [u,v] of [[-13.27,-1.051],[-10.751,-.974],[.147,1.651],[2.454,-.992],[9.69,-.817]]){
+  for(const [u,v] of [[-14.41,-.812],[.147,1.651],[2.454,-.992],[9.69,-.817]]){
     const g=at(u,v);
     cyl(stone,0,.126,0,.332,.199,.332,g);
     cyl(0x7f553a,0,1.36,0,.126,2.51,.126,g);
@@ -200,7 +216,7 @@ export function pangxiejia(kit){
     }
     bounds.push([u,v,.198,.198]);
   }
-  for(const u of [-12.31,-8.611,1.172,7.59]){
+  for(const u of [-8.05,1.172,7.59]){
     const p=at(u,-1.192);
     cyl(steel,0,1.484,0,.048,2.971,.048,p);
     for(const k of [-1,1]){
@@ -215,7 +231,7 @@ export function pangxiejia(kit){
     if(i<2)box(0xeba838,-2.306+i*.268,.061,.018,.252,.033,.249,root);
   }
   return {
-    site,
+    site,suite,night,light(sun){for(const lamps of night)lamps.visible=sun<.86},
     clear(a,b){
       if(Math.abs(a-x)>16||Math.abs(b-z)>13)return true;
       const [u,v]=local(a,b);

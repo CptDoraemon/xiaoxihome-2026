@@ -1,5 +1,5 @@
 import {stairOpening} from './pangxiejia.js';
-import {islands,parcels,contains} from './layout.js';
+import {line,islands,parcels,contains} from './layout.js';
 import {elevation,sea,lakeLevels} from './ring.js';
 
 const colors={office:0x87b6da,park:0x99cc90,shop:0x95b3d8,school:0xf2c573,
@@ -92,9 +92,17 @@ export function ground(T,kit){
     for(const loop of [rim,...holes])segments(loop,wall);
   }
   for(const {id,use,outline} of parcels){
+    // Two public entrances, one continuous park surface and perimeter.
+    if(id==='W07')continue;
+    if(id==='W06'){
+      const lawn=line('1085,600 1163,538 1212,507 1257,495 1254,552 1171,613 1140,658 1085,666');
+      surface(lawn,[],colors.park,.025);
+      segments(lawn,(x,z,u,v)=>border(x,z,u,v,false));
+      continue;
+    }
     const paved=['H03','H01','H04','H17','H19','W02','W03','W04','W05'].includes(id);
     const cuts=id==='H02'?islands[0].holes:id==='W05'?[stairOpening]:[];
-    surface(outline,cuts,paved?0xd7b898:id==='W06'?0x9dc980:colors[use],.025,id==='W02');
+    surface(outline,cuts,paved?0xd7b898:colors[use],.025,id==='W02');
     if(!paved)segments(outline,(x,z,u,v)=>border(x,z,u,v,false));
   }
   const geo=new T.BufferGeometry();

@@ -924,3 +924,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C31.2 · Wuhan walk camera
 
 - Keep the original arm limit and rotate the lens through the remaining upward drag, up to 1.22 radians. Standard V2 is unchanged.
+
+## C31.3 · W05 relocation
+
+- W05 now has a single residential tower on the former west shop pair and a convenience store on the east side. W06 and W07 share one park. Verified the relocated lift, terrace, stairs and return. Keep the historic A4.7 survey intact.

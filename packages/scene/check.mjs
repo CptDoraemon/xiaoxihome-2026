@@ -425,9 +425,9 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   {
     const p=city.body.position;
-    city.spawn('W06 湖景住宅');
-    city.garden.light(.3);assert.ok(city.garden.night.visible);
-    city.garden.light(1);assert.ok(!city.garden.night.visible);
+    city.spawn('W06 桥头公园');
+    city.junction.light(.3);assert.ok(city.junction.night[0].visible);
+    city.junction.light(1);assert.ok(!city.junction.night[0].visible);
     const north=station(195,2.68);
     const path=[[north.x,north.z],...gardenWalk];
     for(const [x,z] of [...path.slice(0,3).reverse(),...path,...path.slice().reverse()]){
@@ -437,13 +437,13 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     const suite=city.suite;
     const go=(u,v)=>{
-      const a=suite.x+u,b=suite.z+v;
+      const [a,b]=suite.world(u,v);
       const n=Math.ceil(Math.hypot(a-p.x,b-p.z)/.052);
       for(let i=n;i>0;i--)city.move((a-p.x)/i,(b-p.z)/i,0,1/60,false);
-      assert.ok(Math.hypot(a-p.x,b-p.z)<.005,'W06 blocked '+[u,v,p.x-suite.x,p.z-suite.z]);
+      assert.ok(Math.hypot(a-p.x,b-p.z)<.005,'W05 blocked '+[u,v,p.x-suite.x,p.z-suite.z]);
     };
-    city.spawn('W06 湖景住宅');
-    go(0,2.41);
+    city.spawn('湖景住宅');
+    go(0,-3.34);
     assert.equal(suite.action(),'上十楼');
     suite.interact(false);
     assert.ok(suite.moving);
@@ -452,7 +452,7 @@ const scene=new T.Scene(),map=world(T,scene);
     const walk=[[0,-1.51],[0,2.43],[2.6,2.43],[2.6,-1.75],[1.14,-1.75],[1.14,.86]];
     for(const args of walk)go(...args);
     assert.ok(Math.abs(p.y-suite.floor-suite.rise)<.001);
-    assert.ok(!suite.clear(suite.x,suite.z+2));
+    assert.ok(!suite.clear(...suite.world(0,2)));
     go(-.89,.37);
     assert.equal(suite.action(),'坐下看湖');
     suite.interact(false);
@@ -467,7 +467,7 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(suite.active);
     city.spawn(city.bridge);
     assert.ok(!suite.active);
-    console.log('C31.1 W06 lift, balcony, stairs, roof, return and reset passed');
+    console.log('C31.3 W05 lift, balcony, stairs, roof, return and reset passed');
     console.log('C31 W06 street to lake walk in both directions and window lighting passed');
   }
   walkRoute('H01','H02','H03');

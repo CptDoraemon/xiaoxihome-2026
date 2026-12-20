@@ -20,6 +20,7 @@ function studio(kit,p){
   const {box,rod,cyl,ball}=kit;
   // Keep the central sight line from the lift to the lake clear.
   box(oak,0,-.088,.28,4.22,.176,5.28,p);
+  box(0x376965,2.61,-.088,.28,1.003,.176,5.28,p);
   box(white,0,1.25,back,4.22,2.5,.12,p);
   for(const s of [-1,1]){
     box(linen,s*2.05,1.25,-.44,.12,2.5,3.83,p);
@@ -88,7 +89,7 @@ function terrace(kit,p){
   rail(-2.04,front,3.12,front,0);
   plant(kit,p,-1.712,0,2.546,.229);
   // One continuous flight along the east wall, entered from the balcony.
-  box(oak,2.606,-.087,(front+1.94)/2,1.012,.174,front-1.94,p);
+
   for(let i=0;i<16;i++){
     const z=1.94-(i+.5)*3.15/16;
     box(0xdeb78e,2.602,stairHeight(z)-.073,z,1.008,.222,3.15/16+.004,p);
@@ -118,16 +119,79 @@ function terrace(kit,p){
   }
 }
 
+// Dimensions are shared by the apartment, the service bay and the floors below it.
+export const suiteScale=.9;
+const lobbyHeight=2.65,storey=1.82;
+const tenth=lobbyHeight+8*storey;
+
+function facade(kit,base,night){
+  const {box,group,rock}=kit;
+  const trim=0x376965,glass=0x40647b;
+  const face=group(0,0,back,base);
+  face.rotation.y=PI;
+  box(0xb4b4a7,.5,1.13,-.42,5.22,2.95,3.88,base);
+  for(const s of [-1,1]){
+    box(ink,s*.96,1.29,1.549,1.64,1.732,.086,base);
+    for(const d of [-.38,.38])box(glass,s*.96+d,1.29,1.604,.691,1.54,.046,base);
+    box(white,s*.96,.386,1.626,1.76,.114,.191,base);
+    box(ink,s*.389,1.055,.052,.756,2.11,.064,face);
+    box(0x749797,s*.389,1.065,.092,.673,1.932,.04,face);
+    box(white,s*.091,1.012,.133,.032,.42,.042,face);
+    box(oak,s*.84,1.081,.07,.114,2.162,.192,face);
+    box(glow,s*1.147,1.548,.11,.074,.52,.08,face);
+  }
+  box(ink,0,2.35,.393,2.981,.128,.98,face);
+  box(glow,0,2.273,.767,2.68,.029,.041,face);
+  label(kit,face,'↑ 10 F',0,1.803,.128,.714,'#234556','#fff1bb',132);
+  box(linen,0,(tenth+lobbyHeight)/2,-.42,4.22,tenth-lobbyHeight,3.88,base);
+  box(trim,2.61,(tenth+lobbyHeight)/2,.28,1.003,tenth-lobbyHeight,5.28,base);
+  box(white,.5,lobbyHeight-.047,.28,5.27,.133,5.29,base);
+  for(const s of [-1,1]){
+    box(trim,s*2.032,tenth/2,back-.044,.153,tenth,.096,base);
+    box(trim,s*2.032,tenth/2,2.824,.153,tenth,.168,base);
+  }
+  for(let i=0;i<8;i++){
+    const y=lobbyHeight+i*storey;
+    box(oak,.51,y+.038,.28,5.23,.076,5.28,base);
+    box(0x608984,0,y+.315,2.827,4.054,.49,.093,base);
+    box(ink,0,y+.624,2.834,4.071,.067,.086,base);
+    box(0x263f4a,2.61,y+1.018,2.934,.54,.842,.044,base);
+    for(const s of [-1,1]){
+      const a=s*.949,h=y+1.012;
+      box(glass,a,h,back-.03,1.42,.979,.064,base);
+      box(glass,a,h,1.543,1.479,1.319,.063,base);
+      box(white,a,h,back-.096,.055,.995,.044,base);
+      box(trim,a,h-.558,back-.078,1.601,.086,.183,base);
+      box(ink,a,h,1.604,.055,1.362,.056,base);
+      for(const d of [-1.33,.462])
+        box(glass,s<0?-2.131:3.133,h,d,.053,.967,.915,base);
+      if((i*7+s*3+10)%5<2){
+        box('!#ffd698',a,h,back-.075,1.39,.948,.016,night);
+        box('!#ffe5ae',a,h,1.582,1.421,1.27,.012,night);
+      }
+    }
+    const a=i%2?1.03:-1.03;
+    box(0xb46237,a,y+.534,2.915,1.053,.206,.162,base);
+    for(let j=-1;j<=1;j++)rock(j?0x629448:0xf58986,a+j*.319,y+.727,2.915,.185,.162,.131,base);
+  }
+}
+
 // The closed car is rendered alone while passing the inaccessible floors.
-export function lakeSuite(kit,body,base){
+export function lakeSuite(kit,body,base,night){
   const {group,box}=kit;
   const {x,z}=base.position;
-  const floor=base.position.y+2.13+8*1.57+.24;
-  const p=group(x,floor,z);
-  p.name='W06 lake suite';
+  const floor=base.position.y+tenth;
+  const yaw=base.rotation.y,c=Math.cos(yaw),s=Math.sin(yaw);
+  const world=(u,v)=>[x+suiteScale*(c*u+s*v),z+suiteScale*(c*v-s*u)];
+  const local=(X,Z)=>[((X-x)*c-(Z-z)*s)/suiteScale,((X-x)*s+(Z-z)*c)/suiteScale];
+  base.scale.set(suiteScale,1,suiteScale);
+  const lamps=group(0,0,0,base);
+  night.push(lamps);
+  facade(kit,base,lamps);
+  const p=group(0,tenth,0,base);
+  p.name='W05 lake suite';
   studio(kit,p);
   terrace(kit,p);
-  label(kit,base,'↑ 10 F',0,1.806,1.51,.714,'#234556','#fff1bb',132);
   const car=group(x,0,z);
   const panel=group(0,0,0,car);
   panel.rotation.y=PI;
@@ -143,30 +207,30 @@ export function lakeSuite(kit,body,base){
   const pos=body.position;
   function action(){
     if(trip)return '';
-    const u=pos.x-x,v=pos.z-z;
+    const [u,v]=local(pos.x,pos.z);
     if(seated)return '起身';
     if(level==='roof'&&Math.hypot(u+.89,v+.47)<1.39)return '坐下看湖';
-    if(level==='street'&&Math.abs(u)<1.02&&v>1.42&&v<2.95)return '上十楼';
+    if(level==='street'&&Math.abs(u)<1.02&&v> -4.01&&v<back)return '上十楼';
     if(level==='room'&&Math.abs(u)<.92&&v< -1.16)return '下一楼';
     return '';
   }
   function finish(up){
-    const v=up?-1.51:2.29;
+    const [X,Z]=world(0,up?-1.51:-3.38);
     level=up?'room':'street';
-    pos.set(x,up?floor:elevation(x,z+v)+.12,z+v);
-    body.rotation.y=0;
+    pos.set(X,up?floor:elevation(X,Z)+.12,Z);
+    body.rotation.y=up?yaw:yaw+PI;
     trip=null;
     car.visible=false;
   }
   function surface(X,Z){
-    const u=X-x,v=Z-z;
+    const [u,v]=local(X,Z);
     if(v<back+.24||u< -1.77||u>2.87)return null;
     if(u>2.09){
       if(v>front-.24||u<2.302&&v> -1.41&&v<2.158)return null;
       if(level==='room'&&v<2.158||level==='roof'&&v> -1.41)return null;
       return floor+stairHeight(v);
     }
-    const roof=level==='roof'||level==='stairs'&&pos.z-z< -1.21;
+    const roof=level==='roof'||level==='stairs'&&local(pos.x,pos.z)[1]< -1.21;
     if(roof){
       if(v>1.23||u>1.855&&v> -1.41)return null;
       if(u<.72&&v< -1.49)return null;
@@ -180,7 +244,7 @@ export function lakeSuite(kit,body,base){
     return floor;
   }
   return {
-    floor,x,z,rise,
+    floor,x,z,rise,world,yaw,
     get active(){return level!=='street'||!!trip},
     get moving(){return !!trip},
     init(){car.traverse(o=>o.layers.set(1))},
@@ -188,11 +252,11 @@ export function lakeSuite(kit,body,base){
     action,
     interact(reduced){
       if(!action())return;
-      if(level==='roof'){seated=!seated;return PI}
+      if(level==='roof'){seated=!seated;return yaw+PI}
       const up=level==='street';
       if(reduced)finish(up);
       else{trip={up,t:0};car.visible=true}
-      return PI;
+      return yaw+(up?PI:0);
     },
     update(dt,reduced){
       if(!trip)return;
@@ -208,7 +272,7 @@ export function lakeSuite(kit,body,base){
       const h=surface(pos.x,pos.z);
       if(h===null)return;
       pos.y=h;
-      level=pos.x-x>2.09?'stairs':h>floor+1?'roof':'room';
+      level=local(pos.x,pos.z)[0]>2.09?'stairs':h>floor+1?'roof':'room';
     },
     frame(camera){
       body.visible=false;
@@ -217,7 +281,8 @@ export function lakeSuite(kit,body,base){
         camera.position.set(x,pos.y+1.36,z-.98);
         camera.lookAt(x,pos.y+1.88,z+1);
       }else if(seated){
-        camera.position.set(x-.89,floor+rise+1.206,z-.41);
+        const [X,Z]=world(-.89,-.41);
+        camera.position.set(X,floor+rise+1.206,Z);
       }else{
         camera.position.copy(pos);
         camera.position.y+=1.34;

@@ -399,3 +399,5 @@ version and gets a line in the change log below.
 - C31.1 · Preview W06 uses the existing interaction button for the two-way lift and roof bench. First-person studio, balcony and exterior stairs. No host API change.
 
 - Wuhan preview Walk now uses the full upward drag range. Chase distance, Orbit and the host API are unchanged.
+
+- C31.3 · The apartment is now in W05. The residential teleport leads to the street entrance. W06 and W07 are two entrances to the same park. No host API change.

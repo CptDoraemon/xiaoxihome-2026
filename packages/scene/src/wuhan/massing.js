@@ -45,7 +45,7 @@ export function buildStudy(T,kit){
     rock(0x529c70,x,base+2.9*size,z,1.68*size,2*size,1.68*size,solid);
   }
   for(const {use,outline,id} of parcels){
-    if(id==='W07'||id==='H20'||id==='H05'||id==='H02')continue;
+    if(id==='W06'||id==='W07'||id==='H20'||id==='H05'||id==='H02')continue;
     if(use!=='park'&&use!=='ridge')continue;
     for(const [x,z] of outline)grove([x,z],1.4);
   }
