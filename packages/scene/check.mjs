@@ -1992,6 +1992,22 @@ const scene=new T.Scene(),map=world(T,scene);
       });
       return count;
     };
+    const interiors=[];
+    city.scene.traverse(o=>{if(o.userData.furnishings)interiors.push(o)});
+    assert.ok(interiors.length>=7);
+    for(const group of interiors){
+      const center=new T.Box3().setFromObject(group).getCenter(new T.Vector3());
+      drawCount(...center.toArray(),true);
+      assert.ok(group.visible,'Room visible on approach');
+      drawCount(115,18,33,true);
+      assert.ok(!group.visible,'Distant furniture hidden');
+    }
+    const facades=city.scene.getObjectByName('民众乐园').children.filter(m=>m.isInstancedMesh&&m.geometry.type==='BoxGeometry');
+    const windows=facades.find(m=>m.material.isMeshBasicMaterial&&m.count>0&&m.instanceMatrix.count>50);
+    assert.ok(windows,'Lit frontage batch survives the mountain view');
+    const farCount=windows.count;
+    drawCount(240,160,240,true);
+    assert.equal(windows.count,farCount,'No extra skyline cutoff at maximum distance');
     const near=drawCount(12,2,-20,false);
     assert.ok(drawCount(12,2,-20,true)<near,'Mobile drops minor instances');
     assert.ok(drawCount(115,18,33,true)<near);

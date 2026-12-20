@@ -79,7 +79,7 @@ function stationery({T,group,box,rod,cyl,ball,rock},yard){
 
 function classroom(kit,yard,solid){
   const {box,group,cyl,rod,rock,ball,placard}=kit;
-  const room=group(door,0,front,yard);
+  let room=group(door,0,front,yard);
   room.name='小学教室';
   const depth=front-back;
   const block=(x,z,w,d,h)=>solid(door+x,front+z,w,d,h);
@@ -125,6 +125,8 @@ function classroom(kit,yard,solid){
     box(ink,0,h+.785,.87,8.69,.066,.06,room);
   }
   box(ivory,0,7.88,-depth/2+.33,9.2,.22,depth+1.28,room);
+  room=group(0,0,0,room);
+  room.userData.furnishings=true;
   const board=document.createElement('canvas');
   board.width=1024;board.height=320;
   const c=board.getContext('2d');

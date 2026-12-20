@@ -425,6 +425,7 @@ export function oldHankou(kit,walls,body){
     box(slate,x,h+.069,z,w+.12,.129,d+.12,root);
     for(const s of [-1,1]){
       const front=group(x,0,z+s*d/2,root),side=group(x+s*w/2,0,z,root);
+      front.userData.staticFrontage=side.userData.staticFrontage=true;
       front.rotation.y=s>0?0:PI;
       side.rotation.y=s*PI/2;
       frontage(kit,front,w,levels,bank,s);

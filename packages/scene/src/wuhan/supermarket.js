@@ -163,7 +163,8 @@ export function supermarket(kit,walls){
 const rise=3.95,start=-3.25,end=3.25,lip=-3.44;
 function upstairs(kit,g){
   const {box,group,cyl,ball,rod}=kit;
-  const room=group(0,rise,0,g),fixtures=[];
+  let room=group(0,rise,0,g);
+  const fixtures=[];
   const b=(...args)=>box(...args,room);
   const wall=(u,v,w,d)=>fixtures.push([u,v,w/2+.28,d/2+.28]);
   const gap=(u,v)=>v<lip&&u>=start&&u<end;
@@ -197,6 +198,8 @@ function upstairs(kit,g){
 
   label(kit,g,'2F 家居家电 →',-2.86,2.62,-5.127,2.77);
   label(kit,room,'← 1F 收银区',2.813,1.88,-5.117,2.13);
+  room=group(0,0,0,room);
+  room.userData.furnishings=true;
   // Bedding displays, folded towels and a wall of television sets.
   for(const [j,u] of [-2.53,0,2.53].entries()){
     const cloth=[0x73b6c4,0xe78d7c,0x76aa83][j];

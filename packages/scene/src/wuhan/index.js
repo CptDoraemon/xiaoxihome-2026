@@ -1,4 +1,4 @@
-import {distanceDetail} from './distance-detail.js';
+import {batchFrontages,distanceDetail} from './distance-detail.js';
 export {prepareCity} from './distance-detail.js';
 import {mobility} from './mobility.js';
 import {moshanPavilion} from './moshan-pavilion.js';
@@ -87,6 +87,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
+  batchFrontages(kit);
   suite.init();
   const pigeons=terracePigeons(T,scene,suite,bund);
   hall.lights();

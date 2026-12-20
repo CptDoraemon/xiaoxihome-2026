@@ -627,6 +627,8 @@ function classroom(kit,yard,solid,level){
   for(const [x,w] of level?[[8.45,7.3]]:[[9.58,5.04],[5.02,.44]])
     box(tile,x,.959,front+.085,w,.075,.21,yard);
   box(white,8.45,3.19,front+.085,7.31,.106,.17,yard);
+  yard=kit.group(0,0,0,yard);
+  yard.userData.furnishings=true;
   const board=document.createElement('canvas');
   board.width=960;board.height=320;
   const ctx=board.getContext('2d');

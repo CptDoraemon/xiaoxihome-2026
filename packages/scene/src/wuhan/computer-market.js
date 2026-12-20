@@ -620,8 +620,10 @@ export function computerMarket(kit,walls,body){
   envelope(kit,block,solid);
   const hall=kit.group(0,0,0,block),bar=kit.group(0,0,0,block);
   hall.name='电脑城';bar.name='网吧';
-  sideStalls(kit,hall,solid);
-  market(kit,hall,solid);
+  const fixtures=kit.group(0,0,0,hall);
+  fixtures.userData.furnishings=true;
+  sideStalls(kit,fixtures,solid);
+  market(kit,fixtures,solid);
   fittings(kit,bar);
   cafe(kit,bar,solid);
   // Bake light falloff into the local material only. No extra lights

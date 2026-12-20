@@ -310,6 +310,7 @@ export function jianghanRoad(kit,walls,body){
   for(const [i,[s,a,b,name,levels,depth]] of shops.entries()){
     const x=s*3.092,z=(a+b)/2,w=b-a,h=2.55+levels*1.79;
     const p=at(x,z,-s*PI/2,root);
+    p.userData.staticFrontage=true;
     p.name='江汉路 · '+name;
     const bottom=i<2?2.15:-.304;
     box([brick,0xba7654,0x8f4939,0xd0a582][i%4],0,(h+bottom)/2,-depth/2,w,h-bottom,depth,p);

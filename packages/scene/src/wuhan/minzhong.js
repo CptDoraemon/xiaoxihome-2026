@@ -311,6 +311,7 @@ export function minzhong(kit,walls,redraw,body){
   for(let j=0;j<outline.length;j++){
     const [x,d]=outline[j],[u,v]=outline[(j+1)%outline.length],w=Math.hypot(u-x,v-d);
     const face=group((x+u)/2,0,-(d+v)/2,root);
+    face.userData.staticFrontage=true;
     face.rotation.y=Math.atan2(v-d,u-x);
     const index=j-7;
     const kind=!index?'door':Math.abs(index)===1?'print':Math.abs(index)===2||j===11?'pier':'shop';

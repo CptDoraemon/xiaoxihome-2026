@@ -975,6 +975,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     }else if(ui.hint.dataset.power)delete ui.hint.dataset.power;
     focus.copy(p);focus.y+=riding?.boat ? .82 : riding?.drive ? .55*carScale : riding ? 1.3 : 1.05;
   }
+  const compactView=matchMedia('(pointer: coarse) and (max-width: 1024px)');
   const solarPoint=new T.Vector3();
   function draw(){
     const subway=wuhan?.travel.subway;
@@ -1000,7 +1001,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     }else disk.set(-10000,-10000,1);
     renderer.info.reset();
     if(river){
-      region.detail(camera,res<2||canvas.clientWidth<680);
+      region.detail(camera,compactView.matches||canvas.clientWidth<680);
       if(region.syncShadows(shadow,camera.position))renderer.shadowMap.needsUpdate=true;
     }else{
       cull(camera.position);

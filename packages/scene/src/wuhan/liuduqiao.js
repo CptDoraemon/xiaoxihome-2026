@@ -804,6 +804,7 @@ export function liuduqiao(kit,walls){
     const south=z<7;
     for(const s of [-1,1]){
       const f=at(x,z+s*d/2,s>0?0:PI,root);
+      f.userData.staticFrontage=true;
       upper(kit,f,w,n,i+(s===1?0:1));
       const rear=i===10?'卤 菜':i===12?'杂 货':i===14?'缝 补':'';
       frontage(local,f,w,i,south===(s===1)?title:rear);
@@ -811,6 +812,7 @@ export function liuduqiao(kit,walls){
     if(i===2||i===7||i===5||i===6||i===0||i===9){
       const s=i===7||i===0?-1:1;
       const end=at(x+s*w/2,z,s*PI/2,root);
+      end.userData.staticFrontage=true;
       upper(kit,end,d,n,i+2);
       frontage(local,end,d,i+1,i===2?'小 卖 部':i===7?'生煎包':'');
     }

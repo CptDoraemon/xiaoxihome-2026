@@ -160,6 +160,8 @@ export function restaurant(kit,p,walls,body,origin){
     box((i+j)%2?0xffdaa9:0xffefcf,x,.003,z,.429,.016,.443,p);
     if(i%3===1&&j%3===2)box('!#fff4d2',x,2.106,z,.397,.032,.399,p);
   }
+  p=group(0,0,0,p);
+  p.userData.furnishings=true;
   counter(kit,p);
   diningTable(kit,group(1.437,0,-1.116,p));
   block(1.437,-1.116,.99,.735);

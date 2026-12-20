@@ -507,9 +507,9 @@ async function createView(){
         const [x,z]=sheetPoint([u,v]);
         return [x,city.elevation(x,z)+h,z];
       };
-      if(gardenView()===11){
+      if(gardenView()>=11){
         city.arrive();
-        city.opening(camera,city.wideTime(camera.aspect));
+        city.opening(camera,gardenView()===12?3.599:city.wideTime(camera.aspect));
       }else if(gardenView()>=5){
         const {world,floor,rise}=city.suite;
         const [eye,aim]=[
