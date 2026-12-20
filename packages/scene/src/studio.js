@@ -1,6 +1,6 @@
 import {woods,fallsRegion,field,cityRadius,southRadius} from './regions.js';
 // All dimensions are in world units. Batch static shapes in their parent's local space.
-export function studio(T, scene) {
+export function studio(T, scene, signFont) {
   const shapes = {
     block: new T.BoxGeometry(), drum: new T.CylinderGeometry(1,1,1,16),
     fir: new T.CylinderGeometry(0,1,1,6), cone: new T.CylinderGeometry(0,1,1,10), rock: new T.DodecahedronGeometry(),
@@ -158,7 +158,8 @@ export function studio(T, scene) {
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#163952';
     ctx.fillRect(0,0,512,96);
-    ctx.font='bold 64px sans-serif';
+    if(signFont)signFont(ctx,64);
+    else ctx.font='bold 64px sans-serif';
     ctx.textAlign='center';
     ctx.fillStyle=color;
     ctx.fillText(label,canvas.width/2,71,490);

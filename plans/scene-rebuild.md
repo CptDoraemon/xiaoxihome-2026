@@ -803,7 +803,7 @@ Append implementation results, browser observations, test coverage and the next 
 - Review #mcdonalds. From the north end enter the red storefront next to Xinhua. Use E beside the window to sit, examine the wings, inspect the toy police car and stand. Walking cancels the seat. A two-seat table with red and yellow chairs occupies the opposite window. The original booth remains the interactive seat.
 ## C13.3 · Xinhua Bookstore
 
-- Review #sign for the menu font trial on the horizontal bookstore sign only. Keep LED lettering unchanged.
+- Review #sign for menu lettering on ordinary Wuhan signs. LED lettering is unchanged.
 
 - Review #xinhua or walk south from McDonald’s to the next door. The street lamp now stands between the shops. Press E at the right window to read a six-page space album, turn two leaves and put it down. Moving or travelling also ends reading. Reduced motion skips the animation.
 - H11 crossing revision reduces the bridge width to 1.74 units and adds one stone bollard per corner midway between the pier and storefront. Both stair approaches are clear of planters and lamp posts. Check #promenade → 十字路口.
@@ -820,4 +820,4 @@ Append implementation results, browser observations, test coverage and the next 
 ## C15 · Hankou riverfront
 
 - Review #bund or travel to H20. The upper willow walk and the lower chain-lined promenade meet along 24 continuous steps. Both lead from the Second Bridge end toward H19. The steps use the same mitered cross sections for the rendered stone and walking height.
-- Check both 24-second walks, the kite and the dusk bridge view. The customs house is still a placeholder until C16. The Second Bridge cable fans are scheduled for C29.
+- Check both 24-second walks, the swallow and the small diamond kite (#kite) and the dusk bridge view. The customs house is still a placeholder until C16. The Second Bridge cable fans are scheduled for C29.

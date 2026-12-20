@@ -1,6 +1,6 @@
 # 3D scene interface
 
-H11 sign sample · Horizontal Xinhua storefront sign uses the preview menu font stack. LED signs are unchanged. No host API change.
+Wuhan preview · Ordinary signs use menu lettering. LED lettering is unchanged. H20 adds a second flyer with a small diamond kite. No host API change.
 
 H20 · Wuhan preview extends pedestrian and camera terrain onto the riverfront steps. No host API change.
 

@@ -2,6 +2,7 @@ import {galleries,lobby,tile,trim} from './lobby.js';
 import {cinema} from './cinema.js';
 import {fashionFloor} from './fashion.js';
 import {recordShop} from './record-shop.js';
+import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
 import {surface} from './streets.js';
 
@@ -42,7 +43,7 @@ function lettering(kit,parent,text,y,width,height,z,vertical=false){
   for(const x of [5,w-9])c.fillRect(x,6,4,h-12);
   for(const v of [6,h-10])c.fillRect(6,v,w-12,4);
   c.shadowColor='#ff8f19';c.shadowBlur=12;
-  c.font='bold '+(vertical?134:Math.floor(h*.74))+'px KaiTi,serif';
+  signFont(c,vertical?134:Math.floor(h*.74));
   c.textAlign='center';c.textBaseline='middle';
   const rows=text.split('|');
   rows.forEach((line,i)=>c.fillText(line,w/2,(i+.53)*h/rows.length,w-30));

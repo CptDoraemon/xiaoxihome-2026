@@ -1,3 +1,4 @@
+import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
 
 const [ox,oz]=point([669,349]);
@@ -39,7 +40,7 @@ function southGate({box,rod,part,placard},yard,solid){
   plaque.width=144;plaque.height=432;
   const ctx=plaque.getContext('2d');
   ctx.fillStyle='#fff4d7';ctx.fillRect(0,0,144,432);
-  ctx.fillStyle='#252931';ctx.font='bold 115px serif';ctx.textAlign='center';
+  ctx.fillStyle='#252931';signFont(ctx,115);ctx.textAlign='center';
   ctx.fillText('中',72,170);ctx.fillText('学',72,340);
   placard(plaque,2.01,1.55,.34,.492,yard);
   function fence(x,z,w,d){

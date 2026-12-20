@@ -144,6 +144,31 @@ function lamp({cyl,ball,rod},p){
   ball(glow,0,2.896,0,.181,.219,.181,p);
 }
 
+function diamond({T,group,rod},parent){
+  const p=group(0,0,0,parent);
+  const rim=[[0,.58,0],[.54,0,0],[0,-.81,0],[-.54,0,0]];
+  const xyz=[],rgb=[];
+  for(const [i,color] of [0xff4735,0xffcc24,0x028ac9,0xff8832].entries()){
+    const a=rim[i],b=rim[(i+1)%4],tint=new T.Color(color);
+    xyz.push(...a,...b,0,0,.085);
+    for(let j=0;j<3;j++)rgb.push(tint.r,tint.g,tint.b);
+    rod(cream,a,b,.013,p);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  p.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
+  for(const side of [-1,1]){
+    let a=rim[2];
+    for(let j=1;j<=6;j++){
+      const b=[side*j*.056+.086*sin(j*1.21),-.81-j*.135,.08*sin(j)];
+      rod(side<0?0xff4033:0xffc521,a,b,.034,p);
+      a=b;
+    }
+  }
+  return p;
+}
+
 function swallow(kit,parent){
   const {group,rod,rock,ball}=kit;
   const p=group(0,0,0,parent);
@@ -211,10 +236,25 @@ export function riverfront(kit,walls){
   const child=at(26.71,4.96,0,near);
   neighbour(kit,child,0,0,0,0x3765aa).scale.setScalar(.748);
   const kite=swallow(kit,near);
-  const anchor=child.localToWorld(new kit.T.Vector3(.14,.796,.267));
-  const thread=group(anchor.x,anchor.y,anchor.z,near);
-  cyl(cream,0,.5,0,.009,1,.009,thread);
+  const flyer=at(13.21,5.48,0,near);
+  neighbour(kit,flyer,0,0,0,0xd54637,false,true);
+  rod(cream,[-.18,1.076,.363],[.18,1.076,.363],.055,flyer);
+  for(const side of [-1,1])cyl(iron,side*.083,1.076,.363,.119,.028,.119,flyer).rotation.z=PI/2;
+  const small=diamond(kit,near);
   const up=new kit.T.Vector3(0,1,0),dir=new kit.T.Vector3();
+  function tether(body,person,x,y,z){
+    const anchor=person.localToWorld(new kit.T.Vector3(x,y,z));
+    const thread=group(anchor.x,anchor.y,anchor.z,near);
+    cyl(cream,0,.5,0,.009,1,.009,thread);
+    return (dx,dy,dz)=>{
+      dir.set(dx,dy,dz);
+      body.position.copy(anchor).add(dir);
+      thread.scale.y=dir.length();
+      thread.quaternion.setFromUnitVectors(up,dir.normalize());
+    };
+  }
+  const flySwallow=tether(kite,child,.14,.796,.267);
+  const flyDiamond=tether(small,flyer,0,1.076,.363);
   const walkers=[2,14,25,38].map((start,i)=>{
     const p=group(0,0,0,near);
     const body=neighbour(kit,p,0,0,0,[0xcd604b,0x3e6b7b,0xdc9946,0x577544][i],false,false,true);
@@ -238,11 +278,10 @@ export function riverfront(kit,walls){
     near.visible=eye.distanceToSquared(center)<64*64;
     if(!near.visible)return;
     for(const move of walkers)move(t);
-    kite.position.set(anchor.x+6.13+1.27*sin(t*.67),anchor.y+9.24+.57*sin(t*1.3),anchor.z+3.28+.89*cos(t*.92));
+    flySwallow(6.13+1.27*sin(t*.67),9.24+.57*sin(t*1.3),3.28+.89*cos(t*.92));
     kite.rotation.set(.13*cos(t),-2.62,.33*sin(t*.9)-.32);
-    dir.subVectors(kite.position,anchor);
-    thread.scale.y=dir.length();
-    thread.quaternion.setFromUnitVectors(up,dir.normalize());
+    flyDiamond(3.93+.72*cos(t*.72),6.97+.41*sin(t*1.21),3.27+.58*sin(t*.83));
+    small.rotation.set(.16*sin(t*.79),2.94,.23*cos(t*1.32)+.17);
   }
   const center=new kit.T.Vector3(34,0,-13);
   detail(center,0);

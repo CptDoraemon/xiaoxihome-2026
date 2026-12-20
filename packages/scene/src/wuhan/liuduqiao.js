@@ -3,7 +3,7 @@ import {led,stool} from './street-shop.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 import {steam} from './breakfast.js';
-import {label} from './shop-sign.js';
+import {label,signFont} from './shop-sign.js';
 
 const [ox,oz]=point([455,505]);
 const {PI,sin,cos}=Math;
@@ -84,7 +84,7 @@ function arch(kit,p){
     canvas.width=canvas.height=256;
     const c=canvas.getContext('2d');
     c.fillStyle='#fffbd0';
-    c.font='bold 181px KaiTi,serif';
+    signFont(c,181);
     c.textAlign='center';
     c.fillText(char,128,190);
     for(const s of [-1,1]){

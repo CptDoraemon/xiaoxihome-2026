@@ -1,4 +1,4 @@
-import {label} from './shop-sign.js';
+import {label,signFont} from './shop-sign.js';
 import {point} from './layout.js';
 
 const [ox,oz]=point([455,485]);
@@ -454,12 +454,12 @@ function cyberSign(){
   c.textAlign='center';
   for(const [dx,dy,color] of [[8,10,'#64152c'],[3,5,'#bd6022'],[0,0,'#fff8de']]){
     for(let i=0;i<6;i++){
-      c.font='italic 900 '+(i<2?181:151)+'px "Microsoft YaHei", sans-serif';
+      signFont(c,i<2?181:151);
       c.fillStyle=!dx&&i<2?'#ffe168':color;
       c.fillText('赛博数码广场'[i],(i<2?516+i*198:912+(i-2)*183)+dx,(i<2?168:149)+dy,186);
     }
   }
-  c.fillStyle='#ffe8b0';c.font='italic bold 35px Arial, sans-serif';
+  c.fillStyle='#ffe8b0';signFont(c,35);
   c.fillText('C Y B E R   D I G I T A L   P L A Z A',1173,207);
   c.fillRect(789,191,86,4);c.fillRect(1470,191,72,4);
   return canvas;
@@ -514,12 +514,12 @@ function tangren(kit,p){
   polygon('#ffda45',219,17,231,76,302,66,245,109,251,173,201,139,131,184,164,116,116,85,183,81);
   polygon('#fffbd7',219,17,210,100,116,85,183,81);
   c.textAlign='center';
-  c.font='italic 900 162px "Microsoft YaHei", sans-serif';
+  signFont(c,162);
   for(const [dx,dy,tint] of [[6,11,'#0a154d'],[3,6,'#22baff'],[0,0,'#f7fdff']]){
     c.fillStyle=tint;
     for(let i=0;i<4;i++)c.fillText('唐人网吧'[i],425+183*i+dx,158+dy,176);
   }
-  c.font='italic bold 32px Arial, sans-serif';
+  signFont(c,32);
   c.fillStyle='#a6f4ff';c.fillText('T A N G R E N    N E T    C A F E',690,211);
   for(const x of [329,968])c.fillRect(x,198,83,4);
   for(const [y,w] of [[77,174],[102,146],[127,117]])

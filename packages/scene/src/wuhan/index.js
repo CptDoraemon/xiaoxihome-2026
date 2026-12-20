@@ -9,6 +9,7 @@ import {walker} from '../contact.js';
 import {secondary} from './secondary.js';
 import {primary} from './primary.js';
 import {minzhong} from './minzhong.js';
+import {signFont} from './shop-sign.js';
 import {riverfront} from './riverfront.js';
 import {oldHankou} from './old-hankou.js';
 import {jianghanRoad} from './jianghan-road.js';
@@ -24,7 +25,7 @@ const bridge=crossings[0].name,airport='天河机场';
 const overview=180;
 
 export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality,redraw}){
-  const kit=stage(T,studio,true);
+  const kit=stage(T,(three,scene)=>studio(three,scene,signFont),true);
   const {scene,animate}=kit;
   const shore=ground(T,kit);
   const water=lake(T,scene,{height:sea,shore});

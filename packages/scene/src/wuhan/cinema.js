@@ -1,4 +1,4 @@
-import {label} from './shop-sign.js';
+import {label,printFont} from './shop-sign.js';
 import {expressLift} from './express-lift.js';
 import {crossing} from './lotus-film.js';
 
@@ -72,7 +72,7 @@ function foyer(kit,hall,y,fixtures){
     for(let j=0;j<2;j++){
       const paper=group(j?.143:-.143,0,0,pair);
       paper.rotation.z=j?-.044:.044;
-      label(kit,paper,'环艺电影城|护藕使者 '+time+'|4厅 8排 '+(12+j)+'座',0,0,.004,.28,'#ffabc3','#631736',356);
+      label(kit,paper,'环艺电影城|护藕使者 '+time+'|4厅 8排 '+(12+j)+'座',0,0,.004,.28,'#ffabc3','#631736',356,printFont);
       for(let k=-4;k<=4;k++)box(black,.139,k*.021,.007,.004,.009,.003,paper);
     }
     pair.visible=false;
@@ -119,8 +119,8 @@ function auditorium(kit){
       }
     }
   }
-  const title=label(kit,room,'护 藕 使 者',0,4.78,.035,3.74,'#531d36','#ffdc6b',121);
-  const end=label(kit,room,'剧 终',0,3.91,.035,2.47,'#421b36','#ffe391',156);
+  const title=label(kit,room,'护 藕 使 者',0,4.78,.035,3.74,'#531d36','#ffdc6b',121,printFont);
+  const end=label(kit,room,'剧 终',0,3.91,.035,2.47,'#421b36','#ffe391',156,printFont);
   return {room,show(camera,t,late,reduced){
     const smooth=kit.T.MathUtils.smoothstep;
     const enter=reduced?1:smooth(t,0,2.4),sit=reduced?1:smooth(t,2.4,4.7);

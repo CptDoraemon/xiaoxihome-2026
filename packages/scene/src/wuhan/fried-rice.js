@@ -1,3 +1,4 @@
+import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 import {steam} from './breakfast.js';
@@ -148,8 +149,8 @@ function lettering({placard},room){
   c.fillStyle='#a52219';c.fillRect(0,0,896,168);
   c.fillStyle='#ffd684';c.fillRect(8,8,880,152);
   c.fillStyle='#a52219';c.fillRect(13,13,870,142);
-  c.fillStyle='#fff2ad';c.font='bold 114px serif';c.textAlign='center';
-  c.fillText('粒 粒 香 炒 饭',448,122);
+  c.fillStyle='#fff2ad';signFont(c,114);c.textAlign='center';
+  c.fillText('粒 粒 香 炒 饭',448,122,836);
   placard(canvas,0,3.27,-.17,5.7,room).rotation.y=PI;
   placard(canvas,-2.245,2.32,.127,1.907,room);
 }
@@ -178,8 +179,8 @@ function cooler({T,group,box,cyl,ball,placard},room,solid){
   label.width=400;label.height=96;
   const ctx=label.getContext('2d');
   ctx.fillStyle='#b5221b';ctx.fillRect(0,0,400,96);
-  ctx.fillStyle='#fff9df';ctx.font='bold 76px sans-serif';ctx.textAlign='center';
-  ctx.fillText('冰 镇 饮 料',200,77);
+  ctx.fillStyle='#fff9df';signFont(ctx,76);ctx.textAlign='center';
+  ctx.fillText('冰 镇 饮 料',200,77,378);
   placard(label,0,2.036,.488,1.04,fridge);
   for(let i=0;i<4;i++){
     const y=.22+i*.413;
