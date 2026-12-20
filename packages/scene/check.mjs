@@ -575,6 +575,17 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     console.log('C36 east forest descent and return passed');
   }
+  {
+    const {travel:t,body:{position:p}}=city;
+    for(const [x,z] of t.racks){p.set(x,city.elevation(x,z)+.12,z+1);
+    assert.equal(t.action(),'骑山地车');
+    t.interact();
+    city.move(.01,.01,0,.016,false);
+    assert.ok(t.mounted);
+    t.interact();
+    assert.ok(!t.mounted)}
+    console.log('D1 bike racks passed');
+  }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
   {

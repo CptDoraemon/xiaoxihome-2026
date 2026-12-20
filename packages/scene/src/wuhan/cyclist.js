@@ -16,11 +16,11 @@ export function bikePose(seconds){
 
 // A passing rider for the bridge scale study. Two-link legs follow the
 // opposed crank pins, independently of the front and rear wheel phase.
-export function cyclist(kit){
+export function cyclist(kit,player=false){
   const {group,part,box,cyl,ball,rod,rock}=kit;
   const bike=group(),lime=0x86d329,tire=0x1a2935,chrome=0xabbcc1;
   const jeans=0x274c69,shirt=0x3985aa,skin=0xffbb78;
-  bike.name='Bridge cyclist';
+  bike.name=player?'山地车':'Bridge cyclist';
   const wheels=[],legs=[];
   for(const s of [-1,1]){
     const wheel=group(0,.253,s*.372,bike);
@@ -34,6 +34,7 @@ export function cyclist(kit){
     rod(lime,[x,.253,.372],[0,.571,.133],.017,bike);
     rod(chrome,[x,.253,-.372],[x,.57,-.302],.021,bike);
     rod(tire,[x,.253,-.372],[x,.394,-.342],.027,bike);
+    if(player)continue;
     rod(shirt,[s*.122,.966,-.112],[s*.178,.84,-.197],.056,bike);
     rod(skin,[s*.178,.84,-.197],[s*.166,.745,-.326],.044,bike);
     ball(skin,s*.166,.745,-.326,.05,.052,.052,bike);
@@ -63,6 +64,7 @@ export function cyclist(kit){
     box(tire,0,.729,-.502+s*.133,.34,.016,.016,bike);
     box(tire,s*.16,.729,-.502,.016,.016,.27,bike);
   }
+  if(player)return bike;
   rock(shirt,0,.863,.012,.166,.27,.143,bike).rotation.x=-.65;
   ball(skin,0,1.198,-.161,.191,.198,.19,bike);
   rock(tire,0,1.274,-.121,.208,.151,.204,bike);

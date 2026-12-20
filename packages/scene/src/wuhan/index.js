@@ -1,3 +1,4 @@
+import {mobility} from './mobility.js';
 import {moshanPavilion} from './moshan-pavilion.js';
 import {westRidge} from './west-ridge.js';
 import {lakeBoardwalk} from './lake-boardwalk.js';
@@ -80,6 +81,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const rice=friedRice(kit,walls,body);
   const middle=secondary(kit,walls,avatar);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
+  const travel=mobility(kit,avatar);
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
@@ -159,6 +161,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   // must not commit stair or apartment footing until a step is accepted.
   const pedestrian=walker(p,(x,z)=>clear(x,z,false)?0:null);
   function spawn(name){
+    travel.reset();
     pedestrian.reset();
     suite.reset();
     trailhead.reset();
@@ -256,6 +259,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     return park.grade(x,z,landing.grade(x,z,eastBund.grade(x,z,bund.grade(x,z,level))));
   }
   function move(dx,dz,h,dt,reduced){
+    if(travel.mounted){dx*=1.82;dz*=1.82}
     if(middle.court.active()){
       if(hypot(dx,dz)<.0001&&!h)return;
       middle.court.reset();
@@ -303,6 +307,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const dist=hypot(p.x-x,p.z-z);
     if(dist>.0001)body.rotation.y=Math.atan2(p.x-x,p.z-z);
     avatar.pose(dist,false,h,reduced,null,dt);
+    travel.pose(dist,reduced);
     if(!dist)return;
     let best=Infinity;
     for(const [name,[a,b]] of stops){
@@ -414,7 +419,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
+    travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

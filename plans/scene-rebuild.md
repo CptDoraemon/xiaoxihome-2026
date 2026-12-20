@@ -1001,3 +1001,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Connect C36 east forest descent to the lakeshore
 
 - W12 conifers and autumn maples, fork markers, a new stepped path to W09 and a return via the saddle. The frozen survey retains the four original paths. Checked round trip and full scene regression. Review at /packages/scene/wuhan-review.html#forest. Local preview only.
+
+## Add D1 bicycle pickup and Wuhan street traffic
+
+- Pick up bikes with E at H16, H06 or W08, steer with walking controls and park with E. Added loop traffic and working tug. Tested all three racks and full regression. Local preview only.
