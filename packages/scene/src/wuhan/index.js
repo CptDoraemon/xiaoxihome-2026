@@ -157,6 +157,12 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     body.rotation.y=yaw+PI;
     return yaw;
   }
+  function arrive(){
+    spawn('湖景住宅');
+    suite.arrive();
+    body.rotation.y=PI+PI/3;
+    return PI/3;
+  }
   function riverGrade(x,z,level){
     return park.grade(x,z,landing.grade(x,z,eastBund.grade(x,z,bund.grade(x,z,level))));
   }
@@ -308,7 +314,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(labels);
     kit.dispose();
   }
-  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
+  return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,update,move,frame,dispose,clear,traffic,
     get location(){return location},
     suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

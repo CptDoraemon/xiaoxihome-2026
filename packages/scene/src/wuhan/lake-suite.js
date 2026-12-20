@@ -247,6 +247,11 @@ export function lakeSuite(kit,body,base,night){
   }
   return {
     floor,x,z,rise,world,yaw,
+    arrive(){
+      const [X,Z]=world(-1.67,-2.02);
+      level='roof';
+      pos.set(X,floor+rise,Z);
+    },
     get active(){return level!=='street'||!!trip},
     get moving(){return !!trip},
     init(){car.traverse(o=>o.layers.set(1))},

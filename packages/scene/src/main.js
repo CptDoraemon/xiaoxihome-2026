@@ -343,6 +343,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   function view(name,instant=false){
     if(journey)return;
     if(wuhan){
+      arrival=null;
       clearMovement();
       mode='orbit';
       ui.update(mode);
@@ -1295,8 +1296,9 @@ async function start(T,root,options,stage,abort,directWuhan){
     ui.update(mode);
     ui.pad('Jump');
     height=velocity=0;
-    yaw=wuhan.spawn(name);
-    pitch=.16;
+    yaw=name?wuhan.spawn(name):wuhan.arrive();
+    pitch=name ? .16 : .212;
+    arrival=name||reduced.matches?null:{elapsed:0,eye:new T.Vector3()};
     distance=5;
     canvas.focus({preventScroll:true});
   }
@@ -1407,7 +1409,8 @@ async function start(T,root,options,stage,abort,directWuhan){
       wuhan=next;
       ui.region(wuhan.places);
       canvas.setAttribute('aria-label','Wuhan. Drag to look, T to travel, E to interact.');
-      enterWuhan(wuhan.bridge);
+      enterWuhan();
+      updateWuhan(0);
     }
   }
   function advanceFlight(dt){
@@ -1443,7 +1446,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     const phase=trip.elapsed/duration;
     if(phase>=4){
       finishFlight();
-      if(wuhan)updateWuhan(0);
+
       return;
     }
     const shot=Math.floor(phase),t=phase-shot;
@@ -1491,6 +1494,27 @@ async function start(T,root,options,stage,abort,directWuhan){
     // Keep the chase arm above ground and aim higher with the lens alone.
     if(walk&&pitch<tilt)camera.rotateX(tilt-pitch);
     wuhan.frame(camera,focus,walk);
+    if(arrival){
+      if(!walk||reduced.matches||keys.size||pointers.size){arrival=null;return}
+      const t=arrival.elapsed;
+      arrival.elapsed+=Math.min(delta,.1);
+      if(t>=2.85){arrival=null;return}
+      // Settle above the terrace before pitching toward the skyline.
+      const {smoothstep,lerp}=T.MathUtils;
+      const down=smoothstep(t,.35,2.85),aim=smoothstep(t,.9,2.85);
+      const range=245/Math.min(1,camera.aspect);
+      const lift=Math.expm1(Math.log1p(range)*(1-down));
+      arrival.eye.copy(camera.position);
+      camera.position.set(0,0,0).lerp(arrival.eye,smoothstep(t,.25,1.88));
+      camera.position.y+=lift;
+      camera.rotation.set(lerp(-PI/2,.068-pitch,aim),yaw*aim,0,'YXZ');
+      camera.fov=lerp(52,63,down);
+      camera.near+=lift*.003;
+      camera.far+=lift;
+      camera.updateProjectionMatrix();
+      wuhan.scene.fog.near+=lift;
+      wuhan.scene.fog.far+=lift*2;
+    }
   }
   function clearMovement(){ui.releasePads();keys.clear();walking.stop();pedestrian.reset()}
   function clear(){clearMovement();pointers.clear();hover=clicked=false;steering=0}

@@ -932,3 +932,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Yuemachang shared stop
 
 - Added a two-line stop, street-facing bakery, W05 floor and terrace corner clearance. Animated stop only, boarding remains deferred. Keep the W05 lift entrance street-facing.
+
+## Wuhan preview · rooftop arrival
+
+- Direct entry, shortcut and landing descend from overview to W05 at 300 degrees. Reduced motion skips the descent. Named travel still uses street entrances. No public handle changes.
