@@ -1,3 +1,4 @@
+import {bookstore} from './xinhua.js';
 import {restaurant} from './mcdonalds.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
@@ -139,10 +140,10 @@ function facade(kit,p,width,levels,name,i){
   const tint=cafe||books?red:[teal,blue,0x8c3742,0x33514d,0x814138][i%5];
   const top=2.55+levels*1.79;
   const n=Math.max(2,Math.floor(width/1.16)),step=width/n;
-  if(!cafe)box(iron,0,1.101,.015,width-.204,2.165,.097,p);
+  if(!cafe&&!books)box(iron,0,1.101,.015,width-.204,2.165,.097,p);
   for(let j=0;j<n;j++){
     const x=(j+.5)*step-width/2;
-    if(!cafe){
+    if(!cafe&&!books){
       box(j===1?0x604339:'!#ffbf66',x,1.053,.076,step-.088,1.863,.033,p);
       if(j!==1){
         for(let k=0;k<3;k++){
@@ -150,7 +151,7 @@ function facade(kit,p,width,levels,name,i){
           box(iron,x,y,.147,step-.09,.053,.157,p);
           for(let l=0;l<5;l++){
             const a=x+(l-2)*step*.153,c=[red,teal,cream,gold,blue][(j+l+k)%5];
-            if(books||i%3===1){
+            if(i%3===1){
               box(c,a,y+.14,.142,.134,.189+.062*sin(l),.117,p);
               box(cream,a,y+.114,.203,.119,.02,.018,p);
             }else{
@@ -269,7 +270,7 @@ function streetLights(kit,p){
 }
 
 export function jianghanRoad(kit,walls,body){
-  let diner;
+  let diner,store;
   const {box,group,rod,rock}=kit;
   const root=group(ox,0,oz),near=group(0,0,0,root);
   root.name='江汉路步行街';
@@ -299,10 +300,11 @@ export function jianghanRoad(kit,walls,body){
     const x=s*3.092,z=(a+b)/2,w=b-a,h=2.55+levels*1.79;
     const p=at(x,z,-s*PI/2,root);
     p.name='江汉路 · '+name;
-    const bottom=i===0?2.15:-.304;
+    const bottom=i<2?2.15:-.304;
     box([brick,0xba7654,0x8f4939,0xd0a582][i%4],0,(h+bottom)/2,-depth/2,w,h-bottom,depth,p);
     box(iron,0,h,-depth/2,w+.038,.122,depth+.14,p);
     if(i===0)diner=restaurant(kit,p,walls,body,[ox+x,p.position.y,oz+z]);
+    else if(i===1)store=bookstore(kit,p,walls,body,[ox+x,p.position.y,oz+z]);
     else block(x+s*depth/2,z,depth,w,h);
     facade(kit,p,w,levels,name,i);
     const rear=group(0,0,-depth,p);
@@ -315,7 +317,7 @@ export function jianghanRoad(kit,walls,body){
       shopReturn(kit,side,depth,levels);
     }
   }
-  for(const [x,z] of [[2.19,-13.83],[-2.21,-11.08],[2.204,-7.923],[-2.208,-5.243],[2.29,2.472],[-2.221,8.401],[2.186,10.924]]){
+  for(const [x,z] of [[2.19,-13.83],[-2.21,-11.08],[2.204,-9.88],[-2.208,-5.243],[2.29,2.472],[-2.221,8.401],[2.186,10.924]]){
     streetLights(kit,at(x,z));
     block(x,z,.234,.234,2.94);
   }
@@ -347,8 +349,9 @@ export function jianghanRoad(kit,walls,body){
       legs[1].rotation.x=-legs[0].rotation.x;
     });
   }
-  return {...bridgeWalk(),diner,detail(eye,t){
+  return {...bridgeWalk(),diner,store,detail(eye,t){
     diner.detail(eye);
+    store.detail(eye);
     near.visible=eye.distanceToSquared(root.position)<42*42;
     if(near.visible)for(const move of motion)move(t);
   }};

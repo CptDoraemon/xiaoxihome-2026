@@ -143,7 +143,7 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
-    if(id==='promenade'){slider.max=i===3?13.12:120;slider.value=0;setPlaying(i===3)}
+    if(id==='promenade'){slider.max=i===3?13.12:i===16?5.66:120;slider.value=0;setPlaying(i===3||i===16)}
     if(id==='hall'){
       stopListening();
       $('#listen').hidden=i!==16;
@@ -304,6 +304,8 @@ async function createView(){
         else if(show===14)camera.lookAt(x+aim[0],y+eye[1]-.113+.35*(aim[1]-eye[1]),z+aim[2]);
         else camera.lookAt(x+aim[0],y+aim[1],z+aim[2]);
       }
+    }else if(mode===18&&streetView()>=11){
+      city.store.preview(camera,streetView()-11,seconds);
     }else if(mode===18&&streetView()>=6){
       city.diner.seat(camera,streetView()-6);
     }else if(mode===18){
@@ -700,7 +702,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i===18&&streetView()===3?13.12:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -708,13 +710,16 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     if(mode!==i)return;
     render();
     play.disabled=false;
-    status.textContent=i===18?'C13.2 · 北段麦当劳。进门靠窗按 E 坐下，再按 E 看套餐和小警车，移动起身。':i===17?'民众乐园 · 选「直梯上行」或「直梯下行」看往返过程。试玩时在服务台或售票台左侧按 E 乘梯。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
+    status.textContent=i===18?'C13.3 · 新华书店进门右侧按 E 翻开航天画册，再按 E 翻页，移动放下。隔壁麦当劳按 E 坐下看套餐。':i===17?'民众乐园 · 选「直梯上行」或「直梯下行」看往返过程。试玩时在服务台或售票台左侧按 E 乘梯。':i===16?'C11 · 选「夜间」再点「夜市俯瞰」或「逛夜市」。从宵夜摊往南走，穿过两排彩棚可以绕回街坊支巷。':i===15?'C10 · 电脑城按 E 看装机和碟箱。网吧从南门旁独立进入，前排耳机处按 E 上机。':i===14?'C09 · 靠近红书包按 E 坐下，再按 E 看炒饭、起身。出门向东可绕水塔到江汉路。':i===13?'C08 · 环形楼梯围绕室内花园，通往语文、数学和物理教室。试玩时在球场按 E 加入，绿区投篮，移动离场。':i===12?'C07 · 一楼与四楼光柱可双向传送。书桌左侧按 E 开关阳台推拉门。楼梯通往天台。':i===11?'C06 · 南门左边按 E 看文具。进院右转，沿石板路进教室。东门通电脑城方向。':i===10?'C05 · 切换浇酱、拌面或小吃特写。试玩时到 H12 按 E 点单，等老板浇好酱再按 E 拌面。拌好或靠近红凳按 E 坐下吃面，移动起身。':i===9?'C04 · 地铁口朝西，候车亭靠北侧路口，停车区在雨棚南边。出站向北看红棚。':i===8?'C03 · 从汉口过汉水，沿汉阳西岸转向长江大桥。选 64 路过桥播放前 10 秒。':i===7?'C02 · 汉阳弯道与龟山。播放前 8 秒可看 64 路从江汉一桥驶向长江大桥。':i===6?'B3 · 轮渡机位离水面 1.65 单位。自动模式播放时沿用全城 120 秒昼夜循环。':i===5?'蛇山 · 黄鹤楼向西看长江大桥与龟山':i===4?'东湖栈道 → 折返山径 → 磨山主峰':i===1?'武胜路出发 · 64 路上层前排 · 沿内环一周':'武胜路 → 江汉一桥 → 汉阳 → 长江大桥 → 阅马场';
   }catch(error){
     ready=null;
     status.textContent='载入失败 · '+error.message;
   }
 });
-if(location.hash==='#mcdonalds'){
+if(location.hash==='#xinhua'){
+  tabs[18].click();
+  document.querySelectorAll('#promenade button')[11].click();
+}else if(location.hash==='#mcdonalds'){
   tabs[18].click();
   document.querySelectorAll('#promenade button')[6].click();
 }else if(location.hash==='#promenade')tabs[18].click();
