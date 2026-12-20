@@ -52,7 +52,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const shore=ground(T,kit);
   const water=lake(T,scene,{height:sea,shore});
   fillLakes(T,scene);
-  const {gate,runway,terminal,labels,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
+  const {gate,runway,terminal,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
@@ -336,7 +336,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   const pointOnRay=new T.Vector3();
   function frame(camera,focus,walk){
-    if(walk&&travel.subway.active){travel.frame(camera);labels.visible=false;return}
+    if(walk&&travel.subway.active){travel.frame(camera);return}
     if(walk&&travel.locked)travel.frame(camera);
     else if(walk&&suite.active)suite.frame(camera);
     else if(walk&&hall.cinema.active){hall.cinema.frame(camera,reduceSigns);body.visible=false}
@@ -376,11 +376,6 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     alley.detail(camera.position,pulse.value,reduceSigns);
     meal.lights(reduceSigns?0:pulse.value);
     bridgeFrame(camera.position,focus,walk);
-    labels.visible=!walk&&camera.position.y>55&&camera.position.y>camera.position.distanceTo(focus)*.89;
-    if(labels.visible)for(const tag of labels.children){
-      tag.scale.setScalar(camera.aspect<.8?1.35:1);
-      tag.quaternion.copy(camera.quaternion);
-    }
     if(!walk){
       scene.fog.near=camera.position.distanceTo(focus)+310;
       scene.fog.far=scene.fog.near+600;
@@ -437,11 +432,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     hankou.dispose();
     hall.records.dispose();
     shore.dispose();
-    scene.add(labels);
     scene.add(travel.subway.scene);
     kit.dispose();
   }
-  return {detail,wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
+  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

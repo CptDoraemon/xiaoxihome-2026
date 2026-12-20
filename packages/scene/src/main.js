@@ -1012,12 +1012,6 @@ async function start(T,root,options,stage,abort,directWuhan){
     renderer.setRenderTarget(composite?target:null);
     renderer.render(activeScene,camera);
     if(composite)resolve.draw(renderer);
-    // Keep study IDs legible even when dynamic resolution drops.
-    if(river&&region.labels.visible){
-      const auto=renderer.autoClear;
-      renderer.autoClear=false;
-      try{renderer.render(region.labels,camera)}finally{renderer.autoClear=auto}
-    }
     triangles=renderer.info.render.triangles;
     return renderer.info.render.calls;
   }

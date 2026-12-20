@@ -1,7 +1,7 @@
 import {eastForest} from './east-forest.js';
 import {secondBridge} from './second-bridge.js';
 import {tianhe,airportBridge} from './tianhe.js';
-import {parcels,crossings} from './layout.js';
+import {crossings} from './layout.js';
 
 import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
 import {buildStreets} from './streets.js';
@@ -16,7 +16,7 @@ import {arterial} from './arterial.js';
 
 export function buildStudy(T,kit){
   const {scene,box,cyl,group,sign,rock}=kit;
-  const solid=group(),flat=group(),labels=new T.Scene(),walls=[],links=[],lanterns=[];
+  const solid=group(),flat=group(),walls=[],links=[],lanterns=[];
   scene.userData.lanterns=lanterns;
   eastForest(kit,walls);
   const lightTower=hanyang(kit,walls);
@@ -56,19 +56,5 @@ export function buildStudy(T,kit){
     secondBridge(kit,deck,l,w);
   }
   const {gate,runway,terminal}=tianhe(kit);
-  for(const {id,center:[cx,cz]} of parcels){
-    const canvas=document.createElement('canvas');
-    canvas.width=160;canvas.height=80;
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#13334a';
-    ctx.fillRect(0,0,160,80);
-    ctx.fillStyle='#ffffff';
-    ctx.textAlign='center';
-    ctx.font='bold 58px sans-serif';
-    ctx.fillText(id,80,61);
-    const marker=kit.placard(canvas,cx,elevation(cx,cz)+.6,cz,8.6,labels);
-    marker.material.depthTest=false;
-    marker.material.depthWrite=false;
-  }
-  return {gate,runway,terminal,labels,flat,walls,links,drive,bridgeFrame,lightTower};
+  return {gate,runway,terminal,flat,walls,links,drive,bridgeFrame,lightTower};
 }

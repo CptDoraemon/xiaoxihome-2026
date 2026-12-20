@@ -124,7 +124,7 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.deepEqual(wuhanGroups.flatMap(([,names])=>names).sort(),Object.keys(city.places).sort());
   assert.equal(islands.length,4);
   assert.equal(new Set(parcels.map(p=>p.id)).size,31);
-  assert.equal(city.labels.children.length,31);
+  assert.ok(!('labels' in city),'No planning overlay in Wuhan');
   const rims=islands.flatMap(i=>i.rim);
   const extents=[0,1].map(i=>Math.max(...rims.map(p=>p[i]))-Math.min(...rims.map(p=>p[i])));
   assert.ok(Math.abs(extents[0]-218.44)<.01&&Math.abs(extents[1]-153.356)<.01);

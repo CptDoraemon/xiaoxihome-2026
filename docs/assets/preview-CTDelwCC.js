@@ -1,1 +1,0 @@
-import{init as e}from"./standard-Crd4R2LG.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

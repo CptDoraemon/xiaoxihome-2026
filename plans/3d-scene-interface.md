@@ -536,3 +536,7 @@ version and gets a line in the change log below.
 ## Location dialog backdrop
 
 - Dim the scene once, behind the complete dialog. The tabs keep their natural width and have no separate backing strip.
+
+## Remove Wuhan planning graphics
+
+- Removed the 31 label textures and their extra render pass, parcel borders and zoning colors. Preserve lawns, seawalls, roads, transit and destination data. The planning fixture remains separate. Full scene regression passed.
