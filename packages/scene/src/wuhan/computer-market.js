@@ -1,3 +1,4 @@
+import {roofscape} from './roofscape.js';
 import {label,signFont} from './shop-sign.js';
 import {point} from './layout.js';
 
@@ -531,9 +532,9 @@ function envelope(kit,p,solid){
   const {box,group,cyl}=kit;
   const center=(front+back)/2;
   box(0xab967a,0,-.547,center,25.4,1.09,front-back,p);
-  box(0x686e72,7.24,-.01,center,10.83,.022,front-back,p);
-  for(let i=-12;i<=12;i++)box(gray,i,.002,center,.012,.004,front-back,p);
-  for(let j=1;j<12;j++)box(gray,0,.002,front-j,25.32,.004,.012,p);
+  box(0x686e72,7.24,-.01,center,10.83,.031,front-back,p);
+  for(let i=-12;i<=12;i++)box(gray,i,.009,center,.012,.004,front-back,p);
+  for(let j=1;j<12;j++)box(gray,0,.012,front-j,25.32,.004,.012,p);
   for(let j=0;j<5;j++){
     const z=front+.153+j*.306,h=-.165*(j+1);
     box(0xb4a491,0,h-.482,z,25.42,.962,.307,p);
@@ -577,8 +578,9 @@ function envelope(kit,p,solid){
   for(const x of [-11.6,-7.8,-3.5,.3,4.24,8,11.68])
     box(0x928779,x,2.984,center,.133,.181,front-back,p);
   for(const [x,w,c,levels] of [[-5.46,14.53,0xe7c189,2],[7.26,10.91,brick,1]]){
-    box(c,x,3.19+levels*1.157,center,w,2.31*levels,front-back,p);
+    box(c,x,3.19+levels*1.157,center,w-.012,2.31*levels,front-back,p);
     box(ink,x,3.18+levels*2.31,center,w+.261,.19,front-back+.241,p);
+    roofscape(kit,p,x,3.275+levels*2.31,center,w,front-back,'market');
     for(let k=0;k<levels;k++){
       const y=4.431+2.31*k;
       for(const s of [-1,1]){

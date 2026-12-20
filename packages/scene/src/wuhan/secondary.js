@@ -1,3 +1,4 @@
+import {roofscape} from './roofscape.js';
 import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
 
@@ -487,6 +488,7 @@ function teachingBlock(kit,yard,solid){
   atrium(kit,yard,solid);
   stairArt(kit,yard);
   box(tile,8.46,10,-8.28,7.61,.2,6.68,yard);
+  roofscape(kit,yard,8.46,10.1,-8.28,7.61,6.68,'school');
   // The same openings repeat vertically except for the two ground entrances.
   for(const [x,z,w,d] of [[-4,-8.36,.15,6.33],[.4,back,8.8,.16],
     [-3.24,-5.27,1.55,.16],[3.62,-5.27,2.36,.16],[left,-9.11,.15,4.68]]){

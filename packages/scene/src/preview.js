@@ -14,7 +14,7 @@ export function init(target, options) {
     loadFlight: () => import('./wuhan/flight.js'),
     loadWuhan: () => import('./wuhan/index.js'),
     wuhanArt: portrait => portrait
-      ? new URL('../../../art_concept/wuhan/wuhan-loader-mobile-4.webp', import.meta.url).href
-      : new URL('../../../art_concept/wuhan/wuhan-loader-desktop-4.webp', import.meta.url).href,
+      ? new URL('./wuhan/loader-tall.webp', import.meta.url).href
+      : new URL('./wuhan/loader-wide.webp', import.meta.url).href,
   });
 }

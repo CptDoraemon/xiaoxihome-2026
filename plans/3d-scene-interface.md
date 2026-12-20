@@ -492,3 +492,11 @@ version and gets a line in the change log below.
 ## Connect D5 three underground stations and train interiors
 
 - Use E at any M entrance. Walk the gallery stairs or use E at the landings. On B3 select the left or right doors for the next stop. E at the B1 south exit returns to the street. Tested four directed legs with walking on both ends and full regression. See /packages/scene/wuhan-review.html#metro. Local preview only.
+
+## D6 · Wuhan review candidate
+
+- Local only. The default V2 scene, frozen survey and Toronto transitions stay in place. The Wuhan chunk now prepares textures, shader variants and four offscreen directions before entry. WebP runtime copies retain 1672×941 and 887×1774, 150772 and 137464 bytes. Only one orientation is requested. Original concepts retained.
+- Localized contact queries, filtered small batches by distance and increased chase-camera depth precision. Revised night bounce and mouldings at Minzhong, rooftop silhouettes around the school, market and water tower, and moved the airport sign clear of its beam. The ferry is set back from the steps. Traffic yields at junctions.
+- The complete scene check passed, including school commute, pedestrian street and docks, ferry hull, three bridges, lake loop, four train directions, mobile detail restoration, Toronto and Niagara. Browser checks included 320 px keyboard entry to Jianghan Road, three airport round trips (one full, two skipped), pause/resume, fullscreen and the local module rejection, cancel, late completion and retry harness. Toronto initialized with zero Wuhan loader calls in the harness.
+- At the same C13 review view the renderer reported 1833 → 1051 draws and 1992797 → 1113273 triangles. These are scene counts, not phone frame rates. Still verify sustained frame rate, touch steering, thermal throttling, reduced-motion OS setting and cold rotation on physical devices. No claim of zero depth artifacts at all angles.
+- Local walkthrough links on the development server under /packages/scene/wuhan-review.html use #forest, #rides, #metro and #roofs. Use /packages/scene/wuhan-load-check.html to reproduce simulated module failure, cancellation and retry. Neither page ships. No public API change. Await review before any push.

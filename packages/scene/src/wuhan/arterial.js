@@ -12,7 +12,7 @@ export function serviceDistance(distance){
   const f=Math.max(0,(t-7)/24);
   return distance-d+Math.sign(d)*f*f*(69-38*f);
 }
-function testBus(kit){
+function transitTraffic(kit){
   const {box,cyl,group,sign}=kit;
   const bus=group(),glass=0x254464,red=0xd74432,cream=0xffedb9;
   const {length:l,width:w,height:h}=vehicle;
@@ -56,8 +56,11 @@ function testBus(kit){
     coach.rotation.set(pitch,yaw,0,'YXZ');
   }
   return seconds=>{
-    place(bus,35+seconds*4.1);
-    place(trolley,35+(seconds-12)*4.1);
+    const lead=35+seconds*4.1,lag=lead-49.2;
+    place(bus,lead);
+    place(trolley,lag);
+    const d=(lag%circuit+circuit)%circuit;
+    trolley.visible=d>445||d<squareStop+1;
   };
 }
 
@@ -112,5 +115,5 @@ export function arterial(kit,flat){
   }
   for(const s of crossings)for(let j=-4;j<=4;j++)paint(s,j*.43,.26,1.04);
 
-  return testBus(kit);
+  return transitTraffic(kit);
 }

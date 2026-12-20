@@ -412,7 +412,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   function beginTravel(name){
     if(mode!=='walk'||ui.dest.disabled||journey||transfer||city.moving||tower.moving||tram.aboard)return;
     if(wuhan){
-      if(reduced.matches){enterWuhan(name);return}
+      if(reduced.matches||wuhan.travel.locked){enterWuhan(name);return}
       arrival=null;
       clear();
       transfer={name,elapsed:0,arrived:false};
@@ -1000,6 +1000,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     }else disk.set(-10000,-10000,1);
     renderer.info.reset();
     if(river){
+      region.detail(camera,res<2||canvas.clientWidth<680);
       if(region.syncShadows(shadow,camera.position))renderer.shadowMap.needsUpdate=true;
     }else{
       cull(camera.position);
@@ -1405,6 +1406,9 @@ async function start(T,root,options,stage,abort,directWuhan){
         if(journey!==trip||disposed)return;
         const city=trip.destination=module.createWuhan(api);
         city.update(0,false,ui.settings.time,reduced.matches);
+        const current=()=>journey===trip&&!disposed&&!lost;
+        await module.prepareCity(city,renderer,current,waitForDraws,T);
+        if(!current())return;
         trip.to=tianhe(city);
         clearTimeout(trip.timeout);
         if(direct||trip.skipping)finishFlight();
@@ -1541,6 +1545,12 @@ async function start(T,root,options,stage,abort,directWuhan){
     // Keep the chase arm above ground and aim higher with the lens alone.
     if(walk&&pitch<tilt)camera.rotateX(tilt-pitch);
     wuhan.frame(camera,focus,walk);
+    // Give distant signs and window mouldings more depth precision. Keep
+    // the near plane close in lifts, trains and first-person interiors.
+    if(walk&&wuhan.body.visible&&!arrival&&!transfer&&camera.position.distanceToSquared(focus)>2.25){
+      camera.near=.17;
+      camera.updateProjectionMatrix();
+    }
     if(transfer){
       ui.interact.hidden=true;
       ui.hint.textContent='';

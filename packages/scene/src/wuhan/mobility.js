@@ -3,11 +3,13 @@ import {busService} from './bus-service.js';
 import {riverFerry} from './river-ferry.js';
 import {cyclist} from './cyclist.js';
 import {parking} from './wusheng.js';
-import {busPose,circuit,elevation,sea} from './ring.js';
+import {busPose,circuit,elevation,sea,route} from './ring.js';
 import {serviceDistance} from './arterial.js';
 
 const {hypot,sin,cos,PI}=Math;
-function traffic(kit){
+// Slow at side streets. A car holds short of the junction while a walker
+// or cyclist crosses its lane, then recovers its spacing gradually.
+function traffic(kit,player){
   const {group,box,cyl}=kit;
   const fleet=[0x8fcfc7,0x862f40,0x203956,0xdbbd91,0xa53725,0x202831].map((paint,i)=>{
     const car=group(),cab=i===0,three=i===4;
@@ -44,12 +46,34 @@ function traffic(kit){
   box(0xf7deb8,0,1.34,.25,1.54,.12,1.76,tug);
   cyl(0x393e46,0,1.15,1.36,.18,1.34,.18,tug);
   for(const s of [-1,1])for(let i=-1;i<2;i++)kit.part('ring',0x191d23,s,.35,i*1.35,.27,.27,1.9,tug).rotation.y=PI/2;
+  const bends=[[-83.44,-8.96],[-83,8],[-81,-27],[-18.76,-45.22],[27.16,-45.22]];
+  const junctions=bends.map(([x,z])=>{
+    const dist=q=>hypot(q.x-x,q.z-z);
+    return route.reduce((a,b)=>dist(a)<dist(b)?a:b);
+  });
+  const progress=[];
+  let last=0;
   kit.animate.push(t=>{
+    const dt=t-last;
+    last=t;
     // Keep a gap through bends and the shared boarding bay. The cars
     // follow the same braking curve as the coach ahead.
     fleet.forEach((car,i)=>{
       const s=35+t*4.1+(i+1)*(circuit-52)/7;
-      const {x,y,z,yaw,pitch}=busPose(serviceDistance(s));
+      let at=progress[i]??s;
+      if(dt<0||dt>.35)at=s;
+      else{
+        let speed=4.1+Math.min(1.8,(s-at)*.6);
+        for(const j of junctions){
+          const gap=(j.s-at%circuit+circuit)%circuit;
+          if(gap>9)continue;
+          if(hypot(player.x-j.x,player.z-j.z)<2.6)speed=Math.min(speed,Math.max(0,gap-3.2)*2);
+          else speed=Math.min(speed,2.9+.29*Math.abs(gap-3));
+        }
+        at=Math.min(s,at+dt*speed);
+      }
+      progress[i]=at;
+      const {x,y,z,yaw,pitch}=busPose(serviceDistance(at));
       car.position.set(x,y+.12,z);
       car.rotation.set(pitch,yaw,0,'YXZ');
     });
@@ -60,7 +84,7 @@ function traffic(kit){
 }
 
 export function mobility(kit,avatar){
-  traffic(kit);
+  traffic(kit,avatar.body.position);
   const {body,legs,arms}=avatar,p=body.position;
   const subway=underground(kit,body);
   const services=[subway,riverFerry(kit,body),busService(kit,body),busService(kit,body,true)];
@@ -87,7 +111,7 @@ export function mobility(kit,avatar){
   function pose(distance,reduced){
     if(!mounted)return;
     if(!reduced)phase+=distance*4;
-    legs[0].hip.parent.position.y=.057;
+    legs[0].hip.parent.position.y=.212;
     for(const {hip,knee,ankle,s} of legs){
       hip.rotation.x=-.97+s*.47*cos(phase);
       knee.rotation.x=1.23-s*.54*cos(phase);
@@ -106,5 +130,5 @@ export function mobility(kit,avatar){
       if(service)return service.interact();
       if(action())mounted=bike.visible=true;
     },
-    hint:()=>current()?.hint()||(mounted?'山地车 · 随时停车':'')};
+    hint:()=>mounted?'山地车 · 随时停车':current()?.hint()||services.find(s=>s.action())?.hint()||''};
 }

@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-C27 approved at 878a1ae. C28 approved at 0f15d35. C29 approved at 3011448. C30 approved at 59a4050. C31 at 27de154. C31.1 tenth-floor studio, lift and walkable roof pending local review. Checked the return route and bench. Keep the A4.7 alignment. Keep V2 frozen.
+Published through b37bfe2. C32–C36 and D1–D6 ready for combined local review on main. The three-station line is included. Scene checks passed. See final D6 log for browser checks and real-device follow-up. Preserve V2, no push until explicitly approved.
 
 B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 accepted at 2df6598. C12 approved and published through daa2c05. A4.5 and C13.1 approved at 684b210. C13 approved through 92d5985. C14 approved through 6f0d525. C15 approved through 57f9994. C16 approved and published through 1927726. C17 approved at da24259. C18 approved and published through cb6bcf0. C19 approved at c73d517. A4.7 and C20 published at 6c1ab3d. C21 and preview quality published at 065045a. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
@@ -1021,3 +1021,11 @@ Append implementation results, browser observations, test coverage and the next 
 ## Connect D5 three underground stations and train interiors
 
 - Use E at any M entrance. Walk the gallery stairs or use E at the landings. On B3 select the left or right doors for the next stop. E at the B1 south exit returns to the street. Tested four directed legs with walking on both ends and full regression. See /packages/scene/wuhan-review.html#metro. Local preview only.
+
+## D6 · Wuhan review candidate
+
+- Local only. The default V2 scene, frozen survey and Toronto transitions stay in place. The Wuhan chunk now prepares textures, shader variants and four offscreen directions before entry. WebP runtime copies retain 1672×941 and 887×1774, 150772 and 137464 bytes. Only one orientation is requested. Original concepts retained.
+- Localized contact queries, filtered small batches by distance and increased chase-camera depth precision. Revised night bounce and mouldings at Minzhong, rooftop silhouettes around the school, market and water tower, and moved the airport sign clear of its beam. The ferry is set back from the steps. Traffic yields at junctions.
+- The complete scene check passed, including school commute, pedestrian street and docks, ferry hull, three bridges, lake loop, four train directions, mobile detail restoration, Toronto and Niagara. Browser checks included 320 px keyboard entry to Jianghan Road, three airport round trips (one full, two skipped), pause/resume, fullscreen and the local module rejection, cancel, late completion and retry harness. Toronto initialized with zero Wuhan loader calls in the harness.
+- At the same C13 review view the renderer reported 1833 → 1051 draws and 1992797 → 1113273 triangles. These are scene counts, not phone frame rates. Still verify sustained frame rate, touch steering, thermal throttling, reduced-motion OS setting and cold rotation on physical devices. No claim of zero depth artifacts at all angles.
+- Local walkthrough links on the development server under /packages/scene/wuhan-review.html use #forest, #rides, #metro and #roofs. Use /packages/scene/wuhan-load-check.html to reproduce simulated module failure, cancellation and retry. Neither page ships. No public API change. Await review before any push.

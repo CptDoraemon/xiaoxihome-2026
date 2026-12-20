@@ -103,7 +103,7 @@ export function underground(kit,body){
       return '乘车往'+metro[station+direction].name;
     }
     if(level===1&&u>4.97&&v>2.94||level===2&&u< -4.97&&v>2.94)return '下到 B'+(level+1);
-    if(level===2&&u>4.97&&v< -2.94||level===3&&u< -4.97&&v< -2.94)return '上到 B'+(level-1);
+    if(level===2&&u>4.97&&v< -2.94||level===3&&u< -5.95&&v< -1.23)return '上到 B'+(level-1);
     return '';
   }
   function interact(){
@@ -123,8 +123,12 @@ export function underground(kit,body){
       p.set(x,-17,z-4.39);
       return -direction*1.06;
     }
-    if(p.z>z){arrive(station,level+1,level===1?6.64:-6.64,-3.86);return PI}
-    arrive(station,level-1,level===2?6.64:-6.64,3.86);return 0;
+    if(p.z>z){
+      const upper=level===1;
+      arrive(station,level+1,upper?6.64:-6.64,upper?-3.86:-2.37);
+      return upper?PI/2:-PI/2;
+    }
+    arrive(station,level-1,level===2?6.64:-6.64,3.86);return level===1?PI/2:-PI/2;
   }
   function move(dx,dz){
     if(ride)return;
@@ -188,7 +192,7 @@ export function underground(kit,body){
     hint(){
       if(station<0)return '';
       if(ride)return '下一站 · '+metro[target].name;
-      return metro[station].name+'站 · B'+level+' · '+(stairs?'楼梯':level===1?'东南楼梯下行 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
+      return metro[station].name+'站 · B'+level+' · '+(stairs?'楼梯':level===1?'东南下楼 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
     },
     frame(camera){camera.position.copy(p);camera.position.y+=ride?1.42:1.48;body.visible=false}
   };

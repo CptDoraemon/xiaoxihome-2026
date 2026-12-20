@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Preview transfer checks</title>
+<style>body{margin:0;font:16px sans-serif}#app{position:relative;height:86vh}</style>
+<div id="app"></div>
+<p id="phase" role="status">Start Toronto, then select Walk and Wuhan three times.</p>
+<button id="release" disabled>Resolve cancelled request</button>
+<script type="module">
+import {init} from './src/main.js';
+const phase=document.querySelector('#phase'),release=document.querySelector('#release');
+let attempt=0;
+const api=await init('app',{
+  loadFlight:()=>import('./src/wuhan/flight.js'),
+  async loadWuhan(){
+    attempt++;
+    if(attempt===1){
+      phase.textContent='Simulated module rejection';
+      throw new Error('Intentional offline test');
+    }
+    if(attempt===2){
+      phase.textContent='Cancel travel, then release the delayed import';
+      await new Promise(resolve=>{
+        release.disabled=false;
+        release.onclick=()=>{release.disabled=true;resolve()};
+      });
+      phase.textContent='Late import delivered';
+    }else phase.textContent='Retry';
+    return import('./src/wuhan/index.js');
+  }
+});
+phase.textContent='Toronto ready, Wuhan module calls '+attempt;
+window.addEventListener('pagehide',()=>api.dispose(),{once:true});
+</script>
+</html>

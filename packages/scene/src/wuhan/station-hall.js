@@ -75,6 +75,27 @@ export function stationHall(kit,i,scene){
   panel('B2  ↑  出口',-6.63,-6,-1.14,2.19,PI);
   panel('B1  ↑  出口',6.63,-2,-3.03,2.19,PI);
 
+  // Street-specific motifs continue around the side walls at eye level.
+  for(const side of [-1,1]){
+    const mural=group(7.79*side,1.82,0,g);
+    mural.rotation.y=-side*PI/2;
+    box(accent,0,0,0,7.92,1.86,.055,mural);
+    for(let j=-9;j<=9;j++){
+      const u=j*.39;
+      if(i===0){
+        box(cream,u,-.4,.058,.19,.67,.056,mural);
+        box(brass,u,.21,.071,.087,1.26,.055,mural).rotation.z=j%2?.66:-.66;
+      }else if(i===1){
+        const h=.57+.37*sin(j*5);
+        box(cream,u,-.75+h/2,.071,.34,h,.078,mural);
+        for(let k=0;k<2;k++)box(brass,u,-.65+h*k*.42,.124,.13,.095,.041,mural);
+      }else{
+        for(const k of [-1,0,1])box(k?0x72b7a4:cream,u,k*.32+.21*cos(j*.76),.071,.43,.077,.049,mural).rotation.z=-.36*sin(j*.76);
+      }
+    }
+    label(kit,mural,['汉水桥影','百年街市','东湖碧波'][i],0,.32,.15,2.56,bg);
+  }
+
   // Ticket machines and a counter of souvenirs behind the upper balcony.
   for(let j=0;j<3;j++){
     const u=-5.82+j*.95;
@@ -140,7 +161,7 @@ export function stationHall(kit,i,scene){
   box(steel,-5.81,-7.37,-4.37,.09,1.26,2.79,g);
   for(const k of [-1,1]){
     const to=i===1?1+k:1;
-    panel('往 '+metro[to].name+' →',k*2.66,-5.61,-2.9,3.27);
+    panel((to<i?'← ':'')+'往 '+metro[to].name+(to>i?' →':''),k*2.66,-5.61,-2.9,3.27);
   }
   return g;
 }

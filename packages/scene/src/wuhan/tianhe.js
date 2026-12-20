@@ -96,7 +96,7 @@ export function tianhe(kit){
   ctx.textAlign='center';ctx.fillStyle='#ffffff';signFont(ctx,86);
   ctx.fillText('武汉天河机场',384,98,732);
   signFont(ctx,35);ctx.fillText('WUHAN TIANHE AIRPORT',384,149,732);
-  for(const [z,angle] of [[2.63,0],[.64,Math.PI]]){
+  for(const [z,angle] of [[2.63,0],[-4.43,Math.PI]]){
     const frame=group(.68,3.24,z,hall);frame.rotation.y=angle;
     box(steel,0,0,0,4.37,1.04,.107,frame);
     placard(board,0,0,.062,4.28,frame);

@@ -3,6 +3,13 @@ import {sea} from './ring.js';
 import {label} from './shop-sign.js';
 
 const {sin,cos,hypot,PI}=Math;
+export const ports=docks.map(({end:[x,z],yaw,name},i)=>{
+  // The north bank steps extend past the tip of the floating dock.
+  const along=i ? .81 : 3.86;
+  const u=x+along*sin(yaw),v=z+along*cos(yaw);
+  return {u,v,x:u+3.18*cos(yaw),z:v-3.18*sin(yaw),yaw:yaw+PI,name};
+});
+
 export function riverFerry(kit,body){
   const {group,box,cyl,part}=kit,boat=group(),p=body.position;
   boat.name='武汉轮渡';
@@ -32,10 +39,6 @@ export function riverFerry(kit,body){
   }
   const ramp=group(1.66,.716,0,boat);
   box(0xbb9975,.35,0,0,.89,.062,1.15,ramp);
-  const ports=docks.map(({end:[x,z],yaw,name})=>{
-    const u=x+.81*sin(yaw),v=z+.81*cos(yaw);
-    return {u,v,x:u+3.18*cos(yaw),z:v-3.18*sin(yaw),yaw:yaw+PI,name};
-  });
   let from=0,elapsed=0,active=false,upper=true;
   const duration=14;
   function nearest(){return ports.findIndex(d=>hypot(p.x-d.u,p.z-d.v)<1.65)}
@@ -47,12 +50,17 @@ export function riverFerry(kit,body){
     }else elapsed=Math.min(duration,elapsed+dt);
     const a=ports[from],b=ports[1-from],t=elapsed/duration,f=t*t*(3-2*t);
     boat.position.set(a.x+(b.x-a.x)*f,sea,a.z+(b.z-a.z)*f);
-    const turn=b.yaw-a.yaw;
-    boat.rotation.y=a.yaw+Math.atan2(sin(turn),cos(turn))*f;
+    // Ease away broadside, then hold a straight heading in open water.
+    const heading=Math.atan2(ports[1].x-ports[0].x,ports[1].z-ports[0].z);
+    const turn=(x,y)=>Math.atan2(sin(y-x),cos(y-x));
+    const blend=x=>x*x*(3-2*x);
+    const away=blend(Math.min(1,f*4)),alongside=blend(Math.max(0,4*f-3));
+    boat.rotation.y=a.yaw+turn(a.yaw,heading)*away+turn(heading,b.yaw)*alongside;
     ramp.visible=t===0||t===1;
     if(active)p.copy(boat.position);
   }
   update(0);
+  const look=new kit.T.Quaternion();
   return {
     get active(){return active},update,
     reset(){active=false;update(0)},
@@ -62,7 +70,7 @@ export function riverFerry(kit,body){
     },
     hint:()=>active?'轮渡 · '+ports[from].name+' → '+ports[1-from].name:'',
     interact(){
-      if(!active){from=nearest();upper=active=true;update(0)}
+      if(!active){from=nearest();upper=active=true;update(0);return 0}
       else if(elapsed<duration)upper=!upper;
       else{
         const d=ports[1-from];
@@ -76,7 +84,9 @@ export function riverFerry(kit,body){
     frame(camera){
       const {x,z}=boat.position;
       camera.position.set(x,sea+(upper?3.74:1.93),z);
+      look.copy(camera.quaternion);
       camera.lookAt(-40,sea+4,32);
+      camera.quaternion.multiply(look);
       body.visible=false;
     }
   };

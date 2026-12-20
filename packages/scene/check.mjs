@@ -577,19 +577,22 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   {
     const {travel:t,body:{position:p}}=city;
-    for(const [x,z] of t.racks){p.set(x,city.elevation(x,z)+.12,z+1);
-    assert.equal(t.action(),'骑山地车');
-    t.interact();
-    city.move(.01,.01,0,.016,false);
-    assert.ok(t.mounted);
-    t.interact();
-    assert.ok(!t.mounted)}
+    for(const [x,z] of t.racks){
+      p.set(x,city.elevation(x,z)+.12,z+1);
+      assert.equal(t.action(),'骑山地车');
+      t.interact();
+      city.move(.01,.01,0,.016,false);
+      assert.ok(t.mounted);
+      t.interact();
+      assert.ok(!t.mounted);
+    }
     console.log('D1 bike racks passed');
   }
   {
     const t=city.travel,p=city.body.position;
-    for(const [i,d] of docks.entries()){
-      if(!i)p.set(...[d.end[0],sea+.79,d.end[1]]);
+    const {ports}=await import('./src/wuhan/river-ferry.js');
+    for(const [i,d] of ports.entries()){
+      if(!i)p.set(d.u,sea+.79,d.v);
       assert.match(t.action(),/登船/);
       t.interact();
       t.update(4);
@@ -600,7 +603,7 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.match(t.action(),/下船/);
       t.interact();
       assert.ok(!t.locked&&city.clear(p.x,p.z));
-      assert.ok(Math.hypot(p.x-docks[1-i].end[0],p.z-docks[1-i].end[1])<1);
+      assert.ok(Math.hypot(p.x-ports[1-i].u,p.z-ports[1-i].v)<.01);
     }
     console.log('D2 ferry both ways passed');
   }
@@ -662,6 +665,55 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(!t.locked&&city.clear(p.x,p.z));
     }
     console.log('D5 all station pairs on foot and by train passed');
+  }
+  {
+    const t=city.travel,p=city.body.position;
+    city.spawn('H16 武胜路');
+    function ride(x,z){
+      const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.093);
+      for(let i=n;i>0;i--){
+        const scale=t.mounted?1.82:1;
+        city.move((x-p.x)/i/scale,(z-p.z)/i/scale,0,1/60,false);
+      }
+      assert.ok(Math.hypot(p.x-x,p.z-z)<.01,'D1 cycling '+[x,z,p.x,p.z]);
+    }
+    ride(-73.5,16.2);
+    assert.equal(t.action(),'骑山地车');
+    t.interact();
+    for(const point of [[-74.76,16.2],[-74.76,-8.96],[-50.54,-8.96],[-50.54,-27.16],[-7.3,-27.16]])ride(...point);
+    t.interact();
+    assert.equal(t.action(),'骑山地车');
+    console.log('D6 full bike commute passed');
+  }
+  {
+    const p=city.body.position,boat=city.scene.getObjectByName('武汉轮渡');
+    const {ports}=await import('./src/wuhan/river-ferry.js');
+    p.set(ports[0].u,sea+.79,ports[0].v);
+    city.travel.interact();
+    for(let i=0;i<=140;i++){
+      boat.updateMatrixWorld();
+      for(const x of [-1.66,1.66])for(const z of [-4.45,0,4.45]){
+        const v=boat.localToWorld(new T.Vector3(x,0,z));
+        assert.ok(!city.clear(v.x,v.z)&&!land(v.x,v.z),'Ferry hull at '+i);
+      }
+      city.travel.update(.1);
+    }
+    city.travel.interact();
+    console.log('D6 moving ferry hull clearance passed');
+  }
+  {
+    const {route}=await import('./src/wuhan/ring.js');
+    const p=city.body.position,taxi=city.scene.getObjectByName('爱丽舍');
+    const start=35+(circuit-52)/7;
+    const x=-83.44,z=-8.96,dist=q=>Math.hypot(q.x-x,q.z-z);
+    const s=route.reduce((a,b)=>dist(a)<dist(b)?a:b).s;
+    p.set(x,0,z);
+    for(let j=-60;j<45;j++)city.traffic((s-start)/4.1+j/30);
+    assert.ok(dist(taxi.position)>3&&dist(taxi.position)<4,'Stopped short of crossing');
+    p.set(0,0,0);
+    for(let j=45;j<135;j++)city.traffic((s-start)/4.1+j/30);
+    assert.ok(dist(taxi.position)>9,'Resumed after crossing cleared');
+    console.log('D6 junction yielding passed');
   }
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
@@ -1929,6 +1981,23 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(key.castShadow);
   city.syncShadows(0,city.body.position);
   assert.ok(!key.castShadow);
+  {
+    const camera=new T.PerspectiveCamera(63,320/680,.055,500);
+    const drawCount=(x,y,z,low)=>{
+      camera.position.set(x,y,z);
+      city.detail(camera,low);
+      let count=0;
+      city.scene.traverseVisible(m=>{
+        if(m.isInstancedMesh&&camera.layers.test(m.layers))count+=m.count;
+      });
+      return count;
+    };
+    const near=drawCount(12,2,-20,false);
+    assert.ok(drawCount(12,2,-20,true)<near,'Mobile drops minor instances');
+    assert.ok(drawCount(115,18,33,true)<near);
+    assert.equal(drawCount(12,2,-20,false),near,'Restored original detail after return');
+    console.log('D6 mobile detail and restoration passed');
+  }
   city.dispose();
   assert.equal(city.scene.children.length,0);
   console.log('Wuhan lighting, shared Auto phase, independent uniforms and shadow quality passed');

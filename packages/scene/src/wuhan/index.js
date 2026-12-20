@@ -1,3 +1,5 @@
+import {distanceDetail} from './distance-detail.js';
+export {prepareCity} from './distance-detail.js';
 import {mobility} from './mobility.js';
 import {moshanPavilion} from './moshan-pavilion.js';
 import {westRidge} from './west-ridge.js';
@@ -94,6 +96,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   hankou.lights();
   const updateBridgeLights=lightBridge(T,scene,water);
   for(const moving of [body,flat,beacon,...flatVisit.beacons])moving.traverse(o=>o.castShadow=false);
+  const detail=distanceDetail(kit);
   const p=body.position,tower=gallery(body);
   const atmosphere=lighting(T,scene,kit.sun,kit.sky,water,advanceSun);
   const updateSun=trackSun(T,kit.sun);
@@ -140,8 +143,21 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       return along>=0&&along<=b.length&&abs(dx*cos(b.yaw)-dz*sin(b.yaw))<b.width/2-.45;
     });
   }
+  // Chase-camera rays sample every 12 cm. Limit each sample to local
+  // footprints, retaining the exact contact test used by the walker.
+  const cells=new Map(),cell=(i,j)=>i*2048+j;
+  for(const wall of walls){
+    const [x,z,w,d]=wall;
+    for(let i=Math.floor((x-w-.28)/4);i<=Math.floor((x+w+.28)/4);i++)
+      for(let j=Math.floor((z-d-.28)/4);j<=Math.floor((z+d+.28)/4);j++){
+        const key=cell(i,j);
+        if(!cells.has(key))cells.set(key,[]);
+        cells.get(key).push(wall);
+      }
+  }
   function blocked(x,z,y){
-    return walls.some(([u,v,w,d,h,cone])=>y<h+.25&&(
+    const nearby=cells.get(cell(Math.floor(x/4),Math.floor(z/4)));
+    return !!nearby&&nearby.some(([u,v,w,d,h,cone])=>y<h+.25&&(
       cone?hypot(x-u,z-v)<w*(1-Math.max(0,y)/h)+.28:abs(x-u)<w+.28&&abs(z-v)<d+.28
     ));
   }
@@ -424,7 +440,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(travel.subway.scene);
     kit.dispose();
   }
-  return {wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
+  return {detail,wideTime,scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,arrive,opening,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

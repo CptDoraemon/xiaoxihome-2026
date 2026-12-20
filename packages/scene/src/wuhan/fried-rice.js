@@ -1,3 +1,4 @@
+import {roofscape} from './roofscape.js';
 import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
@@ -346,6 +347,7 @@ function lane(kit,block,solid){
     const base=x===0?2.96:-1;
     box(x<0?0xd8b087:0xebcfaa,x,(h+base)/2,z,w,h-base,d,block);
     box(ink,x,h,z,w+.23,.166,d+.21,block);
+    roofscape(kit,block,x,h+.083,z,w,d,'lane');
     if(x!==0)solid(x,z,w,d,h);
     const n=Math.max(1,Math.floor(w/1.43));
     const sill=x===0?4.39:h-.927;

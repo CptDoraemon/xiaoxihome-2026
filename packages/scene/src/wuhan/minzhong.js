@@ -54,13 +54,13 @@ function windowBay(kit,p,w,y,h,tone){
   const {box}=kit;
   // Glazing terminates at the frame. A full dark back panel behind the glass
   // used to compete with the lit pane at oblique angles and long distances.
-  box(tone,0,y,.133,w-.074,h-.078,.062,p);
+  box(tone,0,y,.133,w-.084,h-.088,.062,p);
   for(const s of [-1,1]){
     box(ink,s*(w/2-.019),y,.151,.038,h,.101,p);
     box(ink,0,y+s*(h/2-.02),.151,w-.076,.04,.101,p);
     box(ink,0,y+s*h*.24,.189,w-.076,.028,.042,p);
   }
-  for(const i of [-1,0,1])box(ink,i*w*.242,y,.18,.029,h-.08,.048,p);
+  for(const i of [-1,0,1])box(ink,i*w*.242,y,.189,.029,h-.08,.063,p);
   box(ivory,0,y-h/2,.174,w+.077,.071,.154,p);
 }
 
@@ -119,10 +119,10 @@ function bay(kit,p,w,kind,index,redraw){
   const {box,ball}=kit;
   const entry=kind==='door',print=kind==='print';
   if(!entry){
-    box(stone,0,1.77,0,w,3.4,.21,p);
-    box(rose,0,-.326,0,w,.792,.251,p);
+    box(stone,0,1.77,0,w,3.396,.21,p);
+    box(rose,0,-.326,0,w,.788,.251,p);
   }
-  box(stone,0,6.39,0,w,5.84,.21,p);
+  box(stone,0,6.395,0,w,5.85,.21,p);
   for(let j=0;j<3;j++){
     const y=4.46+j*1.82;
     windowBay(kit,p,w-.208,y,1.299,(index+j)%4===0?'!#ffdc87':(index+2*j)%3===1?0x615667:'!#e59e54');
@@ -339,6 +339,16 @@ export function minzhong(kit,walls,redraw,body){
   const walk=circulation(body,fixtures);
   const theatre=cinema(kit,interior,fixtures[3],levels,west,axis,base+levels[3],body,walk);
   let fill,indoor;
+  const floors=[];
+  // Tint the reflected light with the actual finish. A uniform emissive
+  // wash erased dark wood, brass and fabric once the sun set.
+  function bounce(material){
+    material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb;');
+    };
+    material.customProgramCacheKey=()=>'hall-bounce';
+  }
   return {
     lights(){
       // Keep the theatre's warm stonework local to this building.
@@ -347,12 +357,25 @@ export function minzhong(kit,walls,redraw,body){
         fill??=o.material.clone();
         o.material=fill;
       });
-      fill.emissive.set(0x843f19);
+      fill.emissive.set(0xffd4a0);
+      bounce(fill);
       indoor=fill.clone();
-      indoor.emissive.set(0x48465a);
-      interior.traverse(o=>{if(o.material===fill)o.material=indoor});
+      indoor.emissive.set(0xffecd9);
+      bounce(indoor);
+      interior.traverse(o=>{
+        if(o.material===fill)o.material=indoor;
+        if(o.isMesh&&/^民众乐园 [1-4]F$/.test(o.name)){
+          o.material.emissive.set(0xffe7ce);
+          bounce(o.material);
+          floors.push(o.material);
+        }
+      });
     },
-    light(sun){fill.emissiveIntensity=.69-.56*sun;indoor.emissiveIntensity=.74-.54*sun},
+    light(sun){
+      fill.emissiveIntensity=.32-.27*sun;
+      indoor.emissiveIntensity=.84-.55*sun;
+      for(const m of floors)m.emissiveIntensity=.57-.38*sun;
+    },
     ...walk,records,cinema:theatre,
     detail(eye){
       interior.visible=eye.distanceToSquared(root.position)<36*36;

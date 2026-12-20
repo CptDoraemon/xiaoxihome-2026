@@ -107,12 +107,20 @@ export function busService(kit,body,loop=false){
     coach.visible=view===1;
     cab.visible=view!==1;
   }
-  return {reset,update,get active(){return active},
+  function hint(){
+    if(!active){
+      const i=bay();
+      return i>=0&&[0,5].includes(bays[i][0])?'站牌西侧 1 路 · 东侧 64 路':'';
+    }
+    const stop=dwell?'停靠 '+name((index+(reverse?1:-1)+bays.length)%bays.length):'下一站 '+name(index);
+    return (loop?'64 路 · ':'1 路 · ')+stop+' · C / 跳跃键换视角';
+  }
+  const look=new kit.T.Quaternion();
+  return {reset,update,hint,get active(){return active},
     action(){
       if(active)return dwell?'下车':requested?'取消预约':'下一站下车';
       return bay()<0?'':loop?'乘 64 路':'乘 1 路电车';
     },
-    hint:()=>!active&&bay()>=0&&[0,5].includes(bays[bay()][0])?"站牌西侧 1 路 · 东侧 64 路":active?(loop?'64路 · ':'1路 · ')+(dwell?'停靠 '+name((index+(reverse?1:-1)+bays.length)%bays.length):'下一站 '+name(index))+' · C / ↑ 换视角':'',
     switchView(){view=(view+1)%(loop?3:2)},
     interact(){
       if(active){
@@ -126,11 +134,14 @@ export function busService(kit,body,loop=false){
       advance();
       active=true;
       update(0);
+      return 0;
     },
     frame(camera){
+      look.copy(camera.quaternion);
       camera.position.set(0,view===1?3.6:loop&&!view?2.21:1.19,view===1?5.8:-1.36).applyQuaternion(cab.quaternion).add(cab.position);
       camera.quaternion.copy(cab.quaternion);
-      camera.rotateX(view===1?-.32:-.045);
+      if(view===1)camera.rotateX(-.32);
+      else camera.quaternion.multiply(look);
       body.visible=false;
     }};
 }
