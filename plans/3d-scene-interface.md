@@ -440,3 +440,7 @@ version and gets a line in the change log below.
 ## Wuhan preview · Walk re-entry
 
 - Returning from Orbit to Walk resets the visitor to the terrace and replays the same arrival as direct entry. Named destinations retain their own landings.
+
+## Wuhan preview · terrace pigeons
+
+- Five pigeons perch on the railing, take off in sequence during the final approach and forage on the lower Hankou promenade. Walk re-entry resets the flock. One instanced batch, no external assets.

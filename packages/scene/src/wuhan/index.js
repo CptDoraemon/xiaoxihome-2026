@@ -1,3 +1,4 @@
+import {terracePigeons} from './terrace-pigeons.js';
 import {lakeGarden} from './lake-garden.js';
 import {southPark} from './south-park.js';
 import {financialEast} from './financial-east.js';
@@ -73,6 +74,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
   suite.init();
+  const pigeons=terracePigeons(T,scene,suite,bund);
   hall.lights();
   flatVisit.lights();
   market.lights();
@@ -188,6 +190,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function arrive(){
     spawn('湖景住宅');
     suite.arrive();
+    pigeons.reset();
     body.rotation.y=PI+PI/3;
     return PI/3;
   }
@@ -205,6 +208,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const wideTime=aspect=>cruise*(1-zoom(bendLength)/fullZoom(aspect));
   function opening(camera,t){
     if(t>=duration)return false;
+    pigeons.sync(t);
     const {lerp}=T.MathUtils;
     const yaw=PI/3;
     const remaining=duration-t;
@@ -345,6 +349,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);
     suite.update(Math.min(.25,elapsedSeconds),reduced||!walk);
+    pigeons.update(reduced?0:Math.min(.1,elapsedSeconds),p);
     if(walk)store.update(elapsedSeconds,reduced);
     if(!walk&&hankou.active)hankou.reset();
     if(!walk&&meal.active)meal.reset();

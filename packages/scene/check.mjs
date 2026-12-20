@@ -509,6 +509,25 @@ const scene=new T.Scene(),map=world(T,scene);
         }
       }
     }
+    city.arrive();
+    const flock=city.scene.getObjectByName('Terrace pigeons');
+    const bird=i=>new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(flock.instanceMatrix.array,i*12*16));
+    const perch=bird(0);
+    assert.equal(flock.count,60);
+    const advance=n=>{for(let i=0;i<n;i++)city.update(.05,true,'Day',false)};
+    advance(63);
+    assert.ok(bird(0).distanceTo(perch)>1&&bird(4).y===perch.y,'staggered launch');
+    advance(150);
+    const resting=bird(0);
+    for(let i=0;i<5;i++){
+      const q=bird(i);
+      assert.ok(city.bund.includes(q.x,q.z)&&Math.abs(q.y-city.bund.grade(q.x,q.z,0)-.25)<.024,'Hankou landing');
+    }
+    advance(40);
+    assert.ok(resting.distanceTo(bird(0))>.1,'walk after landing');
+    city.arrive();
+    assert.ok(bird(0).equals(perch),'perch on replay');
+    console.log('W05 pigeon takeoff, landing, roaming and replay passed');
     const roofPos=p.clone();
     for(const lift of [0,2,13,1,0])city.flightPose(lift,0);
     assert.equal(roofPos.distanceTo(p),0);
