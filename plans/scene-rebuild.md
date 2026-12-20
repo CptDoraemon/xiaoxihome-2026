@@ -942,3 +942,5 @@ Append implementation results, browser observations, test coverage and the next 
 - Wuhan Walk destinations use a crouch, vertical launch, flash and landing. First-person views follow the lift. Reduced motion skips the effect. Toronto retains the portal.
 
 - Opening pauses in chase view, then moves over the shoulder to first person.
+
+- Supersedes the chase hold. Descent overlaps the shoulder push for a continuous shot.

@@ -1535,15 +1535,15 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(!walk||reduced.matches||keys.size||pointers.size){arrival=null;return}
       const t=arrival.elapsed;
       arrival.elapsed+=Math.min(delta,.1);
-      if(t>=4.35){arrival=null;return}
+      if(t>=4.08){arrival=null;return}
       // Settle above the terrace before pitching toward the skyline.
       const {smoothstep,lerp}=T.MathUtils;
-      const down=smoothstep(t,.35,2.85),push=smoothstep(t,3.18,4.35);
-      const chase=smoothstep(t,1.14,2.78)*(1-push);
+      const down=smoothstep(t,.35,2.85),push=smoothstep(t,2.48,4.08);
+      const chase=smoothstep(t,1.14,2.44)*(1-push);
       const arm=3.22*chase,shoulder=.56*Math.sin(PI*push);
       wuhan.body.visible=push<.88;
       const range=245/Math.min(1,camera.aspect);
-      const lift=Math.expm1(Math.log1p(range)*(1-down));
+      const lift=Math.expm1(Math.log1p(range)*(1-smoothstep(t,.35,3.14)));
       arrival.eye.copy(camera.position);
       camera.position.set(0,0,0).lerp(arrival.eye,smoothstep(t,.25,1.88));
       camera.position.x+=sin(yaw)*arm+cos(yaw)*shoulder;
