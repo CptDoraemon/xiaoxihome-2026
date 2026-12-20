@@ -1115,3 +1115,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Hankou paving
 
 - Added center and edge markings, 18 traffic-aligned crossings and planted pockets. Draped path ends over the terrain and checked every bar at the north market gate. Liuduqiao uses a continuous grey stone apron with drains. No API changes.
+
+## River masonry
+
+- Matched exposed outer banks and the Zhonghua gangway wall to Jianghan Bridge stonework with one shared mipmapped surface. Preserved the stepped promenades, lake edges, natural Hanyang slopes and landing geometry. Checked both ferry directions and station access. No API changes.

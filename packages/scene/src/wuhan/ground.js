@@ -26,6 +26,24 @@ export function fillLakes(T,scene){
   }
 }
 
+// Eight courses per repeat. Mortar, bevels and variation share a mip chain.
+export function ashlar(T){
+  const n=256,data=new Uint8Array(n*n*4);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const row=y>>5,u=(x+16*(row%2))%256,a=u%32,b=y%32;
+    const tone=[-6,8,1,0,-3,4,-9][(row*3+(u>>5)*5+row*(u>>5))%7];
+    const d=tone+(!a||!b?-32:a===1||b===31?13:a===31||b===1?-10:0);
+    data.set([161+d,158+d,145+d,255],(y*n+x)*4);
+  }
+  const map=new T.DataTexture(data,n,n);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.colorSpace=T.SRGBColorSpace;
+  map.magFilter=T.LinearFilter;
+  map.minFilter=T.LinearMipmapLinearFilter;
+  map.generateMipmaps=map.needsUpdate=true;
+  return map;
+}
+
 // Sample only the eight-unit strip beside each edge, including inland lakes.
 // Same world-space footprint for rendering, shallow water and collision.
 export function ground(T,kit){
@@ -59,23 +77,37 @@ export function ground(T,kit){
     }
     for(const [i,j,k] of T.ShapeUtils.triangulateShape(path,cuts))triangle(all[k],all[j],all[i]);
   }
-  function border(x,z,u,v){
+  const bank=[],uv=[],shade=[];
+  function border(x,z,u,v,offset){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
     if(len>.6){
-      border(x,z,x+dx/2,z+dz/2);
-      border(x+dx/2,z+dz/2,u,v);
+      border(x,z,x+dx/2,z+dz/2,offset);
+      border(x+dx/2,z+dz/2,u,v,offset+len/2);
       return;
     }
     const h=elevation(x,z),end=elevation(u,v),top=(h+end)/2;
     const p=box(0xfbf0d4,x+dx/2,top-.15,z+dz/2,
       Math.hypot(len,end-h)+.025,.32,.32,trim);
     p.rotation.set(0,-Math.atan2(dz,dx),Math.atan2(end-h,len),'YXZ');
+    // The outer face follows the cap. Preserve the inner wall for lakes.
+    if(offset>=0){
+      const put=(t,y)=>{
+        bank.push(x+dx*t,y,z+dz*t);
+        uv.push((offset+t*len)/6.24,(y-sea)/6);
+        const k=Math.min(1,.56+Math.max(0,y-sea)*.41);
+        shade.push(k,k,k);
+      };
+      const bottom=sea-.4;
+      put(0,bottom);put(0,h-.16);put(1,bottom);
+      put(1,bottom);put(0,h-.16);put(1,end-.16);
+      return;
+    }
     const high=Math.max(h,end)-.12;
     box(0x87918b,x+dx/2,(high+sea-.4)/2,z+dz/2,len+.04,high-sea+.4,.22,trim).rotation.y=p.rotation.y;
   }
-  function wall(x,z,u,v,slope){
+  function wall(x,z,u,v,slope,offset){
     const dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
-    if(!slope)border(x,z,u,v);
+    if(!slope)border(x,z,u,v,offset);
     for(let j=Math.floor(Math.min(z,v)-8);j<=Math.max(z,v)+8;j++){
       for(let i=Math.floor(Math.min(x,u)-8);i<=Math.max(x,u)+8;i++){
         const a=i+.5-x,b=j+.5-z,t=Math.max(0,Math.min(1,(a*dx+b*dz)/(len*len)));
@@ -86,8 +118,22 @@ export function ground(T,kit){
   }
   for(const {name,rim,holes} of islands){
     surface(rim,name==='武昌'?[...holes,stairOpening]:holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
-    for(const loop of [rim,...holes])segments(loop,(...edge)=>wall(...edge,name==='汉阳'));
+    let distance=0;
+    segments(rim,(x,z,u,v)=>{
+      wall(x,z,u,v,name==='汉阳',distance);
+      distance+=Math.hypot(u-x,v-z);
+    });
+    for(const loop of holes)segments(loop,(...edge)=>wall(...edge,false,-Infinity));
   }
+  const sides=new T.BufferGeometry();
+  for(const [key,values,size] of [['position',bank,3],['uv',uv,2],['color',shade,3]])
+    sides.setAttribute(key,new T.Float32BufferAttribute(values,size));
+  sides.computeVertexNormals();
+  kit.bankMap=ashlar(T);
+  const stone=new T.Mesh(sides,new T.MeshStandardMaterial({map:kit.bankMap,vertexColors:true,side:T.DoubleSide}));
+  stone.name='Wuhan stone banks';
+  stone.receiveShadow=true;
+  scene.add(stone);
   // Only lawns need a second surface. Streets and buildings share the island paving.
   for(const {id,use,outline} of parcels){
     if(use!=='park'||id==='W07')continue;

@@ -1592,6 +1592,9 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.ok(paving.material.map.generateMipmaps);
     assert.equal(paving.geometry.attributes.uv.count,paving.geometry.attributes.position.count);
     assert.ok(city.scene.getObjectByName('汉口街边绿化'));
+    const banks=city.scene.getObjectByName('Wuhan stone banks');
+    assert.ok(banks.material.map.generateMipmaps);
+    assert.equal(city.scene.getObjectByName('Zhonghua stone bank').material.map,banks.material.map);
     const {paintHankou}=await import('./src/wuhan/hankou-streets.js');
     const groups=new Map();
     paintHankou(([x,z],[u,v],width)=>{

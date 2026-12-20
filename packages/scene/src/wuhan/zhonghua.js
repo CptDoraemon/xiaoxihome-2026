@@ -90,13 +90,23 @@ function canopy(kit,root,dock){
   const g=group(dock.x,dock.top,dock.z,root);
   g.rotation.y=dock.yaw;
   // Stone revetment follows the bank behind the gangway.
-  for(let i=0;i<9;i++){
-    const d=.81+i*1.445,h=dock.top+dock.grade*d-.27;
-    box(i%2?0x9a8a79:0xa79682,-1.449,(h+sea)/2-dock.top,-d, .164,h-sea,1.438,g);
-    box(0x716355,-1.368,sea+1.04-dock.top,-d,.077,2.15,1.437,g);
-    box(cream,-1.334,h-dock.top,-d,.218,.121,1.441,g);
-    box(0x716558,-1.343,(h+sea)/2-dock.top,.691-d,.163,h-sea,.069,g);
+  const {T}=kit;
+  const length=9*1.445,start=.0875;
+  const height=d=>dock.top+dock.grade*d-.27-sea;
+  const face=new T.PlaneGeometry(length,1);
+  const pos=face.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const d=pos.getX(i)+length/2+start;
+    const y=pos.getY(i)>0?height(d):-.3;
+    pos.setXYZ(i,-1.325,sea+y-dock.top,-d);
+    face.attributes.uv.setXY(i,d/6.24,y/6);
   }
+  face.computeVertexNormals();
+  const stones=new T.Mesh(face,new T.MeshStandardMaterial({map:kit.bankMap,side:T.DoubleSide}));
+  stones.receiveShadow=true;
+  stones.name='Zhonghua stone bank';
+  g.add(stones);
+  box(cream,-1.39,sea+height(start+length/2)-dock.top,-start-length/2,.39,.15,length,g).rotation.x=Math.atan(dock.grade);
   const floor=sea-dock.top;
   for(const x of [-.989,.989]){
     for(const d of [-.97,1.68]){
