@@ -21,7 +21,7 @@ function poster(kit,parent,night,redraw){
     mat.map.anisotropy=4;
   }
   const print=new T.Mesh(new T.PlaneGeometry(1.126,1.5764),mat);
-  print.position.set(0,1.548,.267);
+  print.position.set(0,1.548,.298);
   print.name=night?'哈利波特海报':'魔戒海报';
   parent.add(print);
   kit.box(bronze,0,1.548,.175,1.208,1.671,.124,parent);
@@ -51,11 +51,16 @@ function lettering(kit,parent,text,y,width,height,z,vertical=false){
 
 function windowBay(kit,p,w,y,h,tone){
   const {box}=kit;
-  box(ink,0,y,.114,w,h,.066,p);
-  box(tone,0,y,.151,w-.068,h-.071,.016,p);
-  for(const i of [-1,0,1])box(ink,i*w*.242,y,.169,.026,h,.025,p);
-  for(const v of [-.24,.24])box(ink,0,y+h*v,.171,w,.025,.028,p);
-  box(ivory,0,y-h/2,.144,w+.077,.071,.141,p);
+  // Glazing terminates at the frame. A full dark back panel behind the glass
+  // used to compete with the lit pane at oblique angles and long distances.
+  box(tone,0,y,.133,w-.074,h-.078,.062,p);
+  for(const s of [-1,1]){
+    box(ink,s*(w/2-.019),y,.151,.038,h,.101,p);
+    box(ink,0,y+s*(h/2-.02),.151,w-.076,.04,.101,p);
+    box(ink,0,y+s*h*.24,.189,w-.076,.028,.042,p);
+  }
+  for(const i of [-1,0,1])box(ink,i*w*.242,y,.18,.029,h-.08,.048,p);
+  box(ivory,0,y-h/2,.174,w+.077,.071,.154,p);
 }
 
 // Projecting jambs catch the light even when looking along the street.
@@ -64,17 +69,21 @@ function facade(kit,p,w,index){
   for(const s of [-1,1]){
     const x=s*(w/2-.058);
     box(ivory,x,6.303,.156,.118,5.489,.155,p);
-    box(0xc59270,x,6.295,.242,.052,5.086,.022,p);
+    box(0xc59270,x,6.295,.252,.052,5.086,.048,p);
     for(const y of [3.711,5.352,7.164,8.888]){
-      box(stone,x,y,.194,.157,.157,.173,p);
-      box(gold,x,y+.072,.209,.163,.028,.159,p);
+      box(stone,x,y,.223,.157,.157,.181,p);
+      box(gold,x,y+.082,.248,.163,.028,.19,p);
     }
   }
   for(const y of [5.355,7.175]){
-    box(0xa87456,0,y,.148,w*.71,.286,.047,p);
-    box(ivory,0,y,.182,w*.664,.224,.038,p);
-    box(stone,0,y,.209,w*.602,.157,.021,p);
-    for(const s of [-1,1])box(gold,s*w*.249,y,.229,.086,.086,.022,p).rotation.z=PI/4;
+    // Build a hollow moulding around the stone instead of stacking plaques.
+    const inner=w*.602;
+    box(stone,0,y,.165,inner,.155,.126,p);
+    for(const s of [-1,1]){
+      box(ivory,0,y+s*.095,.168,inner,.035,.134,p);
+      box(ivory,s*(inner/2+.018),y,.168,.036,.225,.134,p);
+      box(gold,s*w*.249,y,.247,.078,.078,.058,p).rotation.z=PI/4;
+    }
     box(bronze,0,y+.158,.184,w-.17,.039,.208,p);
   }
   // Balustrade above the canopy, with small amber footlights.
@@ -93,15 +102,15 @@ function facade(kit,p,w,index){
     const y=4.46+i*1.82,width=w-.208;
     const fabric=(i+index)%2?0x30656b:0x8b3739;
     for(const s of [-1,1]){
-      box(fabric,s*width*.426,y,.184,width*.115,1.187,.023,p);
-      box(gold,s*width*.426,y-.205,.202,width*.12,.038,.022,p);
+      box(fabric,s*width*.426,y,.221,width*.115,1.187,.047,p);
+      box(gold,s*width*.426,y-.205,.261,width*.12,.038,.049,p);
     }
     if((i+index)%3===0){
-      box(ink,0,y+.476,.202,.018,.296,.014,p);
-      ball('!#fff6c5',0,y+.295,.201,.079,.089,.035,p);
+      box(ink,0,y+.476,.238,.018,.296,.014,p);
+      ball('!#fff6c5',0,y+.295,.25,.079,.089,.035,p);
     }
-    box(ink,0,y+.438,.223,width,.041,.025,p);
-    for(let j=-2;j<=2;j++)box(ink,width*.181*j,y+.536,.22,.019,.157,.016,p);
+    box(ink,0,y+.438,.284,width,.041,.025,p);
+    for(let j=-2;j<=2;j++)box(ink,width*.181*j,y+.536,.28,.019,.157,.016,p);
   }
 }
 
@@ -109,20 +118,20 @@ function bay(kit,p,w,kind,index,redraw){
   const {box,ball}=kit;
   const entry=kind==='door',print=kind==='print';
   if(!entry){
-    box(stone,0,1.55,0,w+.012,3.96,.21,p);
-    box(rose,0,-.326,0,w+.038,.792,.251,p);
+    box(stone,0,1.77,0,w,3.4,.21,p);
+    box(rose,0,-.326,0,w,.792,.251,p);
   }
-  box(stone,0,6.39,0,w+.018,5.84,.21,p);
+  box(stone,0,6.39,0,w,5.84,.21,p);
   for(let j=0;j<3;j++){
     const y=4.46+j*1.82;
     windowBay(kit,p,w-.208,y,1.299,(index+j)%4===0?'!#ffdc87':(index+2*j)%3===1?0x615667:'!#e59e54');
   }
   facade(kit,p,w,index);
   for(const [y,h,d,tint] of [[3.428,.21,.379,ivory],[3.579,.057,.403,gold],[8.976,.138,.324,ivory],[9.157,.197,.434,stone],[9.31,.079,.482,ivory]]){
-    box(tint,0,y,0,w+.066,h,d,p);
+    box(tint,0,y,0,w,h,d,p);
   }
   for(let j=0;j<Math.floor(w/.173);j++)box(ivory,(j+.5)*.173-w/2,9.494,0,.067,.299,.103,p);
-  box(ivory,0,9.663,0,w+.034,.089,.231,p);
+  box(ivory,0,9.663,0,w,.089,.231,p);
   if(print){
     poster(kit,p,index>0,redraw);
     box(bronze,0,2.77,.31,w+.09,.117,.634,p);
@@ -130,11 +139,11 @@ function bay(kit,p,w,kind,index,redraw){
     for(let i=-3;i<=3;i++)ball(bulb,i*.156,2.76,.643,.047,.048,.041,p);
   }
   if(kind==='pier'){
-    box(rose,0,1.68,.115,.437,2.483,.056,p);
-    box(ivory,0,1.68,.147,.363,2.387,.036,p);
+    box(rose,0,1.68,.133,.437,2.483,.066,p);
+    box(ivory,0,1.68,.183,.363,2.387,.065,p);
     for(const s of [-1,1])box(bronze,0,1.89+s*.351,.23,.196,.078,.184,p);
-    box(bulb,0,1.89,.219,.145,.654,.113,p);
-    box(bronze,0,1.89,.281,.019,.66,.024,p);
+    box(bulb,0,1.89,.258,.145,.654,.113,p);
+    box(bronze,0,1.89,.332,.019,.66,.024,p);
   }
   if(kind==='shop'){
     windowBay(kit,p,w-.197,1.237,1.834,'!#ffa751');
@@ -156,12 +165,12 @@ function bay(kit,p,w,kind,index,redraw){
           box(bronze,x,.676+k*.389,.306,w*.281,.032,.303,p);
           box([color,ivory,0x277167][k],x,.804+k*.389,.308,.244,.191,.121,p);
           kit.part('letter',gold,x,.918+k*.389,.306,.068,.064,.052,p);
-          box(gold,x,.813+k*.389,.376,.061,.034,.014,p);
+          box(gold,x,.813+k*.389,.397,.061,.034,.014,p);
         }
       }else if(index<0){
-        box(color,x,.867,.222,.437,.452,.041,p);
-        kit.cyl(ink,x,.865,.251,.164,.025,.164,p).rotation.x=PI/2;
-        kit.cyl(gold,x,.865,.269,.046,.019,.046,p).rotation.x=PI/2;
+        box(color,x,.867,.259,.437,.452,.041,p);
+        kit.cyl(ink,x,.865,.304,.164,.025,.164,p).rotation.x=PI/2;
+        kit.cyl(gold,x,.865,.341,.046,.019,.046,p).rotation.x=PI/2;
       }else{
         box(color,x,1.101,.244,.294,.581,.076,p);
         for(const s of [-1,1])box(color,x+s*.18,1.261,.245,.107,.21,.076,p).rotation.z=s*.429;
@@ -179,7 +188,7 @@ function entrance(kit,p){
   box(bronze,0,2.77,.336,2.54,.12,1.038,p);
   box(gold,0,2.834,.336,2.573,.042,1.069,p);
   box(rose,0,3.219,.292,2.566,.729,.409,p);
-  lettering(kit,p,'民 众 乐 园',3.225,2.534,.69,.507);
+  lettering(kit,p,'民 众 乐 园',3.225,2.534,.69,.538);
   for(let j=-6;j<=6;j++){
     const a=j*.138;
     box(0x973b2d,1.68*sin(a),2.828,-.536+1.677*cos(a),.242,.141,.334,p).rotation.y=a;
@@ -217,8 +226,8 @@ function blade(kit,p){
     box(wine,0,5.4+s*1.761,0,.517,.517,.132,board).rotation.z=PI/4;
     for(let i=-3;i<=3;i++)ball(bulb,i*.104,5.4+s*(2.075-.105*Math.abs(i)),0,.037,.04,.093,board);
   }
-  const face=lettering(kit,board,'环|艺|电|影|城|4F',5.4,.752,3.413,.096,true);
-  const reverse=face.clone();reverse.position.z=-.096;reverse.rotation.y=PI;board.add(reverse);
+  const face=lettering(kit,board,'环|艺|电|影|城|4F',5.4,.752,3.413,.128,true);
+  const reverse=face.clone();reverse.position.z=-.128;reverse.rotation.y=PI;board.add(reverse);
   for(const s of [-1,1])for(let j=-11;j<=11;j++)ball(bulb,s*.403,5.4+j*.151,0,.037,.041,.113,board);
 }
 

@@ -170,8 +170,8 @@ function viewSelector(id){
     if(id==='hall'){
       stopListening();
       $('#listen').hidden=i!==16;
-      slider.max=[29,30].includes(i)?5.6:[22,23].includes(i)?31:120;
-      if([22,23,29,30].includes(i)){slider.value=0;setPlaying(true)}
+      slider.max=i===32?12:[29,30].includes(i)?5.6:[22,23].includes(i)?31:120;
+      if([22,23,29,30,32].includes(i)){slider.value=0;setPlaying(true)}
       else setPlaying(false);
     }
     if(id==='hall'&&(i===5||i===14))slider.value=0;
@@ -321,7 +321,8 @@ async function createView(){
           [[6.98,4,.41],[5.52,.06,.33]],
           [[-.47,14.9,7.38],[5.74,9.28,.37]],
           [[4.09,4.27,.39],[7.61,5.39,.44]],
-          null,null,[[9.75,1.26,3.55],[6.46,.93,3.96]]
+          null,null,[[9.75,1.26,3.55],[6.46,.93,3.96]],
+          [[4.8+18*advance,6.3+5*advance,10.4+14*Math.sin(seconds*Math.PI/12)],[6.4,4.63,3.9]]
         ][show];
         camera.position.set(x+eye[0],y+eye[1],z+eye[2]);
         if(show===14&&eye[0]>=9.31)camera.lookAt(x+11.1,y+8.29,z+.36);
@@ -747,7 +748,7 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     return;
   }
   slider.value=0;
-  slider.max=(i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
+  slider.max=(i===18&&streetView()===3?13.12:i===18&&streetView()===16?5.66:i===17&&hallView()===32?12:i===17&&[29,30].includes(hallView())?5.6:i===17&&[22,23].includes(hallView())?31:i>=6?120:i===4?climbLength/2:i===1?circuit/4.1:(finish-start)/3).toFixed(2);
   status.textContent='正在载入武汉…';
   play.disabled=true;
   try{
@@ -761,7 +762,10 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
     status.textContent='载入失败 · '+error.message;
   }
 });
-if(location.hash==='#rest'){
+if(location.hash==='#facade'){
+  tabs[17].click();
+  document.querySelectorAll('#hall button')[32].click();
+}else if(location.hash==='#rest'){
   tabs[19].click();
   document.querySelectorAll('#hankou button')[8].click();
 }else if(location.hash==='#bagong'){
