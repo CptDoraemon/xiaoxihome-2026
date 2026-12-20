@@ -93,6 +93,10 @@ function clockHouse(kit,walls){
   band(10.11,1.41,1.41,.132,bronze);
   cyl(bronze,0,10.569,0,.035,.881,.035,root);
   ball(glow,0,11.024,0,.069,.069,.069,root);
+  return clockHands(faces);
+}
+
+export function clockHands(faces){
   return solar=>{
     const angle=Math.atan2(solar.x,-solar.y);
     for(const [hour,minute] of faces){

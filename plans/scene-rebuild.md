@@ -873,7 +873,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## C24 · Wuhan Plaza
 
-- Review #plaza. Keep the 31 window rows and stepped crown of the office tower above two public levels. Both black statues flank the entrance, dao tip down. North escalator up, south down. Walk around the atrium to the park window. Local review pending.
+- Review #plaza. Keep the 31 window rows and stepped crown of the office tower above two public levels. Both black statues flank the entrance, dao tip down. North escalator up, south down. Walk around the atrium to the park window. Published through C24.2 at c35966b.
 
 ## C24.1 · Bronze figures
 
@@ -882,3 +882,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## C24.2 · Plaza sculpture finish
 
 - Refine the chest and shoulder planes, horse silhouette and satin metal. Keep the two mesh detail levels and the grounded blade.
+
+## C25 · Financial West
+
+- Review #finance. From the airport bridge walk to the bank counters, follow the colonnade to the 64 shelter and continue toward the lakes. The double-sided street clock follows Jianghan Customs. Transport interactions remain scheduled for D milestones.

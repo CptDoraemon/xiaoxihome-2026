@@ -385,6 +385,32 @@ const scene=new T.Scene(),map=world(T,scene);
   walkRoute('W04','W03','W08','W10','W11','W12','W09','W08');
   walkRoute('W04','W05');
   walkRoute('W09','W11','W12','W07');
+  walkRoute('H01','H02');
+  {
+    const [x,,z]=city.finance.site(0,0),p=city.body.position;
+    city.spawn('机场联络桥');
+    const approach=streets.find(r=>r.points.at(-1)[0]===x&&r.points.at(-1)[1]===z&&r.points.length===4);
+    assert.ok(approach);
+    for(const [a,b] of approach.points){
+      const n=Math.ceil(Math.hypot(a-p.x,b-p.z)/.05);
+      for(let i=n;i>0;i--)city.move((a-p.x)/i,(b-p.z)/i,0,1/60,false);
+      assert.ok(Math.hypot(p.x-a,p.z-b)<.01,'Airport bridge to bank');
+    }
+    function stroll(dx,dz,n){
+      const a=p.x+dx*n,b=p.z+dz*n;
+      for(let i=0;i<n;i++)city.move(dx,dz,0,1/60,false);
+      assert.ok(Math.hypot(p.x-a,p.z-b)<.01,'Financial west '+[p.x-x,p.z-z,a-x,b-z]);
+    }
+    stroll(0,-.05,131);
+    assert.ok(!city.clear(x,z-7.8));
+    stroll(0,.05,69);
+    stroll(-.05,0,180);
+    stroll(.05,0,360);
+    stroll(.05,0,50);
+    stroll(0,.05,62);
+    assert.ok(city.clear(x+8.741,z-1.09));
+    console.log('C25 bank lobby, continuous colonnade and bus stop passed');
+  }
   walkRoute('H04','H05');
   {
     const {site}=city.plaza,p=city.body.position;

@@ -1,3 +1,4 @@
+import {financialWest} from './financial-west.js';
 import {wuguang} from './wuguang.js';
 import {zhongshan} from './zhongshan.js';
 import {supermarket} from './supermarket.js';
@@ -43,6 +44,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const pulse={value:0};
   const flatVisit=residence(kit,body,flightBeacon,pulse);
   const hall=minzhong(kit,walls,redraw,body);
+  const finance=financialWest(kit,walls);
   const plaza=wuguang(kit,walls);
   const park=zhongshan(kit,walls);
   const grocery=supermarket(kit,walls);
@@ -203,7 +205,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       for(let i=1;i<=n;i++){
         const v=pointOnRay.lerpVectors(focus,camera.position,i/n);
         const surface=onSteps&&!land(v.x,v.z)?sea:elevation(v.x,v.z);
-        if(plaza.overhead(v)||grocery.overhead(v)||!junction.clear(v.x,v.z)||v.y<grocery.grade(v.x,v.z,junction.grade(v.x,v.z,riverGrade(v.x,v.z,surface)))+.26||!flatVisit.clear(v.x,v.z,true)||!square.clear(v.x,v.z,v.y)||!snacks.clear(v.x,v.z)||!hankou.clear(v.x,v.z,v.y)||(!grocery.floors.upper&&blocked(v.x,v.z,v.y))){
+        if(finance.overhead(v)||plaza.overhead(v)||grocery.overhead(v)||!junction.clear(v.x,v.z)||v.y<grocery.grade(v.x,v.z,junction.grade(v.x,v.z,riverGrade(v.x,v.z,surface)))+.26||!flatVisit.clear(v.x,v.z,true)||!square.clear(v.x,v.z,v.y)||!snacks.clear(v.x,v.z)||!hankou.clear(v.x,v.z,v.y)||(!grocery.floors.upper&&blocked(v.x,v.z,v.y))){
           camera.position.lerp(focus,1-(i-1)/n);
           break;
         }
@@ -260,6 +262,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!walk){quay.close();snacks.reset()}
     else snacks.update(dt,reduced);
     quay.clock(water.solar.value);
+    finance.clock(water.solar.value);
     updateBridgeLights();
     flatVisit.light(water.sunlight.value);
     market.light(water.sunlight.value);
@@ -280,7 +283,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   }
   return {scene,water,labels,syncShadows,elevation,overview,body,beacon,runway,places,bridge,spawn,update,move,frame,dispose,clear,traffic,
     get location(){return location},
-    plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
+    finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,
     guide:()=>''};
 }

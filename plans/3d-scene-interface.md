@@ -379,3 +379,5 @@ version and gets a line in the change log below.
 - From the Toronto approach the lake tunnel glass renders water whenever the elevated chase view includes the portal. No controller API change.
 
 - C24.2 · Preview only, adjusted the bronze figures at H04. No host API change.
+
+- H01 · Preview adds Financial West and a walkable bank lobby. Standard V2 and host API unchanged.
