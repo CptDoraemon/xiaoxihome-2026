@@ -8,7 +8,7 @@ body {font:16px system-ui}
 </style>
 <h1>Toronto preview lifecycle check</h1>
 <button data-scene-pause hidden><span class="visually-hidden">Pause animation</span></button>
-<div id="city" data-scene-src="/scene/toronto.js"></div>
+<div id="city" data-scene></div>
 <pre id="results" role="status"></pre>
 <script type="module">
 import {initScene} from '/src/js/scene-loader.js';
@@ -29,7 +29,7 @@ async function test(){
   const start=performance.now();
   while(button.hidden&&performance.now()-start<20000)await frame();
   check(!button.hidden,'Page loader returned a controller');
-  const api=window.xiaoxihomeToronto;
+  const api=await import('./src/standard.js');
   const handle=await api.init('city');
   check(handle.paused&&button.getAttribute('aria-pressed')==='true','Reduced motion starts paused');
   check(!host.querySelector('.scene-loader'),'No animated loader remains');

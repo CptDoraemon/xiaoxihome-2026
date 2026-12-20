@@ -22,7 +22,7 @@ function staticContent() {
     configureServer(s) {
       server = s;
       // Standalone development fixtures exercise the current engine as a classic script.
-      // The homepage uses the immutable public V2 file or the preview module.
+      // The homepage uses the standard module or the opt-in preview entry.
       s.middlewares.use('/scene/toronto.js', async (_, res, next) => {
         try {
           scene ??= await compileScene();

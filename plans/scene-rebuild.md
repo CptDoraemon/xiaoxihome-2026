@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-D6 published at 4b0e5fd. Local 3814b38 restores distant architecture. 3f0b170 fixes tower and bus top surfaces. Both passed the scene check. Preview-only two-city location picker in progress, test Orbit and Walk both ways, then build and commit. Keep standard frozen.
+Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
 B3 approved and pushed through 4b12d7f. C01 approved at c2f855c. C02 approved at 13093aa. C03 approved at fb6cf5b. C04 approved at 576c0bb. C05 approved at f42a660. C06 approved at 23f8797. C07 approved at 3f32a32. C08 approved through 2e8ce05. H13 now has five storeys with the apartment on 4F. C09 and the C08 atrium revision accepted through 26b5174. C10 approved through fb7b765. C11 approved through a4175c8. C12.1 exterior at 8c0fd8b. C12.2 approved at a794125. C12.3 and A4.4 approved. South cart restored at c4d9b26. C12.4 accepted at 2df6598. C12 approved and published through daa2c05. A4.5 and C13.1 approved at 684b210. C13 approved through 92d5985. C14 approved through 6f0d525. C15 approved through 57f9994. C16 approved and published through 1927726. C17 approved at da24259. C18 approved and published through cb6bcf0. C19 approved at c73d517. A4.7 and C20 published at 6c1ab3d. C21 and preview quality published at 065045a. Preserve A4.1 and A4.2 as baselines. A4.3 changes only H15. Keep standard V2 unchanged. Local only.
 
@@ -1041,3 +1041,11 @@ Append implementation results, browser observations, test coverage and the next 
 ## Add adjoining Toronto and Wuhan tabs to Orbit and Walk locations
 
 - Both modes support cross-city destinations. Tabs browse without loading the other city. Checked keyboard, narrow screens, both directions and full scene regression. Cleared the tower camera sightline. Local preview only.
+
+## Publish the two-city standard scene
+
+- Standard is the release target for future updates. site.scene.enabled controls the container. Standard and opt-in ?scene=preview share the same baseline and support ?region=wuhan. Switching channels keeps the region query. The flask uses the active channel, independent of Wuhan support. Only selecting a destination loads Wuhan geometry. The archived V2 file remains untouched.
+
+## City tabs and landmark symbols
+
+- Raised Toronto and Wuhan tabs meet the panel edge. Both modes share compact inline category icons keyed by destination. No new network dependency.

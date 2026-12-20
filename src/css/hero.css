@@ -294,10 +294,6 @@ html:not(.js) [data-explore-city] { display: none; }
     .button { padding-inline: 0.25rem; font-size: clamp(0.75rem, 3.7vw, 0.9375rem); }
   }
 }
-/* Reserve a fourth control in the frozen V2 toolbar. */
-.hero__scene .isles:has(.corner .preview-icon) .picker {
-  max-width: min(200px, calc(100cqw - var(--left) - var(--right) - 234px));
-}
 
 @media (max-width: 22rem) {
   .hero .hero__actions .icon { display: none; }

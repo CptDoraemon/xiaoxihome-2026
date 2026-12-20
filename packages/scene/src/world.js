@@ -34,7 +34,7 @@ export const places={
 };
 import {cream,blue,red,steel,gold,white,wood,tau} from './palette.js';
 const {sin,cos,PI,abs,hypot}=Math;
-export function world(T,scene,preview=false) {
+export function world(T,scene,hasWuhan=false) {
   const s=studio(T,scene);
   const {box,cyl,cone,rock,ball,group,rod,sign}=s;
   const water=lake(T,scene);
@@ -484,7 +484,7 @@ export function world(T,scene,preview=false) {
   }
   const traffic=shuttle(api,west.section);
   const airport=buildAirport({...api,barriers});
-  if(preview){
+  if(hasWuhan){
     airport.gate=field.point(-54.24,-50.64);
     airport.beacon=flightBeacon(api,airport.gate[0],.09,airport.gate[1],'Pearson');
     airport.beacon.scale.setScalar(.8);

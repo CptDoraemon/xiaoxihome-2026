@@ -1,4 +1,4 @@
-import {wuhanGroups} from './location-list.js';
+import {wuhanGroups,locationIcon} from './location-list.js';
 import {towerTravel} from './cn-tower.js';
 import {yorkLandings} from './york.js';
 import {landings} from './city-hall.js';
@@ -66,8 +66,8 @@ export function controls(root,options,on,commands){
   const pause=button(right,'Pause animation',commands.pause,'pause','pause');
   if(options.previewLabels&&options.onTogglePreview){
     const {enter,exit}=options.previewLabels;
-    button(right,options.loadWuhan?exit:enter,options.onTogglePreview,
-      options.loadWuhan?'preview active':'preview','flask');
+    button(right,options.preview?exit:enter,options.onTogglePreview,
+      options.preview?'preview active':'preview','flask');
   }
   const gear=button(right,'Settings',()=>setPanel(panel.hidden),'settings','settings');
   const fullscreen=button(right,'Full screen',commands.full,'fullscreen','maximize');
@@ -265,7 +265,7 @@ export function controls(root,options,on,commands){
       add(list,'h3','',title);
       for(const value of choices){
         const name=display(value);
-        const item=button(list,name,null,'choice',travel?'map-pin':'camera');
+        const item=button(list,name,null,'choice',locationIcon(value));
         if(choices.length===1)item.classList.add('wideChoice');
         item.dataset.place=value;
         add(item,'span','',name);

@@ -23,11 +23,11 @@ function personJsonLd(site) {
 const head = (site) => {
   const canonical = `${site.url}/`;
   // Warm up connections the scene will need: its own host (if off-site) and any CDNs it imports from.
-  const sceneOrigins = site.scene.src
-    ? [...new Set([new URL(site.scene.src, site.url).origin, ...(site.scene.preconnect ?? [])])].filter((o) => o !== new URL(site.url).origin)
+  const sceneOrigins = site.scene.enabled
+    ? [...new Set([...(site.scene.preconnect ?? [])])].filter((o) => o !== new URL(site.url).origin)
     : [];
   // The scene's loading-screen picture (scene.options.loader) is the first thing on screen: fetch it early.
-  const sceneLoader = site.scene.src && site.scene.options?.loader;
+  const sceneLoader = site.scene.enabled && site.scene.options?.loader;
   return html`<title>${site.title}</title>
 <meta name="description" content="${site.description}">
 <link rel="canonical" href="${canonical}">
@@ -75,11 +75,8 @@ const scenePlaceholder = html`
 const hero = (site) => html`
 <section class="hero" id="top" aria-label="Introduction">
   <!-- Three.js scene fills the whole first screen (src/js/scene-loader.js). The scene is interactive; the placeholder is decorative. -->
-  ${site.scene.src
-    ? html`<div id="3d-scene-container" class="hero__scene" role="region" aria-label="Interactive 3D model of downtown Toronto" data-scene-src="${site.scene.src}" ${site.scene.options && html`data-scene-options="${JSON.stringify(site.scene.options)}"`} ${site.multiplayer?.url && html`data-multiplayer-url="${site.multiplayer.url}"`}>
-    ${site.scene.options?.previewLabels && html`<template data-preview-button>
-      <button type="button" class="preview" title="${site.scene.options.previewLabels.enter}" aria-label="${site.scene.options.previewLabels.enter}">${icon('flask', 'preview-icon')}</button>
-    </template>`}
+  ${site.scene.enabled
+    ? html`<div id="3d-scene-container" class="hero__scene" data-scene role="region" aria-label="Interactive 3D model of downtown Toronto" ${site.scene.options && html`data-scene-options="${JSON.stringify(site.scene.options)}"`} ${site.multiplayer?.url && html`data-multiplayer-url="${site.multiplayer.url}"`}>
     ${site.scene.options?.loader && html`<picture class="hero__loading" inert>
       <source media="(orientation: portrait)" srcset="${site.scene.options.loader.tall}">
       <img src="${site.scene.options.loader.wide}" alt="" draggable="false" fetchpriority="high">
@@ -93,14 +90,14 @@ const hero = (site) => html`
       <p class="hero__role">${site.role}</p>
       <p class="hero__location">${icon('mapPin')}<span>${site.location.city}, ${site.location.country}</span></p>
       <div class="hero__actions">
-        ${site.scene.src && html`<button class="button button--primary" type="button" data-explore-city disabled aria-busy="true">
+        ${site.scene.enabled && html`<button class="button button--primary" type="button" data-explore-city disabled aria-busy="true">
           ${icon('building')}<span>Explore My City</span>
           <span class="hero__city-status">Loading city…</span>
         </button>`}
         <a class="button button--secondary" href="#experience">${icon('arrowDown')}<span>Explore My Work</span></a>
       </div>
     </div>
-    ${site.scene.src && html`
+    ${site.scene.enabled && html`
     <!-- Shown while exploring the city (src/js/hero.js), to bring the intro back. -->
     <button class="button button--glass hero__back" type="button" data-show-intro hidden>
       ${icon('chevronLeft')}<span class="hero__back-label">Exit</span>

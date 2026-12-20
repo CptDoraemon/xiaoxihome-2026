@@ -1,5 +1,14 @@
 // Original filled glyphs from the approved HUD. No icon font or runtime dependency.
 const marks={
+ school:'M1 8l11-6 11 6-11 6zM5 12l7 4 7-4v6l-7 4-7-4zM21 11h2v7h-2z',
+ stadium:'M1 8a11 5 0 1 1 22 0l-2 10q-9 6-18 0zM4 8a8 2.6 0 1 0 16 0 8 2.6 0 1 0-16 0M6 13l.5 5 2 .5-.5-5zM11 14v5h2v-5zM16 13.5l-.5 5 2-.5.5-5z',
+ landmark:'M1 8l11-6 11 6v2H1zM4 11h3v8H4zM10.5 11h3v8h-3zM17 11h3v8h-3zM2 20h20v2H2z',
+ bridge:'M1 15h3V9l-3 4v-3l3-4V3h3v3q5 8 10 0V3h3v3l3 4v3l-3-4v6h3v3h-3v3h-3v-3H7v3H4v-3H1zM7 9v6h10V9q-5 7-10 0',
+ ferry:'M4 11V5h5V2h6v3h5v6l-8-3zM1 14l11-4 11 4-4 6-7-2-7 2zM2 21l5-1 5 1 5-1 5 1v2l-5-1-5 1-5-1-5 1z',
+ park:'M12 1l7 9h-3l6 8h-8v5h-4v-5H2l6-8H5z',
+ shop:'M3 7h4V6a5 5 0 0 1 10 0v1h4l1 15H2zM9 7h6V6a3 3 0 0 0-6 0zM7 10v3h2v-3zM15 10v3h2v-3z',
+ food:'M2 2h2v6h2V2h2v6h2V2h2v8l-3 3v9H5v-9l-3-3zM21 2v20h-4v-8h-3Q14 3 21 2',
+ parking:'M2 2h20v20H2zM7 5v14h3v-5h3a4.5 4.5 0 0 0 0-9zM10 8h3a1.5 1.5 0 0 1 0 3h-3z',
  flask:'M7 2h10v2h-2v5l6.4 10a2 2 0 0 1-1.7 3H4.3a2 2 0 0 1-1.7-3L9 9V4H7zM11 4v5.6L8.2 14h7.6L13 9.6V4zM9 16a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 9 16M14 17.4a.9.9 0 1 0 0 1.8.9.9 0 1 0 0-1.8',
  brake:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M8 8h8v8H8z',
  reverse:'M2 10V6l10 8 10-8v4L12 18z',

@@ -512,3 +512,11 @@ version and gets a line in the change log below.
 ## Add adjoining Toronto and Wuhan tabs to Orbit and Walk locations
 
 - Both modes support cross-city destinations. Tabs browse without loading the other city. Checked keyboard, narrow screens, both directions and full scene regression. Cleared the tower camera sightline. Local preview only.
+
+## Publish the two-city standard scene
+
+- Standard is the release target for future updates. site.scene.enabled controls the container. Standard and opt-in ?scene=preview share the same baseline and support ?region=wuhan. Switching channels keeps the region query. The flask uses the active channel, independent of Wuhan support. Only selecting a destination loads Wuhan geometry. The archived V2 file remains untouched.
+
+## City tabs and landmark symbols
+
+- Raised Toronto and Wuhan tabs meet the panel edge. Both modes share compact inline category icons keyed by destination. No new network dependency.

@@ -14,7 +14,6 @@ const paths = {
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M8 7v13"/><path d="M16 7v13"/>',
   code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/>',
   mouse: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/>',
-  flask: '<path fill-rule="evenodd" d="M7 2h10v2h-2v5l6.4 10a2 2 0 0 1-1.7 3H4.3a2 2 0 0 1-1.7-3L9 9V4H7zM11 4v5.6L8.2 14h7.6L13 9.6V4zM9 16a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 9 16M14 17.4a.9.9 0 1 0 0 1.8.9.9 0 1 0 0-1.8"/>',
   pause: '<path d="M9 6v12"/><path d="M15 6v12"/>',
   play: '<path d="M7 5v14l12-7z"/>',
   expand: '<path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/>',

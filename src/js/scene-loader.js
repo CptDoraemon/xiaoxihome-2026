@@ -1,41 +1,8 @@
-// Load exactly one scene engine after first paint. Only the preview module owns
-// destination routing and the on-demand scene assets. See plans/3d-scene-interface.md.
 import { initMultiplayer } from './multiplayer-loader.js';
-
-const SCENE_GLOBAL = 'xiaoxihomeToronto';
-
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`failed to load ${src}`));
-    document.head.append(script);
-  });
-}
-
-// Keep the released V2 engine byte-for-byte intact. These two site controls
-// were introduced after V2 and can be applied to its existing toolbar and panel.
-async function startStandard(el, options) {
-  await loadScript(el.dataset.sceneSrc);
-  const scene = window[SCENE_GLOBAL];
-  if (typeof scene?.init !== 'function') throw new Error(`window.${SCENE_GLOBAL}.init is not a function`);
-  const controller = await scene.init(el.id, options);
-  const settings = el.querySelector('.isles .corner .settings');
-  const lab = el.querySelector('template[data-preview-button]')?.content.firstElementChild?.cloneNode(true);
-  if (settings && lab) {
-    lab.addEventListener('click', () => options.onTogglePreview());
-    settings.before(lab);
-  }
-  const credit = el.querySelector('.isles .panel a + button');
-  if (credit && options.credit) credit.textContent = options.credit;
-  return controller;
-}
 
 export function initScene(elementId) {
   const el = document.getElementById(elementId);
-  if (!el?.dataset.sceneSrc) return;
+  if (!el?.hasAttribute('data-scene')) return;
 
   const preview = new URLSearchParams(location.search).get('scene') === 'preview';
   const explore = el.closest('.hero')?.querySelector('[data-explore-city]');
@@ -78,15 +45,17 @@ export function initScene(elementId) {
     const options = {
       ...(el.dataset.sceneOptions ? JSON.parse(el.dataset.sceneOptions) : {}),
       onFullscreenChange: (fullscreen) => document.documentElement.classList.toggle('scene-fullscreen', fullscreen),
-      onTogglePreview(next = new URL(location.href)) {
+      onTogglePreview() {
+        const next = new URL(location.href);
         if (preview) next.searchParams.delete('scene');
         else next.searchParams.set('scene', 'preview');
         next.hash = 'explore';
         location.assign(next.href);
       },
     };
-    if (!preview) return startStandard(el, options);
-    const scene = await import('../../packages/scene/src/preview.js');
+    const scene = preview
+      ? await import('../../packages/scene/src/preview.js')
+      : await import('../../packages/scene/src/standard.js');
     return scene.init(elementId, options);
   };
 
