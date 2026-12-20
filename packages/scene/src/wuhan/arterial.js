@@ -1,4 +1,5 @@
-import {extraSpan,route,station,bridgeStart,circuit,halfRoad,halfDeck,busPose,vehicle,elevation} from './ring.js';
+import {coachBody} from './coach.js';
+import {extraSpan,route,station,bridgeStart,circuit,halfRoad,halfDeck,busPose,elevation} from './ring.js';
 import {point,crossings as bridges} from './layout.js';
 
 const {sin,cos,hypot}=Math;
@@ -13,43 +14,7 @@ export function serviceDistance(distance){
   return distance-d+Math.sign(d)*f*f*(69-38*f);
 }
 function transitTraffic(kit){
-  const {box,cyl,group,sign}=kit;
-  const bus=group(),glass=0x254464,red=0xd74432,cream=0xffedb9;
-  const {length:l,width:w,height:h}=vehicle;
-  box(red,0,h/2+.06,0,w,h-.32,l,bus);
-  box(cream,0,h-.05,0,w+.03,.1,l+.02,bus);
-  box(cream,0,.55,0,w+.02,.09,l+.02,bus);
-  for(const side of [-1,1]){
-    for(const y of [1.04,2.12]){
-      box(glass,0,y,side*l/2,w-.13,.74,.03,bus);
-      for(let j=-2;j<=2;j++)box(glass,side*w/2,y,j*.86,.03,.73,.77,bus);
-    }
-    for(const z of [-1.42,1.42]){
-      cyl(0x253043,side*w/2,.29,z,.29,.085,.29,bus).rotation.z=Math.PI/2;
-      cyl(cream,side*(w/2+.05),.29,z,.14,.025,.14,bus).rotation.z=Math.PI/2;
-    }
-    box('!#fff2a5',side*.47,.39,-l/2,.17,.11,.04,bus);
-  }
-  sign('64',0,1.55,-l/2-.03,1.14,bus).rotation.y=Math.PI;
-  sign('64',0,1.55,l/2+.03,1.14,bus);
-  bus.name='Route 64';
-  const trolley=group(),aqua=0x168f96;
-  trolley.name='Route 1';
-  box(0xf7efda,0,.938,0,w,1.394,l,trolley);
-  box(aqua,0,.54,0,w+.027,.561,l+.036,trolley);
-  box(aqua,0,1.639,0,w+.04,.124,l+.045,trolley);
-  for(const side of [-1,1]){
-    box(glass,0,1.12,side*2.27,1.166,.666,.044,trolley);
-    for(let j=-2;j<=2;j++)box(glass,side*.644,1.134,j*.86,.036,.613,.788,trolley);
-    for(const z of [-1.42,1.42]){
-      cyl(0x27343e,side*.631,.291,z,.29,.095,.29,trolley).rotation.z=Math.PI/2;
-      cyl(cream,side*.686,.291,z,.134,.025,.134,trolley).rotation.z=Math.PI/2;
-    }
-    box('!#fff0a9',side*.468,.487,-2.277,.172,.102,.04,trolley);
-    kit.rod(0x3d4144,[side*.21,1.69,-.41],[side*.289,3.29,2.22],.028,trolley);
-  }
-  sign('1',0,1.524,-2.309,.62,trolley).rotation.y=Math.PI;
-  sign('1',0,1.524,2.309,.62,trolley);
+  const bus=coachBody(kit,true),trolley=coachBody(kit,false);
   function place(coach,d){
     const {x,y,z,yaw,pitch}=busPose(serviceDistance(d));
     coach.position.set(x,y+.13,z);

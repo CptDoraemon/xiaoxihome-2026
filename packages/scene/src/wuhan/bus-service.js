@@ -1,3 +1,4 @@
+import {passengerCab} from './coach.js';
 import {shelters} from './streets.js';
 import {returnLane,circuit,elevation,busPose} from './ring.js';
 import {squareStop} from './arterial.js';
@@ -30,32 +31,10 @@ function wires(kit){
 export function busService(kit,body,loop=false){
   const bays=loop?[[0,461,-77.2,9.12],[5,circuit+squareStop,28.34,44.56],[6,circuit+169.48,63,23]]:trolleyStops;
   if(!loop)wires(kit);
-  const {scene,group,box,rod}=kit,p=body.position;
+  const {scene}=kit,p=body.position;
   const coach=scene.getObjectByName(loop?'Route 64':'Route 1');
-  const cab=group(),gold=0xfab82e;
-  cab.name=loop?'64 路二楼前排':'电车前窗';
-  cab.visible=false;
-  for(const side of [-1,1]){
-    box(0x168f96,side*.6,1.095,-2.03,.068,1.12,.12,cab);
-    box(0x225783,side*.43,.53,-.81,.36,.165,.48,cab);
-    if(loop)continue;
-    for(let j=0;j<3;j++){
-      const x=side*(.11+j*.138),y=1.67;
-      rod(gold,[x,y,-2],[x-.063,y-.13,-2],.012,cab);
-      rod(gold,[x,y,-2],[x+.063,y-.13,-2],.012,cab);
-      box(gold,x,y-.13,-2,.131,.024,.023,cab);
-    }
-  }
-  box(0x284053,0,.653,-2,1.21,.105,.24,cab);
-  box(0xeee2bb,0,1.72,-2.02,1.25,.13,.17,cab);
-  if(loop){
-    for(const side of [-1,1]){
-      box(0xbb3323,side*.596,2.1875,-2.03,.073,.805,.12,cab);
-      box(gold,side*.559,1.83,-1.505,.048,.064,.93,cab);
-      box(0x235686,side*.388,1.7,-.68,.42,.42,.55,cab);
-    }
-    box(0xf5daa3,0,2.65,-2.02,1.25,.12,.17,cab);
-  }
+  const cab=passengerCab(kit,loop);
+  const views=loop?['二楼前排','车外','一楼过道','二楼过道']:['前窗','车外','车厢过道'];
   let start=0,target=0;
   let active=false,index=0,reverse=false,requested=false,view=0,d=0,dwell=0;
   const bay=()=>bays.findIndex(([i])=>{
@@ -119,7 +98,7 @@ export function busService(kit,body,loop=false){
       return i>=0&&[0,5].includes(bays[i][0])?'站牌西侧 1 路 · 东侧 64 路':'';
     }
     const stop=dwell?'停靠 '+name((index+(reverse?1:-1)+bays.length)%bays.length):'下一站 '+name(index);
-    return (loop?'64 路 · ':'1 路 · ')+stop+' · C / 跳跃键换视角';
+    return (loop?'64 路 · ':'1 路 · ')+stop+' · '+views[view]+' · C / 跳跃键换视角';
   }
   const look=new kit.T.Quaternion();
   return {reset,update,hint,get active(){return active},
@@ -127,7 +106,7 @@ export function busService(kit,body,loop=false){
       if(active)return dwell?'下车':requested?'取消预约':'下一站下车';
       return bay()<0?'':loop?'乘 64 路':'乘 1 路电车';
     },
-    switchView(){view=(view+1)%(loop?3:2)},
+    switchView(){view=(view+1)%views.length},
     interact(){
       if(active){
         if(dwell)return leave((index+(reverse?1:-1)+bays.length)%bays.length);
@@ -144,9 +123,12 @@ export function busService(kit,body,loop=false){
     },
     frame(camera){
       look.copy(camera.quaternion);
-      camera.position.set(0,view===1?3.6:loop&&!view?2.21:1.19,view===1?5.8:-1.36).applyQuaternion(cab.quaternion).add(cab.position);
+      const upper=loop&&(view===0||view===3);
+      if(view===1)camera.position.set(1.18,loop?3.63:2.94,5.68);
+      else camera.position.set(view===0?(loop?.096:.035):0,upper?2.208:1.088,view===0?(loop?-1.406:-1.355):1.638);
+      camera.position.applyQuaternion(cab.quaternion).add(cab.position);
       camera.quaternion.copy(cab.quaternion);
-      if(view===1)camera.rotateX(-.32);
+      if(view===1){camera.rotateY(.205);camera.rotateX(loop?-.328:-.297)}
       else camera.quaternion.multiply(look);
       body.visible=false;
     }};

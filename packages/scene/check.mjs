@@ -739,7 +739,13 @@ const scene=new T.Scene(),map=world(T,scene);
     p.set(-23.8,.12,-7.52);
     assert.match(t.action(),/1 路/);
     t.interact();
-    t.switchView();
+    for(const view of ['前窗','车外','车厢过道']){
+      const camera=new T.PerspectiveCamera();
+      t.update(.01);
+      t.frame(camera);
+      assert.ok(t.hint().includes(view)&&Number.isFinite(camera.position.x));
+      t.switchView();
+    }
     t.interact();
     for(let i=0;i<200&&t.locked;i++)t.update(.1);
     assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===-78.4);
@@ -754,7 +760,13 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.match(t.action(),/64/);
     t.interact();
     const cam=new T.PerspectiveCamera();
-    for(let j=0;j<3;j++){t.switchView();t.update(.1);t.frame(cam);assert.ok(Number.isFinite(cam.position.x))}
+    for(const view of ['二楼前排','车外','一楼过道','二楼过道']){
+      cam.rotation.set(0,0,0);
+      t.update(.1);
+      t.frame(cam);
+      assert.ok(t.hint().includes(view)&&Number.isFinite(cam.position.x));
+      t.switchView();
+    }
     for(let i=0;i<1100&&t.locked;i++)t.update(.1);
     assert.ok(!t.locked&&city.clear(p.x,p.z)&&p.x===63);
     t.interact();t.interact();

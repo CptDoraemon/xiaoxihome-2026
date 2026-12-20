@@ -1155,3 +1155,8 @@ Append implementation results, browser observations, test coverage and the next 
 ## Yuemachang soup counter
 
 - Use the Walk interaction twice to lift the clay lid and drink the serving of pork rib and lotus root soup. Movement, travel and mode changes cancel the close-up. Reduced motion jumps to each stable phase. Checked both paths alongside the existing steamer. No API changes.
+
+## Wuhan buses - passenger views
+
+- Refined the red double-decker and turquoise trolleybus shells and built separate on-board geometry with open windows, seats, lighting, handrails, a fare reader and dashboard. C or jump cycles three Route 1 views and four Route 64 views. No API changes.
+- Reviewed windshield, aisle, exterior and soup close-ups in the built-in browser. Tested view cycling, transfers, requested stops and the double-decker roof.
