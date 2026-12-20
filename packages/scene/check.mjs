@@ -775,7 +775,7 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let i=n;i>0;i--)city.move((a-p.x)/i,(b-p.z)/i,0,1/60,false);
       assert.ok(Math.hypot(a-p.x,b-p.z)<.005,'W05 blocked '+[u,v,p.x-suite.x,p.z-suite.z]);
     };
-    assert.equal(city.arrive(),Math.PI/3);
+    const heading=city.arrive();
     assert.ok(suite.active&&suite.clear(p.x,p.z));
     assert.equal(p.y,suite.floor+suite.rise);
     for(const aspect of [16/9,9/16]){
@@ -805,7 +805,7 @@ const scene=new T.Scene(),map=world(T,scene);
         assert.ok(city.opening(shot,frame/60));
         assert.ok(shot.rotation.x> -Math.PI/2,'no overhead heading flip');
         const dx=shot.position.x-p.x,dz=shot.position.z-p.z;
-        assert.ok(Math.abs(dx*.5-dz*Math.sin(Math.PI/3))<1e-6);
+        assert.ok(Math.abs(dx*Math.cos(heading)-dz*Math.sin(heading))<1e-6);
         const step=previousEye.distanceTo(shot.position);
         const range=Math.hypot(dx,dz,shot.position.y-p.y-1.34);
         // Bound apparent travel relative to the distance to the rooftop.
@@ -838,17 +838,15 @@ const scene=new T.Scene(),map=world(T,scene);
         }
       }
     }
-    city.arrive();
-    for(const aspect of [390/844,9/16,3/4]){
-      city.arrive(aspect);
-      const portrait=new T.PerspectiveCamera(63,aspect);
-      city.opening(portrait,3.599);
-      portrait.updateMatrixWorld();
-      const [tx,tz]=summits[0];
-      const tower=new T.Vector3(tx,elevation(tx,tz)+13,tz).project(portrait);
-      assert.ok(Math.abs(tower.x+1/3)<.001&&Math.abs(tower.y)<1,'Portrait tower at left third');
+    city.update(0,true,'Dusk',true);
+    for(const aspect of [390/844,9/16,3/4,16/9]){
+      const lens=new T.PerspectiveCamera(63,aspect);
+      city.opening(lens,3.599);
+      lens.updateMatrixWorld();
+      const sun=city.water.solar.value.clone().transformDirection(lens.matrixWorldInverse);
+      assert.ok(sun.z<0&&Math.abs(sun.applyMatrix4(lens.projectionMatrix).x)<.0001,'Centered sunset');
     }
-    assert.equal(city.arrive(16/9),Math.PI/3);
+    city.arrive();
     const flock=city.scene.getObjectByName('Terrace pigeons');
     const bird=i=>new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(flock.instanceMatrix.array,i*12*16));
     const perch=bird(0);

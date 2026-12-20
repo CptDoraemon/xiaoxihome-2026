@@ -1081,3 +1081,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Portrait skyline and outer airport
 
 - Project the Guishan observation deck at one third of portrait width throughout the final approach. Keep landscape heading. Extended airport link to 28.78 with two piers and three pairs of lamps. Widened Overview to include the runway. Full scene test passed, including three portrait aspect ratios, airport access and circuit tests.
+
+## Center the Wuhan sunset
+
+- Supersedes the portrait tower rule. Match the rooftop approach, avatar and final Walk bearing to the Dusk sun in landscape and portrait. Preserve the selected time and existing pitch. Checked actual projected sun positions at four aspect ratios and full scene regression.

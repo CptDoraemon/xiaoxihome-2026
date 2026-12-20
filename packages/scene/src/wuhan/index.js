@@ -16,8 +16,8 @@ import {wuguang} from './wuguang.js';
 import {zhongshan} from './zhongshan.js';
 import {supermarket} from './supermarket.js';
 import {docks,surface as elevation} from './streets.js';
-import {observationY} from './hanyang.js';
-import {sea,station,halfRoad,summits} from './ring.js';
+import {duskYaw} from '../lighting.js';
+import {sea,station,halfRoad} from './ring.js';
 import {stage} from './flight.js';
 import {crossings,parcels} from './layout.js';
 import {land,ground,fillLakes} from './ground.js';
@@ -227,21 +227,12 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       elbow.rotation.x=-.75*brace-.15*rise;
     }
   }
-  let arrivalYaw=PI/3;
-  function arrive(aspect=1){
+  function arrive(){
     spawn('W05A 公寓');
     suite.arrive();
     pigeons.reset();
-    arrivalYaw=PI/3;
-    if(aspect<1){
-      // Project the TV observation deck one third across the portrait lens.
-      const [x,z]=summits[0],dx=p.x-x,dz=p.z-z;
-      const k=aspect*Math.tan(63*PI/360)/3,tilt=.144;
-      const a=k*cos(tilt),b=k*sin(tilt)*(p.y+1.34-observationY)/hypot(dx,dz);
-      arrivalYaw=Math.atan2(dx,dz)-Math.atan(a)-Math.asin(b/hypot(1,a));
-    }
-    body.rotation.y=PI+arrivalYaw;
-    return arrivalYaw;
+    body.rotation.y=PI+duskYaw;
+    return duskYaw;
   }
   // Travel down the final bearing. The wide shot takes in the foot of
   // the building before the focus rises to eye height on the terrace.
@@ -259,7 +250,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(t>=duration)return false;
     pigeons.sync(t);
     const {lerp,smoothstep}=T.MathUtils;
-    const yaw=arrivalYaw;
+    const yaw=duskYaw;
     const remaining=duration-t;
     const fraction=(remaining<brake?remaining**2/(2*brake):remaining-brake/2)/cruise;
     // A vertical tangent at the top flows into a long shallow final approach.
@@ -290,7 +281,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const range=start.distanceTo(anchor),lens=camera.fov,near=camera.near;
     const offset=start.sub(anchor);
     const tilt={x:-Math.atan2(offset.y,Math.hypot(offset.x,offset.z)),y:Math.atan2(offset.x,offset.z)};
-    const heading=arrivalYaw,turn=Math.atan2(sin(heading-tilt.y),cos(heading-tilt.y));
+    const heading=duskYaw,turn=Math.atan2(sin(heading-tilt.y),cos(heading-tilt.y));
     const top=Math.max(overview*1.4,range*1.28,236/camera.aspect);
     const rise=.86+.36*Math.log(top/range);
     const endpoint=camera.clone();

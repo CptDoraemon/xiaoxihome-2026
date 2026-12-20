@@ -1,3 +1,5 @@
+const solarNorth=.18;
+export const duskYaw=Math.atan2(1,solarNorth);
 const presets={Night:0,Day:10/24,Dusk:.745,Auto:.35};
 
 // The renderer samples the visible sun for the cached shadow map.
@@ -76,7 +78,7 @@ export function lighting(T,scene,sun,sky,water,advance=solarClock(T)){
     const tint=(out,n,d,m)=>out.copy(color(d)).lerp(color(m),day).lerp(color(n),night);
     tint(scene.fog.color,0x102953,0xffb493,0xbeedff);
     tint(uniforms.zenith.value,0x060b28,0x525eac,0x2885eb);
-    uniforms.solar.value.set(Math.sin(angle),alt,-.18*Math.abs(Math.sin(angle))).normalize();
+    uniforms.solar.value.set(Math.sin(angle),alt,-solarNorth*Math.abs(Math.sin(angle))).normalize();
     uniforms.dark.value=night+.26*(1-day);
     tint(sun.color,0xb1ceff,0xffc387,0xffedcb);
     tint(sky.color,0x709aff,0xfff5ff,0xe1f5ff);
