@@ -803,5 +803,5 @@ Append implementation results, browser observations, test coverage and the next 
 ## C13.3 · Xinhua Bookstore
 
 - Review #xinhua or walk south from McDonald’s to the next door. The street lamp now stands between the shops. Press E at the right window to read a six-page space album, turn two leaves and put it down. Moving or travelling also ends reading. Reduced motion skips the animation.
-- H11 crossing revision reduces the bridge width to 1.74 units and adds three stone bollards on each corner. Check #promenade → 十字路口.
+- H11 crossing revision reduces the bridge width to 1.74 units and adds one stone bollard per corner midway between the pier and storefront. Both stair approaches are clear of planters and lamp posts. Check #promenade → 十字路口.
 - Review the page turns with 翻页演示. Next after approval is C14 in H07.

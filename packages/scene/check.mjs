@@ -1048,12 +1048,15 @@ const scene=new T.Scene(),map=world(T,scene);
     city.move(1.45,0,0,1/60,false);
     assert.ok(p.x<x+.625);
     go(0,0);go(0,-13);go(0,0);go(0,6.58);
-    go(1.56,6.58);go(1.56,0);go(0,0);
+    go(1.43,6.58);go(1.43,0);go(0,0);
     assert.ok(p.y<1);
-    go(-6,0);go(6,0);go(-1.56,0);go(-1.56,-6.65);
+    go(-6,0);go(6,0);go(-1.43,0);go(-1.43,-6.65);
     for(const s of [-1,1])for(const a of [-1,1]){
-      for(const u of [2.14,3.33,4.52])assert.ok(!city.clear(x+s*u,z+a*1.785));
-      for(const u of [1.56,2.735,3.925])assert.ok(city.clear(x+s*u,z+a*1.785));
+      assert.ok(!city.clear(x+s*2.03,z+a*1.785));
+      for(const u of [1.43,2.66,3.33,4.52])assert.ok(city.clear(x+s*u,z+a*1.785));
+    }
+    for(const [u,v] of [[-2.208,-5.243],[2.29,2.472],[2.281,-5.659],[2.339,5.155]]){
+      assert.ok(city.clear(x+u,z+v),'H11 stair approach blocked');
     }
     console.log('C13 footbridge, rails, road, bollards and bypasses passed');
     go(0,-6.65);go(0,-12.14);go(2.91,-12.14);

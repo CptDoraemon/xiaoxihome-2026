@@ -284,16 +284,14 @@ export function jianghanRoad(kit,walls,body){
   const block=(x,z,w,d,h)=>walls.push([ox+x,oz+z,w/2,d/2,base(x,z)+h]);
   pave(kit,root);
   footbridge(kit,root);
-  // Keep a pedestrian gap between the bridge piers and the first granite ball.
+  // Center each bollard between the outer pier face and the storefront.
+  const offset=(halfWidth+.195/2+3.092)/2;
   for(const side of [-1,1])for(const end of [-1,1]){
-    const z=end*1.785;
-    for(const offset of [2.14,3.33,4.52]){
-      const x=side*offset,y=base(x,z)-(offset>3.16?.056:0);
-      kit.cyl(0x85878a,x,y+.038,z,.232,.086,.232,root);
-      kit.cyl(0xb6b6b1,x,y+.093,z,.193,.043,.193,root);
-      kit.ball(0xa2a4a6,x,y+.291,z,.203,.203,.203,root);
-      walls.push([ox+x,oz+z,.232,.232,y+.494,true]);
-    }
+    const x=side*offset,z=end*1.785,y=base(x,z);
+    kit.cyl(0x85878a,x,y+.038,z,.232,.086,.232,root);
+    kit.cyl(0xb6b6b1,x,y+.093,z,.193,.043,.193,root);
+    kit.ball(0xa2a4a6,x,y+.291,z,.203,.203,.203,root);
+    walls.push([ox+x,oz+z,.232,.232,y+.494,true]);
   }
   entrance(kit,root,walls);
   // Southbound, the east storefronts read left-to-right toward the river.
@@ -330,11 +328,11 @@ export function jianghanRoad(kit,walls,body){
       shopReturn(kit,side,depth,levels);
     }
   }
-  for(const [x,z] of [[2.19,-13.83],[-2.21,-11.08],[2.204,-9.88],[-2.208,-5.243],[2.29,2.472],[-2.221,8.401],[2.186,10.924]]){
+  for(const [x,z] of [[2.19,-13.83],[-2.21,-11.08],[2.204,-9.88],[-2.221,8.401],[2.186,10.924]]){
     streetLights(kit,at(x,z));
     block(x,z,.234,.234,2.94);
   }
-  for(const [x,z] of [[-2.324,-13.802],[2.281,-5.659],[-2.256,-8.14],[2.339,5.155],[-2.46,12.717]]){
+  for(const [x,z] of [[-2.324,-13.802],[-2.256,-8.14],[-2.46,12.717]]){
     const g=at(x,z);
     box(stone,0,.228,0,.748,.452,.745,g);
     box(cream,0,.438,0,.791,.064,.799,g);

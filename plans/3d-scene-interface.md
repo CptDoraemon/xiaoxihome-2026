@@ -1,6 +1,6 @@
 # 3D scene interface
 
-H11 crossing · Narrower stairs and deck with stone vehicle barriers along both curbs. Preview geometry and collisions only.
+H11 crossing · Narrower stairs and deck with one stone bollard per corner and open stair approaches. Preview geometry and collisions only.
 
 H11 Xinhua · Preview uses the existing interaction key and touch button to read and turn pages. Movement exits reading. Reduced motion changes pages immediately. No host API change.
 
