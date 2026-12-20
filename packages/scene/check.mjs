@@ -401,6 +401,19 @@ const scene=new T.Scene(),map=world(T,scene);
       }
       assert.ok(Math.abs(city.body.position.x-x-7*side)<.01);
     }
+    const p=city.body.position;
+    p.set(x-4.1,y,z-4.23);
+    function stride(dx,dz,n){
+      const a=p.x+n*dx,b=p.z+n*dz;
+      for(let j=0;j<n;j++)city.move(dx,dz,0,1/60,false);
+      assert.ok(Math.hypot(p.x-a,p.z-b)<.01,'Supermarket walk '+[p.x-x,p.z-z,a-x,b-z]);
+    }
+    stride(.05,0,162);
+    assert.ok(Math.abs(p.y-y-3.95)<.01);
+    stride(0,.05,114);stride(-.05,0,140);
+    stride(.05,0,140);stride(0,-.05,114);
+    stride(-.05,0,162);
+    assert.ok(Math.abs(p.y-y)<.01);
     console.log('C21 supermarket, both doorways, produce and checkout passed');
   }
   const [x,z]=entry('H16');

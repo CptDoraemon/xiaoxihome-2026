@@ -1,5 +1,7 @@
 # 3D scene interface
 
+H17 upstairs · Preview adds walkable stairs to home goods. No host API change.
+
 Preview only · Auto quality targets 30 fps in Toronto, Niagara and Wuhan. Fixed settings and frame scheduling are unchanged. Below 27 fps for one second or 29.5 fps for two seconds, step down. At 37.5 fps over two seconds, try the next level subject to retry backoff. Standard V2 remains frozen.
 
 H17 · Preview adds a walk-through supermarket between Wusheng and Liuduqiao. No host API change.

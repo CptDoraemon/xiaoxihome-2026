@@ -363,7 +363,9 @@ async function createView(){
         [site(-10.56,-2.02,1.88),site(-5,0,1.877)],
         [site(-4.39,.39,1.65),site(-1.48,-1.76,1.45)],
         [site(-.41,.25,1.6),site(2.66,-1.39,1.359)],
-        [site(1.2,0,1.56),site(8,0,1.31)]
+        [site(1.2,0,1.56),site(8,0,1.31)],
+        [site(-4.36,-3.71,1.52),site(.67,-4.36,2.56)],
+        [site(4.14,-2.76,5.65),site(-.72,.97,5.13)]
       ][groceryView()];
       camera.position.set(...eye);
       camera.lookAt(...aim);

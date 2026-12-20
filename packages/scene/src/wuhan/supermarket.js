@@ -67,14 +67,14 @@ export function supermarket(kit,walls){
       solid(5.695*s,v,1.39,.05,.87);
     }
   }
-  block(0xe1e4dd,0,3.84,0,10.07,.22,10.87);
-  for(const v of [-4,-2,0,2,4]){
+  const floors=upstairs(kit,g);
+  for(const v of [-2,0,2,4]){
     block(steel,0,3.67,v,9.72,.12,.084);
     for(const u of [-3,0,3])block(glow,u,3.58,v,2.33,.067,.173);
   }
   for(const u of [-3.6,-2.3,2.8]){
-    block(steel,u,4.16,3.8,1.11,.48,1.16);
-    for(let i=-3;i<=3;i++)block(ink,u,4.41,3.8+i*.13,.91,.022,.054);
+    block(steel,u,7.52,3.8,1.11,.48,1.16);
+    for(let i=-3;i<=3;i++)block(ink,u,7.77,3.8+i*.13,.91,.022,.054);
   }
   const products=[0xec522b,0xf1a514,0x83ba43,0x416f39,0xfece39,0xb34454];
   for(const s of [-1,1]){
@@ -99,6 +99,7 @@ export function supermarket(kit,walls){
     for(const k of [-1,1])block(steel,-2,3.375,v+k*.69,.02,.718,.02);
     // Wall shelves and a shorter gondola for drinks and groceries.
     for(const [u,v0,w,levels] of [[0,4.84*s,8.86,4],[.61,2.39*s,.94,3]]){
+      if(v0< -4)continue;
       solid(u,v0,w,.64,levels*.48+.22);
       block(white,u,levels*.24,v0+s*.284,w,levels*.48,.09);
       for(let j=0;j<levels;j++){
@@ -108,7 +109,7 @@ export function supermarket(kit,walls){
         const n=Math.floor(w/.302);
         for(let i=0;i<n;i++){
           const a=u+(i-(n-1)/2)*.302,color=[red,blue,green,0xf5b728,0x67c4ce,0xf0743a][(Math.floor(i/4)+j+(s>0?1:0))%6];
-          if(s<0&&j>0){
+          if((s<0||v0>4&&a<0)&&j>0){
             kit.cyl(j===1?0x873527:color,a,h+.167,v0,.112,.256,.112,stock);
             kit.cyl(red,a,h+.348,v0,.062,.105,.062,stock);
             kit.cyl(j===1?red:white,a,h+.176,v0,.117,.117,.117,stock);
@@ -119,7 +120,7 @@ export function supermarket(kit,walls){
         }
       }
     }
-    label(kit,g,s>0?'休闲食品':'酒水饮料',0,2.493,s*5.137,2.39).rotation.y=s>0?Math.PI:0;
+    label(kit,g,s>0?'休闲食品':'酒水饮料',s*2.18,2.493,5.137,2.39).rotation.y=Math.PI;
     const lane=group(2.52,0,s*1.62,g);
     solid(2.52,s*1.62,2.19,.72,1.37);
     block(blue,0,.43,0,2.19,.86,.72,lane);
@@ -151,11 +152,117 @@ export function supermarket(kit,walls){
     block(red,0,.974,-.48,.522,.061,.067,cart);
   }
   solid(-4.16,2.63,.49,1.83,1);
-  return {site,grade,overhead(p){
+  return {site,grade,floors,overhead(p){
     const u=Math.abs(p.x-x),v=Math.abs(p.z-z);
-    return u<5.12&&v<5.46&&p.y>floor+3.42||
+    return floors.ceiling(p)||
       u>=4.96&&u<6.24&&v<2.78&&p.y>floor+2.06&&p.y<floor+2.56;
   },detail(camera){
     stock.visible=Math.abs(camera.x-x)<15&&Math.abs(camera.z-z)<15&&camera.y<9;
   }};
+}
+const rise=3.95,start=-3.25,end=3.25,lip=-3.44;
+function upstairs(kit,g){
+  const {box,group,cyl,ball,rod}=kit;
+  const room=group(0,rise,0,g),fixtures=[];
+  const b=(...args)=>box(...args,room);
+  const wall=(u,v,w,d)=>fixtures.push([u,v,w/2+.28,d/2+.28]);
+  const gap=(u,v)=>v<lip&&u>=start&&u<end;
+  // The slab stops along the stairwell. The two landings stay open at opposite ends.
+  b(0xe1e4dd,0,-.11,.98,10,.22,8.84);
+  for(const s of [-1,1]){
+    b(0xe1e4dd,s*4.125,-.11,-4.42,1.75,.22,1.96);
+    b(white,0,1.56,s*5.29,10,3.24,.22);
+    b(blue,0,2.94,s*5.422,10,.36,.084);
+    b(white,s*4.9,1.54,0,.2,3.24,10.82);
+    for(let j=-3;j<=3;j++){
+      b(0x496981,s*4.9,1.53,j*1.423,.255,1.68,1.29);
+      b(0x789fb3,s*4.9,1.84,j*1.423,.274,.88,1.28);
+    }
+    b(blue,s*5.041,2.92,0,.098,.37,10.86);
+    b(red,s*5.041,.27,0,.098,.139,10.86);
+  }
+  b(0xdeddd4,0,3.22,0,10.1,.23,10.96);
+  for(const v of [-3.9,-1.4,1.1,3.6])for(const u of [-2.3,2.3])b(glow,u,3.043,v,3.54,.058,.169);
+  for(let j=0;j<26;j++){
+    const u=start+(j+.5)*.25,h=rise*(j+1)/26;
+    box(0xb6b7ae,u,h/2,-4.31,.251,h,1.74,g);
+    box(0xf3c44b,u-.098,h+.006,-4.31,.047,.014,1.71,g);
+    if(j%2===0)box(steel,u,h+.446,-3.476,.037,.894,.039,g);
+  }
+  rod(blue,[start,.92,-3.476],[end,rise+.92,-3.476],.05,g);
+  for(let j=0;j<=13;j++)b(steel,start+j*.5,.47,lip+.036,.044,.94,.044);
+  for(const h of [.42,.94])b(blue,0,h,lip+.036,6.57,.061,.064);
+  for(const h of [.42,.94])b(blue,start,h,-4.31,.062,.065,1.76);
+  for(let i=0;i<5;i++)b(steel,start,.47,-4.31+i*.41-.82,.042,.94,.042);
+
+  label(kit,g,'2F 家居家电 →',-2.86,2.62,-5.127,2.77);
+  label(kit,room,'← 1F 收银区',2.813,1.88,-5.117,2.13);
+  // Bedding displays, folded towels and a wall of television sets.
+  for(const [j,u] of [-2.53,0,2.53].entries()){
+    const cloth=[0x73b6c4,0xe78d7c,0x76aa83][j];
+    b(0x915638,u,.234,3.42,1.86,.462,2.51);
+    b(white,u,.527,3.42,1.89,.177,2.48);
+    b(cloth,u,.649,3.064,1.91,.084,1.76);
+    for(const s of [-1,1])ball(white,u+s*.438,.714,4.287,.416,.112,.296,room);
+    b(white,u,.695,2.57,1.908,.019,.112);
+    wall(u,3.42,1.89,2.51);
+    b(0x936240,u,.388,-.33,1.36,.77,1.34);
+    wall(u,-.33,1.36,1.34);
+    for(let i=0;i<3;i++){
+      if(j===0){
+        for(let k=0;k<4;k++)b(k%2?cloth:white,u+(i-1)*.413,.836+k*.114,-.33,.399,.108,.87);
+      }else if(j===1){
+        cyl(white,u+(i-1)*.425,.966,-.33,.197,.382,.197,room);
+        cyl(red,u+(i-1)*.425,1.183,-.33,.201,.062,.201,room);
+        b(ink,u+(i-1)*.425,1.233,-.33,.182,.054,.068);
+      }else{
+        const fan=group(u+(i-1)*.432,1.284,-.33,room);
+        box(steel,0,-.25,0,.046,.48,.046,fan);
+        box(white,0,-.475,0,.33,.053,.32,fan);
+        cyl(0x5688ae,0,0,0,.202,.094,.202,fan).rotation.x=Math.PI/2;
+        for(let k=0;k<3;k++)box(white,0,0,.066,.353,.035,.034,fan).rotation.z=k*Math.PI/3;
+        ball(blue,0,0,.095,.065,.065,.043,fan);
+      }
+    }
+  }
+  label(kit,room,'家纺床品',0,2.52,4.9,2.5).rotation.y=Math.PI;
+  label(kit,room,'生活电器',1.19,2.53,-.32,2.24).rotation.y=Math.PI;
+  for(const v of [-1.52,.1,1.72]){
+    b(steel,-4.497,.37,v,.55,.74,1.53);
+    b(ink,-4.47,1.324,v,.221,1.071,1.49);
+    b(0x58aed4,-4.349,1.327,v,.025,.93,1.379);
+    b(0x42698e,-4.327,1.101,v,.024,.438,1.371);
+    ball(0xffd079,-4.31,1.538,v+.282,.027,.155,.155,room);
+  }
+  wall(-4.493,.1,.55,4.81);
+  let upper=false;
+  return {
+    reset(){upper=false},
+    clear(a,b,walking){
+      const u=a-x,v=b-z;
+      if(Math.abs(u)>5.32||Math.abs(v)>5.62)return !upper||!walking;
+      if(v<lip+.24&&v> -5.4&&u>start-.235&&u<end+.235){
+        if(v>lip-.24)return false;
+        if(upper&&walking&&u<start+.23)return false;
+        if((!upper||!walking)&&u>end-.23)return false;
+      }
+      if(!upper||!walking)return true;
+      return Math.abs(u)<4.51&&Math.abs(v)<4.89&&!fixtures.some(([a,b,w,d])=>Math.abs(u-a)<w&&Math.abs(v-b)<d);
+    },
+    floor(a,b,base){
+      const u=a-x,v=b-z;
+      if(gap(u,v)&&v> -5.18){
+        upper=u>0;
+        return floor-.12+rise*Math.ceil((u-start)*4)/26;
+      }
+      return upper?floor-.12+rise:grade(a,b,base);
+    },
+    ceiling(p){
+      const u=p.x-x,v=p.z-z;
+      if(Math.abs(u)>5.12||Math.abs(v)>5.46)return false;
+      if(gap(u,v))return p.y>floor+rise+2.95;
+      return upper?p.y>floor+rise+2.95||p.y<floor+rise+.15:p.y>floor+3.42;
+    },
+    get upper(){return upper}
+  };
 }
