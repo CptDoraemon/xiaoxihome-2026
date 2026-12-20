@@ -200,12 +200,12 @@ export function pangxiejia(kit,body){
   const base=group(...site(u0,v0));
   base.rotation.y=angle;
   const suite=lakeSuite(kit,body,base,night);
-  bounds.push([u0+.5*suiteScale,v0-.42*suiteScale,2.61*suiteScale,1.94*suiteScale]);
+  bounds.push([u0-.25*suiteScale,v0-.42*suiteScale,3.36*suiteScale,1.94*suiteScale]);
   for(const [u,v,w,n,i,name] of [[4.542,-.03,3.228,3,2,'便利店'],[7.809,-.03,3.173,4,3,'面包房']]){
     shops(kit,at(u,v,PI),w,n,i,name);
     bounds.push([u,v+1.114,w/2,1.114]);
   }
-  for(const [u,v] of [[-14.41,-.812],[.147,1.651],[2.454,-.992],[9.69,-.817]]){
+  for(const [u,v] of [[.147,1.651],[2.454,-.992],[9.69,-.817]]){
     const g=at(u,v);
     cyl(stone,0,.126,0,.332,.199,.332,g);
     cyl(0x7f553a,0,1.36,0,.126,2.51,.126,g);
@@ -233,7 +233,7 @@ export function pangxiejia(kit,body){
   return {
     site,suite,night,light(sun){for(const lamps of night)lamps.visible=sun<.86},
     clear(a,b){
-      if(Math.abs(a-x)>16||Math.abs(b-z)>13)return true;
+      if(Math.abs(a-x)>19||Math.abs(b-z)>13)return true;
       const [u,v]=local(a,b);
       if(u>=-1.835&&u<2.103&&Math.abs(v)<1.218)return u<-.155&&Math.abs(v)<.514;
       return !bounds.some(([px,pz,w,d])=>Math.abs(u-px)<w+.275&&Math.abs(v-pz)<d+.275);

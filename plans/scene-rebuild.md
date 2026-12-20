@@ -1119,3 +1119,8 @@ Append implementation results, browser observations, test coverage and the next 
 ## River masonry
 
 - Matched exposed outer banks and the Zhonghua gangway wall to Jianghan Bridge stonework with one shared mipmapped surface. Preserved the stepped promenades, lake edges, natural Hanyang slopes and landing geometry. Checked both ferry directions and station access. No API changes.
+
+## Wuchang apartment
+
+- Eight matching levels share a six-bay river facade. A wider west wing accommodates the lift and bed. Opaque outward-facing panes let visitors see the Yangtze from the top flat. Moved Walk entry to the west door and centered Orbit on the tower. No change to the scene interface.
+- Verified one-sided glazing, lift, roof access, opening camera and pigeons in the full regression suite. Reviewed the elevator round trip, river view and Zhonghua waterfront in the built-in browser.

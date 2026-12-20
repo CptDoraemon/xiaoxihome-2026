@@ -882,9 +882,9 @@ const scene=new T.Scene(),map=world(T,scene);
         last=Math.hypot(dx,dz);
         if(frame===Math.round(wide*60)){
           shot.updateMatrixWorld();
-          for(const u of [-2,3.1])for(const v of [-2.36,2.92]){
+          for(const u of [-3.61,3.1])for(const v of [-2.36,2.92]){
             const [x,z]=suite.world(u,v);
-            for(const y of [p.y-19.89,p.y+1.6]){
+            for(const y of [p.y-8*suite.rise,p.y+1.6]){
               const q=new T.Vector3(x,y,z).project(shot);
               assert.ok(Math.max(Math.abs(q.x),Math.abs(q.y))<1,'tower framing');
             }
@@ -925,13 +925,27 @@ const scene=new T.Scene(),map=world(T,scene);
     go(-1.67,-1.26);
     go(1.14,-1.26);
     city.spawn('W05A 公寓');
-    go(0,-3.34);
-    assert.equal(suite.action(),'上十楼');
-    suite.interact(false);
+    go(-4.72,-1.51);
+    assert.equal(suite.action(),'上八楼');
+    const exitYaw=suite.interact(false);
+    assert.ok(Math.abs(exitYaw-suite.yaw)<.8);
     assert.ok(suite.moving);
     for(let i=0;i<170;i++)suite.update(1/60,false);
     assert.ok(suite.active&&!suite.moving);
-    const walk=[[0,-1.51],[0,2.43],[2.6,2.43],[2.6,-1.75],[1.14,-1.75],[1.14,.86]];
+    const glazing=city.scene.getObjectsByProperty('name','W05 glazing');
+    assert.equal(glazing.length,2);
+    city.scene.updateMatrixWorld(true);
+    const sight=(v,dir,y)=>{
+      const [x,z]=suite.world(.24,v);
+      const ray=new T.Raycaster(new T.Vector3(x,y,z),new T.Vector3(dir*Math.sin(suite.yaw),0,dir*Math.cos(suite.yaw)),0,1.5);
+      return ray.intersectObjects(glazing,false);
+    };
+    for(let i=0;i<8;i++){
+      const y=suite.floor-i*suite.rise+1.34;
+      assert.ok(sight(-3,1,y).length);
+      assert.equal(sight(-1.51,-1,y).length,0);
+    }
+    const walk=[[-1.41,-1.51],[0,-1.51],[0,2.43],[2.6,2.43],[2.6,-1.75],[1.14,-1.75],[1.14,.86]];
     for(const args of walk)go(...args);
     assert.ok(Math.abs(p.y-suite.floor-suite.rise)<.001);
     assert.ok(!suite.clear(...suite.world(0,2)));

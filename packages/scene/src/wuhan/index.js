@@ -129,7 +129,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     const facing=id==='W11'?pavilion.heading:id==='W08'?0:id==='W09' ? .259 : heading;
     places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):facing];
   }
-  places['W05A 公寓']=[...suite.world(0,-3.68),suite.yaw+PI];
+  places['W05A 公寓']=[...suite.world(-5,-1.51),suite.yaw-PI/2];
   places['铁门关']=[-65.91,45.7,PI];
   places['南岸嘴']=[-53.6,41.8,-PI/3];
   places['龟山电视塔']=[-78.4,49.6,PI/2];

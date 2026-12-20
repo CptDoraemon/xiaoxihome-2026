@@ -366,6 +366,11 @@ async function start(T,root,options,stage,abort,directWuhan){
       focus.set(x,overview?0:wuhan.elevation(x,z)+2,z);
       yaw=0;pitch=overview?PI/2:.94;distance=overview?wuhan.overview:name===wuhan.bridge?67:32;
       if(name===wuhan.bridge)pitch=.38;
+      if(name.startsWith('W05A ')){
+        const {x,z,floor,rise,yaw:angle}=wuhan.suite;
+        focus.set(x,(floor+rise+wuhan.elevation(x,z))/2,z);
+        yaw=angle-PI+.56;pitch=.24;distance=34;
+      }
       if(name==='铁门关'){focus.set(-63.41,1.8,50);yaw=2.85;pitch=.31;distance=20}
       if(name==='汉阳转盘'){focus.set(-91,1.6,59.92);yaw=-.6;pitch=.97;distance=29}
       if(name==='晴川桥'){yaw=1.21;pitch=.45;distance=28}
