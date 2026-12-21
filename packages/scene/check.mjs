@@ -1759,6 +1759,12 @@ const scene=new T.Scene(),map=world(T,scene);
     const sight=new T.Raycaster(eye,toSign.clone().normalize(),0,toSign.length());
     assert.ok(!sight.intersectObject(alley,true).length,'H14 north arch to café sign');
     follow(0,7.42);
+    assert.ok(alley.getObjectByName('干烧小黄鱼'));
+    follow(-8.137,7.42);
+    follow(-8.137,10.98);
+    follow(-7.915,10.98);
+    follow(-8.137,10.98);
+    follow(-8.137,7.42);
     follow(-10.11,7.42);
     follow(0,7.42);
     follow(4.62,8.54);
@@ -1774,6 +1780,14 @@ const scene=new T.Scene(),map=world(T,scene);
     const night=alley.getObjectByName('六渡桥夜市');
     city.alley.light(.16);
     assert.ok(night.visible);
+    for(const name of ['改衣锁边','百货批发','皮鞋护理','寄 卖']){
+      const sign=alley.getObjectByName(name).children[0];
+      const center=sign.getWorldPosition(new T.Vector3());
+      const from=new T.Vector3(center.x,city.elevation(center.x,z+16.8)+1.6,z+16.8);
+      const dir=center.sub(from);
+      const ray=new T.Raycaster(from,dir.clone().normalize(),0,dir.length()-.015);
+      assert.equal(ray.intersectObject(night,true).length,0,'Night canopy hides '+name);
+    }
     for(const shop of ['时尚眼镜','帽子专卖','手机维修','旧书摊'])
       assert.equal(night.getObjectsByProperty('name',shop).length,1,shop);
     assert.ok(!city.clear(x-6.02,z+14.76));

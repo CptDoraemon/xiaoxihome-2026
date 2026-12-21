@@ -1189,3 +1189,8 @@ Append implementation results, browser observations, test coverage and the next 
 ## Liuduqiao storefront
 
 - The vacant bay beside the sewing supplies shop now has a yellow croaker storefront with warm glazing, a red awning and a blinking dot-matrix sign. Existing shops and pedestrian clearances are unchanged. Scene checks passed. No page API changes.
+
+## Liuduqiao kitchen and market sightlines
+
+- Opened the yellow croaker shop with a walk-in aisle, working cook, steaming pan, plated fish and dining counter. Kept the bamboo bed and puppy together. Moved signs clear of awnings and night canopies and spaced hanging garments to separate sleeves.
+- Scene suite passed with a shop round trip and four night canopy ray tests. Also sampled alley sign visibility from pedestrian height. No page API changes.

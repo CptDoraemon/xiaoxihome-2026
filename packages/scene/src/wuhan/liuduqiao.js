@@ -194,25 +194,109 @@ function upper(kit,face,w,levels,i){
   for(let j=0;j<levels;j++)box(dark,w/2-.059,2.43+j*2.13,.133,.161,.061,.164,face);
 }
 
-function frontage(kit,face,w,i,title){
+// Local +Z faces the lane. Keep the serving hatch and the west aisle open.
+function fishShop(kit,p,wall,w,d){
+  const {box,ball,rod,cyl,group,rock}=kit;
+  p.name='干烧小黄鱼';
+  const half=w/2;
+  function fixture(x,z,width,depth,height,color,y=height/2){
+    box(color,x,y,z,width,height,depth,p);
+    wall(x,z,width,depth);
+  }
+  fixture(0,-d+.075,w,.15,2.65,0xe9d5ac);
+  for(const side of [-1,1]){
+    fixture(side*(half-.075),-d/2,.15,d,2.64,0xf3deb8);
+    box(jade,side*(half-.161),.49,-d/2,.03,.98,d-.06,p);
+    box(rust,side*(half-.075),1.22,.038,.18,2.44,.096,p);
+    box('!#fff0b5',side*.88,2.514,-1.72,1.12,.052,.153,p);
+  }
+  box(0xf6e9cb,0,2.588,-d/2,w-.31,.08,d-.31,p);
+  box(jade,0,.49,-d+.161,w-.31,.98,.032,p);
+  box(brick,0,2.349,-.082,w-.3,.417,.16,p);
+  // Tiled cooking station and stainless pass.
+  fixture(-.68,-.62,2.14,.76,.844,0x427571);
+  box(steel,-.68,.876,-.62,2.19,.067,.81,p);
+  box(chalk,-.68,.709,-.226,2.11,.098,.036,p);
+  wall(-.68,-1.78,2.14,1.64);
+  box(steel,-.68,.433,-3.39,2.11,.865,.49,p);
+  box(roof,-.68,.89,-3.39,2.15,.064,.53,p);
+  box(bamboo,-.68,1.57,-3.47,2.09,.056,.328,p);
+  for(let i=0;i<6;i++){
+    const x=-1.49+i*.293;
+    cyl(i%2?rust:dark,x,1.745,-3.43,.068,.281,.075,p);
+    cyl(red,x,1.917,-3.43,.038,.074,.038,p);
+    cyl(chalk,x,1.733,-3.43,.078,.093,.078,p);
+  }
+  for(let i=0;i<4;i++)cyl(chalk,-.28,.961+i*.067,-3.32,.18,.085,.105,p);
+  box(steel,-1.086,2.28,-.813,.525,.55,.364,p);
+  box(roof,-1.086,2.001,-.813,1.19,.143,.746,p);
+  box('!#ffe4a0',-1.086,1.923,-.533,.78,.025,.099,p);
+  const chef=neighbour(kit,p,-1.08,-1.406,0,chalk,false,false,false,true);
+  box(rust,0,.99,.169,.369,.561,.04,chef);
+  cyl(chalk,0,1.78,0,.238,.146,.224,chef);
+  const ladle=group(.215,1.207,0,chef);
+  rod(chalk,[0,0,0],[.138,-.137,.19],.082,ladle);
+  rod(skin,[.138,-.137,.19],[.07,.018,.441],.061,ladle);
+  rod(steel,[.125,.119,.326],[-.15,-.126,.777],.019,ladle);
+  ball(steel,-.15,-.126,.777,.09,.037,.084,ladle);
+  rod(chalk,[-.205,1.187,0],[-.31,1.053,.221],.087,chef);
+  rod(skin,[-.31,1.053,.221],[-.32,1.115,.469],.056,chef);
+  rod(dark,[-.32,1.115,.469],[-.186,1.041,.629],.032,chef);
+  kit.animate.push(t=>{ladle.rotation.y=.17*sin(t*3);ladle.rotation.x=-.09-.08*cos(t*3)});
+  function dish(x,y,z,pan){
+    const plate=group(x,y,z,p);
+    cyl(pan?dark:chalk,0,0,0,.31,.092,.204,plate);
+    cyl(0x993212,0,.05,0,.276,.019,.276,plate);
+    for(const s of [-1,1]){
+      const fish=group(0,.094,s*.092,plate);
+      if(s<0)fish.rotation.y=PI;
+      rock(0xe58a25,.039,0,0,.176,.061,.068,fish);
+      ball(dark,.162,.035,.015,.014,.014,.014,fish);
+      for(const a of [-1,1])rock(gold,-.157,0,a*.026,.064,.025,.027,fish).rotation.y=a*.55;
+      for(let i=-1;i<=1;i++)box(i?0x76b244:red,.063*i,.057,0,.022,.021,.093,fish).rotation.y=.37;
+    }
+    if(pan)steam(kit,plate,0,.139);
+  }
+  cyl('!#ff8833',-1.08,.946,-.62,.224,.068,.196,p);
+  dish(-1.08,1.021,-.62,true);
+  dish(-.116,.958,-.62,false);
+  fixture(1.134,-2.88,.948,.75,.765,bamboo);
+  box(chalk,1.134,.781,-2.88,.976,.066,.779,p);
+  stool(kit,p,1.134,-2.172);
+  wall(1.134,-2.172,.43,.43);
+  dish(1.09,.864,-2.88,false);
+  cyl(chalk,1.476,.899,-2.65,.113,.15,.064,p);
+  for(const x of [.726,.765])box(rust,x,.825,-2.87,.018,.018,.48,p);
+}
+
+function frontage(kit,face,w,i,title,overStalls=false){
   const {box,rod,ball}=kit;
   const fish=title==='干烧小黄鱼';
   const awning=fish?red:[jade,brick,blue,red,0x6b7356][i%5];
-  for(const side of [-1,1]){
+  if(!fish)for(const side of [-1,1]){
     const x=side*w*.209;
     box(jade,x,1.185,.061,w*.394,1.971,.149,face);
-    for(let j=-1;j<=1;j++)box(i%2||fish?'!#e29a4a':0x675647,x+j*w*.116,1.391,.15,w*.103,1.136,.045,face);
+    for(let j=-1;j<=1;j++)box(i%2?'!#e29a4a':0x675647,x+j*w*.116,1.391,.15,w*.103,1.136,.045,face);
     box(roof,x,1.58,.181,w*.377,.052,.033,face);
   }
   if(!title){
     for(let j=0;j<13;j++)box(0x657377,0,.197+j*.147,.204,w*.43,.136,.062,face);
   }else{
-    box(dark,0,2.413,.108,w*.974,.616,.213,face);
+    // Clear the taller night stalls as well as the shop's own awning.
+    const y=overStalls?2.957:2.345,z=overStalls?1.927:.956;
+    for(const side of [-1,1]){
+      const x=side*w*.356;
+      box(steel,x,y,z/2,.05,.055,z,face);
+      if(overStalls)rod(steel,[x,y+.65,.03],[x,y,z-.11],.023,face);
+    }
+    box(dark,0,y,z,w*.974,.616,.149,face);
     const [ink,rim]=fish?['#ffdc38','#ff3828']:[
       ['#ff99dc','#ff428b'],['#77faff','#427aff'],['#ffda45','#ff3838'],['#85ffbf','#16cb97']
     ][i%4];
     const ice=title==='阿里山蜜豆冰';
-    led(kit,kit.group(0,2.413,.235,face),[[title,ice?'#ffdc38':ink]],w*.947,.548,ice?'#427aff':rim);
+    const sign=kit.group(0,y,z+.103,face);
+    sign.name=title;
+    led(kit,sign,[[title,ice?'#ffdc38':ink]],w*.947,.548,ice?'#427aff':rim);
   }
   const n=Math.ceil(w/.28);
   for(let j=0;j<n;j++){
@@ -270,7 +354,7 @@ function bambooBed(kit,p){
 // Keep the cabin proportions and joint pivots, with short routes along the walls.
 function alleyPets(kit,at,detail,back){
   const pets=[
-    ['竹床下的小狗',-5.96,8.71,PI-.38,1,0xd9a15a,'nap',detail],
+    ['竹床下的小狗',-5.51,8.71,PI-.38,1,0xd9a15a,'nap',detail],
     ['南巷橘猫',-2.89,26.87,.77,1.11,0xe18a39,'sit',back],
     ['支巷灰猫',-9.09,21.35,0,1.04,0x747b8c,'walk',back],
     ['夜市口的小狗',3.87,19.87,PI,1.37,0xac643c,'sniff',back]
@@ -436,7 +520,7 @@ function backLanes(kit,at,solid,back){
     }
     for(let j=0;j<3;j++)box(dark,0,2.45+.048*j,.079,d,.022,.026,f);
     if(i%2===0)kit.ball('!#ffcd79',-.28,2.057,.218,.067,.099,.067,f);
-    if(i===6||i===1)led(kit,kit.group(.64,1.081,.048,f),[[i===6?'冰啤酒':'配钥匙','#ffcc56']],.712,.297,'#ff3930');
+    if(i===6||i===1)led(kit,kit.group(.64,1.081,.165,f),[[i===6?'冰啤酒':'配钥匙','#ffcc56']],.712,.297,'#ff3930');
   }
   for(const [x,z,stack] of [[-13.29,27.6,2],[-6.51,25.62,3],[-3.32,28.16,2],[6.38,22.27,1]]){
     const p=at(x,z,.17*sin(x),back);
@@ -590,7 +674,7 @@ function shopLights(root){
       '#include <opaque_fragment>',`
       vec3 buffet=alleyP-vec3(5.,.46,6.83);
       vec3 snack=alleyP-vec3(-1.13,.72,4.54);
-      vec3 bed=alleyP-vec3(-6.2,.42,8.47);
+      vec3 bed=alleyP-vec3(-5.75,.42,8.47);
       vec3 table=alleyP-vec3(8.18,.41,9.57);
       vec3 ice=alleyP-vec3(8.26,.44,6.36);
       vec2 strip=vec2(abs(alleyP.z-16.8)-1.52,alleyP.y-.47);
@@ -608,7 +692,7 @@ function shopLights(root){
 
 function overhead(kit,p){
   const {group,rod,box}=kit;
-  const poles=[[-1.81,3.228],[-1.81,9.023],[2.966,6.042],[6.421,9.83],[12.447,4.541],[-9.55,6.14],[-4.57,9.07]];
+  const poles=[[-1.81,3.228],[-1.503,9.023],[2.966,6.042],[6.421,9.83],[12.447,4.541],[-9.55,6.14],[-4.94,9.07]];
   for(const [x,z] of poles){
     const y=streetY(x,z);
     rod(steel,[x,y-.13,z],[x,y+5.54,z],.073,p);
@@ -629,14 +713,14 @@ function overhead(kit,p){
     run(a,b,4.39,.93+.23*sin(b),0,.022,dark);
   }
   // Bare bulbs share a sagging lead over the supper stalls.
-  const string=run(2,3,3.259,.462,0,.016,dark);
+  const string=run(2,3,4.156,.462,0,.016,dark);
   for(let j=1;j<10;j++){
     const [x,y,z]=string(j/10);
     rod(roof,[x,y,z],[x,y-.101,z],.026,p);
     kit.ball(j%2?'!#ffca5a':'!#fff4be',x,y-.15,z,.059,.081,.059,p);
   }
   for(const [a,b] of [[0,2],[5,6],[3,4],[7,8],[9,10],[11,12],[13,14]]){
-    const peg=run(a,b,a>=7?3.45:3.863,.244,0,.014,bamboo);
+    const peg=run(a,b,a>=7?3.88:4.21,.244,0,.014,bamboo);
     const count=a>=7?3:5;
     for(let j=1;j<=count;j++){
       const [x,y,z]=peg(j/(count+1));
@@ -745,13 +829,14 @@ function bazaar(kit,at,solid,detail){
     box(fabric,0,h,-.568,1.87,.103,.122,base);
     if(k%4===0){
       box(steel,0,1.87,.21,1.82,.031,.031,g);
-      for(let j=-2;j<=2;j++){
-        const u=.352*j,c=colors[(j+k+2)%7];
+      // Give each sleeve its own space, including its rotated corners.
+      for(let j=0;j<4;j++){
+        const u=.442*(j-1.5),c=colors[(j+k)%7];
         rod(steel,[u,1.88,.21],[u,1.72,.21],.014,g);
-        box(c,u,1.4,.21,.285,.644,.112,g);
-        box(chalk,u,1.711,.21,.114,.053,.116,g);
-        for(const a of [-1,1])box(c,u+.152*a,1.531,.21,.088,.305,.126,g).rotation.z=a*.24;
-        box(c,u,.867,.39,.301,.087,.288,g);
+        box(c,u,1.4,.21,.274,.644,.094,g);
+        box(chalk,u,1.711,.21,.114,.053,.127,g);
+        for(const a of [-1,1])box(c,u+.145*a,1.531,.21,.074,.269,.119,g).rotation.z=a*.21;
+        box(c,u,.874,.39,.327,.089,.288,g);
       }
     }else if(k%4===1){
       for(let j=0;j<3;j++){
@@ -805,7 +890,8 @@ function bazaar(kit,at,solid,detail){
       if(special){
         const [title,subtitle,ink,rim]=special;
         rod(steel,[-.91,h,.574],[-.91,2.73,.574],.027,g);
-        const board=group(-.91,2.56,1.08,g);
+        rod(steel,[-.91,2.73,.574],[-.91,2.73,1.23],.022,g);
+        const board=group(-.91,2.56,1.23,g);
         board.rotation.y=PI/2;
         box(roof,0,0,0,1.1,.68,.114,board);
         led(kit,board,[[title,ink],[subtitle,ink]],1.05,.64,rim,.069);
@@ -862,16 +948,21 @@ export function liuduqiao(kit,walls){
   ];
   for(const [i,[x,z,w,d,n,c,title]] of lots.entries()){
     const h=2.57+n*2.13,y=streetY(x,z);
-    box(c,x,y+h/2-.23,z,w,h+.46,d,root);
+    const fish=title==='干烧小黄鱼';
+    if(fish){
+      box(c,x,y+(h+2.57)/2,z,w,h-2.57,d,root);
+      const front=z-d/2;
+      fishShop(local,at(x,front,PI,root),(u,v,width,depth)=>solid(x-u,front-v,width,depth),w,d);
+    }else box(c,x,y+h/2-.23,z,w,h+.46,d,root);
     box(roof,x,y+h,z,w+.16,.157,d+.16,root);
-    solid(x,z,w,d,h);
+    if(!fish)solid(x,z,w,d,h);
     const south=z<7;
     for(const s of [-1,1]){
       const f=at(x,z+s*d/2,s>0?0:PI,root);
       f.userData.staticFrontage=true;
       upper(kit,f,w,n,i+(s===1?0:1));
       const rear=i===10?'卤 菜':i===12?'杂 货':i===14?'缝 补':'';
-      frontage(local,f,w,i,south===(s===1)?title:rear);
+      frontage(local,f,w,i,south===(s===1)?title:rear,s<0&&z>19&&z<23);
     }
     if(i===2||i===7||i===5||i===6||i===0||i===9){
       const s=i===7||i===0?-1:1;
@@ -894,20 +985,20 @@ export function liuduqiao(kit,walls){
   // Project beyond the awning with the lower edge clear of passing heads.
   for(const [x,z,s,lines,rim] of [
     [3.72,5.858,1,[['香辣花甲','#ff6345'],['现炒现卖','#ffdf45']],'#ff375b'],
-    [7.44,5.343,1,[['阿里山','#67eaff'],['蜜豆冰','#ffdc38']],'#6864ff'],
+    [8.964,5.343,1,[['阿里山','#67eaff'],['蜜豆冰','#ffdc38']],'#6864ff'],
     [-2.57,5.588,1,[['冰棒汽水','#77ffff']],'#527aff'],
-    [6.53,10.478,-1,[['烧烤','#ff6331'],['烤筋子','#ffc537']],'#ff3930']
+    [6.89,10.478,-1,[['烧烤','#ff6331'],['烤筋子','#ffc537']],'#ff3930']
   ]){
-    const board=at(x,z+s*1.08,PI/2);
+    const board=at(x,z+s*1.32,PI/2);
     const h=lines.length*.429;
-    box(roof,0,2.55,0,1.393,h+.05,.124,board);
-    led(local,group(0,2.55,0,board),lines,1.36,h,rim,.077);
-    for(const y of [2.55-h*.33,2.55+h*.33])rod(dark,[s*.68,y,0],[s*1.09,y,0],.031,board);
+    box(roof,0,3.187,0,1.393,h+.05,.124,board);
+    led(local,group(0,3.187,0,board),lines,1.36,h,rim,.077);
+    for(const y of [3.187-h*.33,3.187+h*.33])rod(dark,[s*.68,y,0],[s*1.32,y,0],.031,board);
   }
   kiosk(kit,at(-2.05,4.45,PI/2));
   solid(-1.528,4.45,1.007,2.464,1.53);
-  bambooBed(local,at(-6.4,8.929,PI));
-  solid(-6.58,8.929,2.87,.921,.53);
+  bambooBed(local,at(-5.95,8.929,PI));
+  solid(-6.13,8.929,2.87,.921,.53);
   supper(local,at(5.038,5.854),true);
   solid(5.038,6.544,2.585,1.34,1.451);
   supper(local,at(8.144,5.344),false);
