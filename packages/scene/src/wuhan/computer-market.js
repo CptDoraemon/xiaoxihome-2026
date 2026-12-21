@@ -1,3 +1,4 @@
+import {computer} from '../hankou/desktop.js';
 import {roofscape} from './roofscape.js';
 import {label,signFont} from './shop-sign.js';
 import {point} from './layout.js';
@@ -677,6 +678,7 @@ export function computerMarket(kit,walls,body){
     camera.lookAt(ox+look[0],base+look[1],oz+look[2]);
   }
   return {
+    computer,seat:[ox+5.97,oz-2.55,-.59],
     get active(){return view!==0},
     action,focus,lights,
     light(sun){power.value=.93-.67*sun},

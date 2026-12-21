@@ -1,0 +1,180 @@
+import {blocks} from './yard.js';
+
+const {sin,cos,PI}=Math;
+const steel=0x394456,gold=0xffb324,ivory=0xffdfa0,brick=0xad4934,tire=0x242637;
+export function freightYard(T,scene,k){
+  const {box,rod,group,cyl,rock}=k;
+  const root=group();
+  const tile=(c,x,y,z,w,h,d)=>box(c,x,y,z,w,h,d,root);
+  function stencil(text,x,y,z,w,a=0){
+    const canvas=document.createElement('canvas');
+    canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    ctx.font='bold 98px Arial, sans-serif';ctx.fillStyle='#fff3cb';ctx.textAlign='center';
+    ctx.fillText(text,256,100,490);
+    const p=k.placard(canvas,x,y,z,w,root);
+    p.rotation.y=a;
+    p.material.transparent=true;p.material.depthWrite=false;
+  }
+  tile(0xb2a59c,0,-.23,0,97,.46,69);
+  // Glass strips over the trusses and a low river barge beyond the quay.
+  tile(0x3e5763,-9,-.41,-45,26,1.68,5.4);
+  tile(0x965041,-9,.38,-45,26.3,.23,5.55);
+  tile(ivory,-19,1.72,-45,4,2.7,4.64);
+  tile(steel,-19,2.42,-45,4.05,.74,4.69);
+  for(let i=0;i<4;i++)tile(i%2?0x495a69:0x8b795e,-14+i*4.61,1.11,-45,4.42,1.43,4.45);
+  tile(0x248fbd,0,-1.4,-79,390,.12,89);
+  for(let i=0;i<164;i++)tile(i%4?0x67c6db:0xcefcff,70*sin(i*3.4),-1.32,-37-i%41,.6+i%5,.025,.08);
+  for(let i=-24;i<=24;i++){
+    const h=3+Math.abs(12*sin(i*23.4));
+    tile(i%3?0x98abba:0xb6b2ab,i*6,h/2-1,-110+i%3,5,h,8);
+  }
+  cyl(ivory,17,10,-92,.48,24,1.4,root);
+  for(let i=0;i<4;i++)cyl(i%2?steel:ivory,17,21+i,-92,1.96,.92,1.97,root);
+  cyl(steel,17,28,-92,.16,10,.3,root);
+  for(let i=-7;i<7;i++){
+    const x=i*10;
+    tile(0xbba991,x,-.6,-72,1.4,10,2.2);
+    tile(steel,x,4.5,-72,10,.52,3);
+    for(const side of [-1,1])rod(steel,[x+side*5,4,-71],[x,1.6,-71],.11,root);
+  }
+  for(let i=0;i<26;i++){
+    const a=i*5.72;
+    tile(0x887869,-46+i*3.62,.012,-32,.7,.024,.27);
+    cyl(steel,-46+i*3.62,.27,-32,.22,.52,.2,root);
+    for(const s of [-1,1]){
+      const z=-33+i*2.65,x=s*(49+sin(a));
+      cyl(0x684937,x,2,z,.14,5,.25,root);
+      rock([0x438257,0x759740,0x99aa49][i%3],x,4.6+sin(a),z,2.47,2.72,2.62,root);
+    }
+  }
+  for(const b of blocks){
+    const {kind,x,z,w,d,h,color,base:y}=b;
+    if(kind==='drum'){
+      for(const v of [z-.51,z+.51]){
+        cyl(color,x,.69,v,.496,1.38,.496,root);
+        cyl(ivory,x,.78,v,.5,.224,.5,root);
+        for(const y of [.039,.471,1.028,1.362])cyl(steel,x,y,v,.505,.034,.505,root);
+        cyl(steel,x+.161,1.389,v+.127,.072,.019,.072,root);
+      }
+    }else if(kind==='stair'){
+      for(let j=0;j<20;j++){
+        const v=z+d/2-(j+.5)*d/20;
+        tile(steel,x,h*(j+1)/20-.096,v,3,.192,d/20);
+        tile(gold,x,h*(j+1)/20-.029,v+.18,3,.058,.045);
+      }
+      for(const s of [-1,1]){
+        const u=x+s*1.47;
+        for(let j=0;j<=5;j++)tile(gold,u,1.16/2+j*h/5,z+d/2-j*d/5,.072,1.16,.072);
+        for(const rise of [.62,1.15])rod(gold,[u,rise,z+d/2],[u,h+rise,z-d/2],.055,root);
+      }
+    }else if(kind==='crate'){
+      const nx=Math.max(1,Math.round(w/1.9)),nz=Math.max(1,Math.round(d/1.9)),ny=Math.max(1,Math.round(h/1.8));
+      const W=w/nx,H=h/ny,D=d/nz;
+      for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)for(let l=0;l<ny;l++){
+        const u=b.l+(i+.5)*W,v=b.n+(j+.5)*D,t=(l+.5)*H;
+        tile((i+j+l)%2?0xb47238:0xdf9f57,u,t,v,W-.02,H-.02,D-.02);
+        for(const s of [-1,1]){
+          for(const a of [-1,1]){
+            tile(0xf0bd79,u+a*(W/2-.065),t,v+s*D/2,.125,H,.07);
+            tile(0xe3a969,u,t+s*(H/2-.074),v+a*D/2,W-.17,.133,.08);
+            if(s===1&&a===1)rod(0xf5c27c,[u-W*.45,t-a*H*.41,v+D/2],[u+W*.45,t+a*H*.41,v+D/2],.062,root);
+          }
+          rod(0xffce87,[u+s*W/2,t-H*.45,v-D*.44],[u+s*W/2,t+H*.45,v+D*.44],.076,root);
+          rod(0xeeb56f,[u-W*.44,t-H*.41,v+s*D/2],[u+W*.44,t+H*.41,v+s*D/2],.065,root);
+        }
+      }
+    }else if(kind==='truck'||kind==='tram'||kind==='fork'){
+      tile(tire,x,.55,z,w,.37,d);
+      tile(color,x,h*.49,z,w,.81,d);
+      const tram=kind==='tram',cab=tram?x:x-w*.31;
+      tile(steel,cab,h*.738,z,tram?w-.2:w*.37,h*.39,d-.2);
+      tile(color,cab,h-.073,z,tram?w:w*.42,.146,d);
+      for(const s of [-1,1]){
+        for(let i=-1;i<2;i++)tile(color,cab,h*.76,z+i*d*.43,tram?w:w*.375,h*.41,.089);
+        for(const a of [-1,1]){
+          const g=group(x+w*.33*a,.475,z+s*d*.47,root);
+          cyl(tire,0,0,0,.464,.34,.464,g).rotation.x=PI/2;
+          cyl(0xa8a9a3,0,0,s*.18,.244,.04,.244,g).rotation.x=PI/2;
+        }
+      }
+      if(!tram)tile(kind==='fork'?steel:0x6f704d,x+w*.19,h*.705,z,w*.597,h*.5,d-.06);
+      if(kind==='fork')for(const s of [-1,1])tile(steel,x-.99,1.35,z+s*.67,.15,2.7,.12);
+    }else{
+      tile(color,x,y+h*.5,z,w,h,d);
+      if(kind==='container'){
+        for(let i=b.l+.13;i<b.r;i+=.413)tile(color,i,h/2,z,.098,h-.12,d+.1);
+        for(let i=b.n+.14;i<b.s;i+=.51)tile(color,x,h/2,i,w+.115,h-.16,.092);
+        for(const s of [-1,1])tile(steel,x,h/2+s*(h/2-.08),z,w+.08,.14,d+.08);
+        if(w>d)stencil('江城港务',x,1.83,z+d/2+.068,3.6);
+      }
+      if(['wall','hall','booth','shed'].includes(kind)){
+        tile(0x93877e,x,h+.012,z,w+.136,.161,d+.138);
+        tile(0x726965,x,.273,z,w+.077,.547,d+.077);
+      }
+      if(kind==='shed'||kind==='booth'){
+        for(const s of [-1,1]){
+          tile(steel,x+s*w/2,1.61,z,.082,1.87,d*.75);
+          for(let i=-1;i<=1;i++)tile(0x79a2ab,x+s*(w/2+.053),1.73,z+d*.238*i,.049,1.34,d*.213);
+        }
+        tile(steel,x,h+.115,z,w+.51,.161,d+.51);
+      }
+      if(kind==='wall'&&Math.abs(x)===29){
+        const a=x<0?PI/2:-PI/2;
+        stencil(x<0?'西站车场':'东装卸区',x-Math.sign(x)*.35,2.04,z,4.5,-a);
+      }
+      if(kind==='hall'){
+        for(const s of [-1,1]){
+          for(const i of [-1,1])tile(steel,x+i*(w/2-.16),4,z+s*(d/2-.16),.39,8,.4);
+          if(w>d){
+            for(let j=-2;j<=2;j++)tile(0xffd493,x+j*1.35,6.72,z+s*.333,1.22,1.25,.05);
+          }
+        }
+        for(let i=0;i<16;i++){
+          const y=.72+i*.34;
+          tile(0x90402a,x,y,z,w+.024,.021,d+.024);
+          for(let j=.5+(i%2)*.44;j<Math.max(w,d);j+=.88){
+            if(w>d)tile(0x9f422e,b.l+j,y-.17,z,.015,.308,d+.019);
+            else tile(0x9f422e,x,y-.17,b.n+j,w+.019,.308,.015);
+          }
+        }
+      }
+    }
+  }
+  stencil('转 运 仓 库',0,4.52,-20.36,8,PI);
+  stencil('江 城 货 场',0,4.45,8.36,8);
+  for(const s of [-1,1]){
+    stencil('03',s*21.62,4,1,5,-s*PI/2);
+    for(const z of [-20,8])for(const x of [-13,-5.5,5.5,13]){
+      tile(steel,x,2.5,z,.195,5,.83);
+      for(let j=0;j<6;j++)tile(gold,x,.28+j*.54,z,.225,.236,.852).rotation.z=-.26;
+    }
+    for(const x of [-19,-15,-10,-5,0,5,10,15,19]){
+      if(s>0&&Math.abs(x)>15)continue;
+      tile(gold,x,4.36,-14+s*1.45,.073,1.12,.073);
+    }
+    for(const y of [4.32,4.9])tile(gold,0,y,-14+s*1.45,s>0?30:39,.084,.084);
+    for(let j=-4;j<=4;j++){
+      tile(gold,j*4.7,.015,-6+s*2,3.38,.027,.147);
+      tile(steel,j*4.7,8.41,-6,.26,.34,28);
+      for(let i=-3;i<4;i++)rod(steel,[j*4.7,8.42,-6+i*4],[j*4.7,9.74,-4+i*4],.103,root);
+    }
+    tile(0x627082,0,9.81,-6+s*8.6,45,.26,11.36);
+    tile(steel,0,8.44,-6+s*6,45,.25,.29);
+    tile(gold,0,10,-27+s*3,24,.84,.83);
+    tile(gold,s*10,10,-27,1.2,.96,7.14);
+    for(const x of [-14,0,14]){
+      const z=-6+s*6;
+      cyl(steel,x,7.63,z,.035,1.62,.035,root);
+      cyl(steel,x,6.84,z,.24,.43,.61,root);
+      cyl('!#ffe2a0',x,6.599,z,.51,.06,.51,root);
+    }
+    for(const x of [-15,0,15])tile(0xffce43,x,.013,26+s*2.2,9,.023,.127);
+  }
+  tile(gold,0,10.45,-27,3,1.13,8.5);
+  for(const s of [-1,1])rod(tire,[s*.41,10,-27],[s*.41,6,-27],.049,root);
+  tile(gold,0,6,-27,1.17,.87,.8);
+  tile(0x958e85,0,6,26,99,.78,7);
+  for(const s of [-1,1])tile(gold,0,6.97,26+3.34*s,99,.15,.13);
+  for(let i=-8;i<=8;i++)for(const s of [-1,1])tile(steel,i*6,6.72,26+3.34*s,.11,.72,.11);
+}

@@ -1160,3 +1160,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Refined the red double-decker and turquoise trolleybus shells and built separate on-board geometry with open windows, seats, lighting, handrails, a fare reader and dashboard. C or jump cycles three Route 1 views and four Route 64 views. No API changes.
 - Reviewed windshield, aisle, exterior and soup close-ups in the built-in browser. Tested view cycling, transfers, requested stops and the double-decker roof.
+
+## Hankou Action - local cafe game
+- Added the Tangren computer landmark. The cafe desktop ships inside Wuhan. Only the launch action imports the original freight yard, FPS renderer, UI and offline simulation. The game runs on the existing WebGL canvas and animation loop. No new page API or multiplayer traffic.
+- Direct Wuhan visits skip Toronto render warm-up. Launch releases Wuhan and the Toronto geometry and texture GPU uploads, retaining Toronto CPU data. Leaving the desktop rebuilds Wuhan at the original computer. Switching to the page intro also tears down the session.
+- Tested two simulated five-minute matches, scoring, weapons, shop and catwalk in packages/scene/check-hankou.mjs. The full scene suite passed. Reviewed the browser cafe round trip, both teams and Toronto return. Three game cycles returned to zero geometries and textures in an isolated renderer.

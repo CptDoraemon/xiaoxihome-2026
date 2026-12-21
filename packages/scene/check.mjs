@@ -1632,6 +1632,9 @@ const scene=new T.Scene(),map=world(T,scene);
     console.log('C09 dine-in, school view, fried rice, west crossing and east water tower lane passed');
   }
   {
+    city.spawn('唐人网吧');
+    assert.ok(city.clear(city.body.position.x,city.body.position.z));
+    assert.equal(city.market.action(),'上机');
     city.spawn('H09 电脑城与网吧');
     const {market,body}=city,p=body.position,x=p.x,z=p.z;
     const camera=new T.PerspectiveCamera(63,16/9,.055,100);

@@ -132,6 +132,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     places[id+' '+name]=[x,z,dock?Math.atan2(x-dock.bank[0],z-dock.bank[1]):facing];
   }
   places['W05A 公寓']=[...suite.world(-5,-1.51),suite.yaw-PI/2];
+  places['唐人网吧']=market.seat;
   places['磨山索道']=[...travel.lift.lower,Math.PI-.31];
   places['磨山瀑布']=[123.49,41.776,.044];
   places['铁门关']=[-65.91,45.7,PI];

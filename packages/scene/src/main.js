@@ -175,7 +175,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   let free=false,transfer=null,followTram=false,driverClose=false;
   const transferEffect=portal(T,scene);
   let controller;
-  let wuhan=null,journey=null;
+  let wuhan=null,journey=null,pc=null;
   const art=loadingArt(options.loadWuhan&&options.wuhanArt,abort.signal);
   function warmArt(){
     if(!starting&&!paused&&!wuhan&&!journey)art.idle(camera.aspect<1);
@@ -241,7 +241,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     map.water.bufferHeight.value=target.height;
     resolve.resize(canvas.width,canvas.height);
     renderer.shadowMap.needsUpdate=true;
-    if(paused&&!disposed&&!lost) draw();
+    if(paused&&!disposed&&!lost&&!pc) draw();
   }
   function configure(reset=true){
     const {shadows,res:resolution,aa,stats}=ui.settings;
@@ -373,6 +373,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       }
       if(name==='铁门关'){focus.set(-63.41,1.8,50);yaw=2.85;pitch=.31;distance=20}
       if(name==='汉阳转盘'){focus.set(-91,1.6,59.92);yaw=-.6;pitch=.97;distance=29}
+      if(name==='唐人网吧'){pitch=.16;distance=10;focus.z+=.85}
       if(name==='磨山瀑布'){focus.set(122.6,-1.55,38.2);yaw=1.07;pitch=.43;distance=21}
       if(name==='磨山索道'){focus.set(103,8.9,20);yaw=1.13;pitch=.38;distance=44}
       if(name==='晴川桥'){yaw=1.21;pitch=.45;distance=28}
@@ -639,7 +640,11 @@ async function start(T,root,options,stage,abort,directWuhan){
           if(facing!==undefined){yaw=facing;pitch=.16}
         }
         else if(wuhan.hall.records.action())wuhan.hall.records.interact();
-        else if(wuhan.market.action())wuhan.market.interact();
+        else if(wuhan.market.action()){
+          const login=wuhan.market.action()==='上机';
+          wuhan.market.interact();
+          if(login)useComputer();
+        }
         else if(wuhan.snacks.action())wuhan.snacks.interact();
         else if(wuhan.quay.action())wuhan.quay.interact();
         else if(wuhan.hankou.action())wuhan.hankou.interact();
@@ -1042,6 +1047,11 @@ async function start(T,root,options,stage,abort,directWuhan){
     // Never send a negative time to the alternating aircraft schedule.
     const delta=last?Math.max(0,now-last)/1000:0,dt=Math.min(.05,delta);
     last=Math.max(last,now);
+    if(pc){
+      pc.tick(delta);
+      if(!paused&&!disposed)frame=requestAnimationFrame(tick);
+      return;
+    }
     if(journey||wuhan){
       if(journey)advanceFlight(Math.min(delta,.25));
       else updateWuhan(dt,delta);
@@ -1355,6 +1365,53 @@ async function start(T,root,options,stage,abort,directWuhan){
     distance=5;
     canvas.focus({preventScroll:true});
   }
+  function cityApi(){
+    return {T,studio,explorer,airliner,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality};
+  }
+  function useComputer(){
+    clear();
+    const seat=wuhan.body.position.clone(),heading=wuhan.body.rotation.y;
+    const session=pc=wuhan.market.computer(root,{
+      T,renderer,studio,reduced,
+      suspend(){
+        wuhan.dispose();
+        wuhan=null;
+        // Drop Toronto GPU buffers as well. Three reuploads these from the
+        // retained CPU geometry on the next Toronto draw.
+        scene.traverse(o=>{
+          if(o.isInstancedMesh)o.dispose();
+          o.geometry?.dispose();
+        });
+        for(const texture of textures)texture.dispose();
+        renderer.renderLists.dispose();
+        target.dispose();
+        renderer.shadowMap.enabled=false;
+      },
+      async leave(){
+        if(!wuhan){
+          const module=await options.loadWuhan();
+          if(session!==pc)return;
+          const restored=module.createWuhan(cityApi());
+          try{
+            restored.spawn('唐人网吧');
+            restored.body.position.copy(seat);
+            restored.body.rotation.y=heading;
+            restored.update(0,true,ui.settings.time,reduced.matches);
+            await module.prepareCity(restored,renderer,()=>session===pc&&!lost,waitForDraws,T);
+          }catch(error){restored.dispose();throw error}
+          if(session!==pc){restored.dispose();return}
+          wuhan=restored;
+          ui.region(wuhan.places);
+        }
+        wuhan.market.reset();
+        session.dispose();
+        pc=null;
+        renderer.shadowMap.enabled=shadow>0;
+        renderer.shadowMap.needsUpdate=true;
+        clear();resize();last=0;canvas.focus({preventScroll:true});
+      }
+    });
+  }
   function restoreToronto(){
     wuhan.dispose();
     wuhan=null;
@@ -1406,7 +1463,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     const tianhe=city=>({scene:city.scene,runway:city.runway,hide:[city.body,city.beacon],
       frame:(camera,aim)=>city.frame(camera,aim,false)});
     const trip=journey={overlay,caption,selection,elapsed:0,from:wuhan?tianhe(wuhan):pearson,to:wuhan?pearson:null};
-    const api={T,studio,explorer,airliner,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality};
+    const api=cityApi();
     function fail(){
       if(journey!==trip)return;
       cancelFlight();
@@ -1608,6 +1665,7 @@ async function start(T,root,options,stage,abort,directWuhan){
   on(window,'blur',clear);
   on(document,'visibilitychange',()=>{if(document.hidden){wuhan?.hall.records.reset();wuhan?.hankou.reset()}});
   on(window,'keydown',e=>{
+    if(pc)return;
     if(journey){
       if(e.code==='Escape')cancelFlight();
       return;
@@ -1739,6 +1797,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(root.inert)root.setAttribute('aria-hidden','true');
       else root.removeAttribute('aria-hidden');
       if(!root.inert||starting)return;
+      if(pc){pc.dispose();pc=null;ui.region(null);renderer.shadowMap.enabled=shadow>0}
       cancelFlight();
       if(wuhan)restoreToronto();
       clear();
@@ -1772,34 +1831,35 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(obj.material?.map)textures.add(obj.material.map);
     if(obj.material?.emissiveMap)textures.add(obj.material.emissiveMap);
   });
-  for(const texture of textures)renderer.initTexture(texture);
   configure();
-  stage('Preparing shaders…',.8);
-  await new Promise(requestAnimationFrame);
-  let deadline;
-  try{
-    await Promise.race([renderer.compileAsync(scene,camera),
-      new Promise(resolve=>{deadline=setTimeout(resolve,15000)})]);
-  }finally{clearTimeout(deadline)}
-  // compileAsync prepares materials, but buffers, vertex layouts and target-
-  // specific programs are created on first use. Exercise the real passes
-  // at simulation time zero, without starting another animation loop.
-  stage('Preparing Niagara and downtown…',.87);
-  await new Promise(requestAnimationFrame);
-  view('Niagara',true);
-  tick(0,true);
-  view('City Hall',true);
-  ui.views.value='Hiking Island';
-  tick(0,true); // Plaza reflection and shadow passes.
-  stage('Preparing the skyline…',.94);
-  await new Promise(requestAnimationFrame);
-  islandFrame();
-  yaw=Math.atan2(focus.x,focus.z);
-  tick(0,true); // Same distance and detail levels as the first orbit.
-  stage('Almost there…',.98);
-  await waitForDraws(context);
-  view('Hiking Island',true);
-  if(directWuhan){
+  if(!directWuhan){
+    for(const texture of textures)renderer.initTexture(texture);
+    stage('Preparing shaders…',.8);
+    await new Promise(requestAnimationFrame);
+    let deadline;
+    try{
+      await Promise.race([renderer.compileAsync(scene,camera),
+        new Promise(resolve=>{deadline=setTimeout(resolve,15000)})]);
+    }finally{clearTimeout(deadline)}
+    // compileAsync prepares materials, but buffers, vertex layouts and target-
+    // specific programs are created on first use. Exercise the real passes
+    // at simulation time zero, without starting another animation loop.
+    stage('Preparing Niagara and downtown…',.87);
+    await new Promise(requestAnimationFrame);
+    view('Niagara',true);
+    tick(0,true);
+    view('City Hall',true);
+    ui.views.value='Hiking Island';
+    tick(0,true); // Plaza reflection and shadow passes.
+    stage('Preparing the skyline…',.94);
+    await new Promise(requestAnimationFrame);
+    islandFrame();
+    yaw=Math.atan2(focus.x,focus.z);
+    tick(0,true); // Same distance and detail levels as the first orbit.
+    stage('Almost there…',.98);
+    await waitForDraws(context);
+    view('Hiking Island',true);
+  }else{
     stage('Loading Wuhan…',.99);
     await depart('shortcut');
   }
@@ -1814,6 +1874,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       if(paused||disposed)return;
       wuhan?.hankou.reset();
       wuhan?.hall.records.reset();
+      pc?.pause();
       paused=true;ui.setPaused(true);art.cancel();
       clear();
       cancelAnimationFrame(frame);
@@ -1830,6 +1891,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     dispose(){
       if(disposed)return;
       disposed=true;
+      pc?.dispose();pc=null;
       cancelFlight();
       if(wuhan){ui.region(null);wuhan.dispose()}
       cancelAnimationFrame(frame);
