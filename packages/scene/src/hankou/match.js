@@ -1,5 +1,21 @@
 import {starts,blocks,ray,trace,clear,move,floor} from './yard.js';
 
+export const respawnSeconds=3;
+
+// Prefer falling backwards, but turn away from crates and catwalk edges.
+function fallTurn(b){
+  const y=floor(b.x,b.z,b.y);
+  for(const angle of [0,.68,-.68,1.36,-1.36,2.04,-2.04,PI]){
+    let free=true;
+    for(const d of [.55,1.12,1.72]){
+      const x=b.x+sin(b.yaw+angle)*d,z=b.z+cos(b.yaw+angle)*d;
+      if(Math.abs(floor(x,z,y)-y)>.2||!clear(x,z,y,.32,.62)){free=false;break}
+    }
+    if(free)return angle;
+  }
+  return 0;
+}
+
 export const weapons=[
   ['手枪',0,12,28,.21,1.25,.011],
   ['微冲',1300,30,20,.076,1.75,.021],
@@ -98,7 +114,7 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       }
     }
     const best=candidates.sort((a,b)=>b.value-a.value)[0];
-    Object.assign(a,{x:best.x,z:best.z,y:0,vy:0,hp:100,armor:75,dead:0,shield:1.8,grounded:true,
+    Object.assign(a,{x:best.x,z:best.z,y:0,vy:0,hp:100,armor:75,dead:0,turn:0,shield:1.8,grounded:true,
       yaw:a.team?PI/2:-PI/2,pitch:0,crouch:false,moving:false,gun:a.primary??0,ammo:weapons.map(w=>w.mag),
       reserve:weapons.map(w=>3*w.mag),reload:0,cool:0,kick:0,zoom:false,flash:0,think:random()*.29,
       route:[],target:null,wait:.47,refresh:0,lane:[0,-24,0,14,28][a.id%5],age:0});
@@ -119,15 +135,16 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
     equip(id);
     return true;
   }
-  function damage(a,b,power,head=false){
+  function damage(a,b,power,head=false,impact=null){
     if(a.team===b.team||b.hp<=0||b.shield>0)return;
     const absorb=Math.min(b.armor,Math.round(power*.22));
     b.armor-=absorb;
     b.hp=Math.max(0,b.hp-power+absorb);
+    if(b.id)emit('blood',impact??{x:b.x,y:b.y+1.2,z:b.z});
     if(!a.id)hit=.16;
     if(!b.id)hurt=.31;
     if(b.hp)return;
-    b.dead=3;b.deaths++;b.zoom=false;
+    b.turn=fallTurn(b);b.dead=respawnSeconds;b.deaths++;b.zoom=false;
     b.money+=300;a.kills++;a.money+=600;score[a.team]++;
     feed.unshift({from:a.name,to:b.name,team:a.team,head,ttl:4});
     feed.length=Math.min(3,feed.length);
@@ -168,7 +185,7 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
         const d=ray(x,y,z,1/(dx||1e-9),1/(dy||1e-9),1/(dz||1e-9),b.x-.37,b.x+.37,b.y,b.y+height(b)+.25,b.z-.37,b.z+.37);
         if(d<best){best=d;target=b;head=y+dy*d>b.y+height(b)-.21}
       }
-      if(target)damage(a,target,w.damage*(head&&id!==6?4:1),head);
+      if(target)damage(a,target,w.damage*(head&&id!==6?4:1),head,{x:x+dx*best,y:y+dy*best,z:z+dz*best});
       if(!i&&id!==6)emit('trail',{a,x,y,z,dx,dy,dz,d:best});
     }
     if(id!==6)a.kick=Math.min(.1,a.kick+(id===2?.034:.023));

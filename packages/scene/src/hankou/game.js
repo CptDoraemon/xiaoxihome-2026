@@ -134,6 +134,7 @@ export function openGame(api){
   }
   function scope(){if(m.me.gun===4&&!m.me.dead&&!m.me.reload)m.me.zoom=!m.me.zoom}
   function look(dx,dy){
+    if(m.me.dead)return;
     const a=m.me,k=(a.zoom?.0013:.0031)*(touch?1.55:1);
     a.yaw-=dx*k;a.pitch=clamp(a.pitch-dy*k,-1.4,1.4);
   }
@@ -281,7 +282,8 @@ export function openGame(api){
     input.jump=input.tap=false;
     if(m.ended){over();return}
     world.draw(m,delta);
-    $('#shade').style.opacity=m.hurt*2.4;
+    $('#shade').style.opacity=max(m.hurt*2.6,m.me.dead?.48:0);
+    $('#cross').hidden=!!m.me.dead;
     $('#cross').classList.toggle('hit',!!m.hit);
     if(elapsed>=.09||dirty){renderHud();elapsed=0;dirty=false}
   }

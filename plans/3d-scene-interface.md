@@ -646,3 +646,8 @@ version and gets a line in the change log below.
 
 - The playable monitor displays a small canvas version of the cafe desktop. The arena still loads only on launch. Outside pointer lock, mouse movement over the play surface turns the view without a press. Touch retains drag controls. No page API changes.
 - Two offline matches and eight simulated input cases passed for locked and unlocked motion, held and released buttons, play and menu.
+
+## Hankou Action - impact and fall feedback
+
+- Added pooled low-poly impact droplets, peripheral damage marks and a grounded first-person fall. Defeated runners remain visible until respawn and prefer clear landing space. Reduced motion disables spray and camera roll. No page API or balance changes.
+- Verified spawn protection and respawn in the match suite. Checked camera height, roll reset, particle capacity, expiry and disposal with Three.js and a stub renderer.

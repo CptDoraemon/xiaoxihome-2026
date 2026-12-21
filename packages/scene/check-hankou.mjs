@@ -51,6 +51,24 @@ for(const team of [0,1]){
   for(let i=0;i<700;i++)m.step(1/60);
   assert.equal(m.players[2].y,3.8,'Bot reaches catwalk');
 }
+{
+  const hits=[];
+  const m=match({random:()=>.5,emit:(type,p)=>{if(type==='blood')hits.push(p)}});
+  const a=m.me,b=m.players[5];
+  Object.assign(a,{x:0,z:-5,yaw:0,gun:0,cool:0});
+  Object.assign(b,{x:0,z:-6.4,hp:1});
+  m.step(.01,{fire:true});
+  assert.equal(hits.length,0,'Spawn protection');
+  a.cool=0;b.shield=0;
+  m.step(.01,{fire:true});
+  assert.equal(hits.length,1);
+  assert.ok(Number.isFinite(hits[0].x+hits[0].y+hits[0].z+b.turn));
+  assert.ok(b.dead>2.9);
+  for(let i=0;i<185;i++)m.step(1/60);
+  assert.equal(b.dead,0);
+  assert.equal(b.hp,100);
+  assert.equal(b.turn,0);
+}
 for(const id of [0,1,2,3,4,5,6]){
   const m=match({random}),a=m.me,b=m.players[5];
   Object.assign(a,{x:0,z:-5,yaw:0,gun:id,cool:0});

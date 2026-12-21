@@ -1,8 +1,42 @@
 import {freightYard} from './scenery.js';
-import {weapons} from './match.js';
+import {floor} from './yard.js';
+import {weapons,respawnSeconds} from './match.js';
 
 const {sin,cos,PI}=Math;
 const navy=0x173350,dark=0x222735,gunmetal=0x43485a;
+
+function collapse(a){
+  if(!a.dead)return 0;
+  const t=Math.min(1,(respawnSeconds-a.dead)/.58);
+  return t*t*(3-2*t);
+}
+
+// One dynamic batch shared by all impacts, including shotgun pellets.
+function droplets(T,scene){
+  const pool=Array.from({length:80},()=>({life:0}));
+  const mesh=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xb11318}),pool.length);
+  const matrix=new T.Matrix4();
+  mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
+  let cursor=0;
+  function splash(p){
+    for(let i=0;i<10;i++){
+      const angle=i*2.4+cursor*.13,speed=1.1+(i%4)*.55;
+      Object.assign(pool[cursor++%pool.length],p,{life:.32,vx:sin(angle)*speed,vz:cos(angle)*speed,vy:2.5-i*.43});
+    }
+  }
+  function draw(dt){
+    let n=0;
+    for(const p of pool){
+      if(p.life<=0||(p.life-=dt)<=0)continue;
+      p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt-6*dt*dt;p.vy-=12*dt;
+      const r=.055*Math.min(1,p.life*6);
+      mesh.setMatrixAt(n++,matrix.makeScale(r,r*1.45,r).setPosition(p.x,p.y,p.z));
+    }
+    mesh.visible=n>0;mesh.count=n;
+    if(n)mesh.instanceMatrix.needsUpdate=true;
+  }
+  return {splash,draw};
+}
 
 function runner(k,team){
   const {group,box,cyl,rock}=k,g=group(),color=team?0xb7362b:0x196ace;
@@ -112,12 +146,14 @@ export function arena({T,studio,renderer,reduced}){
   });
   let index=0;
   k.finish();v.finish();
+  const blood=droplets(T,scene);
   // The static shadow atlas is drawn once. Moving objects don't leave ghosts.
   for(const {g} of units)g.traverse(o=>o.castShadow=false);
   for(const g of [...traces,grenade,burst])g.traverse(o=>o.castShadow=false);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.needsUpdate=true;
   function effect(type,b){
+    if(type==='blood'&&!reduced.matches)blood.splash(b);
     if(type==='trail'){
       const g=traces[index++%traces.length],s=Math.min(4,b.d*.38);
       g.position.set(b.x+b.dx*b.d*.68,b.y+b.dy*b.d*.68,b.z+b.dz*b.d*.68);
@@ -131,18 +167,26 @@ export function arena({T,studio,renderer,reduced}){
     const aspect=renderer.domElement.width/renderer.domElement.height;
     camera.aspect=lens.aspect=aspect;
     camera.fov=a.zoom?26:Math.min(89,66/Math.min(1,aspect));
-    camera.position.set(a.x,a.y+(a.dead?.51:a.crouch?1.06:1.61),a.z);
-    camera.rotation.set(a.pitch+a.kick,a.yaw,0,'YXZ');
+    const down=a.id===0?collapse(a):0;
+    const eye=a.id===undefined?.51:a.crouch?1.06:1.61;
+    const ground=down?floor(a.x,a.z,a.y):a.y;
+    camera.position.set(a.x,a.y+eye+(ground+.32-a.y-eye)*down,a.z);
+    camera.rotation.set((a.pitch+a.kick)*(1-down)+.11*down,a.yaw,reduced.matches?0:-.54*down,'YXZ');
+    blood.draw(dt);
     camera.updateProjectionMatrix();lens.updateProjectionMatrix();
     for(const b of m.players){
       const {g,legs,mark,flash}=units[(b.id+(a.team?5:0))%10];
-      g.visible=b.id!==0&&!b.dead;
+      g.visible=b.id!==0;
       if(!g.visible)continue;
-      g.position.set(b.x,b.y,b.z);g.rotation.y=b.yaw;
-      mark.visible=b.team===a.team;
-      mark.rotation.y=a.yaw-b.yaw;flash.visible=!!b.flash&&!reduced.matches;
-      legs[0].rotation.x=b.moving?sin(b.age*12)*.62:0;
-      legs[1].rotation.x=-legs[0].rotation.x;
+      const fall=collapse(b),bend=sin(PI*fall);
+      const y=fall?floor(b.x,b.z,b.y):b.y;
+      g.position.set(b.x,b.y+(y+.33-b.y)*fall,b.z);
+      g.rotation.set(PI*.5*fall,b.yaw+b.turn*Math.min(1,fall*2),0,'YXZ');
+      mark.visible=!b.dead&&b.team===a.team;
+      mark.rotation.y=a.yaw-b.yaw;flash.visible=!b.dead&&!!b.flash&&!reduced.matches;
+      const stride=b.moving?sin(b.age*12)*.62*(1-fall):0;
+      legs[0].rotation.x=stride+.95*bend+.18*fall;
+      legs[1].rotation.x=-stride+.67*bend;
     }
     for(const g of [...traces,burst]){
       g.userData.life=(g.userData.life||0)-dt;
