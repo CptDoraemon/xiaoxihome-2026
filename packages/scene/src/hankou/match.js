@@ -30,6 +30,7 @@ function routes(){
     if(b&&clear((a.x+b.x)/2,(a.z+b.z)/2,0,.41))a.edges.push(b);
   }
   function closest(a){
+    if(a.y>3.4&&Math.abs(a.z+14)<1.6)return deck[Math.min(36,Math.max(0,Math.round(a.x)+18))];
     const exact=nodes.get(Math.round(a.x)*100+Math.round(a.z));
     if(exact)return exact;
     let best=Infinity,found;
@@ -39,9 +40,25 @@ function routes(){
     }
     return found;
   }
+  // Link each foot of the staircase to the catwalk, keeping the deck
+  // and the floor underneath it as distinct navigable surfaces.
+  const deck=[];
+  for(let x=-18;x<=18;x++){
+    const next={x,z:-14,edges:[],upper:true};
+    if(deck.length){next.edges.push(deck.at(-1));deck.at(-1).edges.push(next)}
+    deck.push(next);
+  }
+  for(const end of [deck[0],deck.at(-1)]){
+    let prev=end;
+    for(let z=-13;z<=-4;z++){
+      const next=z===-4?nodes.get(end.x*100+z):{x:end.x,z,edges:[],upper:true};
+      prev.edges.push(next);next.edges.push(prev);
+      prev=next;
+    }
+  }
   let tag=0;
   return (a,b)=>{
-    const start=closest(a),goal=closest(b),q=[start];
+    const start=closest(a),goal=b.upper?deck[18]:closest(b),q=[start];
     start.prev=null;start.tag=++tag;
     for(let i=0;i<q.length;i++){
       const v=q[i];
@@ -165,8 +182,8 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       a.target=target;
       if(!target&&(a.refresh<=0||!a.route.length)){
         const enemies=players.filter(b=>b.hp&&a.team!==b.team);
-        const dest=a.age<6?{x:0,z:a.lane}:enemies[Math.floor(random()*enemies.length)]??{x:0,z:0};
-        a.route=route(a,dest);a.refresh=2.8+random();
+        const dest=a.id%5===2&&a.age<13?{upper:true}:a.age<6?{x:0,z:a.lane}:enemies[Math.floor(random()*enemies.length)]??{x:0,z:0};
+        a.route=route(a,dest);a.refresh=dest.upper?14:2.8+random();
       }
     }
     const b=a.target;
@@ -176,9 +193,9 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       a.wait-=dt;
       if(a.wait<=0)fire(a);
       const shift=sin(2*a.age+a.id)*dt*1.65;
-      move(a,cos(a.yaw)*shift,-sin(a.yaw)*shift);
+      if(a.y<.2)move(a,cos(a.yaw)*shift,-sin(a.yaw)*shift);
     }else{
-      while(a.route.length&&range(a,a.route.at(-1))<.21)a.route.pop();
+      while(a.route.length&&range(a,a.route.at(-1))<.36)a.route.pop();
       const next=a.route.at(-1);
       if(!next)return;
       a.pitch=0;a.yaw=atan2(a.x-next.x,a.z-next.z);
@@ -247,6 +264,11 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       }
     }
   }
-  return {players,me,score,feed,bombs,step,buy,equip,reload,emit,
+  // Keep the HUD and input layer independent of the local simulation.
+  function snapshot(){
+    return {remaining,score:[...score],players:players.map(({id,team,x,y,z,yaw,pitch,gun,hp,armor,kills,deaths,dead})=>
+      ({id,team,x,y,z,yaw,pitch,gun,hp,armor,kills,deaths,dead}))};
+  }
+  return {players,me,score,feed,bombs,step,buy,equip,reload,snapshot,
     get hit(){return hit},get hurt(){return hurt},get ended(){return ended},get remaining(){return remaining}};
 }

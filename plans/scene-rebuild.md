@@ -1165,3 +1165,8 @@ Append implementation results, browser observations, test coverage and the next 
 - Added the Tangren computer landmark. The cafe desktop ships inside Wuhan. Only the launch action imports the original freight yard, FPS renderer, UI and offline simulation. The game runs on the existing WebGL canvas and animation loop. No new page API or multiplayer traffic.
 - Direct Wuhan visits skip Toronto render warm-up. Launch releases Wuhan and the Toronto geometry and texture GPU uploads, retaining Toronto CPU data. Leaving the desktop rebuilds Wuhan at the original computer. Switching to the page intro also tears down the session.
 - Tested two simulated five-minute matches, scoring, weapons, shop and catwalk in packages/scene/check-hankou.mjs. The full scene suite passed. Reviewed the browser cafe round trip, both teams and Toronto return. Three game cycles returned to zero geometries and textures in an isolated renderer.
+
+## Hankou Action - gallery routes and touch selection
+
+- Connected the overhead walkway and ground routes for bots without merging the two heights. Added touch weapon buttons, a match snapshot for future integration and a return to the cafe desktop on frame failure.
+- Checked bot ascent in isolation, completed a match on each side and verified that the score snapshot is detached. Physical phone performance and pointer-lock support vary by device and remain to be measured. No page interface changes.

@@ -38,7 +38,18 @@ for(const team of [0,1]){
   assert.ok(m.score.every(n=>n>0));
   assert.equal(m.score[0]+m.score[1],m.players.reduce((n,p)=>n+p.deaths,0));
   assert.equal(a.primary,3);
+  const state=m.snapshot();
+  assert.equal(state.players.length,10);
+  assert.ok(state.players.every(p=>Number.isFinite(p.x+p.y+p.z)));
+  state.score[0]=-1;
+  assert.ok(m.score[0]>=0);
   console.log('5v5 full match',team,m.score,a.deaths);
+}
+{
+  const m=match({random:()=>.36});
+  for(const a of m.players)if(a.id!==2)a.dead=120;
+  for(let i=0;i<700;i++)m.step(1/60);
+  assert.equal(m.players[2].y,3.8,'Bot reaches catwalk');
 }
 for(const id of [0,1,2,3,4,5,6]){
   const m=match({random}),a=m.me,b=m.players[5];

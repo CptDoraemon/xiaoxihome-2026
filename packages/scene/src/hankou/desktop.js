@@ -61,7 +61,15 @@ export function computer(root,api){
   },{signal:controller.signal});
   desktop();
   return {
-    tick(dt){running?.tick(dt)},
+    tick(dt){
+      if(!running)return;
+      try{running.tick(dt)}
+      catch(error){
+        console.warn('Hankou session',error);
+        desktop();
+        shadow.querySelector('output').textContent='游戏异常结束，可以重新启动或起身';
+      }
+    },
     pause(){running?.pause()},
     dispose(){
       closed=true;

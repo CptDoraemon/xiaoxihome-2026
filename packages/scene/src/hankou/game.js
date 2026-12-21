@@ -68,7 +68,7 @@ export function openGame(api){
     card.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
   }
   const btn=(id,label,c='')=>'<button class="'+c+'" data-id="'+id+'">'+label+'</button>';
-  const instructions=touch?'左边移动 · 右侧滑动瞄准 · 按住射击可拖动 · 双击空白处换枪 · 狙击枪可开镜':controls;
+  const instructions=touch?'左边移动 · 右侧滑动瞄准 · 按住射击可拖动 · 点选武器 · 狙击枪可开镜':controls;
   function menu(){
     page('menu',`<small>HANKOU   /   LAN   2006</small><h2>汉口行动</h2>
       <p>江城货场　 /　 5 对 5　 /　 团队死斗</p>
@@ -92,7 +92,11 @@ export function openGame(api){
   }
   function shop(){
     const a=m.me;
-    if(!a.dead&&a.age>12){if(state==='play')message('下次复活时可购买');else page('later','<h3>购买时间已过</h3><p>下次复活时可购买。</p>'+btn('resume','继续游戏'));return}
+    if(!a.dead&&a.age>12){
+      if(state==='play')message('下次复活时可购买');
+      else page('later','<h3>购买时间已过</h3><p>下次复活时可购买。</p>'+btn('resume','继续游戏'));
+      return;
+    }
     page('shop','<div class="top"><h3>购买装备</h3><strong class="gold">¥ '+a.money+'</strong></div><p>自带手枪、匕首和一枚手雷。已购主武器本局保留。</p><div class="grid">'+weapons.filter(w=>w.cost).map(w=>{
       const owned=w.id===a.primary||w.id===7&&a.grenades;
       return '<button data-id="gun'+w.id+'" '+(owned||a.money<w.cost?'disabled':'')+'>'+w.name+'<span>'+(owned?'已装备':'¥'+w.cost)+'</span></button>';
@@ -104,7 +108,7 @@ export function openGame(api){
     ttl=elapsed=0;shop();
   }
   function resume(){
-    clear();state='play';hud.hidden=false;panel.hidden=true;
+    clear();state='play';hud.hidden=false;panel.hidden=true;renderHud();
     play.focus({preventScroll:true});
     if(!audio&&window.AudioContext)try{audio=new AudioContext()}catch{}
     audio?.resume().catch(()=>{});
@@ -133,6 +137,8 @@ export function openGame(api){
     const a=m.me,k=(a.zoom?.0013:.0031)*(touch?1.55:1);
     a.yaw-=dx*k;a.pitch=clamp(a.pitch-dy*k,-1.4,1.4);
   }
+  // A denied pointer lock still allows drag-to-look without firing.
+  on(play,'mousedown',e=>{if(e.button===1)e.preventDefault()});
   on(document,'pointerlockchange',()=>{
     const now=document.pointerLockElement===play||shadow.pointerLockElement===play;
     if(locked&&!now&&state==='play')pause();
@@ -162,7 +168,10 @@ export function openGame(api){
     if(e.code.startsWith('Digit'))m.equip([null,m.me.primary??0,0,6,7][Number(e.code.at(-1))]);
   });
   on(window,'keyup',e=>{key.delete(e.code);if(e.code==='Tab')$('#board').hidden=true});
-  let lastTap=0;
+  on($('#weapons'),'click',e=>{
+    const id=e.target.closest('[data-gun]')?.dataset.gun;
+    if(id!==undefined&&state==='play')m.equip(Number(id));
+  });
   on(shadow,'pointerdown',e=>{
     if(state!=='play')return;
     const el=e.target.closest('[data-k],#stick,#play');
@@ -173,8 +182,7 @@ export function openGame(api){
     if(k==='play'&&e.pointerType==='mouse')lock();
     if(!locked)try{el.setPointerCapture(e.pointerId)}catch{}
     drag.set(e.pointerId,{k,x:e.clientX,y:e.clientY});
-    if(k==='fire'||k==='play'&&e.pointerType==='mouse')input.tap=input.fire=true;
-    if(k==='play'&&e.pointerType==='touch'){if(e.timeStamp-lastTap<260)cycle();lastTap=e.timeStamp}
+    if(k==='fire'||k==='play'&&e.pointerType==='mouse'&&e.button===0)input.tap=input.fire=true;
     if(k==='cycle')cycle();
     if(k==='scope')scope();
     if(k==='reload')m.reload();
@@ -235,7 +243,12 @@ export function openGame(api){
     $('#ammo').innerHTML=(a.gun<6?a.ammo[a.gun]+' / '+a.reserve[a.gun]:'')+' <b>'+w.name+'</b>';
     $('#feed').innerHTML=m.feed.filter(f=>f.ttl>0).map(f=>'<div><span class="'+(f.team?'red':'blue')+'">'+f.from+'</span> '+(f.head?'◎':'›')+' '+f.to+'</div>').join('');
     $('#notice').textContent=a.dead?'复活倒计时 '+Math.ceil(a.dead):a.reload?'换弹中…':ttl>0?hint:a.shield?'出生保护':'';
-    $('#weapons').innerHTML=[a.primary,0,6,a.grenades?7:null].map((id,i)=>id===null?'':'<em class="'+(id===a.gun?'gold':'')+'">'+(i+1)+'　'+weapons[id].name+'</em>').join('');
+    const loadout=[a.primary,0,6,a.grenades?7:null];
+    const slots=$('#weapons'),stamp=loadout.join(',')+'/'+a.gun;
+    if(slots.dataset.loadout!==stamp){
+      slots.dataset.loadout=stamp;
+      slots.innerHTML=loadout.map((id,i)=>id===null?'':'<button data-gun="'+id+'" class="'+(id===a.gun?'gold':'')+'">'+(touch?'':(i+1)+'　')+weapons[id].name+'</button>').join('');
+    }
     $('#buy').hidden=!a.dead&&a.age>12;
     $('[data-k=scope]').hidden=a.gun!==4;
     $('#scope').hidden=!a.zoom;
