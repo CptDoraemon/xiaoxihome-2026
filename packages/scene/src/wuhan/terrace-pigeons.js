@@ -4,7 +4,7 @@ const {sin,cos,PI,atan2}=Math;
 // flock in one dynamic batch so the wings cost no extra draw calls.
 export function terracePigeons(T,scene,suite,bund){
   const {smoothstep,lerp}=T.MathUtils;
-  const perches=[[-2.04,-1.37],[-.94,-2.36],[-2.04,-.55],[.11,-2.36],[1.14,-2.36]];
+  const perches=[[-3.54,-1.28],[-2.34,-2.36],[-3.54,-.49],[.11,-2.36],[1.14,-2.36]];
   const birds=perches.map(([u,v],i)=>{
     const [x,z]=suite.world(u,v),s=31.7+i*1.37;
     const start=new T.Vector3(x,suite.floor+suite.rise+.963,z);

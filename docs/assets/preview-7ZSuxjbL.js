@@ -1,0 +1,1 @@
+import{init as e}from"./standard-key_XJL9.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

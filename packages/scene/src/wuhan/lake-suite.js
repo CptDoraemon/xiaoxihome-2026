@@ -271,7 +271,7 @@ export function lakeSuite(kit,body,base,night){
   return {
     floor,x,z,rise,world,yaw,
     arrive(){
-      const [X,Z]=world(-1.67,-2.02);
+      const [X,Z]=world(west+.31,back+.26);
       level='roof';
       pos.set(X,floor+rise,Z);
     },

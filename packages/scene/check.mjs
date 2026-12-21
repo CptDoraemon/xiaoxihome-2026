@@ -913,6 +913,8 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(Math.hypot(a-p.x,b-p.z)<.005,'W05 blocked '+[u,v,p.x-suite.x,p.z-suite.z]);
     };
     const heading=city.arrive();
+    const [cx,cz]=suite.world(-3.54,-2.36);
+    assert.ok(Math.hypot(cx-p.x,cz-p.z)<.33,'Walk starts inside the corner');
     assert.ok(suite.active&&suite.clear(p.x,p.z));
     assert.equal(p.y,suite.floor+suite.rise);
     for(const aspect of [16/9,9/16]){
@@ -980,6 +982,11 @@ const scene=new T.Scene(),map=world(T,scene);
       const lens=new T.PerspectiveCamera(63,aspect);
       city.opening(lens,3.599);
       lens.updateMatrixWorld();
+      for(const [u,v] of [[-3.54,-2.36],[-3.54,1.476],[3.102,-2.36]]){
+        const [x,z]=suite.world(u,v);
+        const rail=new T.Vector3(x,p.y+.965,z).applyMatrix4(lens.matrixWorldInverse);
+        assert.ok(rail.y<rail.z*Math.tan(lens.fov*Math.PI/360),'Rooftop rail below frame');
+      }
       const sun=city.water.solar.value.clone().transformDirection(lens.matrixWorldInverse);
       assert.ok(sun.z<0&&Math.abs(sun.applyMatrix4(lens.projectionMatrix).x)<.0001,'Centered sunset');
     }
@@ -2267,6 +2274,8 @@ const scene=new T.Scene(),map=world(T,scene);
       });
       return count;
     };
+    const tv=city.scene.getObjectByName('龟山电视塔');
+    assert.ok(tv.getObjectByName('Guishan antenna').isLine);
     const arch=city.scene.getObjectByName('晴川桥');
     const hangers=arch.getObjectByName('Qingchuan hangers');
     assert.equal(hangers.geometry.attributes.position.count,44);
@@ -2274,6 +2283,9 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(ribs.reduce((n,m)=>n+m.count,0),166);
     for(const mobile of [false,true]){
       drawCount(115,18,33,mobile);
+      tv.traverse(m=>{
+        if(m.isInstancedMesh)assert.ok(m.count===m.instanceMatrix.count&&camera.layers.test(m.layers),'Distant mast retained');
+      });
       assert.ok(ribs.every(m=>m.count===m.instanceMatrix.count&&camera.layers.test(m.layers)));
     }
     const interiors=[];

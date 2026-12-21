@@ -75,7 +75,7 @@ export function distanceDetail({T,scene}){
     }
     if(!mesh.isMesh||!mesh.frustumCulled||mesh.layers.mask!==1)return;
     for(let g=mesh;g;g=g.parent){
-      if(g.userData.furnishings||['红纸碗','Yangtze main span','Island explorer','民众乐园轿厢','Route 1','Route 64','武汉轮渡','电车前窗','64 路二楼前排'].includes(g.name))return;
+      if(g.userData.keepSilhouette||g.userData.furnishings||['红纸碗','Yangtze main span','Island explorer','民众乐园轿厢','Route 1','Route 64','武汉轮渡','电车前窗','64 路二楼前排'].includes(g.name))return;
     }
     if(mesh.material.map&&mesh.geometry.type==='PlaneGeometry'){
       if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();

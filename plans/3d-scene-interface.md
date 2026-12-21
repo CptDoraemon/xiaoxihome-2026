@@ -651,3 +651,8 @@ version and gets a line in the change log below.
 
 - Added pooled low-poly impact droplets, peripheral damage marks and a grounded first-person fall. Defeated runners remain visible until respawn and prefer clear landing space. Reduced motion disables spray and camera roll. No page API or balance changes.
 - Verified spawn protection and respawn in the match suite. Checked camera height, roll reset, particle capacity, expiry and disposal with Three.js and a stub renderer.
+
+## Guishan skyline and rooftop Walk arrival
+
+- Keep the TV mast and beacon at distance, with a depth-tested centerline for narrow antenna segments. Moved the Wuchang Walk arrival to the river-facing terrace corner and shifted nearby pigeon perches. The existing shot tracks the new anchor with unchanged sunset bearing, pitch and timing.
+- Full scene checks passed including distant tower instances on both detail settings, rail clearance and sunset centering at four aspect ratios, opening continuity, pigeon replay and the route out. No page API changes.

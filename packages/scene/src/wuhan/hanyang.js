@@ -98,6 +98,7 @@ export function hanyang(kit,walls){
   const {T,group,cyl,box,ball}=kit;
   const tower=group(tx,base,tz);
   tower.name='龟山电视塔';
+  tower.userData.keepSilhouette=true;
   walls.push([tx,tz,2,2,base+1.8],[tx,tz,.68,.68,observationY]);
   const glass=0x263e55,trim=0xa9b8bb;
   function band(y,r,h,color){
@@ -138,6 +139,13 @@ export function hanyang(kit,walls){
   band(ring+1.75,.53,.16,trim);
   band(ring+3,.23,2.52,cream);
   for(let i=0;i<9;i++)band(ring+4.36+i*.275,.092-i*.006,.28,i%2?cream:0xca4939);
+  // A depth-tested core holds the mast together below one pixel in width.
+  const core=new T.BufferGeometry().setFromPoints([
+    new T.Vector3(0,ring+1.75,0),new T.Vector3(0,ring+6.66,0)
+  ]);
+  const antenna=new T.Line(core,new T.LineBasicMaterial({color:0x994637}));
+  antenna.name='Guishan antenna';
+  tower.add(antenna);
   ball('!#ff4533',0,ring+6.66,0,.083,.083,.083,tower);
   const lights=group(0,0,0,tower);
   for(const i of [-1,0,1]){
