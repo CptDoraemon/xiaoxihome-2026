@@ -196,18 +196,19 @@ function upper(kit,face,w,levels,i){
 
 function frontage(kit,face,w,i,title){
   const {box,rod,ball}=kit;
-  const awning=[jade,brick,blue,red,0x6b7356][i%5];
+  const fish=title==='干烧小黄鱼';
+  const awning=fish?red:[jade,brick,blue,red,0x6b7356][i%5];
   for(const side of [-1,1]){
     const x=side*w*.209;
     box(jade,x,1.185,.061,w*.394,1.971,.149,face);
-    for(let j=-1;j<=1;j++)box(i%2?'!#e29a4a':0x675647,x+j*w*.116,1.391,.15,w*.103,1.136,.045,face);
+    for(let j=-1;j<=1;j++)box(i%2||fish?'!#e29a4a':0x675647,x+j*w*.116,1.391,.15,w*.103,1.136,.045,face);
     box(roof,x,1.58,.181,w*.377,.052,.033,face);
   }
   if(!title){
     for(let j=0;j<13;j++)box(0x657377,0,.197+j*.147,.204,w*.43,.136,.062,face);
   }else{
     box(dark,0,2.413,.108,w*.974,.616,.213,face);
-    const [ink,rim]=[
+    const [ink,rim]=fish?['#ffdc38','#ff3828']:[
       ['#ff99dc','#ff428b'],['#77faff','#427aff'],['#ffda45','#ff3838'],['#85ffbf','#16cb97']
     ][i%4];
     const ice=title==='阿里山蜜豆冰';
@@ -844,7 +845,7 @@ export function liuduqiao(kit,walls){
     [-7.53,4.19,3.59,3.15,3,plaster,'理 发'],
     [-3.87,4.093,3.639,2.989,2,brick,'副 食 店'],
     [-10.138,11.279,2.467,3.416,3,aged,''],
-    [-6.939,11.389,3.825,3.829,1,brick,''],
+    [-6.939,11.389,3.825,3.829,1,brick,'干烧小黄鱼'],
     [-3.265,11.349,3.409,3.959,2,plaster,'针线百货'],
     [.112,11.632,3.289,3.108,1,brick,'家常小炒'],
     [5.093,3.622,3.484,4.471,2,brick,'香辣花甲'],

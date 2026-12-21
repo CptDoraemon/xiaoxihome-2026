@@ -656,3 +656,7 @@ version and gets a line in the change log below.
 
 - Keep the TV mast and beacon at distance, with a depth-tested centerline for narrow antenna segments. Moved the Wuchang Walk arrival to the river-facing terrace corner and shifted nearby pigeon perches. The existing shot tracks the new anchor with unchanged sunset bearing, pitch and timing.
 - Full scene checks passed including distant tower instances on both detail settings, rail clearance and sunset centering at four aspect ratios, opening continuity, pigeon replay and the route out. No page API changes.
+
+## Liuduqiao storefront
+
+- The vacant bay beside the sewing supplies shop now has a yellow croaker storefront with warm glazing, a red awning and a blinking dot-matrix sign. Existing shops and pedestrian clearances are unchanged. Scene checks passed. No page API changes.
