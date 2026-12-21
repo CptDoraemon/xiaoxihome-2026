@@ -1,4 +1,4 @@
-import {computer} from '../hankou/desktop.js';
+import {computer,desktopScreen} from '../hankou/desktop.js';
 import {roofscape} from './roofscape.js';
 import {label,signFont} from './shop-sign.js';
 import {point} from './layout.js';
@@ -303,7 +303,7 @@ function cafe(kit,p,solid){
       c.fillStyle='#a2eb66';c.fillRect(x-6,y-8,31,4);
     }
   }
-  const screens=[view,match].map(canvas=>{
+  const screens=[view,match,desktopScreen()].map(canvas=>{
     const map=new kit.T.CanvasTexture(canvas);
     map.colorSpace=kit.T.SRGBColorSpace;
     return new kit.T.Mesh(new kit.T.PlaneGeometry(.689,.492),new kit.T.MeshBasicMaterial({map}));
@@ -317,7 +317,7 @@ function cafe(kit,p,solid){
       const x=pcX+i*1.54;
       const special=j===0&&i===0;
       const seat=group(x,0,z,p);
-      display(kit,seat,0,.843,-.136,screens[!special&&(i+j)%3?1:0],j===2);
+      display(kit,seat,0,.843,-.136,screens[special?2:(i+j)%3?1:0],j===2);
       tower(kit,seat,.467,.087,.066);
       box(gray,-.401,.372,0,.05,.744,1.12,seat);
       box(ink,0,.483,1.121,.61,.127,.625,seat);

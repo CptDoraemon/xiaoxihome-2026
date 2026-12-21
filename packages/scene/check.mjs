@@ -106,7 +106,7 @@ console.log('Walk arrival framing and camera continuity passed');
   resolve.dispose();
   target.dispose();
 }
-globalThis.document={createElement:()=>({getContext:()=>({scale(){},fillRect(){},fillText(){},clearRect(){},arc(){},
+globalThis.document={createElement:()=>({getContext:()=>({save(){},restore(){},translate(){},createRadialGradient:()=>({addColorStop(){}}),scale(){},fillRect(){},fillText(){},clearRect(){},arc(){},
   getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)}},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},stroke(){},fill(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
 {

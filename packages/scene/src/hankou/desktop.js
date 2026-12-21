@@ -1,4 +1,37 @@
 // The desktop belongs to the cafe. No arena code is fetched until launch.
+// Small in-world counterpart of the interactive desktop below.
+export function desktopScreen(){
+  const canvas=document.createElement('canvas');
+  canvas.width=560;canvas.height=400;
+  const c=canvas.getContext('2d');
+  function box(x,y,w,h,color){
+    c.fillStyle=color;c.fillRect(x,y,w,h);
+  }
+  function label(x,y,text,font='bold 15px sans-serif',color='white'){
+    c.font=font;c.fillStyle=color;c.fillText(text,x,y);
+  }
+  function ellipse(x,y,w,h,inner,outer,stop){
+    c.save();c.translate(x,y);c.scale(w,h);
+    const g=c.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(stop,inner);g.addColorStop(1,outer);
+    c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();
+  }
+  ellipse(381,116,680,485,'#d2f7ff','#1666ce',0);
+  ellipse(45,368,323,154,'#62932b','#ade343',.42);
+  ellipse(526,412,367,152,'#3b862a','#9fc739',.22);
+  c.textAlign='center';
+  box(34,20,54,54,'#ffeea2');box(37,23,48,48,'#102d43');
+  label(61,56,'HK','italic 900 26px Arial','#ffc749');
+  box(32,61,15,15,'white');label(39,74,'↗','bold 14px Arial','#183ea2');
+  label(62,94,'汉口行动','bold 17px sans-serif','#092655');
+  label(61,92,'汉口行动','bold 17px sans-serif');
+  box(19,101,84,26,'white');box(20,102,82,24,'#1747a9');label(61,119,'启动游戏');
+  box(0,368,560,32,'#78a8ff');box(0,371,560,29,'#1752cf');
+  box(0,368,76,32,'#339324');box(424,369,136,31,'#178be8');
+  label(38,390,'起身');label(125,390,'唐人网吧');label(492,390,'已连接 · 100 Mbps','14px sans-serif');
+  return canvas;
+}
+
 export function computer(root,api){
   const host=document.createElement('div');
   host.style.cssText='position:absolute;inset:0;z-index:999;isolation:isolate;touch-action:none';

@@ -57,7 +57,7 @@ export function openGame(api){
   }
   function lock(){
     if(!touch&&play.requestPointerLock&&!locked&&!input.fallback){
-      try{play.requestPointerLock()?.catch(()=>{input.fallback=true;message('按住鼠标拖动瞄准')})}catch{message('按住鼠标拖动瞄准')}
+      try{play.requestPointerLock()?.catch(()=>{input.fallback=true})}catch{input.fallback=true}
     }
   }
   function message(text){hint=text;ttl=2}
@@ -137,7 +137,7 @@ export function openGame(api){
     const a=m.me,k=(a.zoom?.0013:.0031)*(touch?1.55:1);
     a.yaw-=dx*k;a.pitch=clamp(a.pitch-dy*k,-1.4,1.4);
   }
-  // A denied pointer lock still allows drag-to-look without firing.
+  // Locked motion is unbounded. Without lock, track mouse hover inside the arena.
   on(play,'mousedown',e=>{if(e.button===1)e.preventDefault()});
   on(document,'pointerlockchange',()=>{
     const now=document.pointerLockElement===play||shadow.pointerLockElement===play;
@@ -191,7 +191,12 @@ export function openGame(api){
   });
   on(shadow,'pointermove',e=>{
     const d=drag.get(e.pointerId);
-    if(!d||locked||state!=='play')return;
+    if(locked||state!=='play')return;
+    if(e.pointerType==='mouse'){
+      if(e.target===play)look(e.movementX,e.movementY);
+      return;
+    }
+    if(!d)return;
     if(d.k==='stick'){
       const x=e.clientX-d.x,y=e.clientY-d.y,r=max(36,hypot(x,y));
       input.r=x/r;input.f=-y/r;

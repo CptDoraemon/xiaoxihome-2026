@@ -641,3 +641,8 @@ version and gets a line in the change log below.
 
 - Connected the overhead walkway and ground routes for bots without merging the two heights. Added touch weapon buttons, a match snapshot for future integration and a return to the cafe desktop on frame failure.
 - Checked bot ascent in isolation, completed a match on each side and verified that the score snapshot is detached. Physical phone performance and pointer-lock support vary by device and remain to be measured. No page interface changes.
+
+## Tangren desktop and mouse aim
+
+- The playable monitor displays a small canvas version of the cafe desktop. The arena still loads only on launch. Outside pointer lock, mouse movement over the play surface turns the view without a press. Touch retains drag controls. No page API changes.
+- Two offline matches and eight simulated input cases passed for locked and unlocked motion, held and released buttons, play and menu.
