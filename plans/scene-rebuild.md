@@ -1226,3 +1226,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro 8
 
 - Cull surface simulation and hidden station details, batch riders and test walk-through metro journeys. No page API changes.
+
+## Metro 1 refinement - street stairs and level access
+
+- Added inset station entrances with shallow B1 scenery, walkable exit stairs with miniature streets, a cancellable descent and step-on reversible escalators. Elevator doors move at both landings. Cross-scene travel still uses interaction. Checked the six entrance views in desktop and portrait framing and automatic up/down rides at each station. No page API changes.

@@ -877,6 +877,25 @@ const scene=new T.Scene(),map=world(T,scene);
         assert.ok(!g.visible&&g.position.x===m.x&&g.position.z===m.z);
       }
     }
+    for(const [i,{x,z}] of metro.entries()){
+      p.set(x+exits[i][0],city.elevation(x,z),z+exits[i][1]);
+      t.interact();sub.descend();
+      assert.ok(p.y> -7.2);
+      t.update(1.8);assert.equal(p.y,-9);
+      const ride=(v,y)=>{
+        for(let f=0;f<180;f++)t.update(1/60);
+        assert.equal(p.y,y,'Motor reaches floor after releasing movement');
+        assert.ok(Math.abs(p.z-z-v)<.1,'Escalator landing');
+      };
+      go(6.8,4.1);go(6.8,2.81);ride(-3,-13);
+      go(6.8,-3.8);go(-3.57,-3.8);go(-3.57,4.2);go(-6.8,4.2);go(-6.8,2.8);ride(-1.14,-17);
+      go(-6.8,-1.91);go(-6.8,-.97);ride(3,-13);
+      go(-6.8,4.2);go(-3.57,4.2);go(-3.57,-3.73);go(6.8,-3.73);go(6.8,-2.81);ride(3,-9);
+      go(6.8,4.1);go(0,4.1);go(0,9.22);
+      assert.ok(p.y> -7.2);
+      assert.equal(t.action(),'出站');
+      t.interact();assert.ok(!sub.active);
+    }
     console.log('D5 all station pairs on foot and by train passed');
   }
   {

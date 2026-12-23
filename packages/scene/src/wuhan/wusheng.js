@@ -1,3 +1,4 @@
+import {streetSteps} from './metro-mouth.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 
@@ -7,16 +8,12 @@ const glass=0x436879,wood=0xbb6530,red=0xc23629,brass=0xf4aa38;
 
 function entrance(kit,parent){
   const {T,box,rod,sign}=kit;
-  // The station mouth opens west onto the pedestrian spine. Keep the level
-  // landing outside the station footprint for the later underground transfer.
   parent.name='武胜路地铁口';
-  box(iron,0,.033,0,3.7,.19,1.96,parent);
-  box(0x152e43,0,.139,0,3.55,.033,1.72,parent);
-  for(let j=0;j<6;j++)box(0x849597,-1.78+j*.22,.16,0,.022,.014,1.66,parent);
+  streetSteps(kit,parent,0);
   for(const s of [-1,1]){
     box(stone,0,.35,s*.925,3.7,.81,.136,parent);
     box(iron,0,.78,s*.925,3.74,.07,.16,parent);
-    rod(brass,[-1.88,.87,s*.78],[.24,.32,s*.78],.036,parent);
+
     for(const x of [-1.45,-.52,.41,1.34])box('!#ffdc80',x,.48,s*.85,.21,.09,.03,parent);
   }
   box(stone,1.8,.36,0,.13,.8,1.9,parent);
@@ -218,6 +215,7 @@ export function wusheng(kit,walls,station,stop){
   for(let i=-10;i<=11;i++)for(let j=-6;j<22;j++){
     const a=i*.5,b=j*.5;
     if(Math.abs(a)<1.5||a<0&&b>9.25+.29*a)continue;
+    if(Math.abs(cx+a-x)<2.05&&Math.abs(b)<1.11)continue;
     const h=elevation(cx+a,cz+b);
     const p=box((i+j)%3?0xd8c9af:0xcabda7,a,h+.01,b,.497,.113,.497,square);
     p.rotation.z=elevation(cx+a+.5,cz+b)-elevation(cx+a-.5,cz+b);

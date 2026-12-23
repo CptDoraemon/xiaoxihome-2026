@@ -595,6 +595,7 @@ async function start(T,root,options,stage,abort,directWuhan){
           const metro=wuhan.travel.subway,inside=metro.active;
           const facing=wuhan.travel.interact(reduced.matches);
           if(!reduced.matches&&inside!==metro.active){
+            if(metro.active)metro.descend();
             canvas.animate([{opacity:0,transform:'translateY('+(inside?9:-9)+'px)'},{opacity:1,transform:'translateY(0)'}],{duration:405,easing:'ease-out'});
           }
           if(Number.isFinite(facing)){yaw=facing;pitch=.09}

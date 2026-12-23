@@ -1,3 +1,4 @@
+import {streetSteps} from './metro-mouth.js';
 import {bookstore} from './xinhua.js';
 import {restaurant} from './mcdonalds.js';
 import {point} from './layout.js';
@@ -95,6 +96,7 @@ function pave(kit,p){
       const z=s*(1.32+(j+.5)*dz);
       for(let k=-5;k<=5;k++){
         const x=k*.576;
+        if(abs(ox+x-metro[1].x)<1.064&&abs(oz+z-metro[1].z)<1.195+dz/2)continue;
         const c=abs(k)===4?0x936856:[0xccc0ab,0xc4b9a8,0xc8b9a2,0xbbb2aa][(j*7+k*3+20)%4];
         const tile=box(c,x,base(x,z)-.026,z,.573,.049,dz-.003,p);
         tile.rotation.x=(base(x,z-dz/2)-base(x,z+dz/2))/dz;
@@ -115,7 +117,7 @@ function entrance(kit,root,walls){
   glass.rotation.x=-PI/2;
   glass.position.y=1.429;
   p.add(glass);
-  box(0x415368,0,.039,0,1.846,.077,2.421,p);
+  streetSteps(kit,p,1);
   for(let j=0;j<5;j++){
     const d=1.215-j*.608;
     for(const a of [-1,1])box(teal,a*.941,.748,d,.057,1.509,.061,p);
@@ -127,10 +129,10 @@ function entrance(kit,root,walls){
   for(const s of [-1,1]){
     box(stone,s*.86,.32,0,.159,.64,2.427,p);
     box(cream,s*.86,.633,0,.189,.055,2.476,p);
-    rod(iron,[s*.752,.806,-1.12],[s*.752,.33,.611],.037,p);
+
     label(kit,p,'M  江汉路',0,1.823,s*1.249,1.48,'#124098','#ffffff',142).rotation.y=s>0?0:PI;
   }
-  for(let i=0;i<6;i++)box(glow,0,.084,-1.078+i*.223,1.422,.016,.029,p);
+
   box(iron,.92,1.25,.096,.066,2.51,.074,p);
   const badge=group(.948,2.455,.096,p);
   badge.rotation.y=PI/2;

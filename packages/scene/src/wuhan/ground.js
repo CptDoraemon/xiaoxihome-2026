@@ -1,3 +1,4 @@
+import {metro} from './streets.js';
 import {southBank} from './hanyang-ground.js';
 import {westTurf} from './west-ridge.js';
 import {stairOpening} from './pangxiejia.js';
@@ -134,7 +135,12 @@ export function ground(T,kit){
       });
       continue;
     }
-    surface(rim,holes,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
+    const cuts=holes.slice();
+    if(name==='汉口')for(const [i,{x,z}] of metro.slice(0,2).entries()){
+      const w=i?.781:1.823,d=i?1.195:.878;
+      cuts.push([[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]);
+    }
+    surface(rim,cuts,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0);
     let distance=0;
     segments(rim,(x,z,u,v)=>{
       wall(x,z,u,v,name==='汉阳',distance);

@@ -151,7 +151,7 @@ export function liftCab(kit,scene){
     indicators.push(lamp);
   }
   return (trip,p)=>{
-    cab.visible=!!trip?.lift;
+    cab.visible=!!trip?.lift&&trip.time>=trip.duration*.16&&trip.time<trip.duration*.84;
     if(!cab.visible)return false;
     cab.position.copy(p);
     indicators.forEach((o,i)=>o.visible=i===Math.round((-p.y-9)/4));

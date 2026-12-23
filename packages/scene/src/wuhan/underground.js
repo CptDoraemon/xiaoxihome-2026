@@ -10,11 +10,18 @@ import {tunnels} from './metro-platform.js';
 const {abs,hypot,PI}=Math;
 const exits=[[-2.57,0,PI/2],[0,2.12,PI],[-2.18,1.23,2.09]];
 
-export function underground({T},body){
+export function underground({T,scene:surface},body){
   const p=body.position,scene=new T.Scene();
   const kit={T,...studio(T,scene)},halls=[];
   let car,set,tunnel,cab,headlamp,passengers,transit=null;
-  let ticket=-1,printing=0;
+  let ticket=-1,printing=0,entering=0;
+  const stairRise=v=>1.89*T.MathUtils.clamp((v-6)/3.228,0,1);
+  function descend(){
+    if(station<0||level!==1)return;
+    entering=1;
+    const {x,z}=metro[station];
+    p.set(x,-9+stairRise(9.21),z+9.21);
+  }
   const vendor=u=>Math.round((u+5.82)/.95);
   function mergeCrowds(root){
     root.traverse(group=>{
@@ -48,7 +55,7 @@ export function underground({T},body){
     passengers=riders(kit,car);
     tunnel=tunnels(kit,scene);
   }
-  let station=-1,level=1,stairs=0,direction=1;
+  let station=-1,level=1,stairs=0,motor=0,direction=1;
   let phase='approach',elapsed=0,clock=0,aboard=false,seated=false;
   const times={approach:3.2,opening:.62,boarding:8,closing:.62,depart:3.2,run:8};
   const nearest=u=>doors.reduce((a,b)=>abs(a-u)<abs(b-u)?a:b);
@@ -57,14 +64,14 @@ export function underground({T},body){
     return hypot(p.x-x-u,p.z-z-v)<1.96&&abs(p.y-elevation(x,z))<1.4;
   });
   function reset(){
-    stairs=0;aboard=seated=false;
+    stairs=motor=0;aboard=seated=false;
     if(transit){
-      const {escalators,lifts}=halls[station].userData.access;
-      escalators.forEach(({belt})=>belt.position.set(0,0,0));
-      lifts.forEach(lamp=>lamp.visible=true);
+      const {lifts}=halls[station].userData.access;
+
+      lifts.forEach(({lamp,open})=>{lamp.visible=true;open(0)});
     }
     if(station>=0)halls[station].userData.life.tickets.forEach(stub=>stub.visible=false);
-    ticket=-1;printing=0;
+    ticket=-1;printing=entering=0;
     transit=null;station=-1;
     cab?.(null,p);
     halls.forEach((hall,i)=>{
@@ -76,7 +83,7 @@ export function underground({T},body){
     ensure(i);
     station=i;
     level=floor;
-    stairs=0;aboard=seated=false;
+    stairs=motor=0;aboard=seated=false;
     const {x,z}=metro[i];
     p.set(x+u,-9-(floor-1)*4,z+v);
     halls.forEach((g,k)=>g.visible=i===k);
@@ -89,7 +96,7 @@ export function underground({T},body){
       const i=entry();
       return i<0?'':'进入'+metro[i].name+'站';
     }
-    if(stairs||transit)return '';
+    if(entering||stairs||transit)return '';
     const {x,z}=metro[station],u=p.x-x,v=p.z-z;
     if(aboard){
       const b=p.x-car.position.x;
@@ -103,7 +110,7 @@ export function underground({T},body){
       if(j!==station&&j!==ticket)return '购票 · '+metro[j].name;
     }
     if(v>4.28&&abs(u+4.85)<1.08)return '电梯到 B'+liftTarget(u);
-    if(level===1&&v>3.48&&abs(u)<2.65)return '出站';
+    if(level===1&&v>3.48&&abs(u)<1.33)return '出站';
     if(level===3&&v< -1.05&&abs(nearest(u)-u)<1.16&&phase==='boarding'){
       return '上车 · 往'+metro[direction>0?2:0].name;
     }
@@ -144,7 +151,8 @@ export function underground({T},body){
       return PI;
     }
     const down=p.z>z,upper=down?level:level-1;
-    transit={to:level+(down?1:-1),time:0,duration:3.1,upper,down};
+    const ramp=halls[station].userData.access.escalators[upper-1];
+    transit={to:level+(down?1:-1),upper,down,time:0,duration:ramp.duration+.54,x:p.x-x,z:p.z-z};
     return down?0:PI;
   }
   function advanceAccess(dt){
@@ -152,29 +160,32 @@ export function underground({T},body){
     const t=Math.min(1,(a.time+=dt)/a.duration);
     const {escalators,lifts}=halls[station].userData.access;
     if(a.lift){
-      lifts.forEach((lamp,i)=>lamp.visible=i===a.to-1||i===level-1&&t<.5);
+      lifts.forEach(({lamp,open},i)=>{
+        lamp.visible=i===a.to-1||i===level-1&&t<.5;
+        if(i===a.from-1||i===a.to-1)open(Math.min(1,t*5,(1-t)*5));
+      });
       const f=T.MathUtils.smoothstep(t,.16,.84);
       p.y=-9-4*(a.from-1+(a.to-a.from)*f);
       if(t>=.84&&level!==a.to){
         level=a.to;
         p.set(x-4.85,-9-4*(level-1),z+4.56);
       }
-      if(t===1)lifts.forEach(lamp=>lamp.visible=true);
+      if(t===1)lifts.forEach(({lamp,open})=>{lamp.visible=true;open(0)});
     }else{
-      const {belt,run}=escalators[a.upper-1];
-      const f=a.down?t:1-t;
-      const offset=t===1?0:(24*f%1)/24;
-      belt.position.set(0,-4*offset,-run*offset);
-      p.set(x+(a.upper===1?6.85:-6.85),-9-4*(a.upper-1+f),z+3-run*f);
-      if(t===1){
-        level=a.to;
-        p.z+=a.down?-.61:.61;
-      }
+      const ramp=escalators[a.upper-1],{run,sx,duration}=ramp;
+      const enter=T.MathUtils.smoothstep(a.time,0,.27);
+      const exit=T.MathUtils.smoothstep(a.time,duration+.27,duration+.54);
+      const progress=T.MathUtils.clamp((a.time-.27)/duration,0,1);
+      const f=a.down?progress:1-progress;
+      p.set(x+T.MathUtils.lerp(a.x,sx,enter),-9-4*(a.upper-1+f),
+        z+T.MathUtils.lerp(a.z,3-run*f,enter)+(a.down?-.61:.61)*exit);
+      if(t===1)level=a.to;
     }
     if(t===1)transit=null;
   }
   function move(dx,dz){
     if(seated||transit)return;
+    if(Math.abs(dx)+Math.abs(dz)>.001)entering=0;
     const {x,z}=metro[station];
     const n=Math.ceil(hypot(dx,dz)/.075);
     function step(u,v){
@@ -191,15 +202,20 @@ export function underground({T},body){
         }else if(!door)return;
         p.set(x+u,-17,z+v);return;
       }
+      if(level===1&&!stairs&&v>5.42&&abs(u)<1.007&&v<=9.245){
+        p.set(x+u,-9+stairRise(v),z+v);
+        return;
+      }
       if(u< -7.48||u>(level===3?18.48:7.48)||abs(v)>5.42)return;
       if(level===3&&v>3.26&&v<4.42&&[-2.4,3.76,10.7,16.67].some(x=>u>x-1.48&&u<x+2.2))return;
       if(level===3&&v>5.12)return;
       if(v>5.19&&abs(u+4.85)<1.22)return;
       if(stairs){
-        if(abs(u-stairs*6.8)>.67)return;
+        if(abs(u-stairs*6.85)>.67)return;
         const upper=stairs===1?1:2;
-        level=v>0?upper:upper+1;
-        if(v>=3||v<=(stairs===-1?-1.14:-3))stairs=0;
+        const {run}=halls[station].userData.access.escalators[upper-1];
+        level=v>3-run/2?upper:upper+1;
+        if(v>=3||v<=3-run)stairs=motor=0;
       }else{
         if(level===1&&abs(u)<3.24&&abs(v)<3.23)return;
         if(level===1&&v< -4.23&&abs(u)>1.38)return;
@@ -209,8 +225,9 @@ export function underground({T},body){
         if(level<3&&abs(abs(u)-4.55)<.52&&abs(abs(v)-2.83)<.52)return;
         if(abs(v)<3&&(level<3&&u>5.61||level===2&&u< -5.61||level===3&&v> -1.14&&u< -5.61)){
           const side=Math.sign(u),upper=side===1?1:2;
-          if(abs(u-side*6.8)>.67||(level===upper?v<2.88:v>(side===-1?-1.02:-2.88)))return;
+          if(abs(u-side*6.85)>.67||(level===upper?v<2.88:v>(side===-1?-1.02:-2.88)))return;
           stairs=side;
+          motor=level===upper?-1:1;
         }
       }
       const depth=stairs?(stairs===1?0:4)+(3-v)*4/(stairs===1?6:4.14):(level-1)*4;
@@ -264,6 +281,9 @@ export function underground({T},body){
     const caption=wait?'进站 '+Math.ceil(wait)+' s':phase==='boarding'?'关门 '+Math.ceil(8-elapsed)+' s':phase==='opening'?'正在开门':'正在关门';
     const hall=halls[station];
     hall.visible=!run||abs(offset)<30;
+    const outside=hall.userData.outside;
+    outside.g.visible=level===1||stairs===1||transit?.upper===1;
+    if(outside.g.visible&&surface.background?.isColor)outside.sky.color.copy(surface.background);
     const lower=level===3||stairs===-1||transit?.upper===2;
     hall.userData.art.visible=level!==3||!!stairs;
     hall.userData.life.level.visible=hall.userData.platform.root.visible=lower;
@@ -291,6 +311,7 @@ export function underground({T},body){
       next.position.set(x+direction*84,-9,z);
       if(next.visible){
         next.userData.life.level.visible=next.userData.platform.root.visible=true;
+        next.userData.outside.g.visible=false;
         next.userData.art.visible=false;
         next.userData.platform.update(0,direction,'列车进站');
       }
@@ -298,6 +319,25 @@ export function underground({T},body){
   }
   function update(dt,reduced){
     if(station<0)return;
+    if(entering){
+      entering=reduced?0:Math.max(0,entering-dt/1.64);
+      const v=4.1+5.11*T.MathUtils.smoothstep(entering,0,1);
+      p.set(metro[station].x,-9+stairRise(v),metro[station].z+v);
+    }
+    const access=halls[station].userData.access;
+    for(const [i,ramp] of access.escalators.entries()){
+      const side=i===0?1:-1;
+      const sign=stairs===side?motor:transit?.upper===i+1?(transit.down?-1:1):0;
+      if(!sign||reduced)continue;
+      const phase=ramp.phase=T.MathUtils.euclideanModulo((ramp.phase||0)-sign*dt/ramp.duration,1/ramp.steps);
+      ramp.belt.position.set(ramp.sx,-4*i-4*phase,3-phase*ramp.run);
+    }
+    if(stairs){
+      const {run,duration}=access.escalators[stairs===1?0:1];
+      const v=p.z-metro[station].z;
+      const end=motor<0?3-run:3;
+      move(0,motor*Math.min(dt*run/duration,abs(end-v)+.061));
+    }
     if(transit)advanceAccess(dt*(reduced?6:1));
     if(cab(transit,p)){
       halls[station].visible=car.visible=tunnel.t.visible=false;
@@ -315,7 +355,7 @@ export function underground({T},body){
     }
   }
   reset();
-  return {scene,action,interact,update,move,
+  return {scene,action,interact,update,move,descend,
     get active(){return station>=0},
     get riding(){return aboard},
     get phase(){return phase},
@@ -333,11 +373,12 @@ export function underground({T},body){
         return metro[station].name+'站 · 下一班往'+metro[next>0?2:0].name;
       }
       if(level===3&&!stairs)return (ticket===station?'到站 · ': '')+metro[station].name+'站 · '+(aboard&&phase==='boarding'?'可下车 · ':'')+'往'+metro[direction>0?2:0].name+' · '+(phase==='boarding'?Math.ceil(8-elapsed)+'秒关门':phase==='closing'?'关门':'候车');
-      return metro[station].name+'站 · B'+level+' · '+(stairs?'楼梯':level===1?'东南下楼 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
+      return metro[station].name+'站 · B'+level+' · '+(stairs?(motor<0?'自动扶梯 ↓':'自动扶梯 ↑'):level===1?'东南下楼 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
     },
     frame(camera){
       camera.position.copy(p);
       camera.position.y+=seated?1.135:1.48;
+      if(entering)camera.rotateX(-.282*T.MathUtils.smoothstep(entering,.2,.75));
       body.visible=false;
     }
   };

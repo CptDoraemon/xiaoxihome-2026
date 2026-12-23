@@ -1,3 +1,4 @@
+import {streetSteps} from './metro-mouth.js';
 import {lakeSuite,suiteScale} from './lake-suite.js';
 import {metro,shelters} from './streets.js';
 import {parking} from './wusheng.js';
@@ -42,30 +43,15 @@ function entrance(kit,g){
   }
   for(const a of [0,PI/4,PI/2,3*PI/4,PI])
     box(teal,0,1.717+.934*sin(a),1.062*cos(a),3.983,.067,.077,g);
-  for(let i=0;i<8;i++){
-    const u=-1.83+(i+.5)*.196,y=.042-i*.155;
-    box(i%2?0x8b9193:0xa2a1a0,u,y-.111,0,.197,.221,1.829,g);
-    box(cream,u-.078,y+.008,0,.03,.013,1.717,g);
-  }
-  box(steel,.791,-1.263,0,2.12,.202,1.902,g);
+  streetSteps(kit,g,2);
   for(const k of [-1,1]){
     box(stone,0,-.208,k*.969,3.741,2.331,.159,g);
     box(steel,0,.982,k*.969,3.839,.087,.182,g);
     for(let j=0;j<8;j++)box(0xad9e8e,j*.459-1.608,-.133,k*.883,.016,2.12,.013,g);
     for(let j=0;j<5;j++)box(0xad9e8e,0,.723-j*.41,k*.882,3.681,.018,.014,g);
-    rod(0xf6b34f,[-1.949,.898,k*.788],[-.28,-.324,k*.788],.042,g);
-    rod(0xf6b34f,[-.28,-.324,k*.788],[.24,-.324,k*.788],.042,g);
-    for(let i=0;i<4;i++){
-      const u=-1.71+i*.392,y=.418-i*.309;
-      box(steel,u,y,k*.862,.179,.102,.047,g);
-      box(light,u,y,k*.829,.118,.074,.018,g);
-    }
     label(kit,g,'螃蟹岬',0,1.41,k*1.104,1.92,'#193d73','#fff7db',125).rotation.y=k===1?0:PI;
   }
-  // Closed gate until the underground concourse opens.
-  box(steel,.245,-.318,0,.117,2.044,1.823,g);
-  for(let j=0;j<18;j++)box(0x476374,.166,.582-j*.099,0,.062,.079,1.751,g);
-  box(stone,1.795,-.129,0,.147,2.122,1.915,g);
+  box(stone,1.897,-.282,0,.127,2.478,1.915,g);
   label(kit,g,'螃蟹岬',-2.036,2.051,0,1.624,'#113a75','#fff8e4',142).rotation.y=-PI/2;
   const marker=group(-1.775,0,-1.061,g);
   box(steel,0,1.52,0,.084,3.098,.084,marker);
