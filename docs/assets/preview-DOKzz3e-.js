@@ -1,1 +1,0 @@
-import{init as e}from"./standard-CA30okNP.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

@@ -669,3 +669,7 @@ version and gets a line in the change log below.
 ## Metro 1
 
 - Build stations on demand, extend one platform over a track bed, add powered stair rides and three-level lift calls. Existing four directed journeys passed. Single platform and silent operation throughout. No page API changes.
+
+## Metro 2
+
+- Connect two coaches with synchronized door groups, route displays and priority seats. No page API changes.
