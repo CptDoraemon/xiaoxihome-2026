@@ -1,0 +1,1 @@
+import{init as e}from"./standard-ByF_1lmB.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

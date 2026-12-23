@@ -70,7 +70,10 @@ export function stationHall(kit,i,scene){
     }
     const display=group(0,2.417,-.16,lift);
     display.rotation.y=PI;
+    const stops=y===0?'B3  ·  B2':y===-4?'B3  ·  B1':'B2  ·  B1';
     label(kit,display,'电梯  B'+(1-y/4),0,0,0,1.34,bg);
+    label(kit,display,stops,0,-1.067,.14,1.414,bg);
+    for(const side of [-1,1])box(brass,side*.674,1.364,-.24,.041,.344,.053,lift);
     const lamp=group(.914,1.18,-.168,lift);
     box('!#59ffb0',0,0,0,.08,.11,.06,lamp);
     lifts.push(lamp);
@@ -160,10 +163,10 @@ export function stationHall(kit,i,scene){
     for(let k=-2;k<=2;k++)box(steel,k*.67,-3.05,side*.21,.11,.38,.061,g);
   }
   if(i!==2){
-  box(brick,0,-2.83,0,3.72,.106,.58,g);
-  cyl(cream,-1.53,-2.12,.64,.069,2.22,.069,g);
-  cyl(steel,-1.53,-1.41,.64,.218,.223,.218,g);
-  for(let k=0;k<4;k++)kit.cone(brass,1.57,-3.04+k*.32,-.72,.51-k*.05,.44,.51-k*.05,g);
+    box(brick,0,-2.83,0,3.72,.106,.58,g);
+    cyl(cream,-1.53,-2.12,.64,.069,2.22,.069,g);
+    cyl(steel,-1.53,-1.41,.64,.218,.223,.218,g);
+    for(let k=0;k<4;k++)kit.cone(brass,1.57,-3.04+k*.32,-.72,.51-k*.05,.44,.51-k*.05,g);
   }
   for(let k=-2;k<=2;k++){
     box(steel,k*1.3,-3.58,3.96,.31,.85,1.18,g);
@@ -197,7 +200,9 @@ export function stationHall(kit,i,scene){
   for(const z of [-5.12,-3.68])box(steel,5.5,-8.29,z,27,.142,.089,g);
   for(let j=-7;j<=18;j++)box(0x655546,j,-8.424,-4.4,.21,.119,2.3,g);
   g.userData.life=amenities(kit,g,i);
-  stationArt(kit,g,i);
+  const art=group(0,0,0,g);
+  g.userData.art=art;
+  stationArt(kit,art,i);
   g.userData.platform=platform(kit,g);
   return g;
 }

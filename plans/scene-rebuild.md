@@ -1222,3 +1222,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro 7
 
 - Animate commuters, ticket dispensers, gates and street transitions without audio. No page API changes.
+
+## Metro 8
+
+- Cull surface simulation and hidden station details, batch riders and test walk-through metro journeys. No page API changes.

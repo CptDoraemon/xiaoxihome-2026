@@ -791,12 +791,14 @@ const scene=new T.Scene(),map=world(T,scene);
   }
   {
     const t=city.travel,p=city.body.position;
+    assert.equal(t.subway.scene.children.length,0,'Underground assets wait for station entry');
     const exits=[[-2.57,0],[0,2.12],[-2.18,1.23]];
     for(const [i,j] of [[0,1],[1,2],[2,1],[1,0]]){
       const {x,z}=metro[i],dir=Math.sign(j-i);
       p.set(x+exits[i][0],city.elevation(x,z)+.12,z+exits[i][1]);
       assert.match(t.action(),/进入/);
       t.interact();
+      if(i===0)assert.equal(t.subway.scene.children.filter(g=>g.userData.access).length,1,'Only the first hall is built on entry');
       function go(u,v){
         const a=metro[i];
         city.move(a.x+u-p.x,a.z+v-p.z,0,.016,false);
@@ -848,6 +850,33 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     t.interact();go(13.64,-4.39);go(13.64,-1.8);assert.ok(!sub.riding);
     t.reset();
+    const resources=()=>{let n=0;sub.scene.traverse(o=>n+=Number(!!o.geometry));return n};
+    const baseline=resources();
+    for(const reduced of [false,true]){
+      const {x,z}=metro[1];
+      p.set(x,city.elevation(x,z),z+2.12);
+      t.interact();
+      go(-3.68,4.1);go(-3.68,-3.76);go(-5.82,-3.76);
+      assert.equal(t.action(),'购票 · 武胜路');
+      t.interact();t.update(.25,reduced);assert.match(t.hint(),/出票/);
+      go(-3.68,-3.76);go(-3.68,4.1);go(6.8,4.1);
+      t.interact();t.update(3.2,reduced);assert.equal(p.y,-13);
+      go(-3.57,-3.61);go(-3.57,4.1);go(-6.84,4.1);
+      t.interact();t.update(3.2,reduced);assert.equal(p.y,-17);
+      go(-2.68,-1.8);t.update(1,reduced);
+      assert.equal(sub.direction,-1);
+      assert.equal(sub.phase,'boarding');
+      go(-2.68,-2.99);assert.ok(sub.riding);
+      t.update(7.7,reduced);assert.ok(p.z<z-3.4,'Clear closing doors');
+      t.update(.79,reduced);
+      assert.equal(sub.phase,'run');
+      t.reset();
+      assert.equal(resources(),baseline,'Repeated entries reuse station meshes');
+      for(const m of metro){
+        const g=sub.scene.getObjectByName(m.name+'站');
+        assert.ok(!g.visible&&g.position.x===m.x&&g.position.z===m.z);
+      }
+    }
     console.log('D5 all station pairs on foot and by train passed');
   }
   {

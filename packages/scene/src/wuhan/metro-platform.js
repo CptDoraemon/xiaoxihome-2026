@@ -45,7 +45,7 @@ export function platform(kit,g){
   const other=sign.clone();other.position.x=15.58;other.position.y=3.356;root.add(other);
   let previous='';
   let slide=-1;
-  return (open,dir,caption)=>{
+  const update=(open,dir,caption)=>{
     if(slide!==open){
       slide=open;
       for(const [j,s] of [-1,1].entries())wings[j].position.x=s*open*.9;
@@ -60,24 +60,27 @@ export function platform(kit,g){
     c.font='bold 47px sans-serif';c.textAlign='center';c.fillStyle=open>.95?'#7cffb1':'#ffbf45';
     c.fillText(text,384,57,730);sign.material.map.needsUpdate=true;
   };
+  return {root,update};
 }
 
 export function tunnels(kit,scene){
   const {box,group}=kit;
   const t=group(0,0,0,scene),water=group(0,0,0,t),passing=group(0,0,0,t);
-  // Two halves meet between station boxes, in either direction.
+  // The same 57m bore fits exactly between consecutive 27m platforms.
+  const bores=[];
   for(const k of [-1,1]){
-    const half=group(5.5+k*28,0,0,t);
-    box(0x202937,0,3.25,0,29,.24,4.1,half);
-    box(0x1d2935,0,-.43,0,29,.18,4.1,half);
+    const half=group(5.5+k*42,0,0,t);
+    bores.push(half);
+    box(0x202937,0,3.25,0,57,.24,4.1,half);
+    box(0x1d2935,0,-.43,0,57,.18,4.1,half);
     for(const s of [-1,1]){
-      box(0x344451,0,1.39,s*2,29,3.65,.15,half);
-      for(const y of [.4,.57,2.38])box(0x141e29,0,y,s*1.84,29,.071,.085,half);
-      box(0x687077,0,-.12,s*1.66,29,.116,.429,half);
-      for(let j=-6;j<=6;j++){
-        box(0x59616c,j*2.25,1.41,s*1.89,.148,3.3,.086,half);
-        box('!#ffce86',j*2.25,1.668,s*1.83,.21,.145,.1,half);
-        box('!#15c8fd',j*2.25,.98,s*1.818,2.24,.105,.062,water).position.x+=5.5+k*28;
+      box(0x344451,0,1.39,s*2,57,3.65,.15,half);
+      for(const y of [.4,.57,2.38])box(0x141e29,0,y,s*1.84,57,.071,.085,half);
+      box(0x687077,0,-.12,s*1.66,57,.116,.429,half);
+      for(let j=-12;j<=12;j++){
+        box(0x59616c,j*2.28,1.41,s*1.89,.148,3.3,.086,half);
+        box('!#ffce86',j*2.28,1.668,s*1.83,.21,.145,.1,half);
+        box('!#15c8fd',j*2.28,.98,s*1.818,2.27,.105,.062,water).position.x+=5.5+k*42;
       }
     }
     label(kit,water,'长 江  ·  过 江 隧 道',5.5+k*29,1.48,1.763,3.6,'#08436a').rotation.y=PI;
@@ -88,5 +91,5 @@ export function tunnels(kit,scene){
     box('!#fee4a6',j*1.2,1.52,-1.656,.958,.864,.032,passing);
     box(0x345469,j*1.2,1.46,-1.623,.186,.628,.033,passing);
   }
-  return {t,water,passing};
+  return {t,water,passing,bores};
 }

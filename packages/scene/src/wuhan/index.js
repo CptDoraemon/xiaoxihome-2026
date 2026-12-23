@@ -449,6 +449,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   let reduceSigns=false;
   function update(dt,walk,time,reduced,elapsedSeconds=dt){
     reduceSigns=reduced;
+    if(walk&&travel.subway.active){
+      travel.subway.update(elapsedSeconds,reduced);
+      return;
+    }
     body.visible=beacon.visible=walk;
     for(const light of flatVisit.beacons)light.visible=walk;
     flatVisit.slide(dt,reduced);

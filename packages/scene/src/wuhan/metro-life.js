@@ -19,9 +19,8 @@ function commuter(kit,parent,x,z,a,i,sitting=false){
     rod(skin,[k*.258,y-.08,.121],[k*.075,y+.043,.324],.055,p);
     const knee=sitting?.365:.044;
     rod(ink,[k*.108,y-.206,0],[k*.123,.475,knee],.086,p);
-    const shin=group(k*.123,.475,knee,p);
-    box(ink,0,-.19,0,.149,.407,.154,shin);
-    box(0x392935,0,-.398,.046,.17,.126,.234,shin);
+    box(ink,k*.123,.285,knee,.149,.407,.154,p);
+    box(0x392935,k*.123,.077,knee+.046,.17,.126,.234,p);
   }
   box(ink,0,y+.087,.349,.119,.186,.024,p).rotation.x=-.51;
   box('!#b1efff',0,y+.098,.332,.092,.134,.014,p).rotation.x=-.51;
@@ -31,6 +30,7 @@ function commuter(kit,parent,x,z,a,i,sitting=false){
 export function riders(kit,car){
   const {group}=kit;
   const inside=group(0,0,0,car);
+  inside.userData.crowd=true;
   for(const x of [0,pitch]){
     for(const [i,u] of [-3.91,-.82,.51,3.98].entries()){
       commuter(kit,inside,x+u,-.953,0,i+(x?1:0),true);
@@ -43,7 +43,10 @@ export function amenities(kit,hall,i){
   const {box,group}=kit,level=group(0,-8,0,hall);
   level.name='Platform amenities';
   const spot=group(0,0,0,level);
+  const bench=group(0,0,0,spot);
+  bench.userData.crowd=true;
   const details=group(0,0,0,hall);
+  details.userData.crowd=true;
   const stop=metro[i].name;
   const palette=['#185a78','#923f29','#196652'][i];
   // The accessible path is kept open between the benches and the yellow strip.
@@ -52,7 +55,7 @@ export function amenities(kit,hall,i){
     for(const s of [-1,1])box(ink,x+s*.97,.204,3.84,.079,.41,.42,level);
     box(teal,x,.758,4.092,2.49,.411,.082,level);
     for(let j=-2;j<=2;j++)box(ink,x+j*.469,.518,3.84,.015,.023,.501,level);
-    commuter(kit,spot,x-.55,3.81,PI,Math.floor(x+6),true);
+    commuter(kit,bench,x-.55,3.81,PI,Math.floor(x+6),true);
     for(const s of [-1,1]){
       const tint=s>0?0x499374:0x357599;
       box(tint,x+1.686+.137*s,.391,3.79,.252,.774,.406,level);
@@ -107,7 +110,7 @@ export function amenities(kit,hall,i){
     if(i<2)box(lit,x+1.48,2.84,-2.897,.323,.068,.045,level);
   }
   const gatePos=[0,0,0,0];
-  return {tickets,update(u,v,depth,phase,t,dt,still){
+  return {tickets,level,update(u,v,depth,phase,t,dt,still){
     details.visible=depth===1;
     spot.visible=depth===3&&phase!=='run';
     for(const [j,wing] of gates.entries()){
@@ -123,4 +126,35 @@ export function amenities(kit,hall,i){
     queue.position.set(-1.71-.97*Math.min(1,f*2),still?0:.033*abs(sin(f*17)),-1.83-2.56*f*f);
     leaving.position.set(8.28+2.7*h*h*h,still?0:.031*abs(sin(h*22)),-4.39+7.84*h);
   }};
+}
+
+export function liftCab(kit,scene){
+  const {group,box}=kit;
+  const cab=group(0,0,0,scene);
+  cab.visible=false;
+  for(const k of [-1,1]){
+    box(steel,k*1.117,1.281,0,.096,2.64,2.478,cab);
+    box(ink,k*1.047,.916,0,.061,.061,2.24,cab);
+    box(0xb6c9c9,k*.531,1.126,1.123,1.048,2.26,.105,cab);
+    box(lit,k*.963,1.244,1.045,.038,2.334,.061,cab);
+    box(ink,0,k>0?2.604:-.056,0,2.328,.106,2.46,cab);
+  }
+  box(steel,0,1.263,-1.18,2.184,2.67,.121,cab);
+  box(lit,0,2.532,0,1.614,.044,1.51,cab);
+  box(ink,0,2.39,1.127,2.136,.282,.141,cab);
+  box(ink,.758,1.36,1.007,.241,.79,.096,cab);
+  const indicators=[];
+  for(let i=0;i<3;i++){
+    label(kit,cab,'B'+(i+1),.758,1.588-i*.236,.943,.175,'#142c35','#ffffff',426).rotation.y=PI;
+    const lamp=group(.571,1.588-i*.236,.964,cab);
+    box('!#69ffbe',0,0,0,.082,.092,.036,lamp);
+    indicators.push(lamp);
+  }
+  return (trip,p)=>{
+    cab.visible=!!trip?.lift;
+    if(!cab.visible)return false;
+    cab.position.copy(p);
+    indicators.forEach((o,i)=>o.visible=i===Math.round((-p.y-9)/4));
+    return true;
+  };
 }
