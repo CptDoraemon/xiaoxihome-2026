@@ -1246,3 +1246,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro 2 train refinement
 
 - Shared sculpted cab shells with transparent windscreens, instruments, reversible headlights and tail lamps. Updated seats, trim and gangway. Checked platform and passenger views in the built-in browser, cab sightlines and both lamp directions in the three-station travel suite. No page API changes.
+
+## Metro 3 passenger movement
+
+- Six reusable commuters rotate between platform benches, marked waiting areas and the two coaches. Alighting precedes boarding, with end doors and player seats kept free. Checked both directions, both motion settings, door alignment, platform handoff and seated poses. No page API changes.

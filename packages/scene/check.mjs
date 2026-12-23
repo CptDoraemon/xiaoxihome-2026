@@ -856,9 +856,23 @@ const scene=new T.Scene(),map=world(T,scene);
     go(-2.68,-4.39);assert.ok(sub.riding);
     go(10.96,-4.39);assert.equal(t.action(),'坐下');t.interact();
     assert.equal(t.action(),'起身');
+    const commuter=(door,id)=>cars.getObjectByName('Commuter '+door+'-'+id);
     for(const to of [1,2]){
       for(let n=0;n<250&&!(sub.station===to&&sub.phase==='boarding');n++)t.update(.1);
       assert.equal(sub.station,to);
+      for(let step=0;step<74;step++){
+        for(const door of [1,2]){
+          const seated=commuter(door,to),queue=commuter(door,(to+1)%3);
+          if(!step)assert.ok(seated.position.z<-.9&&queue.position.z>2,`Arrival ${to} door ${door} seat ${seated.position.z} queue ${queue.position.z}`);
+          for(const actor of [seated,queue]){
+            const {x,z}=actor.position;
+            if(z>1&&z<1.96)assert.ok(Math.abs(x-(door===1?2.68:8.28))<.5,'Cross through an open door');
+          }
+          if(queue.position.z<2)assert.ok(seated.position.z>2,'Let riders off before boarding');
+          if(step===73)assert.ok(queue.position.z<-.9,'New rider settles before doors close');
+        }
+        t.update(.1);
+      }
       assert.ok(sub.riding);
       assert.ok(Math.abs(p.x-metro[to].x-10.96)<.01);
     }

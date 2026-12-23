@@ -1,11 +1,11 @@
-import {pitch} from './metro-train.js';
+import {pitch,doors} from './metro-train.js';
 import {metro} from './streets.js';
 import {label} from './shop-sign.js';
 const {PI,abs,sin}=Math;
 const ink=0x203042,steel=0x728590,teal=0x207876,amber=0xffac33,lit='!#fff4c1';
 const shirts=[0xc4513b,0x448c83,0x486398,0xf4c661,0xf3debf,0x86577e];
 
-function commuter(kit,parent,x,z,a,i,sitting=false){
+function commuter(kit,parent,x,z,a,i,sitting=false,mobile=false){
   const {group,box,rock,rod}=kit,p=group(x,0,z,parent);
   const y=sitting?.856:1.02,c=shirts[i%6],skin=0xe5aa7e;
   p.rotation.y=a;
@@ -17,6 +17,7 @@ function commuter(kit,parent,x,z,a,i,sitting=false){
     box(ink,k*.082,y+.511,.217,.025,.033,.026,p);
     rod(c,[k*.201,y+.19,0],[k*.258,y-.08,.121],.073,p);
     rod(skin,[k*.258,y-.08,.121],[k*.075,y+.043,.324],.055,p);
+    if(mobile)continue;
     const knee=sitting?.365:.044;
     rod(ink,[k*.108,y-.206,0],[k*.123,.475,knee],.086,p);
     box(ink,k*.123,.285,knee,.149,.407,.154,p);
@@ -27,16 +28,84 @@ function commuter(kit,parent,x,z,a,i,sitting=false){
   return p;
 }
 
+// Three rotating roles at each middle door. Everyone stays attached to the
+// train, with the train offset cancelled for walkers on the platform.
+function exchange(kit,root,index){
+  const door=doors[index],side=index===1?1:-1;
+  const seat=door+side*1.215,bench=index===1?4.31:11.25;
+  const queue=door-.99,delay=index===1?0:.24;
+  const actors=[];
+  for(let j=0;j<3;j++){
+    const body=commuter(kit,root,0,0,0,j+3*(index-1),false,true);
+    body.name='Commuter '+index+'-'+j;
+    const legs=[];
+    for(const k of [-1,1]){
+      const thigh=kit.group(k*.113,.801,0,body);
+      kit.box(ink,0,-.169,0,.155,.365,.159,thigh);
+      const shin=kit.group(0,-.337,0,thigh);
+      kit.box(ink,0,-.189,0,.152,.406,.153,shin);
+      kit.box(0x392935,0,-.389,.046,.17,.126,.234,shin);
+      legs.push({thigh,shin,k});
+    }
+    actors.push({body,legs});
+  }
+  const blend=(a,b,f)=>a+(b-a)*f;
+  const ramp=(t,a,b)=>kit.T.MathUtils.smoothstep(t,a,b);
+  function pose(actor,x,z,yaw,sit,stride,still){
+    const {body,legs}=actor;
+    body.visible=true;
+    const benchSit=z>7?sit:0;
+    body.position.set(x,-.099*sit-.097*benchSit+(still?0:.032*abs(stride)),z);
+    body.rotation.y=yaw;
+    for(const {thigh,shin,k} of legs){
+      thigh.rotation.x=-1.53*sit+(still?0:k*stride*.42);
+      shin.scale.y=1+.51*sit-.21*benchSit;
+      shin.rotation.x=1.53*sit+(still?0:Math.max(0,-k*stride)*.28);
+    }
+  }
+  return (cycle,phase,time,offset,still)=>{
+    const off=actors[cycle],on=actors[(cycle+1)%3],waiting=actors[(cycle+2)%3];
+    const moving=phase==='depart'||phase==='run'||phase==='closing';
+    const t=moving?8:phase==='boarding'?time-delay:0;
+    const step=(a,b)=>sin(11*(t-a))*ramp(t,a,a+.25)*(1-ramp(t,b-.25,b));
+    // Leave the seat, turn down the aisle, then pass straight through the open door.
+    off.body.visible=waiting.body.visible=phase!=='run';
+    if(phase!=='run'){
+      const rise=ramp(t,.12,.54),aisle=ramp(t,.4,1.35),exit=ramp(t,1.25,5.42);
+      const turn=ramp(t,3.22,5.46),rest=ramp(t,5.46,5.98);
+      pose(off,blend(seat,door,aisle)+(bench-door)*turn-(moving?offset:0),
+        -.953+.96*rise+7.8*exit+.393*rest,
+        -side*1.42*(ramp(t,.26,.68)-ramp(t,1,1.55))+.59*ramp(t,3,3.8)+(PI-.59)*ramp(t,5,5.53),
+        1-rise+rest,step(.26,5.48),still);
+      // Walk around the queue along the back of the platform.
+      const up=ramp(t,0,.5),across=ramp(t,.55,3.54),forward=ramp(t,3.42,6.31);
+      pose(waiting,blend(bench,queue,across)-offset,8.2-1.44*up-4.18*forward,
+        PI+1.46*(ramp(t,.35,.97)-ramp(t,3.08,3.78)),1-up,step(.14,6.31),still);
+    }
+    const enter=ramp(t,2.73,3.55),walk=ramp(t,3.38,5.12),along=ramp(t,5,5.98);
+    const sit=ramp(t,6.21,6.77);
+    pose(on,blend(queue,door,enter)+(seat-door)*along-(moving?0:offset),
+      2.58*(1-walk)-.953*ramp(t,6,6.77),
+      PI-.92*(ramp(t,2.7,3.04)-ramp(t,3.21,3.63))-side*PI*.5*(ramp(t,4.76,5.32)+ramp(t,5.76,6.21)),
+      sit,step(2.73,6.22),still);
+  };
+}
+
 export function riders(kit,car){
   const {group}=kit;
   const inside=group(0,0,0,car);
-  inside.userData.crowd=true;
+  const seated=group(0,0,0,inside);
+  seated.userData.crowd=true;
   for(const x of [0,pitch]){
     for(const [i,u] of [-3.91,-.82,.51,3.98].entries()){
-      commuter(kit,inside,x+u,-.953,0,i+(x?1:0),true);
+      if(i===(x?0:3))continue; // Reserved for the moving riders.
+      commuter(kit,seated,x+u,-.953,0,i+(x?1:0),true);
     }
   }
-  return inside;
+  const flows=[1,2].map(i=>exchange(kit,inside,i));
+  return {root:inside,update(cycle,phase,time,offset,still){
+    for(const flow of flows)flow(cycle,phase,time,offset,still);
+  }};
 }
 
 export function amenities(kit,hall,i){
@@ -99,9 +168,6 @@ export function amenities(kit,hall,i){
     box(0x267290,0,.012,.06,.274,.013,.037,stub);
     stub.visible=false;tickets.push(stub);
   }
-  // Two shoppers take opposite paths through different doors.
-  const queue=commuter(kit,spot,-1.71,-1.83,PI,2);
-  const leaving=commuter(kit,spot,8.28,-4.39,0,3);
   commuter(kit,details,4.9,-4.091,PI,1);
   commuter(kit,details,3.681,-3.807,PI-.26,4);
   for(const [i,station] of metro.entries()){
@@ -110,7 +176,7 @@ export function amenities(kit,hall,i){
     if(i<2)box(lit,x+1.48,2.84,-2.897,.323,.068,.045,level);
   }
   const gatePos=[0,0,0,0];
-  return {tickets,level,update(u,v,depth,phase,t,dt,still){
+  return {tickets,level,update(u,v,depth,phase,dt,still){
     details.visible=depth===1;
     spot.visible=depth===3&&phase!=='run';
     for(const [j,wing] of gates.entries()){
@@ -118,13 +184,6 @@ export function amenities(kit,hall,i){
       const a=gatePos[j]=still?+near:Math.min(1,Math.max(0,gatePos[j]+(near?6:-4)*dt));
       wing.scale.x=1-.98*a;
     }
-    if(!spot.visible)return;
-    const f=phase==='boarding'?kit.T.MathUtils.smoothstep(t,.5,3):phase==='closing'||phase==='depart'?1:0;
-    const h=phase==='boarding'?kit.T.MathUtils.smoothstep(t,0,2.65):0;
-    leaving.visible=phase==='boarding'&&h<1;
-    queue.visible=f<1;
-    queue.position.set(-1.71-.97*Math.min(1,f*2),still?0:.033*abs(sin(f*17)),-1.83-2.56*f*f);
-    leaving.position.set(8.28+2.7*h*h*h,still?0:.031*abs(sin(h*22)),-4.39+7.84*h);
   }};
 }
 

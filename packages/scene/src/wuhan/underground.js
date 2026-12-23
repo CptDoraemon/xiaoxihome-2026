@@ -13,7 +13,7 @@ const exits=[[-2.57,0,PI/2],[0,2.12,PI],[-2.18,1.23,2.09]];
 export function underground({T,scene:surface},body){
   const p=body.position,scene=new T.Scene();
   const kit={T,...studio(T,scene)},halls=[];
-  let car,set,tunnel,cab,headlamp,passengers,transit=null;
+  let car,set,tunnel,cab,headlamp,passengers,exchange,cycle=0,transit=null;
   let ticket=-1,printing=0,entering=0;
   function descend(){
     if(station<0||level!==1)return;
@@ -51,7 +51,7 @@ export function underground({T,scene:surface},body){
     scene.add(sun,headlamp,new T.HemisphereLight(0xfff9eb,0xa1aeba,1.93));
     ({car,set}=train(kit,scene));
     cab=liftCab(kit,scene);
-    passengers=riders(kit,car);
+    ({root:passengers,update:exchange}=riders(kit,car));
     tunnel=tunnels(kit,scene);
   }
   let station=-1,level=1,stairs=0,motor=0,direction=1;
@@ -86,6 +86,7 @@ export function underground({T,scene:surface},body){
     const {x,z}=metro[i];
     p.set(x+u,-9-(floor-1)*4,z+v);
     halls.forEach((g,k)=>g.visible=i===k);
+    cycle=0;
     direction=i===2?-1:1;
     phase='approach';elapsed=0;
     service(0);
@@ -235,6 +236,7 @@ export function underground({T,scene:surface},body){
   }
   function nextPhase(){
     elapsed=0;
+    if(phase==='run'||phase==='depart')cycle=(cycle+1)%3;
     if(phase==='approach')phase='opening';
     else if(phase==='opening')phase='boarding';
     else if(phase==='boarding'){
@@ -261,7 +263,7 @@ export function underground({T,scene:surface},body){
       phase='opening';
     }
   }
-  function service(dt){
+  function service(dt,reduced=false){
     const {smoothstep}=T.MathUtils;
     clock+=dt;
     while(dt>=times[phase]-elapsed){
@@ -287,7 +289,8 @@ export function underground({T,scene:surface},body){
     car.position.set(x+offset,-17,z-4.39);
     headlamp.position.set(car.position.x+(direction>0?pitch+7:-7),-16.32,z-4);
     headlamp.intensity=level===3&&phase==='approach'?9:0;
-    passengers.visible=aboard||phase==='boarding'||phase==='opening'||phase==='closing';
+    passengers.visible=lower;
+    if(lower)exchange(cycle,phase,elapsed,offset,reduced);
     car.visible=lower;
     set(station,open,direction,run?station+direction:-1,clock,aboard||phase==='boarding');
     const {t,passing,water}=tunnel;
@@ -338,9 +341,9 @@ export function underground({T,scene:surface},body){
       halls[station].visible=car.visible=tunnel.t.visible=false;
       return;
     }
-    service(level===3?Math.min(30,dt)*(reduced&&phase==='run'?4:1):0);
+    service(level===3?Math.min(30,dt)*(reduced&&phase==='run'?4:1):0,reduced);
     const {x,z}=metro[station],life=halls[station].userData.life;
-    life.update(p.x-x,p.z-z,level,phase,elapsed,dt,reduced);
+    life.update(p.x-x,p.z-z,level,phase,dt,reduced);
     if(printing>0){
       printing=Math.max(0,printing-dt);
       life.tickets.forEach((stub,j)=>{
