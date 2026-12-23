@@ -168,7 +168,7 @@ export function underground({T},body){
       }else{
         if(level===1&&abs(u)<3.24&&abs(v)<3.23)return;
         if(level===1&&v< -4.23&&abs(u)>1.38)return;
-        if(level===2&&station===1&&(v>4.79&&u>5.38||v< -4.85&&abs(u)<4.78))return;
+        if(level===2&&(v>4.79&&u>5.38||station===1&&v< -4.85&&abs(u)<4.78))return;
         if(level===2&&(hypot(u,v)<2.38||abs(v-3.96)<.83&&abs(u)<3&&abs(u-Math.round(u/1.3)*1.3)<.4))return;
         if(level===3&&v< -2.65)return;
         if(level<3&&abs(abs(u)-4.55)<.52&&abs(abs(v)-2.83)<.52)return;

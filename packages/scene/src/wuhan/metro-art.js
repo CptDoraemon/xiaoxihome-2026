@@ -88,6 +88,63 @@ function hankou(kit,g){
   label(kit,bar,'江城咖啡',0,2.21,0,1.94,'#135045');
 }
 
+function wusheng(kit,g){
+  const {box,group,cyl,rod}=kit;
+  const lake=0x2085a2,tile=0x9cc8ca;
+  // A cutaway deck on stone piers with shallow ribs below the road.
+  const bridge=group(0,.405,0,g);
+  bridge.name='江汉一桥浮雕';
+  for(const k of [-1,1]){
+    const z=k*.39;
+    for(const x of [-2.32,0,2.32]){
+      box(0xc1a488,x,-1.544,z,.212,3.06,.233,bridge);
+      box(cream,x,-.279,z,.324,.364,.274,bridge);
+    }
+    for(const x of [-2.32,0]){
+      const arch=t=>[x+2.32*t,-.69+1.965*t*(1-t),z];
+      for(let j=0;j<12;j++)rod(lake,arch(j/12),arch((j+1)/12),.075,bridge);
+    }
+    for(let j=-8;j<=8;j++)box(iron,j*.302,.108,z,.025,.228,.027,bridge);
+    box(cream,0,.225,z,4.92,.048,.044,bridge);
+    for(const x of [-1.94,-.51,.81,1.94]){
+      cyl(iron,x,.28,z,.014,.554,.014,bridge);
+      box(warm,x,.536,z,.111,.074,.062,bridge);
+    }
+  }
+  box(cream,0,-.09,0,5.04,.175,.891,bridge);
+  box(iron,0,.002,0,4.99,.031,.731,bridge);
+  const bus=group(-.55,.032,.174,bridge);
+  box(0xcc3c26,0,.158,0,1.05,.236,.286,bus);
+  box(cream,0,.36,0,1.051,.204,.29,bus);
+  for(let j=-2;j<=2;j++)for(const y of [.21,.382])box(iron,j*.19,y,0,.159,.106,.301,bus);
+  for(const x of [-.331,.331])cyl(iron,x,.072,0,.077,.32,.077,bus).rotation.x=PI/2;
+  label(kit,bridge,'64',-.524,.28,0,.194,'#1a3639','#ffe87e',241).rotation.y=-PI/2;
+  for(let j=-4;j<=4;j++){
+    const a=j*.45;
+    box(j%2?lake:tile,a,3.176,0,.415,.16,6.17,g);
+    box('!#e5ffff',a,3.086,0,.061,.043,5.92,g);
+    for(const k of [-1,1])rod(iron,[a,3.2,2.71*k],[a,3.89,2.71*k],.022,g);
+  }
+  for(const side of [-1,1]){
+    const wall=group(7.768*side,-2.118,0,g);
+    wall.rotation.y=-side*PI/2;
+    for(let j=-10;j<=10;j++)for(let r=0;r<4;r++)
+      box((j+r)%2?tile:lake,j*.462,.447*r-1.21,0,.45,.434,.035,wall);
+    label(kit,wall,side<0?'老汉口  ·  过早去':'热干面   豆皮   面窝',0,.13,.076,4.96,'#185a78','#fff0c6',142);
+  }
+  const kiosk=group(6.73,-4,5.59,g);
+  kiosk.rotation.y=PI;
+  box(green,0,.69,0,1.88,1.38,.478,kiosk);
+  for(let j=0;j<5;j++){
+    const x=(j-2)*.346;
+    box(cream,x,1.173,.288,.314,.463,.102,kiosk).rotation.x=-.13;
+    for(let k=0;k<4;k++)box(iron,x,1.061+k*.056,.377,.242,.017,.016,kiosk);
+    box(brick,x,1.334,.346,.25,.051,.019,kiosk);
+  }
+  label(kit,kiosk,'报刊亭',0,1.855,.04,1.76,'#136053');
+}
+
 export function stationArt(kit,g,i){
+  if(i===0)wusheng(kit,g);
   if(i===1)hankou(kit,g);
 }

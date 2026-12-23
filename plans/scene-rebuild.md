@@ -1210,3 +1210,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro 4
 
 - Frame the Jianghan Road clock atrium with brick arches, art glass, a street map and a coffee bar. No page API changes.
+
+## Metro 5
+
+- Add the Wusheng Road bridge diorama, tiled breakfast murals and newspaper kiosk. No page API changes.

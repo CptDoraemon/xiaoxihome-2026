@@ -1,1 +1,0 @@
-import{init as e}from"./standard-DSVhgM03.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};
