@@ -2,17 +2,16 @@ import {studio} from '../studio.js';
 import {metro} from './streets.js';
 import {elevation} from './ring.js';
 import {stationHall} from './station-hall.js';
-
+import {train,doors,pitch} from './metro-train.js';
+import {tunnels} from './metro-platform.js';
 
 const {abs,hypot,PI}=Math;
 const exits=[[-2.57,0,PI/2],[0,2.12,PI],[-2.18,1.23,2.09]];
-import {train} from './metro-train.js';
-const navy=0x21384e;
 
 export function underground({T},body){
   const p=body.position,scene=new T.Scene();
   const kit={T,...studio(T,scene)},halls=[];
-  let car,set,tunnel,transit=null;
+  let car,set,tunnel,headlamp,transit=null;
   function ensure(i){
     if(halls[i])return halls[i];
     if(!car)buildTrain();
@@ -22,59 +21,65 @@ export function underground({T},body){
     return hall;
   }
   function buildTrain(){
-  const {group,box}=kit;
-  scene.background=new T.Color(0x152632);
-  scene.add(new T.HemisphereLight(0xfff9eb,0xa1aeba,1.93));
-  const sun=new T.DirectionalLight(0xffeabc,1.47);
-  sun.position.set(6,9,4);
-  scene.add(sun);
-
-  ({car,set}=train(kit,scene));
-  tunnel=group(0,0,0,scene);
-  for(const s of [-1,1]){
-    box(navy,0,1.37,s*1.89,54,3.61,.15,tunnel);
-    for(let j=-12;j<=12;j++)box('!#ffd486',j*2,1.58,s*1.78,.17,.19,.12,tunnel);
+    scene.background=new T.Color(0x152632);
+    const sun=new T.DirectionalLight(0xffeabc,1.47);
+    sun.position.set(6,9,4);
+    headlamp=new T.PointLight(0xffefd3,0,6);
+    scene.add(sun,headlamp,new T.HemisphereLight(0xfff9eb,0xa1aeba,1.93));
+    ({car,set}=train(kit,scene));
+    tunnel=tunnels(kit,scene);
   }
-  }
-  let station=-1,level=1,stairs=0,ride=0,target=0,direction=0;
+  let station=-1,level=1,stairs=0,direction=1;
+  let phase='approach',elapsed=0,clock=0,aboard=false,seated=false;
+  const times={approach:3.2,opening:.62,boarding:8,closing:.62,depart:3.2,run:8};
+  const nearest=u=>doors.reduce((a,b)=>abs(a-u)<abs(b-u)?a:b);
   const entry=()=>metro.findIndex(({x,z},i)=>{
     const [u,v]=exits[i];
     return hypot(p.x-x-u,p.z-z-v)<1.96&&abs(p.y-elevation(x,z))<1.4;
   });
   function reset(){
-    ride=stairs=0;
+    stairs=0;aboard=seated=false;
     if(transit){
       const {escalators,lifts}=halls[station].userData.access;
       escalators.forEach(({belt})=>belt.position.set(0,0,0));
       lifts.forEach(lamp=>lamp.visible=true);
     }
     transit=null;station=-1;
-    halls.forEach(hall=>hall.visible=false);
+    halls.forEach((hall,i)=>{
+      hall.visible=false;
+      hall.position.set(metro[i].x,-9,metro[i].z);
+    });
   }
   function arrive(i,floor,u,v){
     ensure(i);
     station=i;
     level=floor;
-    ride=stairs=0;
+    stairs=0;aboard=seated=false;
     const {x,z}=metro[i];
     p.set(x+u,-9-(floor-1)*4,z+v);
     halls.forEach((g,k)=>g.visible=i===k);
-    tunnel.visible=false;
-    car.position.set(x,-17,z-4.39);
-    set(i,1);
+    direction=i===2?-1:1;
+    phase='approach';elapsed=0;
+    service(0);
   }
   function action(){
     if(station<0){
       const i=entry();
       return i<0?'':'进入'+metro[i].name+'站';
     }
-    if(ride||stairs||transit)return '';
+    if(stairs||transit)return '';
     const {x,z}=metro[station],u=p.x-x,v=p.z-z;
+    if(aboard){
+      const b=p.x-car.position.x;
+      if(seated)return '起身';
+      if(phase==='boarding'&&abs(nearest(b)-b)<1.1)return '下车 · '+metro[station].name;
+      if(abs(nearest(b)-b)>1.15&&b> -4.34&&b<pitch+4.34&&abs(b-pitch/2)>1.5)return '坐下';
+      return '';
+    }
     if(v>4.28&&abs(u+4.85)<1.14)return '电梯到 B'+liftTarget(u);
     if(level===1&&v>3.48&&abs(u)<2.65)return '出站';
-    if(level===3&&v< -1.24&&abs(u)<4.73){
-      direction=station===1?(u<0?-1:1):1-station;
-      return '乘车往'+metro[station+direction].name;
+    if(level===3&&v< -1.05&&abs(nearest(u)-u)<1.16&&phase==='boarding'){
+      return '上车 · 往'+metro[direction>0?2:0].name;
     }
     if(level===1&&u>4.97&&v>2.94||level===2&&u< -4.97&&v>2.94)return '下到 B'+(level+1);
     if(level===2&&u>4.97&&v< -2.94||level===3&&u< -5.95&&v< -1.23)return '上到 B'+(level-1);
@@ -93,12 +98,15 @@ export function underground({T},body){
       p.set(x+u,elevation(x+u,z+v)+.12,z+v);
       return yaw;
     }
-    if(level===3&&p.z-z<0&&abs(p.x-x)<4.73){
-      target=station+direction;
-      ensure(target);
-      ride=.001;
-      p.set(x,-17,z-4.39);
-      return -direction*1.06;
+    if(aboard){
+      if(seated){seated=false;p.z=car.position.z;return}
+      if(key==='坐下'){
+        seated=true;p.z=car.position.z+.885;return 0;
+      }
+      aboard=false;p.set(x+nearest(p.x-x),-17,z-1.955);return PI;
+    }
+    if(key.startsWith('上车')){
+      aboard=true;p.set(x+nearest(p.x-x),-17,z-4.39);return -direction*PI/2;
     }
     if(key.startsWith('电梯')){
       transit={lift:true,to:liftTarget(p.x-x),time:0,duration:1.65};
@@ -133,10 +141,23 @@ export function underground({T},body){
     if(t===1)transit=null;
   }
   function move(dx,dz){
-    if(ride||transit)return;
+    if(seated||transit)return;
     const {x,z}=metro[station];
     const n=Math.ceil(hypot(dx,dz)/.075);
     function step(u,v){
+      if(level===3&&!stairs&&(aboard||v< -2.65)){
+        const b=x+u-car.position.x,r=v+4.39;
+        const door=phase==='boarding'&&abs(nearest(b)-b)<.557;
+        if(aboard&&r>=1.45&&door)aboard=false;
+        else if(r<1.45||aboard){
+          if(!aboard&&!door)return;
+          const link=abs(b-pitch/2)<.55;
+          const aisle=abs(b-nearest(b))<.664?.963:.43;
+          if(b< -4.77||b>pitch+4.77||r< -aisle||r>aisle&&!door||link&&abs(r)>.44)return;
+          aboard=true;
+        }else if(!door)return;
+        p.set(x+u,-17,z+v);return;
+      }
       if(u< -7.48||u>(level===3?18.48:7.48)||abs(v)>5.42)return;
       if(v>5.19&&abs(u+4.85)<1.22)return;
       if(stairs){
@@ -148,7 +169,7 @@ export function underground({T},body){
         if(level===1&&abs(u)<3.24&&abs(v)<3.23)return;
         if(level===1&&v< -4.23&&abs(u)>1.38)return;
         if(level===2&&(hypot(u,v)<2.38||abs(v-3.96)<.83&&abs(u)<3&&abs(u-Math.round(u/1.3)*1.3)<.4))return;
-        if(level===3&&v< -2.73&&u> -6.1)return;
+        if(level===3&&v< -2.65)return;
         if(level<3&&abs(abs(u)-4.55)<.52&&abs(abs(v)-2.83)<.52)return;
         if(abs(v)<3&&(level<3&&u>5.61||level===2&&u< -5.61||level===3&&v> -1.14&&u< -5.61)){
           const side=Math.sign(u),upper=side===1?1:2;
@@ -164,41 +185,90 @@ export function underground({T},body){
       if(dz)step(p.x-x,p.z-z+dz/n);
     }
   }
+  function nextPhase(){
+    elapsed=0;
+    if(phase==='approach')phase='opening';
+    else if(phase==='opening')phase='boarding';
+    else if(phase==='boarding'){
+      // Clear the threshold before either pair of doors closes.
+      if(aboard)p.z=Math.min(p.z,car.position.z+.84);
+      else if(level===3)p.z=Math.max(p.z,metro[station].z-2.62);
+      phase='closing';
+    }else if(phase==='closing'){
+      phase=aboard?'run':'depart';
+      if(aboard)ensure(station+direction);
+    }else if(phase==='depart'){
+      if(station===1)direction*=-1;
+      phase='approach';
+    }else{
+      const old=station;
+      station+=direction;
+      const {x,z}=metro[station];
+      p.x=x+p.x-car.position.x;
+      p.z=z-4.39+p.z-car.position.z;
+      car.position.set(x,-17,z-4.39);
+      halls[old].visible=false;
+      halls[station].position.set(x,-9,z);
+      if(station!==1)direction=1-station;
+      phase='opening';
+    }
+  }
+  function service(dt){
+    const {smoothstep}=T.MathUtils;
+    clock+=dt;
+    while(dt>=times[phase]-elapsed){
+      dt-=times[phase]-elapsed;
+      nextPhase();
+    }
+    elapsed+=dt;
+    const {x,z}=metro[station],f=elapsed/times[phase],run=phase==='run';
+    const offset=direction*(run?84*smoothstep(f,0,1):phase==='depart'?31*f*f:phase==='approach'?-31*(1-f)**2:0);
+    const open=phase==='opening'?f:phase==='closing'?1-f:phase==='boarding'?1:0;
+    const wait=phase==='approach'?3.2-elapsed:phase==='depart'?6.4-elapsed:0;
+    const caption=wait?'进站 '+Math.ceil(wait)+' s':phase==='boarding'?'关门 '+Math.ceil(8-elapsed)+' s':phase==='opening'?'正在开门':'正在关门';
+    const hall=halls[station];
+    hall.visible=!run||f<.5;
+    hall.userData.platform(open,phase==='depart'&&station===1?-direction:direction,caption);
+    if(aboard)p.x+=x+offset-car.position.x;
+    car.position.set(x+offset,-17,z-4.39);
+    headlamp.position.set(car.position.x+(direction>0?pitch+7:-7),-16.32,z-4);
+    headlamp.intensity=level===3&&phase==='approach'?9:0;
+    car.visible=level===3||stairs===-1;
+    set(station,open,direction,run?station+direction:-1,clock,aboard||phase==='boarding');
+    const {t,passing,water}=tunnel;
+    t.visible=car.visible;
+    const far=run&&f>=.5;
+    t.position.set(x+(far?direction*84:0),-17,z-4.39);
+    water.visible=run&&2*station+direction===3;
+    passing.visible=run&&f>.32&&f<.68;
+    passing.position.x=car.position.x-t.position.x+pitch/2+direction*(.5-f)*120;
+    if(run){
+      const next=halls[station+direction];
+      next.visible=far;
+      next.position.set(x+direction*84,-9,z);
+      if(far)next.userData.platform(0,direction,'列车进站');
+    }
+  }
   function update(dt,reduced){
-    if(transit){advanceAccess(dt*(reduced?6:1));return}
-    if(!ride)return;
-    ride+=dt*(reduced?5:1);
-    const {x,z}=metro[station];
-    const t=Math.min(1,ride/7);
-    const open=Math.max(0,1-ride*2,(t-.93)/.07);
-    set(t<.5?station:target,open);
-    const f=Math.min(1,Math.max(0,(t-.09)/.82));
-    const s=direction*64*f*f*(3-2*f);
-    car.position.x=p.x=x+s;
-    halls[station].visible=t<.32;
-    tunnel.visible=t>=.32&&t<.68;
-    tunnel.position.set(x+direction*32,-17,z-4.39);
-    if(t>=.68){
-      halls[target].visible=true;
-      halls[target].position.set(x+direction*64,-9,z);
-    }
-    if(t===1){
-      halls[target].position.set(metro[target].x,-9,metro[target].z);
-      arrive(target,3,2.68*direction,-2.06);
-      return true;
-    }
+    if(station<0)return;
+    if(transit)advanceAccess(dt*(reduced?6:1));
+    service(level===3?Math.min(30,dt)*(reduced&&phase==='run'?4:1):0);
   }
   reset();
   return {scene,action,interact,update,move,
     get active(){return station>=0},
-    get riding(){return !!ride},
-    reset(){if(ride)halls[target].position.set(metro[target].x,-9,metro[target].z);reset()},
+    get riding(){return aboard},
+    get phase(){return phase},
+    get station(){return station},
+    get direction(){return direction},
+    reset,
     hint(){
       if(station<0)return '';
       if(transit)return (transit.lift?'电梯':'自动扶梯')+' · B'+transit.to;
-      if(ride)return '下一站 · '+metro[target].name;
+      if(phase==='run')return '下一站 · '+metro[station+direction].name;
+      if(level===3&&!stairs)return metro[station].name+'站 · '+(aboard&&phase==='boarding'?'可下车 · ':'')+'往'+metro[direction>0?2:0].name+' · '+(phase==='boarding'?Math.ceil(8-elapsed)+'秒关门':phase==='closing'?'关门':'候车');
       return metro[station].name+'站 · B'+level+' · '+(stairs?'楼梯':level===1?'东南下楼 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
     },
-    frame(camera){camera.position.copy(p);camera.position.y+=ride?1.42:1.48;body.visible=false}
+    frame(camera){camera.position.copy(p);camera.position.y+=seated?1.135:1.48;body.visible=false}
   };
 }

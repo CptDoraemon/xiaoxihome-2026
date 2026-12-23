@@ -1613,9 +1613,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     }
     ui.timing.hidden=!walk||!wuhan.court.aiming;
     if(!ui.timing.hidden)ui.marker.style.left=wuhan.court.progress()*100+'%';
-    const seated=wuhan.travel.subway.riding;
     wuhan.update(dt,walk,ui.settings.time,reduced.matches,delta);
-    if(seated&&!wuhan.travel.subway.riding){yaw=PI/2;pitch=.06}
     const tilt=clamp(pitch,walk?-.08:.16,PI/2-.0001);
     const radius=distance*(walk?1:Math.max(1,1.25/camera.aspect));
     camera.fov=walk?63:50;

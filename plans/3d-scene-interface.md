@@ -673,3 +673,7 @@ version and gets a line in the change log below.
 ## Metro 2
 
 - Connect two coaches with synchronized door groups, route displays and priority seats. No page API changes.
+
+## Metro 3
+
+- Run a timed single-track service with platform doors, through rides and walkable coaches. No page API changes.

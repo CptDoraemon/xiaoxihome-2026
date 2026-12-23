@@ -1,3 +1,4 @@
+import {platform} from './metro-platform.js';
 import {metro} from './streets.js';
 import {label} from './shop-sign.js';
 
@@ -190,9 +191,6 @@ export function stationHall(kit,i,scene){
   box(0x292f39,5.5,-8.59,-4.48,27,.22,2.96,g);
   for(const z of [-5.12,-3.68])box(steel,5.5,-8.29,z,27,.142,.089,g);
   for(let j=-7;j<=18;j++)box(0x655546,j,-8.424,-4.4,.21,.119,2.3,g);
-  for(const k of [-1,1]){
-    const to=i===1?1+k:1;
-    panel((to<i?'← ':'')+'往 '+metro[to].name+(to>i?' →':''),k*2.66,-5.61,-2.9,3.27);
-  }
+  g.userData.platform=platform(kit,g,i);
   return g;
 }

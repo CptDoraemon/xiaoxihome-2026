@@ -1,1 +1,0 @@
-import{init as e}from"./standard-D0eKrYQC.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

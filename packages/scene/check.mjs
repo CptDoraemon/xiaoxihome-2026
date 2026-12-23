@@ -804,20 +804,50 @@ const scene=new T.Scene(),map=world(T,scene);
       }
       go(6.8,4.1);go(6.8,-3.76);
       assert.equal(p.y,-13);
-      go(-3.57,-3.76);go(-3.57,4.2);go(-6.8,4.2);go(-6.8,-3.66);
+      go(-3.57,-3.76);go(-3.57,4.2);go(-6.8,4.2);go(-6.8,-2.21);
       assert.equal(p.y,-17);
       go(-6.8,-1.8);go(2.68*dir,-1.8);
-      assert.equal(t.action(),'乘车往'+metro[j].name);
-      t.interact();t.update(5);assert.ok(t.subway.riding);t.update(3);
+      function waitFor(test){
+        for(let n=0;n<400&&!test();n++)t.update(.1);
+        assert.ok(test(),'Metro schedule '+t.hint());
+      }
+      waitFor(()=>t.subway.direction===dir&&t.subway.phase==='boarding');
+      assert.match(t.action(),/^上车/);
+      t.interact();
+      assert.ok(t.subway.riding);
+      waitFor(()=>t.subway.phase==='run');
+      waitFor(()=>t.subway.station===j&&t.subway.phase==='boarding');
+      assert.ok(t.subway.riding);
+      assert.match(t.action(),/^下车/);
+      t.interact();
       assert.ok(!t.subway.riding);
       const walk=(u,v)=>city.move(metro[j].x+u-p.x,metro[j].z+v-p.z,0,.016,false);
-      walk(-6.8,-2);walk(-6.8,-3.8);walk(-6.8,4.35);
+      walk(-6.8,-2);walk(-6.8,-2.31);walk(-6.8,4.35);
       assert.equal(p.y,-13);
       walk(-3.57,4.35);walk(-3.57,-3.75);walk(6.8,-3.75);walk(6.8,4.1);walk(0,4.1);
       assert.equal(t.action(),'出站');
       t.interact();
       assert.ok(!t.locked&&city.clear(p.x,p.z));
     }
+    // Board on foot, change coaches, stay on through Jianghan Road and get off on foot.
+    const sub=t.subway,go=(u,v)=>sub.move(metro[sub.station].x+u-p.x,metro[sub.station].z+v-p.z);
+    p.set(metro[0].x-2.57,city.elevation(metro[0].x,metro[0].z),metro[0].z);
+    t.interact();go(-4.48,4.64);assert.equal(t.action(),'电梯到 B3');
+    t.interact();t.update(2);
+    assert.equal(p.y,-17);
+    go(-4.85,0);go(-2.68,-2);t.update(2.3);
+    assert.equal(sub.phase,'boarding');
+    go(-2.68,-4.39);assert.ok(sub.riding);
+    go(10.96,-4.39);assert.equal(t.action(),'坐下');t.interact();
+    assert.equal(t.action(),'起身');
+    for(const to of [1,2]){
+      for(let n=0;n<250&&!(sub.station===to&&sub.phase==='boarding');n++)t.update(.1);
+      assert.equal(sub.station,to);
+      assert.ok(sub.riding);
+      assert.ok(Math.abs(p.x-metro[to].x-10.96)<.01);
+    }
+    t.interact();go(13.64,-4.39);go(13.64,-1.8);assert.ok(!sub.riding);
+    t.reset();
     console.log('D5 all station pairs on foot and by train passed');
   }
   {

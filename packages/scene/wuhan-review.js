@@ -440,6 +440,11 @@ async function createView(){
       const [u,v]=[[-2.57,0],[0,2.12],[-2.18,1.23]][k];
       p.set(x+u,city.elevation(x,z),z+v);
       city.travel.subway.interact();
+      if(i===2||i===3){
+        const move=(u,v)=>city.travel.subway.move(x+u-p.x,z+v-p.z);
+        for(const [u,v] of [[6.8,4.1],[6.8,-3.76],[-3.57,-3.76],[-3.57,4.2],[-6.8,4.2],[-6.8,-2]])move(u,v);
+        city.travel.subway.update(4);
+      }
       const [eye,aim]=[
         [[1,1.57,5.48],[0,.65,-1.3]],
         [[3,-2.51,5.28],[-.61,-1.99,-1.21]],
