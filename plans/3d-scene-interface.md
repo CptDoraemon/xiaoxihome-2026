@@ -685,3 +685,7 @@ version and gets a line in the change log below.
 ## Metro 5
 
 - Add the Wusheng Road bridge diorama, tiled breakfast murals and newspaper kiosk. No page API changes.
+
+## Metro 6
+
+- Give Pangxiejia a lotus pool, flowering cherry canopy and wave ceiling. No page API changes.

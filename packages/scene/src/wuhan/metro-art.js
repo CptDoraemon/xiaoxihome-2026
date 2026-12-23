@@ -144,7 +144,59 @@ function wusheng(kit,g){
   label(kit,kiosk,'报刊亭',0,1.855,.04,1.76,'#136053');
 }
 
+function eastLake(kit,g){
+  const {box,cyl,rock,group,rod}=kit;
+  const bark=0x653a2c,wood=0xc88a54;
+  const tree=group(0,-3.261,0,g);
+  tree.name='东湖樱雨';
+  cyl(0x51b8ad,0,.141,0,2.076,.277,2.076,tree);
+  cyl(0x83b251,0,.298,0,.891,.2,.891,tree);
+  rod(bark,[0,.29,0],[-.32,2.56,0],.244,tree);
+  rod(bark,[-.32,2.56,0],[.22,4.33,.19],.187,tree);
+  for(let j=0;j<12;j++){
+    const a=j*2.4,r=j<8?1.72:1,h=4.11+.12*j;
+    const end=[r*cos(a),h,r*sin(a)],elbow=[end[0]*.64,h-.85,end[2]*.67];
+    rod(bark,[-.19,2.16+j*.143,0],elbow,.107,tree);
+    rod(bark,elbow,end,.067,tree);
+    for(let k=0;k<5;k++){
+      const b=a+k*1.43;
+      rock([0xffaeac,0xffd6c9,0xed8797,0xffebd9,0xffc2c9][k],end[0]+.42*sin(b),h+.31*cos(k*4),end[2]+.4*cos(b),.573,.359,.534,tree);
+    }
+    const pad=group(1.516*cos(a),.309,1.516*sin(a),tree);
+    cyl(green,0,0,0,.263,.039,.263,pad);
+    if(j%2)for(let k=0;k<6;k++){
+      const b=k*PI/3;
+      rock(0xffcfdf,.091*cos(b),.129,.091*sin(b),.066,.124,.066,pad).rotation.z=-.52*cos(b);
+    }
+  }
+  for(let j=-10;j<=10;j++){
+    const x=j*.511,h=3.368+.238*sin(x*1.49);
+    box(wood,x,h,0,.143,.223,7.26,g);
+    box('!#cffff2',x,h-.121,0,.055,.032,7.22,g);
+  }
+  for(const side of [-1,1]){
+    const wall=group(7.72*side,-2.069,0,g);
+    wall.rotation.y=-side*PI/2;
+    for(let j=-8;j<=8;j++){
+      const h=1.047+.52*sin(j*.74)+.24*cos(j*.21);
+      box(0x96ceaf,j*.55,-1.36+h/2,0,.54,h,.1,wall);
+      box(0x229383,j*.55,-1.53+h*.272,.083,.54,h*.52,.083,wall);
+      box('!#a4ffdf',j*.55,-1.608+.13*cos(j),.164,.5,.063,.053,wall);
+    }
+    label(kit,wall,side<0?'磨山  ·  登高':'东湖  ·  赏樱',0,.327,.163,3.26,'#106d63');
+  }
+  const machine=group(6.81,-4,5.47,g);
+  machine.rotation.y=PI;
+  box(green,0,1.088,0,1.39,2.176,.626,machine);
+  box('!#e1ffff',0,1.409,.326,1.216,1.14,.046,machine);
+  for(let i=0;i<3;i++)for(let j=-3;j<=3;j++)
+    cyl([0xd84832,0xf9c045,0x228181,0x358fcd][(j+3+i)%4],j*.157,1.065+i*.337,.414,.054,.23,.054,machine);
+  box(iron,0,.371,.317,.824,.227,.057,machine);
+  label(kit,machine,'冷饮',0,2.118,.339,.926,'#11665e');
+}
+
 export function stationArt(kit,g,i){
   if(i===0)wusheng(kit,g);
   if(i===1)hankou(kit,g);
+  if(i===2)eastLake(kit,g);
 }

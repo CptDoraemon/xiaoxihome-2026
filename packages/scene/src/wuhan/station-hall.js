@@ -150,7 +150,7 @@ export function stationHall(kit,i,scene){
   // Miniature river and a skyline under the skylight.
   cyl(accent,0,-3.64,0,2.11,.72,2.11,g);
   cyl(0x52b1c7,0,-3.251,0,2.05,.061,2.05,g);
-  for(const side of [-1,1]){
+  if(i!==2)for(const side of [-1,1]){
     for(let k=-3;k<=3;k++){
       if(i===1&&k===0)continue;
       const h=.36+Math.abs(sin(k*11+i+side));
@@ -158,10 +158,12 @@ export function stationHall(kit,i,scene){
     }
     for(let k=-2;k<=2;k++)box(steel,k*.67,-3.05,side*.21,.11,.38,.061,g);
   }
+  if(i!==2){
   box(brick,0,-2.83,0,3.72,.106,.58,g);
   cyl(cream,-1.53,-2.12,.64,.069,2.22,.069,g);
   cyl(steel,-1.53,-1.41,.64,.218,.223,.218,g);
   for(let k=0;k<4;k++)kit.cone(brass,1.57,-3.04+k*.32,-.72,.51-k*.05,.44,.51-k*.05,g);
+  }
   for(let k=-2;k<=2;k++){
     box(steel,k*1.3,-3.58,3.96,.31,.85,1.18,g);
     box('!#52edb8',k*1.3,-3.128,4.32,.2,.061,.31,g);
