@@ -55,6 +55,14 @@ export function streetView(kit,hall,i){
   const {group,box,rod,rock}=kit;
   const g=group(0,0,6,hall);
   g.name=names[i]+'出站梯';
+  // Keep the street diorama visible above the B1 exit barrier.
+  for(const x of [-1.21,-.46,.46,1.21]){
+    box(steel,x,.48,-.224,.078,.96,.094,g);
+    box(light,x,.949,-.224,.091,.037,.108,g);
+  }
+  for(const y of [.205,.86])box(steel,0,y,-.224,2.48,.055,.061,g);
+  box(trim[i],0,.564,-.224,2.48,.123,.069,g);
+  label(kit,g,'A 出口',0,.562,-.277,.914,'#105554','#fff6da',176).rotation.y=PI;
   const sky=new kit.T.MeshBasicMaterial({color:0x92d4ff});
   const backdrop=new kit.T.Mesh(new kit.T.PlaneGeometry(15,8),sky);
   backdrop.position.set(0,4,8);backdrop.rotation.y=PI;

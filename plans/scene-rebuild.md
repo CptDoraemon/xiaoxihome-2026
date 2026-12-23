@@ -1234,3 +1234,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro rendering - shared antialiasing
 
 - The underground scene uses the city render target for MSAA and spatial reconstruction when enabled. Surface-only passes stay idle. Verified 12 routing combinations using a renderer stub for the subway and separate flight scene. No page API changes.
+
+## Metro B1 exit barriers
+
+- Guard all three scenic stairways and start the entry camera inside the concourse. Verified exit interaction across each landing, interrupted arrival and full scene regression. No page API changes.

@@ -15,12 +15,11 @@ export function underground({T,scene:surface},body){
   const kit={T,...studio(T,scene)},halls=[];
   let car,set,tunnel,cab,headlamp,passengers,transit=null;
   let ticket=-1,printing=0,entering=0;
-  const stairRise=v=>1.89*T.MathUtils.clamp((v-6)/3.228,0,1);
   function descend(){
     if(station<0||level!==1)return;
     entering=1;
     const {x,z}=metro[station];
-    p.set(x,-9+stairRise(9.21),z+9.21);
+    p.set(x,-9,z+5.35);
   }
   const vendor=u=>Math.round((u+5.82)/.95);
   function mergeCrowds(root){
@@ -202,10 +201,6 @@ export function underground({T,scene:surface},body){
         }else if(!door)return;
         p.set(x+u,-17,z+v);return;
       }
-      if(level===1&&!stairs&&v>5.42&&abs(u)<1.007&&v<=9.245){
-        p.set(x+u,-9+stairRise(v),z+v);
-        return;
-      }
       if(u< -7.48||u>(level===3?18.48:7.48)||abs(v)>5.42)return;
       if(level===3&&v>3.26&&v<4.42&&[-2.4,3.76,10.7,16.67].some(x=>u>x-1.48&&u<x+2.2))return;
       if(level===3&&v>5.12)return;
@@ -320,9 +315,9 @@ export function underground({T,scene:surface},body){
   function update(dt,reduced){
     if(station<0)return;
     if(entering){
-      entering=reduced?0:Math.max(0,entering-dt/1.64);
-      const v=4.1+5.11*T.MathUtils.smoothstep(entering,0,1);
-      p.set(metro[station].x,-9+stairRise(v),metro[station].z+v);
+      entering=reduced?0:Math.max(0,entering-dt/.58);
+      const v=4.1+1.25*T.MathUtils.smoothstep(entering,0,1);
+      p.z=metro[station].z+v;
     }
     const access=halls[station].userData.access;
     for(const [i,ramp] of access.escalators.entries()){
@@ -378,7 +373,7 @@ export function underground({T,scene:surface},body){
     frame(camera){
       camera.position.copy(p);
       camera.position.y+=seated?1.135:1.48;
-      if(entering)camera.rotateX(-.282*T.MathUtils.smoothstep(entering,.2,.75));
+      if(entering)camera.position.y+=.16*T.MathUtils.smoothstep(entering,0,1);
       body.visible=false;
     }
   };
