@@ -898,6 +898,35 @@ const scene=new T.Scene(),map=world(T,scene);
     const resources=()=>{let n=0;sub.scene.traverse(o=>n+=Number(!!o.geometry));return n};
     const baseline=resources();
     for(const reduced of [false,true]){
+      const {x,z}=metro[2];
+      p.set(x-2.18,city.elevation(x,z),z+1.23);
+      t.interact();go(-5.35,4.64);t.interact();t.update(2,reduced);
+      go(-3.57,4.1);go(-3.57,-3.61);go(5.35,-3.61);go(5.35,4.1);
+      const machine=sub.scene.getObjectByName('东湖冷饮');
+      for(const [u,drink] of [[7.235,'冰红茶'],[6.68,'橙子汽水'],[6.125,'酸梅汤']]){
+        go(u,4.1);t.update(.1,reduced);
+        assert.equal(t.action(),'选购'+drink);
+        t.interact();t.update(.5,reduced);
+        if(!reduced)assert.match(t.hint(),/出货/);
+        go(6.68,4.1);t.update(.6,reduced);
+        assert.equal(t.action(),'喝'+drink);
+        const eye=new T.PerspectiveCamera(63,.5,.055,500);
+        sub.frame(eye);
+        if(reduced)assert.equal(eye.rotation.x,0);
+        else assert.ok(eye.rotation.x<0,'Look down at the pickup tray');
+        const can=machine.getObjectByName(drink);
+        assert.ok(can.visible);
+        t.interact();t.update(.2,reduced);
+        assert.equal(t.action(),'');
+        t.update(2,reduced);assert.ok(!can.visible);
+      }
+      t.interact();t.update(.6,reduced);
+      go(5.35,4.1);t.update(.1,reduced);
+      assert.equal(machine.getObjectByName('酸梅汤').visible,false);
+      assert.equal(t.action(),'');
+      t.reset();assert.equal(resources(),baseline);
+    }
+    for(const reduced of [false,true]){
       const {x,z}=metro[0];
       p.set(x-2.57,city.elevation(x,z),z);
       t.interact();go(-5.35,4.64);t.interact();t.update(2,reduced);

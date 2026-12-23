@@ -737,3 +737,7 @@ version and gets a line in the change log below.
 ## Metro Wusheng Road newsstand
 
 - B2 has a striped newsstand with three illustrated pages of a fictional April 2006 weekend paper. Read, turn pages and put it down or walk away. Checked both motion settings, re-entry, reset, and portrait and landscape framing. No page API changes.
+
+## Metro Pangxiejia cold drinks
+
+- Choose iced tea, orange soda or plum juice by standing in front of the corresponding illuminated button on B2. The selected can drops into the tray and opens when picked up. Walking away resets the counter. Checked desktop and portrait views, selection changes and reduced motion. No page API changes.

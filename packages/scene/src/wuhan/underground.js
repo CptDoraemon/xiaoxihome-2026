@@ -107,7 +107,7 @@ export function underground({T,scene:surface},body){
       if(abs(nearest(b)-b)>1.15&&b> -4.34&&b<pitch+4.34&&abs(b-pitch/2)>1.5)return '坐下';
       return '';
     }
-    if(level===2&&counter()?.near(u,v))return counter().action();
+    if(level===2&&counter()?.near(u,v))return counter().action(u);
     if(level===1&&v< -3.42&&u> -6.29&&u< -3.45){
       const j=vendor(u);
       if(j!==station&&j!==ticket)return '购票 · '+metro[j].name;
@@ -128,7 +128,7 @@ export function underground({T,scene:surface},body){
     if(!key)return;
     if(station<0){arrive(entry(),1,0,4.1);return 0}
     const {x,z}=metro[station];
-    if(level===2&&counter()?.near(p.x-x,p.z-z)){counter().interact();return PI}
+    if(level===2&&counter()?.near(p.x-x,p.z-z)){counter().interact(p.x-x);return PI}
     if(key.startsWith('购票')){
       ticket=vendor(p.x-x);printing=1.44;
       if(station===1){direction=Math.sign(ticket-station);phase='approach';elapsed=0}
@@ -219,7 +219,7 @@ export function underground({T,scene:surface},body){
       }else{
         if(level===1&&abs(u)<3.24&&abs(v)<3.23)return;
         if(level===1&&v< -4.23&&abs(u)>1.38)return;
-        if(level===2&&(v>4.79&&u>5.38||station===1&&v< -4.85&&abs(u)<4.78))return;
+        if(level===2&&(v>(station===2?4.47:4.79)&&u>5.38||station===1&&v< -4.85&&abs(u)<4.78))return;
         if(level===2&&(hypot(u,v)<2.38||abs(v-3.96)<.83&&abs(u)<3&&abs(u-Math.round(u/1.3)*1.3)<.4))return;
         if(level===3&&v< -2.65)return;
         if(level<3&&abs(abs(u)-4.55)<.52&&abs(abs(v)-2.83)<.52)return;
@@ -322,11 +322,12 @@ export function underground({T,scene:surface},body){
       const v=4.1+1.25*T.MathUtils.smoothstep(entering,0,1);
       p.z=metro[station].z+v;
     }
-    if(counter()){
+    const stand=counter();
+    if(stand){
       if(solar&&level!==3)halls[station].userData.art.userData.clock?.(solar);
       const {x,z}=metro[station],u=p.x-x,v=p.z-z;
-      if(level===2&&!stairs&&!transit&&counter().near(u,v))counter().update(dt,reduced,u,v);
-      else counter().reset();
+      if(level===2&&!stairs&&!transit&&stand.near(u,v))stand.update(dt,reduced,u,v);
+      else stand.reset();
     }
     const access=halls[station].userData.access;
     for(const [i,ramp] of access.escalators.entries()){
@@ -369,7 +370,7 @@ export function underground({T,scene:surface},body){
     hint(){
       if(station<0)return '';
       const status=counter()?.hint();
-      if(status)return (station===0?'江城小报':'江城咖啡')+' · '+status;
+      if(status)return ['江城小报','江城咖啡','东湖冷饮'][station]+' · '+status;
       if(printing)return '出票中 · '+metro[ticket].name;
       if(ticket>=0&&level===1&&!transit&&!stairs)return '单程票 · '+metro[ticket].name+'  |  东南下楼';
       if(transit)return (transit.lift?'电梯':'自动扶梯')+' · B'+transit.to;

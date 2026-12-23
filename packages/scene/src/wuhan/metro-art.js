@@ -1,3 +1,4 @@
+import {vending} from './metro-vending.js';
 import {newsstand} from './metro-news.js';
 import {clockHands} from './customs.js';
 import {label} from './shop-sign.js';
@@ -264,14 +265,7 @@ function eastLake(kit,g){
     }
     label(kit,wall,side<0?'磨山  ·  登高':'东湖  ·  赏樱',0,.327,.163,3.26,'#106d63');
   }
-  const machine=group(6.81,-4,5.47,g);
-  machine.rotation.y=PI;
-  box(green,0,1.088,0,1.39,2.176,.626,machine);
-  box('!#e1ffff',0,1.409,.326,1.216,1.14,.046,machine);
-  for(let i=0;i<3;i++)for(let j=-3;j<=3;j++)
-    cyl([0xd84832,0xf9c045,0x228181,0x358fcd][(j+3+i)%4],j*.157,1.065+i*.337,.414,.054,.23,.054,machine);
-  box(iron,0,.371,.317,.824,.227,.057,machine);
-  label(kit,machine,'冷饮',0,2.118,.339,.926,'#11665e');
+  g.userData.counter=vending(kit,g);
 }
 
 export function stationArt(kit,g,i){
