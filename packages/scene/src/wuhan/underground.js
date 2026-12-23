@@ -1,3 +1,4 @@
+import {riders} from './metro-life.js';
 import {studio} from '../studio.js';
 import {metro} from './streets.js';
 import {elevation} from './ring.js';
@@ -11,7 +12,9 @@ const exits=[[-2.57,0,PI/2],[0,2.12,PI],[-2.18,1.23,2.09]];
 export function underground({T},body){
   const p=body.position,scene=new T.Scene();
   const kit={T,...studio(T,scene)},halls=[];
-  let car,set,tunnel,headlamp,transit=null;
+  let car,set,tunnel,headlamp,passengers,transit=null;
+  let ticket=-1,printing=0;
+  const vendor=u=>Math.round((u+5.82)/.95);
   function ensure(i){
     if(halls[i])return halls[i];
     if(!car)buildTrain();
@@ -27,6 +30,7 @@ export function underground({T},body){
     headlamp=new T.PointLight(0xffefd3,0,6);
     scene.add(sun,headlamp,new T.HemisphereLight(0xfff9eb,0xa1aeba,1.93));
     ({car,set}=train(kit,scene));
+    passengers=riders(kit,car);
     tunnel=tunnels(kit,scene);
   }
   let station=-1,level=1,stairs=0,direction=1;
@@ -44,6 +48,8 @@ export function underground({T},body){
       escalators.forEach(({belt})=>belt.position.set(0,0,0));
       lifts.forEach(lamp=>lamp.visible=true);
     }
+    if(station>=0)halls[station].userData.life.tickets.forEach(stub=>stub.visible=false);
+    ticket=-1;printing=0;
     transit=null;station=-1;
     halls.forEach((hall,i)=>{
       hall.visible=false;
@@ -76,6 +82,10 @@ export function underground({T},body){
       if(abs(nearest(b)-b)>1.15&&b> -4.34&&b<pitch+4.34&&abs(b-pitch/2)>1.5)return '坐下';
       return '';
     }
+    if(level===1&&v< -3.42&&u> -6.29&&u< -3.45){
+      const j=vendor(u);
+      if(j!==station&&j!==ticket)return '购票 · '+metro[j].name;
+    }
     if(v>4.28&&abs(u+4.85)<1.14)return '电梯到 B'+liftTarget(u);
     if(level===1&&v>3.48&&abs(u)<2.65)return '出站';
     if(level===3&&v< -1.05&&abs(nearest(u)-u)<1.16&&phase==='boarding'){
@@ -92,6 +102,11 @@ export function underground({T},body){
     if(!key)return;
     if(station<0){arrive(entry(),1,0,4.1);return 0}
     const {x,z}=metro[station];
+    if(key.startsWith('购票')){
+      ticket=vendor(p.x-x);printing=1.44;
+      if(station===1){direction=Math.sign(ticket-station);phase='approach';elapsed=0}
+      return 0;
+    }
     if(key==='出站'){
       const [u,v,yaw]=exits[station];
       reset();
@@ -159,6 +174,8 @@ export function underground({T},body){
         p.set(x+u,-17,z+v);return;
       }
       if(u< -7.48||u>(level===3?18.48:7.48)||abs(v)>5.42)return;
+      if(level===3&&v>3.26&&v<4.42&&[-2.4,3.76,10.7,16.67].some(x=>u>x-1.48&&u<x+2.2))return;
+      if(level===3&&v>5.12)return;
       if(v>5.19&&abs(u+4.85)<1.22)return;
       if(stairs){
         if(abs(u-stairs*6.8)>.67)return;
@@ -214,7 +231,7 @@ export function underground({T},body){
       phase='opening';
     }
   }
-  function service(dt){
+  function service(dt,reduced=false){
     const {smoothstep}=T.MathUtils;
     clock+=dt;
     while(dt>=times[phase]-elapsed){
@@ -234,6 +251,7 @@ export function underground({T},body){
     car.position.set(x+offset,-17,z-4.39);
     headlamp.position.set(car.position.x+(direction>0?pitch+7:-7),-16.32,z-4);
     headlamp.intensity=level===3&&phase==='approach'?9:0;
+    passengers.visible=aboard||phase==='boarding'||phase==='opening'||phase==='closing';
     car.visible=level===3||stairs===-1;
     set(station,open,direction,run?station+direction:-1,clock,aboard||phase==='boarding');
     const {t,passing,water}=tunnel;
@@ -253,7 +271,16 @@ export function underground({T},body){
   function update(dt,reduced){
     if(station<0)return;
     if(transit)advanceAccess(dt*(reduced?6:1));
-    service(level===3?Math.min(30,dt)*(reduced&&phase==='run'?4:1):0);
+    service(level===3?Math.min(30,dt)*(reduced&&phase==='run'?4:1):0,reduced);
+    const {x,z}=metro[station],life=halls[station].userData.life;
+    life.update(p.x-x,p.z-z,level,phase,elapsed,dt,reduced);
+    if(printing>0){
+      printing=Math.max(0,printing-dt);
+      life.tickets.forEach((stub,j)=>{
+        stub.visible=printing>0&&j===ticket;
+        stub.scale.z=reduced?1:T.MathUtils.smoothstep(1.44-printing,0,.47);
+      });
+    }
   }
   reset();
   return {scene,action,interact,update,move,
@@ -265,9 +292,11 @@ export function underground({T},body){
     reset,
     hint(){
       if(station<0)return '';
+      if(printing)return '出票中 · '+metro[ticket].name;
+      if(ticket>=0&&level===1&&!transit&&!stairs)return '单程票 · '+metro[ticket].name+'  |  东南下楼';
       if(transit)return (transit.lift?'电梯':'自动扶梯')+' · B'+transit.to;
       if(phase==='run')return '下一站 · '+metro[station+direction].name;
-      if(level===3&&!stairs)return metro[station].name+'站 · '+(aboard&&phase==='boarding'?'可下车 · ':'')+'往'+metro[direction>0?2:0].name+' · '+(phase==='boarding'?Math.ceil(8-elapsed)+'秒关门':phase==='closing'?'关门':'候车');
+      if(level===3&&!stairs)return (ticket===station?'到站 · ': '')+metro[station].name+'站 · '+(aboard&&phase==='boarding'?'可下车 · ':'')+'往'+metro[direction>0?2:0].name+' · '+(phase==='boarding'?Math.ceil(8-elapsed)+'秒关门':phase==='closing'?'关门':'候车');
       return metro[station].name+'站 · B'+level+' · '+(stairs?'楼梯':level===1?'东南下楼 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
     },
     frame(camera){camera.position.copy(p);camera.position.y+=seated?1.135:1.48;body.visible=false}

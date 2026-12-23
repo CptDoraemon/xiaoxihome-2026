@@ -1,3 +1,4 @@
+import {amenities} from './metro-life.js';
 import {stationArt} from './metro-art.js';
 import {platform} from './metro-platform.js';
 import {metro} from './streets.js';
@@ -7,7 +8,7 @@ const {cos,sin,PI}=Math;
 const cream=0xece1c8,steel=0x486673,brass=0xd39b4a,brick=0xa34f3a,jade=0x12868a;
 const lit='!#fff6d8',night=0x162637;
 const themes=[
-  ['#185a78',0x267b92,'武胜路  ·  过早街','汉水'],
+  ['#185a78',0x267b92,'武胜路  ·  过早街','汉水便利店'],
   ['#923f29',brick,'江汉路  ·  步行街','江城印记'],
   ['#196652',0x24795d,'螃蟹岬  ·  东湖','湖光']
 ];
@@ -91,7 +92,7 @@ export function stationHall(kit,i,scene){
   if(i!==1)for(let j=0;j<11;j++)rock('!#ecf8fa',4*sin(j*7),3.89,2.46*cos(j*4),.65+.44*sin(j),.054,.4,g);
   for(let j=-3;j<=3;j++)box(cream,j*1.77,3.8,0,.067,.074,7.58,g);
   for(const s of [-1,1]){
-    panel(s===1?'↑ 出口  '+exit:'B1  '+name+'站',0,2.6,5.78*s,4.15,s>0?PI:0);
+    panel(s===1?'A 出口  '+exit:'B1  '+name+'站',0,2.6,5.78*s,4.15,s>0?PI:0);
     for(const u of [-4.55,4.55]){
       cyl(accent,u,-.17,s*2.83,.223,7.65,.223,g);
       for(const h of [-3.8,-.51,.17,3.49])cyl(brass,u,h,s*2.83,.306,.193,.306,g);
@@ -195,6 +196,7 @@ export function stationHall(kit,i,scene){
   box(0x292f39,5.5,-8.59,-4.48,27,.22,2.96,g);
   for(const z of [-5.12,-3.68])box(steel,5.5,-8.29,z,27,.142,.089,g);
   for(let j=-7;j<=18;j++)box(0x655546,j,-8.424,-4.4,.21,.119,2.3,g);
+  g.userData.life=amenities(kit,g,i);
   stationArt(kit,g,i);
   g.userData.platform=platform(kit,g);
   return g;

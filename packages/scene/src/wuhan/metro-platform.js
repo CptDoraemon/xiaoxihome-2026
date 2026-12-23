@@ -42,7 +42,7 @@ export function platform(kit,g){
   const canvas=document.createElement('canvas');
   canvas.width=768;canvas.height=80;
   const c=canvas.getContext('2d'),sign=kit.placard(canvas,2.45,2.745,-2.773,5.43,root);
-  const other=sign.clone();other.position.x+=10.96;root.add(other);
+  const other=sign.clone();other.position.x=15.58;other.position.y=3.356;root.add(other);
   let previous='';
   let slide=-1;
   return (open,dir,caption)=>{

@@ -689,3 +689,7 @@ version and gets a line in the change log below.
 ## Metro 6
 
 - Give Pangxiejia a lotus pool, flowering cherry canopy and wave ceiling. No page API changes.
+
+## Metro 7
+
+- Animate commuters, ticket dispensers, gates and street transitions without audio. No page API changes.
