@@ -839,6 +839,20 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(p.y,-17);
     go(-4.85,0);go(-2.68,-2);t.update(2.3);
     assert.equal(sub.phase,'boarding');
+    const cars=sub.scene.getObjectByName('三站线');
+    const checkLights=()=>{
+      assert.equal(cars.getObjectByName('Eastbound lamps').visible,sub.direction>0);
+      assert.equal(cars.getObjectByName('Westbound lamps').visible,sub.direction<0);
+    };
+    checkLights();
+    for(const side of ['East','West']){
+      const cab=cars.getObjectByName(side+' cab');
+      cab.updateWorldMatrix(true,true);
+      const eye=cab.localToWorld(new T.Vector3(0,1.48,-.72));
+      const forward=new T.Vector3(0,0,1).transformDirection(cab.matrixWorld);
+      const hit=new T.Raycaster(eye,forward,0,3).intersectObject(cab,true)[0];
+      assert.ok(hit?.object.material.transparent,side+' cab has a clear view through the partition');
+    }
     go(-2.68,-4.39);assert.ok(sub.riding);
     go(10.96,-4.39);assert.equal(t.action(),'坐下');t.interact();
     assert.equal(t.action(),'起身');
@@ -864,7 +878,7 @@ const scene=new T.Scene(),map=world(T,scene);
       go(-3.57,-3.61);go(-3.57,4.1);go(-6.84,4.1);
       t.interact();t.update(3.2,reduced);assert.equal(p.y,-17);
       go(-2.68,-1.8);t.update(1,reduced);
-      assert.equal(sub.direction,-1);
+      assert.equal(sub.direction,-1);checkLights();
       assert.equal(sub.phase,'boarding');
       go(-2.68,-2.99);assert.ok(sub.riding);
       t.update(7.7,reduced);assert.ok(p.z<z-3.4,'Clear closing doors');

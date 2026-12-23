@@ -1242,3 +1242,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro B1 invisible boundary
 
 - Removed the visible barrier at each exit. The existing movement boundary and exit action remain in place. All three landing checks passed. No page API changes.
+
+## Metro 2 train refinement
+
+- Shared sculpted cab shells with transparent windscreens, instruments, reversible headlights and tail lamps. Updated seats, trim and gangway. Checked platform and passenger views in the built-in browser, cab sightlines and both lamp directions in the three-station travel suite. No page API changes.
