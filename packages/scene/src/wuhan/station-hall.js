@@ -1,3 +1,4 @@
+import {stationArt} from './metro-art.js';
 import {platform} from './metro-platform.js';
 import {metro} from './streets.js';
 import {label} from './shop-sign.js';
@@ -87,7 +88,7 @@ export function stationHall(kit,i,scene){
   }
   box(0x4c433a,0,4.05,0,16,.15,12,g);
   box(i===1?'!#75c2f4':'!#a5dbe2',0,3.938,0,11,.05,7.5,g);
-  for(let j=0;j<11;j++)rock('!#ecf8fa',4*sin(j*7),3.89,2.46*cos(j*4),.65+.44*sin(j),.054,.4,g);
+  if(i!==1)for(let j=0;j<11;j++)rock('!#ecf8fa',4*sin(j*7),3.89,2.46*cos(j*4),.65+.44*sin(j),.054,.4,g);
   for(let j=-3;j<=3;j++)box(cream,j*1.77,3.8,0,.067,.074,7.58,g);
   for(const s of [-1,1]){
     panel(s===1?'↑ 出口  '+exit:'B1  '+name+'站',0,2.6,5.78*s,4.15,s>0?PI:0);
@@ -151,6 +152,7 @@ export function stationHall(kit,i,scene){
   cyl(0x52b1c7,0,-3.251,0,2.05,.061,2.05,g);
   for(const side of [-1,1]){
     for(let k=-3;k<=3;k++){
+      if(i===1&&k===0)continue;
       const h=.36+Math.abs(sin(k*11+i+side));
       box(k%2?0xcb9264:0xe4cf9e,k*.38,-3.22+h/2,side*1.16,.32,h,.45,g);
     }
@@ -169,7 +171,7 @@ export function stationHall(kit,i,scene){
       box(0xe7bf84,k*1.83+j*.23,-3.61+h/2,-5.6,.205,h,.21,g);
     }
   }
-  panel('B2  '+name+'  ·  乘车 →',0,-1.4,3.95,4.38);
+  panel('B2  '+name+'  ·  乘车 →',0,-1.026,3.55,3.86);
   for(let j=-2;j<=2;j++){
     const u=j*2.72;
     box(accent,u,-7,5.64,.49,2,.42,g);
@@ -191,6 +193,7 @@ export function stationHall(kit,i,scene){
   box(0x292f39,5.5,-8.59,-4.48,27,.22,2.96,g);
   for(const z of [-5.12,-3.68])box(steel,5.5,-8.29,z,27,.142,.089,g);
   for(let j=-7;j<=18;j++)box(0x655546,j,-8.424,-4.4,.21,.119,2.3,g);
-  g.userData.platform=platform(kit,g,i);
+  stationArt(kit,g,i);
+  g.userData.platform=platform(kit,g);
   return g;
 }

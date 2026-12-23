@@ -1206,3 +1206,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro 3
 
 - Run a timed single-track service with platform doors, through rides and walkable coaches. No page API changes.
+
+## Metro 4
+
+- Frame the Jianghan Road clock atrium with brick arches, art glass, a street map and a coffee bar. No page API changes.
