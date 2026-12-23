@@ -840,6 +840,10 @@ const scene=new T.Scene(),map=world(T,scene);
     go(-4.85,0);go(-2.68,-2);t.update(2.3);
     assert.equal(sub.phase,'boarding');
     const cars=sub.scene.getObjectByName('三站线');
+    const maps=[];
+    cars.traverse(o=>{if(o.name.endsWith('-side map'))maps.push(o.material.map)});
+    assert.equal(maps.length,8);
+    assert.equal(new Set(maps).size,2,'Each coach shares one map texture per side');
     const checkLights=()=>{
       assert.equal(cars.getObjectByName('Eastbound lamps').visible,sub.direction>0);
       assert.equal(cars.getObjectByName('Westbound lamps').visible,sub.direction<0);
@@ -871,7 +875,10 @@ const scene=new T.Scene(),map=world(T,scene);
           if(queue.position.z<2)assert.ok(seated.position.z>2,'Let riders off before boarding');
           if(step===73)assert.ok(queue.position.z<-.9,'New rider settles before doors close');
         }
+        const version=maps[0].version;
         t.update(.1);
+        if(step===0)assert.equal(maps[0].version,version,'No map uploads between clock ticks');
+        if(step===10)assert.ok(maps.every(map=>map.version===maps[0].version));
       }
       assert.ok(sub.riding);
       assert.ok(Math.abs(p.x-metro[to].x-10.96)<.01);

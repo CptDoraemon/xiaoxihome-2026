@@ -118,15 +118,70 @@ function cabs(kit,car,heads){
   }
 }
 
+// One live texture per wall, shared by both coaches. Looking at the platform
+// reverses screen-right relative to the train's local X axis.
+function routeDisplay(kit,parent,side){
+  const canvas=document.createElement('canvas');
+  canvas.width=512;canvas.height=116;
+  const c=canvas.getContext('2d');
+  const panel=kit.placard(canvas,doors[0],2.45,side*1.122,1.86,parent);
+  panel.name=side>0?'Platform-side map':'Track-side map';
+  panel.rotation.y=side>0?PI:0;
+  for(const door of doors.slice(1)){
+    const copy=panel.clone();
+    copy.position.x=door;
+    parent.add(copy);
+  }
+  const ink='#0a2532',paper='#f9f7e7',green='#007978',gold='#ffbf48';
+  function dot(x,r,color){
+    c.fillStyle=color;c.beginPath();c.arc(x,60,r,0,2*PI);c.fill();
+  }
+  let previous='';
+  return (station,dir,phase,seconds,near)=>{
+    const key=station+':'+dir+':'+phase+':'+seconds+':'+near;
+    if(key===previous)return;
+    previous=key;
+    const run=phase==='run',target=run?station+dir:station;
+    const warning=phase==='closing'||phase==='boarding'&&seconds<=3;
+    const status=run?(near?'即将到达':'下一站'):phase==='closing'?'正在关门':'本站';
+    const action=phase==='boarding'?seconds+'秒关门':side>0?'本侧开门':'对侧开门';
+    c.fillStyle=paper;c.fillRect(0,0,512,116);
+    c.fillStyle=ink;c.fillRect(0,0,512,44);
+    c.font='bold 30px sans-serif';c.textAlign='left';c.fillStyle=gold;
+    c.fillText(status+'  '+metro[target].name,12,33,252);
+    c.fillStyle=warning?'#ba3329':side>0?green:'#455863';
+    c.fillRect(286,0,226,44);
+    c.textAlign='center';c.fillStyle=paper;
+    c.fillText(phase==='closing'?'请勿靠门':action,399,33,216);
+    const x=i=>256-side*(i-1)*168;
+    for(let j=0;j<2;j++){
+      const passed=dir>0?j<station:j>=station;
+      c.fillStyle=passed?'#9caeb1':green;
+      c.fillRect(Math.min(x(j),x(j+1)),56,168,8);
+      const mid=(x(j)+x(j+1))/2;
+      c.beginPath();c.moveTo(mid-side*dir*12,60);
+      c.lineTo(mid+side*dir*9,48);c.lineTo(mid+side*dir*9,72);c.fill();
+    }
+    c.font='bold 32px sans-serif';
+    for(const [i,stop] of metro.entries()){
+      const color=(i-target)*dir<0?'#657a80':ink;
+      dot(x(i),i===target?14:10,color);
+      dot(x(i),i===target?10:5,i===target?gold:paper);
+      c.fillStyle=i===target?green:color;
+      c.fillText(stop.name,x(i),108,155);
+    }
+    panel.material.map.needsUpdate=true;
+  };
+}
+
 // Both coaches and the landing screens share an absolute door grid.
 export function train(kit,scene){
   const {box,group,rod,cyl}=kit,car=group(0,0,0,scene);
   car.name='三站线';
   const wings=[-1,1].map(()=>group(0,0,0,car));
-  const maps=metro.map(()=>group(0,0,0,car));
-  const dots=metro.map(()=>group(0,0,0,car));
   const heads=[-1,1].map(()=>group(0,0,0,car));
   const trim=group(0,0,0,car);
+  const maps=[-1,1].map(side=>routeDisplay(kit,trim,side));
   const posters=['老汉口  |  过早去','东湖绿道  |  樱花季','民众乐园  |  环艺电影城','江汉路  |  新华书店'];
   for(const x of [0,pitch]){
     box(0x818782,x,-.07,0,10.74,.14,2.62,car);
@@ -158,8 +213,9 @@ export function train(kit,scene){
         }
       }
       rod(silver,[x-5.25,2.36,k*.54],[x+5.25,2.36,k*.54],.034,car);
-      for(let j=-6;j<=6;j++){
-        const u=x+j*.76;
+      // Leave a sightline to each route display from the aisle.
+      for(const offset of [-4.76,-4.16,-3.56,-1.8,-1.2,-.6,0,.6,1.2,1.8,3.56,4.16,4.76]){
+        const u=x+offset;
         rod(0xb8844b,[u,2.36,k*.54],[u,2.12,k*.54],.025,car);
         for(const a of [-1,1])rod(teal,[u,2.12,k*.54],[u+.101*a,1.94,k*.54],.021,car);
         box(teal,u,1.94,k*.54,.21,.042,.04,car);
@@ -167,11 +223,7 @@ export function train(kit,scene){
       for(const a of [-1,1]){
         const u=x+a*2.68;
         box(silver,u,2.45,k*1.23,1.73,.49,.13,car);
-        for(const [i,m] of metro.entries()){
-          const line=metro.map((t,j)=>j===i?'● '+m.name:t.name).join(' — ');
-          label(kit,maps[i],line,u,2.46,k*1.146,1.94,'#11636c','#fffbd0',88).rotation.y=k>0?PI:0;
-          box('!#ffba42',u-k*(i-1)*.62,2.263,k*1.126,.35,.043,.022,dots[i]);
-        }
+        box(navy,u,2.45,k*1.15,1.909,.457,.042,trim);
         for(const s of [-1,1]){
           box(navy,u+s*.863,1.114,k*1.268,.052,2.231,.157,car);
           rod(0xbd9c63,[u+s*.937,.751,k*1.053],[u+s*.937,2.063,k*1.053],.027,car);
@@ -212,11 +264,10 @@ export function train(kit,scene){
   box(navy,pitch/2,2.586,0,.383,.265,1.712,car);
   box(0x939e9e,pitch/2,-.037,0,.221,.09,1.471,car);
   for(const s of [-1,1])box(0xf0ad34,pitch/2+s*.159,.012,0,.043,.018,1.234,car);
-  function set(i,open,dir=1,next=-1,t=0,inside=true){
+  function set(i,open,dir,phase,seconds,inside){
     wings[0].position.x=-open*.84;wings[1].position.x=open*.84;
     trim.visible=inside;
-    maps.forEach((m,j)=>m.visible=inside&&i===j);
-    dots.forEach((m,j)=>m.visible=inside&&j===next&&(t%1<.67));
+    if(inside)for(const update of maps)update(i,dir,phase,phase==='boarding'?seconds:0,phase==='run'&&seconds<=2);
     heads[0].visible=dir<0;heads[1].visible=dir>0;
   }
   return {car,set};

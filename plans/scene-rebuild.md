@@ -1250,3 +1250,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro 3 passenger movement
 
 - Six reusable commuters rotate between platform benches, marked waiting areas and the two coaches. Alighting precedes boarding, with end doors and player seats kept free. Checked both directions, both motion settings, door alignment, platform handoff and seated poses. No page API changes.
+
+## Metro 4 onboard wayfinding
+
+- Eight door displays share two side-specific textures. Route arrows follow the viewer's orientation, with upcoming stops, arrival and door-side cues, and a synchronized three-second warning. Moved straps clear of the maps. Checked four directional legs, display sharing and in-car visibility. No page API changes.

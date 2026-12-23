@@ -45,7 +45,7 @@ export function platform(kit,g){
   const other=sign.clone();other.position.x=15.58;other.position.y=3.356;root.add(other);
   let previous='';
   let slide=-1;
-  const update=(open,dir,caption)=>{
+  const update=(open,dir,caption,warning=false)=>{
     if(slide!==open){
       slide=open;
       for(const [j,s] of [-1,1].entries())wings[j].position.x=s*open*.9;
@@ -57,7 +57,7 @@ export function platform(kit,g){
     if(previous===text)return;
     previous=text;
     c.fillStyle='#081820';c.fillRect(0,0,768,80);
-    c.font='bold 47px sans-serif';c.textAlign='center';c.fillStyle=open>.95?'#7cffb1':'#ffbf45';
+    c.font='bold 47px sans-serif';c.textAlign='center';c.fillStyle=warning?'#ff8066':open>.95?'#7cffb1':'#ffbf45';
     c.fillText(text,384,57,730);sign.material.map.needsUpdate=true;
   };
   return {root,update};

@@ -55,7 +55,7 @@ export function underground({T,scene:surface},body){
     tunnel=tunnels(kit,scene);
   }
   let station=-1,level=1,stairs=0,motor=0,direction=1;
-  let phase='approach',elapsed=0,clock=0,aboard=false,seated=false;
+  let phase='approach',elapsed=0,aboard=false,seated=false;
   const times={approach:3.2,opening:.62,boarding:8,closing:.62,depart:3.2,run:8};
   const nearest=u=>doors.reduce((a,b)=>abs(a-u)<abs(b-u)?a:b);
   const entry=()=>metro.findIndex(({x,z},i)=>{
@@ -265,7 +265,6 @@ export function underground({T,scene:surface},body){
   }
   function service(dt,reduced=false){
     const {smoothstep}=T.MathUtils;
-    clock+=dt;
     while(dt>=times[phase]-elapsed){
       dt-=times[phase]-elapsed;
       nextPhase();
@@ -275,7 +274,8 @@ export function underground({T,scene:surface},body){
     const offset=direction*(run?84*smoothstep(f,0,1):phase==='depart'?31*f*f:phase==='approach'?-31*(1-f)**2:0);
     const open=phase==='opening'?f:phase==='closing'?1-f:phase==='boarding'?1:0;
     const wait=phase==='approach'?3.2-elapsed:phase==='depart'?6.4-elapsed:0;
-    const caption=wait?'进站 '+Math.ceil(wait)+' s':phase==='boarding'?'关门 '+Math.ceil(8-elapsed)+' s':phase==='opening'?'正在开门':'正在关门';
+    const remaining=Math.ceil(times[phase]-elapsed);
+    const caption=run?'列车已发车':wait?'进站 '+Math.ceil(wait)+' s':phase==='boarding'?'关门 '+remaining+' s':phase==='opening'?'正在开门':'正在关门';
     const hall=halls[station];
     hall.visible=!run||abs(offset)<30;
     const outside=hall.userData.outside;
@@ -284,7 +284,8 @@ export function underground({T,scene:surface},body){
     const lower=level===3||stairs===-1||transit?.upper===2;
     hall.userData.art.visible=level!==3||!!stairs;
     hall.userData.life.level.visible=hall.userData.platform.root.visible=lower;
-    if(lower)hall.userData.platform.update(open,phase==='depart'&&station===1?-direction:direction,caption);
+    if(lower)hall.userData.platform.update(open,phase==='depart'&&station===1?-direction:direction,caption,
+      phase==='closing'||phase==='boarding'&&remaining<=3);
     if(aboard)p.x+=x+offset-car.position.x;
     car.position.set(x+offset,-17,z-4.39);
     headlamp.position.set(car.position.x+(direction>0?pitch+7:-7),-16.32,z-4);
@@ -292,7 +293,7 @@ export function underground({T,scene:surface},body){
     passengers.visible=lower;
     if(lower)exchange(cycle,phase,elapsed,offset,reduced);
     car.visible=lower;
-    set(station,open,direction,run?station+direction:-1,clock,aboard||phase==='boarding');
+    set(station,open,direction,phase,remaining,aboard||phase==='boarding'||phase==='opening'||phase==='closing');
     const {t,passing,water}=tunnel;
     t.visible=car.visible;
     const far=run&&f>=.5;
