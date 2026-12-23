@@ -1238,3 +1238,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro B1 exit barriers
 
 - Guard all three scenic stairways and start the entry camera inside the concourse. Verified exit interaction across each landing, interrupted arrival and full scene regression. No page API changes.
+
+## Metro B1 invisible boundary
+
+- Removed the visible barrier at each exit. The existing movement boundary and exit action remain in place. All three landing checks passed. No page API changes.
