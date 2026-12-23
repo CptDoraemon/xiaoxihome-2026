@@ -725,3 +725,7 @@ version and gets a line in the change log below.
 ## Metro 4 onboard wayfinding
 
 - Eight door displays share two side-specific textures. Route arrows follow the viewer's orientation, with upcoming stops, arrival and door-side cues, and a synchronized three-second warning. Moved straps clear of the maps. Checked four directional legs, display sharing and in-car visibility. No page API changes.
+
+## Metro river crossing and opposing train
+
+- Added a shared second-track passing bay, two-car opposing service with reversible lights, and river-only wave bands, bank signs and a bridge frieze. Reduced motion hides the oncoming train. Checked passenger views, all four directed journeys and continuity at the tunnel midpoint. No page API changes.

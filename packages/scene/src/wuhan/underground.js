@@ -294,16 +294,11 @@ export function underground({T,scene:surface},body){
     if(lower)exchange(cycle,phase,elapsed,offset,reduced);
     car.visible=lower;
     set(station,open,direction,phase,remaining,aboard||phase==='boarding'||phase==='opening'||phase==='closing');
-    const {t,passing,water}=tunnel;
+    const {t}=tunnel;
     t.visible=car.visible;
     const far=run&&f>=.5;
     t.position.set(x+(far?direction*84:0),-17,z-4.39);
-    const side=far?-direction:direction;
-    tunnel.bores[0].visible=!run||side<0;
-    tunnel.bores[1].visible=!run||side>0;
-    water.visible=run&&2*station+direction===3;
-    passing.visible=run&&f>.32&&f<.68;
-    passing.position.x=car.position.x-t.position.x+pitch/2+direction*(.5-f)*120;
+    tunnel.update(station,direction,run,f,reduced);
     if(run){
       const next=halls[station+direction];
       next.visible=abs(offset)>54;
