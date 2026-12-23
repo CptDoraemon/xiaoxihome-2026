@@ -1258,3 +1258,7 @@ Append implementation results, browser observations, test coverage and the next 
 ## Metro river crossing and opposing train
 
 - Added a shared second-track passing bay, two-car opposing service with reversible lights, and river-only wave bands, bank signs and a bridge frieze. Reduced motion hides the oncoming train. Checked passenger views, all four directed journeys and continuity at the tunnel midpoint. No page API changes.
+
+## Metro Jianghan Road coffee counter and clock
+
+- Make a latte on B2, watch it pour, slide onto the tray and take a sip. Leaving the counter clears the cup. The four atrium clock faces use the surface solar angle. Checked the elevator approach, serving and sipping in the built-in browser and both motion settings in the subway suite. No page API changes.

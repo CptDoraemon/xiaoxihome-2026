@@ -1,3 +1,4 @@
+import {clockHands} from './customs.js';
 import {label} from './shop-sign.js';
 const {sin,cos,PI}=Math;
 const gold=0xd69c46,cream=0xffedce,brick=0xa94029,iron=0x203847,green=0x16615e;
@@ -6,6 +7,7 @@ const warm='!#ffeeaa';
 // The clock sits on the island in the atrium. The bridge remains visible below.
 function customs(kit,g){
   const {box,cyl,group}=kit;
+  const faces=[];
   const tower=group(0,0,0,g);
   tower.name='江汉关钟楼';
   box(cream,0,-1.3,0,1.09,3.02,1.04,tower);
@@ -21,10 +23,14 @@ function customs(kit,g){
       const a=h*PI/6;
       box(iron,.404*sin(a),.867+.404*cos(a),.749,.027,.089,.014,face).rotation.z=-a;
     }
-    for(const [a,l] of [[1.04,.358],[-1.04,.245]]){
-      box(iron,l*.5*sin(a),.867+l*.5*cos(a),.769,.041,l,.022,face).rotation.z=-a;
-    }
+    const hands=[.245,.358].map((length,i)=>{
+      const pivot=group(0,.867,.769+i*.022,face);
+      box(iron,0,length/2,0,.041,length,.018,pivot);
+      return pivot;
+    });
+    faces.push(hands);
   }
+  g.userData.clock=clockHands(faces);
   for(const [y,w] of [[-.31,1.36],[.24,1.55],[1.49,1.57],[1.62,1.33],[1.75,1.12]])
     box(y>1.5?green:gold,0,y,0,w,.119,w,tower);
   kit.cone(green,0,2.067,0,.659,.58,.659,tower);
@@ -76,16 +82,97 @@ function hankou(kit,g){
       kit.ball(warm,u,2.623,0,.174,.194,.17,row);
     }
   }
+  g.userData.coffee=coffeeBar(kit,g);
+}
+
+function coffeeBar(kit,g){
+  const {box,group,cyl,ball}=kit;
   const bar=group(6.75,-4,5.47,g);
   bar.rotation.y=PI;
-  box(0x824731,0,.492,0,1.92,.978,.675,bar);
+  const wood=0x894b32,bean=0x542718;
+  box(wood,0,.492,0,1.92,.978,.675,bar);
+  for(let j=-9;j<=9;j++)box(0xad663f,j*.1,.53,.344,.073,.844,.031,bar);
   box(cream,0,1.011,0,2.04,.09,.76,bar);
-  box(iron,.38,1.32,0,.735,.516,.467,bar);
-  for(let j=0;j<3;j++){
-    cyl(cream,-.78+j*.22,1.18,.15,.087,.237,.067,bar);
-    cyl(0x54311f,-.78+j*.22,1.301,.15,.079,.018,.079,bar);
+  box(green,0,1.956,-.329,1.96,1.88,.082,bar);
+  for(const s of [-1,1])box(gold,s*.976,1.956,-.271,.059,1.9,.104,bar);
+  label(kit,bar,'江城咖啡',0,2.536,-.24,1.84,'#135045');
+  box(warm,0,2.239,-.181,1.88,.036,.104,bar);
+  label(kit,bar,'拿铁  |  现磨',-.536,1.899,-.241,.626,'#4c291b','#ffeac0',382);
+  // Brass-trimmed machine, bean hopper and drip tray.
+  box(iron,.36,1.397,-.146,.873,.681,.248,bar);
+  box(green,.36,1.695,.031,.882,.182,.535,bar);
+  box(gold,.36,1.768,.308,.892,.035,.035,bar);
+  cyl(iron,.36,1.578,.171,.102,.066,.102,bar);
+  cyl(gold,.36,1.523,.171,.039,.07,.039,bar);
+  box(iron,.36,1.097,.137,.84,.078,.423,bar);
+  for(let j=-5;j<=5;j++)box(gold,.36+j*.07,1.14,.14,.018,.012,.361,bar);
+  for(const s of [-1,1]){
+    cyl(cream,.36+s*.293,1.673,.31,.055,.03,.055,bar).rotation.x=PI/2;
+    box(iron,.36+s*.293,1.68,.334,.012,.045,.011,bar).rotation.z=.48*s;
   }
-  label(kit,bar,'江城咖啡',0,2.21,0,1.94,'#135045');
+  cyl(bean,.587,1.907,-.032,.146,.246,.146,bar);
+  cyl(iron,.587,2.042,-.032,.166,.037,.166,bar);
+  const grinder=group(.587,1.924,-.032,bar);
+  for(let j=0;j<9;j++)ball(0xab6940,.14*sin(j*.698),.036*sin(j*2),.14*cos(j*.698),.032,.041,.025,grinder);
+  for(let j=0;j<2;j++){
+    const x=-.794+.24*j;
+    cyl(cream,x,1.184,.022,.096,.251,.096,bar);
+    for(let k=0;k<4;k++)cyl(cream,x,1.317+k*.033,.107,.019,.107,bar);
+  }
+  box(wood,-.259,1.095,.149,.48,.076,.434,bar);
+  const cup=group(0,0,0,bar);
+  cup.name='江城拿铁';
+  cyl(cream,0,.105,0,.101,.209,.101,cup);
+  cyl(green,0,.099,0,.104,.106,.104,cup);
+  cyl(gold,0,.098,.106,.031,.009,.031,cup).rotation.x=PI/2;
+  cyl(cream,0,.211,0,.109,.018,.109,cup);
+  cyl(0xb77845,0,.222,0,.096,.007,.096,cup);
+  for(const s of [-1,1])ball(cream,s*.022,.226,0,.022,.004,.042,cup).rotation.y=s*.61;
+  const stream=group(.36,1.42,.171,bar);
+  cyl(bean,0,0,0,.015,.146,.015,stream);
+  const steam=group(0,.243,0,cup);
+  const wisps=[-1,0,1].map(k=>{
+    const w=group(k*.042,0,0,steam);
+    ball(cream,0,0,0,.009,.043,.009,w);
+    return w;
+  });
+  let state='idle',t=0;
+  function reset(){
+    state='idle';t=0;
+    stream.visible=steam.visible=cup.visible=false;
+    grinder.rotation.y=cup.rotation.x=0;
+  }
+  reset();
+  return {reset,
+    near:(u,v)=>Math.abs(u-6.75)<1.11&&v>3.59,
+    action:()=>state==='idle'?'来杯拿铁':state==='ready'?'喝拿铁':'',
+    hint:()=>({brew:'咖啡制作中',ready:'拿铁好了',sip:'慢慢喝'})[state],
+    interact(){
+      state=state==='idle'?'brew':'sip';t=0;
+    },
+    update(dt,reduced,u,v){
+      if(state==='idle')return;
+      t+=dt;
+      const ease=(a,b)=>kit.T.MathUtils.smoothstep(t,a,b);
+      if(state==='brew'&&(reduced||t>=2.6)){state='ready';t=0}
+      if(state==='sip'&&t>=(reduced?.45:2.1))return reset();
+      const brew=state==='brew',sip=state==='sip'&&!reduced;
+      const slide=brew?ease(1.93,2.6):1;
+      const lift=sip?ease(0,.7)-ease(1.34,2.1):0;
+      grinder.rotation.y=brew?Math.min(t,.62)*8:0;
+      stream.visible=brew&&t>.62&&t<1.88;
+      cup.visible=true;
+      cup.position.set(.36-.619*slide+(6.75-u+.259)*lift,1.148+.227*lift,
+        .171+(5.47-v-.56)*lift);
+      cup.rotation.x=.48*lift;
+      steam.visible=!reduced&&!sip&&(!brew||t>1.44);
+      if(steam.visible)wisps.forEach((w,i)=>{
+        const f=(t+i/3)%1;
+        w.position.y=.029+f*.159;
+        w.scale.y=sin(PI*f);
+      });
+    }
+  };
 }
 
 function wusheng(kit,g){

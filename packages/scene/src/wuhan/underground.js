@@ -62,7 +62,9 @@ export function underground({T,scene:surface},body){
     const [u,v]=exits[i];
     return hypot(p.x-x-u,p.z-z-v)<1.96&&abs(p.y-elevation(x,z))<1.4;
   });
+  const coffee=()=>station===1?halls[1].userData.art.userData.coffee:null;
   function reset(){
+    coffee()?.reset();
     stairs=motor=0;aboard=seated=false;
     if(transit){
       const {lifts}=halls[station].userData.access;
@@ -105,6 +107,7 @@ export function underground({T,scene:surface},body){
       if(abs(nearest(b)-b)>1.15&&b> -4.34&&b<pitch+4.34&&abs(b-pitch/2)>1.5)return '坐下';
       return '';
     }
+    if(level===2&&coffee()?.near(u,v))return coffee().action();
     if(level===1&&v< -3.42&&u> -6.29&&u< -3.45){
       const j=vendor(u);
       if(j!==station&&j!==ticket)return '购票 · '+metro[j].name;
@@ -125,6 +128,7 @@ export function underground({T,scene:surface},body){
     if(!key)return;
     if(station<0){arrive(entry(),1,0,4.1);return 0}
     const {x,z}=metro[station];
+    if(level===2&&coffee()?.near(p.x-x,p.z-z)){coffee().interact();return PI}
     if(key.startsWith('购票')){
       ticket=vendor(p.x-x);printing=1.44;
       if(station===1){direction=Math.sign(ticket-station);phase='approach';elapsed=0}
@@ -311,12 +315,18 @@ export function underground({T,scene:surface},body){
       }
     }
   }
-  function update(dt,reduced){
+  function update(dt,reduced,solar){
     if(station<0)return;
     if(entering){
       entering=reduced?0:Math.max(0,entering-dt/.58);
       const v=4.1+1.25*T.MathUtils.smoothstep(entering,0,1);
       p.z=metro[station].z+v;
+    }
+    if(station===1){
+      if(solar&&level!==3)halls[1].userData.art.userData.clock(solar);
+      const {x,z}=metro[1],u=p.x-x,v=p.z-z;
+      if(level===2&&!stairs&&!transit&&coffee().near(u,v))coffee().update(dt,reduced,u,v);
+      else coffee().reset();
     }
     const access=halls[station].userData.access;
     for(const [i,ramp] of access.escalators.entries()){
@@ -358,6 +368,7 @@ export function underground({T,scene:surface},body){
     reset,
     hint(){
       if(station<0)return '';
+      if(coffee()?.hint())return '江城咖啡 · '+coffee().hint();
       if(printing)return '出票中 · '+metro[ticket].name;
       if(ticket>=0&&level===1&&!transit&&!stairs)return '单程票 · '+metro[ticket].name+'  |  东南下楼';
       if(transit)return (transit.lift?'电梯':'自动扶梯')+' · B'+transit.to;
