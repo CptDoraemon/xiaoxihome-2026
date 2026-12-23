@@ -733,3 +733,7 @@ version and gets a line in the change log below.
 ## Metro Jianghan Road coffee counter and clock
 
 - Make a latte on B2, watch it pour, slide onto the tray and take a sip. Leaving the counter clears the cup. The four atrium clock faces use the surface solar angle. Checked the elevator approach, serving and sipping in the built-in browser and both motion settings in the subway suite. No page API changes.
+
+## Metro Wusheng Road newsstand
+
+- B2 has a striped newsstand with three illustrated pages of a fictional April 2006 weekend paper. Read, turn pages and put it down or walk away. Checked both motion settings, re-entry, reset, and portrait and landscape framing. No page API changes.

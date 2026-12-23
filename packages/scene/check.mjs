@@ -898,6 +898,31 @@ const scene=new T.Scene(),map=world(T,scene);
     const resources=()=>{let n=0;sub.scene.traverse(o=>n+=Number(!!o.geometry));return n};
     const baseline=resources();
     for(const reduced of [false,true]){
+      const {x,z}=metro[0];
+      p.set(x-2.57,city.elevation(x,z),z);
+      t.interact();go(-5.35,4.64);t.interact();t.update(2,reduced);
+      go(-3.57,4.1);go(-3.57,-3.61);go(5.35,-3.61);go(5.35,4.1);go(6.73,4.1);
+      assert.equal(t.action(),'翻开江城小报');
+      const sheet=sub.scene.getObjectByName('江城小报');
+      for(let page=1;page<=3;page++){
+        t.interact();t.update(.05,reduced);
+        if(page>1&&!reduced)assert.equal(t.action(),'');
+        t.update(.4,reduced);
+        assert.equal(t.action(),page===3?'放下报纸':'翻页');
+        assert.ok(sheet.visible&&t.hint().includes('第 '+page+' 版'));
+        const camera=new T.PerspectiveCamera(63,reduced?.45:1.8,.055,500);
+        sub.frame(camera);camera.updateMatrixWorld();sheet.updateWorldMatrix(true,false);
+        const edge=sheet.localToWorld(new T.Vector3(.5,.625,0)).project(camera);
+        assert.ok(edge.x<.95&&edge.y<.8&&edge.x>.2&&edge.y>.5);
+      }
+      t.interact();assert.ok(!sheet.visible);
+      t.interact();go(5.35,4.1);t.update(.1,reduced);
+      assert.ok(!sheet.visible);
+      go(6.73,4.1);t.interact();t.reset();
+      assert.ok(!sheet.visible);
+      assert.equal(resources(),baseline);
+    }
+    for(const reduced of [false,true]){
       const {x,z}=metro[1];
       p.set(x,city.elevation(x,z),z+2.12);
       t.interact();

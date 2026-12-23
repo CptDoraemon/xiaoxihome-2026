@@ -1,3 +1,4 @@
+import {newsstand} from './metro-news.js';
 import {clockHands} from './customs.js';
 import {label} from './shop-sign.js';
 const {sin,cos,PI}=Math;
@@ -82,7 +83,7 @@ function hankou(kit,g){
       kit.ball(warm,u,2.623,0,.174,.194,.17,row);
     }
   }
-  g.userData.coffee=coffeeBar(kit,g);
+  g.userData.counter=coffeeBar(kit,g);
 }
 
 function coffeeBar(kit,g){
@@ -219,16 +220,7 @@ function wusheng(kit,g){
       box((j+r)%2?tile:lake,j*.462,.447*r-1.21,0,.45,.434,.035,wall);
     label(kit,wall,side<0?'老汉口  ·  过早去':'热干面   豆皮   面窝',0,.13,.076,4.96,'#185a78','#fff0c6',142);
   }
-  const kiosk=group(6.73,-4,5.59,g);
-  kiosk.rotation.y=PI;
-  box(green,0,.69,0,1.88,1.38,.478,kiosk);
-  for(let j=0;j<5;j++){
-    const x=(j-2)*.346;
-    box(cream,x,1.173,.288,.314,.463,.102,kiosk).rotation.x=-.13;
-    for(let k=0;k<4;k++)box(iron,x,1.061+k*.056,.377,.242,.017,.016,kiosk);
-    box(brick,x,1.334,.346,.25,.051,.019,kiosk);
-  }
-  label(kit,kiosk,'报刊亭',0,1.855,.04,1.76,'#136053');
+  g.userData.counter=newsstand(kit,g);
 }
 
 function eastLake(kit,g){
