@@ -1013,6 +1013,11 @@ async function start(T,root,options,stage,abort,directWuhan){
     const activeScene=journey?.film?.scene||(subway?.active?subway.scene:wuhan?.scene)||scene;
     const region=journey?.destination||wuhan;
     const river=region&&activeScene===region.scene;
+    if(activeScene===subway?.scene){
+      // Share the city MSAA and scaling passes without drawing surface reflections.
+      renderer.info.reset();
+      return present(activeScene);
+    }
     if(!river&&activeScene!==scene){
       renderer.setRenderTarget(null);
       renderer.info.reset();
@@ -1039,6 +1044,9 @@ async function start(T,root,options,stage,abort,directWuhan){
       reflection.render(renderer,camera,target.width,target.height);
       map.west.glassPass.capture(renderer,camera,target.width,target.height);
     }
+    return present(activeScene);
+  }
+  function present(activeScene){
     const composite=target.samples||target.width!==canvas.width||target.height!==canvas.height;
     renderer.setRenderTarget(composite?target:null);
     renderer.render(activeScene,camera);

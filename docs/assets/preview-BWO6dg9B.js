@@ -1,1 +1,0 @@
-import{init as e}from"./standard-DH-E_K5t.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

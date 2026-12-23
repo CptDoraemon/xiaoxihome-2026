@@ -701,3 +701,7 @@ version and gets a line in the change log below.
 ## Metro 1 refinement - street stairs and level access
 
 - Added inset station entrances with shallow B1 scenery, walkable exit stairs with miniature streets, a cancellable descent and step-on reversible escalators. Elevator doors move at both landings. Cross-scene travel still uses interaction. Checked the six entrance views in desktop and portrait framing and automatic up/down rides at each station. No page API changes.
+
+## Metro rendering - shared antialiasing
+
+- The underground scene uses the city render target for MSAA and spatial reconstruction when enabled. Surface-only passes stay idle. Verified 12 routing combinations using a renderer stub for the subway and separate flight scene. No page API changes.
