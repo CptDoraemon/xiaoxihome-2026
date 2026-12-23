@@ -1,3 +1,4 @@
+import {studio} from '../studio.js';
 import {metro} from './streets.js';
 import {elevation} from './ring.js';
 import {stationHall} from './station-hall.js';
@@ -55,19 +56,32 @@ function train(kit,scene){
   return {car,set(i,open){for(const door of doors)door(open);maps.forEach((m,k)=>m.visible=k===i)}};
 }
 
-export function underground(kit,body){
-  const {T,group,box}=kit,p=body.position,scene=new T.Scene();
+export function underground({T},body){
+  const p=body.position,scene=new T.Scene();
+  const kit={T,...studio(T,scene)},halls=[];
+  let car,set,tunnel,transit=null;
+  function ensure(i){
+    if(halls[i])return halls[i];
+    if(!car)buildTrain();
+    const hall=halls[i]=stationHall(kit,i,scene);
+    hall.visible=false;
+    kit.finish();
+    return hall;
+  }
+  function buildTrain(){
+  const {group,box}=kit;
   scene.background=new T.Color(0x152632);
   scene.add(new T.HemisphereLight(0xfff9eb,0xa1aeba,1.93));
   const sun=new T.DirectionalLight(0xffeabc,1.47);
   sun.position.set(6,9,4);
   scene.add(sun);
-  const halls=metro.map((m,i)=>stationHall(kit,i,scene));
-  const {car,set}=train(kit,scene);
-  const tunnel=group(0,0,0,scene);
+
+  ({car,set}=train(kit,scene));
+  tunnel=group(0,0,0,scene);
   for(const s of [-1,1]){
     box(navy,0,1.37,s*1.89,54,3.61,.15,tunnel);
     for(let j=-12;j<=12;j++)box('!#ffd486',j*2,1.58,s*1.78,.17,.19,.12,tunnel);
+  }
   }
   let station=-1,level=1,stairs=0,ride=0,target=0,direction=0;
   const entry=()=>metro.findIndex(({x,z},i)=>{
@@ -75,11 +89,17 @@ export function underground(kit,body){
     return hypot(p.x-x-u,p.z-z-v)<1.96&&abs(p.y-elevation(x,z))<1.4;
   });
   function reset(){
-    station=-1;
     ride=stairs=0;
-    for(const hall of halls)hall.visible=false;
+    if(transit){
+      const {escalators,lifts}=halls[station].userData.access;
+      escalators.forEach(({belt})=>belt.position.set(0,0,0));
+      lifts.forEach(lamp=>lamp.visible=true);
+    }
+    transit=null;station=-1;
+    halls.forEach(hall=>hall.visible=false);
   }
   function arrive(i,floor,u,v){
+    ensure(i);
     station=i;
     level=floor;
     ride=stairs=0;
@@ -95,8 +115,9 @@ export function underground(kit,body){
       const i=entry();
       return i<0?'':'进入'+metro[i].name+'站';
     }
-    if(ride||stairs)return '';
+    if(ride||stairs||transit)return '';
     const {x,z}=metro[station],u=p.x-x,v=p.z-z;
+    if(v>4.28&&abs(u+4.85)<1.14)return '电梯到 B'+liftTarget(u);
     if(level===1&&v>3.48&&abs(u)<2.65)return '出站';
     if(level===3&&v< -1.24&&abs(u)<4.73){
       direction=station===1?(u<0?-1:1):1-station;
@@ -106,6 +127,8 @@ export function underground(kit,body){
     if(level===2&&u>4.97&&v< -2.94||level===3&&u< -5.95&&v< -1.23)return '上到 B'+(level-1);
     return '';
   }
+  // At the landing choose the upper or lower stop by the two call buttons.
+  const liftTarget=u=>[0,u< -4.85?2:3,u< -4.85?1:3,u< -4.85?1:2][level];
   function interact(){
     const key=action();
     if(!key)return;
@@ -119,23 +142,50 @@ export function underground(kit,body){
     }
     if(level===3&&p.z-z<0&&abs(p.x-x)<4.73){
       target=station+direction;
+      ensure(target);
       ride=.001;
       p.set(x,-17,z-4.39);
       return -direction*1.06;
     }
-    if(p.z>z){
-      const upper=level===1;
-      arrive(station,level+1,upper?6.64:-6.64,upper?-3.86:-2.37);
-      return upper?PI/2:-PI/2;
+    if(key.startsWith('电梯')){
+      transit={lift:true,to:liftTarget(p.x-x),time:0,duration:1.65};
+      return PI;
     }
-    arrive(station,level-1,level===2?6.64:-6.64,3.86);return level===1?PI/2:-PI/2;
+    const down=p.z>z,upper=down?level:level-1;
+    transit={to:level+(down?1:-1),time:0,duration:3.1,upper,down};
+    return down?0:PI;
+  }
+  function advanceAccess(dt){
+    const {x,z}=metro[station],a=transit;
+    const t=Math.min(1,(a.time+=dt)/a.duration);
+    const {escalators,lifts}=halls[station].userData.access;
+    if(a.lift){
+      lifts.forEach((lamp,i)=>lamp.visible=i===a.to-1||i===level-1&&t<.5);
+      if(t>=.5&&level!==a.to){
+        level=a.to;
+        p.set(x-4.85,-9-4*(level-1),z+4.56);
+      }
+      if(t===1)lifts.forEach(lamp=>lamp.visible=true);
+    }else{
+      const {belt,run}=escalators[a.upper-1];
+      const f=a.down?t:1-t;
+      const offset=t===1?0:(24*f%1)/24;
+      belt.position.set(0,-4*offset,-run*offset);
+      p.set(x+(a.upper===1?6.85:-6.85),-9-4*(a.upper-1+f),z+3-run*f);
+      if(t===1){
+        level=a.to;
+        p.z+=a.down?-.61:.61;
+      }
+    }
+    if(t===1)transit=null;
   }
   function move(dx,dz){
-    if(ride)return;
+    if(ride||transit)return;
     const {x,z}=metro[station];
     const n=Math.ceil(hypot(dx,dz)/.075);
     function step(u,v){
-      if(abs(u)>7.48||abs(v)>5.42)return;
+      if(u< -7.48||u>(level===3?18.48:7.48)||abs(v)>5.42)return;
+      if(v>5.19&&abs(u+4.85)<1.22)return;
       if(stairs){
         if(abs(u-stairs*6.8)>.67)return;
         const upper=stairs===1?1:2;
@@ -162,6 +212,7 @@ export function underground(kit,body){
     }
   }
   function update(dt,reduced){
+    if(transit){advanceAccess(dt*(reduced?6:1));return}
     if(!ride)return;
     ride+=dt*(reduced?5:1);
     const {x,z}=metro[station];
@@ -191,6 +242,7 @@ export function underground(kit,body){
     reset(){if(ride)halls[target].position.set(metro[target].x,-9,metro[target].z);reset()},
     hint(){
       if(station<0)return '';
+      if(transit)return (transit.lift?'电梯':'自动扶梯')+' · B'+transit.to;
       if(ride)return '下一站 · '+metro[target].name;
       return metro[station].name+'站 · B'+level+' · '+(stairs?'楼梯':level===1?'东南下楼 · 南侧出口':level===2?'西南下站台 · 东北上回廊':'北侧乘车 · 西北上楼');
     },

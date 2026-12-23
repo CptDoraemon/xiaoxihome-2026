@@ -14,6 +14,8 @@ export function stationHall(kit,i,scene){
   const {box,rod,cyl,rock,group}=kit,{name,x,z}=metro[i];
   const g=group(x,-9,z,scene),[bg,accent,exit,shop]=themes[i];
   g.name=name+'站';
+  const escalators=[],lifts=[];
+  g.userData.access={escalators,lifts};
   function panel(text,u,y,v,w,angle=0){
     label(kit,g,text,u,y,v,w,bg).rotation.y=angle;
   }
@@ -27,25 +29,48 @@ export function stationHall(kit,i,scene){
   // two-unit strip along the outside of the landing below it.
   for(const y of [0,-4,-8]){
     for(const side of [-1,1]){
-      box(cream,side*8,y+1.94,0,.18,4,12,g);
-      box(accent,side*7.88,y+.47,0,.1,.48,12,g);
-      box(0xcabca4,0,y+1.94,side*6,16,4,.18,g);
+      if(y!==-8)box(cream,side*8,y+1.94,0,.18,4,12,g);
+      if(y!==-8)box(accent,side*7.88,y+.47,0,.1,.48,12,g);
+      if(y===-8){
+        box(cream,side<0?-8:19,y+1.88,1.56,.18,3.76,8.86,g);
+        box(0xcabca4,5.5,y+1.88,side*6,27,3.76,.18,g);
+      }else box(0xcabca4,0,y+1.88,side*6,16,3.76,.18,g);
       for(const u of [-6,-3,0,3,6])box(lit,u,y+3.77,side*4.45,2.55,.055,.16,g);
-      box(0xd5c6ae,0,y-.115,side*4.5,16,.23,3,g);
-      box(brass,0,y+.012,side*3.39,15.64,.018,.082,g);
-      for(let j=-7;j<=7;j++)box(0xb3a288,j,y+.006,side*4.5,.014,.008,2.94,g);
+      if(y!==-8||side>0)box(0xd5c6ae,0,y-.115,side*4.5,16,.23,3,g);
+      if(y!==-8||side>0)box(brass,0,y+.012,side*3.39,15.64,.018,.082,g);
+      if(y!==-8||side>0)for(let j=-7;j<=7;j++)box(0xb3a288,j,y+.006,side*4.5,.014,.008,2.94,g);
       if(y!==-8&&side===1){
         const sx=y===0?6.85:-6.85,run=y===0?6:4.14;
         for(const a of [-.98,.98]){
           rod(brass,[sx+a,y+.87,3],[sx+a,y-3.13,3-run],.047,g);
           for(let j=0;j<=6;j++)box(steel,sx+a,y+.4-j*2/3,3-j*run/6,.05,.93,.05,g);
         }
+        const belt=group(0,0,0,g);
+        escalators.push({belt,run});
+        for(const a of [-1,1]){
+          const casing=group(sx+a*.982,y-1.61,3-run/2,g);
+          casing.rotation.x=-Math.atan2(4,run);
+          box(steel,0,0,0,.113,.704,Math.hypot(4,run),casing);
+          box(lit,0,.363,0,.119,.022,Math.hypot(4,run),casing);
+        }
         for(let j=0;j<24;j++){
-          box(j%2?0xb6a68c:0xcaba9f,sx,y-j/6-.14,3-(j+.5)*run/24,2.12,.28,run/24,g);
-          box(lit,sx,y-j/6+.007,3-(j+.91)*run/24,1.8,.014,.023,g);
+          box(j%2?0xb6a68c:0xcaba9f,sx,y-j/6-.14,3-(j+.5)*run/24,1.92,.28,run/24,belt);
+          box(lit,sx,y-j/6+.007,3-(j+.91)*run/24,1.8,.014,.023,belt);
         }
       }
     }
+    const lift=group(-4.85,y,5.715,g);
+    box(steel,0,1.32,0,1.98,2.64,.28,lift);
+    for(const side of [-1,1]){
+      box(0xc2cdd0,.397*side,1.104,-.16,.779,2.21,.045,lift);
+      box(brass,.823*side,1.104,-.173,.042,2.24,.05,lift);
+    }
+    const display=group(0,2.417,-.16,lift);
+    display.rotation.y=PI;
+    label(kit,display,'电梯  B'+(1-y/4),0,0,0,1.34,bg);
+    const lamp=group(.914,1.18,-.168,lift);
+    box('!#59ffb0',0,0,0,.08,.11,.06,lamp);
+    lifts.push(lamp);
     if(y===0){
       for(const s of [-1,1]){
         box(cream,s*4.4,-.115,0,2.8,.23,6,g);
@@ -158,7 +183,13 @@ export function stationHall(kit,i,scene){
   }
   panel('B3   '+name+'站',0,-5.33,5.37,3.62,PI);
   box(0xffba35,0,-7.977,-2.58,15.88,.028,.223,g);
-  box(steel,-5.81,-7.37,-4.37,.09,1.26,2.79,g);
+  // A single platform extends east for the second coach.
+  box(cream,13.5,-8.115,1.5,11,.23,9,g);
+  box(cream,13.5,-4.115,0,11,.23,12,g);
+  box(0xffba35,13.5,-7.977,-2.58,11,.028,.223,g);
+  box(0x292f39,5.5,-8.59,-4.48,27,.22,2.96,g);
+  for(const z of [-5.12,-3.68])box(steel,5.5,-8.29,z,27,.142,.089,g);
+  for(let j=-7;j<=18;j++)box(0x655546,j,-8.424,-4.4,.21,.119,2.3,g);
   for(const k of [-1,1]){
     const to=i===1?1+k:1;
     panel((to<i?'← ':'')+'往 '+metro[to].name+(to>i?' →':''),k*2.66,-5.61,-2.9,3.27);
