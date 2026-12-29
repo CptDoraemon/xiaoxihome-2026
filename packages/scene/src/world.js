@@ -304,9 +304,11 @@ export function world(T,scene,hasWuhan=false) {
     const dx=b[0]-a[0],dz=b[2]-a[2];
     rails.push([a[0],a[2],dx,dz,dx*dx+dz*dz,a[1],b[1]-a[1]]);
   }
-  barriers.push((x,z)=>abs(x)<8 && abs(z)<9 && rails.some(([u,v,dx,dz,len2])=>{
+  barriers.push((x,z,eye)=>abs(x)<8 && abs(z)<9 && rails.some(([u,v,dx,dz,len2,y,dy])=>{
     if(abs(x-u)>1.4||abs(z-v)>1.4)return false;
     const t=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/len2));
+    // Ground queries omit eye. Allow the camera near plane above the sloping handrail.
+    if(eye!==undefined&&eye>y+t*dy+.72+.14)return false;
     return (x-u-dx*t)**2+(z-v-dz*t)**2<.16**2;
   }));
   const mix=(a,b,t)=>a.map((n,i)=>n+(b[i]-n)*t);
@@ -385,7 +387,7 @@ export function world(T,scene,hasWuhan=false) {
     const [x0,y0,z0]=seat(side*.56),n=seat(1),m=seat(0);
     const bench=group(x0,y0,z0);
     seats.push({label:'Sit on Equinox',eye:[x0,y0+.94,z0],yaw:Math.atan2(x0-m[0],z0-m[2]),pitch:.11});
-    barriers.push((u,v)=>abs(u-x0)<.64&&abs(v-z0)<.64&&
+    barriers.push((u,v,eye)=>(eye===undefined||eye<=y0+.31+.14)&&abs(u-x0)<.64&&abs(v-z0)<.64&&
       abs((u-x0)*(n[0]-m[0])+(v-z0)*(n[2]-m[2]))<.305&&
       abs((v-z0)*(n[0]-m[0])-(u-x0)*(n[2]-m[2]))<.55);
     bench.rotation.y=Math.atan2(m[2]-n[2],n[0]-m[0]);
@@ -511,7 +513,7 @@ export function world(T,scene,hasWuhan=false) {
     west.lead.visible=station!==chargers[1];
     car.userData.updateVehicle(travel,braking,station,time);
   }
-  return {helicopter,ice,rink,chargers,updateCar,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z,y)=>barriers.some(test=>test(x,z,y)),update(t,p,waterTime=t){
+  return {bridgeHeight,helicopter,ice,rink,chargers,updateCar,overlooks,tour,traffic,car,detail:s.detail,falls,west,forest,ferry,sightline:s.sightline,cameraBlocked:s.cameraBlocked,airport,tram,park,aquarium,game,city,york,tower,ground,road,navigable,actions,plane,player,water,obstructed:(x,z,y)=>barriers.some(test=>test(x,z,y)),update(t,p,waterTime=t){
     water.clock.value=waterTime;
     for(const tick of animate) tick(t,p);
   }};

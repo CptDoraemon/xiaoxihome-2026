@@ -167,7 +167,25 @@ function shell(api){
   roof.castShadow=true;
   scene.add(roof);
 
+  function reefPanel(s,face,out,inner,width){
+    // Coral and shoals sit behind the glazing grid as a shallow relief.
+    for(let i=0;i<6;i++){
+      const x=9+s*(1.94+.31*i);
+      const y=1.34+.23*cos(i*4)+i*.14;
+      const tint=i%3?'!#69dcff':'!#ffcd50';
+      api.rock(tint,x,y,face+out*.035,.145,.084,.029);
+      api.cone(tint,x+s*.154,y,face+out*.035,.072,.107,.022).rotation.z=s*PI/2;
+      for(const k of [-1,0,1]){
+        const root=[x,.13,face+out*.032];
+        rod(i%2?'!#ff86bb':'!#2ce7ad',root,[x+.116*k,.44+.45*sin(i+2*k)**2,face+out*.032],.026);
+      }
+    }
+    for(let j=0;j<=4;j++)box(navy,9+s*(inner+j*width/4),soffit/2,face+out*.062,.042,soffit,.06);
+    for(let j=0;j<5;j++)box(navy,9+s*(inner+width/2),.18+j*.74,face+out*.05,width-.01,.04,.06);
+  }
   for(const s of [-1,1]){
+    // Set the north wall behind the roof lip and end it at the soffit.
+    box(0x276598,9+2.62*s,soffit/2,7.95,2.78,soffit,.08);
     box(0x1665a1,9+4*s,1.75,14,.14,3.5,12);
     for(let j=0;j<=16;j++){
       box(j%4?navy:ivory,9+4.09*s,1.76,8+j*.75,.17,3.5,j%4?.045:.16);
@@ -175,20 +193,8 @@ function shell(api){
     }
     box(ivory,9+4*s,.19,14,.28,.38,12);
     box(0x1776ad,9+s*2.72,1.74,20,2.56,3.48,.12);
-    // Coral and shoals sit behind the glazing grid as a shallow relief.
-    for(let i=0;i<6;i++){
-      const x=9+s*(1.94+.31*i);
-      const y=1.34+.23*cos(i*4)+i*.14;
-      const tint=i%3?'!#69dcff':'!#ffcd50';
-      api.rock(tint,x,y,20.084,.145,.084,.029);
-      api.cone(tint,x+s*.154,y,20.084,.072,.107,.022).rotation.z=s*PI/2;
-      for(const k of [-1,0,1]){
-        const root=[x,.13,20.077];
-        rod(i%2?'!#ff86bb':'!#2ce7ad',root,[x+.116*k,.44+.45*sin(i+2*k)**2,20.077],.026);
-      }
-    }
-    for(let j=0;j<=4;j++)box(navy,9+s*(1.44+j*.64),1.75,20.075,.042,3.5,.06);
-    for(let j=0;j<5;j++)box(navy,9+s*2.72,.18+j*.74,20.075,2.55,.04,.06);
+    reefPanel(s,20.06,1,1.44,2.56);
+    reefPanel(s,7.91,-1,1.23,2.78);
     box(ivory,9+1.44*s,1.13,20.2,.17,2.35,.5).rotation.z=s*.14;
     box(gold,9+1.23*s,1.07,20.16,.04,2.12,.25);
   }
@@ -230,7 +236,7 @@ function tunnel(api,g){
     const x=9+s*3.9,u=9+s*1.22;
     backdrop.quad([x,0,8],[x,3.5,8],[x,3.5,14],[x,0,14],ivory);
     backdrop.quad([x,0,8],[u,0,8],[u,3.5,8],[x,3.5,8],ivory);
-    skin.quad([x,0,14],[u,0,14],[u,3.5,14],[x,3.5,14],ivory);
+    skin.quad([x,.23,14],[u,.23,14],[u,3.5,14],[x,3.5,14],ivory);
     skin.quad([u,0,8],[u,1.35,8],[u,1.35,14],[u,0,14],ivory);
     box(navy,u,.13,11,.17,.26,6,g);
     box(gold,u-s*.09,.132,11,.035,.045,6,g);
@@ -294,8 +300,7 @@ function tunnel(api,g){
   g.add(new T.Mesh(backdrop.geometry(),water),new T.Mesh(skin.geometry(),glass),
     new T.Mesh(reef.geometry(),new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})));
   for(let i=0;i<12;i++)box(i%2?0x375c7a:0x426386,9,.027,8.25+.5*i,2.4,.054,.496,g);
-  for(const s of [-1,1])box(0x276598,9+2.62*s,1.75,7.93,2.78,3.5,.12);
-  box(ivory,9,3.02,7.91,2.48,.94,.15);
+  box(ivory,9,3.01,7.91,2.48,.92,.15);
 }
 
 function lobby(api,g){
@@ -387,8 +392,8 @@ function lobby(api,g){
   sign('TICKETS',12.18,2.21,17.44,1.32,g).rotation.y=-.74;
   box(navy,5.31,1,18.56,.19,2,2.18,g);
   for(let j=0;j<3;j++){
-    box(0x915643,5.7,.37+j*.6,18.56,.78,.09,2.18,g);
-    box(gold,6.1,.38+j*.6,18.56,.025,.035,2.18,g);
+    box(0x915643,5.745,.37+j*.6,18.56,.69,.09,2.12,g);
+    box(gold,6.1,.38+j*.6,18.56,.025,.035,2.12,g);
     for(let k=-1;k<=1;k++){
       const y=.63+j*.6,z=18.56+k*.68;
       rock([0xa4ce40,0xff97ce,0x3ab7ff][j],5.83,y,z,.22,.216,.24,g);

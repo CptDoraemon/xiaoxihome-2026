@@ -2551,7 +2551,9 @@ const segments=Array.from({length:cables.count},(_,i)=>{
 });
 const centre=t=>[12*t-6+4.18*Math.sin(t*2*Math.PI),7-14*t+3.575*Math.sin(t*2*Math.PI)];
 function walkDeck(route,label,steps=160){
+  const lens=walkCamera(map,{},{});
   for(const direction of [1,-1]){
+    lens.reset();
     let last;
     for(let i=0;i<=steps;i++){
       const [x,z]=route(direction===1?i/steps:1-i/steps);
@@ -2570,6 +2572,9 @@ function walkDeck(route,label,steps=160){
         }
       }
       if(last){
+        const yaw=Math.atan2(last.x-x,last.z-z);
+        const pose=lens.update(new T.Vector3(x,h,z),new T.Vector3(x,h+1.05,z),yaw,.24,5,1/60,false);
+        if(h>=1.34)assert.ok(pose.distance>=3.9,where+' camera pulled in to '+pose.distance);
         assert.ok(Math.abs(here.y-last.y)<.12,where+' steep step');
         ray.set(last,here.clone().sub(last).normalize());
         const rail=ray.intersectObject(glass)[0];
@@ -2578,6 +2583,7 @@ function walkDeck(route,label,steps=160){
       last=here;
     }
   }
+  lens.dispose();
 }
 // Join each pair of approaches continuously, including the two bends
 // where a branch meets the spine. Sample every leg in both directions.
@@ -2596,6 +2602,19 @@ for(const [i,[from,a,k]] of approaches.entries()){
       return legs[n](t*legs.length-n);
     },from+' ↔ '+to,legs.length*200);
   }
+}
+{
+  const lens=walkCamera(map,{},{});
+  for(const x of [-.48,0,.48]){
+    const p=new T.Vector3(x,map.ground(x,0),0);
+    assert.ok(Number.isFinite(p.y));
+    for(const distance of [2,5])for(let i=0;i<16;i++){
+      const pose=lens.update(p,p.clone().setY(p.y+1.05),i*Math.PI/8,.24,distance,1/60,true);
+      assert.equal(pose.distance,distance,'Equinox rail-side rotation');
+      assert.equal(pose.pitch,.36);
+    }
+  }
+  lens.dispose();
 }
 console.log('All six Equinox pairs, ramps and glass passed in both directions');
 {
@@ -3122,6 +3141,27 @@ for(const x of [-.39,0,.39])for(const dz of [-.35,0,.35])for(const dir of [-1,1]
     const hits=ray.intersectObjects(surfaces,false);
     assert.equal(hits.length,1,'Single aquarium fascia at '+start.toArray());
     assert.equal(hits[0].object,roof);
+  }
+}
+// The north roof lip must be the only visible face just above the soffit.
+{
+  const roof=scene.getObjectByName('Aquarium roof');
+  for(const side of [-1,1]){
+    const start=roof.localToWorld(new T.Vector3(9+side*2.5,3.485,7.7));
+    const hits=new T.Raycaster(start,new T.Vector3(0,0,1),0,.18).intersectObject(scene,true);
+    assert.deepEqual(hits.map(hit=>hit.object.name),['Aquarium roof']);
+  }
+  const exhibits=scene.getObjectByName('Aquarium exhibits');
+  for(let j=0;j<3;j++)for(const side of [-1,1]){
+    const start=exhibits.localToWorld(new T.Vector3(5.35,.37+j*.6,18.56+side*1.2));
+    const hits=new T.Raycaster(start,new T.Vector3(0,0,-side),0,.16).intersectObject(exhibits,true);
+    assert.equal(hits.length,1,'Only the backing reaches the shelf end');
+  }
+  for(const side of [-1,1])for(const y of [.14,.31]){
+    const start=exhibits.localToWorld(new T.Vector3(9+side*2.4,y,14.1));
+    const hits=new T.Raycaster(start,new T.Vector3(0,0,-1),0,.11).intersectObject(exhibits,true);
+    assert.equal(hits.length,1,'Single tank front at '+start.toArray());
+    assert.equal(hits[0].object.material.transparent,y>.23);
   }
 }
 const {park,aquarium,game}=map;

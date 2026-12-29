@@ -125,6 +125,9 @@ export function walkCamera(map,city,tower){
     const zone=inside&&(!area||area==='hall')?'threshold':area;
     const goal=requested*(1-t)+.085*t;
     focus.y+=.085*t;
+    // Blend with the deck rise on all four ramps. Preserve deliberate high and low views.
+    const deck=map.bridgeHeight(p.x,p.z);
+    if(deck!==null)pitch+=.12*smooth(deck/1.35)*smooth((pitch+.2)/.25)*smooth((.8-pitch)/.3);
     const probe=a=>chaseDistance(map,focus,yaw,a,goal,enclosed,false,zone);
     let d=goal;
     if(t<1){

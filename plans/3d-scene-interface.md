@@ -741,3 +741,7 @@ version and gets a line in the change log below.
 ## Metro Pangxiejia cold drinks
 
 - Choose iced tea, orange soda or plum juice by standing in front of the corresponding illuminated button on B2. The selected can drops into the tray and opens when picked up. Walking away resets the counter. Checked desktop and portrait views, selection changes and reduced motion. No page API changes.
+
+## Equinox and aquarium
+
+- Walking camera clears low railings and benches and rises gently on Equinox. Aquarium north panels echo the south facade. Separated the roof edge, tank glass and shelf surfaces. No page API changes.
