@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Hankou follow-up verified locally from 2c4390b. No new audio, modes, maps or networking. See latest session log. Published baseline remains 780ab7c. See latest log. Local Hankou work only, phases 1–4 and 7, no new maps, modes or networking. match.js bot perception, gear, damage, spectator and stats in progress. Two check-hankou rounds passed. Integrated renderer, shop, profile and HUD in render.js, game.js and game.css. Syntax checks passed. Scenery and hankou-review.html added. Browser found the old purchase handler misread item 11 as 1. Fixed full IDs and queued armor for respawn. Verified 250 remaining after smoke, light sniper and helmet. Desktop play and 390px shop checked. Added breakable panels, cargo, thumbnails, chat, loading hint and smoke. Extended check-hankou passed. Verify final rendering and build.
+Release approved on main through 527f89e, including Hankou Action and the CN Tower walk-in lobby. Full scene suite, check-hankou --balance, multiplayer and production build passed. The rebuilt docs match the committed files. No new audio, modes, maps or networking. This supersedes the local-only notes for those milestones.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
