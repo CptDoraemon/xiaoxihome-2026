@@ -31,3 +31,24 @@ h2,h3,p{margin:0}h2{font-weight:1000;font-size:clamp(36px,7.8vw,76px);letter-spa
 
 @media(max-width:360px){.touch #weapons{top:100px}.touch #feed{top:137px}.touch #radar canvas{width:66px}}
 @media(max-height:390px){.touch #radar canvas{width:58px}.touch #stick{bottom:51px}.touch #notice{top:72%}.touch #feed{display:none}}
+
+#blind{position:absolute;inset:0;background:#eee9d5;opacity:0}
+#bearing{position:absolute;left:50%;top:50%;translate:-50% -50%;width:112px;height:112px;border-radius:50%;border-top:6px solid #ff5437;border-inline:6px solid transparent;filter:drop-shadow(0 1px 3px #360b00)}
+#radio{position:absolute;bottom:21%;left:14px;font-size:12px;color:#ffe1a0}
+#cross[data-marker=head]{color:#ffcf43;scale:1.35}
+#cross[data-marker=kill]{color:white;scale:1.55}
+article label{display:block;margin:1em 0}
+article input{display:block;background:#061421;color:white;font:inherit;accent-color:#ffca66;border:1px solid var(--line);padding:8px;width:100%;margin-top:6px}
+.grid button small{display:block;color:#bdd0dc;font-size:10px;letter-spacing:0;margin-top:5px;line-height:1.5}
+.grid button:focus-visible small,.grid button:hover small{color:white}
+button[data-id^=gun]{padding:8px;font-size:14px}
+@media(max-width:520px){.grid button small{font-size:10px}button[data-id^=gun]{font-size:12px}.stack button{font-size:12px}}
+
+button[data-id^=gun] canvas{float:left;width:48px;height:32px;margin:2px 8px 0 0;border:1px solid #92abc9;border-radius:3px}
+button[data-id^=gun] small{font-weight:500;line-height:1.32}
+aside{touch-action:pan-y}
+@media(max-width:550px){button[data-id^=gun] canvas{width:32px;height:22px;margin:0 5px 4px 0}button[data-id^=gun] small{clear:both}}
+@media(max-width:365px){button[data-id^=gun] canvas{display:none}}
+
+button[data-id^=gun] small{overflow:hidden;white-space:normal;text-wrap:balance}
+@media(max-height:540px){aside{align-items:start}button[data-id=resume].primary{position:sticky;bottom:0;box-shadow:0 0 12px #071929}}

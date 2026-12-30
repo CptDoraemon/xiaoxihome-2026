@@ -745,3 +745,7 @@ version and gets a line in the change log below.
 ## Equinox and aquarium
 
 - Walking camera clears low railings and benches and rises gently on Equinox. Aquarium north panels echo the south facade. Separated the roof edge, tank glass and shelf surfaces. No page API changes.
+
+## 汉口行动 · local update
+
+- Existing lazy café game adds local-only profile storage (xh.hankou.v1), equipment, AI and feedback. No changes to host controls, relay, or the public scene API.

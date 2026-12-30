@@ -78,3 +78,45 @@ for(const id of [0,1,2,3,4,5,6]){
   assert.ok(b.hp<100);
 }
 console.log('Hankou Action - routes, weapons, purchases, time limit and scoring passed');
+
+for(const id of [8,9,10,11,12,13,14]){
+  const m=match({random}),a=m.me;
+  assert.ok(m.buy(id));
+  const cash=a.money;
+  assert.ok(m.owned(id)&&!m.buy(id)&&a.money===cash);
+  if(id<=10){
+    assert.equal(a.gun,id);
+    for(let j=0;j<16;j++)m.step(1/60);
+    m.step(1/60,{fire:true});
+    assert.ok(a.kick>0&&a.shots===1);
+    m.reload();
+    assert.ok(a.reload>0);
+  }
+  if(id===11||id===12){
+    for(let j=0;j<16;j++)m.step(1/60);
+    m.step(1/60,{fire:true});
+    assert.equal(m.bombs[0].id,id);
+    assert.equal(a.grenades,0);
+    Object.assign(m.bombs[0],{x:a.x+1,y:1.5,z:a.z,t:.001,vx:0,vy:0,vz:0});
+    m.step(1/60);
+    assert.ok(id===11? !m.canSee(a,{x:a.x+2,y:0,z:a.z}):a.blind>0);
+    for(let j=0;j<450;j++)m.step(1/60);
+    assert.equal(m.smoke.length+a.blind,0);
+  }
+}
+{
+  const m=match({random}),a=m.me;
+  Object.assign(a,{dead:1,hp:0,age:21});
+  assert.ok(m.view!==a&&m.view.team===a.team);
+  assert.ok(m.buy(13)&&m.buy(14));
+  for(let j=0;j<62;j++)m.step(1/60);
+  assert.ok(m.view===a&&a.armor===150&&a.helmet);
+}
+{
+  const m=match({random:()=>.5}),a=m.me;
+  Object.assign(a,{x:11,z:-3,yaw:0,pitch:0});
+  m.step(.01,{fire:true});
+  assert.equal(m.broken.size,1);
+  assert.equal(match().broken.size,0);
+}
+console.log('New gear, smoke, flash, spectator, respawn purchases and fragile cargo passed');

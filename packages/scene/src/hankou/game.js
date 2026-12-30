@@ -1,5 +1,5 @@
 import css from './game.css?raw';
-import {match,weapons,visible} from './match.js';
+import {match,weapons,firearm,scoped,pistol} from './match.js';
 import {blocks,zone} from './yard.js';
 import {arena} from './render.js';
 
@@ -16,7 +16,7 @@ export function openGame(api){
   shadow.innerHTML=`<style>${css}</style><main class="${touch?'touch':''}">
     <div id="play" tabindex="0" aria-label="汉口行动"></div>
     <div id="hud" hidden>
-      <div id="scope" hidden></div><div id="shade"></div>
+      <div id="scope" hidden></div><div id="shade"></div><div id="blind"></div><div id="bearing" hidden></div><div id="radio"></div>
       <div id="radar"><canvas width="200" height="200"></canvas><span></span></div>
       <div class="card" id="score"><b></b><time></time><strong class="red"></strong></div>
       <div class="card" id="health"></div><div class="card" id="ammo"></div>
@@ -29,6 +29,22 @@ export function openGame(api){
   </main>`;
   const $=q=>shadow.querySelector(q),play=$('#play'),panel=$('aside'),card=$('article'),hud=$('#hud');
   const world=arena(api);
+  const profileKey='xh.hankou.v1';
+  let profile={};
+  try{profile=JSON.parse(localStorage.getItem(profileKey))||{}}catch{}
+  const clean=name=>String(name||'').replace(/[^\p{L}\p{N}_ ·-]/gu,'').trim().slice(0,10)||'我';
+  let nickname=clean(profile.name),sensitivity=clamp(Number(profile.speed)||100,40,180);
+  let games=Number(profile.games)||0,best=Number(profile.best)||0;
+  function saveProfile(){
+    try{localStorage.setItem(profileKey,JSON.stringify({name:nickname,speed:sensitivity,games,best}))}catch{}
+  }
+  function settings(){
+    page('settings','<small>唐人网吧　/　个人设置</small><h3>玩家档案</h3><label>昵称<input maxlength="10" id="nick"></label><label>瞄准灵敏度 <output></output><input type="range" min="40" max="180" id="speed"></label><p>本机完成 '+games+' 局 · 最高 '+best+' 连杀</p>'+btn('save','保存并返回','primary'));
+    $('#nick').value=nickname;
+    $('#speed').value=sensitivity;
+    const show=()=>{$('output').textContent=$('#speed').value+'%'};
+    $('#speed').oninput=show;show();
+  }
   let m,room=1,side=0,state='menu',hint='',ttl=0,audio=null,disposed=false,locked=false,elapsed=0;
   const key=new Set(),input={},drag=new Map(),radar=$('#radar canvas').getContext('2d');
   function sound(hz,duration,gain,type='triangle'){
@@ -39,9 +55,19 @@ export function openGame(api){
     o.connect(g).connect(audio.destination);o.start();o.stop(t+duration);
   }
   function emit(type,b){
-    if(type==='shot')sound(b.gun===4?99:175,.127,b.id?.018:.092,'sawtooth');
+    if(type==='shot'){
+      const hz=[240,196,127,161,83,110,405,0,136,290,103][b.gun];
+      sound(hz,scoped(b.gun)?.23:.12,(b.id?.015:.075)*(b.gun===9?.25:1),'sawtooth');
+      if(!b.id)sound(hz*4,.032,.034,'square');
+    }
+    if(type==='break')sound(b.kind==='glass'?2240:155,.15,.034,'square');
+    if(type==='flash')sound(1340,.32,.034);
+    if(type==='impact')sound(b.kind==='crate'?166:740,.054,.015);
     if(type==='boom')sound(76,.4,.118,'square');
-    if(type==='kill')sound(970,.19,.065);
+    if(type==='kill'){
+      sound(b.head?1320:970,.19,.065);
+      message((b.head?'爆头！':'击杀！')+(b.streak>1?' · '+b.streak+' 连杀':'')+'  +¥600');
+    }
     if(type==='reload')sound(622,.124,.036,'square');
     world.effect(type,b);
   }
@@ -65,17 +91,17 @@ export function openGame(api){
     state=name;clear();unlock();
     panel.hidden=false;hud.hidden=true;
     card.innerHTML=html;panel.scrollTop=0;
-    card.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    card.querySelector(name==='shop'?'[data-id=resume]':'button:not(:disabled)')?.focus({preventScroll:true});
   }
   const btn=(id,label,c='')=>'<button class="'+c+'" data-id="'+id+'">'+label+'</button>';
   const instructions=touch?'左边移动 · 右侧滑动瞄准 · 按住射击可拖动 · 点选武器 · 狙击枪可开镜':controls;
   function menu(){
     page('menu',`<small>HANKOU   /   LAN   2006</small><h2>汉口行动</h2>
       <p>江城货场　 /　 5 对 5　 /　 团队死斗</p>
-      <div class="stack">${btn('rooms','搜索局域网房间　 →','primary')}${btn('help','操作与规则')}${btn('quit','退出到桌面','back')}</div>`);
+      <div class="stack">${btn('rooms','搜索局域网房间　 →','primary')}${btn('settings','玩家档案　·　'+nickname)}${btn('help','操作与规则')}${btn('quit','退出到桌面','back')}</div>`);
   }
   function roomsList(){
-    page('rooms','<small>唐人网吧　 /　 LAN</small><h3>选择房间</h3><p>本地模拟局域网 · 每场 9 名电脑玩家</p><div class="stack">'+rooms.map(([n,text],i)=>btn('room'+i,n+'　'+text+'<span>江城货场　9/10</span>')).join('')+btn('menu','返回','back')+'</div>');
+    page('rooms','<small>唐人网吧　 /　 LAN</small><h3>选择房间</h3><p>本地模拟局域网 · 每场 9 名电脑玩家</p><div class="stack">'+rooms.map(([n,text],i)=>btn('room'+i,n+'　'+text+'<span>江城货场　9/10 · '+[8,12,16][i]+' ms</span>')).join('')+btn('menu','返回','back')+'</div>');
   }
   function teams(){
     page('teams','<small>江城货场　 /　 '+rooms[room][1]+'</small><h3>选择阵营</h3><p>五分钟内，击杀数高的一方获胜。阵亡后 3 秒复活。</p><div class="grid">'+btn('blue','<b>蓝队</b> · 西站车场')+btn('red','<strong class="red">红队</strong> · 东装卸区')+btn('rooms','返回','back')+'</div>');
@@ -97,14 +123,21 @@ export function openGame(api){
       else page('later','<h3>购买时间已过</h3><p>下次复活时可购买。</p>'+btn('resume','继续游戏'));
       return;
     }
-    page('shop','<div class="top"><h3>购买装备</h3><strong class="gold">¥ '+a.money+'</strong></div><p>自带手枪、匕首和一枚手雷。已购主武器本局保留。</p><div class="grid">'+weapons.filter(w=>w.cost).map(w=>{
-      const owned=w.id===a.primary||w.id===7&&a.grenades;
-      return '<button data-id="gun'+w.id+'" '+(owned||a.money<w.cost?'disabled':'')+'>'+w.name+'<span>'+(owned?'已装备':'¥'+w.cost)+'</span></button>';
+    page('shop','<div class="top"><h3>购买装备</h3><strong class="gold">¥ '+a.money+'</strong></div><p>主副武器各一把，本局保留。投掷物只能带一枚，购买会替换。防具每次复活重置。散布越小越准。</p><div class="grid">'+weapons.filter(w=>w.cost).map(w=>{
+      const owned=m.owned(w.id);
+      const info=firearm(w.id)?(pistol(w.id)?'副':'主')+'  伤害'+w.damage+(w.id===5?'×9':'')+'  '+Math.round(60/w.interval)+'发/分  散布'+Math.round(w.spread*1000):
+        ({7:'范围伤害',11:'遮挡视线 7 秒',12:'短暂致盲',13:'护甲补至 150',14:'抵挡一次爆头'})[w.id];
+      return '<button data-id="gun'+w.id+'" '+(owned||a.money<w.cost?'disabled':'')+'>'+w.name+'<span>'+(owned?'已装备':'¥'+w.cost)+'</span><small>'+info+'</small></button>';
     }).join('')+'</div><hr>'+btn('resume',a.age||a.dead?'返回战场':'进入战场','primary'));
+    for(const button of card.querySelectorAll('[data-id^=gun]')){
+      const id=Number(button.dataset.id.slice(3));
+      if(id<13)button.prepend(world.preview(id));
+    }
+    dirty=true;
   }
   function start(team){
     side=team;
-    dirty=true;m=match({team,emit,difficulty:rooms[room][2]});
+    dirty=true;m=match({team,emit,nickname,difficulty:rooms[room][2]});
     ttl=elapsed=0;shop();
   }
   function resume(){
@@ -115,27 +148,30 @@ export function openGame(api){
     lock();
   }
   function over(){
-    const [a,b]=m.score;
-    page('over','<small>江城货场　 /　 终场</small><h3>'+(a===b?'平局':m.score[side]>m.score[1-side]?'胜利':'惜败')+'　<b>'+a+'</b> ∶ <span class="red">'+b+'</span></h3>'+table()+'<hr><div class="grid">'+btn('restart','再来一局','primary')+btn('menu','离开房间')+'</div>');
+    const [a,b]=m.score,p=m.me;
+    const mvp=[...m.players].sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths)[0];
+    games++;best=max(best,p.best);saveProfile();
+    const stats='<p>MVP　'+mvp.name+'　·　'+mvp.kills+' 击杀<br>命中 '+Math.round(100*p.hits/(p.shots||1))+'%　爆头 '+Math.round(100*p.heads/(p.kills||1))+'%　最高 '+p.best+' 连杀</p>';
+    page('over','<small>江城货场　 /　 终场</small><h3>'+(a===b?'平局':m.score[side]>m.score[1-side]?'胜利':'惜败')+'　<b>'+a+'</b> ∶ <span class="red">'+b+'</span></h3>'+stats+table()+'<hr><div class="grid">'+btn('restart','再来一局','primary')+btn('menu','离开房间')+'</div>');
   }
   on(card,'click',e=>{
     const id=e.target.closest('button')?.dataset.id;
     if(!id)return;
     if(/^room[0-2]$/.test(id)){room=+id.at(-1);teams();return}
-    if(id.startsWith('gun')){m.buy(+id.at(-1));shop();return}
-    const actions={rooms:roomsList,menu(){m=null;dirty=true;menu()},help,quit,blue:()=>start(0),red:()=>start(1),restart:()=>start(side),resume,buy:shop,
+    if(id.startsWith('gun')){m.buy(Number(id.slice(3)));shop();return}
+    const actions={settings,save(){nickname=clean($('#nick').value);sensitivity=Number($('#speed').value);saveProfile();menu()},rooms:roomsList,menu(){m=null;dirty=true;menu()},help,quit,blue:()=>start(0),red:()=>start(1),restart:()=>start(side),resume,buy:shop,
       board:()=>page('board',table()+btn('pause','返回')),pause(){state='play';pause()}};
     actions[id]?.();
   });
   on($('#pause'),'click',pause);on($('#buy'),'click',shop);
   function cycle(step=1){
-    const a=m.me,list=[a.primary,0,6,a.grenades?7:null].filter(x=>x!==null);
+    const a=m.me,list=[a.primary,a.sidearm,6,a.grenades?a.utility:null].filter(x=>x!==null);
     m.equip(list[(list.indexOf(a.gun)+step+list.length)%list.length]);
   }
-  function scope(){if(m.me.gun===4&&!m.me.dead&&!m.me.reload)m.me.zoom=!m.me.zoom}
+  function scope(){if(scoped(m.me.gun)&&!m.me.dead&&!m.me.reload)m.me.zoom=!m.me.zoom}
   function look(dx,dy){
     if(m.me.dead)return;
-    const a=m.me,k=(a.zoom?.0013:.0031)*(touch?1.55:1);
+    const a=m.me,k=(a.zoom?.0013:.0031)*(touch?1.55:1)*sensitivity/100;
     a.yaw-=dx*k;a.pitch=clamp(a.pitch-dy*k,-1.4,1.4);
   }
   // Locked motion is unbounded. Without lock, track mouse hover inside the arena.
@@ -166,7 +202,7 @@ export function openGame(api){
     if(e.code==='KeyR')m.reload();
     if(e.code==='Space')input.jump=true;
     if(e.code==='Tab'){$('#board').innerHTML=table();$('#board').hidden=false}
-    if(e.code.startsWith('Digit'))m.equip([null,m.me.primary??0,0,6,7][Number(e.code.at(-1))]);
+    if(e.code.startsWith('Digit'))m.equip([null,m.me.primary??m.me.sidearm,m.me.sidearm,6,m.me.utility][Number(e.code.at(-1))]);
   });
   on(window,'keyup',e=>{key.delete(e.code);if(e.code==='Tab')$('#board').hidden=true});
   on($('#weapons'),'click',e=>{
@@ -215,19 +251,19 @@ export function openGame(api){
   on(window,'pointerup',up);on(window,'pointercancel',up);
   function assist(dt){
     const a=m.me;
-    if(!touch||!(input.fire||input.tap)||a.dead)return;
+    if(!touch||a.blind>.12||!(input.fire||input.tap)||a.dead)return;
     let best=.139,dx=0,dy=0;
     for(const b of m.players){
       if(!b.hp||b.team===a.team)continue;
       const x=a.x-b.x,z=a.z-b.z,r=hypot(x,z),offset=atan2(x,z)-a.yaw;
       const h=atan2(sin(offset),cos(offset)),v=atan2(b.y-a.y-.21,r)-a.pitch;
       const error=hypot(h,v);
-      if(error<best&&visible(a,b)){dx=h;dy=v;best=error}
+      if(error<best&&m.canSee(a,b)){dx=h;dy=v;best=error}
     }
     a.yaw+=dx*min(1,dt*6);a.pitch+=dy*min(1,dt*6);
   }
   function map(){
-    const a=m.me,c=radar;
+    const a=m.view,c=radar;
     c.fillStyle='#071829eb';c.fillRect(0,0,200,200);c.save();
     c.translate(100,100);c.scale(3.15,3.15);c.translate(-a.x,-a.z);
     for(const b of blocks){
@@ -245,18 +281,24 @@ export function openGame(api){
     const a=m.me,w=weapons[a.gun],s=Math.ceil(m.remaining);
     $('#score b').textContent=pad(m.score[0]);$('#score strong').textContent=pad(m.score[1]);
     $('time').textContent=pad(Math.floor(s/60))+':'+pad(s%60);
-    $('#health').innerHTML='<b>✚ '+a.hp+'</b><span>⬟ '+a.armor+'</span><span class="gold">¥ '+a.money+'</span>';
-    $('#ammo').innerHTML=(a.gun<6?a.ammo[a.gun]+' / '+a.reserve[a.gun]:'')+' <b>'+w.name+'</b>';
+    $('#health').innerHTML='<b>✚ '+a.hp+'</b><span>⬟ '+a.armor+(a.helmet?' ⛑':'')+'</span><span class="gold">¥ '+a.money+'</span>';
+    $('#ammo').hidden=!!a.dead;
+    $('#ammo').innerHTML=(firearm(a.gun)?a.ammo[a.gun]+' / '+a.reserve[a.gun]:'')+' <b>'+w.name+'</b>';
     $('#feed').innerHTML=m.feed.filter(f=>f.ttl>0).map(f=>'<div><span class="'+(f.team?'red':'blue')+'">'+f.from+'</span> '+(f.head?'◎':'›')+' '+f.to+'</div>').join('');
-    $('#notice').textContent=a.dead?'复活倒计时 '+Math.ceil(a.dead):a.reload?'换弹中…':ttl>0?hint:a.shield?'出生保护':'';
-    const loadout=[a.primary,0,6,a.grenades?7:null];
+    $('#notice').textContent=a.dead?(m.view!==a?'观战 '+m.view.name:a.killer.name+' · '+a.killer.weapon+' · 剩余 '+a.killer.hp+' HP')+'　'+Math.ceil(a.dead)+'s':a.reload?'换弹中…':ttl>0?hint:a.shield?'出生保护':'';
+    const loadout=[a.primary,a.sidearm,6,a.grenades?a.utility:null];
     const slots=$('#weapons'),stamp=loadout.join(',')+'/'+a.gun;
     if(slots.dataset.loadout!==stamp){
       slots.dataset.loadout=stamp;
       slots.innerHTML=loadout.map((id,i)=>id===null?'':'<button data-gun="'+id+'" class="'+(id===a.gun?'gold':'')+'">'+(touch?'':(i+1)+'　')+weapons[id].name+'</button>').join('');
     }
     $('#buy').hidden=!a.dead&&a.age>12;
-    $('[data-k=scope]').hidden=a.gun!==4;
+    $('[data-k=scope]').hidden=!scoped(a.gun);
+    const call=m.players.find(p=>p.team===a.team&&p.id&&p.hp&&p.target?.hp);
+    const round=300-m.remaining;
+    $('#radio').textContent=round<5?'[局域网] '+nickname+' 加入了'+(side?'红队':'蓝队'):
+      round%19<3&&call?'[队伍] '+call.name+'：'+zone(call.x,call.z)+'有人！':
+      round%47>44?'[网吧] 网管加两块：老板，来瓶汽水！':'';
     $('#scope').hidden=!a.zoom;
     map();
   }
@@ -283,6 +325,10 @@ export function openGame(api){
     if(m.ended){over();return}
     world.draw(m,delta);
     $('#shade').style.opacity=max(m.hurt*2.6,m.me.dead?.48:0);
+    $('#blind').style.opacity=min(api.reduced.matches?.4:.93,m.view.blind);
+    $('#bearing').hidden=!m.hurt||!!m.me.dead;
+    if(m.hurt)$('#bearing').style.rotate=(m.me.yaw-m.me.source)+'rad';
+    $('#cross').dataset.marker=m.hit?m.me.marker:'';
     $('#cross').hidden=!!m.me.dead;
     $('#cross').classList.toggle('hit',!!m.hit);
     if(elapsed>=.09||dirty){renderHud();elapsed=0;dirty=false}

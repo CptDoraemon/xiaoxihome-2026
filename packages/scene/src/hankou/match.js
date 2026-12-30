@@ -1,4 +1,4 @@
-import {starts,blocks,ray,trace,clear,move,floor} from './yard.js';
+import {starts,blocks,props,ray,trace,clear,move,floor} from './yard.js';
 
 export const respawnSeconds=3;
 
@@ -24,8 +24,21 @@ export const weapons=[
   ['AWP',4750,5,125,1.26,2.9,.003],
   ['霰弹枪',1800,8,17,.81,2.31,.087],
   ['匕首',0,1,68,.41,0,0],
-  ['手雷',300,1,120,.8,0,0]
+  ['手雷',300,1,120,.8,0,0],
+  ['重型手枪',700,7,52,.36,1.56,.009],
+  ['消音手枪',600,15,24,.174,1.37,.007],
+  ['轻狙',2350,10,76,.73,2.1,.004],
+  ['烟雾弹',250,1,0,.8,0,0],
+  ['闪光弹',200,1,0,.8,0,0],
+  ['防弹衣',450,0,0,0,0,0],
+  ['头盔',350,0,0,0,0,0]
 ].map(([name,cost,mag,damage,interval,reload,spread],id)=>({name,cost,mag,damage,interval,reload,spread,id}));
+export const throwable=id=>id===7||id===11||id===12;
+export const scoped=id=>id===4||id===10;
+export const pistol=id=>id===0||id===8||id===9;
+export const firearm=id=>id<6||id>=8&&id<=10;
+const kick=[.028,.016,.038,.022,.087,.072,0,0,.055,.018,.061];
+const recovery=[.23,.18,.19,.21,.16,.19,0,0,.19,.21,.18];
 const {sin,cos,hypot,atan2,abs,PI}=Math;
 const names=['我','网管加两块','隔壁机子','江城小虾','蓝调','我是来练枪的','热干面不加葱','东湖夜猫','武汉第一狙','QQ糖'];
 const height=a=>a.crouch?1.06:1.61;
@@ -88,10 +101,10 @@ function routes(){
     return [];
   };
 }
-export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},duration=300}={}){
-  const route=routes(),score=[0,0],bombs=[],feed=[];
-  const players=names.map((name,id)=>({id,name,team:id<5?team:1-team,kills:0,deaths:0,
-    money:3200,primary:id?[1,2,3,5,3][id%5]:null,grenades:id?0:1,dead:0}));
+export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},duration=300,nickname}={}){
+  const route=routes(),score=[0,0],bombs=[],feed=[],smoke=[],broken=new Set();
+  const players=names.map((name,id)=>({id,name:!id&&nickname?nickname:name,team:id<5?team:1-team,kills:0,deaths:0,
+    shots:0,hits:0,heads:0,streak:0,best:0,sidearm:0,utility:7,money:3200,primary:id?[1,2,10,5,3][id%5]:null,grenades:id?0:1,dead:0}));
   const me=players[0];
   let remaining=duration,hit=0,hurt=0,income=20,ended=false;
   function spawn(a,first=false){
@@ -114,46 +127,65 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       }
     }
     const best=candidates.sort((a,b)=>b.value-a.value)[0];
-    Object.assign(a,{x:best.x,z:best.z,y:0,vy:0,hp:100,armor:75,dead:0,turn:0,shield:1.8,grounded:true,
+    Object.assign(a,{x:best.x,z:best.z,y:0,vy:0,hp:100,armor:a.vestNext?150:75,helmet:!!a.helmetNext,vestNext:false,helmetNext:false,blind:0,noise:0,cover:0,streak:0,draw:0,dead:0,turn:0,shield:1.8,grounded:true,
       yaw:a.team?PI/2:-PI/2,pitch:0,crouch:false,moving:false,gun:a.primary??0,ammo:weapons.map(w=>w.mag),
       reserve:weapons.map(w=>3*w.mag),reload:0,cool:0,kick:0,zoom:false,flash:0,think:random()*.29,
-      route:[],target:null,wait:.47,refresh:0,lane:[0,-24,0,14,28][a.id%5],age:0});
-    if(!a.id)emit('spawn');
+      lastSeen:null,route:[],target:null,wait:.47,refresh:0,lane:[0,-24,0,14,28][a.id%5],age:0});
+    if(!a.id){hurt=hit=0;emit('spawn')}
   }
   players.forEach(a=>spawn(a,true));
   function equip(id){
     if(!weapons[id])return;
-    if(me.dead||ended||!(id===0||id===6||id===7&&me.grenades||id===me.primary))return;
-    me.gun=id;me.reload=0;me.zoom=false;me.cool=Math.max(.21,me.cool);
+    if(me.dead||ended||!(id===me.sidearm||id===6||id===me.utility&&me.grenades||id===me.primary))return;
+    me.gun=id;me.draw=.21;me.kick=0;me.zoom=false;me.cool=Math.max(.21,me.cool);
+  }
+  function owned(id){
+    return id===me.primary||id===me.sidearm||id===me.utility&&!!me.grenades||
+      id===13&&(me.dead?me.vestNext:me.armor>=150)||id===14&&(me.dead?me.helmetNext:me.helmet);
   }
   function buy(id){
     const w=weapons[id];
-    if(!w||ended||me.age>12&&!me.dead||!w.cost||me.money<w.cost||id===me.primary||id===7&&me.grenades)return false;
+    if(!w||ended||me.age>12&&!me.dead||!w.cost||me.money<w.cost||owned(id))return false;
     me.money-=w.cost;
-    if(id===7)me.grenades=1;
+    if(id===13){
+      if(me.dead)me.vestNext=true;
+      else me.armor=150;
+      return true;
+    }
+    if(id===14){
+      if(me.dead)me.helmetNext=true;
+      else me.helmet=true;
+      return true;
+    }
+    if(throwable(id)){me.grenades=1;me.utility=id}
+    else if(pistol(id))me.sidearm=id;
     else me.primary=id;
     equip(id);
     return true;
   }
   function damage(a,b,power,head=false,impact=null){
     if(a.team===b.team||b.hp<=0||b.shield>0)return;
+    if(head&&b.helmet){power=Math.ceil(power*.38);b.helmet=false}
     const absorb=Math.min(b.armor,Math.round(power*.22));
     b.armor-=absorb;
     b.hp=Math.max(0,b.hp-power+absorb);
     if(b.id)emit('blood',impact??{x:b.x,y:b.y+1.2,z:b.z});
-    if(!a.id)hit=.16;
-    if(!b.id)hurt=.31;
+    if(!a.id){hit=.16;me.marker=head?'head':'body'}
+    if(!b.id){hurt=.31;me.source=atan2(b.x-a.x,b.z-a.z)}
     if(b.hp)return;
+    a.streak++;a.best=Math.max(a.best,a.streak);
+    if(head)a.heads++;
+    b.killer={name:a.name,hp:a.hp,weapon:weapons[impact?a.gun:7].name};
     b.turn=fallTurn(b);b.dead=respawnSeconds;b.deaths++;b.zoom=false;
     b.money+=300;a.kills++;a.money+=600;score[a.team]++;
     feed.unshift({from:a.name,to:b.name,team:a.team,head,ttl:4});
     feed.length=Math.min(3,feed.length);
-    if(!a.id)emit('kill');
+    if(!a.id){me.marker='kill';emit('kill',{head,streak:a.streak})}
     if(!b.id)emit('dead');
   }
   function reload(a=me){
     const w=weapons[a.gun];
-    if(!a.dead&&!a.reload&&a.ammo[a.gun]<w.mag&&a.reserve[a.gun]){
+    if(firearm(a.gun)&&!a.dead&&!a.reload&&a.ammo[a.gun]<w.mag&&a.reserve[a.gun]){
       a.reload=w.reload;a.zoom=false;
       if(!a.id)emit('reload');
     }
@@ -161,21 +193,23 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
   function fire(a){
     if(a.cool>0||a.reload||a.dead)return;
     const id=a.gun,w=weapons[id];
-    if(id<6&&!a.ammo[id]){
+    if(firearm(id)&&!a.ammo[id]){
       if(a.reserve[id])reload(a);
-      else a.gun=id===0?6:0;
+      else a.gun=pistol(id)?6:a.sidearm;
       return;
     }
     a.cool=w.interval;a.shield=0;
     const x=a.x,y=a.y+height(a),z=a.z;
-    if(id===7){
+    if(throwable(id)){
       const h=a.pitch+.29;
-      bombs.push({a,x,y,z,vx:-sin(a.yaw)*cos(h)*19,vy:sin(h)*19,vz:-cos(a.yaw)*cos(h)*19,t:1.65});
-      a.grenades--;equip(a.primary??0);emit('throw');return;
+      bombs.push({a,id,x,y,z,vx:-sin(a.yaw)*cos(h)*19,vy:sin(h)*19,vz:-cos(a.yaw)*cos(h)*19,t:1.65});
+      a.grenades--;equip(a.primary??a.sidearm);emit('throw');return;
     }
-    if(id!==6){a.ammo[id]--;a.flash=.058}
+    let connected=false;
+    if(id!==6){a.shots++;a.ammo[id]--;a.flash=.058}
+    a.noise=id===9?.08:.45;
     if(range(a,me)<42)emit('shot',a);
-    const spread=w.spread*(a.crouch?.68:1)+(a.moving?.027:0)+(a.grounded?0:.063)+a.kick*.34+(id===4&&!a.zoom?.063:0)+(a.id?.044/difficulty:0);
+    const spread=w.spread*(a.crouch?.68:1)+(a.moving?.027:0)+(a.grounded?0:.063)+a.kick*.34+(scoped(id)&&!a.zoom&&!a.id?.063:0)+(a.id?.044/difficulty:0);
     for(let i=0;i<(id===5?9:1);i++){
       const yaw=a.yaw+(random()-.5)*spread*2,pitch=a.pitch+(random()-.5)*spread*2+a.kick;
       const dx=-sin(yaw)*cos(pitch),dy=sin(pitch),dz=-cos(yaw)*cos(pitch);
@@ -185,31 +219,86 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
         const d=ray(x,y,z,1/(dx||1e-9),1/(dy||1e-9),1/(dz||1e-9),b.x-.37,b.x+.37,b.y,b.y+height(b)+.25,b.z-.37,b.z+.37);
         if(d<best){best=d;target=b;head=y+dy*d>b.y+height(b)-.21}
       }
+      let prop;
+      for(const p of props){
+        if(broken.has(p))continue;
+        const d=ray(x,y,z,1/(dx||1e-9),1/(dy||1e-9),1/(dz||1e-9),
+          p.x-p.w/2,p.x+p.w/2,p.y-p.h/2,p.y+p.h/2,p.z-p.d/2,p.z+p.d/2);
+        if(d<best){best=d;target=null;prop=p}
+      }
+      if(prop){broken.add(prop);emit('break',prop)}
+      if(target&&!target.shield)connected=true;
       if(target)damage(a,target,w.damage*(head&&id!==6?4:1),head,{x:x+dx*best,y:y+dy*best,z:z+dz*best});
+      if(!prop&&!target&&!i&&id!==6&&best<120&&!a.id){
+        const p={x:x+dx*best,y:y+dy*best,z:z+dz*best};
+        const surface=blocks.find(b=>p.x>=b.l-.01&&p.x<=b.r+.01&&p.z>=b.n-.01&&p.z<=b.s+.01&&p.y<=b.top+.01&&p.y>=b.base-.01);
+        emit('impact',{...p,kind:surface?.kind});
+      }
       if(!i&&id!==6)emit('trail',{a,x,y,z,dx,dy,dz,d:best});
     }
-    if(id!==6)a.kick=Math.min(.1,a.kick+(id===2?.034:.023));
+    if(id!==6){
+      if(connected)a.hits++;
+      a.kick=Math.min(.105,a.kick+kick[id]*(a.crouch?.73:1));
+    }
+  }
+  // Smoke occludes sight and aim assist, but shots can still pass through it.
+  function canSee(a,b){
+    for(const p of smoke){
+      const dx=b.x-a.x,dz=b.z-a.z;
+      const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+      if(hypot(p.x-a.x-t*dx,p.z-a.z-t*dz,p.y-a.y-t*(b.y-a.y))<3.4)return false;
+    }
+    return visible(a,b);
   }
   function bot(a,dt){
+    if(a.blind>.12){a.target=null;a.think=0;return}
+    const role=a.id%5;
+    if(a.lastSeen&&(a.lastSeen.ttl-=dt)<=0)a.lastSeen=null;
     a.think-=dt;a.refresh-=dt;
     if(a.think<=0){
       a.think=.17+random()*.12;
-      const target=players.filter(b=>b.team!==a.team&&b.hp&&range(a,b)<39&&visible(a,b)).sort((p,q)=>range(a,p)-range(a,q))[0];
+      let target,nearest=role===2?50:39;
+      for(const b of players){
+        if(!b.hp||b.team===a.team)continue;
+        const d=range(a,b),heard=b.noise>0&&d<(b.gun===9?6:20);
+        if(heard&&!a.target){a.lastSeen={x:b.x,z:b.z,y:b.y,ttl:1.4};a.refresh=0}
+        if(d>=nearest||d>4&&!heard&&cos(atan2(a.x-b.x,a.z-b.z)-a.yaw)<.26||!canSee(a,b))continue;
+        target=b;nearest=d;
+      }
+      if(target){
+        a.lastSeen={x:target.x,z:target.z,y:target.y,ttl:2.4};
+        for(const ally of players)if(ally.id&&ally!==a&&ally.team===a.team&&!ally.target&&range(a,ally)<12){
+          ally.lastSeen={...a.lastSeen};ally.refresh=0;
+        }
+      }else if(a.target)a.refresh=0;
       if(target!==a.target)a.wait=(.24+random()*.35)/difficulty;
       a.target=target;
       if(!target&&(a.refresh<=0||!a.route.length)){
-        const enemies=players.filter(b=>b.hp&&a.team!==b.team);
-        const dest=a.id%5===2&&a.age<13?{upper:true}:a.age<6?{x:0,z:a.lane}:enemies[Math.floor(random()*enemies.length)]??{x:0,z:0};
+        const flank=role===4||role===1;
+        const patrol={x:(a.team?-1:1)*(flank?31:role===3?10:24),z:a.lane};
+        const dest=role===2&&a.age<13?{upper:true}:a.lastSeen??
+          (a.age<6?{x:0,z:a.lane}:range(a,patrol)<4?{x:0,z:random()*54-27}:patrol);
         a.route=route(a,dest);a.refresh=dest.upper?14:2.8+random();
       }
     }
     const b=a.target;
-    if(b?.hp){
+    if(b?.hp&&canSee(a,b)){
       a.yaw=atan2(a.x-b.x,a.z-b.z);
       a.pitch=atan2(b.y+height(b)-.27-a.y-height(a),range(a,b));
       a.wait-=dt;
       if(a.wait<=0)fire(a);
-      const shift=sin(2*a.age+a.id)*dt*1.65;
+      // Choose a side that breaks line of sight when reloading.
+      if(a.reload&&!a.cover){
+        for(const s of [-1,1]){
+          const x=a.x+s*2*cos(a.yaw),z=a.z-s*2*sin(a.yaw);
+          if(clear(x,z,a.y)&&!visible(b,{x,z,y:a.y})){a.cover=s;break}
+        }
+      }else if(!a.reload)a.cover=0;
+      const shift=dt*(a.reload?(a.cover||1)*3.4:sin(2*a.age+a.id)*(role===2?.55:1.85));
+      if(a.y<.2&&(a.reload||role===0&&range(a,b)>9)){
+        const advance=dt*(a.reload?-2.7:2.5);
+        move(a,-sin(a.yaw)*advance,-cos(a.yaw)*advance);
+      }
       if(a.y<.2)move(a,cos(a.yaw)*shift,-sin(a.yaw)*shift);
     }else{
       while(a.route.length&&range(a,a.route.at(-1))<.36)a.route.pop();
@@ -233,8 +322,8 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
         continue;
       }
       a.age+=dt;
-      for(const k of ['flash','shield','cool'])a[k]=Math.max(0,a[k]-dt);
-      a.kick=Math.max(0,a.kick-dt*.16);
+      for(const k of ['flash','shield','cool','blind','draw','noise'])a[k]=Math.max(0,a[k]-dt);
+      a.kick=Math.max(0,a.kick-dt*(recovery[a.gun]||.2));
       if(a.reload){
         a.reload=Math.max(0,a.reload-dt);
         if(!a.reload){
@@ -267,6 +356,7 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       a.grounded=a.y<=y;
       if(a.grounded){a.vy=0;a.y=y}
     }
+    for(let i=smoke.length-1;i>=0;i--)if((smoke[i].life-=dt)<=0)smoke.splice(i,1);
     for(let i=bombs.length-1;i>=0;i--){
       const b=bombs[i];
       b.vy-=14*dt;
@@ -276,6 +366,14 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       }else{b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt}
       if((b.t-=dt)<=0){
         bombs.splice(i,1);
+        if(b.id===11){smoke.push({x:b.x,y:b.y,z:b.z,life:7});continue}
+        if(b.id===12){
+          for(const a of players)if(a.hp&&range(a,b)<14&&visible({...b,y:b.y-1.5},a)){
+            const facing=cos(atan2(a.x-b.x,a.z-b.z)-a.yaw);
+            a.blind=Math.max(a.blind,(1-range(a,b)/14)*(facing>0?2.6:.43));
+          }
+          emit('flash');continue;
+        }
         emit('boom',b);
         for(const a of players)if(range(a,b)<7&&visible({...b,y:b.y-1.5},a))damage(b.a,a,Math.ceil(170*(1-range(a,b)/7)));
       }
@@ -286,6 +384,10 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
     return {remaining,score:[...score],players:players.map(({id,team,x,y,z,yaw,pitch,gun,hp,armor,kills,deaths,dead})=>
       ({id,team,x,y,z,yaw,pitch,gun,hp,armor,kills,deaths,dead}))};
   }
-  return {players,me,score,feed,bombs,step,buy,equip,reload,snapshot,
+  return {players,me,score,feed,bombs,smoke,broken,owned,canSee,step,buy,equip,reload,snapshot,
+    get view(){
+      if(me.dead>0&&me.dead<2.1)return players.find(p=>p.id&&p.team===me.team&&p.hp)||me;
+      return me;
+    },
     get hit(){return hit},get hurt(){return hurt},get ended(){return ended},get remaining(){return remaining}};
 }

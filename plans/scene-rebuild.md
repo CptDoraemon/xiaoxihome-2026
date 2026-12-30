@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Equinox and aquarium verified locally on main from 413cb5d. Source, regression tests, interface notes and rebuilt docs ready for local commit. No publish. See latest log for verification.
+780ab7c published and live index-BVRhpPDL.js verified. Local Hankou work only, phases 1–4 and 7, no new maps, modes or networking. match.js bot perception, gear, damage, spectator and stats in progress. Two check-hankou rounds passed. Integrated renderer, shop, profile and HUD in render.js, game.js and game.css. Syntax checks passed. Scenery and hankou-review.html added. Browser found the old purchase handler misread item 11 as 1. Fixed full IDs and queued armor for respawn. Verified 250 remaining after smoke, light sniper and helmet. Desktop play and 390px shop checked. Added breakable panels, cargo, thumbnails, chat, loading hint and smoke. Extended check-hankou passed. Verify final rendering and build.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1277,3 +1277,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Reproduced the bridge zoom during the City Hall crossing. Low rails and benches now use their heights for camera clearance. The view rises with the actual ramp height. Real shore obstructions can still shorten the view.
 - Matched north and south reef panels, recessed the north wall, stopped tank glazing at the sand and inset all three shelves. Full scene checks passed, including twelve directed walks, rail-side turns and zoom, roof, tank and shelf rays. Built-in browser Bridge, AquariumRoof and Southeast completed on port 5197 after a timeout on 5196. Shelf ends checked geometrically. Multiplayer and Vite production builds passed via Node (npm unavailable). Local only.
+
+## 汉口行动 · local first pass
+
+- Updated packages/scene/src/hankou, check-hankou.mjs and added the local hankou-review.html fixture. New recoil and hand animations, directional feedback, AI sight and hearing, spectating, fragile cargo and windows, river landmarks, gear, local profile and MVP. No external game service or new dependencies.
+- Both seeded five-minute checks and extended gear tests passed. Verified names, purchase totals, light scope model, smoke selection, profile save and 390×844 layout in the built-in browser. Full production build passed via the two Node scripts. The game is lazy-loaded. No physical phone test, no spoken announcer or café ambience yet. Next review balance and audio in the embedded café before any further publication.

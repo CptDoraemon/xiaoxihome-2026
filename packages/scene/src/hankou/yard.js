@@ -46,6 +46,13 @@ put('truck',39,2,5,2.4,2.32,0x396991);
 put('tram',-38,-3,3.2,9,3.3,0xe3a44a);
 put('fork',10,3,2.2,3.3,2.2,0xffad16);
 put('booth',23,16,4,4,3.3,0xeac791);
+// Fragile cargo sits on solid cover, outside the navigation grid.
+export const props=blocks.filter(b=>b.kind==='crate'&&b.h<=1.42).map(b=>({
+  kind:'crate',x:b.x,y:b.top+.31,z:b.z,w:.78,h:.62,d:.67
+}));
+for(const z of [-20,8])for(const side of [-1,1])for(let i=-2;i<=2;i++){
+  props.push({kind:'glass',x:i*1.35,y:6.72,z:z+side*.34,w:1.22,h:1.25,d:.05});
+}
 export const starts=[[-34,-5],[-36,-20],[-35,15],[34,-5],[36,-20],[35,15]];
 export const zone=(x,z)=>z< -20?'沿江码头':z>22?'桥下通道':z>8?'分拣场':Math.abs(x)<22?'转运仓库':x<0?'西站车场':'东装卸区';
 export function floor(x,z,y){

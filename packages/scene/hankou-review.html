@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汉口行动 · 本地测试</title>
+<style>body{margin:0;background:#112}canvas{display:block}#overlay{position:fixed;inset:0}</style>
+<div id="overlay"></div>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {studio} from './src/studio.js';
+import {openGame} from './src/hankou/game.js';
+const renderer=new T.WebGLRenderer({antialias:true});
+document.body.prepend(renderer.domElement);
+const resize=()=>renderer.setSize(innerWidth,innerHeight);
+resize();addEventListener('resize',resize);
+const shadow=document.querySelector('#overlay').attachShadow({mode:'open'});
+const game=openGame({T,studio,renderer,shadow,reduced:matchMedia('(prefers-reduced-motion:reduce)'),quit:()=>location.reload()});
+let last=performance.now();
+renderer.setAnimationLoop(now=>{game.tick((now-last)/1000);last=now});
+</script>

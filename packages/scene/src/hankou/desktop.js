@@ -68,7 +68,7 @@ export function computer(root,api){
   async function launch(){
     if(busy||closed||running)return;
     busy=true;
-    shadow.querySelector('output').textContent='正在启动汉口行动…';
+    shadow.querySelector('output').innerHTML='正在载入江城货场…<br><progress aria-label="正在载入"></progress><br><small>提示：停步或蹲下时射击更稳</small>';
     try{
       const game=await import('./game.js');
       if(closed)return;

@@ -1,4 +1,4 @@
-import {blocks} from './yard.js';
+import {blocks,props} from './yard.js';
 
 const {sin,cos,PI}=Math;
 const steel=0x394456,gold=0xffb324,ivory=0xffdfa0,brick=0xad4934,tire=0x242637;
@@ -15,6 +15,38 @@ export function freightYard(T,scene,k){
     const p=k.placard(canvas,x,y,z,w,root);
     p.rotation.y=a;
     p.material.transparent=true;p.material.depthWrite=false;
+  }
+  // Distinct landmarks on the two approaches. Keep the existing cover footprints.
+  for(const side of [-1,1]){
+    const x=side*17.5;
+    tile(side<0?0x235c66:0xa13829,x,3.16,8.35,7.4,1.98,.085);
+    for(const y of [2.28,4.04])tile(ivory,x,y,8.407,7.28,.045,.035);
+    stencil(side<0?'汉口轮渡 · 武昌':'江城汽水  伍角',x,3.18,8.43,6.46);
+    stencil(side<0?'西  01  车场':'东  02  装卸',x,3.32,7.61,5.6,PI);
+    for(let i=0;i<9;i++){
+      const u=side*(3+i*2);
+      tile(0x809dad,u,9.76,-6,1.94,.08,5.75);
+      tile(steel,u+1,9.85,-6,.082,.16,5.78);
+    }
+    for(let i=0;i<6;i++){
+      const u=side*(6+i*5);
+      rod(steel,[u,4.82,-70.5],[u+side*2.5,7.23,-70.5],.097,root);
+      rod(steel,[u+side*2.5,7.23,-70.5],[u+side*5,4.82,-70.5],.097,root);
+      tile(steel,u,7.24,-70.5,5.08,.23,.23);
+    }
+    for(let i=0;i<7;i++){
+      const x=side*(10+i*2);
+      tile(0xd6ad69,x,.032,-22,.92,.026,.19).rotation.y=side*.48;
+    }
+  }
+  // A pair of old riverside derricks, silhouetted against the opposite bank.
+  for(const x of [-31,35]){
+    for(const s of [-1,1])rod(gold,[x+s*2,-1,-48],[x,11,-48],.3,root);
+    tile(0x26788b,x,10.8,-48,3,2.2,2.8);
+    tile(steel,x,11.2,-46.56,2.76,.94,.12);
+    rod(gold,[x-3,11.8,-48],[x+8,16,-48],.39,root);
+    rod(tire,[x+8,16,-48],[x+8,4,-48],.064,root);
+    tile(gold,x+8,4,-48,.53,.88,.53);
   }
   tile(0xb2a59c,0,-.23,0,97,.46,69);
   // Glass strips over the trusses and a low river barge beyond the quay.
@@ -47,6 +79,18 @@ export function freightYard(T,scene,k){
       cyl(0x684937,x,2,z,.14,5,.25,root);
       rock([0x438257,0x759740,0x99aa49][i%3],x,4.6+sin(a),z,2.47,2.72,2.62,root);
     }
+  }
+  const fragile=new Map();
+  for(const p of props){
+    const g=group(p.x,p.y,p.z,root);
+    if(p.kind==='glass'){
+      box(0xffd493,0,0,0,p.w,p.h,p.d,g);
+    }else{
+      box(0xc48041,0,0,0,p.w,p.h,p.d,g);
+      for(const s of [-1,1])box(steel,s*.23,0,0,.036,p.h+.018,p.d+.016,g);
+      box(ivory,0,.03,.345,.26,.16,.018,g);
+    }
+    fragile.set(p,g);
   }
   for(const b of blocks){
     const {kind,x,z,w,d,h,color,base:y}=b;
@@ -126,9 +170,6 @@ export function freightYard(T,scene,k){
       if(kind==='hall'){
         for(const s of [-1,1]){
           for(const i of [-1,1])tile(steel,x+i*(w/2-.16),4,z+s*(d/2-.16),.39,8,.4);
-          if(w>d){
-            for(let j=-2;j<=2;j++)tile(0xffd493,x+j*1.35,6.72,z+s*.333,1.22,1.25,.05);
-          }
         }
         for(let i=0;i<16;i++){
           const y=.72+i*.34;
@@ -177,4 +218,5 @@ export function freightYard(T,scene,k){
   tile(0x958e85,0,6,26,99,.78,7);
   for(const s of [-1,1])tile(gold,0,6.97,26+3.34*s,99,.15,.13);
   for(let i=-8;i<=8;i++)for(const s of [-1,1])tile(steel,i*6,6.72,26+3.34*s,.11,.72,.11);
+  return fragile;
 }
