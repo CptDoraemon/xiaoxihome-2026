@@ -67,16 +67,20 @@ function canopy({T,group,animate}){
       }
       for(const edge of [0,10]){
         const inner=edge===0?.36:9.64;
-        strip(edge,inner,.13,.13,white);
-        strip(inner,inner,.13,0,0xbcc5dc);
-        strip(edge,edge,.13,-.11,cream);
+        strip(edge,inner,.11,.11,white);
+        strip(inner,inner,.11,0,0xbcc5dc);
+        strip(edge,edge,.11,-.11,cream);
         strip(edge,inner,-.11,-.11,steel);
       }
-      if(i%2===0)strip(0,10,-.025,-.025,0xe2d7c9);
+      // Follow the shell curvature. A single flat chord cut through the
+      // neighbouring leaf as the roof retracted.
+      if(i%2===0)for(let j=0;j<10;j++)strip(j,j+1,-.04,-.04,0xe2d7c9);
       // Open-web arch visible from the diamond.
       strip(9.7,10,-.39,-.39,steel);
       strip(10,10,-.39,-.32,0xa9b6cb);
-      const h=i%2?-.37:0,d=-.37-h;
+      // Butt the diagonals against the two flanges without overlapping
+      // their faces on the same radial plane.
+      const h=i%2?-.32:-.18,d=i%2?-.18:-.32;
       quad(point(i,10,h),point(i+1,10,d),point(i+1,10,d+.07),point(i,10,h+.07),steel);
     }
     const geo=new T.BufferGeometry();

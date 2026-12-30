@@ -757,3 +757,15 @@ version and gets a line in the change log below.
 ## Hankou Action controls and movement
 
 - Local game uses one aiming reticle with or without mouse lock, a steady run pose, revised bot pathing and updated yard cover. No audio or page API changes.
+
+## Aquarium north entrance
+
+- Added the matching outward-facing shark and two-line sign above the glass tunnel at the koi garden. No page API changes.
+
+## Rogers Centre roof
+
+- Followed the dome curvature on the underside and separated nested edges and diagonal joints. Roof controls and page API unchanged.
+
+## H10 shop corners
+
+- Separated the fried rice shop sign and wall edges, capped the nearby awnings. No page API changes.

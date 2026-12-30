@@ -1787,6 +1787,19 @@ const scene=new T.Scene(),map=world(T,scene);
   {
     const camera=new T.PerspectiveCamera(63,16/9,.055,100);
     city.spawn('H10 粒粒香与水塔');
+    // Check exposed faces only. The opposite side of each trim piece
+    // should be set back from its cap when viewed along the street.
+    const shop=city.scene.getObjectByName('粒粒香炒饭');
+    shop.parent.updateWorldMatrix(true,true);
+    for(const side of [-1,1]){
+      const ray=(x,y,z,reach,group=shop)=>{
+        const origin=shop.localToWorld(new T.Vector3(x,y,z));
+        return new T.Raycaster(origin,new T.Vector3(-side,0,0),0,reach).intersectObject(group,true);
+      };
+      assert.equal(ray(side*3.5,3.25,0,.12,shop.parent).length,1,'Fried rice sign projects past upper wall');
+      assert.equal(ray(side*3.5,1.37,.02,.16).length,1,'Fried rice exterior corner');
+      assert.equal(ray(-8.44+side*3.15,2.07,-.556,.13,shop.parent).length,1,'Green awning end cap');
+    }
     const pos=city.body.position,x=pos.x,z=pos.z+2.1;
     function visit(dx,dz){
       const count=Math.ceil(Math.hypot(x+dx-pos.x,z+dz-pos.z)/.06);
@@ -3178,6 +3191,13 @@ for(const x of [-.39,0,.39])for(const dz of [-.35,0,.35])for(const dir of [-1,1]
     const hits=new T.Raycaster(start,new T.Vector3(0,0,1),0,.18).intersectObject(scene,true);
     assert.deepEqual(hits.map(hit=>hit.object.name),['Aquarium roof']);
   }
+  const north=scene.getObjectByName('Aquarium north sign');
+  const south=scene.getObjectByName('Aquarium south sign');
+  assert.equal(north.children[2].geometry,south.children[2].geometry,'Matching sharks');
+  for(const [sign,out] of [[north,-1],[south,1]]){
+    assert.ok(sign.getWorldDirection(new T.Vector3()).z*out>.99,'Outward-facing aquarium sign');
+    assert.ok(new T.Box3().setFromObject(sign).min.y>2.2,'Clear aquarium entrance');
+  }
   const exhibits=scene.getObjectByName('Aquarium exhibits');
   for(let j=0;j<3;j++)for(const side of [-1,1]){
     const start=exhibits.localToWorld(new T.Vector3(5.35,.37+j*.6,18.56+side*1.2));
@@ -3225,6 +3245,23 @@ checkPath(stands);
 checkPath(stands.reverse());
 assert.equal(map.ground(park.home[0]+6.3,15),null);
 const dome=scene.getObjectByName('SkyDome');
+// Cast across the arch plane near the tips of the diagonal braces.
+function checkDomeJoints(){
+  dome.updateMatrixWorld(true);
+  for(const [k,leaf] of dome.children.entries()){
+    const v=(k+1)*Math.PI/4,normal=new T.Vector3(0,Math.cos(v),-Math.sin(v));
+    const point=(u,r)=>new T.Vector3(r*Math.sin(u),r*Math.cos(u)*Math.sin(v),r*Math.cos(u)*Math.cos(v));
+    for(let i=2;i<30;i++)for(const offset of [-.352,-.067]){
+      const radius=5.76+k*.24+offset;
+      const u=(i-16)*Math.PI/32;
+      const p=point(u,radius).lerp(point(u+Math.PI/32,radius),.053);
+      const start=leaf.localToWorld(p.clone().addScaledVector(normal,.012));
+      const dir=leaf.localToWorld(p).sub(start).normalize();
+      const hits=new T.Raycaster(start,dir,0,.02).intersectObject(leaf,true);
+      assert.equal(hits.length,1,'Single arch face at '+[k,i,offset,park.opening]);
+    }
+  }
+}
 function covered(z){
   dome.updateMatrixWorld(true);
   return new T.Raycaster(new T.Vector3(park.home[0],.5,z),new T.Vector3(0,1,0)).intersectObject(dome,true).length>0;
@@ -3233,10 +3270,13 @@ let t=1000;
 const advance=seconds=>map.update(t+=seconds,{x:park.home[0],z:18});
 advance(0);
 park.reset();
+checkDomeJoints();
 assert.ok(!covered(12)&&covered(20));
 advance(67.5);
 assert.equal(park.opening,.5);
+checkDomeJoints();
 advance(7.5);
+checkDomeJoints();
 assert.ok(covered(12));
 advance(75);
 assert.equal(park.opening,1);

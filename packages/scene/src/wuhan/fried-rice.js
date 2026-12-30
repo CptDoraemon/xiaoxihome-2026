@@ -152,7 +152,7 @@ function lettering({placard},room){
   c.fillStyle='#a52219';c.fillRect(13,13,870,142);
   c.fillStyle='#fff2ad';signFont(c,114);c.textAlign='center';
   c.fillText('粒 粒 香 炒 饭',448,122,836);
-  placard(canvas,0,3.27,-.17,5.7,room).rotation.y=PI;
+  placard(canvas,0,3.27,-.255,5.7,room).rotation.y=PI;
   placard(canvas,-2.245,2.32,.127,1.907,room);
 }
 
@@ -227,28 +227,32 @@ function wallFan(kit,room){
 
 function dining(kit,room,solid){
   const {box,cyl,rod}=kit;
-  box(0xc49670,0,-.15,2.88,6.72,.3,5.8,room);
+  // Stop the walls at the floor and ceiling. The upper storey has
+  // almost the same width and used to show through the side walls.
+  const ceiling=2.815;
+  box(0xc49670,0,-.15,2.88,6.68,.3,5.8,room);
   for(let i=-5;i<=5;i++)box(0xb28262,i*.59,.003,2.89,.012,.004,5.75,room);
   for(let i=1;i<10;i++)box(0xb28262,0,.003,i*.58,6.61,.004,.012,room);
   for(const s of [-1,1]){
-    box(white,s*3.28,1.65,2.87,.16,4.29,5.82,room);
-    box(jade,s*3.18,.59,2.88,.054,1.18,5.72,room);
+    box(white,s*3.28,ceiling/2,2.825,.16,ceiling,5.73,room);
+    box(jade,s*3.18,.59,2.84,.054,1.18,5.62,room);
     solid(s*3.28,2.87,.16,5.82,4);
-    box(white,s*2.89,1.33,0,.73,2.66,.18,room);
+    box(white,s*2.8625,1.33,0,.675,2.66,.18,room);
     solid(s*2.89,0,.73,.18,3.72);
     box(wood,s*2.52,1.31,0,.079,2.6,.21,room);
     box(ink,s*3.097,2.397,2.84,.12,.144,2.36,room);
     box('!#fff8c8',s*3.032,2.396,2.84,.08,.083,2.27,room);
   }
   box(white,-2.245,2.31,0,2.036,.594,.201,room);
-  box(white,0,1.61,5.77,6.64,4.42,.16,room);
-  box(jade,0,.59,5.674,6.6,1.18,.04,room);
+  box(white,0,ceiling/2,5.77,6.72,ceiling,.16,room);
+  box(jade,0,.59,5.674,6.306,1.18,.04,room);
   solid(0,5.77,6.64,.16,4);
   box(0xe2ceb1,0,2.91,2.88,6.79,.19,5.91,room);
-  box(red,0,3.219,0,6.73,1.23,.19,room);
+  // Project the fascia beyond both corners and keep its back on the facade.
+  box(red,0,3.219,-.115,6.88,1.23,.24,room);
   for(let j=0;j<18;j++){
     const x=(j-8.5)*.37,color=j%2?white:red;
-    box(color,x,2.575,-.62,.369,.071,1.38,room).rotation.x=-.302;
+    box(color,x,2.49,-.59,.369,.071,1.38,room).rotation.x=-.18;
     box(color,x,2.27,-1.266,.369,.209,.064,room);
   }
   lettering(kit,room);
@@ -361,7 +365,8 @@ function lane(kit,block,solid){
     }
     if(x===0)continue;
     box(x<0?0x287e77:0xad4931,x,2.17,z-d/2-.329,w,.099,.79,block).rotation.x=-.26;
-    box(white,x,2.043,z-d/2-.704,w,.11,.06,block);
+    // Cap the sloped edge, including both ends of the awning.
+    box(white,x,2.065,z-d/2-.724,w+.08,.128,.078,block);
     for(const s of [-1,1]){
       const u=x+s*(w/2+.031);
       box(0x506879,u,h-.96,z,.06,.902,1.38,block);

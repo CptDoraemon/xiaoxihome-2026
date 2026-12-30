@@ -85,7 +85,7 @@ function capture(title){
 }
 const suites={
   ...(preview?{Wuhan:[],WuhanPhone:[],Islands:[],IslandsPhone:[]}:{}),
-  Upstream:[],UpstreamPhone:[],Airframe:[],Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],
+  Upstream:[],UpstreamPhone:[],Airframe:[],Beacon:[],BeaconPhone:[],Heli:[],HeliPhone:[],Guardians:[],CaveRidge:[],Maple:[],York:[],YorkPhone:[],Waterline:[],WaterlinePhone:[],Junction:[],JunctionPhone:[],Model3:[],Model3Phone:[],Lens:[],LensPhone:[],Tower:[],TowerPhone:[],AquariumRoof:[],DomeRoof:[],
   IslandPier:[],IslandPierPhone:[],CityPier:[],GO:[],GOPhone:[],Niagara:[],NiagaraPhone:[],Valley:[],ValleyPhone:[],OrbitFalls:[],Contact:[],Stride:[],Arrival:[],PhoneArrival:[],FarArrival:[],FlightArrival:[],OverviewArrival:[],NorthLoop:[],Fountain:[],MarketLoop:[],Rink:[],College:[],PlazaLoop:[],Pier:[],Waterside:[],
   Council:[],Bridge:[],TunnelPhone:[],Tunnel:[],Fish:[],Sunlight:[],Through:[],Lumi:[],LumiPhone:[],Jets:[],Puppy:[],Shelf:[],
   Aerial:[['Overview'],['Equinox'],['Airport'],['Centre Island'],['Hiking Island'],['Niagara']],
@@ -283,6 +283,14 @@ async function run(name){
         tick();
         capture('Roof '+(i+1));
       }
+      key('KeyG',true);key('KeyG',false);
+      select('Teleport','Koi garden');
+      tilt(-174,Math.PI/.012);
+      hold('KeyS',2.85/gaits.Run.speed);
+      tilt(-42);
+      for(let i=0;i<15;i++)tick();
+      capture('North entrance · Koi garden');
+      setTime('Dusk');tick();capture('North entrance · Dusk');
     }else if(name==='OrbitFalls'){
       select('Camera views','Niagara');
       for(let i=0;i<60;i++)tick();
@@ -564,6 +572,16 @@ async function run(name){
         interact();
         if(host.querySelector('.where').textContent==='GO train')throw Error('Missed exit');
       }
+    }
+    if(name==='DomeRoof'){
+      select('Teleport','Home plate');
+      setTime('Dusk');
+      tilt(-207,Math.PI/.006);
+      for(let i=0;i<12;i++)tick();
+      capture('Home plate · underside');
+      tilt(-30,30);tick();capture('Arch joints');
+      select('Teleport','Stadium seat');
+      tilt(-259,6*Math.PI/22/.006);tick();capture('From the seats');
     }
     if(name.startsWith('Tower')){
       select('Teleport','CN Tower');

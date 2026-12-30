@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Release approved on main through 527f89e, including Hankou Action and the CN Tower walk-in lobby. Full scene suite, check-hankou --balance, multiplayer and production build passed. The rebuilt docs match the committed files. No new audio, modes, maps or networking. This supersedes the local-only notes for those milestones.
+Published baseline 12a6b5a. Aquarium north marquee, Rogers Centre roof and H10 shop fixes verified locally. See latest log.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1292,3 +1292,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Removed periodic hand bob and made the run pose speed-based. Added landing compression, phased reload and a single aiming cursor even without pointer lock. Improved touch dead zone, crouch and capture release. Added squad flanking, navigable reload cover, difficulty scaling, catwalk crates, enamel signs, skylight shafts and reduced-motion-aware dust. Audio unchanged by request.
 - check-hankou.mjs --balance passed, including 30–144 Hz poses and six matched five-minute rounds. Bot accuracy 7.4%, 8.9%, 11.4% with the human slot idle. Browser desktop and simulated 390×844 and 844×390 controls checked, including stick return, shooting, scope, crouch and reload. No physical phone available. Production build passed with existing Wuhan chunk size warning. Local only.
+
+## Aquarium north marquee, Rogers Centre and H10
+
+- Shared the shark and lettering layout with the south entrance, lifting the north sign above the arch. Conformed underside strips to the retracting roof, separated nested edges and trimmed coplanar arch braces. Recessed H10 wall joints, projected the sign and capped neighboring awnings.
+- Built-in browser AquariumRoof day and dusk, DomeRoof interior, H10 west, east and adjacent green awning views checked. Full scene suite including new arch and shop ray checks, multiplayer and production build passed. Final red awning slope checked in the suite after the side views. Local only.

@@ -65,11 +65,20 @@ function schools(api,parent){
   const {T,animate}=api;
   const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const shark=fishShape(T,true);
-  const emblem=new T.Mesh(shark,material);
-  emblem.position.set(9.44,3.89,20.52);
-  emblem.scale.setScalar(1.4);
-  emblem.rotation.z=.17;
-  api.scene.add(emblem);
+  // Turn the entire marquee so the lettering and shark face the viewer
+  // at both ends. The north tunnel arch needs a slightly higher baseline.
+  for(const north of [false,true]){
+    const marquee=api.group(9,north?.17:0,north?7.68:20.13);
+    marquee.name=north?'Aquarium north sign':'Aquarium south sign';
+    if(north)marquee.rotation.y=PI;
+    api.sign("RIPLEY’S",0,3.17,0,2.16,marquee,'#ffffff');
+    api.sign('AQUARIUM',0,2.71,0,2.68,marquee,'#ffffff');
+    const emblem=new T.Mesh(shark,material);
+    emblem.position.set(.44,3.89,.39);
+    emblem.scale.setScalar(1.4);
+    emblem.rotation.z=.17;
+    marquee.add(emblem);
+  }
   const pose=new T.Object3D();
   function batch(geo,n,motion){
     const mesh=new T.InstancedMesh(geo,material,n);
@@ -125,7 +134,7 @@ function schools(api,parent){
 }
 
 function shell(api){
-  const {T,scene,box,sign,rod}=api;
+  const {T,scene,box,rod}=api;
   const {tri,quad,geometry}=facets(T);
   const soffit=3.47;
   const trim=0xd0deec;
@@ -205,8 +214,10 @@ function shell(api){
     box(0xaf6728,9+s*1.12,1.06,20.21,.05,2.06,.05);
     box(gold,9+s*1.06,.98,20.26,.035,.56,.072);
   }
-  sign("RIPLEY’S",9,3.17,20.13,2.16,scene,'#ffffff');
-  sign('AQUARIUM',9,2.71,20.13,2.68,scene,'#ffffff');
+  // Keep the north fascia clear of the roof lip, grid and tunnel arch.
+  box(0x145687,9,3.08,7.76,3.08,1.06,.11);
+  box(ivory,9,2.55,7.77,2.81,.09,.2);
+  box(gold,9,2.49,7.76,2.55,.035,.16);
 }
 
 function tunnel(api,g){
