@@ -1,5 +1,6 @@
+import {handPose} from './src/hankou/render.js';
 import assert from 'node:assert/strict';
-import {match,visible} from './src/hankou/match.js';
+import {match,visible,weapons} from './src/hankou/match.js';
 import {move,clear,starts,trace,zone} from './src/hankou/yard.js';
 for(const [x,z] of starts)assert.ok(clear(x,z));
 for(const x of [-18,18]){
@@ -120,3 +121,66 @@ for(const id of [8,9,10,11,12,13,14]){
   assert.equal(match().broken.size,0);
 }
 console.log('New gear, smoke, flash, spectator, respawn purchases and fragile cargo passed');
+
+for(const fps of [30,60,90,120,144]){
+  const m=match({random}),a=m.me;
+  for(const p of m.players.slice(1))p.dead=20;
+  Object.assign(a,{x:0,z:-5,yaw:Math.PI/2});
+  for(let i=0;i<fps;i++){
+    m.step(1/fps,{f:1});
+    const pose=handPose(a,false);
+    assert.ok(pose.lower<=.003);
+    if(i>fps*.5)assert.ok(Math.abs(pose.lower-.003)<.00001);
+    assert.equal(handPose(a,true).lower,0);
+  }
+  for(let i=0;i<fps;i++)m.step(1/fps);
+  assert.ok(handPose(a,false).lower<1e-6);
+  m.step(1/fps,{jump:true});
+  let dip=0;
+  for(let i=0;i<fps*2;i++){
+    m.step(1/fps);
+    dip=Math.max(dip,handPose(a,false).lower);
+  }
+  assert.ok(dip>.01&&dip<=.0131);
+  assert.equal(a.landing,0);
+}
+for(const gun of [0,1,2,3,4,5,8,9,10]){
+  const pose=t=>handPose({gun,reload:weapons[gun].reload*(1-t),settle:0,landing:0},false);
+  assert.equal(pose(.4).drop,1);
+  assert.equal(pose(.86).drop,0);
+  assert.ok(pose(.84).rack>.999);
+  assert.deepEqual(pose(0),pose(1));
+}
+for(const sign of [-1,1]){
+  assert.ok(!clear(10*sign,-13,3.8));
+  assert.ok(clear(10*sign,-13,0));
+}
+for(let x=-18;x<=18;x+=.125)assert.ok(clear(x,-14,3.8));
+console.log('Weapon stability, landings at 30–144 Hz, reload phases and catwalk cover passed');
+
+// Pair both sides on each seed. The human slot stays idle, so these
+// figures measure bot behaviour and do not predict a human win rate.
+if(process.argv.includes('--balance')){
+  for(const difficulty of [.68,1,1.42]){
+    let shots=0,hits=0,kills=0,retreats=0;
+    for(const team of [0,1]){
+      let seed=1234;
+      const m=match({team,difficulty,random:()=>((seed=seed*16807%2147483647)/2147483647)});
+      const bots=m.players.slice(1),idle=new Map(),inCover=new Set();
+      for(let j=0;j<9001;j++){
+        m.step(1/30);
+        for(const p of bots){
+          if(p.cover&&!inCover.has(p)){retreats++;inCover.add(p)}
+          if(!p.cover)inCover.delete(p);
+          const waiting=!p.moving&&!p.dead&&!p.target&&!p.reload&&p.y<.5;
+          idle.set(p,waiting?(idle.get(p)||0)+1:0);
+          assert.ok(idle.get(p)<300,'Ground bot stalled for ten seconds');
+        }
+      }
+      assert.ok(m.ended&&m.score.every(n=>n>0));
+      for(const p of bots){shots+=p.shots;hits+=p.hits;kills+=p.kills}
+    }
+    assert.ok(retreats>0&&hits>0&&hits<=shots);
+    console.log({difficulty,retreats,kills,accuracy:(100*hits/shots).toFixed(1)+'%'});
+  }
+}

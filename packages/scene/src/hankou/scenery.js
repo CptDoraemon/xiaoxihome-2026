@@ -2,6 +2,42 @@ import {blocks,props} from './yard.js';
 
 const {sin,cos,PI}=Math;
 const steel=0x394456,gold=0xffb324,ivory=0xffdfa0,brick=0xad4934,tire=0x242637;
+// A single translucent batch for the skylights and one for suspended dust.
+export function skylights(T,scene){
+  const positions=[],colors=[],dust=[];
+  function vertex(x,y,z,intensity){
+    positions.push(x,y,z);
+    colors.push(intensity,intensity*.82,intensity*.53);
+  }
+  for(const x of [-12,-3,7,15]){
+    for(let i=0;i<8;i++){
+      const u=i/4-1,v=u+.25;
+      const top=t=>vertex(x+1.8*t,9.65,-6,.12*(1-t*t));
+      const bottom=t=>vertex(x+3.1*t+2.3,.06,-4.6,.012*(1-t*t));
+      top(u);bottom(u);bottom(v);top(u);bottom(v);top(v);
+    }
+    for(let i=0;i<42;i++){
+      const y=.32+8.7*(i*.618%1);
+      dust.push(x+2.3-y*.234+1.68*sin(i*29+x),y,-4.6-y*.144+1.17*cos(i*13));
+    }
+  }
+  const rays=new T.BufferGeometry(),specks=new T.BufferGeometry();
+  rays.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  rays.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  specks.setAttribute('position',new T.Float32BufferAttribute(dust,3));
+  const material={transparent:true,depthWrite:false,blending:T.AdditiveBlending};
+  const shafts=new T.Mesh(rays,new T.MeshBasicMaterial({...material,vertexColors:true,side:T.DoubleSide}));
+  const motes=new T.Points(specks,new T.PointsMaterial({...material,color:0xffdfad,opacity:.16,size:.018}));
+  scene.add(shafts,motes);
+  let time=0;
+  return (dt,reduced)=>{
+    motes.visible=!reduced;
+    if(reduced)return;
+    time+=dt;
+    motes.position.set(.19*sin(.41*time),.15*cos(.59*time),.16*sin(.32*time));
+  };
+}
+
 export function freightYard(T,scene,k){
   const {box,rod,group,cyl,rock}=k;
   const root=group();
@@ -37,6 +73,16 @@ export function freightYard(T,scene,k){
     for(let i=0;i<7;i++){
       const x=side*(10+i*2);
       tile(0xd6ad69,x,.032,-22,.92,.026,.19).rotation.y=side*.48;
+    }
+  }
+  // Enamel route boards, dock warehouse numbers and a faded year on the bridge.
+  stencil('汉口港  ·  2006',0,5.98,22.07,5.4,PI);
+  for(const s of [-1,1]){
+    const x=s*21.62;
+    tile(0x19505b,x,3.44,-16,.076,1.38,5.05);
+    stencil(s<0?'西梯  01':'东梯  02',x-s*.052,3.44,-16,4.3,-s*PI/2);
+    for(let j=0;j<8;j++){
+      tile(0xb8885b,s*19,.012,-4+j*.79,1.06,.018,.12);
     }
   }
   // A pair of old riverside derricks, silhouetted against the opposite bank.
@@ -116,7 +162,7 @@ export function freightYard(T,scene,k){
       const nx=Math.max(1,Math.round(w/1.9)),nz=Math.max(1,Math.round(d/1.9)),ny=Math.max(1,Math.round(h/1.8));
       const W=w/nx,H=h/ny,D=d/nz;
       for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)for(let l=0;l<ny;l++){
-        const u=b.l+(i+.5)*W,v=b.n+(j+.5)*D,t=(l+.5)*H;
+        const u=b.l+(i+.5)*W,v=b.n+(j+.5)*D,t=y+(l+.5)*H;
         tile((i+j+l)%2?0xb47238:0xdf9f57,u,t,v,W-.02,H-.02,D-.02);
         for(const s of [-1,1]){
           for(const a of [-1,1]){
@@ -186,7 +232,8 @@ export function freightYard(T,scene,k){
   stencil('江 城 货 场',0,4.45,8.36,8);
   for(const s of [-1,1]){
     stencil('03',s*21.62,4,1,5,-s*PI/2);
-    for(const z of [-20,8])for(const x of [-13,-5.5,5.5,13]){
+    for(const x of [-13,-5.5,5.5,13]){
+      const z=s<0?-20:8;
       tile(steel,x,2.5,z,.195,5,.83);
       for(let j=0;j<6;j++)tile(gold,x,.28+j*.54,z,.225,.236,.852).rotation.z=-.26;
     }
@@ -197,8 +244,8 @@ export function freightYard(T,scene,k){
     for(const y of [4.32,4.9])tile(gold,0,y,-14+s*1.45,s>0?30:39,.084,.084);
     for(let j=-4;j<=4;j++){
       tile(gold,j*4.7,.015,-6+s*2,3.38,.027,.147);
-      tile(steel,j*4.7,8.41,-6,.26,.34,28);
-      for(let i=-3;i<4;i++)rod(steel,[j*4.7,8.42,-6+i*4],[j*4.7,9.74,-4+i*4],.103,root);
+      if(s<0)tile(steel,j*4.7,8.41,-6,.26,.34,28);
+      for(let i=-3;i<4;i++)rod(steel,[j*4.7,8.42,-4+i*4+s*2],[j*4.7,9.74,-4+i*4],.103,root);
     }
     tile(0x627082,0,9.81,-6+s*8.6,45,.26,11.36);
     tile(steel,0,8.44,-6+s*6,45,.25,.29);

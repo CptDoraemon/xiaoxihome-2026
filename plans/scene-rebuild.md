@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-CN Tower walk-in and lobby cleanup verified locally from fbc8aed. Published baseline remains 780ab7c. See latest log. Local Hankou work only, phases 1–4 and 7, no new maps, modes or networking. match.js bot perception, gear, damage, spectator and stats in progress. Two check-hankou rounds passed. Integrated renderer, shop, profile and HUD in render.js, game.js and game.css. Syntax checks passed. Scenery and hankou-review.html added. Browser found the old purchase handler misread item 11 as 1. Fixed full IDs and queued armor for respawn. Verified 250 remaining after smoke, light sniper and helmet. Desktop play and 390px shop checked. Added breakable panels, cargo, thumbnails, chat, loading hint and smoke. Extended check-hankou passed. Verify final rendering and build.
+Hankou follow-up verified locally from 2c4390b. No new audio, modes, maps or networking. See latest session log. Published baseline remains 780ab7c. See latest log. Local Hankou work only, phases 1–4 and 7, no new maps, modes or networking. match.js bot perception, gear, damage, spectator and stats in progress. Two check-hankou rounds passed. Integrated renderer, shop, profile and HUD in render.js, game.js and game.css. Syntax checks passed. Scenery and hankou-review.html added. Browser found the old purchase handler misread item 11 as 1. Fixed full IDs and queued armor for respawn. Verified 250 remaining after smoke, light sniper and helmet. Desktop play and 390px shop checked. Added breakable panels, cargo, thumbnails, chat, loading hint and smoke. Extended check-hankou passed. Verify final rendering and build.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1287,3 +1287,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Walk in or out without a prompt. Retained lift and ladder interactions. Removed arrow and board, recessed the central shaft inside the ceiling and moved the planter beside the ticket desk with collision. Updated checks and instructions.
 - Tower, TowerPhone, PlazaLoop and NorthLoop passed in the built-in browser. The initial headroom test picked up stale cabin transforms. Updating world matrices after teleport fixed the test. Full scene suite, multiplayer checks and Vite build passed. Local only.
+
+## Hankou Action walking, tactics and freight yard
+
+- Removed periodic hand bob and made the run pose speed-based. Added landing compression, phased reload and a single aiming cursor even without pointer lock. Improved touch dead zone, crouch and capture release. Added squad flanking, navigable reload cover, difficulty scaling, catwalk crates, enamel signs, skylight shafts and reduced-motion-aware dust. Audio unchanged by request.
+- check-hankou.mjs --balance passed, including 30–144 Hz poses and six matched five-minute rounds. Bot accuracy 7.4%, 8.9%, 11.4% with the human slot idle. Browser desktop and simulated 390×844 and 844×390 controls checked, including stick return, shooting, scope, crouch and reload. No physical phone available. Production build passed with existing Wuhan chunk size warning. Local only.

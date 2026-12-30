@@ -34,6 +34,12 @@ for(const s of [-1,1]){
   put('crate',s*18,17,3.6,3.6,1.68,wood);
   put('crate',s*14,29,3.4,2,2,wood);
 }
+// Break the uninterrupted sightline down the catwalk. Leave a wide
+// centre lane and both stair landings unobstructed.
+for(const side of [-1,1]){
+  put('crate',side*10,-13.01,2.4,.9,1.54,wood,walkHeight);
+  put('crate',side*4,-15.01,1.9,.9,1.24,wood,walkHeight);
+}
 put('deck',0,-14,39,3,.18,0x4c5662,walkHeight-.18);
 for(const [x,z,w,d,h] of [
   [-17,-18,5,2,3.5],[0,-18,4,2,2],[15,-18,3,2,3],[-13,-6,4,2,2.1],
@@ -47,7 +53,7 @@ put('tram',-38,-3,3.2,9,3.3,0xe3a44a);
 put('fork',10,3,2.2,3.3,2.2,0xffad16);
 put('booth',23,16,4,4,3.3,0xeac791);
 // Fragile cargo sits on solid cover, outside the navigation grid.
-export const props=blocks.filter(b=>b.kind==='crate'&&b.h<=1.42).map(b=>({
+export const props=blocks.filter(b=>b.kind==='crate'&&!b.base&&b.h<=1.42).map(b=>({
   kind:'crate',x:b.x,y:b.top+.31,z:b.z,w:.78,h:.62,d:.67
 }));
 for(const z of [-20,8])for(const side of [-1,1])for(let i=-2;i<=2;i++){

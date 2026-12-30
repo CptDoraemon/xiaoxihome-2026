@@ -1,9 +1,21 @@
-import {freightYard} from './scenery.js';
+import {freightYard,skylights} from './scenery.js';
 import {floor} from './yard.js';
 import {weapons,respawnSeconds,pistol,scoped,throwable} from './match.js';
 
 const {sin,cos,PI}=Math;
 const navy=0x173350,dark=0x222735,gunmetal=0x43485a;
+
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+export function handPose(a,reduced){
+  if(reduced)return {drop:0,reach:0,rack:0,lower:0,tilt:0};
+  const t=a.reload?1-a.reload/weapons[a.gun].reload:0;
+  const reach=ease(t/.17)-ease((t-.68)/.24);
+  const drop=ease((t-.14)/.24)-ease((t-.46)/.22);
+  const rack=ease((t-.7)/.14)-ease((t-.84)/.1);
+  const land=1-a.landing/.24;
+  const lower=.003*a.settle+.013*(ease(land/.28)-ease((land-.28)/.72));
+  return {drop,reach,rack,lower,tilt:ease(t/.26)-ease((t-.72)/.28)};
+}
 
 function collapse(a){
   if(!a.dead)return 0;
@@ -154,7 +166,7 @@ export function arena({T,studio,renderer,reduced}){
   const key=new T.DirectionalLight(0xffe3c7,2.2);
   key.position.set(-1,2,-2);
   hands.add(key,new T.HemisphereLight(0xffffee,0xc4d8fc,1.78));
-  const fragile=freightYard(T,scene,k);
+  const fragile=freightYard(T,scene,k),lightShafts=skylights(T,scene);
   const units=Array.from({length:10},(_,i)=>runner(k,i<5?0:1));
   const models=weapons.slice(0,13).map(w=>firstPerson(v,w.id));
   const muzzle=v.group();
@@ -205,6 +217,7 @@ export function arena({T,studio,renderer,reduced}){
   }
   function draw(m,dt){
     const a=m.view||m.me;
+    lightShafts(dt,reduced.matches);
     for(const [p,g] of fragile)g.visible=!m.broken?.has(p);
     const smoke=m.smoke||[];
     while(clouds.length<smoke.length){
@@ -258,20 +271,18 @@ export function arena({T,studio,renderer,reduced}){
     const g=models[a.gun],w=weapons[a.gun];
     models.forEach(o=>o.visible=o===g);
     const motion=reduced.matches?0:1;
-    const swing=motion*(a.reload?sin(PI*a.reload/w.reload):0);
+    const {drop,reach,rack,lower,tilt:swing}=handPose(a,!motion);
     const knife=motion*(a.gun===6?sin(PI*a.cool/w.interval):0);
-    const bob=motion*(a.moving?.012*sin(a.age*13):0);
     const {mag,bolt,support,tip}=g.userData;
-    const progress=a.reload?1-a.reload/w.reload:0;
-    const drop=motion*Math.sin(PI*Math.min(1,progress*1.42));
     mag.position.set(-.065*drop,-.29*drop,.084*drop);
     mag.rotation.z=-.48*drop;
-    support.position.set(-.053*drop,-.17*drop,.13*drop);
-    bolt.position.z=motion*(.044*Math.min(1,a.kick*23)+.11*Math.sin(PI*Math.max(0,progress-.72)/.28));
-    const draw=motion*a.draw/.21,air=motion*Math.max(-1,Math.min(1,a.vy/7));
+    support.position.set(.026*reach-.065*drop,-.063*reach-.26*drop,(.52*(tip||0)-.14)*reach+.084*drop);
+    support.rotation.z=-.48*drop;
+    bolt.position.z=motion*(.044*Math.min(1,a.kick*23)+.097*rack);
+    const draw=motion*ease(a.draw/.21);
     const x=.224*Math.min(1,aspect);
-    g.position.set(x-.112*knife+bob*.57,-.224-.044*Math.max(0,1-aspect)+bob-.15*draw-.027*air-.059*swing,-.412+a.kick*.49-.12*knife);
-    g.rotation.set(.04+a.kick-.29*swing-.32*draw-.08*air,.154+.36*knife,-swing*.74,'YXZ');
+    g.position.set(x-.112*knife,-.224-.044*Math.max(0,1-aspect)-lower-.15*draw-.059*swing,-.412+a.kick*.49-.12*knife);
+    g.rotation.set(.04+a.kick-.18*swing-.32*draw,.154+.36*knife,-swing*.49,'YXZ');
     brass.visible=!!motion&&eject>0;
     const t=.26-eject;
     brass.position.set(x+.063+t*1.16,-.17+1.84*t-7.5*t*t,-.51+t*.36);
@@ -295,7 +306,7 @@ export function arena({T,studio,renderer,reduced}){
     models.forEach(o=>o.visible=o===model);
     brass.visible=muzzle.visible=vapor.visible=false;
     model.position.set(0,0,0);model.rotation.set(0,0,0);
-    mag.position.set(0,0,0);mag.rotation.z=0;bolt.position.z=0;support.position.set(0,0,0);
+    mag.position.set(0,0,0);mag.rotation.z=0;bolt.position.z=0;support.position.set(0,0,0);support.rotation.z=0;
     const width=Math.max(.77,(tip||0)+.32),center=.1-(tip||.22)*.5;
     const camera=new T.OrthographicCamera(-width/2,width/2,width/3,-width/3,.01,4);
     camera.position.set(2,.09,center);camera.lookAt(0,-.025,center);

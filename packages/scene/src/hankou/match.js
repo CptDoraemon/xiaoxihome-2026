@@ -21,7 +21,7 @@ export const weapons=[
   ['微冲',1300,30,20,.076,1.75,.021],
   ['AK',2700,30,36,.104,2.15,.011],
   ['M4',3100,30,31,.091,1.92,.008],
-  ['AWP',4750,5,125,1.26,2.9,.003],
+  ['AWP',4750,5,130,1.26,2.9,.003],
   ['霰弹枪',1800,8,17,.81,2.31,.087],
   ['匕首',0,1,68,.41,0,0],
   ['手雷',300,1,120,.8,0,0],
@@ -86,12 +86,14 @@ function routes(){
     }
   }
   let tag=0;
-  return (a,b)=>{
-    const start=closest(a),goal=b.upper?deck[18]:closest(b),q=[start];
+  return (a,b,cover=false)=>{
+    const start=closest(a),goal=cover?null:b.upper?deck[18]:closest(b),q=[start];
     start.prev=null;start.tag=++tag;
     for(let i=0;i<q.length;i++){
       const v=q[i];
-      if(v===goal){
+      // Limit cover searches to a short, reachable retreat on this floor.
+      if(cover&&i>95)break;
+      if(cover?(v!==start&&!v.upper&&range(a,v)<5.5&&!visible(b,{x:v.x,z:v.z,y:0})):v===goal){
         const path=[];
         for(let n=v;n.prev;n=n.prev)path.push(n);
         return path;
@@ -127,7 +129,7 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       }
     }
     const best=candidates.sort((a,b)=>b.value-a.value)[0];
-    Object.assign(a,{x:best.x,z:best.z,y:0,vy:0,hp:100,armor:a.vestNext?150:75,helmet:!!a.helmetNext,vestNext:false,helmetNext:false,blind:0,noise:0,cover:0,streak:0,draw:0,dead:0,turn:0,shield:1.8,grounded:true,
+    Object.assign(a,{x:best.x,z:best.z,y:0,vy:0,hp:100,armor:a.vestNext?150:75,helmet:!!a.helmetNext,vestNext:false,helmetNext:false,blind:0,noise:0,cover:null,settle:0,landing:0,streak:0,draw:0,dead:0,turn:0,shield:1.8,grounded:true,
       yaw:a.team?PI/2:-PI/2,pitch:0,crouch:false,moving:false,gun:a.primary??0,ammo:weapons.map(w=>w.mag),
       reserve:weapons.map(w=>3*w.mag),reload:0,cool:0,kick:0,zoom:false,flash:0,think:random()*.29,
       lastSeen:null,route:[],target:null,wait:.47,refresh:0,lane:[0,-24,0,14,28][a.id%5],age:0});
@@ -186,7 +188,7 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
   function reload(a=me){
     const w=weapons[a.gun];
     if(firearm(a.gun)&&!a.dead&&!a.reload&&a.ammo[a.gun]<w.mag&&a.reserve[a.gun]){
-      a.reload=w.reload;a.zoom=false;
+      a.reload=w.reload;a.coverSearched=false;a.zoom=false;
       if(!a.id)emit('reload');
     }
   }
@@ -209,7 +211,7 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
     if(id!==6){a.shots++;a.ammo[id]--;a.flash=.058}
     a.noise=id===9?.08:.45;
     if(range(a,me)<42)emit('shot',a);
-    const spread=w.spread*(a.crouch?.68:1)+(a.moving?.027:0)+(a.grounded?0:.063)+a.kick*.34+(scoped(id)&&!a.zoom&&!a.id?.063:0)+(a.id?.044/difficulty:0);
+    const spread=w.spread*(a.crouch?.68:1)+(a.moving?(a.crouch?.007:id===1?.012:pistol(id)?.016:scoped(id)?.045:.024):0)+(a.grounded?0:.063)+a.kick*.3+(scoped(id)&&!a.zoom&&!a.id?.063:0)+(a.id?.044/difficulty:0);
     for(let i=0;i<(id===5?9:1);i++){
       const yaw=a.yaw+(random()-.5)*spread*2,pitch=a.pitch+(random()-.5)*spread*2+a.kick;
       const dx=-sin(yaw)*cos(pitch),dy=sin(pitch),dz=-cos(yaw)*cos(pitch);
@@ -250,13 +252,37 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
     }
     return visible(a,b);
   }
+  function follow(a,dt,speed){
+    while(a.route.length&&range(a,a.route.at(-1))<.29)a.route.pop();
+    const next=a.route.at(-1);
+    if(!next)return;
+    const dx=next.x-a.x,dz=next.z-a.z;
+    const step=Math.min(1,dt*speed/hypot(dx,dz));
+    if(!a.cover){a.pitch=0;a.yaw=atan2(-dx,-dz)}
+    move(a,dx*step,dz*step);
+  }
+  function assignment(a,report){
+    // The two flankers approach a reported position from opposite lanes.
+    const role=a.id%5;
+    if((role!==1&&role!==4)||report.y>1||range(a,report)<7)return report;
+    const z=report.z+(role===1?-7:7);
+    const x=report.x+(a.team?-1:1)*2;
+    return clear(x,z,0,.5)?{x,z}:report;
+  }
   function bot(a,dt){
     if(a.blind>.12){a.target=null;a.think=0;return}
     const role=a.id%5;
+    if(a.cover){
+      if(a.reload){
+        follow(a,dt,4.8);
+        return;
+      }
+      a.cover=null;a.refresh=0;a.think=0;
+    }
     if(a.lastSeen&&(a.lastSeen.ttl-=dt)<=0)a.lastSeen=null;
     a.think-=dt;a.refresh-=dt;
     if(a.think<=0){
-      a.think=.17+random()*.12;
+      a.think=(.17+random()*.12)/difficulty;
       let target,nearest=role===2?50:39;
       for(const b of players){
         if(!b.hp||b.team===a.team)continue;
@@ -266,9 +292,10 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
         target=b;nearest=d;
       }
       if(target){
-        a.lastSeen={x:target.x,z:target.z,y:target.y,ttl:2.4};
-        for(const ally of players)if(ally.id&&ally!==a&&ally.team===a.team&&!ally.target&&range(a,ally)<12){
-          ally.lastSeen={...a.lastSeen};ally.refresh=0;
+        a.lastSeen={x:target.x,z:target.z,y:target.y,ttl:1.6*difficulty+.8};
+        for(const ally of players)if(ally.id&&ally!==a&&ally.team===a.team&&!ally.target&&!ally.cover&&range(a,ally)<12*difficulty){
+          if(!ally.lastSeen||range(ally.lastSeen,a.lastSeen)>3)ally.refresh=0;
+          ally.lastSeen={...a.lastSeen};
         }
       }else if(a.target)a.refresh=0;
       if(target!==a.target)a.wait=(.24+random()*.35)/difficulty;
@@ -276,40 +303,40 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
       if(!target&&(a.refresh<=0||!a.route.length)){
         const flank=role===4||role===1;
         const patrol={x:(a.team?-1:1)*(flank?31:role===3?10:24),z:a.lane};
-        const dest=role===2&&a.age<13?{upper:true}:a.lastSeen??
+        const dest=role===2&&a.age<13?{upper:true}:a.lastSeen?assignment(a,a.lastSeen):
           (a.age<6?{x:0,z:a.lane}:range(a,patrol)<4?{x:0,z:random()*54-27}:patrol);
-        a.route=route(a,dest);a.refresh=dest.upper?14:2.8+random();
+        a.route=route(a,dest);a.refresh=dest.upper?14:a.lastSeen?1.2:2.8+random();
       }
     }
     const b=a.target;
     if(b?.hp&&canSee(a,b)){
-      a.yaw=atan2(a.x-b.x,a.z-b.z);
+      const angle=atan2(a.x-b.x,a.z-b.z),delta=atan2(sin(angle-a.yaw),cos(angle-a.yaw));
+      const turn=dt*(3.2+2.6*difficulty);
+      a.yaw+=Math.max(-turn,Math.min(turn,delta));
       a.pitch=atan2(b.y+height(b)-.27-a.y-height(a),range(a,b));
       a.wait-=dt;
-      if(a.wait<=0)fire(a);
-      // Choose a side that breaks line of sight when reloading.
-      if(a.reload&&!a.cover){
-        for(const s of [-1,1]){
-          const x=a.x+s*2*cos(a.yaw),z=a.z-s*2*sin(a.yaw);
-          if(clear(x,z,a.y)&&!visible(b,{x,z,y:a.y})){a.cover=s;break}
+      if(a.wait<=0&&abs(delta)<.06)fire(a);
+      if(a.reload&&a.y<.2&&!a.coverSearched){
+        a.coverSearched=true;
+        const path=route(a,b,true);
+        if(path.length){
+          a.cover=path[0];a.route=path;
+          return;
         }
-      }else if(!a.reload)a.cover=0;
-      const shift=dt*(a.reload?(a.cover||1)*3.4:sin(2*a.age+a.id)*(role===2?.55:1.85));
+      }
+      const shift=dt*(a.reload?1.8:sin(2*a.age+a.id)*(role===2?.55:1.85));
       if(a.y<.2&&(a.reload||role===0&&range(a,b)>9)){
         const advance=dt*(a.reload?-2.7:2.5);
         move(a,-sin(a.yaw)*advance,-cos(a.yaw)*advance);
       }
       if(a.y<.2)move(a,cos(a.yaw)*shift,-sin(a.yaw)*shift);
     }else{
-      while(a.route.length&&range(a,a.route.at(-1))<.36)a.route.pop();
-      const next=a.route.at(-1);
-      if(!next)return;
-      a.pitch=0;a.yaw=atan2(a.x-next.x,a.z-next.z);
-      move(a,-sin(a.yaw)*dt*4.6,-cos(a.yaw)*dt*4.6);
+      if(!a.reload&&a.ammo[a.gun]<weapons[a.gun].mag*.3)reload(a);
+      follow(a,dt,4.6);
     }
   }
   function step(dt,input={}){
-    if(ended)return;
+    if(ended||dt<=0)return;
     remaining=Math.max(0,remaining-dt);
     if(!remaining){ended=true;emit('over');return}
     hurt=Math.max(0,hurt-dt);hit=Math.max(0,hit-dt);
@@ -348,11 +375,19 @@ export function match({team=0,difficulty=1,random=Math.random,emit=()=>{},durati
         const f=input.f||0,r=input.r||0,k=dt*(a.crouch?2.6:input.slow?3.1:a.gun===6?7:5.8)/Math.max(1,hypot(f,r));
         if(input.jump&&a.grounded){a.vy=6.6;a.grounded=false}
         move(a,(cos(a.yaw)*r-sin(a.yaw)*f)*k,(-sin(a.yaw)*r-cos(a.yaw)*f)*k);
+      }
+      const speed=hypot(ox-a.x,oz-a.z)/dt;
+      a.moving=speed>.12;
+      if(!a.id){
+        // One small shift into the running pose, independent of stride phase.
+        const running=a.grounded?Math.min(1,speed/5.8):0;
+        a.settle+=(running-a.settle)*(1-Math.exp(-dt*15));
+        a.landing=Math.max(0,a.landing-dt);
         if(input.fire)fire(a);
       }
-      a.moving=hypot(ox-a.x,oz-a.z)>.002;
       a.vy-=18*dt;a.y+=a.vy*dt;
       const y=floor(a.x,a.z,a.y);
+      if(!a.grounded&&a.y<=y&&a.vy< -3)a.landing=.24;
       a.grounded=a.y<=y;
       if(a.grounded){a.vy=0;a.y=y}
     }

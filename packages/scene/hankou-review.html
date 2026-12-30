@@ -12,7 +12,8 @@ document.body.prepend(renderer.domElement);
 const resize=()=>renderer.setSize(innerWidth,innerHeight);
 resize();addEventListener('resize',resize);
 const shadow=document.querySelector('#overlay').attachShadow({mode:'open'});
-const game=openGame({T,studio,renderer,shadow,reduced:matchMedia('(prefers-reduced-motion:reduce)'),quit:()=>location.reload()});
+const touch=new URLSearchParams(location.search).has('touch')||undefined;
+const game=openGame({T,studio,renderer,shadow,touch,reduced:matchMedia('(prefers-reduced-motion:reduce)'),quit:()=>location.reload()});
 let last=performance.now();
 renderer.setAnimationLoop(now=>{game.tick((now-last)/1000);last=now});
 </script>

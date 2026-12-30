@@ -63,3 +63,7 @@ Open /packages/scene/controls.html for simulated touch or /packages/scene/contro
 Open /packages/scene/profile.html for a four-view browser sample. Keep the tab visible. Each view gets two seconds to settle followed by six seconds of animation-frame measurements. The report shows median, mean, p95, maximum and the last HUD sample for each view. Draw calls and triangles include the scene, shadow redraws and fullscreen resolve. Hover the readout for internal and output pixel sizes, MSAA and renderer resource counts. Use /packages/scene/profile.html?tour for three one-minute passes with ten-second warmups. Automatic settings can change during a sample. These pages are for development and stay outside the production build.
 
 York’s west wing teaches calculus, econometrics and accounting from bottom to top. The east wing covers microeconomics, public economics and macroeconomics. Teachers point to their course boards. Pigeons take flight near the fountain. Look for Canada geese on Centre Island and swimming west of York. A green shuttle circulates between the stations on the shared road. It yields to the visitor and the sedan. It is ambient traffic and cannot be boarded.
+
+## Hankou Action
+
+Use `/packages/scene/hankou-review.html` to open the same game outside the café. Append `?touch` to inspect the mobile controls. Run `node packages/scene/check-hankou.mjs` for gear, motion, collision and match regressions. Append `--balance` for paired five-minute simulations at all three difficulties with the human slot idle.

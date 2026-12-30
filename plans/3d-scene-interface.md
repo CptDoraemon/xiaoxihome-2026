@@ -753,3 +753,7 @@ version and gets a line in the change log below.
 ## CN Tower walk-in lobby
 
 - Walk through the south door in both directions. The lift and ladders retain Interact. Removed the suspended arrow and exposed shaft end and moved a planter clear of the counter. No page API changes.
+
+## Hankou Action controls and movement
+
+- Local game uses one aiming reticle with or without mouse lock, a steady run pose, revised bot pathing and updated yard cover. No audio or page API changes.

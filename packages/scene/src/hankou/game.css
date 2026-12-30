@@ -3,7 +3,7 @@
 aside{position:absolute;inset:0;display:grid;align-items:center;justify-items:start;padding:4vmin 7vw;background:linear-gradient(90deg,#031321fa,#082132db 38%,#09172c44);overflow:auto;z-index:10}
 article{width:min(510px,100%);padding:clamp(16px,3vw,32px);background:#071929ed;border:1px solid var(--line);border-radius:8px;box-shadow:0 15px 65px #0004}
 h2,h3,p{margin:0}h2{font-weight:1000;font-size:clamp(36px,7.8vw,76px);letter-spacing:.035em;line-height:1.18;transform:skew(-8deg);text-shadow:0 4px #2c5677}h3{font-size:23px}p{color:#bdd0dc;font-size:14px;margin:10px 0 14px;line-height:1.65}small{font-size:11px;letter-spacing:.16em;color:var(--ice)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stack{display:grid;gap:8px}.stack button,.grid button{text-align:left}.stack span,.grid span{float:right;color:#ffcf78}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top button{padding:6px 12px}hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-#play{position:absolute;inset:0;cursor:crosshair;touch-action:none}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px #020e20;font-variant-numeric:tabular-nums}.card{background:var(--ink);border:1px solid var(--line);padding:7px 14px;border-radius:6px}
+#play{position:absolute;inset:0;cursor:none;touch-action:none}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px #020e20;font-variant-numeric:tabular-nums}.card{background:var(--ink);border:1px solid var(--line);padding:7px 14px;border-radius:6px}
 #score,#health,#ammo,#radar,#feed,#notice,#pause,#buy,#weapons,#cross,#shade,#scope,#board{position:absolute}
 #score,#health,#ammo{font-size:clamp(15px,2vw,24px);font-weight:800;display:flex;align-items:center;gap:1em}
 #score{top:12px;left:50%;transform:translateX(-50%);border-left:5px solid var(--ice);border-right:5px solid var(--red)}#score time{font-size:.78em}#health{bottom:16px;left:16px}#ammo{bottom:16px;right:16px}#radar{top:14px;left:14px;text-align:center;font-size:12px}#radar canvas{display:block;border:1px solid #8ccfdb;border-radius:50%;width:clamp(92px,13vw,163px);aspect-ratio:1}#radar span{display:inline-block;margin-top:3px;padding:3px 10px;border-radius:3px;background:var(--ink)}
@@ -52,3 +52,11 @@ aside{touch-action:pan-y}
 
 button[data-id^=gun] small{overflow:hidden;white-space:normal;text-wrap:balance}
 @media(max-height:540px){aside{align-items:start}button[data-id=resume].primary{position:sticky;bottom:0;box-shadow:0 0 12px #071929}}
+
+#play:focus{outline:none}
+#hud #radio{max-width:50vw}
+.touch #radio{top:32%;bottom:auto;left:10px}
+.touch #notice{white-space:normal;text-align:center;width:max-content;max-width:70%}
+.touch [data-k=crouch][aria-pressed=true]{color:#ffc560;border-color:currentColor;background:#071d32}
+@media(max-width:520px){.touch #feed{top:106px;right:8px}.touch #radio{font-size:10px}}
+@media(max-height:440px){.touch #radio{display:none}.touch #weapons{bottom:41px}.touch #notice{top:64%}}

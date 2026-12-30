@@ -12,7 +12,7 @@ export function openGame(api){
   const {shadow,T,renderer,quit}=api;
   const life=new AbortController();
   const on=(el,type,fn,opts={})=>el.addEventListener(type,fn,{...opts,signal:life.signal});
-  const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+  const touch=api.touch??(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1);
   shadow.innerHTML=`<style>${css}</style><main class="${touch?'touch':''}">
     <div id="play" tabindex="0" aria-label="汉口行动"></div>
     <div id="hud" hidden>
@@ -179,6 +179,7 @@ export function openGame(api){
   on(document,'pointerlockchange',()=>{
     const now=document.pointerLockElement===play||shadow.pointerLockElement===play;
     if(locked&&!now&&state==='play')pause();
+    if(now&&state!=='play'){unlock();return}
     locked=now;
   });
   on(document,'pointerlockerror',()=>{input.fallback=true});
@@ -229,14 +230,15 @@ export function openGame(api){
   on(shadow,'pointermove',e=>{
     const d=drag.get(e.pointerId);
     if(locked||state!=='play')return;
-    if(e.pointerType==='mouse'){
+    if(e.pointerType==='mouse'&&d?.k!=='stick'){
       if(e.target===play)look(e.movementX,e.movementY);
       return;
     }
     if(!d)return;
     if(d.k==='stick'){
-      const x=e.clientX-d.x,y=e.clientY-d.y,r=max(36,hypot(x,y));
-      input.r=x/r;input.f=-y/r;
+      const x=e.clientX-d.x,y=e.clientY-d.y;
+      const length=hypot(x,y),scale=clamp((length-4)/32,0,1)/max(1,length);
+      input.r=x*scale;input.f=-y*scale;
       $('#stick i').style.transform='translate('+input.r*32+'px,'+-input.f*32+'px)';
     }else if(d.k==='play'||d.k==='fire'){
       look(e.clientX-d.x,e.clientY-d.y);d.x=e.clientX;d.y=e.clientY;
@@ -248,6 +250,7 @@ export function openGame(api){
     if(d?.k==='fire'||e.pointerType==='mouse'&&e.button===0)input.fire=false;
     drag.delete(e.pointerId);
   }
+  on(shadow,'lostpointercapture',e=>{if(e.pointerType!=='mouse')up(e)});
   on(window,'pointerup',up);on(window,'pointercancel',up);
   function assist(dt){
     const a=m.me;
@@ -286,6 +289,7 @@ export function openGame(api){
     $('#ammo').innerHTML=(firearm(a.gun)?a.ammo[a.gun]+' / '+a.reserve[a.gun]:'')+' <b>'+w.name+'</b>';
     $('#feed').innerHTML=m.feed.filter(f=>f.ttl>0).map(f=>'<div><span class="'+(f.team?'red':'blue')+'">'+f.from+'</span> '+(f.head?'◎':'›')+' '+f.to+'</div>').join('');
     $('#notice').textContent=a.dead?(m.view!==a?'观战 '+m.view.name:a.killer.name+' · '+a.killer.weapon+' · 剩余 '+a.killer.hp+' HP')+'　'+Math.ceil(a.dead)+'s':a.reload?'换弹中…':ttl>0?hint:a.shield?'出生保护':'';
+    $('[data-k=crouch]').setAttribute('aria-pressed',String(!!input.crouch));
     const loadout=[a.primary,a.sidearm,6,a.grenades?a.utility:null];
     const slots=$('#weapons'),stamp=loadout.join(',')+'/'+a.gun;
     if(slots.dataset.loadout!==stamp){
@@ -317,7 +321,7 @@ export function openGame(api){
     assist(dt);
     const frame={f:input.f+down('KeyW')-down('KeyS'),r:input.r+down('KeyD')-down('KeyA'),
       slow:key.has('ShiftLeft'),jump:input.jump,crouch:input.crouch||key.has('ControlLeft')||key.has('KeyC'),fire:input.fire||input.tap};
-    while(dt>0){
+    while(dt>1e-8){
       const h=min(dt,1/60);
       m.step(h,frame);dt-=h;frame.jump=false;
     }
