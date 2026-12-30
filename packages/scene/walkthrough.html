@@ -481,7 +481,7 @@ async function run(name){
     const routes={
       NorthLoop:['CN Tower',[16,-9],...Tower.slice(3,6),TowerWest[1],
         ...NorthWest.slice(1),...NorthEast.slice(1),TowerEast[0],...Tower.slice(10),
-        [16,-10.45],'Enter CN Tower'],
+        [16,-10.45],[16,-12],'CN Tower lobby'],
       Fountain:['York University',[-16,-12.5],...Campus.slice(5,7),...Garden,
         Campus[2],Campus[1],...Campus.slice(2,6),[-16,-15.4],'Vari Hall lobby'],
       MarketLoop:['Hot dog stand',[-26,21.5],...Hall.slice(8),...Square.slice(1,5),
@@ -491,7 +491,7 @@ async function run(name){
       College:['York University',[-16,-12.5],...Campus.slice(5,16),[-16,-19.7],'Vari Hall lobby'],
       PlazaLoop:['CN Tower',[16,-9],...Tower.slice(2,6),...TowerWest.slice(1),
         ...Tower.slice(1,3),...TowerEast.slice(2,-1).reverse(),TowerEast[1],TowerEast[0],
-        ...Tower.slice(10),[16,-10.45],'Enter CN Tower'],
+        ...Tower.slice(10),[16,-10.45],[16,-12],'CN Tower lobby'],
       Pier:['Aquarium',[8.5,25],...Harbour.slice(1,6).reverse(),...Pond.slice(1),
         ...Harbour.slice(9),[21.75,21.18],'roof'],
       Waterside:['Marina',[16,29],...Marina.slice(1,4).reverse(),Harbour[6],
@@ -576,7 +576,12 @@ async function run(name){
         key('KeyE',true);key('KeyE',false);
         for(let i=0;i<frames;i++){tick();if(i===65)capture('Moving lift')}
       }
-      ride('Enter CN Tower',24);
+      hold('KeyW',1.55/gaits.Run.speed);
+      if(host.querySelector('.where').textContent!=='CN Tower lobby')throw Error('Missed walk-in');
+      hold('KeyS',1.55/gaits.Run.speed);
+      if(host.querySelector('.where').textContent!=='CN Tower')throw Error('Missed walk-out');
+      hold('KeyW',1.55/gaits.Run.speed);
+      for(let i=0;i<10;i++)tick();
       capture('Lobby');
       hold('KeyW',1.64/gaits.Run.speed);
       for(let i=0;i<6;i++)tick();

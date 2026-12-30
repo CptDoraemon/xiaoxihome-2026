@@ -70,7 +70,7 @@ function walkBlock(map,zone,x,y,z){
 }
 
 function zoneAt(map,city,tower,{x,y,z}){
-  if(tower.active)return 'patio';
+  if(tower.active)return tower.label==='CN Tower lobby'?'threshold':'patio';
   if(city.active)return 'hall';
   if(inValley(x,z))return 'valley';
   if(x<-50&&map.west.near(x,z))return 'cut';

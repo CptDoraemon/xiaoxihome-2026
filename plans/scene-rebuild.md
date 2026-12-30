@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-780ab7c published and live index-BVRhpPDL.js verified. Local Hankou work only, phases 1–4 and 7, no new maps, modes or networking. match.js bot perception, gear, damage, spectator and stats in progress. Two check-hankou rounds passed. Integrated renderer, shop, profile and HUD in render.js, game.js and game.css. Syntax checks passed. Scenery and hankou-review.html added. Browser found the old purchase handler misread item 11 as 1. Fixed full IDs and queued armor for respawn. Verified 250 remaining after smoke, light sniper and helmet. Desktop play and 390px shop checked. Added breakable panels, cargo, thumbnails, chat, loading hint and smoke. Extended check-hankou passed. Verify final rendering and build.
+CN Tower walk-in and lobby cleanup verified locally from fbc8aed. Published baseline remains 780ab7c. See latest log. Local Hankou work only, phases 1–4 and 7, no new maps, modes or networking. match.js bot perception, gear, damage, spectator and stats in progress. Two check-hankou rounds passed. Integrated renderer, shop, profile and HUD in render.js, game.js and game.css. Syntax checks passed. Scenery and hankou-review.html added. Browser found the old purchase handler misread item 11 as 1. Fixed full IDs and queued armor for respawn. Verified 250 remaining after smoke, light sniper and helmet. Desktop play and 390px shop checked. Added breakable panels, cargo, thumbnails, chat, loading hint and smoke. Extended check-hankou passed. Verify final rendering and build.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1282,3 +1282,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Updated packages/scene/src/hankou, check-hankou.mjs and added the local hankou-review.html fixture. New recoil and hand animations, directional feedback, AI sight and hearing, spectating, fragile cargo and windows, river landmarks, gear, local profile and MVP. No external game service or new dependencies.
 - Both seeded five-minute checks and extended gear tests passed. Verified names, purchase totals, light scope model, smoke selection, profile save and 390×844 layout in the built-in browser. Full production build passed via the two Node scripts. The game is lazy-loaded. No physical phone test, no spoken announcer or café ambience yet. Next review balance and audio in the embedded café before any further publication.
+
+## CN Tower south entrance
+
+- Walk in or out without a prompt. Retained lift and ladder interactions. Removed arrow and board, recessed the central shaft inside the ceiling and moved the planter beside the ticket desk with collision. Updated checks and instructions.
+- Tower, TowerPhone, PlazaLoop and NorthLoop passed in the built-in browser. The initial headroom test picked up stale cabin transforms. Updating world matrices after teleport fixed the test. Full scene suite, multiplayer checks and Vite build passed. Local only.

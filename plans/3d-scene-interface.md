@@ -749,3 +749,7 @@ version and gets a line in the change log below.
 ## 汉口行动 · local update
 
 - Existing lazy café game adds local-only profile storage (xh.hankou.v1), equipment, AI and feedback. No changes to host controls, relay, or the public scene API.
+
+## CN Tower walk-in lobby
+
+- Walk through the south door in both directions. The lift and ladders retain Interact. Removed the suspended arrow and exposed shaft end and moved a planter clear of the counter. No page API changes.

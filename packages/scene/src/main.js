@@ -794,7 +794,8 @@ async function start(T,root,options,stage,abort,directWuhan){
   }
   function surface(x,z){
     if(city.active)return city.surface(x,z);
-    if(tower.active)return tower.surface(x,z);
+    const towerFloor=tower.walkSurface(x,z);
+    if(towerFloor!==undefined)return towerFloor;
     if(p.y<1.5&&p.y>-.5&&map.rink.blocks(p,x,z))return null;
     if(insideCar(map.car,x,z)&&!insideCar(map.car,p.x,p.z))return null;
     if(map.traffic.occupied(x,z,.24)&&!map.traffic.occupied(p.x,p.z,.24))return null;
@@ -930,6 +931,7 @@ async function start(T,root,options,stage,abort,directWuhan){
       const stride=gaits.Run.speed/Math.max(1,hypot(dx,dz));
       const [x,z]=walking.step(dt,(dx*cos(yaw)+dz*sin(yaw))*stride,(dz*cos(yaw)-dx*sin(yaw))*stride);
       pedestrian.move(x,z,height);
+      if(!city.active)tower.syncLobby();
       // Check once per grounded frame, independent of OS key repeat.
       if(!height&&(keys.has('JumpSpace')||keys.has('TouchJump'))&&canJump())velocity=5.15;
       p.y-=height;

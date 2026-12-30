@@ -106,7 +106,8 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
     tower.add(mesh);
   }
   towerExterior(T,tower,water);
-  C(shell,0,11.9,0,.65,20.2,.58);
+  // Start inside the lobby ceiling slab and keep the top at 22.
+  C(shell,0,12.42,0,.65,19.16,.58);
   for(const x of [-.65,.65])rail(steel,[x,0,1.39],[x,floors.pod+2.18,1.39],.031);
   for(let y=3.5;y<21;y+=1.55)B(steel,0,y,.69,1.38,.045,.04);
   curtain(.655,3.32,18.21,10,{z:1.37,opening:.38,posts:0x225371});
@@ -153,7 +154,8 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
     B(warm,x-.368,.117,z,.014,.038,.232).rotation.y=(i-3)*.07;
   }
   B(steel,2.67,1.12,.06,.08,.39,.51);
-  for(const [x,z] of [[2.62,-.59],[-2.41,-1.83],[-2.59,1.6]]){
+  const planters=[[2.62,-1.68],[-2.41,-1.83],[-2.59,1.6]];
+  for(const [x,z] of planters){
     C(shell,x,.14,z,.23,.28,.33);
     C(0x6e5140,x,.29,z,.27,.033);
     for(let i=0;i<7;i++){
@@ -162,8 +164,6 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
     }
   }
   sign('TICKETS',2.99,1.85,-.23,1.5,tower).rotation.y=-PI/2;
-  B(trim,-1.14,1.12,2.48,.29,.23,.08);
-  sign('↑',-1.14,1.12,2.528,.16,tower);
 
   C(gold,0,-.057,0,.61,.114,.61,cabin);
   C(gold,0,2.13,0,.63,.154,.63,cabin);
@@ -256,9 +256,9 @@ export function cnTower({T,group,box,cyl,ball,rod,sign,part,water,animate,barrie
   function surface(x,z,level){
     x-=x0;z-=z0;
     const r=hypot(x,z);
-    if(r>radius[level]-.15||r<(level==='patio'?.72:level==='sky'?.59:level==='pod'?.69:.76))return null;
+    if(r>radius[level]-.15||r<(level==='patio'?.72:level==='sky'?.59:level==='pod'?.69:0))return null;
     if(level==='lobby'&&(hatch(x,z,lift,.72,.72)||x>2.12&&x<3.22&&abs(z)<1.04
-      ||hatch(x,z,[-2.41,-1.83],.34,.34)||hatch(x,z,[-2.59,1.6],.34,.34)))return null;
+      ||planters.some(point=>hatch(x,z,point,.34,.34))))return null;
     if(level==='pod'&&(hatch(x,z,lift,.75,.75)||hatch(x,z,lowerLadder,.38,.17))
       ||level==='patio'&&(hatch(x,z,lowerHole,.56,.56)||hatch(x,z,upperLadder,.38,.17))
       ||level==='sky'&&hatch(x,z,upperHole,.56,.49))return null;
@@ -293,10 +293,7 @@ export function towerCirculation(tower,p){
     }};
   }
   function prompt(){
-    if(trip)return null;
-    if(!level&&at(0,5.55,.93))return route('Enter CN Tower','lobby',0,4,[],1.05);
-    if(!level)return null;
-    if(level==='lobby'&&at(0,4.06,.76))return route('Exit CN Tower',null,0,5.62,[],1.05,PI);
+    if(trip||!level)return null;
     if(level==='lobby'&&at(0,2.4,.66)||level==='pod'&&at(0,2.33,.68)){
       const up=level==='lobby',destination=up?'pod':'lobby';
       return route(up?'Glass lift to Centre Pod':'Glass lift to lobby',destination,0,2.36,
@@ -330,7 +327,21 @@ export function towerCirculation(tower,p){
     if(f===1){level=trip.destination;trip=null}
     return pose;
   }
-  return {clear,teleport,prompt,advance,surface:(x,z)=>tower.surface(x,z,level),
+  // Probes also test rejected slide directions. Only commit a level change
+  // after the walker has actually moved through the south opening.
+  function walkSurface(x,z){
+    if(level&&level!=='lobby')return tower.surface(x,z,level);
+    const r=hypot(x-x0,z-z0);
+    if(r>=radius.lobby+.2)return undefined;
+    if(abs(x-x0)<.9&&z-z0>4.45)return 0;
+    return tower.surface(x,z,'lobby');
+  }
+  function syncLobby(){
+    if(!trip&&(!level||level==='lobby')){
+      level=hypot(p.x-x0,p.z-z0)<radius.lobby?'lobby':null;
+    }
+  }
+  return {clear,teleport,prompt,advance,walkSurface,syncLobby,surface:(x,z)=>tower.surface(x,z,level),
     get climb(){return trip?.climb},
     get moving(){return !!trip},get active(){return !!(level||trip)},get label(){return labels[level]||''}};
 }

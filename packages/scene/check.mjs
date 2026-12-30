@@ -3078,7 +3078,33 @@ function towerWalk(x,z){
   assert.fail('Tower walkway missing from '+towerVisitor.toArray()+' to '+[x,z]);
 }
 towerVisitor.set(16,0,-10.45);
-towerRide('Enter CN Tower');
+const towerWalker=walker(towerVisitor,(x,z)=>{
+  const y=towerRoute.walkSurface(x,z);
+  return y===undefined?map.ground(x,z):y;
+});
+function walkDoor(dz){
+  assert.equal(towerRoute.prompt(),null);
+  towerWalker.move(0,dz,0);
+  towerRoute.syncLobby();
+  assert.equal(towerRoute.moving,false);
+}
+for(const offset of [-.78,0,.78]){
+  towerVisitor.set(16+offset,0,-10.45);
+  walkDoor(-1.55);
+  assert.equal(towerRoute.label,'CN Tower lobby');
+  assert.ok(Math.abs(towerVisitor.z+12)<.001);
+  walkDoor(1.55);
+  assert.equal(towerRoute.active,false);
+}
+towerVisitor.set(16,0,-10.45);
+walkDoor(-1.55);
+assert.equal(towerRoute.walkSurface(17.22,-11.36),null,'Door post');
+assert.equal(towerRoute.walkSurface(16,-20.8),null,'Rear glass');
+assert.equal(towerRoute.surface(18.62,-17.68),null,'Planter beside ticket desk');
+assert.equal(towerRoute.surface(16,-16),0,'Open lobby centre');
+map.tower.root.updateMatrixWorld(true);
+assert.equal(new T.Raycaster(new T.Vector3(16,.4,-16),new T.Vector3(0,1,0),0,2.25)
+  .intersectObject(map.tower.root,true).length,0,'Lobby headroom');
 // The expanded lobby has a continuous route behind the ticket desk.
 for(let i=0;i<48;i++){
   const a=i*Math.PI/24;
@@ -3104,7 +3130,8 @@ towerRide('Descend to Centre Pod');
 towerWalk(16,-13.64);
 towerRide('Glass lift to lobby');
 towerWalk(16,-11.94);
-towerRide('Exit CN Tower',true);
+walkDoor(1.56);
+assert.equal(towerRoute.active,false);
 towerRoute.teleport('CN Tower patio');
 towerRoute.prompt()?.run();
 towerRoute.clear();
