@@ -1394,7 +1394,8 @@ const scene=new T.Scene(),map=world(T,scene);
     step(.05,0,140);
     assert.ok(Math.abs(p.y-.98)<.01);
     const [x,,z]=site(0,0);
-    assert.ok(!city.clear(x,z+2)&&!city.clear(x+9.16,z+2.83));
+    assert.ok(!city.clear(x,z+2)&&!city.clear(x+fun.turn.position.x,z+fun.turn.position.z));
+    assert.ok(fun.turn.position.z< -3&&city.clear(x+9.16,z+2.83));
     step(.05,0,98);
     step(0,.05,222);
     step(0,-.05,222);
@@ -1419,7 +1420,7 @@ const scene=new T.Scene(),map=world(T,scene);
         if(p.y>peak)peak=p.y;
         if(p.y>9&&body.visible){
           ride.frame(camera);
-          assert.ok(!body.visible&&Math.abs(camera.position.y-p.y-1.07)<.001);
+          assert.ok(!body.visible&&Math.abs(camera.position.y-p.y-.66)<.001);
           ride.switchView();ride.frame(camera);
           assert.ok(body.visible&&camera.position.distanceTo(p)>5);
           ride.switchView();ride.frame(camera);

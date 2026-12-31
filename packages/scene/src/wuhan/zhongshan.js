@@ -53,6 +53,33 @@ function lake(kit,g){
 }
 
 const wheelX=15.64,wheelZ=2.57,radius=4.65,hub=6.73;
+const carouselX=7.42,carouselZ=-4;
+const seatY=-1.39,seatZ=-.305;
+
+function cabin(kit,car,color){
+  const {box,ball}=kit;
+  // Keep the footwell open between the bench and the low front panel.
+  box(color,0,-1.695,0,1.39,.09,1.34,car);
+  box(0xb57b4a,0,-1.637,0,1.26,.03,1.19,car);
+  box(color,0,-.12,0,1.48,.16,1.46,car);
+  box(cream,0,-.216,0,1.42,.04,1.4,car);
+  for(const s of [-1,1]){
+    box(color,0,-1.48,s*.636,1.39,.35,.068,car);
+    box(color,s*.66,-1.48,0,.07,.35,1.204,car);
+    box(cream,0,-1.29,s*.636,1.41,.043,.09,car);
+    box(cream,s*.66,-1.29,0,.09,.043,1.182,car);
+    box(gold,0,-1.055,s*.606,1.22,.046,.05,car);
+    box(gold,s*.635,-1.055,0,.05,.046,1.16,car);
+    for(const end of [-1,1])box(cream,s*.635,-.759,end*.606,.074,1.09,.074,car);
+    ball(bulbs,0,-.123,s*.734,.083,.063,.047,car);
+    box(iron,s*.43,-1.54,seatZ,.073,.18,.3,car);
+  }
+  box(iron,0,seatY-.079,seatZ,1.12,.066,.42,car);
+  box(0x227775,0,seatY-.03,seatZ,1.1,.06,.415,car);
+  box(0x24605d,0,seatY+.193,-.544,1.1,.41,.073,car);
+  box(0x62b9a2,0,seatY+.41,-.544,1.115,.047,.081,car);
+}
+
 function wheelService(avatar,rotor,cars,spacing,front){
   const {body}=avatar,p=body.position;
   const [cx,,cz]=site(wheelX,wheelZ);
@@ -77,7 +104,7 @@ function wheelService(avatar,rotor,cars,spacing,front){
     if(!reduced)trip.angle+=dt*speed;
     if(trip.angle>=2*PI-1e-8)return reset();
     if(trip.angle<0)return;
-    p.set(cx+radius*sin(trip.angle),.12+hub-radius*cos(trip.angle)-1.72,cz);
+    p.set(cx+radius*sin(trip.angle),.12+hub-radius*cos(trip.angle)+seatY,cz+seatZ);
     body.rotation.y=0;
     avatar.pose(0,true);
   }
@@ -107,10 +134,10 @@ function wheelService(avatar,rotor,cars,spacing,front){
       front.visible=body.visible=outside;
       if(outside){
         camera.position.set(cx-3.6,p.y+3.2,cz-6.4);
-        camera.lookAt(p.x,p.y+.83,p.z);
+        camera.lookAt(p.x,p.y+.52,p.z);
       }else{
         camera.position.copy(p);
-        camera.position.y+=1.07;
+        camera.position.y+=.66;
       }
     }
   };
@@ -140,15 +167,7 @@ function rides(kit,g,avatar){
   for(let i=0;i<count;i++){
     const a=i*spacing-PI/2,car=group(...rim(a,0),rotor);
     cars.push(car);
-    const color=paint[i%4];
-    rod(iron,rim(a,-.87),rim(a,.87),.052,rotor);
-    box(color,0,-1.47,0,1.39,.54,1.34,car);
-    box(cream,0,-1.18,0,1.42,.06,1.38,car);
-    box(color,0,-.12,0,1.48,.16,1.46,car);
-    for(const side of [-1,1]){
-      for(const end of [-1,1])box(cream,side*.636,-.67,end*.601,.074,1.01,.074,car);
-      ball(bulbs,0,-.123,side*.734,.083,.063,.047,car);
-    }
+    cabin(kit,car,paint[i%4]);
   }
   const wheel=wheelService(avatar,rotor,cars,spacing,front);
   box(iron,0,.1,-1.15,3.51,.2,.8,frame);
@@ -158,7 +177,8 @@ function rides(kit,g,avatar){
     ball(bulbs,side*1.64,1.31,-1.27,.12,.12,.12,frame);
     rod(gold,[side*1.64,.96,-1.27],[side*.74,.96,-1.27],.048,frame);
   }
-  const turn=group(9.16,.12,2.83,g),horses=[];
+  cyl(0xdab889,carouselX,.074,carouselZ,2.59,.078,2.59,g);
+  const turn=group(carouselX,.12,carouselZ,g),horses=[];
   cyl(red,0,.121,0,2.04,.24,2.04,turn);
   cyl(cream,0,.256,0,1.99,.061,1.99,turn);
   cyl(iron,0,1.37,0,.398,2.33,.398,turn);
@@ -199,7 +219,7 @@ export function zhongshan(kit,walls,avatar){
   function solid(u,v,w,d,h){walls.push([x+u,z+v,w/2,d/2,h])}
   box(0xdab889,4.9,.083,3.329,1.828,.042,6.658,g);
   box(0xe3bc8d,12.74,.063,1.31,14.79,.029,7.925,g);
-  for(const [u,v,s] of [[-4.55,-2.734,1.19],[-4.95,4.84,1.04],[1.84,-5.28,1.34],[4.52,-4.96,1.12],[5.85,-5.48,1.21],[10.72,-5.42,1.16],[12.53,-5.23,1.19],[16.44,-5.11,1.46],[19.36,-4.9,1.24],[20.15,.36,1.42],[20,4.75,1.17],[-.8,5.38,.79]]){
+  for(const [u,v,s] of [[-4.55,-2.734,1.19],[-4.95,4.84,1.04],[1.84,-5.28,1.34],[4.52,-4.96,1.12],[12.53,-5.23,1.19],[16.44,-5.11,1.46],[19.36,-4.9,1.24],[20.15,.36,1.42],[20,4.75,1.17],[-.8,5.38,.79]]){
     tree(x+u,z+v,s,false,.07);
     solid(u,v,.21,.21,1.9);
     for(let j=-1;j<=1;j++)rock(0x549249,u+j*.38,.29,v+.16,.383,.32,.48,g);
@@ -225,7 +245,7 @@ export function zhongshan(kit,walls,avatar){
   box(cream,-5.865,2.956,.726,.465,.808,3.44,g);
   box(iron,-5.865,3.392,.726,.642,.111,3.49,g);
   label(kit,g,'中山公园',-6.12,2.956,.726,2.967,'#155649','#ffebaf',117).rotation.y=-PI/2;
-  for(const [u,v] of [[-2.4,-3.846],[1.6,4.422],[8.66,-4.43],[16.27,-4.448]]){
+  for(const [u,v] of [[-2.4,-3.846],[1.6,4.422],[8.66,4.42],[16.27,-4.448]]){
     const s=v>0?-1:1;
     for(let i=0;i<3;i++)box(0xb96331,u,.53,v+i*s*.146,1.881,.082,.135,g);
     for(let i=0;i<2;i++)box(0xcb7c42,u,.804+i*.179,v-s*.063,1.88,.139,.069,g);
@@ -233,7 +253,7 @@ export function zhongshan(kit,walls,avatar){
     solid(u,v+s*.13,1.89,.459,1.061);
   }
   neighbour(kit,group(0,.091,0,g),1.82,4.25,PI,0x994373,true,true);
-  neighbour(kit,group(0,.091,0,g),8.28,-4.28,0,0x4472af,true);
+  neighbour(kit,group(0,.091,0,g),8.28,4.27,PI,0x4472af,true);
   for(const [u,v] of [[-4.19,2.38],[4.31,-2.74],[11.87,1.32],[18.77,-.14]]){
     cyl(iron,u,1.32,v,.047,2.51,.047,g);
     ball(bulbs,u,2.64,v,.176,.207,.176,g);
@@ -259,7 +279,7 @@ export function zhongshan(kit,walls,avatar){
     const u=a-x,v=b-z;
     if(abs(u)>21.4||abs(v)>6.7)return true;
     if(abs(u)<3.76&&abs(v)<1.64)return abs(v)<1.16;
-    return (u/3.65)**2+(v/4.11)**2>1&&hypot(u-9.16,v-2.83)>2.37;
+    return (u/3.65)**2+(v/4.11)**2>1&&hypot(u-carouselX,v-carouselZ)>2.37;
   },grade(a,b,base){
     return abs(b-z)<1.45&&abs(a-x)<3.6?arch(a-x):base;
   },animate(t){
