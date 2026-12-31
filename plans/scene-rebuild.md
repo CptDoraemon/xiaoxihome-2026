@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published baseline 58deb7b. Field Notes HUD local only for review. Self-hosted Caveat and generated paper and paint textures. Implemented menus, map, compass and mode controls. Toronto travel and Old Hankou checked in IAB. Adjusted landscape hint spacing and top button bounds. 90 touch and 90 desktop layouts passed. Map caption verified. Scene and production checks passed. Local review follow-up on 6fe1c2c removes the canvas focus frame and decorative map creases, and allows for handwriting overhang. Checked Equinox, Rogers Centre and Wuhan labels. Build passed. Local only.
+Published 9549bc0. Verified production entry, both cities, textures and font. Local Wuhan minimap switches layers on region changes. IAB confirmed Qingchuan, Old Hankou, the travel menu and restoration of Toronto at City Hall. Multiplayer and production builds passed. Local review only.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1307,3 +1307,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Removed the group outline triggered by canvas focus and the decorative minimap folds. Kept button focus styles. Added 5px overhang space per side for handwritten labels without changing layout width.
 - IAB checked the map and controls at Equinox, plus English and Chinese labels. Verified Waterfront in an isolated full-width picker with the shared stylesheet. Multiplayer checks and Vite build passed locally.
+
+## Wuhan walking map · local review
+
+- Reused the destination control and heading cursor. The Wuhan chunk draws the surveyed shoreline, lakes, streets, bridges, trails, docks and 45 destination markers once on entry.
+- IAB checked Qingchuan Bridge, travel from the map to Old Hankou, and return to Toronto City Hall with the original scale restored. No console errors. Geometry smoke check, multiplayer and Vite builds passed. Published baseline remains 9549bc0.

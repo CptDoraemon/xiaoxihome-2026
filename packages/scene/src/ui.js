@@ -80,7 +80,7 @@ export function controls(root,options,on,commands){
   const radar=button(root,'',()=>openPlaces(),'radar');
   radar.setAttribute('aria-label','Choose destination');
   radar.title='Choose destination';
-  const updateMap=instruments(root,radar,commands);
+  const {updateMap,setMap}=instruments(root,radar,commands);
   let current='orbit',opener;
   for(const [box,trigger] of [[panel,gear],[locations,picker]]){
     box.hidden=true;
@@ -198,8 +198,10 @@ export function controls(root,options,on,commands){
   }
   const host=root.closest('.hero__scene');
   const originalLabel=host?.getAttribute('aria-label');
-  function region(points){
+  function region(city){
     close();
+    setMap(city);
+    const points=city?.places;
     if(heading)heading.textContent=points?'XiaoxiHome - Wuhan':'XiaoxiHome - Toronto';
     if(originalLabel)host.setAttribute('aria-label',points?'Interactive 3D model of Wuhan':originalLabel);
     landmarks=points?Object.keys(points):toronto;

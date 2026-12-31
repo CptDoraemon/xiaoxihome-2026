@@ -1072,7 +1072,10 @@ async function start(T,root,options,stage,abort,directWuhan){
       else updateWuhan(dt,delta);
       if(journey||wuhan){
         const calls=draw();
-        if(!journey)ui.frame(camera,wuhan.body.position,false,true);
+        if(!journey){
+          const blocked=arrival||transfer||wuhan.travel.locked||wuhan.hall.cinema.active||wuhan.court.aiming;
+          ui.frame(camera,wuhan.body.position,false,!!blocked);
+        }
         finishFrame(delta,calls);
         return;
       }
@@ -1416,7 +1419,7 @@ async function start(T,root,options,stage,abort,directWuhan){
           }catch(error){restored.dispose();throw error}
           if(session!==pc){restored.dispose();return}
           wuhan=restored;
-          ui.region(wuhan.places);
+          ui.region(wuhan);
         }
         wuhan.market.reset();
         session.dispose();
@@ -1543,7 +1546,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     if(wuhan)restoreToronto();
     else{
       wuhan=next;
-      ui.region(wuhan.places);
+      ui.region(wuhan);
       canvas.setAttribute('aria-label','Wuhan. Drag to look, T to travel, E to interact.');
       if(selection?.orbit)view(selection.name,true);
       else enterWuhan(selection?.name);

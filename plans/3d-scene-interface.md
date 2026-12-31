@@ -774,3 +774,7 @@ version and gets a line in the change log below.
 
 - Toronto and Wuhan share the paper and ink theme for exploration controls and menus. Load the two notes WebPs from /scene/ and the self-hosted Caveat font from /fonts/. No host API or navigation changes.
 - Removed the mode group outline on canvas focus and the simulated map folds. Gave handwritten location names extra space for slanted letters.
+
+## Wuhan walking map
+
+- The existing destination button shows Wuhan geography during walks. The Wuhan module supplies the layer on entry, and Toronto restores its original layer on return. No host API changes.

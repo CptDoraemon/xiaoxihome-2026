@@ -1,3 +1,4 @@
+import {drawMap} from './minimap.js';
 import {moshanBay,bayFloor} from './moshan-bay.js';
 import {tiemenguan} from './qingchuan.js';
 import {officeWindows} from './office-windows.js';
@@ -501,7 +502,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     scene.add(travel.subway.scene);
     kit.dispose();
   }
-  return {detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,airportLink:crossings[3].name,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
+  return {drawMap,detail,wideTime,scene,water,syncShadows,elevation,overview,body,beacon,runway,places,bridge,airportLink:crossings[3].name,spawn,arrive,opening,orbitEntry,flightPose,update,move,frame,dispose,clear,traffic,
     get location(){return travel.lift.active?'磨山索道':travel.subway.active?travel.subway.hint().split(' · ')[0]:location},
     travel,pavilion,ridge,boardwalk,trailhead,suite,south,terminal,offices,lakes,finance,plaza,park,grocery,junction,square,snacks,landing,quay,tower,meal,rice,diner,store,market,hall,hankou,bund,eastBund,promenade,alley,school,flatVisit,court:middle.court,
     atGate:()=>hypot(p.x-gate[0],p.z-gate[1])<1.22,

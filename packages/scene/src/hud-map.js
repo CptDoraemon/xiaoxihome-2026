@@ -29,8 +29,9 @@ export function instruments(root,radar,{forest,airport,falls}){
   const label=document.createElement('span');
   label.textContent='Map';
   radar.append(label);
-  const land=shape(map,'g',{fill:'#b0b866',stroke:'#566543','stroke-width':.35});
-  const roads=shape(map,'g',{fill:'none',stroke:'#fff8da','stroke-width':.48,opacity:.8});
+  const toronto=shape(map,'g',{});
+  const land=shape(toronto,'g',{fill:'#b0b866',stroke:'#566543','stroke-width':.35});
+  const roads=shape(toronto,'g',{fill:'none',stroke:'#fff8da','stroke-width':.48,opacity:.8});
   function island(x,z,w,h=w,rx=4){
     shape(land,'rect',{x:x-w/2,y:z-h/2,width:w,height:h,rx});
   }
@@ -69,7 +70,7 @@ export function instruments(root,radar,{forest,airport,falls}){
   for(const path of Object.values(trails))line(path.map(([x,,z])=>fallsRegion.point(x,z)),.9);
   const [hx,hz]=falls.destinations.Helipad;
   shape(map,'circle',{cx:hx,cy:hz,r:3.5,fill:'#294739',stroke:'#f5db8e','stroke-width':.47});
-  shape(map,'path',{d:'M-1.3 -1.9V1.9M1.3 -1.9V1.9M-1.3 0H1.3',transform:'translate('+hx+' '+hz+')',stroke:'white','stroke-width':.85});
+  shape(toronto,'path',{d:'M-1.3 -1.9V1.9M1.3 -1.9V1.9M-1.3 0H1.3',transform:'translate('+hx+' '+hz+')',stroke:'white','stroke-width':.85});
   const highway=[];
   for(let x=-35;x>=-416;x-=3)highway.push([x,section(x).z]);
   line(highway,2);
@@ -85,8 +86,14 @@ export function instruments(root,radar,{forest,airport,falls}){
   const cursor=shape(map,'g',{});
   shape(cursor,'path',{d:'M0 0 -4 -7H4Z',fill:'#fff4ce',opacity:.3});
   shape(cursor,'path',{d:'M0 -2 -1.5 1.6 0 .92 1.5 1.6Z',fill:'#c33522',stroke:'#fff9e2','stroke-width':.46});
-  let lastHeading,lastPosition;
-  return (camera,point,visible)=>{
+  let lastHeading,lastPosition,regional;
+  function setMap(city){
+    regional=city?shape(map,'g',{}):null;
+    if(city)city.drawMap(regional,shape,city.places);
+    map.replaceChildren(regional??toronto,cursor);
+    lastPosition=null;
+  }
+  function updateMap(camera,point,visible){
     const e=camera.matrixWorld.elements;
     const heading=(Math.round(Math.atan2(-e[8],e[10])*180/Math.PI)+360)%360;
     if(lastHeading!==heading){
@@ -97,13 +104,14 @@ export function instruments(root,radar,{forest,airport,falls}){
     if(radar.hidden===visible)radar.hidden=!visible;
     if(!visible)return;
     const x=+point.x.toFixed(1),z=+point.z.toFixed(1);
-    const hiking=Math.hypot(x-woods.dx,z-woods.dz+60)<21;
-    const r=hiking?20:32;
+    const hiking=!regional&&Math.hypot(x-woods.dx,z-woods.dz+60)<21;
+    const r=regional?40:hiking?20:32;
     const a=hiking?woods.dx:x,b=hiking?woods.dz-60:z;
     const position=[x,z,heading,r].join();
     if(position===lastPosition)return;
     lastPosition=position;
     map.setAttribute('viewBox',[a-r,b-r,r*2,r*2].join(' '));
     cursor.setAttribute('transform','translate('+x+' '+z+') rotate('+heading+') scale('+r/14+')');
-  };
+  }
+  return {updateMap,setMap};
 }
