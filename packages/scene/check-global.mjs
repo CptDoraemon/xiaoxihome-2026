@@ -1,0 +1,757 @@
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {match,spawn,control,available,hurt,revive,kill,leave} from './src/global/rules.js'
+import {carrier,classes,kit,points,rules,dist} from './src/global/config.js'
+import {start as battle,embark,step,deployments} from './src/global/simulation.js'
+import {board,canBoard,drive,destroy,trackFlight,selectMount,secondaryAction,guns} from './src/global/vehicles.js'
+import {zoomLens} from './src/global/optics.js'
+import {assign,think} from './src/global/bots.js'
+import {coordinate,station,availablePassenger} from './src/global/airfield.js'
+import {nextVehicle,objective} from './src/global/hud.js'
+import {observe,summarize} from './global-metrics.mjs'
+import {act,effects,weapon,reticlePoint,eye} from './src/global/combat.js'
+import {flightInput,exitVehicle,deployChute,descend} from './src/global/flight.js'
+import {altitude,surface,deckHeight,ground,gangways} from './src/global/elevation.js'
+import {mouseLook,mouseButtons} from './src/global/mouse.js'
+import {walk,blocked} from './src/global/terrain.js'
+import {feedback} from './src/global/feedback.js'
+import {waveform,location} from './src/global/soundscape.js'
+function start(){
+  const m=match(0,2)
+  for(const a of m.units)spawn(m,a,a.team?m.flags[3]:carrier)
+  return m
+}
+// A flat, open patch of water makes the expected impact independent of
+// the prediction code. Test the real act/effects path at simulation rate.
+for(const [type,seat,mount,height,range] of [
+  ['tank',0,0,0,14],['tank',0,0,0,340],['gunship',0,0,90,132],
+  ['gunship',1,1,93,32],['jet',0,3,111,206],['jet',0,2,82,0]
+]){
+  const m=battle(Number(type==='tank'),0,false,1,undefined,()=>.5,type),a=m.me,v=a.v
+  board(a,v,seat)
+  selectMount(a,mount)
+  for(const o of [a,v])Object.assign(o,{x:840,y:-740,z:height,yaw:0,speed:83})
+  a.pitch=range?-Math.atan2(eye(a),range):0
+  m.fx=feedback()
+  const expected=reticlePoint(m,a)
+  if(range)assert.ok(Math.abs(dist(a,expected)-range)<.02,type+' predicted range')
+  act(m,a,{fire:true},1/60)
+  assert.equal(m.shots.length,1)
+  for(let i=0;i<600&&m.shots.length;i++){m.t+=1/60;effects(m,1/60)}
+  const actual=m.fx.events.find(e=>e.kind==='blast')
+  assert.ok(actual&&dist(expected,actual)<.05&&Math.abs(expected.z-actual.z)<.02,type+' impact')
+}
+{
+  const m=battle(1,0,false,1,undefined,()=>.5,'tank'),a=m.me
+  for(const o of [a,a.v])Object.assign(o,{x:840,y:-740,z:0,yaw:0,pitch:0})
+  const target=m.vehicles.find(v=>v.hp&&v.type==='boat')
+  Object.assign(target,{x:840,y:-662,z:0})
+  m.fx=feedback()
+  const point=reticlePoint(m,a)
+  assert.ok(point.y<target.y&&point.z>2)
+  act(m,a,{fire:true},1/60)
+  for(let i=0;i<30&&m.shots.length;i++){m.t+=1/60;effects(m,1/60)}
+  assert.ok(m.fx.events.some(e=>e.kind==='blast'&&dist(e,point)<.01&&Math.abs(e.z-point.z)<.01))
+}
+{
+  const kinds=['rifle','sniper','support','cannon','metal','water','whizz','reload','splash',
+    'blast','soil','tank','boat','gunship','lift','jet','jeep']
+  const peaks=new Set()
+  for(const kind of kinds){
+    const samples=waveform(kind)
+    const peak=samples.reduce((a,b)=>Math.max(a,Math.abs(b)),0)
+    assert.ok(peak>.03&&peak<=1,kind)
+    peaks.add(peak)
+  }
+  assert.equal(peaks.size,kinds.length)
+  const ear={x:0,y:0,z:0,yaw:0}
+  assert.equal(location(ear,{...ear,x:8}).pan,1)
+  assert.equal(location({...ear,yaw:Math.PI},{...ear,x:8}).pan,-1)
+  const fx=feedback(),p={x:180,y:-350,z:4}
+  for(let i=0;i<300;i++)fx.blast(p,5,1)
+  assert.equal(fx.events.length,208)
+  assert.equal(fx.sounds.length,96)
+  assert.equal(fx.shake(p,1),1)
+  fx.wreck({...p,type:'jet',air:true,yaw:0,z:57,speed:11},1,'combat')
+  fx.advance({me:p,t:6})
+  assert.equal(fx.wrecks.length,1)
+  assert.ok(fx.wrecks[0].landed)
+  assert.equal(fx.events.length,1)
+  fx.advance({me:p,t:30})
+  assert.equal(fx.wrecks.length+fx.events.length,0)
+  const s={start:{...p,x:160,z:5.5},point:{...p,x:200,z:5.5},duration:.1,time:30,drop:0}
+  fx.sounds.length=0
+  for(let i=0;i<8;i++)fx.advance({me:{...p,z:0},t:30.08+i/60,traces:[s]})
+  assert.deepEqual(fx.sounds.map(e=>e.kind),['whizz'])
+}
+{
+  // Same opening and human inputs with and without the presentation layer.
+  function simulate(active){
+    let seed=72
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    const m=battle(1,0,false,1,undefined,random,'tank')
+    if(active){m.fx=feedback();m.traces=[]}
+    for(let i=0;i<180;i++)step(m,1/60,{f:1,r:.21,fire:true})
+    assert.equal(!!m.me.v.ride,active)
+    return [seed,m.tickets,m.units.map(a=>[a.x,a.y,a.z,a.hp,a.v?.id]),m.vehicles.map(v=>[v.x,v.y,v.z,v.hp])]
+  }
+  assert.deepEqual(simulate(true),simulate(false))
+}
+{
+  let seed=72
+  const m=battle(0,0,false,1,carrier,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),'rideA')
+  const boats=m.vehicles.filter(v=>v.type==='boat')
+  assert.deepEqual(boats.map(v=>v.route),['F','F','A','A'])
+  assert.ok(boats.every(v=>v.seats.every(Boolean)&&surface(v)===0&&v.y<carrier.y))
+  assert.equal(objective(m).id,'A')
+  const times=new Map()
+  for(let i=0;i<40*60;i++){
+    step(m,1/60)
+    for(const v of boats)if(v.landed&&!times.has(v)){
+      times.set(v,m.t)
+      assert.ok(dist(v,m.flags.find(p=>p.id===v.route))<90)
+    }
+  }
+  assert.equal(times.size,4)
+  assert.ok(Math.max(...times.values())-Math.min(...times.values())<5)
+  assert.ok(m.flags[0].count[0]>=8&&m.flags[5].count[0]>=8)
+  leave(m.me)
+  assert.equal(objective(m).id,'A')
+}
+for(const winner of [0,1]){
+  const m=start()
+  m.tickets[1-winner]=0
+  control(m,0)
+  assert.equal(m.winner,winner)
+}
+for(const diff of [-1,0,1]){
+  const m=start()
+  m.t=1800;m.tickets[0]+=diff
+  control(m,0)
+  assert.equal(m.winner,Number(diff<=0))
+}
+{
+  const m=start()
+  for(const p of m.flags)Object.assign(p,{owner:1,bar:1})
+  m.t=179
+  control(m,1)
+  assert.equal(m.tickets[0],500)
+  m.t=180
+  control(m,60)
+  assert.equal(m.tickets[0],490)
+  m.flags[5].owner=0;m.flags[5].bar=-1
+  control(m,60)
+  assert.equal(m.tickets[0],490-rules.bleed[1][5])
+  for(const a of m.units)if(a.team)spawn(m,a,m.flags[0])
+  for(const p of m.flags.slice(1))Object.assign(p,{bar:-1,owner:0})
+  control(m,60)
+  assert.equal(m.tickets[1],480)
+}
+for(const [advantage,seconds] of [[1,20],[2,14],[3,10],[4,8],[6,8]]){
+  const m=start(),p=m.flags[5]
+  Object.assign(p,{owner:1,bar:1})
+  for(const a of m.units.slice(0,advantage))spawn(m,a,p)
+  control(m,seconds)
+  assert.equal(p.owner,null)
+  control(m,seconds)
+  assert.equal(p.owner,0)
+  assert.equal(m.me.score,300)
+}
+{
+  const m=start(),p=m.flags[1]
+  Object.assign(p,{owner:1,bar:1})
+  spawn(m,m.me,p)
+  control(m,10)
+  spawn(m,m.units[32],p)
+  control(m,5)
+  assert.equal(p.bar,.5)
+  spawn(m,m.me,carrier);spawn(m,m.units[32],m.flags[0])
+  control(m,5)
+  assert.equal(p.bar,.75)
+}
+{
+  const m=start()
+  for(const p of m.flags)p.owner=null
+  for(const a of m.units)if(a.team)kill(m,a,m.me)
+  control(m,0);assert.equal(m.winner,0)
+}
+{
+  const m=start(),a=m.me,k=m.units[32]
+  assert.equal(m.units.filter(a=>a.human).length,1)
+  for(const side of [0,1])assert.deepEqual(classes.map((_,i)=>m.units.filter(a=>a.team===side&&a.role===i).length),[12,8,6,6])
+  assert.deepEqual(m.flags.map(p=>p.owner),[null,null,null,1,null,null])
+  assert.deepEqual(m.flags.map(p=>p.bar),[0,0,0,1,0,0])
+  m.t=4;hurt(m,a,k,100)
+  assert.ok(revive(a,m.units[4]));assert.equal(m.tickets[0],500)
+  hurt(m,a,k,100,true);kill(m,a,k);assert.equal(m.tickets[0],499)
+  spawn(m,a,m.flags[3]);control(m,.05);assert.equal(available(m,1).length,0)
+  spawn(m,a,m.flags[0])
+  control(m,20)
+  assert.equal(m.flags[0].owner,0)
+  assert.equal(a.score,200)
+  assert.deepEqual(available(m,0),[carrier,m.flags[0]])
+  for(const team of [0,1])for(let i=0;i<4;i++)assert.equal(kit(team,i,false).filter(Boolean).length,i<2?7:6)
+}
+for(const side of [0,1]){
+  const m=battle(side,1,true,1,side?points[2]:carrier)
+  assert.equal(m.units.length,64)
+  assert.equal(m.units.filter(a=>a.team===side).length,32)
+  // An obsolete C selection must not bypass the single legal deployment site.
+  assert.deepEqual(available(m,1).map(p=>p.id),['D'])
+  assert.deepEqual(available(m,0),[carrier])
+  assert.ok(carrier.x<points[5].x&&carrier.y>points[0].y)
+  assert.ok(m.units.every(a=>a.team?dist(a,m.flags[3])<=m.flags[3].r:dist(a,carrier)<110))
+  assert.ok(m.vehicles.every(v=>!!v.hp===(v.base===carrier||v.base.id==='D')))
+  for(const [type,n] of Object.entries({tank:4,jeep:7,boat:4,jet:4,gunship:2,lift:2,aa:2})){
+    const all=m.vehicles.filter(v=>v.type===type)
+    assert.equal(all.length,n)
+    if(all[0].air)for(const v of all)assert.equal(canBoard(m.me,v),!!v.hp&&v.teamLock===side)
+  }
+  for(const type of ['jet','gunship','lift']){
+    const v=embark(m,type)
+    if(side){assert.equal(v,undefined);continue}
+    assert.equal(v.type,type)
+    assert.equal(v.seats[0],m.me)
+  }
+}
+{
+  const m=battle(0,0,false,1,carrier,()=>.48)
+  const v=embark(m,'ride')
+  assert.equal(v.type,'boat');assert.ok(m.me.seat>=2)
+  for(let i=0;i<720;i++)step(m,.05)
+  assert.ok(v.landed)
+  assert.ok(m.takeoffs[0]>=4)
+  assert.equal(m.takeoffs[1],0)
+}
+{
+  const m=battle(1,0,false,1)
+  const base=m.flags[2],air=m.vehicles[4],tank=m.vehicles.find(v=>v.type==='tank'&&v.base===base)
+  const pads=m.vehicles.filter(v=>v.base===base)
+  const refresh=t=>{m.t=t;for(const v of pads)drive(m,v,null,.05)}
+  refresh(100)
+  assert.ok(pads.every(v=>!v.hp))
+  // Simulate capturing an initially neutral airport first as red, then as blue.
+  const attacker=m.units[0]
+  leave(attacker)
+  spawn(m,attacker,base);control(m,20)
+  assert.equal(base.owner,0)
+  refresh(129.9);assert.ok(pads.every(v=>!v.hp))
+  refresh(130);assert.equal(tank.model,0)
+  assert.ok(pads.filter(v=>v.air).every(v=>!v.hp))
+  spawn(m,attacker,carrier);spawn(m,m.me,base)
+  control(m,20);control(m,20)
+  assert.equal(base.owner,1)
+  refresh(159.9);assert.equal(air.hp,0)
+  refresh(160)
+  assert.ok(pads.filter(v=>v.air).every(v=>v.hp===100&&v.model===1))
+  assert.equal(tank.model,0)
+  destroy(m,air);base.owner=0;refresh(260);assert.equal(air.hp,0)
+  base.owner=1;refresh(262);assert.equal(air.hp,100)
+}
+{
+  const doc=new EventTarget(),shadow={},screen=new EventTarget()
+  screen.ownerDocument=doc
+  const on=(el,event,fn)=>el.addEventListener(event,fn)
+  const change=el=>{shadow.pointerLockElement=el;doc.dispatchEvent(new Event('pointerlockchange'))}
+  doc.exitPointerLock=()=>change(null)
+  let moves=0,pauses=0
+  const mouse=mouseLook(screen,shadow,on,()=>moves++,()=>pauses++)
+  function move(){
+    screen.dispatchEvent(Object.assign(new Event('pointermove'),{pointerType:'mouse'}))
+    doc.dispatchEvent(new Event('mousemove'))
+  }
+  move();assert.equal(moves,1)
+  screen.requestPointerLock=()=>change(screen)
+  mouse.request();move();assert.equal(moves,2)
+  change(null);assert.equal(pauses,1)
+  mouse.request();mouse.release();assert.equal(pauses,1)
+  screen.requestPointerLock=()=>{throw Error('Denied')}
+  mouse.request();move();assert.equal(moves,3)
+}
+{
+  // Chorded buttons only produce a single pointerdown. Exercise the same
+  // per-button listeners used by the game, including a tap between ticks.
+  for(const seat of ['foot','ride'])for(const role of [0,3]){
+    const m=battle(0,role,false,1,carrier,()=>.45,seat),a=m.me
+    const screen=new EventTarget(),doc=screen.ownerDocument=new EventTarget()
+    const input=mouseButtons(screen,(el,k,fn)=>el.addEventListener(k,fn),()=>true,()=>true)
+    const down=button=>screen.dispatchEvent(Object.assign(new Event('mousedown'),{button}))
+    const up=button=>doc.dispatchEvent(Object.assign(new Event('mouseup'),{button}))
+    const dt=1/60,w=a.ammo[0],initial=w.left
+    m.traces=[]
+    down(2);down(0)
+    assert.ok(input.zoom&&input.fire&&input.tap)
+    step(m,dt,input)
+    input.tap=false
+    assert.equal(w.left,initial-1)
+    assert.ok(m.traces.some(s=>s.player&&s.start.z>1))
+    for(let i=0;i<15;i++)step(m,dt,input)
+    up(0)
+    assert.ok(input.zoom&&!input.fire)
+    if(!role)assert.ok(w.left<initial-1,'automatic fire while aiming')
+    const left=w.left
+    for(let i=0;i<90;i++)step(m,dt,input)
+    assert.equal(w.left,left)
+    assert.ok(!m.traces.some(s=>s.player))
+    down(0);up(0)
+    assert.ok(input.tap&&input.zoom&&!input.fire)
+    step(m,dt,{zoom:input.zoom,fire:input.tap})
+    assert.equal(w.left,left-1)
+    up(2);assert.ok(!input.zoom)
+    down(0);down(2);up(2)
+    assert.ok(input.fire&&!input.zoom)
+    up(0);assert.ok(!input.fire)
+  }
+}
+{
+  assert.equal(surface(carrier),deckHeight)
+  assert.equal(ground(carrier.x,carrier.y-41),0)
+  assert.equal(ground(100,-350),4)
+  for(const human of [true,false])for(const run of [true,false]){
+    const runner={...carrier,human,z:0,vz:0,yaw:0}
+    for(let i=0;i<60;i++)walk(runner,{f:1,r:1,run},1/60)
+    assert.ok(Math.abs(dist(runner,carrier)-(run?8:5))<1e-6)
+  }
+  const jumper={...carrier,z:0,vz:0,yaw:0}
+  let peak=0,landing=0
+  for(let i=1;i<=60;i++){
+    walk(jumper,{jump:true},1/60)
+    peak=Math.max(peak,jumper.z)
+    if(landing)assert.equal(jumper.z,0,'holding Space should not cause another jump')
+    if(!jumper.z&&!landing)landing=i
+  }
+  assert.ok(peak>1.1&&peak<1.22&&landing>=38&&landing<=41)
+  walk(jumper,{},1/60);walk(jumper,{jump:true},1/60)
+  assert.ok(jumper.z>0)
+  for(const x of gangways){
+    const a={x,y:carrier.y-32,z:0,vz:0,yaw:Math.PI}
+    for(const f of [1,-1]){
+      for(let i=0;i<120;i++){
+        const previous=altitude(a)
+        walk(a,{f},1/60)
+        assert.ok(Math.abs(altitude(a)-previous)<.2,'no jump on the gangway')
+      }
+      assert.equal(altitude(a),f>0?0:deckHeight)
+    }
+  }
+  const a={x:-415,y:-265},b={x:-415,y:-185}
+  assert.ok(ground(-415,-225)>20&&blocked(a,b))
+  assert.equal(blocked(a,b,[],40,40),false)
+  const m=battle(0,0,false,1,carrier,()=>.5),player=m.me
+  Object.assign(player,a,{yaw:0,pitch:0})
+  m.traces=[]
+  act(m,player,{fire:true,zoom:true},1/60)
+  const [shot]=m.traces
+  assert.ok(shot.impact&&shot.point.y<b.y&&shot.point.y>a.y)
+  m.t+=2;effects(m,1/60);assert.equal(m.traces.length,0)
+}
+for(const role of [0,1,2,3]){
+  const m=battle(0,role,false,1,carrier),a=m.me
+  a.slot=4;act(m,a,{fire:true},.05)
+  assert.equal(m.items[0].kind,['med','mine','ammo','C4'][role])
+  if(!role){a.hp=55;effects(m,.5);assert.equal(a.hp,60)}
+}
+for(const team of [0,1])for(const option of deployments[team]){
+  const m=battle(team,0,false,1,undefined,()=>.45,option.id)
+  assert.equal(m.vehicles.length,25)
+  if(!option.type){assert.ok(!m.me.v);continue}
+  const v=m.me.v
+  assert.equal(v.type,option.type)
+  assert.equal(v.seats[option.seat],m.me)
+  assert.ok(v.seats[0])
+  if(option.route)assert.equal(objective(m).id,option.route)
+  for(let i=0;i<90;i++)step(m,1/rules.hz)
+  assert.equal(v.seats[option.seat],m.me)
+  assert.equal(m.vehicles.flatMap(v=>v.seats).filter(a=>a===m.me).length,1)
+  if(team&&option.seat!==0){
+    const destination=m.flags.find(p=>p.id===option.route)
+    for(let i=0;i<rules.hz*33;i++)step(m,1/rules.hz)
+    assert.ok(dist(v,destination)<(v.type==='tank'?80:destination.r))
+  }
+}
+{
+  const m=battle(1,0,false,1)
+  m.t=22
+  assign(m)
+  assert.equal(m.orders[1][7].p.id,'B')
+  for(const a of m.orders[1][1].members.slice(0,2))kill(m,a)
+  m.t=45
+  assign(m)
+  assert.equal(m.orders[1][7].p.id,'C')
+  for(let i=0;i<100;i++){
+    m.t+=5
+    m.flags[i%6].owner=i%3===2?null:i%3
+    assign(m)
+    for(const orders of m.orders)for(const p of m.flags)
+      assert.ok(orders.filter(s=>s.p===p).length<=3)
+  }
+}
+{
+  const m=battle(1,0,false,1,undefined,()=>.4)
+  const c=m.flags[2],squads=m.orders[1],guard=squads[1],relief=squads[0]
+  const place=(a,x,y=0)=>{leave(a);a.x=c.x+x;a.y=c.y+y}
+  for(const a of guard.members)place(a,5)
+  for(const a of relief.members)place(a,65)
+  for(const a of squads[2].members)place(a,-51)
+  c.owner=1;c.bar=1;c.count=[0,4]
+  m.t=55
+  for(const v of m.vehicles)if(v.base===c)v.ready=m.t+30
+  assert.ok(coordinate(m))
+  assign(m,true)
+  const state=m.airfield
+  assert.equal(state.guard,guard)
+  assert.equal(state.relief,relief)
+  assert.equal(state.pilots.size,0)
+  assert.equal(availablePassenger(m,guard.members[0]),false)
+  for(const a of guard.members)assert.ok(dist(station(m,a),c)<c.r)
+  m.t=66;coordinate(m)
+  assert.equal(new Set(state.pilots.values()).size,2)
+  for(const [a,v] of state.pilots){
+    assert.ok(!a.human&&!a.v&&dist(a,c)>c.r)
+    assert.equal(availablePassenger(m,a),false)
+    assert.ok(think(m,a).run)
+    assert.ok(!a.v)
+    const wait=station(m,a)
+    assert.ok(dist(wait,v.pad)>1.5&&dist(wait,v.pad)<10)
+    Object.assign(a,wait)
+  }
+  m.t=86;coordinate(m);assign(m)
+  assert.equal(guard.p,c)
+  assert.equal(relief.p,c)
+  assert.ok(squads.filter(s=>s.p===c).length<=3)
+  const [[other,heli],[pilot,jet]]=[...state.pilots]
+  assert.equal(heli.type,'gunship')
+  assert.equal(jet.type,'jet')
+  for(const v of [jet,heli]){drive(m,v,null,1/60);assert.ok(v.hp&&!v.blocked)}
+  Object.assign(m.me,jet.pad)
+  think(m,pilot)
+  assert.ok(!pilot.v&&!jet.seats[0])
+  place(m.me,200)
+  think(m,pilot)
+  assert.equal(jet.seats[0],pilot)
+  c.count=[0,1]
+  think(m,other)
+  assert.ok(!other.v&&dist(station(m,other),c)<c.r)
+  kill(m,other)
+  m.t=88;coordinate(m)
+  assert.ok(!state.pilots.has(other))
+  m.takeoffs[1]++
+  m.t=90;coordinate(m)
+  assert.equal(state.guard,guard)
+  for(const a of relief.members.slice(1))place(a,8)
+  c.count=[1,7]
+  m.t=92;coordinate(m)
+  assert.equal(state.guard,guard)
+  c.count=[0,7]
+  m.t=94;assert.ok(coordinate(m));assign(m,true)
+  assert.equal(state.guard,relief)
+  assert.equal(state.relief,null)
+  assert.equal(relief.p,c)
+  c.owner=null
+  assert.ok(coordinate(m))
+  assert.ok(!m.airfield&&!station(m,relief.members[1]))
+  c.owner=1
+  coordinate(m)
+  assert.equal(m.airfield.departures,1)
+  assert.notEqual(m.airfield,state)
+}
+{
+  const m=battle(0,0,false,1,undefined,()=>.4)
+  const c=m.flags[2],guard=m.orders[1][1],heli=m.vehicles[6]
+  m.t=60;c.owner=1;c.bar=1;c.count=[0,4]
+  for(const a of guard.members){leave(a);a.x=c.x;a.y=c.y}
+  heli.ready=m.t
+  coordinate(m);assign(m,true)
+  const [[pilot,v]]=[...m.airfield.pilots]
+  assert.equal(v,heli)
+  assert.ok(guard.members.includes(pilot))
+  assert.ok(dist(station(m,pilot),c)<c.r)
+  drive(m,heli,null,1/60)
+  Object.assign(pilot,station(m,pilot))
+  const medic=guard.members.find(a=>a.role===0&&a!==pilot)
+  const patient=guard.members.find(a=>a!==pilot&&a!==medic)
+  patient.hp=0;patient.down=m.t+15
+  assert.equal(think(m,medic).fire,true)
+  assert.equal(medic.slot,5)
+  c.count=[0,3]
+  for(let i=0;i<180;i++){
+    if(i%6===0)pilot.input=think(m,pilot)
+    drive(m,heli,pilot.input,1/60)
+    m.t+=1/60
+  }
+  assert.equal(heli.seats[0],pilot)
+  assert.ok(heli.x>c.x+90)
+  assert.equal(m.takeoffs[1],1)
+}
+{
+  const m=battle(0,0,false,1)
+  const v=m.vehicles[0],events=[]
+  const obs=observe(m,60,event=>events.push(event))
+  for(const [x,z] of [[0,2],[10,15],[90,15],[92,7],[93,18],[94,0],[95,2]]){
+    obs.beforeStep();m.t+=1/60;v.x=v.pad.x+x;v.z=z
+    trackFlight(m,v);obs.sample()
+  }
+  destroy(m,v,null,'sea-crash')
+  const result=obs.finish()
+  assert.deepEqual(result.takeoffs,[1,0])
+  assert.deepEqual(result.lifts,[2,0])
+  assert.deepEqual(result.landings,[1,0])
+  assert.equal(result.launchCrashes[0],1)
+  assert.equal(summarize([result]).byTeam[0].launchCrashPct,50)
+  assert.ok(events.some(e=>e.event==='destroyed'&&e.cause==='sea-crash'))
+  assert.match(nextVehicle(m,carrier),/90s/)
+  v.blocked=true;assert.match(nextVehicle(m,carrier),/blocked/)
+}
+{
+  // Exercise the first-launch breakdown without making the observer take part
+  // in the match. All times are seconds, including pad-blocked retries.
+  const m=battle(1,0,false,1)
+  const events=[]
+  const obs=observe(m,rules.hz,e=>events.push(e))
+  const runway=m.flags[2],v=m.vehicles[4]
+  const sample=t=>{m.t=t;obs.beforeStep();obs.sample()}
+  runway.owner=1
+  for(const b of m.vehicles)if(b.base===runway)b.ready=35
+  sample(5)
+  m.me.x=v.pad.x;m.me.y=v.pad.y;m.t=35
+  drive(m,v,null,1/rules.hz)
+  sample(35)
+  m.me.y+=10;m.t=37
+  drive(m,v,null,1/rules.hz)
+  sample(37)
+  board(m.me,v)
+  sample(40)
+  v.z=4;trackFlight(m,v)
+  m.t=43;v.z=15;v.x+=90;trackFlight(m,v);sample(43)
+  destroy(m,v,m.units[0],'Rockets')
+  const result=obs.finish()
+  assert.equal(result.blueTakeoff,43)
+  assert.deepEqual(result.blueLaunchWait,{noBase:5,refresh:30,blocked:2,noPilot:3,launching:3})
+  assert.equal(result.padBlocks,1)
+  assert.equal(result.earlyCombatLosses[1],1)
+  assert.equal(result.launchCrashes[1],0)
+  assert.deepEqual(events.filter(e=>e.event==='airfield').map(e=>e.state),
+    ['noBase','refresh','blocked','noPilot','launching',null])
+}
+{
+  const input=(...codes)=>flightInput(new Set(codes))
+  const dt=1/rules.hz
+  for(const team of [0,1]){
+    const m=battle(team,0,false,1,undefined,()=>.45,team?'foot':'jet')
+    const a=m.me
+    if(team){
+      const v=m.vehicles[4]
+      v.base.owner=1;v.ready=0;drive(m,v,null,dt)
+      board(a,v)
+    }
+    const v=a.v
+    const run=(n,...codes)=>{
+      for(let i=0;i<n;i++){m.t+=dt;drive(m,v,input(...codes),dt)}
+    }
+    for(let i=0;i<180&&!v.z;i++)run(1,'KeyW')
+    assert.ok(v.z>0&&dist(v,v.pad)<(team?250:120))
+    run(180,'KeyW')
+    assert.equal(v.throttle,1)
+    assert.ok(Math.abs(altitude(v)-surface(v.pad)-45)<.01,'retain altitude when leaving the runway')
+    const heading=v.yaw
+    run(10,'KeyA');assert.ok(v.yaw<heading)
+    run(10,'KeyD');assert.ok(Math.abs(v.yaw-heading)<1e-6)
+    const beforeClimb=altitude(v)
+    run(15,'ArrowDown')
+    assert.ok(v.pitch>.2&&altitude(v)>beforeClimb)
+    run(15,'ArrowUp')
+    assert.ok(Math.abs(v.pitch)<1e-6)
+    const beforeDive=altitude(v)
+    run(10,'ArrowUp')
+    assert.ok(v.pitch<-.16&&altitude(v)<beforeDive)
+    run(10,'ArrowDown')
+    run(12,'ArrowRight');assert.ok(v.roll>.4)
+    run(12,'ArrowLeft');assert.ok(Math.abs(v.roll)<1e-6)
+    run(165,'ArrowRight')
+    assert.ok(Math.abs(v.roll)<.02)
+    run(41,'ArrowRight');run(10,'ArrowDown')
+    assert.ok(v.yaw>heading+.14,'Pulling up when banked should turn the aircraft')
+    assert.equal(a.yaw,v.yaw);assert.equal(a.pitch,v.pitch)
+    const prev=v.speed
+    run(20,'KeyS')
+    assert.ok(v.speed<prev&&v.throttle<1&&v.throttle>0)
+    const throttle=v.throttle
+    run(12)
+    assert.equal(v.throttle,throttle)
+  }
+  const m=battle(0,0,false,1,undefined,()=>.45,'jet')
+  const a=m.me,v=a.v
+  Object.assign(v,{x:100,y:100,z:100,speed:80,yaw:0})
+  Object.assign(a,{x:100,y:100,z:100,yaw:0})
+  const enemy=m.vehicles[4]
+  Object.assign(enemy,{hp:100,model:1,x:100,y:220,z:100})
+  board(m.units[32],enemy)
+  const slot=a.slot
+  for(const [i,name] of ['Gatling','AAM','Bomb','Rockets','TOW'].entries()){
+    assert.ok(selectMount(a,i))
+    assert.equal(weapon(a),name);assert.equal(a.slot,slot)
+    assert.equal(a.tracking,null)
+    const ammo=v.ammo[name]
+    m.t+=3
+    act(m,a,input('Space'),dt)
+    if(name==='AAM'){
+      assert.equal(a.tracking,enemy);assert.equal(v.ammo[name],ammo)
+      m.t+=1.6;act(m,a,input('Space'),dt)
+    }
+    assert.equal(v.ammo[name],ammo-1)
+    if(name!=='Gatling')assert.equal(m.shots.at(-1).kind,name)
+    if(name==='Bomb')assert.equal(m.shots.at(-1).vy,v.speed)
+  }
+  assert.equal(selectMount(a,5),false)
+  const y=a.y
+  exitVehicle(a)
+  assert.ok(!a.v&&!v.seats[0]&&a.drop&&!a.drop.open)
+  assert.equal(canBoard(a,v),false)
+  assert.equal(a.z,100)
+  for(let i=0;i<60;i++)descend(a,{jump:true,fire:true},dt)
+  assert.ok(!a.drop.open&&a.y>y+20&&a.z<100&&a.vz< -9)
+  assert.ok(deployChute(a))
+  assert.equal(deployChute(a),false)
+  const x=a.x
+  for(let i=0;i<100;i++)descend(a,{r:1},dt)
+  assert.ok(a.x>x+5&&a.drop.inflation===1&&a.vz> -5&&a.vz<0)
+  for(const water of [false,true]){
+    Object.assign(a,{x:water?950:100,y:water?-900:-335,z:5,yaw:0,drop:{vx:0,vy:0,open:true,inflation:1}})
+    control(m,0)
+    if(!water)assert.equal(m.flags[2].count[0],0)
+    for(let i=0;i<120&&a.drop;i++)descend(a,{},dt)
+    assert.equal(a.z,0);assert.equal(a.vz,0);assert.equal(a.drop,null)
+    assert.equal(a.swim,water);assert.equal(deployChute(a),false)
+  }
+  const ground=battle(0,0,false,1,undefined,()=>.45,'jet')
+  exitVehicle(ground.me);assert.equal(ground.me.drop,null)
+  const bombRun=battle(0,0,false,1,undefined,()=>.42,'jet')
+  const pilot=bombRun.me,plane=pilot.v
+  for(let i=0;i<190;i++)step(bombRun,dt,{f:1})
+  selectMount(pilot,2)
+  for(let i=0;i<4;i++)step(bombRun,dt,{fire:true})
+  const bomb=bombRun.shots.find(p=>p.kind==='Bomb'&&p.a===pilot)
+  assert.ok(bomb&&dist(bomb,plane)<4)
+  exitVehicle(pilot)
+  for(let i=0;i<45;i++)step(bombRun,dt,{fire:true,jump:true})
+  assert.ok(pilot.hp&&plane.hp&&pilot.drop&&!pilot.drop.open)
+  assert.ok(bombRun.shots.includes(bomb))
+  assert.ok(deployChute(pilot))
+  for(let i=0;i<100;i++)step(bombRun,dt)
+  assert.ok(Math.abs(pilot.vz+4.4)<.01)
+  const heli=battle(0,0,false,1,undefined,()=>.45,'gunship')
+  heli.me.v.z=heli.me.z=22
+  exitVehicle(heli.me);assert.ok(deployChute(heli.me))
+  spawn(heli,heli.me,carrier);assert.equal(heli.me.drop,null)
+}
+for(const type of ['gunship','lift']){
+  const m=battle(0,0,false,1,carrier,()=>.45,type),a=m.me,v=a.v,dt=1/60
+  const fly=(n,...keys)=>{
+    const input=flightInput(new Set(keys))
+    for(let i=0;i<n;i++){m.t+=dt;drive(m,v,input,dt)}
+  }
+  fly(120,'KeyW');assert.ok(v.z>38&&v.z<45)
+  fly(60)
+  const height=altitude(v),heading=v.yaw
+  fly(15,'KeyA');assert.ok(v.yaw<heading)
+  fly(15,'KeyD');assert.ok(Math.abs(v.yaw-heading)<1e-6)
+  fly(60,'ArrowUp');assert.ok(v.pitch<-.4&&v.speed>30)
+  fly(90,'ArrowDown');assert.ok(v.pitch>.4&&v.speed<0)
+  fly(60,'ArrowRight');assert.ok(v.roll>.45&&v.strafe>20)
+  fly(60,'ArrowLeft');assert.ok(v.roll<-.45&&v.strafe<0)
+  fly(180)
+  assert.ok(Math.abs(v.roll)+Math.abs(v.pitch)<.001&&Math.hypot(v.strafe,v.speed)<.05)
+  assert.ok(Math.abs(altitude(v)-height)<.01)
+  assert.equal(a.pitch,v.pitch);assert.equal(a.yaw,v.yaw)
+  fly(15,'KeyS');assert.ok(altitude(v)<height-2)
+  const fire=flightInput(new Set(['Space']))
+  assert.ok(fire.fire)
+  assert.equal(selectMount(a,0),type==='gunship')
+  act(m,a,fire,dt)
+  assert.equal(m.shots.length,type==='gunship'?1:0)
+  board(a,v,1)
+  assert.equal(selectMount(a,1),type==='gunship')
+  assert.equal(weapon(a),type==='gunship'?'TOW':'Minigun')
+  m.t+=2;m.traces=[]
+  act(m,a,fire,dt)
+  if(type==='gunship')assert.equal(m.shots.at(-1).kind,'TOW')
+  else assert.equal(m.traces.length,1)
+  board(a,v,0);fly(35,'ArrowRight')
+  exitVehicle(a)
+  assert.ok(Math.hypot(a.drop.vx,a.drop.vy)>10&&deployChute(a))
+}
+{
+  const m=battle(1,0,false,1,undefined,()=>.43,'tank'),a=m.me
+  const doc=new EventTarget(),screen=new EventTarget()
+  screen.ownerDocument=doc
+  const keys=mouseButtons(screen,(el,k,fn)=>el.addEventListener(k,fn),()=>true,()=>secondaryAction(a))
+  const button=(n,down)=>(down?screen:doc).dispatchEvent(Object.assign(new Event(down?'mousedown':'mouseup'),{button:n}))
+  for(const type of ['tank','jeep','aa','boat']){
+    const v=m.vehicles.find(v=>v.hp&&v.type===type)
+    a.team=v.model
+    for(let i=0;i<v.seats.length;i++){
+      board(a,v,i)
+      const slots=guns(a),slot=a.slot
+      if(!slots)continue
+      for(let index=0;index<slots.length;index++){
+        assert.ok(selectMount(a,index))
+        button(2,true)
+        assert.equal(keys.zoom,true)
+        assert.equal(weapon(a),slots[index])
+        button(0,true)
+        if(type==='tank'){
+          m.t+=5;act(m,a,keys,1/60)
+          assert.equal(a.firedWeapon,slots[index])
+        }
+        button(0,false);assert.ok(keys.zoom&&!keys.fire)
+        button(2,false);assert.ok(!keys.zoom)
+        assert.equal(a.mount,index)
+      }
+      assert.equal(selectMount(a,slots.length),false)
+      assert.equal(a.slot,slot)
+    }
+  }
+  for(const hz of [30,60,144]){
+    for(const [v,role,slot,seat,target] of [
+      [null,0,0,0,43],[null,0,1,0,43],[null,1,2,0,29],[null,3,0,0,16],
+      [{type:'tank'},0,0,0,18],[{type:'tank'},0,0,1,27],[{type:'aa'},0,0,0,22],
+      [{type:'boat'},0,0,1,29],[{type:'jeep'},0,0,1,29],[{type:'jeep'},3,0,2,16]
+    ])for(const third of [true,false]){
+      const a={v,role,slot,seat},lens=zoomLens(false)
+      const draw=held=>lens.update(a,third,held,1/hz).fov
+      const normal=draw(false),mid=draw(true)
+      assert.ok(mid<normal&&mid>target)
+      const next=draw(true)
+      assert.ok(next<mid&&draw(false)>next,'reversing zoom should preserve partial progress')
+      let last=mid
+      for(let i=0;i<hz*.35;i++){
+        const fov=draw(true)
+        assert.ok(fov<=last+.00001);last=fov
+      }
+      assert.equal(last,target)
+      assert.equal(zoomLens(true).update(a,third,true,1/hz).fov,target)
+      const out=draw(false)
+      assert.ok(out>target&&out<normal)
+      for(let i=0;i<hz*.35;i++)last=draw(false)
+      assert.equal(last,normal)
+    }
+  }
+}
+console.log('Conquest, both landing routes at 60 Hz, feedback, terrain, weapons, held zoom at 30/60/144 Hz, aircraft and parachute passed')
+
+if(process.argv.includes('--built')){
+  const assets=new URL('../../docs/assets/',import.meta.url)
+  const scripts=readdirSync(assets).filter(s=>s.endsWith('.js')).map(name=>({
+    name,code:readFileSync(new URL(name,assets),'utf8')
+  }))
+  const games=scripts.filter(b=>b.code.includes('GLOBAL ACTION'))
+  assert.equal(games.length,1)
+  const game=games[0]
+  assert.match(game.name,/^game-/)
+  const hosts=scripts.filter(b=>b.code.includes(game.name))
+  assert.equal(hosts.length,1)
+  assert.match(hosts[0].name,/^wuhan-/)
+  assert.ok(['"',"'","`"].some(q=>hosts[0].code.includes('import('+q+'./'+game.name+q+')')))
+  assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(game.name))
+  console.log('Only the Wuhan launcher imports',game.name,'dynamically')
+}

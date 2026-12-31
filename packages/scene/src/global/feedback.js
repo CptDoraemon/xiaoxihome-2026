@@ -1,0 +1,153 @@
+import {altitude,ground} from './elevation.js'
+import {clamp,deck,segment,coast,carrier} from './config.js'
+
+// Presentation events are optional. No engine objects or match random numbers
+// are used here. Positions are snapshots in map metres above sea level.
+const push=(list,value,limit)=>{
+  if(list.length>=limit)list.shift()
+  list.push(value)
+}
+export const water=(x,y)=>!ground(x,y)&&!deck({x,y})&&coast({x,y})>78
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const sizes={tank:6.5,jeep:4,boat:4.8,aa:4,gunship:6,lift:6,jet:7}
+
+// The damage volume is sampled at the target's centre. Start visible sparks
+// on the near side of its hull, without changing where damage was evaluated.
+function hullFace(start,point,v){
+  const c=Math.cos(v.yaw),s=Math.sin(v.yaw)
+  const dx=start.x-point.x,dy=start.y-point.y
+  const across=Math.abs(dx*c-dy*s),along=Math.abs(dx*s+dy*c)
+  const w=v.type==='tank'?2:v.type==='boat'?1.6:1.27
+  const l=v.air?4.55:v.type==='tank'||v.type==='boat'?3.27:2.23
+  const k=1/Math.max(1,across/w,along/l,Math.abs(start.z-point.z)/1.6)
+  return {x:point.x+k*dx,y:point.y+k*dy,z:point.z+k*(start.z-point.z)}
+}
+function floorMark(point){
+  const {x,y}=point
+  const runway=Math.abs(x-100)<162.5&&Math.abs(y+350)<12.5
+  const height=deck(point)?Math.abs(y-carrier.y+11)<18?.072:.037:runway?.09:-.026
+  return ground(x,y)+height
+}
+
+// Intersect visible box faces for bullet marks. Combat still uses the original
+// round cover volumes. A miss at the corner produces chips but no floating decal.
+function wallFace(origin,point,o){
+  const dx=point.x-origin.x,dy=point.y-origin.y
+  const w=.9*o.r,h=o.top-point.z
+  let best=Infinity,face
+  for(const axis of [0,1]){
+    const d=axis?dy:dx
+    if(!d)continue
+    const sign=-Math.sign(d)
+    const plane=(axis?o.y:o.x)+sign*w
+    const f=(plane-(axis?origin.y:origin.x))/d
+    if(f<0||f>best)continue
+    const x=origin.x+dx*f,y=origin.y+dy*f
+    if(Math.abs(axis?x-o.x:y-o.y)>w)continue
+    const z=origin.z+(point.z-origin.z)*f
+    if(z>o.top||z<o.top-o.h)continue
+    const offset=o.r<3?.064:h>o.h-.81?.136:.022
+    best=f;face={x:x+(axis?0:sign*offset),y:y+(axis?sign*offset:0),z,
+      yaw:axis?0:Math.PI/2}
+  }
+  return face
+}
+
+export function feedback(){
+  const events=[],sounds=[],wrecks=[]
+  let load
+  function reload(a){
+    load={end:a.reload,slot:a.slot,duration:a.ammo[a.slot].gun[7],index:0}
+  }
+  function sound(kind,p,time,own=false){
+    push(sounds,{kind,x:p.x,y:p.y,z:p.z,time,own},96)
+  }
+  function shot(a,name,time){
+    const p={x:a.x,y:a.y,z:altitude(a)+1.5}
+    sound(name,p,time,a.human)
+    if(!a.v&&a.slot<2)push(events,{kind:'case',...p,yaw:a.yaw,time,end:time+.54,own:a.human},208)
+    if(name==='Cannon')push(events,{...p,kind:'dust',time,r:3,end:time+.65},208)
+  }
+  function blast(p,r,time){
+    const sea=water(p.x,p.y)&&p.z<1.5
+    const size=clamp(r,2.5,12)
+    push(events,{kind:'blast',x:p.x,y:p.y,z:p.z,r:size,time,end:time+(sea?2.3:4.4),sea},208)
+    sound(sea?'splash':'blast',p,time)
+  }
+  function wreck(v,time,cause){
+    if(cause==='abandoned')return
+    const sea=water(v.x,v.y),z=altitude(v)
+    const r=sizes[v.type]
+    const o={type:v.type,x:v.x,y:v.y,z,yaw:v.yaw,r,time,sea,roll:v.roll||0}
+    blast(o,r,time)
+    if(v.air&&v.z>2){
+      const fall=Math.min(5,Math.sqrt(v.z/10)),d=clamp(v.speed,-40,62)*fall*.59
+      o.land=time+fall
+      o.dx=Math.sin(v.yaw)*d;o.dy=Math.cos(v.yaw)*d
+      o.floor=ground(o.x+o.dx,o.y+o.dy)
+      o.sea=water(o.x+o.dx,o.y+o.dy)
+    }
+    o.end=(o.land||time)+(o.sea?4:19)
+    push(wrecks,o,10)
+  }
+  function trace(s,hit,contact){
+    const {point,start,time,duration,player}=s
+    if(!s.impact||contact.kind==='smoke'||hit&&!hit.seats&&!hit.v)return
+    let type='soil',face=null
+    if(hit)type='metal'
+    else if(contact.o){
+      type=contact.o.site===undefined?'sand':contact.o.r<3?'metal':'stone'
+      if(type!=='sand')face=wallFace(start,point,contact.o)
+    }else if(water(point.x,point.y))type='water'
+    else if(deck(point))type='metal'
+    else if(coast(point)<4.7||Math.abs(point.x-100)<163&&Math.abs(point.y+350)<13)type='stone'
+    else if(coast(point)>55)type='sand'
+    const at=time+duration,p=face||(hit?.seats?hullFace(start,point,hit):point)
+    const mark=!!face||(!hit&&!contact.o&&type!=='water'&&Math.abs(ground(p.x,p.y)-p.z)<.16)
+    const z=mark&&!face?floorMark(p):p.z
+    push(events,{...p,z,kind:'impact',type,time:at,mark,end:at+(mark?6:.48),own:player},208)
+    sound(type,p,at)
+  }
+  function advance(m){
+    const t=m.t
+    for(let i=events.length-1;i>=0;i--)if(events[i].end<=t)events.splice(i,1)
+    for(let i=wrecks.length-1;i>=0;i--){
+      const w=wrecks[i]
+      if(w.end<=t){wrecks.splice(i,1);continue}
+      if(w.land&&t>=w.land&&!w.landed){
+        w.landed=true
+        blast({x:w.x+w.dx,y:w.y+w.dy,z:w.floor},w.r,t)
+      }
+    }
+    const listener=m.me
+    if(load){
+      if(listener.reload!==load.end||listener.slot!==load.slot||!listener.hp)load=null
+      else if(t>=load.end-load.duration*(1-[.215,.676,.807][load.index])){
+        sound('reload',listener,t,true)
+        if(++load.index===3)load=null
+      }
+    }
+    for(const s of m.traces||[]){
+      if(s.player||s.passed)continue
+      const f=segment(s.start,s.point,listener)
+      if(f<=0||f>=1||t<s.time+f*s.duration)continue
+      s.passed=true
+      const x=s.start.x+(s.point.x-s.start.x)*f,y=s.start.y+(s.point.y-s.start.y)*f
+      const z=s.start.z+(s.point.z-s.start.z)*f+s.drop*f*(1-f)
+      if(Math.hypot(listener.x-x,listener.y-y,altitude(listener)+1.5-z)<4)
+        sound('whizz',{x,y,z},t)
+    }
+  }
+  function shake(p,t){
+    let force=0
+    for(const e of events){
+      const age=t-e.time
+      if(age<0||age>.59||e.kind!=='blast'&&e.kind!=='dust')continue
+      const range=distance(p,e)
+      force+=clamp(1-range/(e.r*9),0,1)*Math.exp(-age*6)*(e.kind==='dust'?.36:1)
+    }
+    return Math.min(1,force)
+  }
+  return {events,sounds,wrecks,shot,blast,wreck,trace,advance,shake,reload,
+    tool(a,time,name){sound(name,a,time,true)}}
+}

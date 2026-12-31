@@ -1,0 +1,204 @@
+import {dist,deck,carrier} from './config.js'
+import {eye} from './combat.js'
+import {geometry,frame} from './geometry.js'
+import {pacific} from './pacific.js'
+import {island} from './island.js'
+import {soldier,teams} from './troops.js'
+import {vehicle} from './fleet-models.js'
+import {weaponModel} from './weapon-model.js'
+import {airborne,cockpit} from './air-art.js'
+import {ground,groundPitch,surface,altitude} from './elevation.js'
+import {seatPosition,trails} from './ballistics.js'
+import {stationModel} from './stations.js'
+import {zoomLens,handheld} from './optics.js'
+import {battlefield,wash} from './battle-art.js'
+import {daylight} from './shadows.js'
+import {placed,prop} from './equipment.js'
+
+const steel=0x667e84,white=0xfff9dd,gold=0xffbd41
+function boatArm(p){
+  const dx=Math.max(0,Math.abs(p.x-carrier.x)-145)
+  const dy=Math.max(0,Math.abs(p.y-carrier.y)-33)
+  return Math.max(4.1,Math.min(13,Math.hypot(dx,dy)-2))
+}
+function groundAt(o){
+  if(deck(o))return surface(o)+.191
+  if(Math.abs(o.x-100)<166&&Math.abs(o.y+350)<17)return surface(o)+.239
+  return surface(o)+.058
+}
+export function world({T,renderer,reduced}){
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,3900)
+  scene.add(camera)
+  scene.fog=new T.FogExp2(0xccebf4,.00105)
+  const sun=new T.DirectionalLight(0xffebc5,2.36)
+  sun.position.set(-620,690,370)
+  scene.add(sun,new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76))
+  const day=daylight(T,renderer,scene,sun)
+  const sea=pacific(T,scene,day),geo=geometry(T,scene,sea.tile,day)
+  geo.fixed(island)
+  const parts=geo.batch(scene,{box:6500,tube:1550,oval:1500,hull:640,armour:26,cabin:18,glazing:10,cone:110,wing:6,glow:600,streak:760,flame:72,shade:144,puff:580,ripple:64},true)
+  const {box,tube,oval}=parts
+  const weapon=weaponModel(T,camera,geo,reduced?.matches)
+  const instruments=cockpit(T,camera,geo)
+  const station=stationModel(T,camera,geo,reduced?.matches)
+  const lens=zoomLens(reduced?.matches)
+  let zoom=0
+  const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
+  function visible(o,r){
+    sphere.center.set(o.x,altitude(o)+1,-o.y);sphere.radius=r
+    return frustum.intersectsSphere(sphere)
+  }
+  function draw(m,chase,held,dt=1){
+    const me=m.me,v=me.v,t=m.t
+    const view=lens.update(me,chase,held,dt)
+    const {third}=view
+    zoom=view.zoom
+    camera.aspect=renderer.domElement.width/renderer.domElement.height
+    camera.fov=view.fov
+    camera.updateProjectionMatrix()
+    const bank=v?.air&&!me.seat?(third?v.chaseRoll:v.roll):0
+    camera.rotation.set(me.pitch,-me.yaw,-bank,'YXZ')
+    const origin=seatPosition(me)
+    camera.position.set(origin.x,eye(me),-origin.y)
+    if(me.drop&&third){
+      camera.rotation.x=Math.max(-1.21,Math.min(.15,me.pitch))
+      camera.translateZ(11+3*me.drop.inflation)
+      camera.position.y+=1.29+me.drop.inflation*1.6
+      camera.rotation.x-=.037
+    }else if(v?.air&&!me.seat&&third){
+      camera.translateZ(21)
+      camera.translateY(5.2)
+      camera.rotateX(-.15)
+      camera.position.y=Math.max(.85,camera.position.y)
+    }else if(v&&chase&&handheld(me)){
+      // Move a passenger above the crew, then lower to the seat as the
+      // weapon comes up. The saved camera choice survives aiming.
+      const length=v.type==='boat'?boatArm(origin):13
+      const pull=Math.max(0,1-zoom/.78)
+      camera.translateZ(length*pull*pull)
+      camera.position.y+=(2.7+length*.085)*pull
+      camera.rotation.x-=Math.atan2(2.24,length)*pull
+    }else if(v?.type==='boat'&&third){
+      // Shorten the chase arm near the raised carrier, extending smoothly
+      // as the boat leaves its slip.
+      const back=boatArm(origin)
+      camera.translateZ(back)
+      camera.position.y+=2.7+back*.085
+      camera.rotation.x-=Math.atan2(2.24,back)*(1-zoom)+.035*zoom
+    }else if(v&&third){
+      camera.translateZ(v.air?20:13)
+      camera.position.y=Math.max(1,camera.position.y+(v.air?5:3.8))
+      camera.rotation.x-=.15-.116*zoom
+    }
+    if(!reduced?.matches&&m.fx){
+      const force=m.fx.shake({x:me.x,y:me.y,z:eye(me)},t)*(1-.8*zoom)
+      camera.translateX(Math.sin(t*79)*force*.108)
+      camera.position.y+=Math.cos(t*64)*force*.125+(v?.ride?.heave||0)*(third?.78:.54)
+      camera.rotateZ(Math.sin(t*53)*force*.019+(v?.ride?.bank||0)*(third?.3:.17))
+    }
+    camera.position.y=Math.max(camera.position.y,ground(camera.position.x,-camera.position.z)+.36)
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    sea.update(camera,reduced?.matches?0:t,m.vehicles)
+    geo.begin()
+    for(const p of m.flags){
+      const color=p.owner==null?white:teams[p.owner]
+      const z=surface(p)
+      tube(p.x,p.y,z+6,.17,.17,12,steel)
+      oval(p.x,p.y,z+12,.29,.29,.29,gold)
+      for(let j=0;j<10;j++){
+        const phase=j*.73-(reduced?.matches?0:t*3)
+        box(p.x+.25+j*.494,p.y+.34*Math.sin(phase),z+10.52+.071*Math.cos(phase),.63,.09,2.66,color,-.45*Math.cos(phase))
+      }
+      if(dist(me,p)>480)continue
+      for(let i=0;i<48;i++){
+        const angle=i*Math.PI/24
+        const x=p.x+p.r*Math.sin(angle),y=p.y+p.r*Math.cos(angle)
+        box(x,y,ground(x,y)+.175,1.88,.244,.076,color,angle)
+      }
+    }
+    const detail=98+182*zoom
+    for(const b of m.vehicles){
+      if(!b.hp||b===v&&!third&&b.type!=='boat')continue
+      const d=dist(b,me)
+      const onScreen=visible(b,b.type==='boat'?24:12)
+      if(!onScreen&&(!day||d>(b.air?115+b.z*1.1:70)))continue
+      const fine=b.type==='tank'||b.type==='gunship'||b.type==='lift'
+      vehicle(parts,b,t,onScreen&&d<detail*(fine?1:1.7),groundAt(b),third?null:me,reduced?.matches)
+      if(onScreen&&d<166)wash(parts,b,t)
+    }
+    for(const a of m.units){
+      if(a.drop){
+        if(a!==me||third)airborne(parts,a,t)
+        continue
+      }
+      if(a===me||a.v||a.dead)continue
+      const d=dist(a,me)
+      if(d>600||(!day||d>53)&&!visible(a,2.5))continue
+      if(d<detail*1.6)parts.shade(a.x+.29,a.y+.16,groundAt(a),.99,2.08,1,0,1.075,groundPitch(a.x,a.y,1.075,2))
+      soldier(frame(parts,a,a.yaw,altitude(a)),a,t,d<detail)
+    }
+    for(const p of m.shots){
+      const yaw=Math.atan2(p.vx,p.vy)
+      const pitch=Math.atan2(p.vz,Math.hypot(p.vx,p.vy))
+      const age=t-p.start
+      if(p.thrown){
+        if(dist(me,p)<55){
+          parts.pose({x:p.x,y:p.y,z:p.z+.075,yaw},p.vz?age*13:0,age*4)
+          prop(parts,p.kind,false);parts.pose(null)
+        }else oval(p.x,p.y,p.z,.152,.152,.207,0x566242)
+        continue
+      }
+      const bomb=p.kind==='Bomb',shell=p.kind==='Cannon'||p.kind==='gl'
+      const size=bomb?2.13:shell?p.kind==='gl'?.15:.51:1.22
+      parts.pose({x:p.x,y:p.y,z:p.z,yaw},pitch)
+      const r=size*(shell?.33:.172)
+      tube(0,0,0,r,r,size*.75,bomb?0x536142:shell?gold:0xd4d6cc,0,Math.PI/2)
+      parts.cone(0,size*.47,0,r,r,size*.24,shell?0xd79e39:0x444e52,0,-Math.PI/2)
+      if(!shell){
+        for(const a of [0,Math.PI/2])box(0,-size*.34,0,r*2.33,size*.237,r*.142,steel,0,0,a)
+        tube(0,size*.28,0,r*1.031,r*1.031,size*.046,gold,0,Math.PI/2)
+        if(!bomb){
+          parts.glow(0,-.81,0,.48,1.72,.48,0xff8b32)
+          parts.streak(0,-.65,0,.117,.48,.117,0xfff1a2)
+          for(let j=1;j<=6;j++)parts.puff(0,-.7-j*.6,0,.24+j*.081,.51-j*.067,.28+j*.08,0xc3c3b9)
+        }
+      }
+      parts.pose(null)
+    }
+    for(const p of m.items){
+      if(m.fx&&p.kind==='flash')continue
+      if(m.fx&&p.kind==='smoke'){
+        const fade=Math.min(1,(p.end-t)*1.9)
+        for(let i=0;i<16;i++){
+          const a=i*2.4+t*.079,r=p.r*(i%4)*.174
+          parts.puff(p.x+Math.sin(a)*r,p.y+Math.cos(a)*r,p.z+p.r*(.25+.063*(i%8)),
+            p.r*1.59,.91*fade,p.r*1.5,i%2?0x9eadae:0xc3cccc)
+        }
+        continue
+      }
+      if(p.kind==='flash'||p.kind==='smoke'){
+        const flash=p.kind==='flash'
+        const r=flash?p.r*(1-(p.end-t)*2.3):p.r
+        if(flash)parts.glow(p.x,p.y,p.z+r*.33,r*3.3,r*3.3,r*3,0xff8132)
+        for(let i=0;i<7;i++){
+          const angle=i*2.4
+          oval(p.x+Math.sin(angle)*r*.35,p.y+Math.cos(angle)*r*.35,p.z+r*(.16+i*.072),
+            r*1.11,r*1.13,r*(.79+i*.072),flash?i%2?gold:0xed7139:i%2?0xa3b4b7:0xc4cdcc)
+        }
+      }else placed(parts,p,dist(me,p)<56)
+    }
+    if(m.fx)battlefield(parts,m)
+    const barrel=weapon(me,t,zoom,third,dt)
+    trails(parts,m,barrel)
+    instruments(v,third,me.seat)
+    station(me,t,third)
+    geo.end()
+    day?.render(camera,m)
+    renderer.render(scene,camera)
+    return view
+  }
+  return {draw,camera,shadowStats:day?.stats,get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
+    day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
+  }}
+}

@@ -1,0 +1,190 @@
+import {handheld,magnified} from './optics.js'
+import {flash} from './flash.js'
+import {angle,clamp} from './config.js'
+import {equipped} from './equipment.js'
+function ease(t,start,end){
+  const k=clamp((t-start)/(end-start),0,1)
+  return k*k*(3-2*k)
+}
+// Camera-local model. The reticle and all hit tests still use the world camera.
+export function weaponModel(T,camera,geometry,reduced){
+  const mount=new T.Group()
+  const tip=new T.Vector3()
+  camera.add(mount)
+  const parts=geometry.batch(mount,{box:90,tube:49,oval:24,hull:8,cone:6,blade:3,flame:2,glow:10,puff:12},true)
+  const {box,tube,oval,hull}=parts
+  const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097,glove=0x3a423b
+  const half=Math.PI/2
+  let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,previous,casings=[]
+  return (a,t,zoom,third,dt)=>{
+    mount.visible=handheld(a)&&(!a.v||!third)&&!a.drop&&!a.down&&!(zoom>.82&&magnified(a))&&!!a.ammo[a.slot]
+    if(!mount.visible){last=null;return}
+    if(a.slot>=3){
+      last=null
+      equipped(parts,mount,a,t,zoom,reduced)
+      return
+    }
+    const side=a.slot===1,long=!a.slot&&a.role===3,heavy=!a.slot&&a.role===2
+    const launcher=a.slot===2&&a.role===1,grenade=a.slot===2&&a.role===0
+    const age=a.firedSlot!=null&&a.firedSlot!==a.slot?Infinity:t-(a.fired??-10)
+    const kick=Math.max(0,1-age*9)*(reduced?.25:1)
+    const duration=a.ammo[a.slot]?.gun?.[7]
+    const phase=duration&&a.reload?clamp(1-(a.reload-t)/duration,0,1):0
+    const load=ease(phase,0,.2)-ease(phase,.82,1)
+    const reach=ease(phase,.035,.217)-ease(phase,.698,.895)
+    const pull=ease(phase,.22,.424)-ease(phase,.505,.679)
+    const rack=ease(phase,.72,.8)-ease(phase,.8,.868)
+    const moving=!reduced&&!a.v&&(a.input?.f||a.input?.r)
+    const walk=moving?Math.sin(t*(a.input.run?13:9)):0
+    if(last!==a||previous!==a.slot||dt>.3){
+      lagX=lagY=run=0;casings.length=0
+      yaw=a.yaw;pitch=a.pitch
+    }
+    last=a;previous=a.slot
+    const decay=Math.exp(-dt*14)
+    lagX=clamp((lagX+angle(a.yaw-yaw))*decay,-.16,.16)
+    lagY=clamp((lagY+a.pitch-pitch)*decay,-.11,.11)
+    yaw=a.yaw;pitch=a.pitch
+    const sprint=moving&&a.input.run&&!a.low&&!a.swim&&!a.prone&&!a.reload&&age>.18
+    run+=(Number(!!sprint)-run)*(1-decay)
+    const k=.43
+    mount.scale.setScalar(k)
+    const low=1-zoom,swing=zoom*low
+    const dip=run*low*(1-load),sway=reduced?0:low*(1-load)
+    const hip=-.23+.006*walk*walk+.016*kick+.064*load
+    const aimed=-(side?.079:launcher?.132:.118)+.003*kick
+    mount.position.set(((.162*Math.min(1,camera.aspect)+walk*.008)*low+(launcher?.068:0)*zoom+.103*dip+.053*load-.139*lagX*sway)*k,
+      (hip*low+aimed*zoom-.055*swing-.049*dip-.114*lagY*sway)*k,((-.265+.035*kick)*low+(-.333+.022*kick)*zoom-.101*load)*k)
+    mount.rotation.set((.035+kick*.041)*low+kick*.009*zoom+.168*load-.18*dip-.28*lagY*sway,
+      .104*low+.189*load+.49*dip+.34*lagX*sway,.012*low+.108*swing-.76*load-.29*dip,'YXZ')
+    const sleeve=a.team?0x537280:0x998057
+    const end=side?.37:long?.96:heavy?.89:.792
+    const grip=side?.198:.371
+    const well=side?.089:heavy?.205:.187
+    const dx=-.082*pull,dy=.062*pull,dz=-.314*pull
+    const bolt=.061*rack+.042*kick
+    if(duration){
+      const w=heavy?.166:side?.055:.074,l=heavy?.201:side?.071:.108
+      const h=heavy?.154:side?.153:long?.127:.206
+      const x=dx-(heavy?.018:0),y=well+dy,z=dz-.046-h*.5
+      box(x,y,z,w,l,h,heavy?0x53563d:gun)
+      box(x,y,z-h*.5,w+.008,l+.009,.018,black)
+      for(let i=-1;i<=1;i++)box(x-w*.5,y+l*.22*i,z,.008,l*.084,h*.78,rail)
+      if(pull>.1)tube(x,y,z+h*.5,.018,.018,l*.85,0xebbb68,0,half)
+    }
+    // Cuff and support hand. Use a wrapped thumb and four padded knuckles.
+    parts.pose({x:dx-.024*reach+.051*rack,y:dy+(well-grip)*reach-.193*rack,z:dz-.079*reach+.093*rack,yaw:0})
+    oval(-.16,grip-.158,-.139,.124,.46,.142,sleeve,.57,.24)
+    tube(-.099,grip-.081,-.112,.132,.132,.097,glove,.48,1.29)
+    oval(-.072,grip,-.045,.112,.19,.135,glove)
+    for(let j=0;j<4;j++){
+      oval(-.034,grip+.072-j*.033,-.074,.139,.044,.059,black)
+      oval(-.079,grip+.069-j*.033,-.057,.054,.039,.058,glove)
+    }
+    oval(-.067,grip-.021,.001,.052,.137,.057,glove,-.14,-.24)
+    parts.pose(null)
+    if(launcher){
+      const paint=a.aa?0x636e6f:a.team?0x81724f:0x596644
+      tube(0,.293,0,.151,.151,.924,paint,0,half)
+      for(const j of [-.023,.029,.61,.722])tube(0,j,0,.174,.174,.045,black,0,half)
+      for(const j of [.053,.577,.691])tube(0,j,0,.163,.163,.018,a.aa?0x79bfd3:0xe2b34c,0,half)
+      for(let i=0;i<6;i++)box(0,.42+i*.024,.074,.062,.011,.018,rail)
+      box(.056,.23,.056,.037,.269,.028,black)
+      box(.034,.218,.072,.045,.128,.012,0xe2dbb3)
+      for(let i=0;i<5;i++)box(.034,.18+i*.014,.079,.032,.005,.004,black)
+      box(-.06,.236,-.072,.09,.131,.132,paint)
+      if(a.aa){
+        tube(.108,.35,.016,.083,.083,.52,gun,0,half)
+        tube(.108,.088,.016,.069,.069,.014,0x44949f,0,half)
+        for(let i=0;i<4;i++)tube(.108,.132+i*.015,.016,.092,.092,.009,black,0,half)
+      }
+      box(-.068,.221,.074,.073,.258,.076,gun)
+      tube(-.068,.18,.132,.086,.086,.197,black,0,half)
+      for(let i=0;i<4;i++)tube(-.068,.09+i*.017,.132,.095,.095,.009,rail,0,half)
+      tube(-.068,.188,.189,.049,.049,.05,gun)
+      tube(-.068,.078,.132,.068,.068,.01,0x276274,0,half)
+      oval(-.083,.069,.142,.027,.008,.013,0x87d3d2)
+    }else{
+      const shell=a.team?0x394e53:0x444e50
+      hull(0,.113,-.018,.098,side?.202:.38,.111,shell)
+      box(0,.144-(side?bolt:0),.016,.083,side?.269:.424,.068,gun)
+      box(-.045,.165,.014,.009,.174,.034,black)
+      for(let j=0;j<4;j++)box(-.052,.119+.023*j-bolt,.019,.009,.011,.018,rail)
+      if(!side)box(-.067,.153-bolt,.019,.044,.027,.019,metal)
+      if(!side){
+        tube(0,.439,0,.093,.093,.327,black,0,half)
+        for(let j=0;j<11;j++){
+          tube(0,.306+j*.024,0,.101,.101,.014,gun,0,half)
+          box(0,.303+j*.025,.054,.064,.015,.013,rail)
+        }
+        if(grenade||heavy)tube(0,.444,-.061,.087,.087,.355,gun,0,half)
+        if(grenade){
+          const slide=.076*Math.sin(Math.PI*Math.min(1,age/.78))
+          for(let j=0;j<8;j++)tube(0,.359+.026*j+slide,-.071,.116,.116,.019,black,0,half)
+          for(const y of [.596,.646])tube(0,y+slide,-.071,.122,.122,.023,rail,0,half)
+          box(-.078,.281,.107,.018,.03,.204,gun)
+          for(let i=0;i<5;i++)box(-.078,.261,.056+i*.031,.046,.008,.006,0xecc776)
+          for(const s of [-1,1])box(.059*s,.344,-.026,.018,.189,.076,rail)
+        }
+        tube(0,(end+.549)/2,0,.043,.043,end-.549,rail,0,half)
+        tube(0,end-.024,0,.061,.061,long?.168:.084,black,0,half)
+        for(let j=0;j<4;j++)tube(0,end-.054+j*.017,0,.064,.064,.008,gun,0,half)
+        for(let j=0;j<12;j++)box(0,.019+j*.023,.056,.071,.014,.017,j%3?gun:rail)
+        if(low>.01){
+          box(0,.563,.079-.082*zoom,.027,.025,.062,black)
+          for(const s of [-1,1])box(s*.021,.561,.101-.082*zoom,.009,.018,.052,gun,0,0,-s*.18)
+        }
+      }
+      if(long){
+        box(0,.198,.071,.066,.153,.054,black)
+        tube(0,.222,.12,.092,.092,.301,gun,0,half)
+        for(const j of [.079,.163,.258,.364])tube(0,j,.12,.111,.111,.034,black,0,half)
+        tube(0,.057,.12,.082,.082,.01,0x256275,0,half)
+        oval(-.012,.049,.139,.033,.008,.012,0x68adbb)
+        tube(0,.196,.184,.047,.047,.054,black)
+      }else if(side){
+        for(const s of [-1,1])box(.024*s,.049,.059,.017,.023,.025,black)
+        box(0,.256,.063,.011,.017,.023,metal)
+      }else{
+        // Open reflex frame with recessed screws and a coated front edge.
+        hull(0,.143,.075,.105,.147,.036,black)
+        for(const s of [-1,1]){
+          box(s*.046,.168,.118,.014,.05,.073,gun,0,0,s*.11)
+          box(s*.039,.144,.117,.004,.005,.059,0x72b1af,0,0,s*.11)
+          tube(s*.036,.066,.073,.014,.014,.019,metal,0,half)
+          box(s*.035,.059,.073,.008,.002,.003,black)
+          box(s*.056,.144,.106,.011,.046,.064,rail,0,0,s*.11)
+          tube(s*.051,.121,.111,.009,.009,.013,metal,0,half)
+          box(s*.051,.113,.111,.006,.002,.002,black)
+        }
+        box(0,.168,.155,.093,.048,.013,gun)
+        box(0,.144,.161,.091,.005,.004,metal)
+      }
+    }
+    const size=side?.33:launcher?.84:heavy?.69:.58
+    const height=grenade?-.071:0,muzzle=grenade?.665:launcher?.755:end
+    if(!reduced&&duration&&age>=0&&age<.13&&casings.at(-1)!==a.fired)casings.push(a.fired)
+    while(casings.length&&(t-casings[0]>.43||casings.length>6))casings.shift()
+    for(const start of casings){
+      const u=t-start
+      const x=.058+u*1.47,y=.161-u*.39,z=.028+u*(1.51-7.28*u)
+      tube(x,y,z,.018,.018,side?.032:.059,0xe3ae51,u*42,u*21,u*18)
+    }
+    if(!reduced&&age>=.032&&age<.54)for(let j=0;j<4;j++){
+      const u=age-.032-j*.042
+      if(u>0)parts.puff(.14*u*Math.sin(j+3*age),end+.086+u*.48,height+u*.34,
+        .061+u*.38,(.38-.59*u)*(1-.67*zoom),.082+.54*u,0xc3c8bf)
+    }
+    if((launcher||grenade)&&age>=0&&age<.67){
+      for(let i=0;i<9;i++){
+        const u=age/.67,d=age*(.16+i*.12),r=(launcher?.22:.143)+u*.46
+        parts.puff(d*Math.sin(i*2.4),muzzle+.131+d,height+d*Math.cos(i*2.4)+u*.18,r,(1-u)*.84,r*.81,0xd7cdb6)
+      }
+    }
+    flash(parts,0,muzzle+.047,height,size*(reduced?.45:1-.36*zoom),age,a.fired)
+    if(zoom<.5&&t-a.fired<.055){
+      mount.localToWorld(tip.set(0,height,-end-.05))
+      return {x:tip.x,y:-tip.z,z:tip.y}
+    }
+  }
+}

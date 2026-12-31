@@ -1,0 +1,313 @@
+import {road,carrier,dist,rules,classes} from './config.js'
+import {fleet,guns,crew,pendingPad} from './vehicles.js'
+import {weapon,reticlePoint} from './combat.js'
+import {surface as groundLevel,altitude} from './elevation.js'
+import {seatedView,machineGun,seatFov} from './stations.js'
+import {stationDisplay} from './station-displays.js'
+import {handheld,optics} from './optics.js'
+export const red='#ff7764',blue='#64bafa',gold='#ffce60',white='#f3faf7'
+export const side=t=>[red,blue][t]||white
+export const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(Math.max(n,0)).padStart(2,'0')).join(':')
+function surface(canvas){
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
+  const c=canvas.getContext('2d')
+  c.clearRect(0,0,w,h)
+  return {c,w,h}
+}
+function label(c,text,x,y,color=white,size=13,align='center'){
+  c.fillStyle=color;c.font='bold '+size+'px Arial, sans-serif';c.textAlign=align;c.textBaseline='middle'
+  c.fillText(text,x,y)
+}
+function fill(c,x,y,w,h,color='#071d29df'){
+  c.fillStyle=color;c.fillRect(x,y,w,h)
+}
+export function chart(canvas,m,team,selected,route){
+  const {c,w,h}=surface(canvas)
+  return map(c,m,team,selected,w,h,false,route)
+}
+function map(c,m,team,selected,w,h,mini,route){
+  const a=m.me,s=mini?.32:Math.min(w/1780,(h-75)/1320)
+  const X=x=>w/2+(x-(mini?a.x:-125))*s,Y=y=>h/2-(y-(mini?a.y:98))*s-(mini?0:9)
+  fill(c,0,0,w,h,'#0c303e')
+  for(let i=-2200;i<=2200;i+=200){
+    fill(c,X(i),0,1,h,'#40758255');fill(c,0,Y(i),w,1,'#40758255')
+  }
+  c.lineCap=c.lineJoin='round'
+  for(const [width,color] of [[202,'#155464'],[172,'#468785'],[150,'#c4bd90'],[126,'#5a8269'],[5,'#ced2ad']]){
+    c.beginPath();c.lineWidth=Math.max(1,width*s);c.strokeStyle=color
+    for(const p of road)c.lineTo(X(p.x),Y(p.y))
+    c.stroke()
+  }
+  fill(c,X(carrier.x-145),Y(carrier.y+33),290*s,66*s,'#90a5a6')
+  fill(c,X(-62),Y(-336),325*s,25*s,'#163943')
+  const routes=selected===carrier&&!m.t?['F','A']:selected&&route?[route]:[]
+  for(const id of routes){
+    const dest=m.flags.find(p=>p.id===id)
+    c.save();c.strokeStyle=id===route?gold:'#e6a596';c.lineWidth=id===route?2.5:1.5;c.setLineDash([5,6])
+    c.beginPath();c.moveTo(X(selected.x),Y(selected.y));c.lineTo(X(dest.x),Y(dest.y));c.stroke()
+    if(id===route){
+      c.setLineDash([]);c.beginPath();c.arc(X(dest.x),Y(dest.y),21,0,Math.PI*2);c.stroke()
+    }
+    c.restore()
+  }
+  if(!mini){
+    label(c,'N',w-25,22);label(c,'↑',w-25,45,white,22)
+    label(c,'LAGOON',X(-220),Y(160),'#6babb3',15)
+    fill(c,w-200*s-20,h-25,200*s,2,white);label(c,'200 m',w-100*s-20,h-38)
+  }
+  for(const v of m.vehicles)if(v.hp&&(crew(v)==null||crew(v)===team||v.mark>m.t))fill(c,X(v.x)-3,Y(v.y)-3,6,6,crew(v)==null?white:side(crew(v)))
+  for(const b of m.units)if((b.hp||b.down)&&(b.team===team||b.mark>m.t))fill(c,X(b.x)-2,Y(b.y)-2,4,4,b===a?gold:side(b.team))
+  const hits=[]
+  for(const p of [carrier,...m.flags]){
+    const x=X(p.x),y=Y(p.y),r=mini?9:14
+    hits.push({x,y,p})
+    c.save();c.translate(x,y);c.rotate(.785)
+    fill(c,-r,-r,2*r,2*r,side(p.owner));fill(c,2-r,2-r,2*r-4,2*r-4,'#0b2330')
+    if(selected?.id===p.id){c.lineWidth=2;c.strokeStyle=gold;c.strokeRect(-r-4,-r-4,2*r+8,2*r+8)}
+    c.restore()
+    label(c,p.id,x,y,white,mini?10:14)
+    if(!mini){
+      fill(c,x-39,y+22,78,20);label(c,p.name,x,y+32,white,12)
+    }
+  }
+  if(a.hp&&(mini||m.t>0)){
+    c.save();c.translate(X(a.x),Y(a.y));c.rotate(a.yaw)
+    c.fillStyle=gold;c.beginPath();c.moveTo(0,-10);c.lineTo(6,7);c.lineTo(-6,7);c.fill();c.restore()
+  }
+  return hits
+}
+export function objective(m){
+  const a=m.me,v=a.v
+  const driver=v?.seats[0]
+  if(v?.route&&(v.type==='boat'||!v.landed&&m.t<55))return m.flags.find(p=>p.id===v.route)
+  if(!v&&a.landing&&m.t<55&&a.landing.owner!==a.team)return a.landing
+  const lead=driver||a
+  return m.orders[lead.team][lead.squad].p
+}
+export function nextVehicle(m,goal){
+  let next
+  for(const v of m.vehicles){
+    if(v.base.owner!==m.team||!pendingPad(v))continue
+    const priority=v.base===goal?0:v.base===m.flags[2]&&v.air?1:2
+    if(!next||priority<next.priority||priority===next.priority&&v.ready<next.v.ready)
+      next={v,priority}
+  }
+  if(!next)return ''
+  const {v}=next
+  const status=v.blocked?'Pad blocked':Math.ceil(Math.max(0,v.ready-m.t))+'s'
+  return v.base.id+'  /  '+fleet[v.type][m.team]+'  ·  '+status
+}
+function orderPanel(c,m,p,r,h,compact){
+  const x=12,y=h-r-20,width=compact?164:204
+  const action=p.owner===m.team?'HOLD':'TAKE',timer=nextVehicle(m,p)
+  const top=y-(timer?68:47)
+  fill(c,x,top,width,y-top)
+  fill(c,x,top,3,22,side(p.owner))
+  label(c,action+' '+p.id+'  '+p.name,x+9,top+12,gold,compact?11:13,'left')
+  label(c,Math.round(dist(m.me,p))+' m',x+width-7,top+12,white,11,'right')
+  label(c,'RED  '+p.count[0],x+9,top+34,red,11,'left')
+  label(c,'BLUE  '+p.count[1],x+width-7,top+34,blue,11,'right')
+  if(timer){
+    fill(c,x+6,top+45,width-12,1,'#345058')
+    label(c,timer,x+9,top+56,white,11,'left')
+  }
+}
+function instruments(c,w,h,a,third){
+  const v=a.v,compact=w<870||h<520
+  const mint='#9effda',deg=180/Math.PI
+  const heading=(Math.round(v.yaw*deg)%360+360)%360
+  const nose=Math.round(v.pitch*deg),bank=Math.round(v.roll*deg)
+  const cx=w*.5,cy=h*.5
+  c.save()
+  c.shadowBlur=2;c.shadowColor='#03282a'
+  fill(c,cx-104,76,208,24,'#092830be')
+  label(c,'HDG '+String(heading).padStart(3,'0')+'°    P '+nose+'°    R '+bank+'°',cx,88,mint,12)
+  if(!compact){
+    // Fixed ticks show the target axis. The ladder follows the horizon.
+    c.save();c.translate(cx,cy-(third?h*.104:0));c.rotate(-(third?v.chaseRoll:v.roll))
+    for(let i=-90;i<=90;i+=10){
+      const y=(v.pitch*deg-i)*h*.012
+      if(Math.abs(y)>h*.146)continue
+      for(const s of [-1,1]){
+        const x=s*57
+        fill(c,x,y,s*(i?29:46),1.5,mint)
+        fill(c,x,y,1.5,i<0?-4:4,mint)
+        if(i)label(c,String(i),s*102,y,mint,10)
+      }
+    }
+    c.restore()
+    const offset=Math.min(w*.24,282)
+    for(const s of [-1,1]){
+      const x=cx+s*offset
+      fill(c,x-39,cy-16,78,32,'#08202acf')
+      label(c,s<0?Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h':Math.round(v.z)+' m',x,cy,mint)
+      label(c,s<0?'SPEED':'ALT',x,cy-28,mint,11)
+      for(let j=-5;j<=5;j++)if(Math.abs(j)>1)fill(c,x-s*40,cy+j*14,-s*(j%2?8:15),1.5,mint)
+    }
+  }
+  c.restore()
+  if(v.type!=='jet')return
+  const width=compact?Math.min(315,w-22):Math.min(448,w-500)
+  const top=compact?h-198:h-83,left=cx-width/2
+  const names=compact?['GUN','AAM','BOMB','RKT','TOW']:['GATLING','AAM','BOMB','ROCKETS','TOW']
+  fill(c,left,top,width,compact?35:70)
+  guns(a).forEach((name,i)=>{
+    const size=width/5,x=left+size*i,selected=i===a.mount
+    if(selected)fill(c,x+1,top+1,size-2,32,mint)
+    label(c,(i+1)+' '+names[i],x+size/2,top+17,selected?'#062c31':white,compact?10:11)
+  })
+  if(!compact)label(c,'SPACE Fire   ·   E Bail out   ·   C View   ·   X Flares',cx,top+52,white,12)
+}
+function descentPanel(c,w,h,a){
+  const open=a.drop.open,width=Math.min(360,w-22),x=(w-width)/2,y=h-(w<850?204:103)
+  fill(c,x,y,width,72)
+  fill(c,x,y,4,72,open?'#77dfbc':gold)
+  label(c,open?'PARACHUTE   /   WASD Steer':'FREEFALL   /   SPACE Open parachute',w/2,y+21,open?'#77dfbc':gold,14)
+  label(c,'ALT '+Math.ceil(a.z)+' m     '+(a.vz>0?'↑':'↓')+' '+Math.abs(a.vz).toFixed(1)+' m/s     C View',w/2,y+49,white,13)
+}
+export function hud(canvas,m,big,third,camera,T,zoom){
+  const {c,w,h}=surface(canvas),a=m.me,t=m.t,v=a.v,x=w/2,y=h/2
+  if(big){
+    map(c,m,a.team,null,w,h,false);return
+  }
+  const compact=w<720,r=compact?104:Math.min(194,h*.29)
+  const lens=a.slot<3||a.slot===5&&a.role===3
+  const sight=handheld(a)&&zoom>.6&&lens&&!a.down&&!a.drop
+  const interior=!third&&seatedView(a)
+  const optic=interior&&(v.type==='tank'||v.type==='gunship'&&a.seat||machineGun(a))
+  if(interior)stationDisplay(c,a,w,h,t)
+  if(handheld(a)&&zoom>0&&lens)optics(c,a,w,h,zoom)
+  c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip();map(c,m,a.team,null,r,r,true);c.restore()
+  orderPanel(c,m,objective(m),r,h,compact)
+  const jet=v?.type==='jet'
+  let crossX=x,crossY=y
+  const vec=new T.Vector3()
+  const bomb=jet&&weapon(a)==='Bomb'
+  if(v&&(third&&!sight||bomb)&&weapon(a)){
+    const point=reticlePoint(m,a)
+    vec.set(point.x,point.z,-point.y).project(camera)
+    if(vec.z<=1&&Number.isFinite(vec.x+vec.y)){
+      crossX=x*(1+vec.x)
+      crossY=y*(1-vec.y)
+    }
+    if(!bomb&&point.vehicle&&Math.hypot(dist(a,point),point.z-altitude(a))<10){
+      fill(c,crossX-58,crossY-39,116,19)
+      label(c,'LINE BLOCKED',crossX,crossY-29,gold,11)
+    }
+    if(bomb){
+      const outside=vec.z>1||Math.abs(vec.x)>.94||Math.abs(vec.y)>.91
+      if(outside){
+        crossX=x;crossY=h*.678
+        label(c,'IMPACT OUT OF VIEW',x,crossY,gold,12)
+      }else{
+        c.strokeStyle='#98fbd3';c.lineWidth=1.6
+        c.beginPath();c.arc(crossX,crossY,13,0,Math.PI*2);c.stroke()
+        label(c,'IMPACT',crossX,crossY+24,'#98fbd3',11)
+      }
+    }
+  }
+  if(zoom>0&&v&&!handheld(a)){
+    const factor=Math.tan((third?72:seatFov(a))*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)
+    c.save();c.globalAlpha=zoom
+    if(!optic)for(const s of [-1,1])for(const k of [-1,1]){
+      const dx=crossX+s*53,dy=crossY+k*33
+      fill(c,dx,dy,-s*12,1.6,'#94f8cf')
+      fill(c,dx,dy,1.6,-k*10,'#94f8cf')
+    }
+    fill(c,crossX+63,crossY+22,46,20)
+    label(c,factor.toFixed(1)+'×',crossX+86,crossY+32,'#94f8cf',11)
+    c.restore()
+  }
+  fill(c,x-147,10,294,61)
+  for(const team of [0,1]){
+    const dx=team?1:-1
+    label(c,Math.max(0,Math.ceil(m.tickets[team])),x+dx*103,29,m.loss[team]&&t%1<.45?white:side(team),21)
+    fill(c,x+dx*45,42,dx*m.tickets[team]*.19,3,side(team))
+  }
+  label(c,clock(rules.time-t),x,29,white,17)
+  for(const p of m.flags)label(c,p.id,x+(p.i-2.5)*30,57,side(p.owner),15)
+  if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{fill(c,w-162,18+i*23,150,22);label(c,e.msg,w-88,29+i*23)})
+  const occupied=[]
+  function marker(p,text,color,z){
+    vec.set(p.x,z+groundLevel(p),-p.y).project(camera)
+    if(vec.z>1||vec.z<0||Math.abs(vec.x)>.97)return
+    const px=x*(1+vec.x),py=y*(1-vec.y)
+    if(interior&&(py>h*.69||py<Math.max(168,h*.255)||Math.abs(vec.x)>(optic?.595:.698)))return
+    if(Math.abs(px-crossX)<(text.length>1?82:25)&&Math.abs(py-crossY)<(text.length>1?40:23))return
+    if(py<75&&Math.abs(px-x)<180||py>h-r-90&&px<240)return
+    if(text.length>1){
+      if(occupied.some(pos=>Math.abs(pos.x-px)<70&&Math.abs(pos.y-py)<19))return
+      occupied.push({x:px,y:py})
+      fill(c,px-34,py-9,68,18,'#071d29ba')
+    }
+    label(c,text,px,py,color,12)
+  }
+  for(const p of [carrier,...m.flags])if(dist(p,a)>20)marker(p,p.id+'  '+Math.round(dist(p,a))+'m',side(p.owner),16)
+  for(const b of m.units)if(b!==a&&!b.dead&&(!b.v||b.v!==v&&b.v.seats.find(Boolean)===b)&&(b.team===a.team||b.mark>t)&&dist(a,b)<400)marker(b,b.down?'✚':'◆',side(b.team),b.z+2.4)
+  for(const b of m.vehicles)if(b.hp&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],side(b.model),b.z+5)
+  const p=m.flags.find(p=>dist(a,p)<p.r)
+  if(p&&!v?.air&&!a.drop){
+    fill(c,x-85,80,170,38);label(c,p.id+' '+p.name+'   '+p.count.join(' / '),x,95)
+    fill(c,x,109,78*p.bar,4,side(Number(p.bar>0)))
+  }
+  if(a.hit>t){
+    c.save();c.translate(x,y);c.rotate(a.from-a.yaw);fill(c,-23,-76,46,7,red);c.restore()
+  }
+  c.shadowBlur=0
+  if(v?.air&&!a.seat)instruments(c,w,h,a,third)
+  if(a.drop)descentPanel(c,w,h,a)
+  // The scope already has its own centre lines. Use the Hankou reticle
+  // everywhere else, preserving the third-person vehicle aim projection.
+  const hit=a.confirm>t
+  if(a.hp&&!a.drop&&(hit||!sight&&!optic&&!bomb)){
+    c.save()
+    c.translate(Math.round(crossX),Math.round(crossY))
+    if(hit)c.rotate(Math.PI/4)
+    c.shadowColor='#071129';c.shadowBlur=2
+    for(let arm=0;arm<4;arm++){
+      fill(c,3,-1,7,2,hit?'#ff693f':'#78ffd6')
+      c.rotate(Math.PI/2)
+    }
+    c.restore()
+  }
+  const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold Space to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! X Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · E to exit':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
+  if(warn){fill(c,x-120,y-68,240,28);label(c,warn,x,y-54,gold)}
+  const item=a.ammo[a.slot],ammo=guns(a)?v.ammo[weapon(a)]??'∞':item.left===Infinity?'∞':item.left+(item.gun?' / '+item.reserve:'')
+  const bx=w-(compact?196:252)
+  if(v){
+    const slots=guns(a)
+    if(!v.air&&slots?.length){
+      const slotWidth=(w-bx-12)/slots.length
+      slots.forEach((name,i)=>{
+        const left=bx+i*slotWidth,active=a.mount===i
+        fill(c,left,h-156,slotWidth-1,24,active?'#9ae7ce':'#071d29df')
+        label(c,(i+1)+'  '+name.toUpperCase(),left+slotWidth*.5,h-144,active?'#0c292a':white,11)
+      })
+    }
+    const status=Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   ALT '+Math.round(v.z)+' m   X ×'+v.flares:'')
+    fill(c,bx,h-130,w-bx-12,23);label(c,status,bx+14,h-118,white,12,'left')
+    if(jet){
+      fill(c,bx,h-154,w-bx-12,23)
+      label(c,'THR '+Math.round(v.throttle*100)+'%',bx+14,h-142,gold,12,'left')
+      fill(c,bx+84,h-145,w-bx-112,5,'#39515b')
+      fill(c,bx+84,h-145,(w-bx-112)*v.throttle,5,gold)
+    }
+  }
+  fill(c,bx,h-106,w-bx-12,94)
+  label(c,v?fleet[v.type][v.model]+'   '+v.seats.map((b,i)=>b===a?'◆':b?'●':'○').join(' '):classes[a.role]+'  /  '+(a.slot+1),bx+14,h-86,white,13,'left')
+  label(c,a.reload?'Reloading':weapon(a)||'Driver',bx+14,h-60,gold,15,'left')
+  label(c,weapon(a)?String(ammo):'',w-24,h-60,white,16,'right')
+  const hp=Math.ceil(v?v.hp:a.hp)
+  fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')
+  if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
+    const near=m.vehicles.find(b=>b.hp&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
+    const hint=v?.type==='tank'?(a.seat?'Hold RMB Zoom · F1 Drive · C View · E Exit':'1 / 2 Weapon · Hold RMB Zoom · F2 HMG · C View'):
+      v?.air?(!a.seat?(v.type==='lift'?'W/S Lift · Arrows Tilt · F2/F3 Gunner · X Flares':'W/S Lift · Arrows Tilt · Space Fire · X Flares'):
+      guns(a)?.length?(guns(a).length>1?'1 / 2 Weapon · Space Fire · F1 Pilot · E Bail out':'Space Fire · F1 Pilot · E Bail out'):'F1 Pilot · F2/F3 Gunner · E Bail out'):
+      v?.type==='boat'?(a.seat===0?'Drive · F2 Gunner · F3–F6 Passenger · E Exit':a.seat===1?'GPMG · Hold RMB Zoom · C View · E Exit':'LMB Fire · RMB Aim · C View · E Exit'):
+      v?'E Exit · F1–F6 Seat · C View · Hold RMB Zoom':near?'E Enter '+fleet[near.type][near.model]:'Shift Sprint · 1–7 Gear · M Map · Esc Pause'
+    fill(c,x-164,h-46,328,28);label(c,hint,x,h-32)
+  }
+}
+function crewPresent(v){return v.seats.some(Boolean)}

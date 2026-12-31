@@ -1,5 +1,25 @@
 # 3D scene interface
 
+Global Action sights and gear · The game projects impacts through its own camera and draws handheld equipment, placed gear, rockets and grenades with its existing model batches. The equipment preview is development-only. No host interface or dependency change.
+
+Global Action northwest landing · The carrier, its aircraft and four RIBs moved together. Red can deploy on either the A or F route. The lazy game owns its Web Audio context, local WebGL2 depth target and instanced effects. Pausing silences the sound and returning to the desktop releases the resources. The shared renderer's shadow settings, scene contract and homepage loader are unchanged.
+
+Global Action vehicle views and zoom · Added articulated tank and helicopter models, crew views, optical glass and an animated field of view inside the existing lazy game. Ground mounts and the RIB use number keys for weapon selection and held RMB for zoom. Aircraft keep their prior input. The renderer, timing, motion preference and release hooks are unchanged.
+
+Global Action terrain and handling · The game owns the raised carrier, shared island height grid, sights, firing effects and helicopter cockpit. The game now listens for each mouse button independently. Up pitches the nose down and Down pitches it up on both jets and helicopters. No host API or dependency change. All additions stay behind the existing Wuhan launcher import.
+
+Global Action flight · The fighter uses the keyboard for throttle, yaw, pitch, roll and weapon selection. Space fires in the jet. After E to bail out, a fresh Space press deploys the parachute. All controls and visuals remain local to the game. No host API change.
+
+Global Action visuals · The game owns its ocean, sky, instanced models and camera-mounted weapons. These assets load with the game, use the existing renderer and are disposed on exit. The local global-art.html review is independent of the launcher. No host API change.
+
+Global Action airfield defense · The game coordinates C defenders, relief and pilot staging per match. The Wuhan launcher, player controls and host API are unchanged. Handoff traces run in the Node observer only.
+
+Global Action P0/P1 · The Wuhan launcher still loads the game on demand. Blue deployments reserve seats on existing D vehicles. The HUD adds the current order and vehicle timers. Node-only diagnostics are outside the browser module graph. No host API change.
+
+Global Action · Blue now deploys at D only. The game handles pointer lock and its hover fallback within the cafe session and releases the cursor on pause, redeployment and exit. No host API change.
+
+Global Action · The Wuhan internet cafe desktop dynamically imports a separate Wake Island conquest game on launch. It owns its scene and input lifetime, shares the renderer and uses the existing suspend, quit and leave hooks. No change to the host API.
+
 H04 · Preview plaza sculptures now switch mesh detail with camera distance. No host API change.
 
 H04 · Wuhan Plaza adds a two-level atrium with powered escalators in the preview. Standard V2 and host API unchanged.

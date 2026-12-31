@@ -1,0 +1,183 @@
+import {flash} from './flash.js'
+import {clamp} from './config.js'
+
+const dark=0x1c2529,iron=0x384448,rubber=0x242b29,rim=0x767e76,steel=0x909993
+const glass=0x133540,glint=0x67b7bd,brass=0xd39d49,half=Math.PI/2,sides=[-1,1]
+
+function tracks(p,v,s,near,paint,trim){
+  const {tube,box}=p,x=s*1.51
+  // The bottom run moves rearwards in hull space. Each belt travels a
+  // different distance in a turn, even when the tank pivots on the spot.
+  const travel=v.travel-x*v.yaw
+  const wheel=(x,y,h,d,depth,c)=>tube(x,y,h,d,d,depth,c,0,0,half)
+  box(x,0,.61,.78,5.48,1.08,rubber)
+  for(const j of sides)wheel(x,j*2.74,.61,1.08,.78,rubber)
+  if(!near)return
+  const r=.548,span=5.48,loop=span*2+2*Math.PI*r,count=48
+  for(let i=0;i<count;i++){
+    let u=(loop*i/count-travel)%loop
+    if(u<0)u+=loop
+    const opposite=u>loop/2
+    if(opposite)u-=loop/2
+    const angle=clamp((u-span)/r,0,Math.PI)
+    const flip=opposite?-1:1
+    const y=flip*(Math.min(u,span)-span/2+r*Math.sin(angle))
+    const z=.61-flip*r*Math.cos(angle)
+    // The skirts completely conceal the return run.
+    if(z>1&&Math.abs(y)<2.72)continue
+    box(x,y,z,.846,.267,.104,i%3?iron:0x434b4b,0,angle)
+    box(x,y+.056*flip*Math.sin(angle),z-.056*flip*Math.cos(angle),.609,.178,.05,rubber,0,angle)
+  }
+  const n=v.model?6:7
+  for(let i=0;i<n;i++){
+    const y=(i-(n-1)/2)*4.54/(n-1),d=v.model?.861:.734
+    wheel(s*1.903,y,.51,d,.11,dark)
+    wheel(s*1.956,y,.51,d*.84,.092,trim)
+    wheel(s*2.007,y,.51,d*.63,.046,paint)
+    wheel(s*2.04,y,.51,d*.31,.06,iron)
+    box(s*2.079,y,.51,.016,.14,.046,rim,0,travel*2/d)
+  }
+  for(const j of sides){
+    wheel(s*1.927,2.867*j,.716,.65,.126,iron)
+    wheel(s*1.994,2.867*j,.716,.476,.081,rim)
+    wheel(s*2.04,2.867*j,.716,.303,.081,trim)
+  }
+}
+
+function commander(p,v,t,bodyYaw,color,near){
+  const gunner=v.seats[1],yaw=gunner?gunner.yaw-bodyYaw:0
+  const age=t-gunner?.fired,slide=Math.max(0,1-age*9)*.07||0
+  p.tube(.65,-.52,2.672,1.02,1.02,.173,iron)
+  p.tube(.65,-.52,2.78,.899,.899,.121,color)
+  p.joint(.65,-.52,2.875,yaw,0,0,()=>{
+    p.box(0,.1,.068,.36,.48,.304,dark)
+    p.box(.159,.24,.12,.189,.27,.34,color)
+    p.joint(0,.22,.254,0,gunner?.pitch||0,0,()=>{
+      p.box(0,.04-slide,0,.211,.738,.225,iron)
+      p.tube(0,.913-slide,0,.089,.089,1.14,dark,0,half)
+      p.box(-.231,.137,-.07,.266,.456,.31,0x656141)
+      if(near){
+        for(const s of sides)p.box(s*.226,.376,.052,.217,.058,.37,color,-s*.22)
+        p.box(0,.128,.157,.121,.24,.124,dark)
+        p.box(0,.258,.16,.089,.014,.068,glass)
+        for(let j=0;j<5;j++)p.tube(-.29+j*.054,.082,.109,.039,.039,.149,brass,0,half)
+        for(const y of [.47,.59,.71,1.44])p.tube(0,y-slide,0,.116,.116,.072,iron,0,half)
+      }
+      if(gunner?.firedWeapon==='HMG')flash(p,0,1.49-slide,0,1.61,age,gunner.fired)
+    })
+  })
+}
+
+function turret(p,v,t,near,paint,trim,accent,stripe,slope){
+  const {box,tube,hull}=p,driver=v.seats[0],blue=v.model===1
+  const yaw=driver?.yaw??v.yaw
+  const fired=driver?.firedWeapon,age=t-driver?.fired
+  const recoil=fired==='Cannon'?Math.max(0,1-age/.46)**2:0
+  const pitch=(driver?.pitch||0)-slope
+  tube(0,0,1.529,2.91,2.91,.281,iron)
+  p.armour(0,-.115,2.075,blue?3.61:3.79,blue?4.36:4.81,blue?1.018:1.13,paint)
+  box(0,-1.896,2.145,2.92,.852,.735,trim)
+  box(0,-2.352,2.178,2.637,.067,.517,iron)
+  box(0,-2.412,2.204,.714,.079,.154,stripe)
+  for(const s of sides){
+    // Segmented explosive-reactive skirts on the Type 98, broad cheeks on the M1.
+    if(blue){
+      for(let j=0;j<3;j++){
+        const y=.553+j*.456
+        box(s*(1.503-j*.218),y,2.134-j*.071,.827,.481,.635, j===1?trim:paint,-s*.46,-.26,s*.19)
+        if(near)box(s*(1.583-j*.218),y,2.445-j*.071,.58,.295,.046,accent,-s*.46,-.26,s*.19)
+      }
+    }else p.armour(s*1.189,1.172,2.039,1.181,2.006,.855,accent,-s*.37,-.105)
+    box(s*1.696,-.485,2.058,.208,1.872,.653,trim)
+    box(s*1.831,-.509,2.084,.094,.709,.17,stripe)
+    tube(s*1.165,-1.463,3.323,.033,.033,2.217,dark,0,-.083,s*.041)
+    if(!near)continue
+    // Rear basket, stowage and paired smoke dischargers.
+    for(let i=0;i<3;i++){
+      box(s*1.812,-1.224+i*.647,2.233,.104,.583,.169,paint)
+      tube(s*(1.697+i*.078),.363+i*.16,2.394,.158,.158,.423,iron,s*.77,-.81)
+      tube(s*(1.808+i*.078),.474+i*.16,2.551,.139,.139,.047,dark,s*.77,-.81)
+      box(s*(.338+i*.436),-2.629,2.204,.042,.052,.481,rim)
+    }
+    box(s*1.388,-2.338,2.231,.061,.626,.498,iron)
+    box(s*.869,-2.468,2.238,.778,.299,.32,0x6d6d50)
+    tube(s*1.165,-1.399,2.607,.107,.107,.417,iron)
+  }
+  if(near){
+    for(const z of [1.976,2.166,2.401])box(0,-2.63,z,2.84,.052,.053,iron)
+    tube(-.579,-.546,2.628,.99,.99,.123,trim)
+    tube(-.579,-.546,2.703,.831,.831,.096,paint)
+    box(-.583,-.556,2.775,.278,.081,.066,iron)
+    for(let j=0;j<4;j++){
+      box(-.619+j*.39,-1.51,2.603,.336,.312,.094,accent)
+      box(-.619+j*.39,-1.51,2.652,.07,.255,.039,trim)
+    }
+    hull(-.716,.421,2.701,.755,.744,.446,trim)
+    box(-.716,.799,2.728,.553,.062,.243,dark)
+    box(-.716,.837,2.745,.427,.046,.183,glass)
+    box(-.716,.862,2.796,.383,.01,.036,glint)
+    box(-.716,.58,2.943,.749,.602,.055,accent)
+    box(.429,.683,2.535,.62,.355,.184,trim)
+    for(const j of [-1,0,1])box(.429+.17*j,.875,2.56,.138,.068,.104,glass)
+  }
+  commander(p,v,t,yaw,trim,near)
+  // Recoil slides the inner barrel into the cradle, leaving the trunnions fixed.
+  p.joint(0,1.399,2.138,0,pitch,0,()=>{
+    box(0,.176,0,1.028,1.012,.681,trim)
+    tube(0,.722,0,.553,.553,.533,iron,0,half)
+    tube(0,2.957-recoil,0,.217,.217,4.558,trim,0,half)
+    tube(0,1.814-recoil,0,.3,.3,1.953,paint,0,half)
+    tube(0,2.993-recoil,0,.383,.383,.718,trim,0,half)
+    tube(0,5.135-recoil,0,.296,.296,.333,iron,0,half)
+    tube(0,5.312-recoil,0,.218,.218,.031,dark,0,half)
+    tube(-.328,.893,0,.105,.105,.842,iron,0,half)
+    if(near){
+      for(const y of [1.22,2.56,3.27,4.835])tube(0,y-recoil,0,.322,.322,.066,iron,0,half)
+      box(0,5.173-recoil,.172,.155,.167,.076,paint)
+    }
+    if(fired==='Cannon')flash(p,0,5.34-recoil,0,5.34,age,driver.fired)
+    if(fired==='Coax')flash(p,-.328,1.35,0,1.31,age,driver.fired)
+  })
+}
+
+export function armor(p,v,t,near,stripe,pitch,roll,ride){
+  const blue=v.model===1
+  for(const s of sides)tracks(p,v,s,near,blue?0x637963:0xb6a178,blue?0x43554d:0x887755)
+  if(!ride)return body(p,v,t,near,stripe,pitch,roll)
+  p.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>body(p,v,t,near,stripe,pitch+ride.pitch,roll-ride.bank))
+}
+function body(p,v,t,near,stripe,pitch,roll){
+  const {box,tube}=p,blue=v.model===1
+  const paint=blue?0x637963:0xb6a178,trim=blue?0x43554d:0x887755,accent=blue?0x859077:0xc7b287
+  box(0,-.287,.872,2.92,5.932,.995,trim)
+  p.armour(0,-.11,1.138,3.83,7.251,.932,paint)
+  box(0,2.927,1.182,2.64,1.038,.42,paint,0,-.315)
+  box(0,3.285,.722,2.687,.242,.535,trim,0,.56)
+  box(0,-3.317,.968,2.986,.318,.907,trim)
+  for(const s of sides){
+    box(1.558*s,0,1.326,.966,6.78,.266,paint)
+    box(1.599*s,3.226,1.117,.907,.453,.205,trim,0,-.55)
+    box(1.418*s,3.245,1.479,.557,.359,.3,iron)
+    box(1.418*s,3.443,1.479,.393,.058,.16,0xffebae)
+    box(1.469*s,-3.446,1.265,.507,.094,.196,0xc54027)
+    if(!near)continue
+    for(let j=-3;j<=3;j++){
+      const y=j*.87
+      box(s*2.011,y,1.165,.136,.824,.548,j%3?paint:trim,0,0,s*.109)
+      box(s*2.084,y,1.356,.067,.389,.098,accent)
+      box(s*2.089,y,1.046,.032,.722,.041,trim)
+    }
+    box(s*.965,3.459,.784,.243,.163,.154,dark)
+    tube(s*.965,3.568,.784,.124,.124,.325,rim,0,0,half)
+    for(let j=0;j<5;j++)box(s*.635,-3.508,.778+j*.111,1.16,.14,.071,iron,0,.33)
+    box(.742*s,-2.848,1.493,1.13,1.192,.026,dark)
+    for(let i=0;i<9;i++)box(.742*s,-3.321+.124*i,1.521,1.038,.063,.056,rim)
+    for(let j=0;j<3;j++)box(s*(.73+j*.241),2.787,1.496,.204,.776,.104,j===2?trim:accent,0,-.21)
+    box(1.8*s,3.228,1.488,.157,.254,.179,0xff8c34)
+  }
+  p.hull(0,2.537,1.504,1.067,.71,.273,trim)
+  for(let i=-1;i<=1;i++)box(i*.255,2.826,1.585,.207,.135,.098,glass)
+  const turn=(v.seats[0]?.yaw??v.yaw)-v.yaw
+  const slope=Math.cos(turn)*pitch-Math.sin(turn)*roll
+  p.joint(0,0,0,turn,0,0,()=>turret(p,v,t,near,paint,trim,accent,stripe,slope))
+}

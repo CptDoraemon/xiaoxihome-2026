@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Action · Wake Island model review</title>
+<style>
+body{margin:0;background:#092232;color:white;font:600 13px system-ui}
+canvas{display:block}
+#lens{position:fixed;inset:0;pointer-events:none}
+nav,output{position:fixed;left:14px;background:#0a202ade;border-radius:6px;padding:5px}
+nav{top:14px;max-width:calc(100% - 38px);display:flex;flex-wrap:wrap;gap:3px}
+a,button{padding:7px 10px;color:white;text-decoration:none;border-radius:4px}
+button{font:inherit;background:#2c5956;border:0;cursor:pointer}
+select{font:inherit;background:#154356;color:white;border:1px solid #568793;border-radius:4px}
+a[aria-current],a:hover,button:hover{background:#b9f5df;color:#14353e}
+output{bottom:8px;padding:5px 8px;font:11px monospace;pointer-events:none}
+</style>
+<canvas id="lens"></canvas>
+<nav aria-label="Camera"><a href="#landing">Landing</a><a href="#barracks">Barracks</a><a href="#patrol">Patrol</a><a href="#airfield">Airfield</a><a href="#carrier">Carrier</a><a href="#coast">Coast</a><a href="#rifle">Rifle</a><a href="#fighter">Fighter</a><a href="#chute">Parachute</a><a href="#hull">Hull</a><a href="#hills">Hills</a><a href="#reflex">Reflex</a><a href="#scope">Scope</a><a href="#salvo">Boat fire</a><a href="#burst">Burst</a><a href="./global-review.html">Play ↗</a></nav>
+<button id="aim" hidden>Zoom in</button><output></output>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {world} from './src/global/world.js'
+import {start} from './src/global/simulation.js'
+import {drive} from './src/global/vehicles.js'
+import {bearing,dist,carrier as cv,kit} from './src/global/config.js'
+import {feedback} from './src/global/feedback.js'
+import {ground,surface,deckHeight} from './src/global/elevation.js'
+import {optics} from './src/global/optics.js'
+import {traceShot} from './src/global/ballistics.js'
+import {stationDisplay} from './src/global/station-displays.js'
+const renderer=new T.WebGLRenderer({antialias:true})
+document.body.prepend(renderer.domElement)
+const arena=world({T,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)')})
+const resize=()=>renderer.setSize(innerWidth,innerHeight)
+resize();addEventListener('resize',resize)
+// Posed, render-only fixtures. No clock or camera hooks in the shipping game.
+const m=start(0,0,false,1,undefined,()=>.45,'ride')
+const c=m.flags[2]
+c.owner=1
+for(const v of m.vehicles)if(v.base===c){v.ready=0;drive(m,v,null,1/60)}
+const landing=m.me.v
+Object.assign(landing,{x:-674,y:-303,yaw:.23,speed:23})
+const tank=m.vehicles.find(v=>v.type==='tank'&&v.base.id==='D')
+tank.seats[0].yaw=-1.74
+tank.yaw=-1
+const patrol=m.units.filter(a=>a.team&&!a.v).slice(0,4)
+patrol.forEach((a,i)=>Object.assign(a,{x:361+i*1.65,y:-396+(i%2)*2.18,yaw:-1.29+i*.26,input:{f:1}}))
+const fighter=m.vehicles[0],parked={...fighter}
+const jumper={...m.units[0],x:190,y:-380,z:58,v:null,yaw:1.8,drop:{open:true,inflation:1}}
+const views={
+  landing:[-667,-312,4.2,-674,-303,1.1],
+  barracks:[479,-421,4.5,492,-428,1.45],
+  patrol:[356,-391,1.68,363,-395,1.06],
+  airfield:[85,-375,9,114,-353,2.94],
+  carrier:[cv.x-114,cv.y-34,11+deckHeight,cv.x-82,cv.y-12,1.92],
+  coast:[-186,-531,201,95,-340,0],
+  rifle:[359,-394,1.58,369,-395,1.03],
+  fighter:[-128,-384,124,-110,-380,120],
+  chute:[181,-394,63,190,-380,61],
+  hull:[cv.x+170,cv.y+119,7,cv.x+72,cv.y+1,-1],
+  blast:[185,-337,4.8,174,-350,3.1],
+  wreck:[181,-341,3.4,174,-350,2.5],
+  splash:[-662,-315,3.9,-671,-300,3],
+  downwash:[192,-330,4.1,175,-350,5.1],
+  reload:[359,-394,1.58,369,-395,1.03],
+  gear:[349,-395,1.58,362,-395,1.24],
+  hills:[-342,-162,11,-189,-275,3],
+  reflex:[349,-395,1.58,362,-395,1.24],
+  scope:[316,-384,1.58,363,-395,1.15],
+  salvo:[-666,-309,4.4,-673,-302,1.53],
+  burst:[359,-394,1.58,369,-395,1.03],
+  armour:[181,-342.4,3.48,174,-349.3,1.6],
+  abrams:[34,-343,3.58,41.6,-349.1,1.6],
+  cannon:[410,-400,2,490,-429,1.52],
+  hmg:[410,-400,2,490,-429,1.52],
+  attack:[-171,-367,64,-180,-376,61],
+  transport:[-191,-369,64,-180,-376,61],
+  cockpit:[-171,-281,119,99,-350,1],
+  door:[-161,-278,119,97,-349,0]
+}
+const additions={armour:'Type 98',abrams:'M1A2',cannon:'Tank sight',hmg:'HMG',attack:'Gunship',transport:'Transport',cockpit:'Cockpit',door:'Door gun'}
+Object.assign(additions,{blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment'})
+for(const [id,title] of Object.entries(additions)){
+  const link=document.createElement('a')
+  link.href='#'+id;link.textContent=title
+  document.querySelector('nav').lastElementChild.before(link)
+}
+function staged(type,options){
+  const source=type==='tank'?tank:m.vehicles.find(v=>v.type===type)
+  const v={...source,...options,seats:source.seats.map(()=>null)}
+  for(let seat=0;seat<2;seat++){
+    v.seats[seat]={...m.units[0],x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:v.pitch,team:v.model,
+      seat,v,mount:0,input:{},slot:0,fired:-10,next:0}
+  }
+  return v
+}
+const count=m.vehicles.length,aim=document.querySelector('#aim')
+const equipment=document.createElement('select'),use=document.createElement('button')
+equipment.setAttribute('aria-label','Equipment')
+const choices=[[0,2],[1,2],[1,2,true],[0,3],[3,3],[0,4],[1,4],[2,4],[3,4],[0,5],[1,5],[2,5],[3,5],[0,6]]
+for(const [role,slot,aa] of choices)equipment.add(new Option(kit(0,role,aa)[slot].name))
+use.textContent='Use'
+equipment.onchange=()=>view()
+document.querySelector('nav').lastElementChild.before(equipment,use,aim)
+let aiming,animation,previous
+function view(){
+  cancelAnimationFrame(animation)
+  const key=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'landing'
+  const [x,y,z,tx,ty,tz]=views[key],a={x,y},b={x:tx,y:ty}
+  m.vehicles.length=count
+  Object.assign(fighter,key==='fighter'?{x:-110,y:-380,z:119,speed:91,yaw:1.04,pitch:.06,roll:.57}:parked)
+  if(m.units.at(-1)===jumper)m.units.pop()
+  if(key==='chute')m.units.push(jumper)
+  aiming=key==='scope'||key==='reflex'
+  aim.hidden=!['scope','reflex','rifle','cannon','hmg'].includes(key)
+  equipment.hidden=use.hidden=key!=='gear'
+  m.t=.74;m.traces=[];m.fx=feedback()
+  for(const [i,crew] of landing.seats.entries())if(crew){
+    crew.yaw=landing.yaw+(i===1?.17:i===5?.75:1.1);crew.pitch=i===1?.14:.054;crew.fired=-10
+    if(key==='salvo'&&[1,5].includes(i)){
+      crew.fired=m.t=i===1?.736:.738
+      traceShot(m,crew,crew.yaw,crew.pitch,null,false)
+    }
+  }
+  m.me={...m.units[0],x,y,z:z-1.58,v:null,input:{zoom:aiming},slot:aiming||key==='rifle'||key==='burst'?0:7,
+    role:key==='scope'?3:0,fired:key==='burst'?.718:-10,yaw:bearing(a,b),pitch:Math.atan2(tz+surface(b)-z-ground(x,y),dist(a,b))}
+  if(key==='blast')m.fx.blast({x:tx,y:ty,z:ground(tx,ty)},6,.54)
+  if(key==='splash')m.fx.blast({x:-669,y:-298,z:0},6,.19)
+  if(key==='wreck')m.fx.wreck(staged('tank',{x:tx,y:ty,z:0,yaw:-.384}),-5.3,'combat')
+  if(key==='downwash')m.vehicles.push(staged('gunship',{x:tx,y:ty,z:4.7,yaw:.19,pitch:-.06,roll:.14}))
+  if(key==='reload')Object.assign(m.me,{slot:0,reload:m.t+.68*m.me.ammo[0].gun[7]})
+  if(key==='gear'){
+    const [role,slot,aa]=choices[equipment.selectedIndex]
+    Object.assign(m.me,{slot,role,aa,ammo:kit(0,role,aa)})
+    aim.hidden=slot!==2&&!(slot===5&&role===3)
+  }
+  if(key==='armour'||key==='abrams'){
+    const v=staged('tank',{x:tx,y:-350,yaw:0,model:Number(key==='armour'),travel:2.25})
+    v.seats[0].yaw=key==='armour'?-.226:.188
+    v.seats[0].pitch=.073
+    v.seats[1].yaw=.12
+    m.vehicles.push(v)
+  }
+  if(key==='attack'||key==='transport'){
+    const v=staged(key==='attack'?'gunship':'lift',{x:tx,y:ty,z:59,yaw:.04,roll:.19,pitch:-.105,speed:34})
+    v.seats[1].yaw=.26
+    m.vehicles.push(v)
+  }
+  if(['cannon','hmg','cockpit','door'].includes(key)){
+    const type=key==='cockpit'?'gunship':key==='door'?'lift':'tank'
+    const v=staged(type,{x,y,z:z-2,yaw:m.me.yaw+.343,speed:type==='tank'?9:33,roll:.192,climb:5.3})
+    const a=v.seats[Number(key==='hmg'||key==='door')]
+    a.yaw=m.me.yaw;a.pitch=m.me.pitch
+    if(!a.seat&&v.air){v.pitch=a.pitch;v.yaw=a.yaw}
+    m.me=a
+  }
+  if(key==='burst'){
+    m.t=m.me.fired
+    traceShot(m,m.me,m.me.yaw,m.me.pitch,null,false)
+  }
+  for(const link of document.links)link.toggleAttribute('aria-current',link.hash==='#'+key)
+  draw()
+}
+function draw(dt=1,time=.74){
+  m.t=time
+  m.fx.advance(m)
+  const {zoom,fov}=arena.draw(m,false,aiming,dt)
+  const lens=document.querySelector('#lens')
+  lens.width=innerWidth;lens.height=innerHeight
+  if(!m.me.v&&zoom>0)optics(lens.getContext('2d'),m.me,innerWidth,innerHeight,zoom)
+  if(m.me.v)stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
+  aim.textContent=aiming?'Zoom out':'Zoom in'
+  const {render,memory}=renderer.info
+  const shadows=arena.shadowStats
+  document.querySelector('output').value='FOV '+fov.toFixed(1)+'°   /   '+render.calls+' calls + '+(shadows?.calls||0)+' shadow calls · '+(render.triangles+(shadows?.triangles||0)).toLocaleString('en-US')+' triangles · '+memory.textures+' textures'
+}
+function animate(now){
+  draw(Math.max(0,now-previous)/1000)
+  previous=now
+  if(arena.zoom!==Number(aiming))animation=requestAnimationFrame(animate)
+}
+aim.onclick=()=>{
+  cancelAnimationFrame(animation)
+  aiming=!aiming;previous=performance.now()
+  animation=requestAnimationFrame(animate)
+}
+use.onclick=()=>{
+  cancelAnimationFrame(animation)
+  const start=performance.now()
+  m.me.gesture={time:.74,slot:m.me.slot}
+  if(m.me.slot===2)m.me.fired=.74
+  function frame(now){
+    const u=Math.max(0,(now-start)*.00062)
+    draw(1/60,.74+u)
+    if(u<1)animation=requestAnimationFrame(frame)
+    else{m.me.fired=-10;m.me.gesture=null;draw()}
+  }
+  animation=requestAnimationFrame(frame)
+}
+addEventListener('resize',()=>draw())
+addEventListener('hashchange',view)
+view()
+</script>
+</html>

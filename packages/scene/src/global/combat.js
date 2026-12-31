@@ -1,0 +1,234 @@
+import {dist,clamp,angle,bearing,nearest} from './config.js'
+import {hurt,revive} from './rules.js'
+import {guns,destroy,crew} from './vehicles.js'
+import {blocked} from './terrain.js'
+import {altitude,surface} from './elevation.js'
+import {seatPosition,eye,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
+
+export {eye}
+export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
+const blasts={frag:[120,3,8],gl:[110,2,6],at:[130,2,5],clay:[150,4,8],C4:[200,5,10],Cannon:[150,3,7],Bomb:[300,10,20],Rockets:[110,2,6],TOW:[150,3,7],mine:[150,2,5]}
+const missile=w=>w==='AAM'||w==='SAM'||w==='FIM-92'||w==='QW-2'
+function armor(m,v,a,w){
+  if(!v.hp||crew(v)===a.team&&a.v!==v)return
+  const facing=Math.cos(bearing(v,a)-v.yaw)
+  const heavy=['HMG','Gatling','Autocannon','Minigun','GPMG','Coax'].includes(w)
+  const tank=v.type==='tank'
+  let hits=0
+  if(missile(w))hits=v.air?2:0
+  else if(heavy)hits=tank?0:({jet:50,lift:80,gunship:60}[v.type]||40)
+  else if(w==='at'||w==='Cannon')hits=tank?(facing>.65?4:facing<-.65?2:3):w==='at'&&v.type==='lift'?2:1
+  else if(['C4','mine','TOW','Rockets','Bomb'].includes(w))hits=tank&&w!=='Bomb'?(w==='Rockets'?6:2):1
+  if(!hits)return
+  v.hp-=100/hits;a.confirm=m.t+.16
+  if(v.hp<.001)destroy(m,v,a,w)
+}
+function blast(m,p,contact=p){
+  const {a,kind}=p
+  if(kind==='smoke'){m.items.push({...p,h:9,r:7,end:m.t+12});return}
+  const [damage,lethal,r]=blasts[kind]||[0,0,4]
+  for(const b of m.units)if(b.hp&&!b.v){
+    const d=Math.hypot(dist(p,b),p.z-altitude(b))
+    if(d<r&&damage)hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true)
+  }
+  for(const v of m.vehicles)if(v.hp&&Math.hypot(dist(p,v),p.z-altitude(v))<Math.max(4,r*.65))armor(m,v,a,kind)
+  m.items.push({kind:'flash',x:p.x,y:p.y,z:p.z,r,end:m.t+.32})
+  m.fx?.blast(contact,r,m.t)
+}
+// Project the unscattered shot into the current camera. Dispersion still
+// consumes random numbers only at the instant of firing.
+export function reticlePoint(m,a){
+  const name=weapon(a)
+  if(missile(name)&&a.tracking?.hp){
+    const v=a.tracking
+    return {x:v.x,y:v.y,z:altitude(v)+1}
+  }
+  if(name in blasts||missile(name)||!guns(a)&&a.slot===2){
+    const kind=name in blasts||missile(name)?name:a.role?'at':'gl'
+    return landingPoint(m,launch(a,kind,null,m.t))
+  }
+  const hit=aim(m,a,false,850)
+  return lineOfFire(m,a,a.yaw,a.pitch,hit,!guns(a)&&!a.slot&&a.role===3).point
+}
+export function aim(m,a,onlyAir=false,range=450,yaw=a.yaw,pitch=a.pitch){
+  const origin=seatPosition(a),start=eye(a)
+  let target
+  function check(b,r,h){
+    const dx=b.x-origin.x,dy=b.y-origin.y
+    const along=dx*Math.sin(yaw)+dy*Math.cos(yaw)
+    if(along<0||along>range||Math.abs(dx*Math.cos(yaw)-dy*Math.sin(yaw))>r)return
+    const end=start+Math.tan(pitch)*along,z=end-altitude(b)
+    if(z<-.2||z>h||blocked(origin,b,m.items,start,end))return
+    range=along;target={b,z,d:along}
+  }
+  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
+  for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null))check(v,onlyAir?10:v.air?4:1.9,onlyAir?10:v.air?5:2.3)
+  return target
+}
+export function reload(m,a){
+  const w=a.ammo[a.slot]
+  if(!guns(a)&&!a.reload&&w.gun&&w.left<w.max&&w.reserve){
+    a.reload=m.t+w.gun[7]
+    if(a.human)m.fx?.reload(a)
+  }
+}
+export function act(m,a,input,dt){
+  const w=a.ammo[a.slot],mounted=guns(a),name=weapon(a)
+  if(a.reload&&m.t>=a.reload){
+    const n=Math.min(w.reserve,w.max-w.left)
+    w.left+=n;w.reserve-=n;a.reload=0
+  }
+  if(a.role===0&&a.ammo[5].left<3&&m.t>=a.charge){a.ammo[5].left++;a.charge=m.t+20}
+  a.heat=Math.max(0,(a.heat||0)-dt*.32)
+  if(input.spot){
+    const b=aim(m,a)?.b
+    if(b)b.mark=m.t+8
+  }
+  if(input.trigger)for(const p of m.items)if(p.kind==='C4'&&p.a===a){
+    p.end=0
+    if(a.human)a.gesture={time:m.t,slot:4}
+  }
+  let lock
+  if(missile(name)){
+    lock=aim(m,a,true,name==='AAM'?800:400)?.b
+    if(lock!==a.tracking){a.tracking=lock;a.lock=m.t+(name==='AAM'?1.5:2)}
+    if(lock)lock.lock=m.t+.35
+    if(!lock||m.t<a.lock)return
+  }
+  if(!input.fire||!name||a.reload||m.t<a.next||!mounted&&m.t<w.ready)return
+  if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
+  const slot=mounted?-1:a.slot
+  if(slot===4||slot===5){
+    if(name==='Defibrillator'){
+      const b=nearest(a,m.units,b=>b.team===a.team&&b.down,3.5)
+      if(!b||!revive(b,a))return
+      if(w.left===3)a.charge=m.t+20
+    }else if(name==='Repair tool'){
+      const v=nearest(a,m.vehicles,v=>v.hp&&v.hp<100&&(crew(v)??v.model)===a.team,6)
+      if(!v)return
+      const n=Math.min(100-v.hp,dt*5)
+      v.hp+=n;a.repair+=n
+      if(a.repair>=25){a.repair-=25;a.score+=30}
+      if(a.human&&(!a.gesture||a.gesture.slot!==slot||m.t-a.gesture.time>.21)){
+        a.gesture={time:m.t,slot}
+        m.fx?.tool(a,m.t,'repair')
+      }
+      return
+    }else if(name==='Binoculars'){
+      const b=aim(m,a)?.b
+      if(!b)return
+      b.mark=m.t+8;w.ready=m.t+5
+    }else{
+      const kind=slot===5?'clay':['med','mine','ammo','C4'][a.role]
+      const pack=kind==='med'||kind==='ammo'
+      if(pack)w.ready=m.t+15
+      else {
+        const prior=m.items.filter(p=>p.kind===kind&&p.a===a)
+        if(prior.length>=w.max)m.items.splice(m.items.indexOf(prior[0]),1)
+      }
+      m.items.push({a,kind,x:a.x,y:a.y,z:altitude(a),yaw:a.yaw,end:pack?m.t+20:Infinity,mag:m.t+3,extra:m.t+10})
+    }
+    if(a.human){
+      a.gesture={time:m.t,slot}
+      m.fx?.tool(a,m.t,name==='Defibrillator'?'shock':'reload')
+    }
+    w.left--;a.next=m.t+.35;return
+  }
+  a.inv=0;a.noise=m.t+1;a.fired=m.t;a.next=m.t+.65
+  a.firedSlot=slot
+  if(a.human&&slot>=3){
+    a.gesture={time:m.t,slot}
+    m.fx?.tool(a,m.t,slot===6?'swipe':'reload')
+  }
+  if(mounted)a.firedWeapon=name
+  if(mounted){
+    if(name in a.v.ammo){a.v.ammo[name]--;if(name==='SAM')a.v.refill=m.t+6}
+    else if((a.heat+=.055)>=1){a.next=m.t+2.5;return}
+  }else w.left--
+  m.fx?.shot(a,name,m.t)
+  if(slot===6){
+    const b=aim(m,a,false,2)?.b
+    if(b&&!b.seats)hurt(m,b,a,100)
+    a.next=m.t+1;return
+  }
+  if(slot===2||slot===3||missile(name)||name in blasts){
+    const kind=slot===3?(a.role===3?'smoke':'frag'):slot===2&&!lock?(a.role?'at':'gl'):name
+    m.shots.push(launch(a,kind,lock,m.t))
+    a.next=m.t+(name==='Cannon'?4:name==='Rockets'?.18:1)
+    return
+  }
+  const g=mounted?[name,35,20,100,350,700]:w.gun
+  a.next=m.t+60/g[5]
+  const sniper=!mounted&&!slot&&a.role===3
+  const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
+  const yaw=a.yaw+(m.random()-.5)*spread,pitch=a.pitch+(m.random()-.5)*spread
+  const hit=aim(m,a,false,850,yaw,pitch)
+  traceShot(m,a,yaw,pitch,hit,sniper)
+  if(!hit)return
+  const {b,d,z}=hit
+  if(b.seats){armor(m,b,a,name);return}
+  const h=z-(sniper?4.9*(d/650)**2:0)
+  if(h<0)return
+  const head=h>eye(b)-altitude(b)-.12
+  const amount=g[1]+(g[2]-g[1])*clamp((d-g[3])/(g[4]-g[3]),0,1)
+  hurt(m,b,a,amount*(head?(sniper?2.5:2):h<.65?.85:1),head)
+  if(!slot&&a.role===2)b.suppressed=m.t+1
+}
+export function effects(m,dt){
+  m.fx?.advance(m)
+  if(m.traces?.length)m.traces=m.traces.filter(s=>m.t<s.time+s.duration+.08)
+  m.shots=m.shots.filter(p=>{
+    if(p.lock){
+      const v=p.lock
+      v.threat=m.t+.3
+      if(!v.hp||v.flare>m.t+8)return false
+      const dz=altitude(v)+1-p.z,d=Math.hypot(dist(p,v),dz)||1
+      p.vx=(v.x-p.x)*210/d;p.vy=(v.y-p.y)*210/d;p.vz=dz*210/d
+    }else if(p.kind==='TOW'&&(!p.airframe||p.a.v===p.airframe)){
+      const horizontal=170*Math.cos(p.a.pitch)
+      p.vx=Math.sin(p.a.yaw)*horizontal;p.vy=Math.cos(p.a.yaw)*horizontal;p.vz=Math.sin(p.a.pitch)*170
+    }
+    const old={x:p.x,y:p.y,z:p.z}
+    if(m.traces&&!p.thrown){
+      p.trail??=[]
+      p.trail.push(old)
+      if(p.trail.length>6)p.trail.shift()
+    }
+    p.x+=dt*p.vx;p.y+=dt*p.vy;p.vz-=dt*p.g;p.z+=dt*p.vz
+    const floor=surface(p)
+    if(p.thrown&&p.z<=floor){p.z=floor;p.vz=p.vx=p.vy=0}
+    if(p.thrown&&m.t<p.end)return true
+    const impact=p.thrown?null:collision(m,p,old,p)
+    if(!impact&&m.t<p.end)return true
+    if(impact){
+      const v=impact.vehicle
+      // Apply direct damage at the vehicle's centre as before. The flash,
+      // debris and audio stay on the struck side, at the actual hit height.
+      p.x=v?v.x:impact.x;p.y=v?v.y:impact.y;p.z=v?altitude(v):impact.z
+    }
+    if(p.kind!=='gl'||m.t-p.start>=10/190)blast(m,p,impact||p)
+    return false
+  })
+  for(const p of m.items){
+    const a=p.a
+    if(p.kind==='mine'&&m.vehicles.some(v=>v.hp&&!v.air&&crew(v)===1-a.team&&dist(v,p)<3))p.end=0
+    if(p.kind==='clay'&&m.units.some(b=>b.hp&&!b.v&&b.team!==a.team&&dist(p,b)<6&&Math.abs(angle(bearing(p,b)-p.yaw))<.524))p.end=0
+    if(!p.end){blast(m,p);continue}
+    if(p.kind!=='ammo'&&p.kind!=='med')continue
+    for(const b of m.units)if(b.team===a.team&&b.hp&&!b.v&&dist(p,b)<3){
+      if(p.kind==='med'){
+        const n=Math.min(10*dt,100-b.hp)
+        b.hp+=n
+        if(a!==b&&(a.heal+=n)>=100){a.score+=20;a.heal-=100}
+      }else{
+        if(m.t>=p.mag)for(const w of b.ammo.slice(0,2))if(w.reserve<w.max*(w.gun[8]-1)){
+          w.reserve+=w.max;if(a!==b)a.score+=20;break
+        }
+        if(m.t>=p.extra)for(const w of b.ammo.slice(2,5))if(w&&w.left<w.max){w.left++;break}
+      }
+    }
+    if(m.t>=p.mag)p.mag=m.t+3
+    if(m.t>=p.extra)p.extra=m.t+10
+  }
+  m.items=m.items.filter(p=>p.end>m.t)
+}

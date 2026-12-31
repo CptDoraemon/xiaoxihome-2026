@@ -1,0 +1,280 @@
+import {helicopter} from './rotorcraft.js'
+import {armor} from './armor.js'
+import {frame} from './geometry.js'
+import {soldier,teams} from './troops.js'
+import {altitude,groundPitch} from './elevation.js'
+import {boatSeat,boatEye} from './ballistics.js'
+import {flash} from './flash.js'
+import {gearKind,prop} from './equipment.js'
+
+const yellow=0xffcb57,ink=0x19262e,rubber=0x243035,iron=0x41515a,steel=0x82969a,glass=0x164453,
+  light=0xffe7a6,red=0xef5530,white=0xe5e9dc,half=Math.PI/2,sides=[-1,1]
+function boat(parts,p,v,t,color,stripe,near,base,viewer){
+  const {box,tube,oval,hull}=p
+  hull(0,0,.21,3.53,6.71,.66,iron)
+  box(0,0,.52,2.89,5.94,.18,0x4e5c59)
+  for(const s of sides){
+    tube(1.54*s,-.38,.51,.71,.71,6.68,rubber,0,half)
+    oval(1.54*s,-3.71,.51,.7,.61,.7,rubber)
+    oval(.89*s,3.25,.51,1.07,2.65,.79,rubber,-s*.81)
+    tube(1.54*s,-1.66,.51,.74,.74,.61,stripe,0,half)
+    if(near){
+      box(1.55*s,-.31,.87,.18,6.47,.061,steel)
+      for(let j=-3;j<=2;j++){
+        tube(1.54*s,j+.02,.51,.76,.76,.12,iron,0,half)
+        box(1.53*s,j+.2,.97,.05,.48,.04,ink)
+        for(const k of sides)box(1.53*s,j+.2+k*.23,.91,.05,.046,.11,ink)
+      }
+    }
+    // Independent outboards, prop guards and transom.
+    hull(s*.59,-3.51,.74,.95,1.19,1.03,ink)
+    box(s*.59,-3.57,.67,.96,1.21,.17,iron)
+    box(s*.59,-4.19,.71,.59,.034,.074,stripe)
+    box(s*.59,-3.74,.056,.49,.58,.73,rubber)
+    box(s*1.21,-2.46,1.3,.083,.083,1.56,steel)
+    oval(s*1.21,-2.46,2.1,.17,.17,.14,s===1?0x7ad9b2:red)
+    if(near&&v.speed>3)for(let i=0;i<19;i++){
+      const phase=(i*.618+t*1.74)%1,spread=.4+.33*Math.sin(i*7.61)
+      const x=s*(1.69+phase*(1.56+spread)),y=1.16-phase*7+Math.cos(i*5.3)
+      const h=4*phase*(1-phase)*spread*Math.min(1,v.speed/21)
+      oval(x,y,h-base,.075+spread*.09,.23,.072,0xd6f6ef,-s*.22)
+    }
+  }
+  box(0,-2.46,2.04,2.49,.1,.095,steel)
+  box(0,-2.46,2.14,.51,.31,.15,ink)
+  tube(-.61,-2.46,2.64,.04,.04,1.28,ink)
+  hull(0,-1.28,.94,1.17,.69,.75,color)
+  box(0,-1.21,1.4,1.02,.13,.48,glass,0,.13)
+  tube(0,2.35,1.05,.17,.17,1.1,iron)
+  tube(0,2.35,1.53,.41,.41,.16,steel)
+  if(!v.seats[1]){
+    box(0,2.5,1.67,.24,.79,.21,ink)
+    tube(0,3.23,1.73,.093,.093,1,ink,0,half)
+  }
+  v.seats.forEach((a,i)=>{
+    if(!a)return
+    const {x,y}=boatSeat(i)
+    if(!i){if(a!==viewer)soldier(p,a,t,near,x,y,.36,true);return}
+    const gunner=i===1
+    const age=t-a.fired,kick=Math.max(0,1-age/.15)||0
+    const reload=a.reload?Math.sin(Math.PI*(a.reload-t)/(a.ammo[a.slot]?.gun?.[7]||2)):0
+    const pose={x,y,yaw:a.yaw-v.yaw,z:0}
+    const lift=gunner?.08:boatEye(i)-1.73
+    if(near){
+      box(x,y,.73+lift*.5,.44,.51,.31+lift,iron)
+      box(x,y,.89+lift,.47,.53,.099,rubber)
+      for(const s of sides){
+        box(x+s*.14,y+.243,.952+lift,.218,.482,.189,color)
+        box(x+s*.14,y+.44,.823+lift*.53,.19,.197,.27+lift,iron,0,-.08)
+        box(x+s*.14,y+.51,.689,.202,.317,.163,ink)
+      }
+    }
+    if(a!==viewer)soldier(frame(parts,pose),a,t,near,0,-kick*.086,.36+lift-kick*.046,true)
+    if(!gunner&&a===viewer)return
+    if(!gunner&&a.slot>2){
+      if(near&&a.slot!==6)parts.joint(x,y,boatEye(i)-.293,pose.yaw,0,0,()=>{
+        parts.joint(0,.472,0,0,0,0,()=>prop(parts,gearKind(a),false))
+      })
+      return
+    }
+    // Seat, shoulder and barrel follow the same aim used for hit tests.
+    const height=gunner?1.71:boatEye(i)-.15,side=gunner?0:.15
+    parts.joint(x,y,height,pose.yaw,a.pitch+kick*.064-reload*.48,-reload*.42,()=>{
+      const recoil=kick*.085,end=(gunner?1.52:.95)-recoil
+      if(!gunner&&a.slot===2&&a.role===1){
+        parts.tube(side,.373,0,.166,.166,1.061,0x636e46,0,half)
+        parts.tube(side,.857,0,.192,.192,.074,ink,0,half)
+        flash(parts,side,.932,0,1.55,age,a.fired)
+        return
+      }
+      parts.box(side,.39-recoil,0,gunner?.21:.107,gunner?.69:.53,gunner?.19:.126,ink)
+      parts.tube(side,end-.33,0,gunner?.092:.051,gunner?.092:.051,.68,iron,0,half)
+      parts.box(side,.49-recoil,0-.146,.134,.18,.198,gunner?0x706c43:rubber)
+      if(near){
+        parts.box(side,.46-recoil,.075,.079,.286,.067,iron)
+        parts.tube(side,end-.046,0,.092,.092,.14,ink,0,half)
+        for(const s of sides){
+          parts.box(side+s*.108,.352-recoil,0-.078,.107,.28,.11,rubber,0,.19)
+          if(gunner)parts.box(s*.071,.762,.052,.036,.045,.16,iron)
+        }
+        if(gunner)parts.box(-.167,.456-recoil,0-.066,.215,.32,.248,0x77734e)
+      }
+      const gl=!gunner&&a.slot===2
+      if(gl)parts.tube(side,.521,-.09,.106,.106,.412,iron,0,half)
+      flash(parts,side,gl?.756:end+.036,gl?-.09:0,gunner?1.55:.99,age,a.fired)
+      if(near&&age<.19)parts.box(side+.24+age*2,.32,.06+age*(2-10*age),.028,.072,.028,yellow,t*23)
+    })
+  })
+}
+function aircraft(p,v,t,color,stripe,near){
+  if(v.type!=='jet')return helicopter(p,v,t,stripe,near)
+  const {box,hull,tube,oval,cone}=p
+  const blue=v.model===1
+  const canopy=0x25485a
+  {
+    // Forward is +Y. The fighter variants have different tail and foreplane layouts.
+    oval(0,.41,1.53,2.18,13.39,1.94,color)
+    cone(0,5.77,1.58,.86,.89,2.99,steel,0,-half)
+    oval(0,2.68,2.32,1.45,4.14,1.36,canopy)
+    oval(0,2.88,2.72,1.15,2.42,.56,0x3e7180)
+    box(0,2.43,2.86,1.15,.14,.16,color)
+    p.wing(0,-1.02,1.61,11.82,6.66,.35,color)
+    hull(0,-2.37,1.56,3.25,6.04,1.12,color)
+    tube(0,-5.63,1.46,1.46,1.46,2.44,iron,0,half)
+    tube(0,-6.88,1.46,1.22,1.22,.09,ink,0,half)
+    tube(0,-6.94,1.46,.93,.93,.07,v.speed>39?0xff943f:iron,0,half)
+    if(v.speed>63){
+      const plume=(v.speed-63)*.066*(1+.08*Math.sin(t*38))
+      cone(0,-6.95-plume*.38,1.46,.81,.81,plume*.77,0xffb34c,0,half)
+      p.glow(0,-7.01-plume*.41,1.46,2.74,plume*2.54,2.74,0xff6a22)
+      p.glow(0,-7.03-plume*.66,1.46,1.19,plume*1.52,1.19,0xffd478)
+    }
+    if(near){
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/6
+        box(.69*Math.sin(a),-6.48,1.46+.69*Math.cos(a),.29,.76,.103,j%2?iron:steel,0,0,-a)
+      }
+      for(let j=0;j<5;j++)box(0,-1.73-j*.21,2.34,.85,.092,.046,iron)
+      oval(0,3.46,2.87,.52,1.03,.114,0x93c9cd)
+      box(0,1.36,2.77,.115,1.41,.122,iron,0,.31)
+      const pilot=v.seats[0]
+      if(pilot?.mount===0)flash(p,-.61,6.81,1.62,2.2,t-pilot.fired,pilot.fired)
+    }
+    for(const s of sides){
+      box(s*5.69,-3.41,1.64,.44,1.92,.21,stripe)
+      box(s*1.15,.7,1.25,.83,2.85,.83,steel)
+      box(s*1.15,2.14,1.26,.67,.07,.59,ink)
+      hull(s*1.5,blue?2.37:-5.59,1.82,2.86,1.55,.16,color,s*.45)
+      if(!blue||s===1){
+        const x=blue?0:s*1.2
+        box(x,-4.78,2.75,.22,2.35,2.94,color,-.04*s,.38,blue?0:-s*.31)
+        box(blue?0:x+s*.43,-5.25,4.02,.24,2.38,.34,stripe,-.04*s,.38,blue?0:-s*.31)
+      }
+      if(near){
+        box(s*2.99,-3.36,1.776,4.32,.054,.02,iron,s*.196)
+        box(s*3.14,-.6,1.777,.092,5.39,.027,steel,-s*.91)
+        box(s*3.78,-1.6,1.773,.52,1.81,.035,stripe,-s*.9)
+        box(s*4.36,-2.73,1.76,.52,.63,.029,white)
+        box(s*.94,-1.82,2.13,.115,3.41,.14,iron,s*.04)
+        box(s*1.51,-.31,1.43,.214,3.57,.54,color,s*.091)
+        for(let n=0;n<4;n++)box(s*1.63,.05+n*.22,1.55,.081,.104,.27,ink,0,.24)
+        if(!blue)box(s*1.52,-4.94,3.49,.239,.91,.119,white,-.04*s,.38,-s*.31)
+        for(const k of [2.69,4.37]){
+          if(v.ammo.AAM<=(k>3?2:0)+(s>0?1:0))continue
+          box(k*s,-2,1.22,.15,1.03,.56,iron)
+          tube(k*s,-1.83,.92,.34,.34,3.68,white,0,half)
+          cone(k*s,.34,.92,.34,.34,.73,white,0,-half)
+          box(k*s,-3.28,.92,.76,.55,.12,white)
+        }
+        const lamp=s>0?0x55d9af:red
+        oval(s*5.84,-2.47,1.72,.21,.37,.14,lamp)
+        p.glow(s*5.84,-2.47,1.72,.64,.99,.64,lamp)
+        if(v.ammo.Bomb>(s>0?1:0))oval(s*1.85,-1.09,.92,.53,2.71,.53,0x586545)
+      }
+    }
+  }
+  if(v.z<7)for(const x of [-.96,0,.96]){
+    const y=x?-1.56:3.01
+    tube(x,y,.78,.1,.1,.92,steel)
+    tube(x,y,.34,.66,.66,.28,rubber,0,0,half)
+  }
+}
+function ground(parts,p,v,color,stripe,near){
+  const turret=i=>frame(parts,{x:0,y:0,z:0},(v.seats[i]?.yaw??v.yaw)-v.yaw)
+  const {box,hull,tube,oval}=p,aa=v.type==='aa'
+  if(aa){
+    tube(0,0,.3,4.32,4.32,.59,iron)
+    tube(0,0,.88,2.86,2.86,.86,color)
+    const g=turret(0)
+    g.box(0,0,1.76,1.3,1.55,1.82,iron)
+    g.oval(0,0,2.77,1.31,1.31,1.06,white)
+    for(const s of sides)for(const j of [0,1]){
+      g.tube(s*1.16,0,1.85+j*.73,.68,.68,4.03,color,0,-1.13)
+      g.tube(s*1.16,1.82,2.72+j*.73,.7,.7,.19,stripe,0,-1.13)
+    }
+    return
+  }
+  {
+    box(0,0,.64,2.36,4.53,.45,ink)
+    hull(0,0,1.09,2.59,4.85,.86,color)
+    box(0,-.51,1.89,2.24,2.84,1.07,glass)
+    box(0,-.52,2.46,2.49,3.03,.2,color)
+    box(0,.93,1.96,.089,.096,.88,iron)
+    hull(0,1.53,1.43,2.27,1.59,.3,color)
+    box(0,2.31,1.13,1.17,.16,.56,ink)
+    box(0,2.4,.77,2.79,.28,.22,iron)
+    for(const s of sides){
+      box(s*.93,2.26,1.26,.46,.18,.27,light)
+      box(s*.96,-2.29,1.11,.32,.1,.22,red)
+      box(s*1.17,-.45,1.54,.13,2.89,.42,color)
+      box(s*1.24,-.41,1.56,.066,2.89,.15,stripe)
+      for(let j=-1;j<=1;j++)box(s*1.14,j*1.34-.5,1.99,.12,.16,.82,color)
+      for(const j of sides){
+        box(1.27*s,1.5*j,1.27,.56,1.46,.18,color)
+      }
+    }
+    if(near){
+      for(let i=-3;i<=3;i++)box(i*.15,2.4,1.12,.064,.047,.43,steel)
+      tube(.41,-2.34,1.48,1.17,1.17,.47,rubber,0,half)
+      tube(.41,-2.59,1.48,.6,.6,.081,steel,0,half)
+      tube(-.98,-1.89,2.77,.045,.045,2.48,ink)
+    }
+    tube(0,0,2.58,1.25,1.25,.22,iron)
+    const g=turret(1)
+    g.box(0,0,2.89,.37,.49,.54,iron)
+    g.box(0,.23,3.19,.29,1.12,.29,ink)
+    g.tube(0,1.22,3.25,.11,.11,1.16,ink,0,half)
+  }
+}
+function wheels(p,v,near){
+  for(const s of sides)for(const j of sides){
+    p.tube(1.24*s,1.5*j,.62,1.22,1.22,.55,rubber,0,0,half)
+    p.tube(1.53*s,1.5*j,.62,.7,.7,.11,steel,0,0,half)
+    p.tube(1.59*s,1.5*j,.62,.35,.35,.057,iron,0,0,half)
+    if(near)for(let i=0;i<3;i++)p.box(1.596*s,1.5*j,.62,.018,.627,.066,iron,0,v.travel/.61+i*1.047)
+  }
+}
+export function vehicle(parts,v,t,near,floor,viewer,reduced){
+  const phase=t*2.6+v.id*.98
+  const base=v.type==='boat'?(reduced?0:.081*Math.sin(phase)):altitude(v)
+  const p=frame(parts,v,v.yaw,base)
+  const color=v.air?(v.model?0x748f9f:0x9ba6a6):(v.model?0x57767a:0xbca276)
+  const stripe=teams[v.seats.find(Boolean)?.team??v.model]
+  if(v.type==='boat'){
+    const wave=reduced?0:1+Math.abs(v.speed)*.018
+    parts.pose(v,Math.cos(phase)*.026*wave,Math.sin(phase*.68)*.046*wave,.52,base)
+    boat(parts,parts,v,t,color,stripe,near,base,viewer)
+    parts.pose(null)
+  }else{
+    const size=v.air?9:v.type==='tank'?5.4:4.1
+    if(v.z<12)parts.shade(v.x+.41,v.y+.24,floor,size,size*1.61,1,0,v.yaw,groundPitch(v.x,v.y,v.yaw,size))
+    if(near&&v.type==='tank'){
+      const yaw=v.yaw,pitch=groundPitch(v.x,v.y,yaw,size)
+      parts.shade(v.x+1.02,v.y+.65,floor+.005,7.1,10.4,1,0,yaw,pitch,groundPitch(v.x,v.y,yaw+half,4))
+      for(const d of sides){
+        const x=v.x+d*1.58*Math.cos(yaw),y=v.y-d*1.58*Math.sin(yaw)
+        parts.shade(x,y,floor+.019,1.974,8.832,1,0,yaw,pitch)
+      }
+    }
+    if(v.air){
+      parts.pose(v,v.pitch,v.roll,v.type==='jet'?1.55:1.8,base)
+      aircraft(parts,v,t,color,stripe,near)
+      parts.pose(null)
+    }else{
+      const pitch=groundPitch(v.x,v.y,v.yaw,size),roll=-groundPitch(v.x,v.y,v.yaw+half,3)
+      parts.pose(v,pitch,roll,0,base)
+      const ride=reduced?null:v.ride
+      if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride)
+      else{
+        if(v.type==='jeep')wheels(parts,v,near)
+        if(ride)parts.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>ground(parts,parts,v,color,stripe,near))
+        else ground(parts,parts,v,color,stripe,near)
+      }
+      parts.pose(null)
+    }
+  }
+  if(v.hp<25)for(let j=0;j<5;j++){
+    const age=(t*2+j)%5
+    p.oval(age*.54,-1,2.67+age*1.44,1+age*.45,1+age*.57,1.72,age<1?0xff942f:iron)
+  }
+}

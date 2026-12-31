@@ -1,0 +1,129 @@
+# Global Action
+
+Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is
+`/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate
+and the renderer's live geometry and texture counts during launch and teardown.
+
+For a local art review open `/packages/scene/global-art.html`. The 29 fixed
+cameras use posed troops and vehicles, including a controlled blue airfield to
+show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and
+Burst for the carrier waterline, elevations, optics and muzzle effects.
+Inspect Type 98, M1A2, Tank sight, HMG, Gunship, Transport, Cockpit and Door gun
+for close vehicle views. Rifle, Reflex, Scope, Tank sight and HMG have Zoom in
+and Zoom out controls using the live lens animation. Blast, Wreck, Splash,
+Downwash and Reload show posed frames of the live effects. In Equipment
+(`#gear`), select one of 14 items and press Use for the action animation.
+Try Zoom in with Binoculars or a launcher. The preview does not run
+a match or change starting ownership. The live desktop and homepage never import it.
+
+The game owns its Three scene, UI and simulation. Only the desktop may import its entry,
+and only in the launch handler. It borrows the existing renderer and clock. Do not start
+a separate rendering loop or dispose the shared renderer in the game.
+
+## Controls
+
+The chase reticle projects the predicted shot onto the screen. A close vehicle
+blocking a projectile shows LINE BLOCKED. Bombs have an IMPACT cue. The
+estimate uses current positions and does not lead moving targets. Gun spread,
+moving cover and changes to guidance can still change the hit.
+
+Red starts on the northwest carrier. Two RIBs head east to A Village and
+two head south to F Beach. The yellow route on the chart shows your selection.
+Ride with a bot driver (F by default), drive either route or start on deck.
+Press E near the beach to disembark. The four gangways face south.
+Blue starts at D Barracks. Go on foot, ride or drive a jeep to B or C, or take
+the driver's or gunner's seat in the tank going to C. The route appears on the map
+and the player boards before the bot crew. No extra vehicles are spawned.
+A, B, C, E and F start neutral. Capturing a flag starts its 30-second vehicle timer.
+Only blue can activate aircraft at C Airfield. Above the minimap, check the squad
+or convoy objective, distance, soldiers inside the circle and pending vehicles.
+
+- WASD moves at 5 m/s. Either Shift sprints at 8 m/s, the same speed as running
+  bots. Ctrl crouches, Z toggles prone and Space jumps once per press.
+- Use the mouse to aim, left click to fire or use equipment, hold right click to zoom,
+  R to reload and 1–7 to select gear. Q spots a target. X detonates C4.
+  You can fire while holding aim. On the RIB, F1 drives, F2 fires the mounted
+  machine gun and F3–F6 use personal weapons. Aiming switches to the seat view.
+  If the browser denies pointer lock, move the mouse over the game to aim without dragging.
+- E enters or exits, F1–F6 changes seats and C switches cameras. A/D turns vehicles.
+  On ground vehicles, the RIB and stationary AA, select the numbered weapon shown
+  in the HUD. Hold the right mouse button to zoom and release it to zoom back out.
+  Passengers with personal weapons still select their infantry equipment.
+- In a tank F1 drives and controls the turret. Press 1 for the cannon or 2 for
+  the coaxial gun. C opens the sight, which shows heading, hull orientation,
+  speed, ammo and loading progress. F2 operates the roof machine gun.
+  Zoom also works in chase view. Left click fires during zoom transitions.
+  With reduced motion enabled the lens switches immediately.
+- Fighter controls use W/S to increase or decrease throttle. Release to hold it.
+  A/D yaw left/right, Up pushes the nose down, Down pulls it up and Left/Right roll.
+  Pull up while banked to turn. Mouse motion does not steer the fighter.
+  Use C to switch between the cockpit and chase camera.
+- Press 1 for the cannon, 2 for air-to-air missiles, 3 for bombs, 4 for rockets
+  or 5 for guided missiles. Use Space to fire. Air-to-air missiles need a lock.
+  Click to fire and right-click to cycle weapons still work. X releases flares.
+- Press E in the air to leave an aircraft. Press Space again during freefall
+  to open the parachute. WASD steers, C switches view. Landing or entering
+  the water releases the canopy and restores infantry controls.
+- In both helicopters W/S climbs or descends, A/D yaws and Up/Down tilts
+  forward/back. Left/Right banks and strafes. Release to level and hover.
+  Space fires the current seat's weapon. The attack pilot fires rockets.
+  F2 selects its gunner seat with 1 for the cannon and 2 for TOW.
+  Transport pilots fly and release flares. F2 and F3 operate the miniguns.
+- M toggles the map, Tab shows scores and Escape pauses. Hold Space to skip revival.
+
+## Verification
+
+Run from the repository root.
+
+- `node packages/scene/check-global.mjs` checks rules, teams, shared ground heights,
+  gangways, jump timing, scoped fire, tracer lifetime, reversible zoom at
+  30, 60 and 144 Hz, mounted weapons, rotor and jet controls,
+  all five jet weapons, bomb release during bail-out, parachute descent and landing.
+- `node packages/scene/check-global-art.mjs PATH_TO_THREE.mjs` uses a local copy
+  of Three.js r160 to check deployment and equipment transforms, crew stations,
+  cannon recoil, zoom, instance limits with all vehicles in view, isolation
+  from the simulation RNG and disposal. Use the browser review
+  for shader compilation, final appearance and frame-rate checks.
+- After the production build, add `--built` to check the isolated import chain.
+- `node packages/scene/global-rounds.mjs 20 0 60 --jobs=4` runs the 20 normal matches
+  at the browser simulation rate. The default is 60 Hz. Use 20 Hz for quick checks
+  only. No rendering is performed, so this does not measure FPS.
+- `node packages/scene/check-hankou.mjs` exercises the original game separately.
+
+### Reproducing a round
+
+Positional arguments are seed count, offset from 1234 and Hz. Even offsets use
+an idle red passenger and odd offsets an idle blue defender. The idle soldier
+respawns at the first available site, preferring C. Team 0 is red and 1 is blue.
+`--swap` reverses the assignment. `--paired` runs each seed twice with opposite
+idle slots. `--holdout` uses an independent sequence starting at 827301.
+Each worker runs a complete seeded game. The saved results sort by seed and team.
+
+```powershell
+node packages/scene/global-rounds.mjs 1 15 60 --trace=.handoff-tmp/replay --out=.handoff-tmp/replay/summary.json
+node packages/scene/global-rounds.mjs 2 0 60 --holdout --paired --jobs=2
+```
+
+`--out` saves summaries and per-match diagnostics, including losses, peak capture
+counts, ownership changes, squad arrivals and time spent in each phase before
+the first blue sortie. `--trace` also saves one event log per seed, idle side and
+rate. Divide event ticks by Hz for seconds. The trace includes position samples
+every five seconds, orders, arrivals, flag occupancy, crew and pad waits, flight
+events, and causes of vehicle loss. An arrival is the first eligible member of
+a squad entering its assigned circle after the objective changes.
+
+A lift starts when a piloted aircraft leaves the ground. One successful sortie
+requires both altitude of at least 10 m and displacement of at least 80 m from
+the lift point. Only touching down or destruction ends the flight. A sea impact
+within ten seconds of lift counts as a launch crash. Early combat losses are
+reported separately. A pad can have an empty aircraft even after C changes
+hands. Compare `blueLaunchWait` with `flags.C.changes` before attributing delays.
+
+Live matches generate Web Audio samples on demand. Five nearby engines and
+up to 28 short sound effects can play at once. WebGL2 adds a local shadow
+pass at up to 30 Hz, with contact shading retained on other devices. The game
+holds up to 208 visual events, 96 queued sounds and ten wrecks. Suspension,
+debris, impact marks and wrecks have no collision or damage logic.
+The current navigation uses the road, offset approaches, local avoidance and
+coastal destinations. Full navigation meshes, detailed flight physics and
+target-hardware performance certification remain open.

@@ -18,6 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Global Action · First release from main with the Wuhan internet cafe launcher. See plans/global-action.md. Local equipment review at /packages/scene/global-art.html#gear. Six stationary impact tests at 60 Hz, 516 view checks, 78 releases, IAB and production builds passed. Prior balance results predate the NW landing routes and aim changes.
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
@@ -1382,3 +1383,70 @@ Append implementation results, browser observations, test coverage and the next 
 - Replaced the rotating bowl contents with three successive lift, drape and release motions. The strand ends settle back into the mound, the paste coats the noodles and toppings spread out. A smaller portion lifts while seated.
 - Reviewed serving, mixing, release and seated views in IAB. Covered the exposed front of the mound and aligned the bends with the chopsticks. Checked three continuous lifts at 60 Hz, finite positions and normals, and release at the end.
 - Full scene suite passed including grip heights, portrait and landscape framing, reduced motion, eating and exit. Multiplayer and Vite builds passed with the existing Wuhan bundle size advisory. Verified the lazy asset chain and exclusion of the review UI. Local only.
+
+## Global Action · Wake Island
+
+- Added a second cafe shortcut, English UI and isolated Three scene under packages/scene/src/global. Review through /packages/scene/global-review.html. Add ?metrics for local renderer counters. No publication.
+- Passed check-global.mjs --built, check-hankou.mjs, check.mjs with .handoff-tmp/equinox-three.mjs, multiplayer and Vite builds. Ran the two build steps directly through Node because npm was unavailable on PATH. The game is a 23.41 KB gzip dynamic import from Wuhan. The existing Wuhan size warning remains.
+- IAB verified red boat, jet takeoff, blue village and airfield spawns, jeep entry, map, pause, exit and 390×844 and 844×390 menus. No game requests at the idle desktop. After five launches and exits the fixture reported zero geometries and textures. Sampled 60 fps in combat.
+- Normal 20 Hz simulations with alternating idle slots, seeds 1234–1253, captured a first flag in 48–96 seconds in all 20 rounds. Mean duration 1096.7 s. Red won 4 and blue won 16, outside the balance target. Trial five-flag bleed of 2 instead of 5 did not change winners and was reverted. Run node packages/scene/global-rounds.mjs 20 to repeat.
+- Playable first pass. Remaining work includes attacking AI, full navigation meshes, detailed flight and weapon handling, model-specific audio, stuck and crash rate checks, target 1080p frame timings and five-round heap measurements.
+
+## Global Action · D-only opening and mouse handling
+
+- User changed blue ownership to D Barracks only. All blue units deploy there. A, B, C, E and F start neutral. Neutral pads remain empty. C unlocks the original blue fleet after capture and its 30 s delay. Existing aircraft ownership and ticket rules are unchanged.
+- Added the Hankou single reticle, locked motion and hover fallback. IAB verified blue spawn with 32 at D, mouse look, pause, resume, desktop return and red boat reentry. No browser console errors.
+- check-global.mjs --built and check-hankou.mjs passed. Direct Node multiplayer and Vite production builds passed with the existing Wuhan size advisory. No push.
+- Normal 20 Hz seeds 1234–1253, alternating idle slot, 11 red wins and 9 blue, mean 1095.95 s, first red flag 39–40 s. Blue never captured C in seed 1249. Four 60 Hz diagnostics changed two winners. Run the full 60 Hz set before further tuning. See plans/global-action.md.
+
+## Global Action · P0 and P1 at 60 Hz
+
+- Added Node-only telemetry and seeded replay, independent and paired seed options, event traces and actual flight departure counting. P1 reserves player seats before bots, adds blue deployment choices and routes, airport flanks, reinforcement and squad caps, and the objective HUD.
+- Verified the jeep ride to C, capture and J-10 timer, tank gunner seat and desktop exit in IAB. check-global.mjs --built and check-hankou.mjs passed. Direct Node multiplayer and Vite builds passed, existing Wuhan bundle size advisory. Game chunk game-0LJHXJ6x.js is 25.26 KB gzip. No publication.
+- 60 Hz seeds 1234–1253, idle slot alternating. Baseline 12 red wins, 8 blue. P1 14 red wins, 6 blue, 1086.69 s mean. Blue captured C in 19 but only launched in 11. Both sides reached five departures in 9. Independent 4 paired games and repeat of 1249 excluded from formal results. Replayed 1249 matched exactly. See plans/global-action-balance.md for details and uncovered defense gap.
+
+## Global Action · airfield defense and pilot handoff
+
+- Pinned guards and relief at C, staged pilots off the pad, protected player priority, added a departure leg toward D and retained medical support inside C. The Node observer records duty transfers. No change to initial ownership, damage, tickets or pad timers.
+- Matched all 20 seeds, idle sides, 60 Hz steps and event-file results across P1, initial defense revision and final. Initial revision finished 17 red / 3 blue. Final finished 15 red / 5 blue with a 1120.04 s mean. Blue first departures rose from 11 to 17 games vs P1 and median uninterrupted first possession of C rose from 164.33 to 508.98 s. Both sides reached five departures in 12 games. All 15 blue losses exhausted 500 tickets through deaths. See plans/global-action-airfield.md.
+- Multiplayer handoff and Vite production build passed. check-global.mjs --built verified only Wuhan dynamically imports game-DAY46x_U.js (26.46 KB gzip). check-hankou.mjs passed. Existing Wuhan size advisory remains. No publication.
+
+## Global Action · Wake Island visuals
+
+- Added Pacific sky, coastal shading, moving water and boat wakes, shoreline planting and site-specific buildings, carrier and airfield details, seven vehicle types, infantry gear and camera-mounted firearms. Static instance counts follow the layout. Foliage uses quadrant culling and actors use distance detail. The render loop uses no simulation randomness.
+- Verified deployment, equipment, view transforms and disposal with check-global-art.mjs and the existing local Three module. IAB inspections included the landing boat, blue foot deployment and pistol, fighter at 45 m altitude, seven staged review cameras, no game requests at desktop idle, and zero live geometries and textures on exit. Target-device performance remains unverified.
+- Direct multiplayer and Vite builds passed. check-global.mjs --built confirmed game-DZxAG7kB.js (35.16 KB gzip) is dynamically imported only by Wuhan. check-hankou.mjs passed. The pre-existing Wuhan size advisory remains. Local only.
+
+## Global Action · fighter and parachute
+
+- Added body-axis fighter controls at the simulation clock, five player weapon selections, a fresh Space press to deploy after leaving an aircraft, steerable descent and landing. Refined the fighter, cockpit, exhaust and reef shading. Added fixed Fighter and Parachute views.
+- Reproduced a bomb hitting its own jet when a pilot immediately bailed out. Projectiles now retain the launch aircraft. Re-tested the sequence in IAB and in check-global.mjs. The pilot descended at 4.4 m/s, splashed down, selected the pistol and returned to desktop with zero live geometries or textures.
+- Multiplayer and Vite production builds, check-global.mjs --built, check-global-art.mjs with local Three r160 (155 views, 46 resource disposals) and check-hankou.mjs passed. Only Wuhan dynamically imports game-ChWlUWC3.js (39.91 KB gzip). No new balance batch or publication.
+
+## Global Action · terrain, weapons and helicopter handling
+
+- Raised the carrier deck to 14 m, added four gangways, a flared hull, island relief and terrain-aware visibility. Fixed a gap at the waterline exposed by the narrower hull. Added aimed weapon views, seat-specific firing, short tracer trails and procedural muzzle flashes. Moving first-person shots start at the rendered barrel.
+- Mouse down and up now track both buttons independently. Up pushes the nose down, Down pulls up. Both helicopter types have a levelling cyclic, lateral movement, seat-specific weapons and cockpit. Kept walking and sprinting at 5 and 8 m/s per user confirmation. Either Shift works. One jump per Space press, about 0.65 s on level ground.
+- Production multiplayer and Vite builds, check-global.mjs --built, check-global-art.mjs with local Three r160 (175 views and 57 disposals), and check-hankou.mjs passed. Only Wuhan dynamically imports game-BB31hXAQ.js (46.85 KB gzip). Existing Wuhan size warning remains. IAB verified carrier, terrain, sights, firing at 86 km/h, both helicopter types and zero live geometries and textures after exit. Simultaneous buttons tested with Node events. No balance rerun, sustained benchmark or publication.
+
+## Global Action · vehicle detailing and smooth zoom
+
+- Added separate tank and rotorcraft assemblies, animated track belts, recoiling main gun, crew instruments, optical glass, gun shields and ammo feed. The 23 local review cameras now include eight vehicle views and optional zoom controls for sights.
+- Ground mounts, stationary AA and RIB use numbered weapons and held RMB zoom. Personal weapon models rise into the sight. A release can reverse the lens movement mid-transition. Aircraft bindings remain unchanged.
+- IAB checked both armour variants and helicopters, pilot and gunner views, the loading cycle from 40 to 39 rounds, 1/2 selection, F2, Coax at 3.0×, HMG at 2.7×, rifle ADS and teardown to zero. Fixed a compass overlap with flag capture progress. A full-fleet fixture used all four wing slots, now six. Production multiplayer and Vite builds, check-global.mjs --built, check-global-art.mjs with local r160 (310 renders and 67 releases), and check-hankou.mjs passed. Ground and weapon transitions tested at 30, 60 and 144 Hz. Only Wuhan imports game-BvZwM05U.js dynamically (56.91 KB gzip). Existing Wuhan size warning remains. No new long performance run, balance batch or publication.
+
+## Global Action · northwest carrier and combat effects
+
+- Moved the carrier to (-700, 670) with its aircraft, protected area and four south-side slips. Red can ride or drive the two A and two F RIBs. Blue still owns D alone. Seed 72 at 60 Hz for one minute from each ride and blue on foot put the four boats ashore at 28.0–31.3 s and both tips under red control by 50 s. Previous win rates predate this change.
+- Added positional Web Audio, material impacts, brass and reload motion, soft blast and water effects, fading wrecks, suspension and rotor wash. Instanced models cast local shadows at up to 30 Hz. The preview has 28 views. IAB verified both route highlights, A ride, fire, reload, A drive clearance, tank movement, effects, idle loading and repeated teardown to zero.
+- Multiplayer and Vite builds, check-global.mjs --built, check-global-art.mjs with r160 (488 views, 75 releases) and check-hankou.mjs passed. Only Wuhan dynamically imports game-DlTbBLHP.js (66.95 kB gzip). Existing Wuhan size warning remains. No long benchmark, new win-rate batch or publication.
+
+## Global Action · sight height and field equipment
+
+- Replaced the fixed 100 m and 350 m chase projections with the unscattered impact point. Corrected mount heights, steep TOW guidance and the vehicle contact used for blast effects. Added a bomb impact cue and close vehicle obstruction notice. Six stationary 60 Hz cases including 14 m and 340 m cannon shots landed within 5 cm horizontally of prediction. Moving targets, dispersion and subsequent steering are outside that check.
+- Replaced the flat hand props with 3D grenades, packs, tools, devices and a knife. Detailed the launchers, projectiles, exhaust, deployment, tool gestures and recon optics. Local #gear preview has 14 items and a Use button. IAB checked tank chase and optical views, infantry gear and all preview selections.
+- Production multiplayer and Vite builds, check-global.mjs --built, 516 r160 view checks, 78 releases and check-hankou.mjs passed. Only Wuhan dynamically imports game-eF_PpG37.js (71.37 kB gzip). Existing Wuhan size warning remains. No new balance batch or publication.
+
+## Global Action · first release
+
+- User requested publication of the current version. Rebuilt the multiplayer handoff and docs, repeated the gameplay and render tests and verified the game is imported only from the Wuhan launcher. Production visitors enter through 唐人网吧 in Wuhan. The development review pages remain outside docs.

@@ -26,6 +26,12 @@ export function desktopScreen(){
   label(62,94,'汉口行动','bold 17px sans-serif','#092655');
   label(61,92,'汉口行动','bold 17px sans-serif');
   box(19,101,84,26,'white');box(20,102,82,24,'#1747a9');label(61,119,'启动游戏');
+  box(138,20,54,54,'#a4ffec');box(141,23,48,48,'#124452');
+  label(165,56,'GA','italic 900 26px Arial','#a4ffec');
+  box(136,61,15,15,'white');label(143,74,'↗','bold 14px Arial','#183ea2');
+  label(166,94,'全球行动','bold 17px sans-serif','#092655');
+  label(165,92,'全球行动','bold 17px sans-serif');
+  box(123,101,84,26,'white');box(124,102,82,24,'#1747a9');label(165,119,'启动游戏');
   box(0,368,560,32,'#78a8ff');box(0,371,560,29,'#1752cf');
   box(0,368,76,32,'#339324');box(424,369,136,31,'#178be8');
   label(38,390,'起身');label(125,390,'唐人网吧');label(492,390,'已连接 · 100 Mbps','14px sans-serif');
@@ -57,20 +63,24 @@ export function computer(root,api){
       .icon{width:64px;height:64px;border:3px solid #ffeea2;box-shadow:0 4px 8px #152c5380;background:linear-gradient(145deg,#16495a,#08172b);color:#ffc749;font:italic 900 29px Arial;border-radius:11px;position:relative}
       .icon:after{content:'↗';position:absolute;bottom:-3px;left:-4px;background:white;color:#183ea2;font:16px Arial}
       .go{border:1px solid white;background:#1747a9;padding:6px 12px;border-radius:4px}output{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);background:#112845;padding:18px;white-space:nowrap;border:1px solid #fff9}output:empty{display:none}
-    </style><main><article><button class="icon" aria-label="汉口行动">HK</button><strong>汉口行动</strong><button class="go">启动游戏</button></article><output role="status"></output><footer><button>起身</button><b>唐人网吧</b><span>已连接 · 100 Mbps</span></footer></main>`;
-    const icon=shadow.querySelector('.icon');
-    icon.ondblclick=launch;
-    icon.onclick=e=>{if(e.detail===0||e.pointerType==='touch'||matchMedia('(pointer:coarse)').matches)launch()};
-    shadow.querySelector('.go').onclick=launch;
+      main{display:flex;align-items:flex-start}article+article .icon{background:linear-gradient(145deg,#187884,#102432);border-color:#a4ffec;color:#a4ffec}
+    </style><main><article><button class="icon" aria-label="汉口行动">HK</button><strong>汉口行动</strong><button class="go">启动游戏</button></article><article><button class="icon" aria-label="全球行动">GA</button><strong>全球行动</strong><button class="go" aria-label="启动全球行动">启动游戏</button></article><output role="status"></output><footer><button>起身</button><b>唐人网吧</b><span>已连接 · 100 Mbps</span></footer></main>`;
+    shadow.querySelectorAll('article').forEach((card,i)=>{
+      const icon=card.querySelector('.icon');
+      const start=()=>launch(i===1);
+      icon.ondblclick=start;
+      icon.onclick=e=>{if(e.detail===0||e.pointerType==='touch'||matchMedia('(pointer:coarse)').matches)start()};
+      card.querySelector('.go').onclick=start;
+    });
     shadow.querySelector('footer button').onclick=leave;
-    icon.focus({preventScroll:true});
+    shadow.querySelector('.icon').focus({preventScroll:true});
   }
-  async function launch(){
+  async function launch(global){
     if(busy||closed||running)return;
     busy=true;
-    shadow.querySelector('output').innerHTML='正在载入江城货场…<br><progress aria-label="正在载入"></progress><br><small>提示：停步或蹲下时射击更稳</small>';
+    shadow.querySelector('output').innerHTML=global?'Loading Wake Island…<br><progress aria-label="Loading"></progress>':'正在载入江城货场…<br><progress aria-label="正在载入"></progress><br><small>提示：停步或蹲下时射击更稳</small>';
     try{
-      const game=await import('./game.js');
+      const game=global?await import('../global/game.js'):await import('./game.js');
       if(closed)return;
       if(!offline){api.suspend();offline=true}
       shadow.replaceChildren();

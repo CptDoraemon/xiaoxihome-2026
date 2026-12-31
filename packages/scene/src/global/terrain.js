@@ -1,0 +1,94 @@
+import {points,road,dist,segment,bearing,coast,deck} from './config.js'
+import {altitude,ground,surface} from './elevation.js'
+// The simulation and the renderer use the same footprints.
+export const cover=[]
+for(let i=1;i<road.length;i++){
+  const a=road[i-1],b=road[i],n=Math.ceil(dist(a,b)/34),yaw=bearing(a,b)
+  for(let j=1;j<n;j++){
+    const off=10*(j%2?1:-1)
+    cover.push({x:a.x+(b.x-a.x)*j/n+off*Math.cos(yaw),y:a.y+(b.y-a.y)*j/n-off*Math.sin(yaw),r:1.7,h:1.3})
+  }
+}
+for(const p of points)for(let j=0;j<8;j++){
+  const t=j*Math.PI/4+.34,d=j%2?36:18
+  const x=p.x+Math.sin(t)*d,y=p.y+Math.cos(t)*d
+  if(coast({x,y})<7||p.i===2&&y<p.y)continue
+  cover.push({x,y,r:j%2?5:2,h:j%2?[5,7,9,8,4,3][p.i]:1.6,site:p.i})
+}
+for(const o of cover)o.top=surface(o)+o.h
+// Endpoints are in world metres. Also used to stop visible tracer streaks
+// at the first ridge, ship side, or piece of cover.
+export function obstruction(a,b,from,to,smoke=[],drop=0,contact){
+  const minX=Math.min(a.x,b.x)-8,maxX=Math.max(a.x,b.x)+8
+  const minY=Math.min(a.y,b.y)-8,maxY=Math.max(a.y,b.y)+8
+  const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy
+  let end=1
+  const height=t=>from+(to-from)*t-drop*t*t
+  function test(o){
+    if(o.x<minX||o.x>maxX||o.y<minY||o.y>maxY)return
+    const t=segment(a,b,o)
+    if(height(t)>(o.top??o.z+o.h))return
+    const x=a.x+dx*t-o.x,y=a.y+dy*t-o.y
+    const inside=o.r*o.r-x*x-y*y
+    if(inside>0){
+      const first=Math.max(0,t-Math.sqrt(inside/(d2||1)))
+      if(first<end){
+        end=first
+        if(contact){contact.kind=o.kind;contact.o=o}
+      }
+    }
+  }
+  for(const o of cover)test(o)
+  for(const o of smoke)if(o.kind==='smoke')test(o)
+  if(Math.min(from,to-drop)>30)return end
+  const n=Math.ceil(Math.sqrt(d2)/3)
+  for(let i=1;i<n&&i/n<end;i++){
+    const t=i/n
+    if(height(t)<=ground(a.x+dx*t,a.y+dy*t)){
+      if(!contact)return t
+      contact.o=contact.kind=null
+      let lo=(i-1)/n,hi=t
+      for(let j=0;j<9;j++){
+        const mid=(lo+hi)*.5
+        if(height(mid)<=ground(a.x+dx*mid,a.y+dy*mid))hi=mid
+        else lo=mid
+      }
+      return hi
+    }
+  }
+  return end
+}
+export function blocked(a,b,smoke=[],from=altitude(a)+1.4,to=altitude(b)+1.4){
+  return obstruction(a,b,from,to,smoke)<1
+}
+export function slide(p,r){
+  for(const o of cover){
+    if(Math.abs(o.x-p.x)>o.r+r||Math.abs(o.y-p.y)>o.r+r||altitude(p)>o.top)continue
+    const d=dist(p,o)||.01
+    if(d<o.r+r){
+      p.x=o.x+(p.x-o.x)*(o.r+r)/d
+      p.y=o.y+(p.y-o.y)*(o.r+r)/d
+    }
+  }
+}
+export function walk(a,input,dt){
+  const {f=0,r=0,jump,run,crouch}=input
+  const x=a.x,y=a.y,start=surface(a)
+  a.swim=!start&&!a.z&&!deck(a)&&coast(a)>78
+  a.low=crouch
+  const speed=a.swim?3:a.prone?1.7:crouch?3:run?8:5
+  const d=speed*dt/Math.max(1,Math.hypot(f,r))
+  a.x+=d*(f*Math.sin(a.yaw)+r*Math.cos(a.yaw))
+  a.y+=d*(f*Math.cos(a.yaw)-r*Math.sin(a.yaw))
+  const change=start-surface(a)
+  if(change<-.65-a.z){a.x=x;a.y=y}
+  // Keep a roughly 1.15 m step-over height with a shorter, firmer landing.
+  // Flight, projectiles and parachutes have separate vertical motion.
+  if(jump&&!a.jumpHeld&&!a.z)a.vz=7.3
+  a.jumpHeld=!!jump
+  a.vz-=22*dt
+  const offset=change>=-a.z-.65&&(a.z||change>.65)?change:0
+  a.z=Math.max(0,a.z+offset+a.vz*dt)
+  if(!a.z)a.vz=0
+  slide(a,.42)
+}

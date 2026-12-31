@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全球行动 · 唐人网吧本地测试</title>
+<style>body{margin:0;background:#112}canvas{display:block}#overlay{position:fixed;inset:0}</style>
+<div id="overlay"></div>
+<output style="position:fixed;bottom:0;left:0;font:12px monospace;color:white;background:#071923;pointer-events:none"></output>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {studio} from './src/studio.js'
+import {computer} from './src/hankou/desktop.js'
+const renderer=new T.WebGLRenderer({antialias:true})
+document.body.prepend(renderer.domElement)
+const resize=()=>renderer.setSize(innerWidth,innerHeight)
+resize();addEventListener('resize',resize)
+const session=computer(document.querySelector('#overlay'),{T,studio,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
+const monitor=document.querySelector('output')
+const metrics=new URLSearchParams(location.search).has('metrics')
+let last=performance.now(),time=last,frames=0
+renderer.setAnimationLoop(now=>{
+  session.tick((now-last)/1000)
+  last=now
+  if(!metrics)return
+  frames++
+  if(now-time<1000)return
+  const loaded=performance.getEntriesByType('resource').some(r=>r.name.includes('/src/global/'))
+  const {geometries,textures}=renderer.info.memory
+  monitor.value='Global modules '+(loaded?'loaded':'not requested')+' | '+Math.round(frames*1000/(now-time))+' fps | '+geometries+' geometries | '+textures+' textures'
+  frames=0;time=now
+})
+</script>
+</html>

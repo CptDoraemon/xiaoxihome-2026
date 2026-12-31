@@ -1,0 +1,298 @@
+import {flashMaterial} from './flash.js'
+import {particles} from './particles.js'
+
+// Local model axes are right, forward, up. Each dimension is a full extent,
+// including diameters. All scene resources belong to this game session.
+function frond(T){
+  const g=new T.BufferGeometry(),vertices=[],faces=[]
+  for(let i=0;i<6;i++){
+    const u=i/5,w=(.12+.4*Math.sin(Math.PI*u))*(i===5?.04:1)
+    const h=.52*Math.sin(u*2.95)-.57*u*u
+    vertices.push(-w,h-.14*w,-u,0,h,-u,w,h-.25*w,-u)
+    if(i===5)break
+    for(let j=0;j<2;j++){
+      const k=i*3+j
+      faces.push(k,k+1,k+3,k+1,k+4,k+3)
+    }
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  g.setIndex(faces)
+  // Each leaf uses one folded surface, visible from either side.
+  const leaf=g.toNonIndexed()
+  leaf.computeVertexNormals()
+  return leaf
+}
+function slope(T){
+  const g=new T.BoxGeometry(),pos=g.attributes.position
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>0){
+    pos.setX(i,pos.getX(i)*.77)
+    pos.setZ(i,pos.getZ(i)*.7+.045)
+  }
+  g.computeVertexNormals()
+  return g
+}
+function sweptWing(T){
+  const g=new T.BoxGeometry(1,1,1,2,1,1),pos=g.attributes.position
+  for(let i=0;i<pos.count;i++){
+    const tip=Math.abs(pos.getX(i))>.4
+    if(tip){
+      pos.setZ(i,pos.getZ(i)<0?.235:.5)
+      pos.setY(i,pos.getY(i)*.44+.06)
+    }else if(pos.getZ(i)>0)pos.setZ(i,.31)
+  }
+  g.computeVertexNormals()
+  return g
+}
+function blade(T){
+  const profile=new T.Shape()
+  profile.moveTo(-.48,-.49)
+  profile.lineTo(.48,-.49)
+  profile.lineTo(.48,.164)
+  profile.lineTo(.153,.321)
+  profile.lineTo(-.258,.494)
+  profile.lineTo(-.458,.205)
+  profile.closePath()
+  const g=new T.ExtrudeGeometry(profile,{depth:.66,bevelEnabled:true,bevelSize:.021,bevelThickness:.17,bevelSegments:1})
+  return g.translate(0,0,-.33)
+}
+function keel(T){
+  // Stern to bow, with a flared upper hull and a narrow waterline.
+  const stations=[[-143,18],[-130,25],[-120,27],[98,27],[117,23],[134,13],[144,.2]]
+  const levels=[[-1,.73],[1.28,.79],[1.83,.8],[5.1,.92],[10,1],[13,1.1]]
+  const paint=[0x9b3d33,0x253943,0x455965,0x647a85,0x495e68]
+  const pos=[],tints=[],color=new T.Color()
+  function panel(a,b,c,d){
+    for(const p of [a,b,c,a,c,d]){
+      pos.push(...p);tints.push(color.r,color.g,color.b)
+    }
+  }
+  const edge=(i,j,s)=>[stations[i][0],levels[j][0],s*stations[i][1]*levels[j][1]]
+  for(let j=0;j<levels.length-1;j++){
+    color.set(paint[j])
+    for(let i=1;i<stations.length;i++){
+      panel(edge(i-1,j,1),edge(i,j,1),edge(i,j+1,1),edge(i-1,j+1,1))
+      panel(edge(i,j,-1),edge(i-1,j,-1),edge(i-1,j+1,-1),edge(i,j+1,-1))
+    }
+    for(const s of [-1,1]){
+      const i=s<0?0:stations.length-1
+      panel(edge(i,j,s),edge(i,j,-s),edge(i,j+1,-s),edge(i,j+1,s))
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  g.computeVertexNormals()
+  return g
+}
+// Loft clipped cross-sections along the forward axis. Normalized dimensions
+// allow the same low-poly tool to make sloped armour and a tapered canopy.
+function sections(T,stations){
+  const points=[],rings=stations.map(([y,w,b,t,k])=>{
+    const mid=b+(t-b)*.31
+    return [[w*.8,b],[w,mid],[w*k,t],[-w*k,t],[-w,mid],[-w*.8,b]].map(([x,h])=>[x,h,-y])
+  })
+  for(let j=1;j<rings.length;j++){
+    const a=rings[j-1],b=rings[j]
+    for(let i=0;i<6;i++){
+      const n=(i+1)%6
+      points.push(...a[i],...b[i],...a[n],...a[n],...b[i],...b[n])
+    }
+  }
+  const a=rings[0],b=rings.at(-1)
+  for(let i=1;i<5;i++)points.push(...a[0],...a[i],...a[i+1],...b[0],...b[i+1],...b[i])
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  g.computeVertexNormals()
+  return g
+}
+export function geometry(T,scene,tile,day){
+  const shapes={
+    box:new T.BoxGeometry(),hull:slope(T),blade:blade(T),tube:new T.CylinderGeometry(.5,.5,1,10),
+    armour:sections(T,[[-.5,.35,-.4,.32,.93],[-.31,.48,-.5,.5,.84],[.17,.5,-.5,.48,.77],[.39,.43,-.44,.19,.64],[.5,.18,-.29,-.055,.88]]),
+    cabin:sections(T,[[-.5,.25,-.19,.26,.62],[-.31,.47,-.46,.48,.75],[.16,.5,-.5,.5,.79],[.34,.46,-.44,.39,.73],[.46,.33,-.35,.06,.71],[.5,.19,-.2,-.06,.87]]),
+    cone:new T.CylinderGeometry(.19,.5,1,9),oval:new T.IcosahedronGeometry(.5,1),
+    keel:keel(T),wing:sweptWing(T),glow:new T.SphereGeometry(.5,10,6),streak:new T.BoxGeometry(),flame:new T.PlaneGeometry(),
+    rock:new T.IcosahedronGeometry(.5),leaf:frond(T),shade:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
+  }
+  const lit=new T.MeshLambertMaterial({vertexColors:true})
+  const fixedLit=day?lit.clone():lit
+  if(day)fixedLit.onBeforeCompile=day.receive
+  // Reflect an analytic horizon in the cockpit panes. No environment maps
+  // or extra camera renders are needed for the glints at grazing angles.
+  const glazing=new T.ShaderMaterial({
+    vertexShader:`varying vec3 pane;
+      varying vec3 tint;
+      varying vec3 eye;
+      void main(){
+        mat4 matrix=modelMatrix*instanceMatrix;
+        vec4 pos=matrix*vec4(position,1.);
+        mat3 basis=mat3(matrix);
+        pane=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
+        eye=cameraPosition-pos.xyz;
+        tint=instanceColor;
+        gl_Position=projectionMatrix*viewMatrix*pos;
+      }`,
+    fragmentShader:`varying vec3 pane;
+      varying vec3 tint;
+      varying vec3 eye;
+      void main(){
+        vec3 view=normalize(eye),r=reflect(-view,pane);
+        float rim=pow(1.-max(0.,dot(view,pane)),3.);
+        vec3 sky=mix(vec3(.013,.047,.066),vec3(.17,.42,.57),smoothstep(-.08,.23,r.y));
+        float band=1.-smoothstep(.03,.15,abs(r.y-.29));
+        vec3 col=tint*.48+sky*(.31+rim*.56)+vec3(.096,.154,.19)*band;
+        col+=vec3(.85,.75,.55)*pow(max(0.,dot(r,normalize(vec3(-.62,.69,.37)))),45.);
+        gl_FragColor=vec4(mix(col,vec3(.6,.83,.91),smoothstep(240.,1400.,length(eye))),1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  const streak=new T.MeshBasicMaterial({toneMapped:false})
+  const flame=flashMaterial(T)
+  const foliage=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  const glow=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:`varying vec3 tint;
+      varying vec3 localNormal;
+      void main(){
+        tint=instanceColor;
+        mat3 axes=mat3(instanceMatrix);
+        vec3 scale2=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+        localNormal=normalMatrix*axes*(normal/scale2);
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 tint;
+      varying vec3 localNormal;
+      void main(){
+        float f=abs(normalize(localNormal).z);
+        gl_FragColor=vec4(tint,.60*pow(f,3.6));
+        #include <colorspace_fragment>
+      }`
+  })
+  for(const [key,g] of Object.entries(shapes)){
+    if(key==='shade'||key==='keel')continue
+    const pos=g.attributes.position,colors=[]
+    for(let i=0;i<pos.count;i++){
+      const factor=.84+pos.getY(i)*.32
+      colors.push(factor,factor*.93+.07,factor*.78+.22)
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  }
+  shapes.glazing=shapes.cabin
+  shapes.puff=shapes.flame
+  shapes.ripple=shapes.shade
+  const shadow=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+    vertexShader:`varying vec2 coord;
+      void main(){
+        coord=uv*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec2 coord;
+      void main(){
+        gl_FragColor=vec4(.011,.032,.054,.49*(1.-smoothstep(.18,1.,dot(coord,coord))));
+        #include <colorspace_fragment>
+      }`
+  })
+  const temp=new T.Object3D(),tint=new T.Color(),meshes=[],moving=[]
+  function batch(parent,capacities,dynamic){
+    const parts={}
+    const pose=new T.Matrix4(),origin=new T.Matrix4(),angles=new T.Euler()
+    const stack=[]
+    let depth=0
+    let local=false
+    // Move every component about the same airframe centre, including stores
+    // and nozzles. Keep the original instanced meshes and material batches.
+    parts.pose=(o,pitch=0,roll=0,pivot=0,z=o?.z)=>{
+      local=!!o
+      if(!local)return
+      pose.makeRotationFromEuler(angles.set(pitch,-o.yaw,-roll,'YXZ'))
+      pose.setPosition(o.x,z+pivot,-o.y).multiply(origin.makeTranslation(0,-pivot,0))
+    }
+    // Nested, pivoted assemblies such as the mantlet on a traversing turret.
+    parts.joint=(x,y,z,yaw,pitch,roll,draw)=>{
+      const saved=stack[depth++]??=new T.Matrix4()
+      saved.copy(pose)
+      origin.makeRotationFromEuler(angles.set(pitch,-yaw,roll,'YXZ')).setPosition(x,z,-y)
+      pose.multiply(origin)
+      draw()
+      pose.copy(saved)
+      depth--
+    }
+    for(const [key,n] of Object.entries(capacities)){
+      const material=materials[key]||(dynamic?lit:fixedLit)
+      const mesh=new T.InstancedMesh(shapes[key],material,n)
+      if(day&&parent===scene&&(material===lit||material===fixedLit||material===foliage||material===glazing))
+        mesh.layers.enable(1)
+      mesh.count=0;mesh.name=key
+      parent.add(mesh);meshes.push(mesh)
+      if(dynamic){
+        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        mesh.frustumCulled=false
+        moving.push(mesh)
+      }
+      parts[key]=(x,y,z,w,l,h,color,yaw=0,pitch=0,roll=0)=>{
+        if(mesh.count>=n)return
+        temp.position.set(x,z,-y)
+        temp.rotation.set(pitch,-yaw,roll,'YXZ')
+        temp.scale.set(w,h,l)
+        temp.updateMatrix()
+        if(local)temp.matrix.premultiply(pose)
+        mesh.setMatrixAt(mesh.count,temp.matrix)
+        if(key==='flame')mesh.setColorAt(mesh.count,tint.setRGB(color.t,color.phase,0))
+        else if(key!=='shade')mesh.setColorAt(mesh.count,tint.set(color))
+        mesh.count++
+      }
+    }
+    return parts
+  }
+  function upload(attr,n){
+    if(!attr||!n)return
+    attr.clearUpdateRanges()
+    attr.addUpdateRange(0,n*attr.itemSize)
+    attr.needsUpdate=true
+  }
+  // Size fixed batches from the actual layout. Split foliage by quadrant so
+  // the frustum can discard vegetation behind the camera.
+  function fixed(build){
+    const lists=new Map(),record={}
+    for(const key of Object.keys(shapes))record[key]=(...args)=>{
+      const region=key==='rock'||key==='leaf'?Number(args[0]>0)+2*Number(args[1]>0):0
+      const id=key+region
+      if(!lists.has(id))lists.set(id,{key,items:[]})
+      lists.get(id).items.push(args)
+    }
+    build(record)
+    for(const {key,items} of lists.values()){
+      const emit=batch(scene,{[key]:items.length},false)[key]
+      for(const args of items)emit(...args)
+    }
+  }
+  const materials={shade:shadow,leaf:foliage,glow,streak,flame,glazing,...particles(T,tile)}
+  return {
+    batch,fixed,
+    begin(){for(const m of moving)m.count=0},
+    end(){
+      for(const m of moving){
+        m.visible=m.count>0
+        upload(m.instanceMatrix,m.count);upload(m.instanceColor,m.count)
+      }
+    },
+    dispose(){
+      for(const mesh of meshes)mesh.dispose()
+      for(const g of new Set(Object.values(shapes)))g.dispose()
+      for(const material of Object.values(materials))material.dispose()
+      lit.dispose()
+      if(day)fixedLit.dispose()
+    }
+  }
+}
+// Rotate local offsets together with the part. Turrets use a second frame.
+export function frame(parts,o,yaw=o.yaw,base=o.z){
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  function local(fn){
+    return (x,y,z,w,l,h,color,turn=0,pitch=0,roll=0)=>
+      fn(o.x+x*c+y*s,o.y+y*c-x*s,base+z,w,l,h,color,yaw+turn,pitch,roll)
+  }
+  return {box:local(parts.box),hull:local(parts.hull),tube:local(parts.tube),
+    cone:local(parts.cone),oval:local(parts.oval),glow:local(parts.glow),flame:local(parts.flame)}
+}

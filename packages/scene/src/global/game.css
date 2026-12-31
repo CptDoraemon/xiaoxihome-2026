@@ -1,0 +1,72 @@
+*{box-sizing:border-box}
+main{position:absolute;inset:0;background:#071923;color:#edf7ef;font:14px/1.5 "Microsoft YaHei",sans-serif;user-select:none;overflow:hidden;touch-action:none}
+main.live{background:transparent}
+[hidden]{display:none!important}
+button,select{background:#183540;color:inherit;border:1px solid #395860;font:inherit;padding:8px 12px;cursor:pointer}
+button:hover,button:focus-visible,select:focus-visible{outline:2px solid #f6cd66;outline-offset:-2px}
+button:disabled{opacity:.44;cursor:default}
+button.active{background:#315360;border-color:#91dcd6;box-shadow:inset 3px 0 #91dcd6}
+button.primary{background:#f6c65b;color:#0b242e;font-weight:900;font-size:17px;letter-spacing:.16em;border:none;width:100%;padding:12px}
+small,.mono{font:600 11px/1.5 Consolas,monospace;letter-spacing:.16em;color:#8ac7cb}
+#menu{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 30% 40%,#173b46,#061723 80%);padding:clamp(12px,3vh,42px) 4vw;gap:2vh;overflow:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid #4a6d74;padding-bottom:12px}
+h2,h3,p{margin:0}
+h2{font-size:clamp(24px,3vw,42px);font-weight:900;letter-spacing:.1em}
+h2 span{font:600 12px monospace;color:#98b9be;letter-spacing:.14em}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,29vw,450px);gap:3vw;min-height:0}
+#chart{position:relative;min-height:320px;overflow:hidden;border:1px solid #3a616c;background:#0b2b38}
+#chart canvas{position:absolute;width:100%;height:100%;cursor:crosshair}
+#caption{position:absolute;bottom:16px;left:20px;pointer-events:none}
+#caption b{display:block;font-size:22px}
+aside{overflow:auto;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,20px);padding-right:5px}
+aside .row>*{flex:1}
+h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
+#sites{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+#sites button{padding:5px 6px;text-align:left;font-size:11px;white-space:nowrap}
+#ride{width:100%;margin-top:6px;font-size:13px}
+#brief{letter-spacing:.03em}
+#launch{position:sticky;bottom:0;background:#0b222e;padding-top:6px}
+#teams .active:first-child{border-color:#ff8877;box-shadow:inset 4px 0 #ff8877}
+#teams .active:last-child{border-color:#70bfff;box-shadow:inset 4px 0 #70bfff}
+#roles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#roles button{padding:8px 1px;font-size:13px}
+#kit,footer{font-size:12px;color:#abc5cb;line-height:1.9}
+#kit{padding:8px 0;min-height:54px}
+#launch{margin-top:auto}
+#screen,#hud{position:absolute;inset:0;width:100%;height:100%}
+#hud{pointer-events:none}
+#screen{outline:none;cursor:none;touch-action:none}
+#modal,#board{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#071d29f5;border:1px solid #709199;padding:24px;max-height:90%;overflow:auto;width:min(94%,620px);text-align:center}
+#modal p{margin:18px;color:#a7c4c9}
+#board{width:min(96%,840px);padding:16px}
+#lists{display:grid;grid-template-columns:1fr 1fr;gap:20px;font:13px/1.65 monospace}
+#lists div{display:flex;justify-content:space-between;padding:0 6px;border-bottom:1px solid #223d49}
+#lists b{color:#ffcf6e}
+#touch{position:absolute;inset:auto 12px 110px auto;max-width:52%;text-align:right}
+#touch button{background:#0d2b3ab8;margin:2px;padding:10px}
+#pause{position:absolute;left:12px;top:12px;background:#0d2b3a99}
+@media(max-width:740px) and (orientation:portrait){
+ header{flex-wrap:wrap;gap:6px}
+ header h2{font-size:20px}
+ header button,header select{font-size:12px;padding:5px}
+ #launch{position:absolute;left:4vw;right:4vw;bottom:8px}
+ #layout{display:flex;flex-direction:column;overflow:auto;margin-bottom:80px;touch-action:pan-y}
+ #caption{bottom:8px;left:10px;font-size:11px}
+ #caption b{font-size:16px}
+ #chart{min-height:34vh}
+ aside{overflow:visible}
+ h2 span,footer{display:none}
+ #menu{grid-template-rows:auto 1fr}
+}
+@media(max-height:590px){
+ #caption{bottom:7px;left:10px;font-size:10px}
+ #caption b{font-size:15px}
+ #caption small{display:none}
+ #menu{padding:6px 2vw;gap:6px}
+ #chart{min-height:0}
+ header{padding-bottom:4px}
+ footer,h2 span{display:none}
+ #layout{gap:12px;grid-template-columns:1fr 300px}
+ button,select{padding:4px 8px}
+}
