@@ -64,7 +64,10 @@ function paving({T},root){
         const x=-14+p*k/cols,u=-14+q*k/cols;
         const alley=z>19.5&&z<23.4||z>25.9&&z<29.4;
         const worn=Math.min(Math.abs(z-7.58),Math.abs(z-16.8),Math.abs(z-24.52));
-        patch(x,x+p/cols,u,u+q/cols,z,v,-.014,1+.056*Math.max(0,1-worn/1.6),alley);
+        // Return a single stone border around the stalls at the river edge.
+        const border=!k||k===cols-1||i===1&&j===0;
+        const tone=border ? .8 : 1+.056*Math.max(0,1-worn/1.6);
+        patch(x,x+p/cols,u,u+q/cols,z,v,-.014,tone,alley);
       }
     }
   }

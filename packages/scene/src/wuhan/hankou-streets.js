@@ -1,6 +1,18 @@
 import {point,unit} from './layout.js';
 import {elevation} from './ring.js';
 
+// Local tree coordinates shared by the parcel builders and their ground
+// inlays. H03 uses world coordinates. H05 also specifies the crown size.
+export const treeSites={
+  H01:[[-10.52,-3.741],[6.53,-6.344],[13.971,-3.741],[12.161,-2.446]],
+  H03:[[32.003,-51.37],[35.319,-51.37],[46.79,-51.37],[50.09,-51.37],[51.816,-56.304]],
+  H05:[[-4.55,-2.734,1.19],[-4.95,4.84,1.04],[1.84,-5.28,1.34],[4.52,-4.96,1.12],[12.53,-5.23,1.19],[16.44,-5.11,1.46],[19.36,-4.9,1.24],[20.15,.36,1.42],[20,4.75,1.17],[-.8,5.38,.79]],
+  H06:[[-10.86,-3.64],[3.74,-1.24],[6.4,-10.68],[12.68,-10.68]],
+  H08:[[-.94,-3.68],[-.31,-9.3],[2.83,-1.27],[9.21,-1.21],[11.49,-6.87],[19.94,-10.72],[20.56,-1.4]],
+  H10:[[-4.51,.38],[4.08,.44],[-10.84,8.16],[12.77,5.54]],
+  H16:[[-1.69,-2.22],[5.45,-2.19],[5.5,2.52],[-1.79,9.36],[1.69,11.42],[-4.48,9.19]]
+};
+
 // Each number is a position along the street on the north-up planning sheet.
 // Crossings, intersections and bridge mouths all interrupt the paint.
 const streets=[

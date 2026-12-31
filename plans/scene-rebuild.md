@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published 628f95f. Local H13 and H17 through e2eb4cf. Carrefour stair and upper camera, appliance details and showroom flooring implemented locally. IAB verified appliance and floor closeups. Continuous ascent, descent, aisle and wall clearance checks passed after softening the slab approach.
+Published and verified main 2c31cbf. Hankou paving, local review only. All 19 parcels complete on local main. See the Hankou paving milestone. Source, review views, tests, plans and regenerated docs verified. Check #hankou-ground in the local Wuhan review or /?region=wuhan to play. Await user review before publication.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1350,3 +1350,9 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Decoupled the lens from stepped footing, intersected chase distance with walls and the stairwell, and limited pullback speed. Added a tiled floor, framed displays and detailed tabletop fans, rice cookers and CRT televisions.
 - IAB checked four new closeups. Full suite including per-frame up, down and aisle checks, multiplayer checks and production build passed. Local review only.
+
+## Hankou paving
+
+- H01–H17 and H19–H20 now use one terrain-aligned plan, a shared stone repeat and routes drawn to the kerbs. Tree wells and lakeside seats follow the model placements. Retained the raised park promenade, market grade, school courts, supermarket handrails and stepped river terraces.
+- Added the local #hankou-ground parcel cutaways in wuhan-review.html. IAB inspected all 19 parcels and checked street views at schools, the station, lake, theatre, computer market, Jianghan Road, Carrefour and the river. Tested direct local Wuhan entry and travel to Breakfast Street.
+- Full scene suite passed including new UV bounds, 19 entrance grades, both Hankou subway openings and both lake cuts. Multiplayer checks and Vite production build passed with the Wuhan chunk size advisory. Verified generated entry links and exclusion of the review controls. Local review only.

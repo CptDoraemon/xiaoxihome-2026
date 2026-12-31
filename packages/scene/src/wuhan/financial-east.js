@@ -1,3 +1,4 @@
+import {treeSites} from './hankou-streets.js';
 import {elevation} from './ring.js';
 import {label} from './shop-sign.js';
 import {neighbour} from './liuduqiao.js';
@@ -154,15 +155,7 @@ export function financialEast(kit,walls){
   night.visible=false;
   towers(kit,root,solid,night);
   ribbon(kit,root,solid);
-  // Paving follows the road approach, keeping the lake path continuous.
-  for(let i=0;i<17;i++)for(let j=0;j<12;j++){
-    const x=30.248+i*1.347,z=-49.299-j*.842;
-    const y=ground(x,z);
-    const slab=box(i===5||i===9||j===5?0xbb9e85:(i+j)%2?0xded2bc:0xe7d7bc,x,y-.059,z,1.342,.098,.837,root);
-    slab.rotation.x=Math.atan2(elevation(x,z-.421)-elevation(x,z+.421),.842);
-    slab.rotation.z=Math.atan2(elevation(x+.674,z)-elevation(x-.674,z),1.348);
-  }
-  for(const [x,z] of [[32.003,-51.37],[35.319,-51.37],[46.79,-51.37],[50.09,-51.37],[51.816,-56.304]]){
+  for(const [x,z] of treeSites.H03){
     const y=ground(x,z),p=group(x,y,z,root);
     box(stone,0,.19,0,2.398,.414,1.39,p);
     box(0x8c7059,0,.412,0,2.457,.106,1.454,p);

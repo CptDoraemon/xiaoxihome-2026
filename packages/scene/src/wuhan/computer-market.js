@@ -538,7 +538,10 @@ function envelope(kit,p,solid){
   for(let j=1;j<12;j++)box(gray,0,.012,front-j,25.32,.004,.012,p);
   for(let j=0;j<5;j++){
     const z=front+.153+j*.306,h=-.165*(j+1);
-    box(0xb4a491,0,h-.473,z,25.42,.966,.306,p);
+    // Two granite landings carry the door widths down to the sidewalk.
+    for(const [a,b,door] of [[-12.71,-2.1,false],[-2.1,1.36,true],[1.36,2.38,false],[2.38,8.77,true],[8.77,12.71,false]]){
+      box(door?0xc5ceca:0x95a2a5,(a+b)/2,h-.473,z,b-a,.966,.306,p);
+    }
     box(cream,0,h+.022,z+.129,25.42,.012,.038,p);
   }
   const wall=(x,z,w,d,c)=>{

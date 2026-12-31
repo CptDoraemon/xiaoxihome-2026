@@ -1,3 +1,4 @@
+import {treeSites} from './hankou-streets.js';
 import {roofscape} from './roofscape.js';
 import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
@@ -724,10 +725,6 @@ export function secondary(kit,walls,avatar){
   const yard=group(ox,0,oz);
   yard.name='中学';
   const solid=(x,z,w,d,h)=>walls.push([ox+x,oz+z,w/2,d/2,h]);
-  box(0xd9c6a5,.825,.011,-6.3,24.75,.077,10.44,yard);
-  box(0xd9c6a5,-2.55,.011,-.54,18,.077,1.08,yard);
-  for(let i=0;i<9;i++)box(i%2?0xe9dabc:0xe2cfab,0,.055,-.212-i*.424,3.57,.017,.415,yard);
-  box(0xe9dabc,3.04,.054,-3.51,6.08,.015,1.97,yard);
   southGate(kit,yard,solid);
   shelter(kit,yard,solid);
   const wing=group(wingX,0,0,yard);
@@ -739,7 +736,7 @@ export function secondary(kit,walls,avatar){
   field.rotation.y=PI/2;
   const fieldWall=(x,z,w,d,h)=>solid(fieldX+z,fieldZ-x,d,w,h);
   athletics(kit,field,fieldWall);
-  for(const [x,z] of [[-10.86,-3.64],[3.74,-1.24],[6.4,-10.68],[12.68,-10.68]]){
+  for(const [x,z] of treeSites.H06){
     tree(ox+x,oz+z,1.17,false,.04);
     solid(x,z,.29,.29,3.88);
   }

@@ -1,3 +1,4 @@
+import {treeSites} from './hankou-streets.js';
 import {clockHands} from './customs.js';
 import {point} from './layout.js';
 import {label,signFont} from './shop-sign.js';
@@ -196,7 +197,7 @@ export function financialWest(kit,walls,windows){
   for(const s of [-1,1])box(ink,s*1.147,.201,-.276,.081,.417,.324,stop);
   neighbour(kit,stop,.627,-.204,.05,0xb65b38,true);
   solid(8.741,-2.23,4.139,.648,2.321);
-  for(const [u,v] of [[-10.52,-3.741],[6.53,-6.344],[13.971,-3.741],[12.161,-2.446]]){
+  for(const [u,v] of treeSites.H01){
     tree(x+u,z+v,1.328,false,.074);
     solid(u,v,.231,.231,2.34);
     for(let k=-1;k<=1;k++)rock(0x549550,u+.389*k,.25,v,.428,.32,.372,g);

@@ -104,9 +104,10 @@ export function wuguang(kit,walls,windows){
   g.scale.z=depth;
   const solid=(u,v,w,d,h)=>walls.push([x+u,z+v*depth,w/2,d*depth/2,h]);
   // Forecourt and stone inlay facing Zhongshan Park.
-  box(stone,1.86,-.045,0,3.85,.083,7.94,g);
+  box(0xe4d2b6,1.86,-.045,0,3.85,.083,2.26,g);
   for(const s of [-1,1]){
-    box(ivory,1.95,.008,s*1.195,3.897,.019,.13,g);
+    box(0xab755f,1.86,-.045,s*1.222,3.85,.083,.184,g);
+    box(0xcfb99c,1.86,-.045,s*2.642,3.85,.083,2.656,g);
     solid(2.292,2.64*s,1.71,1.938,4.24);
   }
   const sculptureDetail=monuments(kit,g,depth);

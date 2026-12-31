@@ -107,7 +107,7 @@ console.log('Walk arrival framing and camera continuity passed');
   target.dispose();
 }
 globalThis.document={createElement:()=>({getContext:()=>({save(){},restore(){},translate(){},createRadialGradient:()=>({addColorStop(){}}),scale(){},fillRect(){},fillText(){},clearRect(){},arc(){},
-  getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)}},beginPath(){},moveTo(){},lineTo(){},bezierCurveTo(){},stroke(){},fill(){}})})};
+  getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)}},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},bezierCurveTo(){},stroke(){},fill(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
 {
   const advanceSun=solarClock(T),reference=new T.Scene();
@@ -172,6 +172,29 @@ const scene=new T.Scene(),map=world(T,scene);
   assert.ok(Math.abs(visitor.y-city.elevation(...summits[1])-.12-3*2.25)<.01);
   const eye=visitor.clone().setY(visitor.y+1.08);
   city.scene.updateMatrixWorld(true);
+  {
+    const ground=city.scene.getObjectByName('汉口街坊铺装');
+    const {position,uv}=ground.geometry.attributes;
+    assert.equal(uv.count,position.count);
+    assert.ok(uv.array.every(v=>v>=0&&v<=1),'Hankou stone plan covers the whole bank');
+    const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+    const sample=(x,z)=>{
+      ray.ray.origin.set(x,8,z);
+      return ray.intersectObject(ground,false);
+    };
+    const lots=parcels.filter(p=>p.id.startsWith('H'));
+    assert.equal(lots.length,19);
+    for(const {id,entry:[x,z]} of lots){
+      const hits=sample(x,z);
+      assert.ok(hits.length&&hits.every(hit=>Math.abs(hit.point.y-elevation(x,z))<.115),id+' paved approach');
+    }
+    for(const {x,z} of metro.slice(0,2))assert.equal(sample(x,z).length,0,'Open metro stairs');
+    for(const hole of islands[0].holes){
+      const mid=i=>hole.reduce((s,p)=>s+p[i],0)/hole.length;
+      assert.equal(sample(mid(0),mid(1)).length,0,'Open Xibeihu basin');
+    }
+    console.log('Hankou paving, 19 approaches, twin lakes and station cutouts passed');
+  }
   const landmark=city.scene.getObjectByName('黄鹤楼');
   for(const t of [0,.5,1]){
     const {x,z,length,yaw}=crossings[0];

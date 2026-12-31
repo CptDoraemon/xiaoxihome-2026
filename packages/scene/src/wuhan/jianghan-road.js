@@ -87,25 +87,6 @@ function bridgeWalk(){
   };
 }
 
-function pave(kit,p){
-  const {box}=kit;
-  for(const s of [-1,1]){
-    const end=s===1?14.91:14.56;
-    const rows=Math.ceil((end-1.32)/.44),dz=(end-1.32)/rows;
-    for(let j=0;j<rows;j++){
-      const z=s*(1.32+(j+.5)*dz);
-      for(let k=-5;k<=5;k++){
-        const x=k*.576;
-        if(abs(ox+x-metro[1].x)<1.064&&abs(oz+z-metro[1].z)<1.195+dz/2)continue;
-        const c=abs(k)===4?0x936856:[0xccc0ab,0xc4b9a8,0xc8b9a2,0xbbb2aa][(j*7+k*3+20)%4];
-        const tile=box(c,x,base(x,z)-.026,z,.573,.049,dz-.003,p);
-        tile.rotation.x=(base(x,z-dz/2)-base(x,z+dz/2))/dz;
-        tile.rotation.z=(base(x+.288,z)-base(x-.288,z))/.576;
-      }
-    }
-  }
-}
-
 function entrance(kit,root,walls){
   const {box,group,rod,T}=kit;
   const {x,z}=metro[1],y=elevation(x,z)+.134;
@@ -284,7 +265,6 @@ export function jianghanRoad(kit,walls,body){
     return g;
   };
   const block=(x,z,w,d,h)=>walls.push([ox+x,oz+z,w/2,d/2,base(x,z)+h]);
-  pave(kit,root);
   footbridge(kit,root);
   // Center each bollard between the outer pier face and the storefront.
   const offset=(halfWidth+.195/2+3.092)/2;

@@ -121,7 +121,8 @@ export function supermarket(kit,walls){
     for(let i=0;i<steps;i++){
       const d=5.1+i*.2,h=grade(x+s*d,z,elevation(x+s*d,z))+.12-floor;
       treads.push([s*d,h]);
-      block(0xc5b8a3,s*d,h-.62,0,.2,1.24,2.96);
+      block(0xd8cfb9,s*d,h-.62,0,.2,1.24,2.46);
+      for(const side of [-1,1])block(0x879da3,s*d,h-.62,side*1.355,.2,1.24,.25);
     }
     // Both doors follow different street slopes. Seat each post on its
     // actual tread, clear of the door jamb and the exposed stair edge.

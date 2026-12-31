@@ -13,6 +13,9 @@ const west=[[cx,cz],...spine,[3.98,-51.25],[-1.74,-49.54],[-8.72,-50.11],
 const east=[[cx,cz],[13.96,-61.31],[21.1,-60.65],[27.14,-58.31],[28.32,-54.18],
   [25.06,-50.72],[16.39,-49.27],[11.21,-51.47],spine[2],spine[1],spine[0],[cx,cz]];
 
+export const lakePaths=[west,east];
+export const lakeBenches=[[-10.71,-61.084,-.315],[-2.7,-62.61,.064],[15.01,-62.938,.145],[22.61,-61.755,-.216]];
+
 // A flush plaza. Both rings use one parametric mesh, with no particle pool.
 // Each vertex stores flight fraction, section angle and nozzle index.
 function jets(kit,root,sunlight){
@@ -130,17 +133,6 @@ function clear(x,z){
 
 function paths(kit,root){
   const {box,cyl,rod,rock,ball}=kit;
-  for(const [i,path] of [west,east,[[cx,-52.18],[cx,-47.85]]].entries()){
-    const n=i===1?path.length-3:path.length;
-    for(let j=1;j<n;j++){
-      const [x,z]=path[j-1],[u,v]=path[j],dx=u-x,dz=v-z;
-      const d=hypot(dx,dz),a=-Math.atan2(dz,dx);
-      const y=.065+j*.00035+i*.005;
-      box(0xe3c9a2,(x+u)/2,y,(z+v)/2,d,.03,1.61,root).rotation.y=a;
-      cyl(0xe3c9a2,x,.055,z,.81,.037,.81,root);
-      for(const s of [-1,1])box(0xbd875e,(x+u)/2+s*.699*dz/d,.094,(z+v)/2-s*.699*dx/d,d,.012,.062,root).rotation.y=a;
-    }
-  }
   for(const lake of islands[0].holes){
     for(const [i,[x,z]] of lake.entries()){
       const [u,v]=lake[(i+1)%lake.length],dx=u-x,dz=v-z,d=hypot(dx,dz);
@@ -209,7 +201,7 @@ export function xibeihu(kit,walls,sunlight){
       ball(i%2?0xff8787:0xffc443,x+j*.243,.373,z+.129,.077,.087,.085,root);
     }
   }
-  for(const [x,z,yaw] of [[-10.71,-61.084,-.315],[-2.7,-62.61,.064],[15.01,-62.938,.145],[22.61,-61.755,-.216]]){
+  for(const [x,z,yaw] of lakeBenches){
     const b=group(x,.082,z,root);
     b.rotation.y=yaw;
     for(const s of [-1,1])box(iron,s*.697,.187,0,.099,.373,.477,b);

@@ -317,20 +317,9 @@ function bagong(kit,root){
 }
 
 function streetCorner(kit,root,walls,body){
-  const {T,group,box,rod,cyl,rock,ball}=kit;
+  const {group,box,rod,cyl,rock,ball}=kit;
   const corner=group(0,0,0,root);
   corner.name='街角树荫';
-  // The paved pocket fits between the two paths to the embankment.
-  function pave(points,y,color){
-    const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
-    const mesh=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({color}));
-    mesh.rotation.x=-PI/2;
-    mesh.position.y=y;
-    mesh.receiveShadow=true;
-    corner.add(mesh);
-  }
-  pave([[-6.75,9.6],[-1.46,6.94],[.35,7.84],[-.09,9.61],[-6.97,15.64],[-7.71,15.77]],-.02,0xb6a28b);
-  pave([[-6.55,9.77],[-1.48,7.28],[.04,8],[-.38,9.42],[-6.88,15.21],[-7.32,15.26]],-.014,0xdaccad);
   const seatX=-4.23,seatZ=10.83,yaw=PI-.43;
   const bench=group(seatX,0,seatZ,corner);
   bench.rotation.y=yaw;
@@ -446,15 +435,6 @@ export function oldHankou(kit,walls,body){
   building(8.149,-5.692,3.855,4.056,2,0xab6a46);
   const rest=streetCorner(kit,root,walls,body);
   const clear=bagong(kit,root);
-  // Pavement follows the turn of the public lane. Keep the eastern end open.
-  for(const [x,z,w,d] of [[1.402,-.715,16.77,5.73],[-.842,4.542,5.148,5.048],[-4.599,6.689,4.654,2.554]]){
-    box(0xcab194,x,-.108,z,w,.142,d,root);
-  }
-  for(let j=0;j<37;j++)for(let k=0;k<11;k++){
-    const x=-5.92+j*.432,z=-2.826+k*.426;
-    if((x<-2.852&&z>-2.19)||(x>6.22&&z>1.2-(x-6.22)))continue;
-    box([0xb8a999,0xbfae98,0xc7b69e][(j*5+k*7)%3],x,-.031,z,.426,.059,.419,near);
-  }
   for(const [x,z,name,color] of [[-4.45,-3.253,'老汉口茶馆',jade],[-.195,-3.413,'',red],[3.973,-3.197,'鲜鱼糊汤粉',red],[8.149,-3.63,'江城大排档',jade]]){
     const p=group(x,0,z,root);
     if(name){
@@ -507,11 +487,6 @@ export function oldHankou(kit,walls,body){
   box(wood,0,.414,0,1.68,.118,.51,bench);
   for(const x of [-.68,.68])box(iron,x,.185,0,.105,.37,.412,bench);
   block(1.346,-1.706,.86,.576);
-  // Follow the diagonal from the lane end to the existing riverside path.
-  for(let i=0;i<13;i++){
-    const f=(i+.5)/13;
-    box(0xc7ad8e,8.4+1.26*f,-.033,1.4+.53*f,.104,.055,1.65,root).rotation.y=-.398;
-  }
   let fill;
   const player=listeningPlayer(streetTune);
   let evening=false,active=false;

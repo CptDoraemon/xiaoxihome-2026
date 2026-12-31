@@ -1,6 +1,7 @@
+import {treeSites} from './hankou-streets.js';
 import {point} from './layout.js';
 import {label} from './shop-sign.js';
-import {flagstone,neighbour} from './liuduqiao.js';
+import {neighbour} from './liuduqiao.js';
 
 const [x,z]=point([400,310]);
 const {cos,sin,PI,abs,hypot}=Math;
@@ -213,7 +214,7 @@ function rides(kit,g,avatar){
 
 // One level promenade on each side of the arched bridge. The bevel forms
 // a continuous pale stone edge without laying strips over the walking surface.
-function promenade({T},g){
+function promenade({T,hankouStone},g){
   const west=new T.Shape();
   west.moveTo(-7.18,.08);
   west.quadraticCurveTo(-5.7,-.83,-3.42,-1.32);
@@ -258,7 +259,7 @@ function promenade({T},g){
   }
   geometry.clearGroups();
   geometry.setAttribute('color',colors);
-  const path=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,map:flagstone(T,232)}));
+  const path=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,map:hankouStone}));
   path.name='中山公园园路';
   path.position.y=.087;
   path.receiveShadow=true;
@@ -271,7 +272,7 @@ export function zhongshan(kit,walls,avatar){
   const ducks=lake(kit,g),fun=rides(kit,g,avatar);
   function solid(u,v,w,d,h){walls.push([x+u,z+v,w/2,d/2,h])}
   promenade(kit,g);
-  for(const [u,v,s] of [[-4.55,-2.734,1.19],[-4.95,4.84,1.04],[1.84,-5.28,1.34],[4.52,-4.96,1.12],[12.53,-5.23,1.19],[16.44,-5.11,1.46],[19.36,-4.9,1.24],[20.15,.36,1.42],[20,4.75,1.17],[-.8,5.38,.79]]){
+  for(const [u,v,s] of treeSites.H05){
     tree(x+u,z+v,s,false,.07);
     solid(u,v,.21,.21,1.9);
     for(let j=-1;j<=1;j++)rock(0x549249,u+j*.38,.29,v+.16,.383,.32,.48,g);

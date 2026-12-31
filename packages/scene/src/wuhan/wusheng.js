@@ -1,3 +1,4 @@
+import {treeSites} from './hankou-streets.js';
 import {streetSteps} from './metro-mouth.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
@@ -211,16 +212,6 @@ export function wusheng(kit,walls,station,stop){
   }
   const square=group(cx,0,cz);
   square.name='武胜路站前';
-  // Follow the local slope without flattening the surveyed street or lane.
-  for(let i=-10;i<=11;i++)for(let j=-6;j<22;j++){
-    const a=i*.5,b=j*.5;
-    if(Math.abs(a)<1.5||a<0&&b>9.25+.29*a)continue;
-    if(Math.abs(cx+a-x)<2.05&&Math.abs(b)<1.11)continue;
-    const h=elevation(cx+a,cz+b);
-    const p=box((i+j)%3?0xd8c9af:0xcabda7,a,h+.01,b,.497,.113,.497,square);
-    p.rotation.z=elevation(cx+a+.5,cz+b)-elevation(cx+a-.5,cz+b);
-    p.rotation.x=elevation(cx+a,cz+b-.5)-elevation(cx+a,cz+b+.5);
-  }
   // A strip of ribbed yellow tiles leads north to the crossing.
   for(let j=0;j<23;j++){
     const a=-.86,b=5.85-j*.39,h=elevation(cx+a,cz+b);
@@ -229,7 +220,7 @@ export function wusheng(kit,walls,station,stop){
       tile.rotation.x=(elevation(cx+a,cz+b-.2)-elevation(cx+a,cz+b+.2))/.4;
     }
   }
-  for(const [a,b] of [[-1.69,-2.22],[5.45,-2.19],[5.5,2.52],[-1.79,9.36],[1.69,11.42],[-4.48,9.19]]){
+  for(const [a,b] of treeSites.H16){
     const h=elevation(cx+a,cz+b);
     box(stone,a,h+.12,b,.69,.23,.69,square);
     box(0x6a553a,a,h+.24,b,.57,.05,.57,square);

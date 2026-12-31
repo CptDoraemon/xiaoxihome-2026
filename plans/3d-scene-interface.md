@@ -795,3 +795,7 @@ version and gets a line in the change log below.
 - Both doorways use tread-mounted rails. Shelf decks meet the backboards without overlapping their end faces.
 - The upper showroom has continuous interior shading and camera clearance for the entire near plane, including wide views. No changes to host controls.
 - Carrefour uses a continuous camera ramp over the stair treads and direct wall limits upstairs. Display appliances and two-tone floor tiles remain decorative. No control changes.
+
+## Hankou ground
+
+- All 19 Hankou parcels use a single terrain surface with locally drawn paving and planted verges. The park, market, stepped commercial entries and river terraces retain their structural surfaces. No changes to navigation, collision, multiplayer or the host API.

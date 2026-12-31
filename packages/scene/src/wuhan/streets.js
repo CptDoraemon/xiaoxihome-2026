@@ -35,8 +35,7 @@ const styles={
   walk:[2.55,0xc68d70,.085],trail:[1.32,0xe2bd79,.102],
   lake:[1.65,0x72b7ac,.045],access:[1.8,0xc4ad94,.062]
 };
-const parkLane='340,322 382,310 445,310 485,292 544,292 567,292';
-const cityStreets=[
+const hankouStreets=[
   ['street','340,260 340,322 340,367 340,497 340,558 340,618 340,683 340,733'],
   ['street','567,238 567,292 567,367 567,497 567,554'],
   ['street','895,238 895,367 895,390'],
@@ -68,8 +67,10 @@ const cityStreets=[
   ['lane','567,497 626,488 680,497'],
   ['lane','H14 420,514 369,514 359,558 359,601'],
   ['lane','455,558 464,540 461,514 H14'],
-  ['lane',parkLane],
+  ['lane','340,322 382,310 445,310 485,292 544,292 567,292'],
   ['lane','H09 455,430 435,404 435,367'],
+];
+const cityStreets=[...hankouStreets,
   ['access','589,953 605,989 625,1001 W01'],
   ['access','658,827 W02 728,892 773,883 W08'],
   ['walk','822,744 W03 786,806 788,842 773,883'],
@@ -88,7 +89,7 @@ function network(trails,...airport){
 // replaces it with a pedestrian forecourt on the same bridge landing.
 export const surveyStreets=()=>network(surveyHikes.slice(0,4),['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
 export const streets=network(hikes);
-const parkPath=streets[cityStreets.findIndex(([,s])=>s===parkLane)].points;
+export const hankouRoads=streets.slice(0,hankouStreets.length).filter(r=>r.kind==='street');
 const loop=streets.find(r=>r.kind==='lake').points;
 loop.splice(8,1,point([1164,796]),point([1173,742]));
 export const crossingsOnLake=[
@@ -195,24 +196,18 @@ export function buildStreets(kit,flat,solid,walls,links){
   segment(bank,turn,1.51,stone,.073);
   cap(...turn,.755,stone,.073);
   const [marketX,marketZ]=point([340,683]);
-  const [gateX,gateZ]=point([455,505]);
-  const inside=(a,b)=>a>=gateX-13.6&&a<=gateX+13.6&&b>=gateZ+.9&&b<=gateZ+23;
-  const [northX,northZ]=point([830,263]);
-  for(const {points,kind,width} of streets){
-    // Keep the survey for navigation. Zhongshan owns the surface between the
-    // two street edges, including the short approach from its west gate.
-    if(points===parkPath)continue;
+  for(const [index,{points,kind,width}] of streets.entries()){
+    // Preserve the survey for navigation. Hankou's paths and shoulders
+    // are in the island material, including the park and market approaches.
+    const hankou=index<hankouStreets.length;
+    if(hankou&&kind!=='street')continue;
     const [,tint,y]=styles[kind];
     if(kind==='trail'&&points[0][0]===hikes[3][0][0]&&points[0][1]===hikes[3][0][1])continue;
-    if(kind==='lane'&&points[0][0]===northX&&points[0][1]===northZ)continue; // custom pavers and footbridge
     for(const [i,[x,z]] of points.entries()){
-      if(points[i]===doors.get('H05'))continue;
       const prev=points[i-1];
-      // Qingchuan Avenue owns the last block. The market paving owns H14.
+      // Qingchuan Avenue owns the last block.
       if(kind==='street'&&x===marketX&&z>marketZ)continue;
-      if(kind==='lane'&&inside(x,z)&&(!i||inside(...prev)))continue;
       if(i&&crossingsOnLake.some(([a,b])=>a[0]===prev[0]&&a[1]===prev[1]&&b[0]===x&&b[1]===z))continue;
-      if(i&&kind==='street')segment(prev,[x,z],width+1.55,stone,.018);
       if(i){
         const [a,b]=prev,dx=x-a,dz=z-b,len=hypot(dx,dz);
         const low=elevation(a,b),rise=elevation(x,z)-low;

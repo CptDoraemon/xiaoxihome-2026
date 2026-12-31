@@ -1,3 +1,4 @@
+import {treeSites} from './hankou-streets.js';
 import {roofscape} from './roofscape.js';
 import {signFont} from './shop-sign.js';
 import {point} from './layout.js';
@@ -374,7 +375,7 @@ function lane(kit,block,solid){
       rod(0x998677,[u,-.67,z+d*.39],[u,h,z+d*.39],.061,block);
     }
   }
-  for(const [x,z] of [[-4.51,.38],[4.08,.44],[-10.84,8.16],[12.77,5.54]]){
+  for(const [x,z] of treeSites.H10){
     tree(ox+x,oz+z,z<1 ? .54 : 1.04,false,elevation(ox+x,oz+z));
     solid(x,z,.36,.36,4.1);
   }

@@ -50,11 +50,15 @@ function profile(path,offset,scale){
 
 function terraces(kit,root,{length,site,spans},east){
   const {T}=kit;
-  const xyz=[],rgb=[];
+  const xyz=[],rgb=[],uv=[];
   function quad(a,b,c,d,color){
     const tint=new T.Color(color);
+    if(!east)tint.multiplyScalar(1.16);
     for(const p of [a,b,c,a,c,d]){
       xyz.push(p.x,p.y,p.z);
+      // Run the joints along the bank and around its bends. Continue down
+      // the risers without stretching the top face over the vertical edge.
+      if(!east)uv.push((p.s??p.x)/3.8,((p.d??p.z)-p.y)/3.8);
       rgb.push(tint.r,tint.g,tint.b);
     }
   }
@@ -72,11 +76,14 @@ function terraces(kit,root,{length,site,spans},east){
       if(j===stations.length-1)quad(v,q,{...q,y:sea-.22},{...v,y:sea-.22},stone);
     };
     // Lift just the inland lip over the ring sidewalk, leaving steps intact.
-    const row=d=>[site(l,d),site(r,d)].map(p=>d<-.39?{...p,y:p.y+.026}:p);
+    const row=d=>[l,r].map(s=>{
+      const p=site(s,d);
+      return {...p,s,d,y:p.y+(d<-.39 ? .026 : 0)};
+    });
     const shelf=(d,at)=>row(d).map((p,k)=>({...p,y:at[k].y}));
     const bands=[-2.11,-1.95,-1.86,-1.12,-.39,.21,top];
     for(let k=1;k<bands.length;k++){
-      const fill=k===2?0xa26148:k===6?0xf7ddb6:(j+k)%2?0xdacbac:0xcdbd9e;
+      const fill=k===2?0xa26148:k===6?0xf7ddb6:!east?0xd6c4a7:(j+k)%2?0xdacbac:0xcdbd9e;
       strip(row(bands[k-1]),row(bands[k]),fill);
     }
     const bottom=row(-2.11);
@@ -91,7 +98,7 @@ function terraces(kit,root,{length,site,spans},east){
     }
     for(let i=1;i<=6;i++){
       const next=row(foot+(edge-foot)*i/6);
-      strip(prev,next,i===6?0xf3d7a7:(j+i)%3?0xae8271:0xbf9482);
+      strip(prev,next,i===6?0xf3d7a7:!east?0xb48b76:(j+i)%3?0xae8271:0xbf9482);
       prev=next;
     }
     strip(prev,prev.map(p=>({...p,y:sea-.27})),0x86736c);
@@ -106,14 +113,15 @@ function terraces(kit,root,{length,site,spans},east){
     };
     for(let i=0;i<15;i++){
       const t=i/15,u=(i+1)/15;
-      quad(join(t,true),join(u,true),join(u,false),join(t,false),i%2?0xdacbac:0xcdbd9e);
+      quad(join(t,true),join(u,true),join(u,false),join(t,false),0xd6c4a7);
     }
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+  if(!east)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,map:east?null:kit.hankouStone}));
   mesh.receiveShadow=true;
   root.add(mesh);
 }

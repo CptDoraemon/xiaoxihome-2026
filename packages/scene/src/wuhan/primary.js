@@ -1,3 +1,4 @@
+import {treeSites} from './hankou-streets.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 
@@ -243,7 +244,7 @@ export function primary(kit,walls,body){
   fence(-1.665,-6.6,1.63,.14);
   fence(-2.48,-3.3,.14,6.6);
   fence(-2.17,0,.63,.14);
-  for(const [x,z] of [[-.94,-3.68],[-.31,-9.3],[2.83,-1.27],[9.21,-1.21],[11.49,-6.87],[19.94,-10.72],[20.56,-1.4]]){
+  for(const [x,z] of treeSites.H08){
     const y=elevation(ox+x,oz+z);
     rod(0x81613f,[x,y-.1,z],[x,y+2.9,z],.19,yard);
     solid(x,z,.37,.37,3);
@@ -253,9 +254,6 @@ export function primary(kit,walls,body){
       rock([0x488548,0x659c40,0x94b443,0x5d9440,0xaaba3c,0x81ab3d][j],u,h,v,1.48,1.07,1.42,yard);
     }
   }
-  for(let i=0;i<14;i++)box(i%2?0xe4c79f:0xe8d3b0,0,.073,1.39-i*.42,2,.082,.412,yard);
-  for(let i=0;i<13;i++)box(i%2?0xe4c79f:0xe8d3b0,5.61,.058,-1.97-i*.26,2.21,.082,.254,yard);
-  box(0xc5ae86,5.52,.048,-3.49,10.92,.068,1.78,yard);
   box(0x5e9f82,15.89,-.126,-6.52,7.22,.42,9.52,yard);
   for(const s of [-1,1]){
     box(ivory,15.89+s*3.21,.092,-6.52,.046,.012,8.81,yard);
