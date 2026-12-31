@@ -202,6 +202,7 @@ export function controls(root,options,on,commands){
     close();
     setMap(city);
     const points=city?.places;
+    where.lang=city?'zh':'en';
     if(heading)heading.textContent=points?'XiaoxiHome - Wuhan':'XiaoxiHome - Toronto';
     if(originalLabel)host.setAttribute('aria-label',points?'Interactive 3D model of Wuhan':originalLabel);
     landmarks=points?Object.keys(points):toronto;

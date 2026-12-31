@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published 9549bc0. Verified production entry, both cities, textures and font. Local Wuhan minimap switches layers on region changes. IAB confirmed Qingchuan, Old Hankou, the travel menu and restoration of Toronto at City Hall. Multiplayer and production builds passed. Local review only.
+Published dd3234f and verified exact production JS hashes. Local Zhongshan wheel enlarged and rideable. Scene checks passed at 20/60/120 Hz. IAB boarding, exterior view and automatic exit verified. Verified clear view from the cabin, full Chinese label, early exit and production build. Await local review.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1312,3 +1312,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Reused the destination control and heading cursor. The Wuhan chunk draws the surveyed shoreline, lakes, streets, bridges, trails, docks and 45 destination markers once on entry.
 - IAB checked Qingchuan Bridge, travel from the map to Old Hankou, and return to Toronto City Hall with the original scale restored. No console errors. Geometry smoke check, multiplayer and Vite builds passed. Published baseline remains 9549bc0.
+
+## Zhongshan Park Ferris wheel · local review
+
+- Increased radius from 3.21 to 4.65 and built ten open-window cabins. Travel menu includes the new platform. Ride one rotation in 32 seconds, with early exit, exterior view and a static reduced-motion vista.
+- IAB verified boarding, both views, automatic and early exits, and corrected label width. Full scene checks including park walk and rides at 20/60/120 Hz, multiplayer and production build passed. No push.

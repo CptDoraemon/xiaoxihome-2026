@@ -72,7 +72,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const finance=financialWest(kit,walls,windows);
   const plaza=wuguang(kit,walls,windows);
   const lightWindows=windows.finish();
-  const park=zhongshan(kit,walls);
+  const park=zhongshan(kit,walls,avatar);
   const grocery=supermarket(kit,walls);
   const junction=pangxiejia(kit,body),suite=junction.suite;
   const square=yuemachang(kit,walls);
@@ -92,7 +92,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const rice=friedRice(kit,walls,body);
   const middle=secondary(kit,walls,avatar);
   const school=primary(kit,walls,body),meal=breakfast(kit,walls,body);
-  const travel=mobility(kit,avatar,walls);
+  const travel=mobility(kit,avatar,walls,park.fun.wheel);
   scene.add(body,kit.sun.target);
   const beacon=flightBeacon(kit,gate[0],.1,gate[1],'Tianhe',pulse);
   kit.finish();
@@ -139,6 +139,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places['铁门关']=[-65.91,45.7,PI];
   places['南岸嘴']=[-53.6,41.8,-PI/3];
   places['龟山电视塔']=[-78.4,49.6,PI/2];
+  places['中山公园摩天轮']=park.fun.wheel.entrance;
   const stops=Object.entries(places);
 
   // Mirror both approaches and both sidewalks into one gallery plan.

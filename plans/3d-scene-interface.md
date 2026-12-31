@@ -778,3 +778,7 @@ version and gets a line in the change log below.
 ## Wuhan walking map
 
 - The existing destination button shows Wuhan geography during walks. The Wuhan module supplies the layer on entry, and Toronto restores its original layer on return. No host API changes.
+
+## Zhongshan Park Ferris wheel
+
+- Wuhan adds a boarding point in the Hankou list. E boards or exits, C or the jump control switches views. Reduced motion offers a stationary summit view. No host API changes.

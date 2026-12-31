@@ -90,12 +90,12 @@ function traffic(kit,player){
   });
 }
 
-export function mobility(kit,avatar,walls){
+export function mobility(kit,avatar,walls,wheel){
   traffic(kit,avatar.body.position);
   const {body,legs,arms}=avatar,p=body.position;
   const subway=underground(kit,body);
   const lift=chairlift(kit,avatar,walls);
-  const services=[lift,subway,riverFerry(kit,body),busService(kit,body),busService(kit,body,true)];
+  const services=[wheel,lift,subway,riverFerry(kit,body),busService(kit,body),busService(kit,body,true)];
   const current=()=>services.find(s=>s.active);
   const racks=[[-71.4,15.18],[-7.3,-28.63],[41.68,54.09]];
   parking(kit,kit.group(-7.3,.02,-28.63),'中学');
@@ -129,13 +129,13 @@ export function mobility(kit,avatar,walls){
   }
   return {subway,lift,reset,action,pose,racks,get mounted(){return mounted},
     get locked(){return !!current()},
-    update(dt,reduced,walk=true){for(const service of services)service.update(walk||service===lift?dt:0,reduced)},
+    update(dt,reduced,walk=true){for(const service of services)service.update(walk||service===lift||service===wheel?dt:0,reduced)},
     switchView(){current()?.switchView?.()},
     frame(camera){current()?.frame(camera)},
     interact(reduced=false){
       if(mounted)return reset();
       const service=current()||services.find(s=>s.action());
-      if(service)return service===lift?lift.interact(reduced):service.interact();
+      if(service)return service.interact(reduced);
       if(action())mounted=bike.visible=true;
     },
     hint:()=>mounted?'山地车 · 随时停车':current()?.hint()||services.find(s=>s.action())?.hint()||''};

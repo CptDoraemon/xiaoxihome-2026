@@ -52,31 +52,114 @@ function lake(kit,g){
   return ducks;
 }
 
-function rides(kit,g){
-  const {box,cyl,ball,group,rod,cone}=kit;
-  const frame=group(15.64,.12,2.57,g);
-  const rotor=group(0,4.23,0,frame),cars=[];
-  const rim=(a,d)=>[3.21*cos(a),3.21*sin(a),d];
-  for(const s of [-1,1]){
-    for(const k of [-1,1])rod(iron,[k*1.93,0,s*1.13],[0,4.23,s*.826],.124,frame);
-    for(let j=0;j<24;j++){
-      const a=j*PI/12,p=rim(a,s*.496);
-      rod(cream,p,rim(a+PI/12,s*.496),.081,rotor);
-      if(j%2===0)rod(gold,[0,0,s*.496],p,.049,rotor);
-      ball(bulbs,p[0],p[1],s*.577,.063,.063,.063,rotor);
+const wheelX=15.64,wheelZ=2.57,radius=4.65,hub=6.73;
+function wheelService(avatar,rotor,cars,spacing,front){
+  const {body}=avatar,p=body.position;
+  const [cx,,cz]=site(wheelX,wheelZ),entrance=[cx,cz-2.87,PI];
+  const speed=2*PI/32;
+  let trip,outside=false;
+  function reset(){
+    if(!trip)return;
+    trip=null;
+    front.visible=true;
+    p.set(entrance[0],.12,entrance[1]);
+    body.rotation.y=0;
+    body.visible=true;
+    avatar.reset();
+  }
+  function update(dt,reduced){
+    // Wait for the next cabin at the platform. Only explicit boarding moves
+    // a reduced-motion visitor to the stationary summit view.
+    if(reduced&&trip&&trip.angle<0){rotor.rotation.z=PI;trip.angle=PI}
+    if(!reduced)rotor.rotation.z=(rotor.rotation.z+dt*speed)%(2*PI);
+    for(const car of cars)car.rotation.z=-rotor.rotation.z;
+    if(!trip)return;
+    if(!reduced)trip.angle+=dt*speed;
+    if(trip.angle>=2*PI-1e-8)return reset();
+    if(trip.angle<0)return;
+    p.set(cx+radius*sin(trip.angle),.12+hub-radius*cos(trip.angle)-1.72,cz);
+    body.rotation.y=0;
+    avatar.pose(0,true);
+  }
+  return {entrance,reset,update,
+    get active(){return !!trip},
+    action(){
+      if(trip)return trip.angle<0?'取消候车':'下摩天轮';
+      return abs(p.x-cx)<1.95&&p.z<cz&&cz-p.z<4.1&&p.y<.6?'乘坐摩天轮':'';
+    },
+    interact(reduced){
+      if(trip){reset();return PI}
+      outside=false;
+      const phase=rotor.rotation.z;
+      trip={angle:phase-Math.ceil(phase/spacing)*spacing};
+      update(0,reduced);
+      return PI;
+    },
+    hint(){
+      if(!trip)return '';
+      if(trip.angle<0)return '等候座舱 · '+Math.ceil(-trip.angle/speed)+' 秒';
+      return outside?'摩天轮 · C 回到座舱':'摩天轮 · 拖动环顾 · C 切换视角';
+    },
+    switchView(){outside=!outside},
+    frame(camera){
+      if(!trip||trip.angle<0)return;
+      // The near hoop crosses the window at eye level twice a revolution.
+      front.visible=body.visible=outside;
+      if(outside){
+        camera.position.set(cx-3.6,p.y+3.2,cz-6.4);
+        camera.lookAt(p.x,p.y+.83,p.z);
+      }else{
+        camera.position.copy(p);
+        camera.position.y+=1.07;
+      }
     }
-    ball(red,0,4.23,s*.851,.43,.43,.113,frame);
-    ball(gold,0,4.23,s*.967,.26,.26,.057,frame);
+  };
+}
+
+function rides(kit,g,avatar){
+  const {box,cyl,ball,group,rod,cone}=kit;
+  const frame=group(wheelX,.12,wheelZ,g);
+  const rotor=group(0,hub,0,frame),cars=[];
+  const front=group(0,0,0,rotor);
+  const count=10,spacing=2*PI/count;
+  const rim=(a,d)=>[radius*cos(a),radius*sin(a),d];
+  for(const s of [-1,1]){
+    for(const k of [-1,1])rod(iron,[k*2.52,0,s*1.32],[0,hub,s*1.22],.124,frame);
+    const hoop=s>0?front:rotor;
+    for(let j=0;j<count*3;j++){
+      const a=j*spacing/3-PI/2,p=rim(a,s*.87);
+      rod(cream,p,rim(a+spacing/3,s*.87),.071,hoop);
+      if(j%3===0)rod(gold,[0,0,s*.87],p,.049,hoop);
+      ball(bulbs,p[0],p[1],s*.965,.063,.063,.063,hoop);
+    }
+    ball(red,0,hub,s*1.32,.43,.43,.113,frame);
+    ball(gold,0,hub,s*1.44,.26,.26,.057,frame);
   }
-  rod(iron,[0,4.23,-.95],[0,4.23,.95],.19,frame);
-  for(let i=0;i<12;i++){
-    const car=group(...rim(i*PI/6,0),rotor);
+  rod(iron,[0,hub,-1.34],[0,hub,1.34],.19,frame);
+  // Suspended cabins stay vertical. Open windows give the rider a clear view.
+  for(let i=0;i<count;i++){
+    const a=i*spacing-PI/2,car=group(...rim(a,0),rotor);
     cars.push(car);
-    box(paint[i%4],0,-.584,0,.79,.318,.694,car);
-    box(0x91dbde,0,-.275,0,.689,.344,.647,car);
-    box(paint[i%4],0,-.061,0,.818,.116,.718,car);
-    for(const s of [-1,1])box(cream,s*.287,-.28,0,.039,.367,.663,car);
+    const color=paint[i%4];
+    rod(iron,rim(a,-.87),rim(a,.87),.052,rotor);
+    box(color,0,-1.47,0,1.39,.54,1.34,car);
+    box(cream,0,-1.18,0,1.42,.06,1.38,car);
+    box(color,0,-.12,0,1.48,.16,1.46,car);
+    for(const side of [-1,1]){
+      for(const end of [-1,1])box(cream,side*.636,-.67,end*.601,.074,1.01,.074,car);
+      ball(bulbs,0,-.123,side*.734,.083,.063,.047,car);
+    }
   }
+  const wheel=wheelService(avatar,rotor,cars,spacing,front);
+  box(iron,0,.1,-1.15,3.51,.2,.8,frame);
+  box(cream,0,.22,-1.15,3.55,.056,.82,frame);
+  for(const side of [-1,1]){
+    box(iron,side*1.64,.72,-1.27,.102,1.07,.102,frame);
+    ball(bulbs,side*1.64,1.31,-1.27,.12,.12,.12,frame);
+    rod(gold,[side*1.64,.96,-1.27],[side*.74,.96,-1.27],.048,frame);
+  }
+  box(iron,-1.36,.81,-1.29,1.42,.42,.11,frame);
+  label(kit,frame,'摩天轮',-1.36,.81,-1.36,1.37,'#155649','#ffebaf',145).rotation.y=PI;
   const turn=group(9.16,.12,2.83,g),horses=[];
   cyl(red,0,.121,0,2.04,.24,2.04,turn);
   cyl(cream,0,.256,0,1.99,.061,1.99,turn);
@@ -105,18 +188,16 @@ function rides(kit,g){
       for(const k of [-1,1])rod(coat,[k*.211,0,s*.075],[k*.311,-.32,s*.088],.049,horse);
     }
   }
-  return {rotor,cars,turn,advance(t){
-    rotor.rotation.z=t*.193;
-    for(const car of cars)car.rotation.z=-rotor.rotation.z;
+  return {rotor,cars,turn,wheel,advance(t){
     turn.rotation.y=t*.412;
     horses.forEach((horse,i)=>horse.position.y=1.041+.228*sin(t*2.17+i*PI));
   }};
 }
 
-export function zhongshan(kit,walls){
+export function zhongshan(kit,walls,avatar){
   const {group,box,cyl,ball,rock,tree}=kit;
   const g=group(x,0,z);
-  const ducks=lake(kit,g),fun=rides(kit,g);
+  const ducks=lake(kit,g),fun=rides(kit,g,avatar);
   function solid(u,v,w,d,h){walls.push([x+u,z+v,w/2,d/2,h])}
   box(0xdab889,4.9,.083,3.329,1.828,.042,6.658,g);
   box(0xe3bc8d,12.74,.063,1.31,14.79,.029,7.925,g);
@@ -175,7 +256,7 @@ export function zhongshan(kit,walls){
     }
     solid((a+b)/2,5.66,b-a,.417,.541);
   }
-  solid(15.64,2.57,6.89,2.54,7.94);
+  solid(wheelX,wheelZ,7.46,3.16,hub+radius+.15);
   return {site,fun,clear(a,b){
     const u=a-x,v=b-z;
     if(abs(u)>21.4||abs(v)>6.7)return true;

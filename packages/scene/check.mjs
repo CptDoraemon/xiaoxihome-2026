@@ -1400,11 +1400,43 @@ const scene=new T.Scene(),map=world(T,scene);
     step(0,-.05,222);
     step(-.05,0,238);
     park.animate(3);
+    city.travel.update(3,false);
     assert.ok(fun.rotor.rotation.z>0&&fun.cars.every(c=>Math.abs(c.rotation.z+fun.rotor.rotation.z)<.001));
     const angle=fun.turn.rotation.y;
     city.update(.1,true,'Day',true);
     assert.equal(fun.turn.rotation.y,angle);
-    console.log('C23 west gate, arch, south crossing and upright wheel cabins passed');
+    step(.05,0,453);
+    const ride=city.travel;
+    assert.equal(ride.action(),'乘坐摩天轮');
+    for(const rate of [20,60,120]){
+      city.spawn('中山公园摩天轮');
+      ride.interact(false);
+      assert.ok(ride.locked);
+      let peak=0;
+      const camera=new T.PerspectiveCamera();
+      for(let i=0;i<36*rate&&ride.locked;i++){
+        ride.update(1/rate,false);
+        if(p.y>peak)peak=p.y;
+        if(p.y>9&&body.visible){
+          ride.frame(camera);
+          assert.ok(!body.visible&&Math.abs(camera.position.y-p.y-1.07)<.001);
+          ride.switchView();ride.frame(camera);
+          assert.ok(body.visible&&camera.position.distanceTo(p)>5);
+          ride.switchView();ride.frame(camera);
+        }
+      }
+      assert.ok(peak>9.7&&!ride.locked&&city.clear(p.x,p.z)&&p.y<.2);
+    }
+    ride.interact(false);
+    ride.update(5,false);
+    assert.ok(ride.locked);
+    ride.interact(false);
+    assert.ok(!ride.locked&&body.visible&&city.clear(p.x,p.z));
+    ride.interact(true);
+    assert.ok(p.y>9.7);
+    ride.interact(true);
+    assert.ok(!ride.locked&&city.clear(p.x,p.z));
+    console.log('C23 park entrances, upright cabins, wheel ride, cameras and return passed');
   }
   walkRoute('H11','H07','H20');
   walkRoute('H16','H17','H14');
