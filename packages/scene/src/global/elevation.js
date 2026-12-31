@@ -1,4 +1,4 @@
-import {carrier,slips,clamp,coast,points} from './config.js'
+import {carrier,slips,clamp,coast,points,rangeEdge,rangeSite} from './config.js'
 
 export const deckHeight=14
 export const gangways=slips.map(x=>carrier.x+x+6)
@@ -32,6 +32,7 @@ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)heights[j*nx+i]=relief(x0+i*step,y0+j*
 // Heights on the 4 m grid are shared by the mesh, movement and ray tests.
 // Grounded actors use z above the local floor. Projectiles use sea-level z.
 export function ground(x,y){
+  if(x>5000)return rangeEdge(x,y)<=0?rangeSite.height:0
   if(Math.abs(x-carrier.x)<145&&Math.abs(y-carrier.y)<33)return deckHeight
   const run=carrier.y-y-33
   if(run>=0&&run<7.5&&x>carrier.x-100&&x<carrier.x+100){

@@ -4,6 +4,7 @@ import {guns,destroy,crew} from './vehicles.js'
 import {blocked} from './terrain.js'
 import {altitude,surface} from './elevation.js'
 import {seatPosition,eye,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
+import {trackAircraft} from './seeker.js'
 
 export {eye}
 export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
@@ -12,7 +13,7 @@ const missile=w=>w==='AAM'||w==='SAM'||w==='FIM-92'||w==='QW-2'
 function armor(m,v,a,w){
   if(!v.hp||crew(v)===a.team&&a.v!==v)return
   const facing=Math.cos(bearing(v,a)-v.yaw)
-  const heavy=['HMG','Gatling','Autocannon','Minigun','GPMG','Coax'].includes(w)
+  const heavy=['HMG','Gatling','Autocannon','Minigun','GPMG','Coax','CIWS'].includes(w)
   const tank=v.type==='tank'
   let hits=0
   if(missile(w))hits=v.air?2:0
@@ -27,6 +28,7 @@ function blast(m,p,contact=p){
   const {a,kind}=p
   if(kind==='smoke'){m.items.push({...p,h:9,r:7,end:m.t+12});return}
   const [damage,lethal,r]=blasts[kind]||[0,0,4]
+  m.range?.explosion(m,contact,r)
   for(const b of m.units)if(b.hp&&!b.v){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
     if(d<r&&damage)hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true)
@@ -58,11 +60,16 @@ export function aim(m,a,onlyAir=false,range=450,yaw=a.yaw,pitch=a.pitch){
     const along=dx*Math.sin(yaw)+dy*Math.cos(yaw)
     if(along<0||along>range||Math.abs(dx*Math.cos(yaw)-dy*Math.sin(yaw))>r)return
     const end=start+Math.tan(pitch)*along,z=end-altitude(b)
-    if(z<-.2||z>h||blocked(origin,b,m.items,start,end))return
+    if(z<-.2||z>h||blocked(origin,b,m.items,start,end,m.range))return
     range=along;target={b,z,d:along}
   }
   if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
   for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null))check(v,onlyAir?10:v.air?4:1.9,onlyAir?10:v.air?5:2.3)
+  if(m.range&&onlyAir)for(const v of m.vehicles)if(v.hp&&v.air&&v.targetDrone)check(v,10,10)
+  if(m.range&&!onlyAir){
+    const plate=m.range.sight(m,a,yaw,pitch,range)
+    if(plate)return plate
+  }
   return target
 }
 export function reload(m,a){
@@ -90,12 +97,17 @@ export function act(m,a,input,dt){
   }
   let lock
   if(missile(name)){
-    lock=aim(m,a,true,name==='AAM'?800:400)?.b
-    if(lock!==a.tracking){a.tracking=lock;a.lock=m.t+(name==='AAM'?1.5:2)}
-    if(lock)lock.lock=m.t+.35
+    if(a.human&&name!=='AAM')lock=trackAircraft(m,a,dt)
+    else{
+      lock=aim(m,a,true,name==='AAM'?800:400)?.b
+      if(lock!==a.tracking){a.tracking=lock;a.lock=m.t+(name==='AAM'?1.5:2)}
+      if(lock)lock.lock=m.t+.35
+    }
     if(!lock||m.t<a.lock)return
   }
-  if(!input.fire||!name||a.reload||m.t<a.next||!mounted&&m.t<w.ready)return
+  const ciws=name==='CIWS'
+  const ready=ciws?Math.max(a.v.ciwsReady,a.v.vent):name==='SAM'?a.v.samReady:a.next
+  if(!input.fire||!name||a.reload||m.t+1e-8<ready||!mounted&&m.t<w.ready)return
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
   const slot=mounted?-1:a.slot
   if(slot===4||slot===5){
@@ -142,10 +154,19 @@ export function act(m,a,input,dt){
   }
   if(mounted)a.firedWeapon=name
   if(mounted){
-    if(name in a.v.ammo){a.v.ammo[name]--;if(name==='SAM')a.v.refill=m.t+6}
+    if(ciws){
+      const v=a.v
+      v.ciwsReady=m.t+.05
+      v.ciwsHeat=Math.min(1,v.ciwsHeat+.036)
+      if(v.ciwsHeat>=1)v.vent=m.t+1.65
+    }else if(name in a.v.ammo){
+      a.v.ammo[name]--
+      if(name==='SAM'){a.v.refill=m.t+6;a.v.samReady=m.t+1}
+    }
     else if((a.heat+=.055)>=1){a.next=m.t+2.5;return}
   }else w.left--
   m.fx?.shot(a,name,m.t)
+  if(m.range&&slot!==6)m.range.shots++
   if(slot===6){
     const b=aim(m,a,false,2)?.b
     if(b&&!b.seats)hurt(m,b,a,100)
@@ -157,7 +178,7 @@ export function act(m,a,input,dt){
     a.next=m.t+(name==='Cannon'?4:name==='Rockets'?.18:1)
     return
   }
-  const g=mounted?[name,35,20,100,350,700]:w.gun
+  const g=mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
   a.next=m.t+60/g[5]
   const sniper=!mounted&&!slot&&a.role===3
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
@@ -166,6 +187,10 @@ export function act(m,a,input,dt){
   traceShot(m,a,yaw,pitch,hit,sniper)
   if(!hit)return
   const {b,d,z}=hit
+  if(m.range){
+    if(b.plate){m.range.hit(m,b,hit.offset);return}
+    if(b.targetDrone)m.range.hit(m,b)
+  }
   if(b.seats){armor(m,b,a,name);return}
   const h=z-(sniper?4.9*(d/650)**2:0)
   if(h<0)return

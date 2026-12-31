@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {world} from './src/global/world.js'
 import {feedback} from './src/global/feedback.js'
+import * as training from './src/global/training.js'
 import {ground} from './src/global/elevation.js'
 import {start,step,deployments} from './src/global/simulation.js'
 import {exitVehicle,deployChute,descend} from './src/global/flight.js'
@@ -78,7 +79,7 @@ const renderer={
 }
 let randomCalls=0,inCockpit=false,inStation=false,firing=false,trackBarrel=false
 const rng=()=>{randomCalls++;return .45}
-const arena=world({T,renderer})
+let arena=world({T,renderer})
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
   get(obj,key){
@@ -269,6 +270,23 @@ for(const team of [0,1]){
 }
 arena.dispose()
 assert.equal(cleared,1)
+arena=world({T,renderer},training.terrain)
+for(const [station] of training.stations){
+  const m=training.start({...training.defaultKit(),station})
+  m.fx=feedback()
+  for(let i=0;i<5;i++)training.step(m,1/60,{})
+  for(const third of [true,false])draw(m,third,false)
+  if(station==='aa'){
+    draw(m,true,true)
+    selectMount(m.me,1)
+    training.step(m,1/60,{fire:true})
+    draw(m,true,false)
+    assert.ok(counts.flame>0&&counts.streak>0)
+    draw(m,false,true)
+  }
+}
+arena.dispose()
+assert.equal(cleared,2)
 assert.equal(released.size,resources.size,'Game-owned GPU resources must be disposed')
 console.log('Global Action ·',renders,'view checks and',released.size,'resource disposals passed')
 console.log('Dynamic peaks',peaks)

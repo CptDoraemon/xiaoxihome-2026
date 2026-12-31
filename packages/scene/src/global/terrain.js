@@ -18,7 +18,7 @@ for(const p of points)for(let j=0;j<8;j++){
 for(const o of cover)o.top=surface(o)+o.h
 // Endpoints are in world metres. Also used to stop visible tracer streaks
 // at the first ridge, ship side, or piece of cover.
-export function obstruction(a,b,from,to,smoke=[],drop=0,contact){
+export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
   const minX=Math.min(a.x,b.x)-8,maxX=Math.max(a.x,b.x)+8
   const minY=Math.min(a.y,b.y)-8,maxY=Math.max(a.y,b.y)+8
   const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy
@@ -38,7 +38,8 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact){
       }
     }
   }
-  for(const o of cover)test(o)
+  if(range)end=range.clip(a,b,from,to,drop,contact)
+  else for(const o of cover)test(o)
   for(const o of smoke)if(o.kind==='smoke')test(o)
   if(Math.min(from,to-drop)>30)return end
   const n=Math.ceil(Math.sqrt(d2)/3)
@@ -58,8 +59,8 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact){
   }
   return end
 }
-export function blocked(a,b,smoke=[],from=altitude(a)+1.4,to=altitude(b)+1.4){
-  return obstruction(a,b,from,to,smoke)<1
+export function blocked(a,b,smoke=[],from=altitude(a)+1.4,to=altitude(b)+1.4,range){
+  return obstruction(a,b,from,to,smoke,0,null,range)<1
 }
 export function slide(p,r){
   for(const o of cover){
@@ -71,7 +72,7 @@ export function slide(p,r){
     }
   }
 }
-export function walk(a,input,dt){
+export function walk(a,input,dt,range){
   const {f=0,r=0,jump,run,crouch}=input
   const x=a.x,y=a.y,start=surface(a)
   a.swim=!start&&!a.z&&!deck(a)&&coast(a)>78
@@ -90,5 +91,6 @@ export function walk(a,input,dt){
   const offset=change>=-a.z-.65&&(a.z||change>.65)?change:0
   a.z=Math.max(0,a.z+offset+a.vz*dt)
   if(!a.z)a.vz=0
-  slide(a,.42)
+  if(range)range.slide(a,.42)
+  else slide(a,.42)
 }

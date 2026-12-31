@@ -18,7 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · First release from main with the Wuhan internet cafe launcher. See plans/global-action.md. Local equipment review at /packages/scene/global-art.html#gear. Six stationary impact tests at 60 Hz, 516 view checks, 78 releases, IAB and production builds passed. Prior balance results predate the NW landing routes and aim changes.
+Mobile homepage and Global Action release · User requested publication after f89eda3. The phone loader moves up and the introduction stays at the bottom. The map selector, standalone range and air defense update ship together. See plans/global-action.md. Production build, --built, check-training, 535 views / 150 disposals, Hankou and IAB round trip passed. Verify index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js on xiaoxihome.com after push.
+
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
@@ -1450,3 +1451,18 @@ Append implementation results, browser observations, test coverage and the next 
 ## Global Action · first release
 
 - User requested publication of the current version. Rebuilt the multiplayer handoff and docs, repeated the gameplay and render tests and verified the game is imported only from the Wuhan launcher. Production visitors enter through 唐人网吧 in Wuhan. The development review pages remain outside docs.
+
+## Global Action · map selector, Training Range and air defense
+
+- Added the English map picker and optional range. B changes classes and stations, T restarts practice and Escape → Maps tears down the active world. Range cover, target scoring and flight gates stay in the lazy training chunk. The eight stations reuse the normal player and vehicle controls.
+- Widened the human FIM-92 and QW-2 acquisition window, added brief tracking memory and a projected lock bracket. Added SAM and CIWS on 1 and 2 with independent magazine and heat. Inspect the model in `global-art.html#sam`.
+- IAB checked the range, 25 m bullseye, both launcher views, QW-2 impact, two SAM hits across a weapon switch, CIWS fire, boat lane, runway and Wake Island blue D deployment. After returning to Maps the renderer reported zero geometries and textures. Multiplayer and Vite builds, gameplay and lazy imports, check-training at 60 Hz, 535 r160 view checks, 150 releases and Hankou regressions passed. Existing Wuhan size warning remains. No balance batch or second push.
+
+## Mobile homepage introduction
+
+- User revised the earlier top-aligned intro. Restored the original bottom placement of the introduction and actions. The page stylesheet now overrides only the scene loader on phone layouts, including short touch landscape.
+- Verified Preparing shaders and the bar at the top at 320 × 568, 390 × 844 and 667 × 375. At 390 × 844 the two actions remained at the bottom after startup. Desktop retained bottom progress. Regenerated docs with the multiplayer and Vite builds.
+
+## Mobile loader and Global Action release
+
+- Rebuilt the multiplayer handoff and production assets for the requested release. Verified that only Wuhan can request the game (77.46 kB gzip), and only the map picker can request the range (6.84 kB gzip). The existing Wuhan chunk size warning remains.

@@ -4,11 +4,11 @@ Launch 全球行动 on the Wuhan internet cafe desktop. The standalone developme
 `/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate
 and the renderer's live geometry and texture counts during launch and teardown.
 
-For a local art review open `/packages/scene/global-art.html`. The 29 fixed
+For a local art review open `/packages/scene/global-art.html`. The 30 fixed
 cameras use posed troops and vehicles, including a controlled blue airfield to
 show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and
 Burst for the carrier waterline, elevations, optics and muzzle effects.
-Inspect Type 98, M1A2, Tank sight, HMG, Gunship, Transport, Cockpit and Door gun
+Inspect Type 98, M1A2, Tank sight, HMG, Gunship, Transport, Cockpit, Door gun and Air defense
 for close vehicle views. Rifle, Reflex, Scope, Tank sight and HMG have Zoom in
 and Zoom out controls using the live lens animation. Blast, Wreck, Splash,
 Downwash and Reload show posed frames of the live effects. In Equipment
@@ -19,6 +19,24 @@ a match or change starting ownership. The live desktop and homepage never import
 The game owns its Three scene, UI and simulation. Only the desktop may import its entry,
 and only in the launch handler. It borrows the existing renderer and clock. Do not start
 a separate rendering loop or dispose the shared renderer in the game.
+
+## Map selection
+
+Launch Global Action and pick Wake Island for 32 vs 32 Conquest or Training Range
+for solo practice. The picker has no countdown. Escape → Maps releases the current
+world and returns to the picker. Only Training Range loads the practice module.
+
+The range opens at the firing line with six plates from 25 to 300 m. The 75 m
+plate moves. Press B to select a class, equipment side, launcher and station.
+Choose the firing line, tank, jeep, air defense, fighter, attack helicopter,
+transport helicopter or patrol boat. Deploy starts a fresh session. T resets
+the same station, targets, stats and ammunition. M or Tab shows the range map.
+There are no squads, ticket costs or match timer. Destroyed targets return after
+five seconds. Death or flying out of the practice area restarts the station.
+
+For anti-air practice choose Engineer and Anti-air at the firing line, or
+choose Air defense. Both start facing the moving helicopter. For flight
+practice take off straight ahead on runway 36 and fly through five rings.
 
 ## Controls
 
@@ -49,6 +67,14 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   On ground vehicles, the RIB and stationary AA, select the numbered weapon shown
   in the HUD. Hold the right mouse button to zoom and release it to zoom back out.
   Passengers with personal weapons still select their infantry equipment.
+- Engineers can choose Anti-air and press 3 for the FIM-92 or QW-2.
+  Aim near an enemy aircraft until the bracket turns green. The launchers
+  acquire within 8° and 500 m in 0.7 s and track to 13°. After a brief break
+  in sight, REACQUIRE holds progress for 0.28 s. Fire requires a clear lock.
+- Stationary air defense has two modes. Press 1 for SAM, which locks in
+  1.1 s up to 550 m. After both shots the pair reloads in six seconds.
+  Press 2 for CIWS and lead the target manually. The cannon has its own heat
+  gauge. Changing modes preserves both reloading and cooling.
 - In a tank F1 drives and controls the turret. Press 1 for the cannon or 2 for
   the coaxial gun. C opens the sight, which shows heading, hull orientation,
   speed, ammo and loading progress. F2 operates the roof machine gun.
@@ -69,12 +95,16 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   Space fires the current seat's weapon. The attack pilot fires rockets.
   F2 selects its gunner seat with 1 for the cannon and 2 for TOW.
   Transport pilots fly and release flares. F2 and F3 operate the miniguns.
-- M toggles the map, Tab shows scores and Escape pauses. Hold Space to skip revival.
+- M toggles the map and Escape pauses. In Conquest, Tab shows scores and
+  holding Space skips revival.
 
 ## Verification
 
 Run from the repository root.
 
+- `node packages/scene/check-training.mjs` checks both sides, every station,
+  plate hits, obstruction, resets, aircraft locks, live missiles, reloading,
+  cannon heat, weapon switching and the five flight gates at 60 Hz.
 - `node packages/scene/check-global.mjs` checks rules, teams, shared ground heights,
   gangways, jump timing, scoped fire, tracer lifetime, reversible zoom at
   30, 60 and 144 Hz, mounted weapons, rotor and jet controls,

@@ -179,21 +179,82 @@ function aircraft(p,v,t,color,stripe,near){
     tube(x,y,.34,.66,.66,.28,rubber,0,0,half)
   }
 }
-function ground(parts,p,v,color,stripe,near){
+function airDefense(p,v,t,color,stripe,near){
+  const {tube,box,hull,oval}=p,operator=v.seats[0]
+  const turn=(operator?.yaw??v.yaw)-v.yaw,pitch=operator?.pitch??.27
+  const age=t-(operator?.fired??-10),gun=operator?.firedWeapon==='CIWS'
+  const spin=gun?Math.max(0,1-age/.41):0
+  tube(0,0,.3,4.32,4.32,.59,iron)
+  tube(0,0,.684,3.428,3.428,.23,ink)
+  tube(0,0,.98,2.838,2.838,.51,color)
+  for(const s of sides)for(const j of sides){
+    box(s*1.562,j*1.209,.331,1.44,.58,.461,steel,s*j*.44)
+    tube(s*2,j*1.454,.164,.667,.667,.328,ink)
+    if(near){
+      tube(s*2,j*1.454,.422,.273,.273,.388,iron)
+      tube(s*2,j*1.454,.63,.301,.301,.069,yellow)
+    }
+  }
+  if(near)for(let i=0;i<16;i++){
+    const angle=i*Math.PI/8
+    tube(1.91*Math.sin(angle),1.91*Math.cos(angle),.623,.082,.082,.068,steel)
+  }
+  p.joint(0,0,0,turn,0,0,()=>{
+    hull(0,-.295,1.495,2.43,2.614,.926,color)
+    if(near){
+      box(0,.958,1.435,1.34,.166,.52,iron)
+      for(let j=-2;j<=2;j++)box(0,1.051,1.435+j*.084,1.15,.039,.036,ink)
+      box(0,-1.601,1.391,1.24,.212,.515,iron)
+      for(const s of sides)box(.409*s,-1.714,1.453,.25,.045,.124,operator?stripe:ink)
+    }
+    for(const s of sides){
+      box(s*.728,.017,2.011,.264,1.346,1.121,steel)
+      tube(s*.796,.023,2.42,.776,.776,.32,iron,0,0,half)
+      box(s*1.045,-.715,1.56,.44,1.19,.57,iron)
+    }
+    tube(0,-1.298,2.21,.53,.53,1.64,ink)
+    tube(0,-1.298,3.166,1.487,1.487,.64,white)
+    oval(0,-1.298,3.49,1.484,1.484,1.04,white)
+    tube(0,-1.298,2.899,1.558,1.558,.151,stripe)
+    p.joint(0,0,2.42,0,pitch,0,()=>{
+      for(const s of sides){
+        const x=s*1.38
+        box(x,-.18,0,.833,1.34,.785,iron)
+        tube(x,0,0,.724,.724,3.98,color,0,half)
+        for(const y of [-1.96,-1.137,.824,1.907])tube(x,y,0,.778,.778,.118,steel,0,half)
+        tube(x,2.025,0,.649,.649,.069,ink,0,half)
+        if(v.ammo.SAM>(s>0?1:0))p.cone(x,2.151,0,.477,.477,.387,white,0,-half)
+        if(!gun&&operator?.firedWeapon==='SAM'&&s===(v.ammo.SAM?1:-1))
+          flash(p,x,2.34,0,2.61,age,operator.fired)
+        if(near){
+          box(x,-.311,.407,.51,1.246,.062,stripe)
+          tube(x,1.686,0,.748,.748,.094,yellow,0,half)
+          tube(x,-2.023,0,.631,.631,.09,ink,0,half)
+          tube(x,-2.077,0,.452,.452,.057,iron,0,half)
+          box(x+s*.394,-.178,0,.079,1.06,.352,steel)
+          for(let j=-2;j<=2;j++)box(x+s*.44,j*.18-.178,0,.018,.077,.235,ink)
+        }
+      }
+      tube(0,-.062,0,.879,.879,1.687,iron,0,half)
+      tube(0,.777,0,.621,.621,.711,steel,0,half)
+      box(0,.133,.583,.508,.554,.411,ink)
+      box(0,.413,.583,.402,.017,.28,glass)
+      if(near)for(let i=0;i<6;i++){
+        const angle=i*Math.PI/3+spin*8.47
+        const x=.181*Math.cos(angle),z=.181*Math.sin(angle)
+        tube(x,2.04,z,.103,.103,2.122,ink,0,half)
+        tube(x,3.054,z,.117,.117,.128,steel,0,half)
+      }
+      else tube(0,2.04,0,.425,.425,2.12,ink,0,half)
+      for(const y of [1.25,2.115,2.873])tube(0,y,0,.546,.546,.149,iron,0,half)
+      if(gun)flash(p,0,3.175,0,2.02,age,operator.fired)
+    })
+  })
+}
+function ground(parts,p,v,color,stripe,near,t){
   const turret=i=>frame(parts,{x:0,y:0,z:0},(v.seats[i]?.yaw??v.yaw)-v.yaw)
   const {box,hull,tube,oval}=p,aa=v.type==='aa'
-  if(aa){
-    tube(0,0,.3,4.32,4.32,.59,iron)
-    tube(0,0,.88,2.86,2.86,.86,color)
-    const g=turret(0)
-    g.box(0,0,1.76,1.3,1.55,1.82,iron)
-    g.oval(0,0,2.77,1.31,1.31,1.06,white)
-    for(const s of sides)for(const j of [0,1]){
-      g.tube(s*1.16,0,1.85+j*.73,.68,.68,4.03,color,0,-1.13)
-      g.tube(s*1.16,1.82,2.72+j*.73,.7,.7,.19,stripe,0,-1.13)
-    }
-    return
-  }
+  if(aa)return airDefense(p,v,t,color,stripe,near)
   {
     box(0,0,.64,2.36,4.53,.45,ink)
     hull(0,0,1.09,2.59,4.85,.86,color)
@@ -267,8 +328,8 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride)
       else{
         if(v.type==='jeep')wheels(parts,v,near)
-        if(ride)parts.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>ground(parts,parts,v,color,stripe,near))
-        else ground(parts,parts,v,color,stripe,near)
+        if(ride)parts.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>ground(parts,parts,v,color,stripe,near,t))
+        else ground(parts,parts,v,color,stripe,near,t)
       }
       parts.pose(null)
     }

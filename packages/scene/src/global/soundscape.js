@@ -14,7 +14,7 @@ const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const variants={
   'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
-  Gatling:'heavy',HMG:'heavy',Autocannon:'heavy',GPMG:'heavy',Minigun:'heavy',Coax:'heavy',
+  Gatling:'heavy',HMG:'heavy',Autocannon:'heavy',Minigun:'heavy',GPMG:'heavy',Coax:'heavy',CIWS:'heavy',
   'M203':'launch','35mm':'launch',SRAW:'launch','PF-98':'launch',AAM:'launch',SAM:'launch',
   'QW-2':'launch','FIM-92':'launch',Rockets:'launch',TOW:'launch'
 }

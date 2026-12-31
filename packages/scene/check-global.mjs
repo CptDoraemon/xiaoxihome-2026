@@ -748,10 +748,19 @@ if(process.argv.includes('--built')){
   assert.equal(games.length,1)
   const game=games[0]
   assert.match(game.name,/^game-/)
-  const hosts=scripts.filter(b=>b.code.includes(game.name))
+  const ranges=scripts.filter(b=>b.name.startsWith('training-'))
+  assert.equal(ranges.length,1)
+  const range=ranges[0]
+  // The optional range imports shared combat functions back from the
+  // game chunk. No other scene or page may request either module.
+  const hosts=scripts.filter(b=>b!==range&&b.code.includes(game.name))
   assert.equal(hosts.length,1)
   assert.match(hosts[0].name,/^wuhan-/)
   assert.ok(['"',"'","`"].some(q=>hosts[0].code.includes('import('+q+'./'+game.name+q+')')))
   assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(game.name))
+  assert.deepEqual(scripts.filter(b=>b.code.includes(range.name)).map(b=>b.name),[game.name])
+  assert.ok(['"',"'","`"].some(q=>game.code.includes('import('+q+'./'+range.name+q+')')))
+  assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(range.name))
+  console.log('Only the map picker dynamically loads',range.name)
   console.log('Only the Wuhan launcher imports',game.name,'dynamically')
 }

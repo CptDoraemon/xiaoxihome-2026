@@ -87,14 +87,14 @@ export function feedback(){
       o.floor=ground(o.x+o.dx,o.y+o.dy)
       o.sea=water(o.x+o.dx,o.y+o.dy)
     }
-    o.end=(o.land||time)+(o.sea?4:19)
+    o.end=v.targetDrone?time+5:(o.land||time)+(o.sea?4:19)
     push(wrecks,o,10)
   }
   function trace(s,hit,contact){
     const {point,start,time,duration,player}=s
-    if(!s.impact||contact.kind==='smoke'||hit&&!hit.seats&&!hit.v)return
+    if(!s.impact||contact.kind==='smoke'||hit&&!hit.seats&&!hit.v&&!hit.plate)return
     let type='soil',face=null
-    if(hit)type='metal'
+    if(hit||contact.kind==='metal')type='metal'
     else if(contact.o){
       type=contact.o.site===undefined?'sand':contact.o.r<3?'metal':'stone'
       if(type!=='sand')face=wallFace(start,point,contact.o)

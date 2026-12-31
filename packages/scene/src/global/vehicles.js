@@ -11,25 +11,28 @@ export const fleet={
   jet:['F-35B','J-10',1,90,95,[['Gatling','AAM','Bomb','Rockets','TOW']]],
   gunship:['AH-1Z','WZ-10',2,90,47,[['Rockets'],['Autocannon','TOW']]],
   lift:['UH-60','Z-8',6,60,42,[[],['Minigun'],['Minigun'],[],[],[]]],
-  aa:['SAM','SAM',1,30,0,[['SAM']]]
+  aa:['SAM','SAM',1,30,0,[['SAM','CIWS']]]
 }
-function reset(v){
+export function resetVehicle(v){
   Object.assign(v,{x:v.pad.x,y:v.pad.y,z:0,hp:100,model:v.base.owner,yaw:v.air?Math.PI/2:0,speed:0,
     ammo:{Cannon:40,Gatling:500,AAM:4,Bomb:2,Rockets:14,TOW:4,SAM:2},flares:2,flare:0,water:0,idle:0,
     throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,travel:0,ride:null,
-    landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null})
-  if(v.type==='boat')v.yaw=bearing(v,points.find(p=>p.id===v.route))
+    landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null,
+    ciwsHeat:0,ciwsReady:0,vent:0,samReady:0})
+  if(v.type==='boat'&&v.route)v.yaw=bearing(v,points.find(p=>p.id===v.route))
 }
-export function pads(m){
-  function add(base,type,x,y,route){
+export function addVehicle(m,base,type,x,y,route){
     const v={id:m.vehicles.length,type,base,route,pad:{x:base.x+x,y:base.y+y},seats:Array(fleet[type][2]).fill(null),air:['lift','jet','gunship'].includes(type)}
     // A pad can exist before the flag is captured. Keep aircraft locked to
     // their original team even if the enemy captures the neutral runway first.
     if(v.air)v.teamLock=base===carrier?0:1
     if(base.owner===null)Object.assign(v,{...v.pad,z:0,hp:0,ready:Infinity})
-    else reset(v)
+    else resetVehicle(v)
     m.vehicles.push(v)
-  }
+    return v
+}
+export function pads(m){
+  const add=(...args)=>addVehicle(m,...args)
   for(const base of [carrier,m.flags[2]]){
     add(base,'jet',-96,-16);add(base,'jet',-68,-6)
     const heli=base===carrier?16:-20
@@ -112,7 +115,7 @@ export function drive(m,v,input,dt){
     if(m.vehicles.some(b=>b.hp&&dist(b,v.pad)<5)||m.units.some(b=>b.hp&&dist(b,v.pad)<1.5)){
       v.blocked=true;v.ready=m.t+2;m.vehicleEvent?.(v,'blocked');return
     }
-    reset(v);m.vehicleEvent?.(v,'spawned');return
+    resetVehicle(v);m.vehicleEvent?.(v,'spawned');return
   }
   const max=fleet[type][4]
   const {f=0,r=0,alt}=input||{}
@@ -141,8 +144,9 @@ export function drive(m,v,input,dt){
   }
   if(boat&&(coast(v)<78||deck(v))){v.x=x;v.y=y;v.speed=0;v.landed=true}
   if(!v.air&&!boat){
-    if(max)slide(v,1.8)
     if(max){
+      if(m.range)m.range.slide(v,1.8)
+      else slide(v,1.8)
       v.travel+=(v.x-x)*s+(v.y-y)*c
       if(m.fx)suspension(v,x,y,oldSpeed,r,dt)
     }
@@ -159,14 +163,17 @@ export function drive(m,v,input,dt){
   if(v.hp<20&&!jet)v.hp-=dt*3
   if(v.idle>=60||v.hp<=0)return destroy(m,v,null,v.hp<=0?'fire':'abandoned')
   const side=crew(v)??v.model
-  if(v.air&&v.z<30&&(!side&&deck(v)||m.flags[2].owner===side&&Math.abs(v.x-100)<160&&Math.abs(v.y+335)<32)){
+  if(v.air&&v.z<30&&(!side&&deck(v)||m.flags[2]?.owner===side&&Math.abs(v.x-100)<160&&Math.abs(v.y+335)<32)){
     v.ammo.Gatling=500;v.ammo.AAM=4;v.ammo.Bomb=2;v.ammo.Rockets=14;v.ammo.TOW=4;v.flares=2
     if(!v.z&&Math.abs(v.speed)<1)v.hp=Math.min(100,v.hp+dt*5)
   }else if(!v.air&&Math.abs(v.speed)<1&&nearest(v,m.flags,p=>p.owner===side&&dist(p,v)<p.r)){
     v.hp=Math.min(100,v.hp+dt*2)
     if((v.load+=dt)>=5){v.ammo.Cannon=Math.min(40,v.ammo.Cannon+1);v.load=0}
   }
-  if(type==='aa'&&!v.ammo.SAM&&m.t>=v.refill)v.ammo.SAM=2
+  if(type==='aa'){
+    if(!v.ammo.SAM&&m.t>=v.refill)v.ammo.SAM=2
+    v.ciwsHeat=Math.max(0,v.ciwsHeat-dt*(v.vent>m.t?.64:.19))
+  }
   if(input?.flare&&v.flares&&v.flare<=m.t){v.flares--;v.flare=m.t+10}
 }
 

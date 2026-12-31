@@ -13,6 +13,7 @@ export function seatPosition(a){
   return {x:v.x+x*c+y*s,y:v.y+y*c-x*s}
 }
 export function eye(a){
+  if(a.v?.type==='aa')return altitude(a)+2.42
   if(a.v?.type==='tank')return altitude(a)+(a.seat?3.13:2.138)
   if(a.v?.type==='jeep'&&a.seat===1)return altitude(a)+3.25
   return altitude(a)+(a.v?.type==='boat'?boatEye(a.seat):a.v?2:a.swim?.45:a.prone?.55:a.low?1:1.58)
@@ -31,7 +32,7 @@ export function launch(a,kind,lock,start){
 export function collision(m,p,from,to){
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
   const length2=dx*dx+dy*dy+dz*dz
-  let f=obstruction(from,to,from.z,to.z,[],0,{}),vehicle
+  let f=obstruction(from,to,from.z,to.z,[],0,{},m.range),vehicle
   if(f===1&&to.z<=surface(to)){
     let lo=0
     for(let i=0;i<10;i++){
@@ -52,6 +53,10 @@ export function collision(m,p,from,to){
     const u=c<=0?0:(-b-Math.sqrt(disc))/length2
     if(u>=0&&u<=f){f=u;vehicle=v}
   }
+  if(m.range){
+    const plate=m.range.intersection(from,to,f)
+    if(plate)return plate
+  }
   if(!vehicle&&f===1&&to.z>surface(to))return null
   return {x:from.x+dx*f,y:from.y+dy*f,z:from.z+dz*f,vehicle}
 }
@@ -69,6 +74,10 @@ export function landingPoint(m,p){
   }
 }
 export function muzzle(a){
+  if(a.v?.type==='aa'){
+    const d=3.09*Math.cos(a.pitch)
+    return {x:a.x+d*Math.sin(a.yaw),y:a.y+d*Math.cos(a.yaw),z:eye(a)+3.09*Math.sin(a.pitch)}
+  }
   const gunner=a.v?.type==='boat'&&a.seat===1
   const seat=seatPosition(a),s=Math.sin(a.yaw),c=Math.cos(a.yaw)
   const tank=a.v?.type==='tank',jeep=a.v?.type==='jeep'&&a.seat===1
@@ -86,7 +95,7 @@ export function lineOfFire(m,a,yaw,pitch,hit,sniper){
   const horizontal=flight*Math.cos(pitch),drop=sniper?4.9*(horizontal/650)**2:0
   const end={x:seat.x+Math.sin(yaw)*horizontal,y:seat.y+Math.cos(yaw)*horizontal,z:eye(a)+flight*Math.sin(pitch)}
   const contact={}
-  const fraction=hit?1:obstruction(seat,end,eye(a),end.z,m.items,drop,contact)
+  const fraction=hit?1:obstruction(seat,end,eye(a),end.z,m.items,drop,contact,m.range)
   const point={x:seat.x+(end.x-seat.x)*fraction,y:seat.y+(end.y-seat.y)*fraction,
     z:eye(a)+(end.z-eye(a))*fraction-drop*fraction*fraction}
   return {point,contact,fraction,drop}

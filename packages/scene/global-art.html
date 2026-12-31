@@ -71,6 +71,7 @@ const views={
   burst:[359,-394,1.58,369,-395,1.03],
   armour:[181,-342.4,3.48,174,-349.3,1.6],
   abrams:[34,-343,3.58,41.6,-349.1,1.6],
+  sam:[177.5,-344.5,4.5,174,-350,2.13],
   cannon:[410,-400,2,490,-429,1.52],
   hmg:[410,-400,2,490,-429,1.52],
   attack:[-171,-367,64,-180,-376,61],
@@ -79,7 +80,7 @@ const views={
   door:[-161,-278,119,97,-349,0]
 }
 const additions={armour:'Type 98',abrams:'M1A2',cannon:'Tank sight',hmg:'HMG',attack:'Gunship',transport:'Transport',cockpit:'Cockpit',door:'Door gun'}
-Object.assign(additions,{blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment'})
+Object.assign(additions,{sam:'Air defense',blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment'})
 for(const [id,title] of Object.entries(additions)){
   const link=document.createElement('a')
   link.href='#'+id;link.textContent=title
@@ -88,7 +89,7 @@ for(const [id,title] of Object.entries(additions)){
 function staged(type,options){
   const source=type==='tank'?tank:m.vehicles.find(v=>v.type===type)
   const v={...source,...options,seats:source.seats.map(()=>null)}
-  for(let seat=0;seat<2;seat++){
+  for(let seat=0;seat<Math.min(2,v.seats.length);seat++){
     v.seats[seat]={...m.units[0],x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:v.pitch,team:v.model,
       seat,v,mount:0,input:{},slot:0,fired:-10,next:0}
   }
@@ -128,6 +129,11 @@ function view(){
   if(key==='splash')m.fx.blast({x:-669,y:-298,z:0},6,.19)
   if(key==='wreck')m.fx.wreck(staged('tank',{x:tx,y:ty,z:0,yaw:-.384}),-5.3,'combat')
   if(key==='downwash')m.vehicles.push(staged('gunship',{x:tx,y:ty,z:4.7,yaw:.19,pitch:-.06,roll:.14}))
+  if(key==='sam'){
+    const v=staged('aa',{x:tx,y:ty,z:0,yaw:0,model:1,hp:100})
+    Object.assign(v.seats[0],{pitch:.28,yaw:.35,mount:1,firedWeapon:'CIWS',fired:.724})
+    m.vehicles.push(v)
+  }
   if(key==='reload')Object.assign(m.me,{slot:0,reload:m.t+.68*m.me.ammo[0].gun[7]})
   if(key==='gear'){
     const [role,slot,aa]=choices[equipment.selectedIndex]

@@ -1,5 +1,9 @@
 # 3D scene interface
 
+Mobile loading · The homepage positions the scene's loading status and progress bar at the top on phones, with space for the safe area. The introduction, actions and gradient stay at the bottom. Desktop and standalone scene layouts are unchanged.
+
+Global Action maps and air defense · The Wuhan desktop still loads the game on demand. Its English map selector starts Wake Island or dynamically imports Training Range. Returning to Maps releases the active world. Training uses the existing renderer and simulation clock. Engineer tracking, SAM and CIWS are game-local. The model review page stays outside the production build. No host API or dependency change.
+
 Global Action sights and gear · The game projects impacts through its own camera and draws handheld equipment, placed gear, rockets and grenades with its existing model batches. The equipment preview is development-only. No host interface or dependency change.
 
 Global Action northwest landing · The carrier, its aircraft and four RIBs moved together. Red can deploy on either the A or F route. The lazy game owns its Web Audio context, local WebGL2 depth target and instanced effects. Pausing silences the sound and returning to the desktop releases the resources. The shared renderer's shadow settings, scene contract and homepage loader are unchanged.

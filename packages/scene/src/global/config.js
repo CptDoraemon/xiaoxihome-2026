@@ -3,6 +3,12 @@ export const rules={hz:60,tickets:500,time:1800,grace:180,down:15,respawn:10,dep
   difficulty:[[.9,1.4,.12,120],[.5,.9,.22,180],[.25,.5,.35,250]]}
 export const carrier={id:'CV',name:'Carrier',x:-700,y:670,owner:0,r:40}
 export const slips=[-90,-30,30,90]
+// Disjoint map coordinates keep terrain, shadow and projectile queries
+// independent of a global active-map switch.
+export const rangeSite={x:8192,y:0,w:310,l:440,height:3}
+export function rangeEdge(x,y){
+  return Math.max(Math.abs(x-rangeSite.x)-rangeSite.w,Math.abs(y-rangeSite.y)-rangeSite.l)
+}
 export const blueBase='D'
 export const points=[
   [120,600,25,'Village'],[265,200,30,'North Base'],[100,-335,40,'Airfield'],
@@ -26,6 +32,7 @@ export function segment(a,b,p){
   return clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1)
 }
 export function coast(p){
+  if(p.x>5000)return Math.max(0,78+rangeEdge(p.x,p.y))
   let best=Infinity
   for(let i=1;i<road.length;i++){
     const a=road[i-1],b=road[i],t=segment(a,b,p)

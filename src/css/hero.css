@@ -279,6 +279,16 @@ html:not(.js) [data-explore-city] { display: none; }
   background: #122b42;
 }
 
+/* The scene sets bottom alignment inline. Keep its loading status and
+   progress bar above the phone intro, clear of the top safe area. */
+@media (max-width: 47.99rem), (max-height: 34rem) and (pointer: coarse) {
+  .hero .scene-loader {
+    align-content: start !important;
+    padding-top: max(6svh, 1rem + env(safe-area-inset-top));
+    text-align: center;
+  }
+}
+
 /* Fit both actions on compact portrait phones. */
 @media (max-width: 47.99rem) {
   /* Keep the failure notice clear of the bottom-aligned actions. */

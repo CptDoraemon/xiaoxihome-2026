@@ -3,7 +3,7 @@ import {landGeometry} from './elevation.js'
 
 // The horizon and the water share a small tile of seeded noise. All colors
 // below are linear. Shore distance follows the same five segments as coast().
-export function pacific(T,scene,day){
+export function pacific(T,scene,day,range){
   let seed=163
   const pixels=new Uint8Array(256*256)
   for(let i=0;i<pixels.length;i++)pixels[i]=(seed=Math.imul(seed,1664525)+1013904223>>>0)>>>24
@@ -103,13 +103,14 @@ export function pacific(T,scene,day){
         vec3 dir=normalize(ray);
         vec2 p=(cameraPosition+ray).xz*vec2(1.,-1.);
         float range=length(ray);
-        float d=coast(p);
+        float d=${range?range.bank:'coast(p)'};
         float broad=noiseAt(p*.035),grain=noiseAt(p*.19);
         float rough=noiseAt(p*1.65)-.5;
         float bank=d+broad*7.+grain*3.-5.;
         vec3 sand=vec3(.89,.708,.398)*(.94+.09*grain+rough*.11);
         vec3 col;
         if(d<78.){
+          ${range?range.field:`
           float field=clamp(.67*broad+.33*grain+rough*.2,0.,1.);
           vec3 grass=mix(vec3(.095,.242,.079),vec3(.512,.607,.147),field);
           vec3 n=normalize(terrainNormal);
@@ -123,6 +124,7 @@ export function pacific(T,scene,day){
           col=mix(col,vec3(.77,.752,.58),1.-smoothstep(.045,.11+min(.45,fwidth(d)),abs(d-4.)));
           col*=1.-.22*smoothstep(74.,78.,d);
           col*=clamp(.48+.74*dot(n,sun),.38,1.24);
+          `}
         }else{
           vec2 wave=p*vec2(.38,1.16);
           float a=noiseAt(wave+vec2(time*.39,time*.87));
@@ -165,8 +167,13 @@ export function pacific(T,scene,day){
       }
     `
   }))
-  const land=new T.Mesh(landGeometry(T),ocean.material)
+  const land=new T.Mesh(range?new T.PlaneGeometry(2*range.site.w,2*range.site.l):landGeometry(T),ocean.material)
   ocean.rotation.x=-Math.PI/2;ocean.position.y=-.055
+  if(range){
+    ocean.position.x=range.site.x
+    land.rotation.x=-Math.PI/2
+    land.position.set(range.site.x,range.site.height-.009,-range.site.y)
+  }
   // Render the expensive background only where opaque models left depth open.
   land.renderOrder=1;ocean.renderOrder=2;sky.renderOrder=3
   scene.add(sky,ocean,land)

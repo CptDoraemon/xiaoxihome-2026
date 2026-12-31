@@ -26,7 +26,7 @@ function groundAt(o){
   if(Math.abs(o.x-100)<166&&Math.abs(o.y+350)<17)return surface(o)+.239
   return surface(o)+.058
 }
-export function world({T,renderer,reduced}){
+export function world({T,renderer,reduced},range){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,3900)
   scene.add(camera)
   scene.fog=new T.FogExp2(0xccebf4,.00105)
@@ -34,8 +34,8 @@ export function world({T,renderer,reduced}){
   sun.position.set(-620,690,370)
   scene.add(sun,new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76))
   const day=daylight(T,renderer,scene,sun)
-  const sea=pacific(T,scene,day),geo=geometry(T,scene,sea.tile,day)
-  geo.fixed(island)
+  const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea.tile,day)
+  geo.fixed(range?range.build:island)
   const parts=geo.batch(scene,{box:6500,tube:1550,oval:1500,hull:640,armour:26,cabin:18,glazing:10,cone:110,wing:6,glow:600,streak:760,flame:72,shade:144,puff:580,ripple:64},true)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches)
@@ -101,6 +101,7 @@ export function world({T,renderer,reduced}){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
     geo.begin()
+    m.range?.draw(parts,m)
     for(const p of m.flags){
       const color=p.owner==null?white:teams[p.owner]
       const z=surface(p)

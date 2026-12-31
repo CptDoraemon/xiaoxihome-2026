@@ -166,10 +166,36 @@ function descentPanel(c,w,h,a){
   label(c,open?'PARACHUTE   /   WASD Steer':'FREEFALL   /   SPACE Open parachute',w/2,y+21,open?'#77dfbc':gold,14)
   label(c,'ALT '+Math.ceil(a.z)+' m     '+(a.vz>0?'↑':'↓')+' '+Math.abs(a.vz).toFixed(1)+' m/s     C View',w/2,y+49,white,13)
 }
+function seekerDisplay(c,a,t,camera,T,w,h){
+  const v=a.tracking
+  const lost=v&&a.reacquiring,ready=v&&!lost&&t>=a.lock
+  const tone=ready?'#85ffbd':lost?'#ff8665':gold
+  const progress=v?Math.min(1,Math.max(0,1-(a.lock-t)/a.lockDuration)):0
+  const cx=w/2,cy=h/2
+  let status='SCAN   /   AIM AT AIRCRAFT'
+  if(v){
+    const p=new T.Vector3(v.x,altitude(v)+1.55,-v.y).project(camera)
+    if(p.z<1&&Math.abs(p.x)<.96&&Math.abs(p.y)<.94){
+      const x=cx*(1+p.x),y=cy*(1-p.y),size=ready?19:29-progress*9
+      for(const s of [-1,1])for(const j of [-1,1]){
+        fill(c,x+s*size,y+j*size,-10*s,2,tone)
+        fill(c,x+s*size,y+j*size,2,-10*j,tone)
+      }
+    }
+    const d=Math.round(Math.hypot(dist(a,v),altitude(a)-altitude(v)))
+    status=(lost?'REACQUIRE':ready?'LOCKED':('LOCKING  '+Math.round(100*progress)+'%'))+'   /   '+d+' m'
+  }
+  const y=cy+Math.min(h*.153,101)
+  fill(c,cx-99,y-14,198,27)
+  label(c,status,cx,y-2,tone,12)
+  fill(c,cx-99,y+10,198*progress,3,tone)
+}
 export function hud(canvas,m,big,third,camera,T,zoom){
   const {c,w,h}=surface(canvas),a=m.me,t=m.t,v=a.v,x=w/2,y=h/2
   if(big){
-    map(c,m,a.team,null,w,h,false);return
+    if(m.range)m.range.map(c,m,w,h,false)
+    else map(c,m,a.team,null,w,h,false)
+    return
   }
   const compact=w<720,r=compact?104:Math.min(194,h*.29)
   const lens=a.slot<3||a.slot===5&&a.role===3
@@ -178,8 +204,12 @@ export function hud(canvas,m,big,third,camera,T,zoom){
   const optic=interior&&(v.type==='tank'||v.type==='gunship'&&a.seat||machineGun(a))
   if(interior)stationDisplay(c,a,w,h,t)
   if(handheld(a)&&zoom>0&&lens)optics(c,a,w,h,zoom)
-  c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip();map(c,m,a.team,null,r,r,true);c.restore()
-  orderPanel(c,m,objective(m),r,h,compact)
+  c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip()
+  if(m.range)m.range.map(c,m,r,r,true)
+  else map(c,m,a.team,null,r,r,true)
+  c.restore()
+  if(m.range)m.range.hud(c,m,w,h,camera,T,r)
+  else orderPanel(c,m,objective(m),r,h,compact)
   const jet=v?.type==='jet'
   let crossX=x,crossY=y
   const vec=new T.Vector3()
@@ -219,14 +249,16 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     label(c,factor.toFixed(1)+'×',crossX+86,crossY+32,'#94f8cf',11)
     c.restore()
   }
-  fill(c,x-147,10,294,61)
-  for(const team of [0,1]){
-    const dx=team?1:-1
-    label(c,Math.max(0,Math.ceil(m.tickets[team])),x+dx*103,29,m.loss[team]&&t%1<.45?white:side(team),21)
-    fill(c,x+dx*45,42,dx*m.tickets[team]*.19,3,side(team))
+  if(!m.range){
+    fill(c,x-147,10,294,61)
+    for(const team of [0,1]){
+      const dx=team?1:-1
+      label(c,Math.max(0,Math.ceil(m.tickets[team])),x+dx*103,29,m.loss[team]&&t%1<.45?white:side(team),21)
+      fill(c,x+dx*45,42,dx*m.tickets[team]*.19,3,side(team))
+    }
+    label(c,clock(rules.time-t),x,29,white,17)
+    for(const p of m.flags)label(c,p.id,x+(p.i-2.5)*30,57,side(p.owner),15)
   }
-  label(c,clock(rules.time-t),x,29,white,17)
-  for(const p of m.flags)label(c,p.id,x+(p.i-2.5)*30,57,side(p.owner),15)
   if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{fill(c,w-162,18+i*23,150,22);label(c,e.msg,w-88,29+i*23)})
   const occupied=[]
   function marker(p,text,color,z){
@@ -243,9 +275,9 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     }
     label(c,text,px,py,color,12)
   }
-  for(const p of [carrier,...m.flags])if(dist(p,a)>20)marker(p,p.id+'  '+Math.round(dist(p,a))+'m',side(p.owner),16)
+  if(!m.range)for(const p of [carrier,...m.flags])if(dist(p,a)>20)marker(p,p.id+'  '+Math.round(dist(p,a))+'m',side(p.owner),16)
   for(const b of m.units)if(b!==a&&!b.dead&&(!b.v||b.v!==v&&b.v.seats.find(Boolean)===b)&&(b.team===a.team||b.mark>t)&&dist(a,b)<400)marker(b,b.down?'✚':'◆',side(b.team),b.z+2.4)
-  for(const b of m.vehicles)if(b.hp&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],side(b.model),b.z+5)
+  for(const b of m.vehicles)if(b.hp&&!b.targetDrone&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],side(b.model),b.z+5)
   const p=m.flags.find(p=>dist(a,p)<p.r)
   if(p&&!v?.air&&!a.drop){
     fill(c,x-85,80,170,38);label(c,p.id+' '+p.name+'   '+p.count.join(' / '),x,95)
@@ -271,7 +303,9 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     }
     c.restore()
   }
-  const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold Space to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! X Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · E to exit':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
+  const seeker=['FIM-92','QW-2','SAM'].includes(weapon(a))
+  if(seeker&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
+  const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold Space to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! X Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · E to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
   if(warn){fill(c,x-120,y-68,240,28);label(c,warn,x,y-54,gold)}
   const item=a.ammo[a.slot],ammo=guns(a)?v.ammo[weapon(a)]??'∞':item.left===Infinity?'∞':item.left+(item.gun?' / '+item.reserve:'')
   const bx=w-(compact?196:252)
@@ -285,8 +319,15 @@ export function hud(canvas,m,big,third,camera,T,zoom){
         label(c,(i+1)+'  '+name.toUpperCase(),left+slotWidth*.5,h-144,active?'#0c292a':white,11)
       })
     }
-    const status=Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   ALT '+Math.round(v.z)+' m   X ×'+v.flares:'')
+    const status=v.type==='aa'?a.mount?(v.vent>t?'COOLING  '+(v.vent-t).toFixed(1)+' s':'HEAT   '+Math.round(v.ciwsHeat*100)+'%'):
+      v.ammo.SAM?'SURFACE TO AIR':'RELOAD  '+Math.max(0,v.refill-t).toFixed(1)+' s':
+      Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   ALT '+Math.round(v.z)+' m   X ×'+v.flares:'')
     fill(c,bx,h-130,w-bx-12,23);label(c,status,bx+14,h-118,white,12,'left')
+    if(v.type==='aa'&&a.mount){
+      const width=w-bx-126
+      fill(c,bx+106,h-120,width,5,'#456066')
+      fill(c,bx+106,h-120,width*v.ciwsHeat,5,v.ciwsHeat>.78?red:gold)
+    }
     if(jet){
       fill(c,bx,h-154,w-bx-12,23)
       label(c,'THR '+Math.round(v.throttle*100)+'%',bx+14,h-142,gold,12,'left')
@@ -301,11 +342,12 @@ export function hud(canvas,m,big,third,camera,T,zoom){
   const hp=Math.ceil(v?v.hp:a.hp)
   fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')
   if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
-    const near=m.vehicles.find(b=>b.hp&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
+    const near=m.vehicles.find(b=>b.hp&&!b.targetDrone&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
     const hint=v?.type==='tank'?(a.seat?'Hold RMB Zoom · F1 Drive · C View · E Exit':'1 / 2 Weapon · Hold RMB Zoom · F2 HMG · C View'):
       v?.air?(!a.seat?(v.type==='lift'?'W/S Lift · Arrows Tilt · F2/F3 Gunner · X Flares':'W/S Lift · Arrows Tilt · Space Fire · X Flares'):
       guns(a)?.length?(guns(a).length>1?'1 / 2 Weapon · Space Fire · F1 Pilot · E Bail out':'Space Fire · F1 Pilot · E Bail out'):'F1 Pilot · F2/F3 Gunner · E Bail out'):
       v?.type==='boat'?(a.seat===0?'Drive · F2 Gunner · F3–F6 Passenger · E Exit':a.seat===1?'GPMG · Hold RMB Zoom · C View · E Exit':'LMB Fire · RMB Aim · C View · E Exit'):
+      v?.type==='aa'?'1 SAM · 2 CIWS · Hold RMB Zoom · C View':
       v?'E Exit · F1–F6 Seat · C View · Hold RMB Zoom':near?'E Enter '+fleet[near.type][near.model]:'Shift Sprint · 1–7 Gear · M Map · Esc Pause'
     fill(c,x-164,h-46,328,28);label(c,hint,x,h-32)
   }

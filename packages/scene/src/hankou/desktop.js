@@ -78,7 +78,7 @@ export function computer(root,api){
   async function launch(global){
     if(busy||closed||running)return;
     busy=true;
-    shadow.querySelector('output').innerHTML=global?'Loading Wake Island…<br><progress aria-label="Loading"></progress>':'正在载入江城货场…<br><progress aria-label="正在载入"></progress><br><small>提示：停步或蹲下时射击更稳</small>';
+    shadow.querySelector('output').innerHTML=global?'Loading Global Action…<br><progress aria-label="Loading"></progress>':'正在载入江城货场…<br><progress aria-label="正在载入"></progress><br><small>提示：停步或蹲下时射击更稳</small>';
     try{
       const game=global?await import('../global/game.js'):await import('./game.js');
       if(closed)return;

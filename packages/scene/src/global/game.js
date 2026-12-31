@@ -1,6 +1,7 @@
 import {feedback} from './feedback.js'
 import {soundscape} from './soundscape.js'
 import css from './game.css?raw'
+import {mapSelect} from './map-select.js'
 import {carrier,rules,kit,classes,clamp,nearest} from './config.js'
 import {available,spawn,kill} from './rules.js'
 import {flightInput,exitVehicle,deployChute} from './flight.js'
@@ -19,11 +20,12 @@ export function openGame(api){
   const life=new AbortController()
   const on=(el,name,fn)=>el.addEventListener(name,fn,{signal:life.signal})
   shadow.innerHTML=`<style>${css}</style><main lang="en">
+    ${mapSelect()}
     <div id="screen" tabindex="0"></div><canvas id="hud"></canvas>
-    <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyE">Enter / exit</button><button data-key="KeyR">Reload</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
+    <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyB" hidden>Station</button><button data-key="KeyE">Enter / exit</button><button data-key="KeyR">Reload</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
     <button id="pause" hidden>Ⅱ</button>
-    <section id="menu">
-      <header><h2>GLOBAL ACTION <span>CONQUEST　/　01</span></h2><div class="row"><select aria-label="Difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option></select><button id="quit">Desktop</button></div></header>
+    <section id="menu" hidden>
+      <header><h2>GLOBAL ACTION <span>CONQUEST　/　01</span></h2><div class="row"><select aria-label="Difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option></select><button id="deployMaps">Maps</button><button id="quit">Desktop</button></div></header>
       <div id="layout">
         <div id="chart"><canvas></canvas><div id="caption"><small>PACIFIC　/　01</small><b>Wake Island</b>Conquest　·　32 vs 32</div></div>
         <aside>
@@ -37,13 +39,15 @@ export function openGame(api){
       </div>
       <footer><span>${help}</span></footer>
     </section>
-    <section id="modal" hidden><h2>Paused</h2><p>${help}</p><p>${flightHelp}</p><div class="row"><button id="exit">Desktop</button><button id="resume">Resume</button></div></section>
-    <section id="board" hidden><h2></h2><p></p><div id="lists"></div><button id="restart" hidden>Play again</button><button id="back" hidden>Desktop</button></section>
+    <section id="setup" hidden></section>
+    <section id="modal" hidden><h2>Paused</h2><p id="pauseHelp">${help}</p><p>${flightHelp}</p><div class="row"><button id="exit">Desktop</button><button id="pauseMaps">Maps</button><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="resume">Resume</button></div></section>
+    <section id="board" hidden><h2></h2><p></p><div id="lists"></div><button id="restart" hidden>Play again</button><button id="endMaps" hidden>Maps</button><button id="back" hidden>Desktop</button></section>
   </main>`
   const $=q=>shadow.querySelector(q),screen=$('#screen'),touch=api.touch||matchMedia('(pointer:coarse)').matches
   let team=0,role=0,aa=false,level=1,base=carrier,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0
+  let training,selection
   const keys=new Set()
   let bank=0,tilt=0
   const mouse=mouseLook(screen,shadow,on,look,pause)
@@ -73,6 +77,62 @@ export function openGame(api){
     screen.focus({preventScroll:true})
     if(!touch)mouse.request()
   }
+  function maps(){
+    mode='maps';clear()
+    arena?.dispose();arena=null
+    m=training=selection=null
+    $('#setup').replaceChildren()
+    $('#menu').hidden=$('#modal').hidden=$('#setup').hidden=true
+    $('#maps').hidden=false
+    $('#mapStatus').textContent='Select a map to begin.'
+    $('#refill').hidden=$('#stations').hidden=true
+    $('main').classList.remove('live')
+    third=true;acc=0
+  }
+  function practice(next){
+    selection=next
+    m=training.start(selection)
+    $('#setup').hidden=$('#modal').hidden=$('#maps').hidden=true
+    $('#refill').hidden=$('#stations').hidden=false
+    third=true;acc=0
+    begin(true)
+  }
+  function stations(){
+    mode='setup';clear()
+    $('#modal').hidden=true;$('#setup').hidden=false
+    training.setup($('#setup'),selection,practice,()=>{
+      $('#setup').hidden=true;previous='play';resume()
+    },maps)
+  }
+  function refill(){
+    keys.clear();controls.fire=controls.tap=controls.zoom=big=false
+    bank=tilt=dx=dy=0;stick=drag=touchFire=null
+    audio?.silence();arena?.resetZoom()
+    practice(selection)
+  }
+  $('#wake').onclick=()=>{
+    if(mode!=='maps')return
+    $('#maps').hidden=true
+    reset()
+  }
+  $('#range').onclick=async()=>{
+    if(mode!=='maps')return
+    mode='loading';$('#mapStatus').textContent='Loading training range…'
+    try{
+      const module=await import('./training.js')
+      if(life.signal.aborted||mode!=='loading')return
+      training=module
+      practice(training.defaultKit())
+    }catch(error){
+      if(life.signal.aborted)return
+      console.warn('Training range',error)
+      maps();$('#mapStatus').textContent='Could not load the range. Select a map to retry.'
+    }
+  }
+  $('#stations').onclick=stations
+  $('#refill').onclick=refill
+  $('#mapDesktop').onclick=quit
+  $('#pauseMaps').onclick=$('#deployMaps').onclick=$('#endMaps').onclick=maps
   function buttons(selector,index,choose){
     Array.from($(selector).children).forEach((b,i)=>{
       b.classList.toggle('active',i===index)
@@ -110,7 +170,7 @@ export function openGame(api){
     hits=chart($('#chart canvas'),m,team,base,choice?.route)
     const wait=dead?Math.max(0,Math.ceil(m.me.dead-m.t)):Math.ceil(remaining)
     const ride=choice?.id
-    $('footer span').textContent=['jet','gunship','lift'].includes(ride)?flightHelp:help
+    $('#menu footer span').textContent=['jet','gunship','lift'].includes(ride)?flightHelp:help
     $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · Space fire':
       ['lift','gunship'].includes(ride)?'W / S climb / descend · ↑ Forward · ↓ Reverse · ← / → Strafe':
       choice?.seat===0?'WASD to drive · E to exit':
@@ -140,7 +200,11 @@ export function openGame(api){
       if(!available(m,team).includes(base)||m.me.dead>m.t)return
       m.role=role;m.aa=aa;spawn(m,m.me,base)
     }
-    arena??=world(api)
+    begin(manual)
+  }
+  function begin(manual){
+    arena??=world(api,training?.terrain)
+    $('#touch [data-key="KeyB"]').hidden=!training
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
@@ -154,7 +218,8 @@ export function openGame(api){
   $('#restart').onclick=reset
   $('#quit').onclick=$('#exit').onclick=$('#back').onclick=quit
   function pause(){
-    if(mode==='pause'||mode==='result')return
+    if(!['menu','play','dead'].includes(mode))return
+    $('#pauseHelp').textContent=training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
     previous=mode;mode='pause';clear();$('#modal').hidden=false
   }
   function resume(){
@@ -167,17 +232,28 @@ export function openGame(api){
   }
   $('#pause').onclick=pause;$('#resume').onclick=resume
   function boardView(end){
+    if(m.range){big=true;return}
     $('#board').hidden=false
     $('#board h2').textContent=end?(m.winner===team?'Victory':'Defeat'):'Scoreboard'
     $('#board p').textContent='Score '+m.me.score+'　Kills '+m.me.kills+'　Deaths '+m.me.deaths
     $('#lists').innerHTML=[0,1].map(t=>'<section><h3 style="color:'+side(t)+'">'+(t?'BLUE':'RED')+'　Kills / Deaths　Score</h3>'+
       m.units.filter(b=>b.team===t).sort((a,b)=>b.score-a.score).map(b=>'<div><span>'+(b.human?'<b>You</b>':b.name)+'</span><span>'+b.kills+' / '+b.deaths+'</span><span>'+b.score+'</span></div>').join('')+'</section>').join('')
-    $('#restart').hidden=$('#back').hidden=!end
+    $('#restart').hidden=$('#back').hidden=$('#endMaps').hidden=!end
   }
   function key(k){
+    if(mode==='maps'||mode==='loading'){
+      if(k==='Escape')quit()
+      return
+    }
+    if(mode==='setup'){
+      if(k==='Escape'||k==='KeyB')$('#practiceCancel').click()
+      return
+    }
     const a=m.me
     if(k==='Escape'){if(mode==='pause')resume();else pause();return}
     if(mode!=='play')return
+    if(training&&k==='KeyB'){stations();return}
+    if(training&&k==='KeyT'){refill();return}
     if(!audio)enableAudio()
     keys.add(k)
     if(k==='Tab')boardView(false)
@@ -203,7 +279,7 @@ export function openGame(api){
         controls.fire=controls.tap=false;bank=tilt=0
       }
       else{
-        const v=nearest(a,m.vehicles,v=>canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4,12)
+        const v=nearest(a,m.vehicles,v=>!v.targetDrone&&canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4,12)
         if(v)board(a,v,v.seats.includes(null)?v.seats.indexOf(null):0)
       }
       controls.zoom=false
@@ -224,7 +300,7 @@ export function openGame(api){
     if(mode==='play'&&/^(Key|Digit|Arrow|Tab|Space|Control|Shift|F[1-6]$)/.test(e.code))e.preventDefault()
     if(!e.repeat)key(e.code)
   })
-  on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='Tab'&&mode!=='result')$('#board').hidden=true})
+  on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}})
   on(window,'blur',pause)
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
   on(screen,'contextmenu',e=>e.preventDefault())
@@ -264,7 +340,7 @@ export function openGame(api){
     else if(k)key(k)
   })
   function tick(delta){
-    if(mode==='pause')return
+    if(mode==='pause'||mode==='maps'||mode==='loading'||mode==='setup')return
     const dt=Math.min(.2,delta)
     elapsed+=dt
     if(mode==='result'){
@@ -304,7 +380,10 @@ export function openGame(api){
     acc+=dt
     const tickSeconds=1/rules.hz
     while(acc>=tickSeconds){
-      step(m,tickSeconds,input);acc-=tickSeconds;controls.tap=false
+      if(training)training.step(m,tickSeconds,input)
+      else step(m,tickSeconds,input)
+      if(m.range?.reset){refill();return}
+      acc-=tickSeconds;controls.tap=false
       if((!fire&&!(air&&held('Space')))||(a.slot===1&&!guns(a)))input.fire=false
     }
     if(a.fired!==shot){
@@ -325,6 +404,6 @@ export function openGame(api){
     hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom)
     if(keys.has('Tab')&&elapsed>.5){boardView(false);elapsed=0}
   }
-  reset()
+  maps()
   return {tick,pause,dispose(){life.abort();clear();arena?.dispose();audio?.dispose()}}
 }

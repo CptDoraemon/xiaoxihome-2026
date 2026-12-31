@@ -37,6 +37,8 @@ export function leave(a){
     a.v.seats[a.seat]=null
     a.v=null
     a.seat=-1
+    a.tracking=null
+    a.lock=0
   }
 }
 export function kill(m,a,killer){
