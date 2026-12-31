@@ -50,10 +50,11 @@ async function check(){
         const label=el.getAttribute('aria-label')||el.className||el.textContent;
         if(r.left<0||r.top<0||r.bottom>h||r.right>w)issues.add([name,w,label,'clipped'].join(' '));
         for(const [b,other] of rects){
+          if(el.contains(other)||other.contains(el))continue;
           if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)
-            issues.add([name,w,label,'overlaps',other].join(' '));
+            issues.add([name,w,label,'overlaps',other.getAttribute('aria-label')||other.className].join(' '));
         }
-        rects.push([r,label]);
+        rects.push([r,el]);
       }
       checked++;
     }

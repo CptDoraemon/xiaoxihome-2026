@@ -769,3 +769,7 @@ version and gets a line in the change log below.
 ## H10 shop corners
 
 - Separated the fried rice shop sign and wall edges, capped the nearby awnings. No page API changes.
+
+## Field Notes HUD
+
+- Toronto and Wuhan share the paper and ink theme for exploration controls and menus. Load the two notes WebPs from /scene/ and the self-hosted Caveat font from /fonts/. No host API or navigation changes.

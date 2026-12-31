@@ -296,6 +296,7 @@ export function controls(root,options,on,commands){
       if(id==='orbit')commands.view('Overview');
       else commands.mode(id,true,true);
     },id,icon);
+    el.setAttribute('aria-label',label);
     add(el,'span','',label);
     modes[id]=el;
   }

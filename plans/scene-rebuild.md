@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published baseline 12a6b5a. Aquarium north marquee, Rogers Centre roof and H10 shop fixes verified locally. See latest log.
+Published baseline 58deb7b. Field Notes HUD local only for review. Self-hosted Caveat and generated paper and paint textures. Implemented menus, map, compass and mode controls. Toronto travel and Old Hankou checked in IAB. Adjusted landscape hint spacing and top button bounds. 90 touch and 90 desktop layouts passed. Map caption verified. Scene and production checks passed. Await local review.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1297,3 +1297,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Shared the shark and lettering layout with the south entrance, lifting the north sign above the arch. Conformed underside strips to the retracting roof, separated nested edges and trimmed coplanar arch braces. Recessed H10 wall joints, projected the sign and capped neighboring awnings.
 - Built-in browser AquariumRoof day and dusk, DomeRoof interior, H10 west, east and adjacent green awning views checked. Full scene suite including new arch and shop ray checks, multiplayer and production build passed. Final red awning slope checked in the suite after the side views. Local only.
+
+## Field Notes HUD · local review
+
+- Restyled the shared exploration HUD and panels with generated paper and ink, a folded Toronto map, linked mode tabs and taped compass. Kept city navigation and actions intact.
+- IAB checked Toronto City Hall, Wuhan travel and Old Hankou. Passed 90 desktop and 90 simulated touch layouts. Verified the Map caption after simplifying its shadow. Scene suite, multiplayer checks and Vite build passed. No push.

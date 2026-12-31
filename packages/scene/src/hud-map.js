@@ -9,9 +9,9 @@ import {section} from './western.js';
 export function instruments(root,radar,{forest,airport,falls}){
   const compass=document.createElement('div');
   compass.className='compass';
-  compass.innerHTML='<div class="bearings"></div><b></b>';
+  compass.innerHTML='<div class="scale"><div class="bearings"></div></div><b></b>';
   root.append(compass);
-  const bearings=compass.firstChild;
+  const bearings=compass.querySelector('.bearings');
   bearings.setAttribute('aria-hidden','true');
   const points=['N','NE','E','SE','S','SW','W','NW'];
   for(let i=-2;i<11;i++){
@@ -26,8 +26,11 @@ export function instruments(root,radar,{forest,airport,falls}){
     return el;
   }
   const map=shape(radar,'svg',{'aria-hidden':true});
-  const land=shape(map,'g',{fill:'#245973',stroke:'#6bc4e6','stroke-width':.35});
-  const roads=shape(map,'g',{fill:'none',stroke:'#b0d8ea','stroke-width':.48,opacity:.8});
+  const label=document.createElement('span');
+  label.textContent='Map';
+  radar.append(label);
+  const land=shape(map,'g',{fill:'#b0b866',stroke:'#566543','stroke-width':.35});
+  const roads=shape(map,'g',{fill:'none',stroke:'#fff8da','stroke-width':.48,opacity:.8});
   function island(x,z,w,h=w,rx=4){
     shape(land,'rect',{x:x-w/2,y:z-h/2,width:w,height:h,rx});
   }
@@ -55,17 +58,17 @@ export function instruments(root,radar,{forest,airport,falls}){
     const z=32-i*4;
     return fallsRegion.point(axis(z)+k*width(z),z);
   });
-  shape(land,'polygon',{points:[...bank(-1).reverse(),...crest,...bank(1)].join(' '),fill:'#087c96'});
+  shape(land,'polygon',{points:[...bank(-1).reverse(),...crest,...bank(1)].join(' '),fill:'#79afb7'});
   const upstream=k=>Array.from({length:85},(_,i)=>{
     const z=32+5*i,[x,r]=upper(z);
     return fallsRegion.point(x+k*r,z);
   });
-  shape(land,'polygon',{points:[...upstream(-1).reverse(),...crest,...upstream(1)].join(' '),fill:'#106582'});
-  for(const [x,z,rx,ry] of islets)shape(land,'ellipse',{cx:fallsRegion.dx+x,cy:fallsRegion.dz+z,rx,ry,fill:'#274d42'});
+  shape(land,'polygon',{points:[...upstream(-1).reverse(),...crest,...upstream(1)].join(' '),fill:'#71acb2'});
+  for(const [x,z,rx,ry] of islets)shape(land,'ellipse',{cx:fallsRegion.dx+x,cy:fallsRegion.dz+z,rx,ry,fill:'#97a968'});
   line(crest,2.5);
   for(const path of Object.values(trails))line(path.map(([x,,z])=>fallsRegion.point(x,z)),.9);
   const [hx,hz]=falls.destinations.Helipad;
-  shape(map,'circle',{cx:hx,cy:hz,r:3.5,fill:'#143447',stroke:'#ffda74','stroke-width':.47});
+  shape(map,'circle',{cx:hx,cy:hz,r:3.5,fill:'#294739',stroke:'#f5db8e','stroke-width':.47});
   shape(map,'path',{d:'M-1.3 -1.9V1.9M1.3 -1.9V1.9M-1.3 0H1.3',transform:'translate('+hx+' '+hz+')',stroke:'white','stroke-width':.85});
   const highway=[];
   for(let x=-35;x>=-416;x-=3)highway.push([x,section(x).z]);
@@ -75,13 +78,13 @@ export function instruments(root,radar,{forest,airport,falls}){
   line(forest.loop.getSpacedPoints(50).map(p=>woods.point(p.x,p.z)));
   island(woods.dx+7,woods.dz-63,6,7,.5);
   line([woods.point(10,-63),woods.point(18,-63)],1.6);
-  shape(land,'ellipse',{cx:woods.dx-2,cy:woods.dz-58,rx:4,ry:3.4,fill:'#08253a'});
+  shape(land,'ellipse',{cx:woods.dx-2,cy:woods.dz-58,rx:4,ry:3.4,fill:'#75aeb7'});
   for(const [x,z] of [forest.peak,falls.destinations['Lumi summit'],falls.destinations['Lulu lookout'],airport.gate,[-16,10],[16,-16],[-16,-17],[21.75,15],[8.5,16],[0,53]]){
-    shape(map,'path',{d:'M0 -1 1 0 0 1 -1 0Z',fill:'#ffb353',transform:'translate('+x+' '+z+')'});
+    shape(map,'path',{d:'M0 -1 1 0 0 1 -1 0Z',fill:'#8c4924',transform:'translate('+x+' '+z+')'});
   }
   const cursor=shape(map,'g',{});
-  shape(cursor,'path',{d:'M0 0 -4 -7H4Z',fill:'#88eaff',opacity:.3});
-  shape(cursor,'path',{d:'M0 -2 -1.5 1.6 0 .92 1.5 1.6Z',fill:'white',stroke:'#052941','stroke-width':.3});
+  shape(cursor,'path',{d:'M0 0 -4 -7H4Z',fill:'#fff4ce',opacity:.3});
+  shape(cursor,'path',{d:'M0 -2 -1.5 1.6 0 .92 1.5 1.6Z',fill:'#c33522',stroke:'#fff9e2','stroke-width':.46});
   let lastHeading,lastPosition;
   return (camera,point,visible)=>{
     const e=camera.matrixWorld.elements;
@@ -101,6 +104,6 @@ export function instruments(root,radar,{forest,airport,falls}){
     if(position===lastPosition)return;
     lastPosition=position;
     map.setAttribute('viewBox',[a-r,b-r,r*2,r*2].join(' '));
-    cursor.setAttribute('transform','translate('+x+' '+z+') rotate('+heading+') scale('+r/18+')');
+    cursor.setAttribute('transform','translate('+x+' '+z+') rotate('+heading+') scale('+r/14+')');
   };
 }
