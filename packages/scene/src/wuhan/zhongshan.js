@@ -55,14 +55,14 @@ function lake(kit,g){
 const wheelX=15.64,wheelZ=2.57,radius=4.65,hub=6.73;
 function wheelService(avatar,rotor,cars,spacing,front){
   const {body}=avatar,p=body.position;
-  const [cx,,cz]=site(wheelX,wheelZ),entrance=[cx,cz-2.87,PI];
+  const [cx,,cz]=site(wheelX,wheelZ);
   const speed=2*PI/32;
   let trip,outside=false;
   function reset(){
     if(!trip)return;
     trip=null;
     front.visible=true;
-    p.set(entrance[0],.12,entrance[1]);
+    p.set(cx,.12,cz-2.87);
     body.rotation.y=0;
     body.visible=true;
     avatar.reset();
@@ -81,7 +81,7 @@ function wheelService(avatar,rotor,cars,spacing,front){
     body.rotation.y=0;
     avatar.pose(0,true);
   }
-  return {entrance,reset,update,
+  return {reset,update,
     get active(){return !!trip},
     action(){
       if(trip)return trip.angle<0?'取消候车':'下摩天轮';
@@ -158,8 +158,6 @@ function rides(kit,g,avatar){
     ball(bulbs,side*1.64,1.31,-1.27,.12,.12,.12,frame);
     rod(gold,[side*1.64,.96,-1.27],[side*.74,.96,-1.27],.048,frame);
   }
-  box(iron,-1.36,.81,-1.29,1.42,.42,.11,frame);
-  label(kit,frame,'摩天轮',-1.36,.81,-1.36,1.37,'#155649','#ffebaf',145).rotation.y=PI;
   const turn=group(9.16,.12,2.83,g),horses=[];
   cyl(red,0,.121,0,2.04,.24,2.04,turn);
   cyl(cream,0,.256,0,1.99,.061,1.99,turn);

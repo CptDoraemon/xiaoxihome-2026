@@ -139,7 +139,6 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places['铁门关']=[-65.91,45.7,PI];
   places['南岸嘴']=[-53.6,41.8,-PI/3];
   places['龟山电视塔']=[-78.4,49.6,PI/2];
-  places['中山公园摩天轮']=park.fun.wheel.entrance;
   const stops=Object.entries(places);
 
   // Mirror both approaches and both sidewalks into one gallery plan.

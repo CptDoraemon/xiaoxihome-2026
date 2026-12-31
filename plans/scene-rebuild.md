@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published dd3234f and verified exact production JS hashes. Local Zhongshan wheel enlarged and rideable. Scene checks passed at 20/60/120 Hz. IAB boarding, exterior view and automatic exit verified. Verified clear view from the cabin, full Chinese label, early exit and production build. Await local review.
+Published dd3234f and verified exact production JS hashes. Local Zhongshan wheel enlarged and rideable. Scene checks passed at 20/60/120 Hz. IAB boarding, exterior view and automatic exit verified. Verified clear view from the cabin, full Chinese label, early exit and production build. Removed the platform sign and standalone wheel destination per review. Walk-up boarding and the original 45 destinations verified.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1315,5 +1315,9 @@ Append implementation results, browser observations, test coverage and the next 
 
 ## Zhongshan Park Ferris wheel · local review
 
-- Increased radius from 3.21 to 4.65 and built ten open-window cabins. Travel menu includes the new platform. Ride one rotation in 32 seconds, with early exit, exterior view and a static reduced-motion vista.
+- Increased radius from 3.21 to 4.65 and built ten open-window cabins. Use the original park entrance and walk to the platform. Ride one rotation in 32 seconds, with early exit, exterior view and a static reduced-motion vista.
 - IAB verified boarding, both views, automatic and early exits, and corrected label width. Full scene checks including park walk and rides at 20/60/120 Hz, multiplayer and production build passed. No push.
+
+## Zhongshan Park review
+
+- Removed the wheel sign, backing and independent stop. The original 45 Wuhan destinations remain. Walk from the park gate to board. Full scene checks with no wheel teleport, multiplayer checks and production build passed locally.

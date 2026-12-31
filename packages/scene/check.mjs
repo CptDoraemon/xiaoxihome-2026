@@ -1407,9 +1407,9 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(fun.turn.rotation.y,angle);
     step(.05,0,453);
     const ride=city.travel;
-    assert.equal(ride.action(),'乘坐摩天轮');
+    assert.ok(!Object.keys(city.places).some(name=>name.includes('摩天轮')));
     for(const rate of [20,60,120]){
-      city.spawn('中山公园摩天轮');
+      assert.equal(ride.action(),'乘坐摩天轮');
       ride.interact(false);
       assert.ok(ride.locked);
       let peak=0;

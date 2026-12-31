@@ -781,4 +781,4 @@ version and gets a line in the change log below.
 
 ## Zhongshan Park Ferris wheel
 
-- Wuhan adds a boarding point in the Hankou list. E boards or exits, C or the jump control switches views. Reduced motion offers a stationary summit view. No host API changes.
+- Walk to the unsigned platform inside Zhongshan Park. The park remains the travel destination. E boards or exits, C or the jump control switches views. Reduced motion offers a stationary summit view. No host API changes.
