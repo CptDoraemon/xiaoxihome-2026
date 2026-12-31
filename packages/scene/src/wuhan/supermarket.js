@@ -7,7 +7,7 @@ const [x,z]=point([281,683]),floor=.35;
 const blue=0x164492,red=0xd52734,white=0xfff4df,steel=0x657785,ink=0x233b50;
 const glow='!#fff6d9',green=0x398060;
 const site=(u,v,h=0)=>[x+u,floor+h,z+v];
-const steps=9;
+const steps=9,rise=3.95,start=-3.25,end=3.25,lip=-3.44;
 function grade(a,b,base){
   const u=Math.abs(a-x),v=Math.abs(b-z);
   if(v>5.4||u>6.8)return base;
@@ -37,6 +37,46 @@ function southWindows({T,box},parent,sill,head,height){
   parent.add(glass);
 }
 
+// Continuous fascia around the 10 x 10.8 shell. The long faces meet the
+// returns at a butt joint, with no overlapping top or outside faces.
+function exterior({box,group},g){
+  function band(color,y,h,projection){
+    for(const s of [-1,1]){
+      box(color,0,y,s*(5.4+projection/2),10+2*projection,h,projection,g);
+      box(color,s*(5+projection/2),y,0,projection,h,10.8,g);
+    }
+  }
+  band(red,2.785,.095,.114);
+  band(blue,3.918,.214,.132);
+  band(red,4.135,.105,.108);
+  band(blue,6.87,.37,.132);
+  box(0xeee6d5,0,7.17,0,10.38,.23,11.18,g);
+
+  // The stair wall stays solid behind the north panels. Match their heads
+  // and sills to the clear south windows and the two shopfronts.
+  for(const side of [-1,0,1]){
+    const face=group(side*5,rise,side?0:-5.4,g);
+    face.rotation.y=side?side*Math.PI/2:Math.PI;
+    const pitch=side?1.39:1.25;
+    const span=7*pitch;
+    for(let j=-3;j<=3;j++){
+      box(0x41617b,j*pitch,1.6,.018,pitch-.052,1.82,.064,face);
+      box(0x749eb1,j*pitch,1.98,.057,pitch-.074,.99,.025,face);
+    }
+    for(let j=0;j<=7;j++){
+      box(j%2?steel:blue,j*pitch-span/2,1.6,.056,.068,1.82,.107,face);
+    }
+    for(const h of [.69,2.51])box(steel,0,h,.061,span+.08,.064,.124,face);
+    box(white,0,.626,.087,span+.19,.064,.18,face);
+    if(!side){
+      for(let j=-3;j<=3;j++){
+        box(0xddd8c9,j*pitch,1.31-rise,.024,pitch-.055,2.24,.066,face);
+        for(let k=-2;k<=2;k++)box(0xb5bec1,j*pitch,1.33-rise+k*.134,.066,.83,.057,.052,face);
+      }
+    }
+  }
+}
+
 export function supermarket(kit,walls){
   const {box,group,ball,rod}=kit;
   const g=group(x,floor,z),stock=group(0,0,0,g);
@@ -44,50 +84,55 @@ export function supermarket(kit,walls){
   function solid(u,v,w,d,h){
     walls.push([x+u,z+v,w/2,d/2,floor+h]);
   }
-  block(0xb7b5ae,0,-.68,0,10,1.32,10.8);
+  block(0xb7b5ae,0,-.68,0,10,1.36,10.8);
   for(let i=-4;i<=4;i++)for(let j=-5;j<=5;j++)
-    block((i+j)%2?0xe6ddcc:0xf4ead7,i*1.1,-.01,j*.97,1.095,.02,.966);
+    block((i+j)%2?0xe6ddcc:0xf4ead7,i*1.1,.005,j*.97,1.095,.01,.966);
+  exterior(kit,g);
+  southWindows(kit,g,2.12,2.67,rise-.22);
+  block(white,0,1.865,-5.29,9.6,3.73,.22);
   for(const s of [-1,1]){
-    if(s>0){
-      southWindows(kit,g,2.12,2.67,rise-.22);
-      for(const end of [-1,1])block(white,end*4.9,1.865,5.323,.2,3.73,.208);
-    }else block(white,0,1.865,-5.29,10,3.73,.22);
     solid(0,s*5.29,10,.22,4.3);
-    if(s<0)for(let i=-4;i<=4;i++)block(0xbed0d4,i,1.91,s*5.415,.046,3.78,.06);
-    block(blue,0,3.19,s*5.46,10,.63,.14);
-    block(red,0,2.78,s*5.46,10,.11,.14);
     const face=group(s*4.9,0,0,g);
     face.rotation.y=s*Math.PI/2;
     for(const side of [-1,1]){
       solid(s*4.9,side*3.44,.2,3.92,4.3);
-      block(0x376382,side*3.44,1.24,0,3.92,2.48,.18,face);
+      // Stop the storefront at the full-height masonry return.
+      block(white,side*5.21,1.24,0,.38,2.48,.2,face);
+      block(0x376382,side*3.25,1.24,0,3.54,2.48,.2,face);
       for(let j=0;j<4;j++){
-        block(0x6392a9,side*(1.97+j*.98),1.37,0,.89,1.94,.216,face);
-        block(white,side*(1.52+j*.98),1.34,0,.056,2.31,.25,face);
+        block(0x6392a9,side*(1.9225+j*.885),1.37,.109,.84,1.94,.054,face);
+        block(white,side*(2.365+j*.885),1.34,.133,.056,2.31,.09,face);
       }
-      block(red,side*3.44,1.01,0,3.92,.081,.286,face);
-      block(white,side*1.48,1.28,0,.09,2.56,.32,face);
+      block(red,side*3.25,1.01,.18,3.54,.081,.055,face);
+      block(white,side*1.48,1.24,.04,.09,2.48,.29,face);
     }
-    block(white,0,3.24,0,10.13,1.54,.44,face);
-    block(blue,0,3.95,.23,10.16,.17,.11,face);
-    block(red,0,2.58,.23,10.16,.105,.13,face);
-    label(kit,face,'家乐福',.62,3.31,.247,3.22,'#fff8ea','#114099',159);
+    block(white,0,3.105,0,10.8,1.25,.2,face);
+    block(white,0,3.32,.143,4.62,.934,.096,face);
+    label(kit,face,'家乐福',.76,3.32,.205,2.93,'#fff8ea','#114099',145);
     // Faceted red and blue arrows around the white C.
-    for(const k of [-1,1])block(k<0?red:blue,-1.61+k*.244,3.29,.267,.637,.637,.059,face).rotation.z=Math.PI/4;
-    ball(white,-1.61,3.29,.309,.272,.436,.022,face);
-    ball(blue,-1.454,3.29,.338,.135,.14,.017,face);
+    for(const k of [-1,1])block(k<0?red:blue,-1.51+k*.23,3.32,.216+k*.006,.565,.565,.06,face).rotation.z=Math.PI/4;
+    ball(white,-1.51,3.32,.266,.239,.385,.022,face);
+    ball(blue,-1.372,3.32,.295,.122,.127,.017,face);
     block(blue,0,2.419,.61,5.54,.11,1.32,face);
     block(glow,0,2.341,.99,4.96,.027,.075,face);
     label(kit,face,s<0?'入口':'出口',0,2.215,1.272,1.1,'#144393','#ffffff',168);
+    const treads=[];
     for(let i=0;i<steps;i++){
       const d=5.1+i*.2,h=grade(x+s*d,z,elevation(x+s*d,z))+.12-floor;
-      block(0xc5b8a3,s*d,h-.62,0,.202,1.24,2.96);
+      treads.push([s*d,h]);
+      block(0xc5b8a3,s*d,h-.62,0,.2,1.24,2.96);
     }
-    for(const v of [-1.46,1.46]){
-      const h=elevation(x+6.39*s,z)+.12-floor;
-      for(const [u,y] of [[5,0],[6.39,h]])block(steel,s*u,y+.43,v,.05,.86,.05);
-      rod(steel,[5*s,.86,v],[6.39*s,h+.86,v],.036,g);
-      solid(5.695*s,v,1.39,.05,.87);
+    // Both doors follow different street slopes. Seat each post on its
+    // actual tread, clear of the door jamb and the exposed stair edge.
+    for(const v of [-1.37,1.37]){
+      const ends=[treads[1],treads.at(-2)].map(([u,y])=>{
+        kit.cyl(steel,u,y+.019,v,.078,.038,.078,g);
+        kit.cyl(steel,u,y+.449,v,.031,.822,.031,g);
+        ball(steel,u,y+.86,v,.041,.041,.041,g);
+        return [u,y+.86,v];
+      });
+      rod(steel,ends[0],ends[1],.036,g);
+      solid((ends[0][0]+ends[1][0])/2,v,Math.abs(ends[1][0]-ends[0][0])+.08,.08,.91);
     }
   }
   const floors=upstairs(kit,g);
@@ -124,11 +169,14 @@ export function supermarket(kit,walls){
     for(const [u,v0,w,levels] of [[0,4.84*s,8.86,4],[.61,2.39*s,.94,3]]){
       if(v0< -4)continue;
       solid(u,v0,w,.64,levels*.48+.22);
-      block(white,u,levels*.24,v0+s*.284,w,levels*.48,.09);
+      const back=.239,front=.32;
+      block(white,u,levels*.24,v0+s*(back+.045),w,levels*.48,.09);
       for(let j=0;j<levels;j++){
         const h=.17+j*.476;
-        block(steel,u,h,v0,w,.07,.64);
-        block(j%2?red:blue,u,h,v0-s*.331,w,.075,.021);
+        // End the shelf at the inner face of the backboard, including the
+        // short double-sided aisle displays. No overlapping end faces.
+        block(steel,u,h,v0+s*(back-front)/2,w-.018,.07,back+front);
+        block(j%2?red:blue,u,h,v0-s*(front+.011),w,.075,.022);
         const n=Math.floor(w/.302);
         for(let i=0;i<n;i++){
           const a=u+(i-(n-1)/2)*.302,color=[red,blue,green,0xf5b728,0x67c4ce,0xf0743a][(Math.floor(i/4)+j+(s>0?1:0))%6];
@@ -183,7 +231,6 @@ export function supermarket(kit,walls){
     stock.visible=Math.abs(camera.x-x)<15&&Math.abs(camera.z-z)<15&&camera.y<9;
   }};
 }
-const rise=3.95,start=-3.25,end=3.25,lip=-3.44;
 function upstairs(kit,g){
   const {box,group,cyl,ball,rod}=kit;
   let room=group(0,rise,0,g);
@@ -197,20 +244,14 @@ function upstairs(kit,g){
     b(0xe1e4dd,s*4.125,-.11,-4.42,1.75,.22,1.96);
     if(s>0)southWindows(kit,room,.69,2.51,3.105);
     else b(white,0,1.5525,-5.29,9.6,3.105,.22);
-    b(blue,0,2.94,s*5.422,10,.36,.084);
     b(white,s*4.9,1.5525,0,.2,3.105,10.8);
-    for(let j=-3;j<=3;j++){
-      b(0x496981,s*4.9,1.53,j*1.423,.255,1.68,1.29);
-      b(0x789fb3,s*4.9,1.84,j*1.423,.274,.88,1.28);
-    }
-    b(blue,s*5.041,2.92,0,.098,.37,10.86);
-    b(red,s*5.041,.27,0,.098,.139,10.86);
   }
-  b(0xdeddd4,0,3.22,0,10.1,.23,10.96);
+  // Close just the exterior edge behind the stairs, leaving both landings open.
+  b(0xe1e4dd,0,-.11,-5.29,end-start,.22,.22);
   for(const v of [-3.9,-1.4,1.1,3.6])for(const u of [-2.3,2.3])b(glow,u,3.043,v,3.54,.058,.169);
   for(let j=0;j<26;j++){
     const u=start+(j+.5)*.25,h=rise*(j+1)/26;
-    box(0xb6b7ae,u,h/2,-4.31,.251,h,1.74,g);
+    box(0xb6b7ae,u,h/2,-4.31,.25,h,1.74,g);
     box(0xf3c44b,u-.098,h+.006,-4.31,.047,.014,1.71,g);
     if(j%2===0)box(steel,u,h+.446,-3.476,.037,.894,.039,g);
   }
@@ -287,6 +328,7 @@ function upstairs(kit,g){
     ceiling(p){
       const u=p.x-x,v=p.z-z;
       if(Math.abs(u)>5.12||Math.abs(v)>5.46)return false;
+      if(upper&&(Math.abs(u)>=4.8||Math.abs(v)>=5.18))return true;
       if(gap(u,v))return p.y>floor+rise+2.95;
       return upper?p.y>floor+rise+2.95||p.y<floor+rise+.15:p.y>floor+3.42;
     },

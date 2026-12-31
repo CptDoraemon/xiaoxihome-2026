@@ -1463,10 +1463,39 @@ const scene=new T.Scene(),map=world(T,scene);
     }
     stride(.05,0,162);
     assert.ok(Math.abs(p.y-y-3.95)<.01);
+    for(const side of [-1,1]){
+      assert.ok(city.grocery.overhead(new T.Vector3(x+side*4.92,p.y+1,z)));
+      assert.ok(city.grocery.overhead(new T.Vector3(x,p.y+1,z+side*5.3)));
+    }
     stride(0,.05,114);stride(-.05,0,140);
     stride(.05,0,140);stride(0,-.05,114);
     stride(-.05,0,162);
     assert.ok(Math.abs(p.y-y)<.01);
+    // The stair cutout must not punch through the north facade. Check from
+    // the stair side so an exterior trim strip cannot mask a missing wall.
+    city.scene.updateMatrixWorld(true);
+    for(const u of [-3.21,-1.07,.46,3.21]){
+      const probe=new T.Raycaster(new T.Vector3(x+u,y+3.827,z-5.1),new T.Vector3(0,0,-1),0,.15);
+      assert.ok(probe.intersectObject(city.scene,true).length,'Carrefour stairwell perimeter');
+    }
+    for(const side of [-1,1])for(const corner of [-1,1]){
+      const probe=new T.Raycaster(new T.Vector3(x+side*5.21,y+3.49,z+corner*5.13),new T.Vector3(-side,0,0),0,.29);
+      assert.equal(probe.intersectObject(city.scene,true).length,1,'Carrefour corner return');
+    }
+    // One visible end face at the back of each shelf, from either side.
+    for(const [u,v,w,levels] of [[0,4.84,8.86,4],[.61,2.39,.94,3],[.61,-2.39,.94,3]]){
+      for(const side of [-1,1])for(let j=0;j<levels;j++){
+        const origin=new T.Vector3(x+u+side*(w/2+.06),y+.18+j*.476,z+v+Math.sign(v)*.282);
+        const hits=new T.Raycaster(origin,new T.Vector3(-side,0,0),0,.092).intersectObject(city.scene,true);
+        assert.equal(hits.length,1,'Carrefour shelf end '+[u,v,side,j]);
+      }
+    }
+    for(const side of [-1,1])for(const v of [-1.37,1.37])for(const d of [5.3,6.5]){
+      const a=x+side*d;
+      const base=city.grocery.grade(a,z,city.elevation(a,z))+.12;
+      const probe=new T.Raycaster(new T.Vector3(a+.003,base+.4,z+v-.12),new T.Vector3(0,0,1),0,.2);
+      assert.equal(probe.intersectObject(city.scene,true).length,1,'Carrefour handrail post '+[side,v,d]);
+    }
     const panes=city.scene.getObjectsByProperty('name','Carrefour south glass');
     assert.equal(panes.length,2);
     for(const glass of panes){

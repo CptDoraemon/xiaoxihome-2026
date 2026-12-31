@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published 628f95f with all park changes. Verified production JS hashes. Local H13 residence seam pass. Entry wall and exterior checked in IAB, added a stair roof corner view. Roof junction checked. Scene and production checks passed. Local review only.
+Published 628f95f. Local apartment fixes verified in 337faca. H17 facade returns and stair slab repaired locally. IAB checked new returns, the north wall, stairs and south view. Corrected camera bounds on both axes. Four handrails and ten shelf levels checked in IAB and scene suite. Local only.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1336,3 +1336,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Removed duplicate fourth-floor partition, split stairwell trim and stopped the parapet at the rooftop enclosure. Inset plinths, separated slab edges and joined wall returns. Moved the local exterior camera clear of a neighboring building and added a roof junction view.
 - IAB checked the exterior, fourth-floor entry and roof junction. Full scene suite including stairs and apartment interactions, multiplayer checks and Vite build passed. Local only.
+
+## Hankou Carrefour review
+
+- Rebuilt H17 corner returns, facade bands and windows. Closed the north stairwell exterior gap, kept upper cameras inside, mounted four handrails on their treads and trimmed all shelf ends.
+- Reviewed exterior, south windows, stairs, both entrances and shelf closeups in IAB. Full suite including new perimeter, camera, rail and shelf probes passed. Multiplayer and Vite builds passed. Local only.

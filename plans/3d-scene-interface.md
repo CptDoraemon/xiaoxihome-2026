@@ -788,3 +788,8 @@ version and gets a line in the change log below.
 ## Hankou apartment seams
 
 - H13 shares the entry partition between the fourth-floor interior and landing. Terminated roof rails at the stairwell and separated slab edges from the facade. No API changes.
+
+## Hankou Carrefour facade
+
+- Continuous corner returns and matching facade bands surround the existing entrances. The upper camera respects the perimeter walls. The north stair cutout stops inside the facade. No host API changes.
+- Both doorways use tread-mounted rails. Shelf decks meet the backboards without overlapping their end faces.
