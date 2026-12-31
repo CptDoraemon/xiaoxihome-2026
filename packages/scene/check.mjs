@@ -1467,6 +1467,27 @@ const scene=new T.Scene(),map=world(T,scene);
       assert.ok(city.grocery.overhead(new T.Vector3(x+side*4.92,p.y+1,z)));
       assert.ok(city.grocery.overhead(new T.Vector3(x,p.y+1,z+side*5.3)));
     }
+    // Skim all four walls with a long chase arm. No corner of the visible
+    // near plane may cross the interior finish, even when looking sideways.
+    const landing=p.clone();
+    for(const aspect of [390/844,16/9,32/9]){
+      const lens=new T.PerspectiveCamera(63,aspect,.055,1800);
+      lens.near=city.grocery.floors.near(lens);
+      lens.updateProjectionMatrix();
+      for(const [u,v,dx,dz] of [[4.49,-2.7,.29,4],[-4.49,-2.8,-.29,4],[.3,4.86,4,.29],[3.98,-4.86,-4,-.29]]){
+        p.set(x+u,landing.y,z+v);
+        const target=p.clone();target.y+=.96;
+        lens.position.copy(target).add(new T.Vector3(dx,.5,dz));
+        lens.lookAt(target);
+        city.frame(lens,target,true);
+        lens.updateMatrixWorld();
+        for(const a of [-1,1])for(const b of [-1,1]){
+          const q=new T.Vector3(a,b,-1).unproject(lens);
+          assert.ok(Math.abs(q.x-x)<4.78&&Math.abs(q.z-z)<5.16,'Carrefour near plane inside wall');
+        }
+      }
+    }
+    p.copy(landing);
     stride(0,.05,114);stride(-.05,0,140);
     stride(.05,0,140);stride(0,-.05,114);
     stride(-.05,0,162);

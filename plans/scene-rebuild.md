@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published 628f95f. Local apartment fixes verified in 337faca. H17 facade returns and stair slab repaired locally. IAB checked new returns, the north wall, stairs and south view. Corrected camera bounds on both axes. Four handrails and ten shelf levels checked in IAB and scene suite. Local only.
+Published 628f95f, local H13 and H17 follow-ups through ef15f2d. H17 upper wall and ceiling checked in day and dusk IAB. Four walls passed portrait, desktop and ultrawide camera checks. Final night tint verified. Tests and production build passed. Local only.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1341,3 +1341,7 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Rebuilt H17 corner returns, facade bands and windows. Closed the north stairwell exterior gap, kept upper cameras inside, mounted four handrails on their treads and trimmed all shelf ends.
 - Reviewed exterior, south windows, stairs, both entrances and shelf closeups in IAB. Full suite including new perimeter, camera, rail and shelf probes passed. Multiplayer and Vite builds passed. Local only.
+
+## Carrefour upper showroom
+
+- Added continuous interior shading tied to sky light and kept the whole near plane inside the upper walls. IAB checked ceiling and grazing views in daytime, dusk and night. Full suite including 12 camera configurations, multiplayer checks and production build passed. Local only.

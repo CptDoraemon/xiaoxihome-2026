@@ -1635,7 +1635,8 @@ async function start(T,root,options,stage,abort,directWuhan){
     const tilt=clamp(pitch,walk?-.08:.16,PI/2-.0001);
     const radius=distance*(walk?1:Math.max(1,1.25/camera.aspect));
     camera.fov=walk?63:50;
-    camera.near=walk?.055:Math.max(.1,radius*.035);
+    const inStore=walk&&wuhan.grocery.floors.upper;
+    camera.near=inStore?wuhan.grocery.floors.near(camera):walk?.055:Math.max(.1,radius*.035);
     camera.far=radius+1800;
     camera.layers.set(0);
     camera.updateProjectionMatrix();
@@ -1646,7 +1647,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     wuhan.frame(camera,focus,walk);
     // Give distant signs and window mouldings more depth precision. Keep
     // the near plane close in lifts, trains and first-person interiors.
-    if(walk&&wuhan.body.visible&&!arrival&&!transfer&&camera.position.distanceToSquared(focus)>2.25){
+    if(walk&&!inStore&&wuhan.body.visible&&!arrival&&!transfer&&camera.position.distanceToSquared(focus)>2.25){
       camera.near=.17;
       camera.updateProjectionMatrix();
     }

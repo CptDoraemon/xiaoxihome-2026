@@ -793,3 +793,4 @@ version and gets a line in the change log below.
 
 - Continuous corner returns and matching facade bands surround the existing entrances. The upper camera respects the perimeter walls. The north stair cutout stops inside the facade. No host API changes.
 - Both doorways use tread-mounted rails. Shelf decks meet the backboards without overlapping their end faces.
+- The upper showroom has continuous interior shading and camera clearance for the entire near plane, including wide views. No changes to host controls.

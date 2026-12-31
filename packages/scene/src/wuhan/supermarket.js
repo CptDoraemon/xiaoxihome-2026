@@ -228,12 +228,46 @@ export function supermarket(kit,walls){
     return floors.ceiling(p)||
       u>=4.96&&u<6.24&&v<2.78&&p.y>floor+2.06&&p.y<floor+2.56;
   },detail(camera){
+    floors.light(kit.sky);
     stock.visible=Math.abs(camera.x-x)<15&&Math.abs(camera.z-z)<15&&camera.y<9;
   }};
 }
+// The indoor lights are fixed. Shade the inside faces together so sunlight
+// leaking across shadow-map texels at the roofline cannot stripe the walls.
+const innerX=4.78,innerZ=5.16,ceilingY=3.085,clearance=.18;
+function lining({T},room){
+  const positions=[],colors=[];
+  const wall=new T.Color(0xcdbfb1),roof=new T.Color(0xa69691);
+  function panel(a,b,lo,hi){
+    for(const [p,h] of [[a,lo],[b,lo],[b,hi],[a,lo],[b,hi],[a,hi]]){
+      positions.push(p[0],h,p[1]);
+      const light=(.72+.28*h/ceilingY)*(a[0]===b[0] ? .94 : 1);
+      colors.push(wall.r*light,wall.g*light,wall.b*light);
+    }
+  }
+  const nw=[-innerX,-innerZ],ne=[innerX,-innerZ],se=[innerX,innerZ],sw=[-innerX,innerZ];
+  for(const [a,b] of [[nw,ne],[ne,se],[sw,nw]])panel(a,b,0,ceilingY);
+  panel(se,sw,0,.69);
+  panel(se,sw,2.51,ceilingY);
+  panel(se,[4.4,innerZ],.69,2.51);
+  panel([-4.4,innerZ],sw,.69,2.51);
+  for(const [u,v] of [nw,ne,se,nw,se,sw]){
+    positions.push(u,ceilingY,v);
+    colors.push(roof.r,roof.g,roof.b);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const shell=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true}));
+  shell.name='Carrefour interior';
+  room.add(shell);
+  return shell.material.color;
+}
+
 function upstairs(kit,g){
   const {box,group,cyl,ball,rod}=kit;
   let room=group(0,rise,0,g);
+  const tint=lining(kit,room);
   const fixtures=[];
   const b=(...args)=>box(...args,room);
   const wall=(u,v,w,d)=>fixtures.push([u,v,w/2+.28,d/2+.28]);
@@ -325,12 +359,23 @@ function upstairs(kit,g){
       }
       return upper?floor-.12+rise:grade(a,b,base);
     },
+    light(sky){
+      // Keep some warm fill from the fixtures when the sky turns blue.
+      tint.copy(sky.color).lerp(sky.groundColor,.24).multiplyScalar(.37*sky.intensity);
+      tint.addScalar(.38*Math.max(0,sky.intensity-.65));
+    },
+    // Reserve space for the corners of the near plane, even in ultrawide views.
+    near(camera){
+      const t=Math.tan(camera.fov*Math.PI/360);
+      return Math.min(.055,(clearance-.02)/Math.hypot(1,t,t*camera.aspect));
+    },
     ceiling(p){
       const u=p.x-x,v=p.z-z;
       if(Math.abs(u)>5.12||Math.abs(v)>5.46)return false;
-      if(upper&&(Math.abs(u)>=4.8||Math.abs(v)>=5.18))return true;
+      if(upper&&(Math.abs(u)>=innerX-clearance||Math.abs(v)>=innerZ-clearance||
+        p.y>=floor+rise+ceilingY-clearance))return true;
       if(gap(u,v))return p.y>floor+rise+2.95;
-      return upper?p.y>floor+rise+2.95||p.y<floor+rise+.15:p.y>floor+3.42;
+      return upper?p.y<floor+rise+clearance:p.y>floor+3.42;
     },
     get upper(){return upper}
   };
