@@ -2,8 +2,11 @@
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {world} from './src/global/world.js'
-import {presentation} from './src/global/presentation.js'
+import {presentation,samplesFor} from './src/global/presentation.js'
 import {feedback} from './src/global/feedback.js'
+import {rotorDrive} from './src/global/rotorcraft.js'
+import {deflection,gearExtension,jetPanel} from './src/global/jet.js'
+import {hud} from './src/global/hud.js'
 import * as training from './src/global/training.js'
 import {ground} from './src/global/elevation.js'
 import {start,step,deployments} from './src/global/simulation.js'
@@ -14,10 +17,32 @@ import {act,reticlePoint,eye} from './src/global/combat.js'
 
 if(!process.argv[2])throw Error('Pass the local path to three.module.js r160 as an .mjs file')
 const T=await import(pathToFileURL(process.argv[2]).href)
+for(const hz of [30,60,144]){
+  const controls={pitch:1,roll:-1,r:1},jet={seats:[{input:controls}]}
+  const servo=deflection(jet,0)
+  for(let i=1;i<=hz;i++)deflection(jet,i/hz)
+  assert.ok(servo.pitch>.33&&servo.roll<-.37&&servo.yaw>.33)
+  jet.seats[0]=null
+  for(let i=1;i<=hz;i++)deflection(jet,1+i/hz)
+  assert.ok(Math.abs(servo.pitch)+Math.abs(servo.roll)+Math.abs(servo.yaw)<.0001)
+  const v={seats:[null],z:0}
+  const state=rotorDrive(v,0)
+  assert.equal(state.speed,0)
+  v.seats[0]={}
+  for(let i=1;i<=hz;i++)rotorDrive(v,i/hz)
+  assert.equal(state.speed,1)
+  const phase=state.angle
+  v.seats[0]=null
+  rotorDrive(v,1)
+  assert.equal(state.angle,phase)
+  for(let i=1;i<=hz*3;i++)rotorDrive(v,1+i/hz)
+  assert.equal(state.speed,0)
+  assert.ok(Math.abs(state.angle-(.4+16*(1-.85/2+2.8/2)))<1e-8,'Rotor phase depends on display Hz')
+}
 const resources=new Set(),released=new Set()
 let renders=0,cleared=0,armed=false
 const peaks={},counts={}
-let target=null,passes=0,resolves=0,multisample=false
+let target=null,passes=0,resolves=0,multisample=false,lastBuffer
 let cannon,checkOrigin=false,originChecks=0,worstError=0
 function track(o){
   if(!o||resources.has(o))return
@@ -53,7 +78,8 @@ const renderer={
       return
     }
     if(multisample){
-      assert.ok(target?.samples===4)
+      assert.equal(target?.samples,multisample)
+      lastBuffer=target
       assert.equal(target.width,this.domElement.width)
       assert.equal(target.height,this.domElement.height)
       track(target)
@@ -116,10 +142,17 @@ let arena=world({T,renderer})
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
   get(obj,key){
+    if(key==='fillText')return (label,x,y)=>{assert.ok(Number.isFinite(x+y));captions.push(label)}
     if(key==='createRadialGradient')return ()=>({addColorStop(){}})
     return (...args)=>assert.ok(args.every(n=>typeof n!=='number'||Number.isFinite(n)),String(key))
   }
 })
+const captions=[]
+function readHud(m,third,width,height){
+  captions.length=0
+  hud({clientWidth:width,clientHeight:height,getContext:()=>gauge},m,false,third,arena.camera,T,arena.zoom)
+  return captions.join(' ')
+}
 function draw(m,third,zoom,held=zoom){
   const a=m.me
   const handheld=!a.v||['boat','jeep'].includes(a.v.type)&&a.seat>=2&&(!third||zoom)
@@ -261,6 +294,21 @@ for(const team of [0,1]){
   }))
   draw(m,false,false)
 }
+// Cross water, the carrier, a level runway and a slope without changing
+// sea-level altitude. The VSI should stay at zero throughout.
+{
+  const m=start(0,0,false,1,undefined,rng,'jet'),a=m.me
+  for(const [x,y,height] of [[-900,650,2],[-700,670,42],[100,-335,42],[167,380,42]]){
+    const z=height-ground(x,y)
+    for(const o of [a,a.v])Object.assign(o,{x,y,z,climb:0})
+    for(const third of [true,false]){
+      draw(m,third,false)
+      const display=readHud(m,third,1280,720)
+      assert.ok(display.includes('MSL '+height+' m'))
+      assert.ok(display.includes(Math.round(z)+' m')&&display.includes('V/S 0.0 m/s'))
+    }
+  }
+}
 // Bring all available pads into one close-up, including both sets of rotorcraft.
 {
   const m=start(1,0,false,1,undefined,rng)
@@ -276,7 +324,7 @@ for(const team of [0,1]){
   }
   renderer.domElement={width:1280,height:720}
   draw(m,true,false)
-  assert.equal(counts.glazing,6)
+  assert.equal(counts.glazing,6+counts.wing)
   assert.ok(counts.armour>=10)
 }
 {
@@ -325,8 +373,40 @@ assert.equal(presentation(T,renderer,false),null)
   screen.dispose()
   assert.ok(freed)
 }
-multisample=true
+assert.equal(samplesFor(renderer,false),0)
+assert.equal(samplesFor(renderer,true,true),2)
+assert.equal(samplesFor({...renderer,domElement:{width:3840,height:2160}},true),2)
+assert.equal(samplesFor(renderer,4,true),4)
+assert.equal(samplesFor({...renderer,capabilities:{maxSamples:2,isWebGL2:true}},4),2)
+multisample=4
 arena=world({T,renderer},training.terrain)
+for(const team of [0,1]){
+  const m=training.start({...training.defaultKit(),station:'jet',course:'circuit',team})
+  const a=m.me
+  for(const [z,status] of [[0,'DOWN'],[12.5,'IN TRANSIT'],[24,'UP']]){
+    a.z=a.v.z=z
+    assert.equal(gearExtension(a.v),z===0?1:z===24?0:.5)
+    draw(m,true,false)
+    draw(m,false,false)
+    const display=readHud(m,false,1280,720)
+    assert.ok(display.includes(status))
+    assert.match(display,/ISLAND CIRCUIT.*GATE 1 \/ 9/)
+    assert.match(display,/STORES.*GATLING/)
+  }
+  for(const [width,height] of [[1920,1080],[1024,768],[960,540],[667,375],[390,844]]){
+    const panel=jetPanel(width,height)
+    if(panel.wide)assert.ok(width/2-panel.offset-panel.width/2>252)
+    renderer.domElement={width,height}
+    a.mount=3;a.v.throttle=.84;a.v.yaw=a.yaw=Math.PI
+    draw(m,false,false)
+    const display=readHud(m,false,width,height)
+    assert.equal(display.includes('STORES'),panel.wide)
+    assert.ok(display.includes('84%')&&display.includes('14'))
+    assert.doesNotMatch(display,/NaN|undefined/)
+    m.range.map(gauge,m,width,height,false)
+  }
+  renderer.domElement={width:1280,height:720}
+}
 {
   const m=training.start({...training.defaultKit(),station:'jet'})
   const a=m.me
@@ -335,9 +415,35 @@ arena=world({T,renderer},training.terrain)
     draw(m,true,false)
     assert.ok(arena.camera.near>=.9)
     assert.equal(target,null)
+    const display=readHud(m,true,1280,720)
+    assert.match(display,/AGL/)
+    assert.ok(display.includes('MSL '+(y< -440?335:338)+' m'))
   }
   draw(m,false,false)
+  a.v.climb=-8
+  assert.match(readHud(m,false,667,375),/AGL 335 m +V\/S -8.0 m\/s/)
   assert.equal(arena.camera.near,.055)
+  for(const value of [2,0,4,true]){
+    const old=lastBuffer
+    arena.setAntialias(value)
+    assert.ok(released.has(old),'Release previous AA buffer on mode change')
+    multisample=value===true?4:value
+    draw(m,false,false)
+    assert.equal(arena.samples,multisample)
+    assert.equal(target,null)
+  }
+}
+{
+  const m=training.start()
+  m.random=()=>.5
+  for(let i=0;i<10;i++)training.step(m,1/60,{fire:true})
+  draw(m,false,false)
+  for(const [w,h] of [[390,844],[1280,720],[667,375]]){
+    const display=readHud(m,false,w,h)
+    assert.match(display,/GROUP/)
+    assert.match(display,/Spread|SPREAD/)
+    assert.doesNotMatch(display,/NaN/)
+  }
 }
 for(const team of [0,1])for(const aa of [false,true]){
   const m=training.start({...training.defaultKit(),team,role:1,aa})

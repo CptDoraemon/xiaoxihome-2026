@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {start,step,stations,defaultKit} from './src/global/training.js'
+import {crossGate,flightCourse,raceTime} from './src/global/flight-course.js'
+import {flightInput} from './src/global/flight.js'
 import {bearing,dist,carrier,rangeSite,launcherPhase} from './src/global/config.js'
 import {surface,altitude,deckHeight} from './src/global/elevation.js'
 import {weapon,act,eye} from './src/global/combat.js'
@@ -95,16 +97,37 @@ for(const [id] of stations)for(const team of [0,1]){
     a.pitch+=Math.atan2(below,d)
     run(m,1,{fire:true,zoom:true})
     assert.ok(Math.abs(b.strike.z)<.005,'Compensated '+b.d+' m shot')
+    assert.equal(b.group.length,1)
+    assert.equal(m.range.group.plate,b)
     run(m,13)
   }
   assert.equal(m.range.shots,6)
   assert.equal(m.range.bulls,6)
   assert.ok(m.range.plates.some(b=>b.moving&&b.x!==b.home))
   const fresh=start(m.range.selection)
+  assert.ok(!fresh.range.group&&fresh.range.plates.every(b=>!b.group.length))
   assert.equal(fresh.range.shots,0)
   assert.equal(fresh.me.ammo[0].left,30)
   assert.equal(surface(carrier),deckHeight)
   assert.equal(conquest(0,0,false,1).units.length,64)
+}
+{
+  const m=session(),r=m.range,b=r.plates.find(p=>p.moving)
+  const hit=(x,z)=>r.hit(m,b,Math.hypot(x,z),{x:b.x+x,z:b.height+z})
+  hit(-.3,.4)
+  run(m,65)
+  hit(0,0)
+  assert.ok(Math.abs(r.group.spread-.5)<1e-6,'Group follows the moving plate')
+  assert.equal(r.group.ring,20)
+  for(let i=0;i<9;i++)hit(.02,-.01)
+  assert.equal(b.group.length,10)
+  assert.ok(Math.abs(r.group.spread-Math.hypot(.02,.01))<1e-6)
+  assert.equal(r.group.ring,2)
+  const group=r.group
+  r.hit(m,b,Infinity)
+  assert.equal(group,r.group,'Splash damage adds no fake impact')
+  run(m,365)
+  assert.ok(r.group.end<m.t)
 }
 {
   // Uncompensated fire falls below the sight. Short-range shots should
@@ -161,6 +184,55 @@ for(const [id] of stations)for(const team of [0,1]){
   const m=session('jet')
   run(m,510,{f:1})
   assert.ok(m.range.gates.every(g=>g.passed),'All five rings on runway course')
+}
+{
+  const r=flightCourse(true),[first,second]=r.gates
+  const pass=(gate,direction=1,offset=0)=>crossGate(r,
+    {...gate,y:gate.y-direction,x:gate.x+offset},
+    {...gate,y:gate.y+direction,x:gate.x+offset},1,dt)
+  pass(second)
+  assert.equal(r.circuit.next,0,'Cannot skip ahead')
+  pass(first,-1)
+  assert.equal(r.circuit.warning,'WRONG WAY')
+  pass(first,1,first.radius)
+  assert.equal(r.circuit.warning,'GATE MISSED')
+  assert.equal(r.circuit.start,null)
+  pass(first)
+  assert.equal(r.circuit.start,1-dt/2)
+  pass(first)
+  assert.equal(r.circuit.next,1)
+  assert.equal(raceTime(59.999),'1:00.00')
+}
+for(const team of [0,1]){
+  // An actual 60 Hz keyboard lap, without manipulating the aircraft pose.
+  const kit={...defaultKit(),station:'jet',course:'circuit',team}
+  const m=start(kit),v=m.me.v,lap=m.range.circuit
+  const hold=(frames,button)=>run(m,frames,flightInput(new Set(['KeyW',button])))
+  const until=target=>{
+    for(let frame=0;frame<550;frame++){
+      if(target())return
+      hold(1)
+    }
+    assert.fail('Fighter missed turn after gate '+lap.next)
+  }
+  until(()=>v.y>=7);hold(6,'ArrowDown');hold(103);hold(6,'ArrowUp')
+  until(()=>v.y>=256);hold(104,'KeyA')
+  until(()=>v.x<=rangeSite.x-280);hold(103,'KeyA')
+  until(()=>v.y<=145);hold(5,'ArrowUp');hold(188);hold(5,'ArrowDown')
+  until(()=>v.y<=-256);hold(104,'KeyA')
+  until(()=>v.x>=rangeSite.x+120);hold(103,'KeyA')
+  until(()=>v.y>=-183)
+  assert.equal(lap.next,9)
+  assert.ok(lap.best&&Math.abs(lap.time-24)<.05)
+  const best=lap.time
+  hold(60)
+  assert.equal(lap.time,best)
+  const retry=start(kit,m.range.record)
+  assert.equal(retry.range.circuit.record.time,best)
+  assert.equal(retry.range.circuit.next,0)
+  assert.ok(!start(kit).range.circuit.record.time)
+  run(retry,500,{f:1})
+  assert.equal(retry.range.circuit.next,2,'Straight flight cannot complete the circuit')
 }
 for(const team of [0,1])for(const aa of [false,true]){
   const m=session('foot',team,1,aa),a=m.me
@@ -277,4 +349,4 @@ for(const team of [0,1]){
   assert.equal(a.firedWeapon,'CIWS')
   assert.equal(m.traces.length,1)
 }
-console.log('Training stations, live targets, range reset, gates, both engineer launchers, SAM and CIWS passed')
+console.log('Training stations, shot groups, runway and both 60 Hz circuit laps, engineer launchers, SAM and CIWS passed')

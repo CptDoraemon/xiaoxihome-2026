@@ -3,8 +3,9 @@
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is
 `/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate
 and the renderer's live geometry and texture counts during launch and teardown.
+Use `?touch` on this page to exercise the touch buttons with a desktop pointer.
 
-For a local art review open `/packages/scene/global-art.html`. The 31 review
+For a local art review open `/packages/scene/global-art.html`. The 33 review
 cameras use posed troops and vehicles, including a controlled blue airfield to
 show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and
 Burst for the carrier waterline, elevations, optics and muzzle effects.
@@ -15,13 +16,17 @@ Downwash and Reload show posed frames of the live effects. In Equipment
 (`#gear`), select one of 16 items and press Use for the action animation.
 Try Zoom in with Binoculars or a launcher. Scrub Launcher reload to check
 the tube swap. Range flyover (`#range`) moves in one-metre steps at 335 m
-to inspect the runway and helicopter pads. The preview does not run
-a match or change starting ownership. The live desktop and homepage never import it.
+to inspect the runway and helicopter pads. Run flyover repeats a five-second,
+400 m pass and reports mean and p95 frame intervals and peak draw calls.
+Jet cockpit (`#jet`) shows the instruments in a banked turn. Landing gear
+(`#jetgear`) lets you switch aircraft and scrub takeoff clearance from 0 to
+30 metres. The preview does not run a match or change starting ownership.
+The live desktop and homepage never import it.
 
 The game owns its Three scene, UI and simulation. Only the desktop may import its entry,
 and only in the launch handler. It borrows the existing renderer and clock. Do not start
 a separate rendering loop or dispose the shared renderer in the game.
-The city AA setting controls a map-local WebGL2 multisample target. It requests
+Auto follows the city AA setting for a map-local WebGL2 multisample target. It requests
 up to 4 samples, or 2 on touch devices and above 2560 × 1440 pixels. Unsupported
 devices and AA Off draw directly. Returning to Maps disposes the target.
 
@@ -39,11 +44,28 @@ the same station, targets, stats and ammunition. M or Tab shows the range map.
 There are no squads, ticket costs or match timer. Destroyed targets return after
 five seconds. Death or flying out of the practice area restarts the station.
 
+After a direct hit, the firing line shows a shot group for six seconds.
+Each plate stores its last ten impact positions. Gold marks the latest hit.
+Spread is the distance between the two furthest hits. A moving plate carries
+its own group. Splash damage may score a hit but does not add a mark.
+
 For anti-air practice choose Engineer and Anti-air at the firing line, or
 choose Air defense. Both start facing the moving helicopter. For flight
 practice take off straight ahead on runway 36 and fly through five rings.
 
+For a timed flight, press B, choose Fighter and select Island Circuit under
+Flight course. Pass the nine gold gates in order, turning left around the island.
+The blue ring shows the next leg. Follow the chevron and the height difference
+in the top bar. M shows the numbered route with crossing directions.
+The clock runs from the first crossing to the ninth and stops while paused.
+T retries the course and keeps your best time until you return to Maps.
+
 ## Controls
+
+Esc opens the pause panel. Choose Auto, Off, 2× or 4× anti-aliasing and set
+look and zoom sensitivity independently. Settings persist on this device if
+the browser allows local storage. Restore defaults returns both controls to
+100% and anti-aliasing to Auto. The settings affect only Global Action.
 
 The chase reticle projects the predicted shot onto the screen. A close vehicle
 blocking a projectile shows LINE BLOCKED. Bombs have an IMPACT cue. The
@@ -77,7 +99,8 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   machine gun and F3–F6 use personal weapons. Aiming switches to the seat view.
   After auto-deploy or a rejected mouse lock, click once to capture the mouse.
   This click does not fire. If the browser still denies the request, aim inside
-  the game and press L to retry. Esc releases the mouse and pauses the game.
+  the game and press L to retry. Hold V to move the unlocked cursor back to
+  centre without turning or firing. Esc releases the mouse and pauses the game.
 - E enters or exits, F1–F6 changes seats and C switches cameras. A/D turns vehicles.
   On ground vehicles, the RIB and stationary AA, select the numbered weapon shown
   in the HUD. Hold the right mouse button to zoom and release it to zoom back out.
@@ -88,6 +111,9 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   in sight, REACQUIRE holds progress for 0.28 s. Fire requires a clear lock.
   With ammunition left, both anti-air and anti-tank launchers swap tubes
   during the one-second firing interval. Hold aim to return to the optic.
+- Pilots see height above ground (AGL), sea-level altitude (MSL) and vertical
+  speed (V/S). Amber indicates a descent faster than 3 m/s with less than two
+  seconds of clearance at the current rate, assuming level ground ahead.
 - Stationary air defense has two modes. Press 1 for SAM, which locks in
   1.1 s up to 550 m. After both shots the pair reloads in six seconds.
   Press 2 for CIWS and lead the target manually. The cannon has its own heat
@@ -101,6 +127,10 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   A/D yaw left/right, Up pushes the nose down, Down pulls it up and Left/Right roll.
   Pull up while banked to turn. Mouse motion does not steer the fighter.
   Use C to switch between the cockpit and chase camera.
+  The wide cockpit shows attitude, remaining stores, throttle and automatic
+  gear extension. Compact views keep the weapon strip. On touch screens the
+  pilot has View, Flares and Bail out buttons. Fire changes to Parachute
+  during freefall.
 - Press 1 for the cannon, 2 for air-to-air missiles, 3 for bombs, 4 for rockets
   or 5 for guided missiles. Use Space to fire. Air-to-air missiles need a lock.
   Click to fire and right-click to cycle weapons still work. X releases flares.

@@ -35,12 +35,25 @@ function tracks(p,v,s,near,paint,trim){
     wheel(s*1.956,y,.51,d*.84,.092,trim)
     wheel(s*2.007,y,.51,d*.63,.046,paint)
     wheel(s*2.04,y,.51,d*.31,.06,iron)
-    box(s*2.079,y,.51,.016,.14,.046,rim,0,travel*2/d)
+    // Match the lower rim to the rearward motion of the track. The three
+    // spokes make a pivot readable when the belts run in opposite directions.
+    const spin=-travel*2/d
+    for(let j=0;j<3;j++){
+      const a=spin+j*Math.PI*2/3
+      box(s*2.045,y-.179*Math.sin(a),.51+.179*Math.cos(a),.037,.062,.175,trim,0,a)
+    }
+    box(s*2.079,y,.51,.016,.14,.046,rim,0,spin)
   }
   for(const j of sides){
     wheel(s*1.927,2.867*j,.716,.65,.126,iron)
     wheel(s*1.994,2.867*j,.716,.476,.081,rim)
     wheel(s*2.04,2.867*j,.716,.303,.081,trim)
+    for(let k=0;k<8;k++){
+      const a=k*Math.PI/4-travel/.364
+      const r=j<0?.347:.19
+      box(s*(j<0?1.943:2.04),2.867*j-r*Math.sin(a),.716+r*Math.cos(a),
+        j<0?.108:.035,.074,j<0?.12:.058,j<0?rim:iron,0,a)
+    }
   }
 }
 

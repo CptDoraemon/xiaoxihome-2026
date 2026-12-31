@@ -10,16 +10,35 @@ function strut(p,x,y,z,u,v,h,r,color){
   p.tube((x+u)/2,(y+v)/2,(z+h)/2,r,r,Math.hypot(dx,dy,dz),color,
     Math.atan2(dx,dy),-Math.atan2(Math.hypot(dx,dy),dz))
 }
+// Visual inertia only. Integrate a linear speed ramp so that the blade
+// phase survives changing seats, stopping, and rendering at a different Hz.
+const drives=new WeakMap()
+export function rotorDrive(v,t){
+  const turning=!!v.seats[0]||v.z>0
+  let state=drives.get(v)
+  if(!state||t<state.time){
+    state={time:t,speed:v.z>0?1:0,angle:.4}
+    drives.set(v,state)
+  }
+  const dt=t-state.time
+  const slope=turning?1/.85:-1/2.8
+  const ramp=Math.min(dt,((turning?1:0)-state.speed)/slope)
+  const speed=Math.min(1,Math.max(0,state.speed+slope*ramp))
+  state.angle+=16*(speed*dt+(state.speed-speed)*ramp*.5)
+  state.time=t
+  state.speed=speed
+  return state
+}
 function rotor(p,v,t,near,attack){
   const {box,tube}=p,span=attack?7.92:8.77
-  const angle=v.seats[0]?t*16:.4,blades=attack||!v.model?4:6
+  const {angle,speed}=rotorDrive(v,t),blades=attack||!v.model?4:6
   tube(0,0,3.812,.269,.269,1.029,alloy)
   tube(0,0,3.634,1.024,1.024,.191,graphite)
   tube(0,0,4.18,.857,.857,.196,iron)
   tube(0,0,4.36,.504,.504,.228,black)
   for(let j=0;j<blades;j++){
     const phase=angle+j*2*Math.PI/blades
-    p.joint(0,0,4.249,phase,v.seats[0]?.019:-.028,0,()=>{
+    p.joint(0,0,4.249,phase,-.028+.047*speed,0,()=>{
       box(0,.718,0,.204,1.172,.146,iron)
       box(0,span*.5+.31,0,.391,span-1.29,.058,graphite,0,0,.062)
       box(.039,span-.156,0,.381,.39,.06,amber,.21)
@@ -33,7 +52,9 @@ function rotor(p,v,t,near,attack){
   tube(.157,-8.41,3.33,.329,.329,.863,iron,0,0,half)
   for(let j=0;j<4;j++){
     const phase=angle*2.4+j*half
-    const s=Math.sin(phase),c=Math.cos(phase)
+    // Local forward maps to -Z. Rotate the blade centre and tip with
+    // the same sign as the pitch of the vertical blade.
+    const s=-Math.sin(phase),c=Math.cos(phase)
     box(.573,-8.41+.747*s,3.33+.747*c,.068,.181,1.41,black,0,phase)
     box(.573,-8.41+1.414*s,3.33+1.414*c,.072,.189,.21,amber,0,phase)
   }

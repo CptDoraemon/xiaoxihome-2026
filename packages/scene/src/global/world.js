@@ -35,10 +35,16 @@ export function world({T,renderer,reduced,antialias,touch},range){
   sun.position.set(-620,690,370)
   scene.add(sun,new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76))
   const day=daylight(T,renderer,scene,sun)
-  const output=presentation(T,renderer,antialias,touch)
+  let output=presentation(T,renderer,antialias,touch)
+  function setAntialias(value){
+    if(antialias===value)return
+    output?.dispose()
+    antialias=value
+    output=presentation(T,renderer,antialias,touch)
+  }
   const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea.tile,day)
   geo.fixed(range?range.build:island)
-  const parts=geo.batch(scene,{box:6500,tube:1550,oval:1500,hull:640,armour:26,cabin:18,glazing:10,cone:110,wing:6,glow:600,streak:760,flame:72,shade:144,puff:580,ripple:64},true)
+  const parts=geo.batch(scene,{box:6500,tube:1550,oval:1500,hull:640,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:144,puff:580,ripple:64},true)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches)
   const instruments=cockpit(T,camera,geo)
@@ -196,7 +202,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
     }
     if(m.fx)battlefield(parts,m)
     weapon(me,t,zoom,third,dt)
-    instruments(v,third,me.seat)
+    instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
     trails(parts,m,geo.muzzles)
     geo.end()
@@ -205,7 +211,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
     else renderer.render(scene,camera)
     return view
   }
-  return {draw,camera,shadowStats:day?.stats,get samples(){return output?.samples||0},get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
+  return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
     output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}
 }

@@ -12,6 +12,7 @@ import {chart,hud,side} from './hud.js'
 import {world} from './world.js'
 import {altitude} from './elevation.js'
 import {mouseLook,mouseButtons} from './mouse.js'
+import {preferences} from './preferences.js'
 
 const help='WASD Move / drive · Mouse Aim · LMB Fire / use · Hold RMB Aim / zoom · 1–7 Gear / vehicle weapons · R Reload · Shift Sprint · Space Jump · Ctrl Crouch · Z Prone · E Enter / exit · F1–F6 Seat · C Camera · X Flares / C4 · Q Spot · M Map · Tab Scores · Esc Pause'
 const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · Space Fire · X Flares · C View · E Bail out · Space Open parachute · WASD Steer'
@@ -41,10 +42,22 @@ export function openGame(api){
       <footer><span>${help}</span></footer>
     </section>
     <section id="setup" hidden></section>
-    <section id="modal" hidden><h2>Paused</h2><p id="pauseHelp">${help}</p><p>${flightHelp}</p><div class="row"><button id="exit">Desktop</button><button id="pauseMaps">Maps</button><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="resume">Resume</button></div></section>
+    <section id="modal" role="dialog" aria-labelledby="paused" hidden>
+      <header><div><small id="pauseMap"></small><h2 id="paused">Paused</h2></div><button class="primary" id="resume">Resume</button></header>
+      <div class="settings">
+        <label for="antialias">Anti-aliasing</label>
+        <select id="antialias"><option value="auto">Auto</option><option value="0">Off</option><option value="2">2× MSAA</option><option value="4">4× MSAA</option></select>
+        <label for="look">Look sensitivity</label><input id="look" type="range" min="25" max="200" step="5"><output id="lookValue" for="look"></output>
+        <label for="aim">Zoom sensitivity</label><input id="aim" type="range" min="25" max="200" step="5"><output id="aimValue" for="aim"></output>
+      </div>
+      <div class="row"><details><summary>Controls</summary><p id="pauseHelp"></p><p>${flightHelp}</p><p>Mouse unlocked · L Retry lock · Hold V to reposition the cursor without turning</p></details>
+      <button id="defaults">Restore defaults</button></div>
+      <div class="row actions"><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="pauseMaps">Maps</button><button id="exit">Desktop</button></div>
+    </section>
     <section id="board" hidden><h2></h2><p></p><div id="lists"></div><button id="restart" hidden>Play again</button><button id="endMaps" hidden>Maps</button><button id="back" hidden>Desktop</button></section>
   </main>`
   const $=q=>shadow.querySelector(q),screen=$('#screen'),touch=api.touch||matchMedia('(pointer:coarse)').matches
+  const prefs=preferences($,api.renderer,api.antialias,touch)
   let team=0,role=0,aa=false,level=1,base=carrier,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0
@@ -52,7 +65,8 @@ export function openGame(api){
   const keys=new Set()
   let bank=0,tilt=0
   const hint=$('#mouseHint')
-  const mouse=mouseLook(screen,shadow,on,look,pause,text=>{
+  const mouse=mouseLook(screen,shadow,on,look,pause,(text,free)=>{
+    screen.classList.toggle('free',free)
     hint.textContent=text;hint.hidden=!text
   })
   const controls=mouseButtons(screen,on,()=>{
@@ -61,8 +75,10 @@ export function openGame(api){
     screen.focus({preventScroll:true})
     return mouse.press()&&!m.me.drop
   },()=>secondaryAction(m.me))
-  let touchFire=null
+  const touchBar=$('#touch')
+  let touchFire=null,touchFlare=false
   function clear(){
+    touchFlare=false
     keys.clear();controls.fire=controls.tap=controls.zoom=big=drag=false;touchFire=null;stick=null;dx=dy=bank=tilt=0
     audio?.silence()
     if(m?.fx)m.fx.sounds.length=0
@@ -96,7 +112,7 @@ export function openGame(api){
   }
   function practice(next){
     selection=next
-    m=training.start(selection)
+    m=training.start(selection,m?.range?.record)
     $('#setup').hidden=$('#modal').hidden=$('#maps').hidden=true
     $('#refill').hidden=$('#stations').hidden=false
     third=true;acc=0
@@ -110,6 +126,7 @@ export function openGame(api){
     },maps)
   }
   function refill(){
+    touchFlare=false
     keys.clear();controls.fire=controls.tap=controls.zoom=big=false
     bank=tilt=dx=dy=0;stick=drag=touchFire=null
     audio?.silence();arena?.resetZoom()
@@ -148,7 +165,7 @@ export function openGame(api){
   function menu(){
     const dead=mode==='dead'
     $('#menu').hidden=false
-    $('select').disabled=dead
+    $('#menu select').disabled=dead
     buttons('#teams',team,i=>{
       team=i;base=available(m,team)[0]
     })
@@ -199,7 +216,7 @@ export function openGame(api){
   function deploy(manual){
     if(!base)return
     if(mode==='menu'){
-      level=$('select').selectedIndex
+      level=$('#menu select').selectedIndex
       m=start(team,role,aa,level,base,Math.random,$('#ride').value)
     }else{
       if(!available(m,team).includes(base)||m.me.dead>m.t)return
@@ -208,7 +225,8 @@ export function openGame(api){
     begin(manual)
   }
   function begin(manual){
-    arena??=world({...api,touch},training?.terrain)
+    arena??=world({...api,touch,antialias:prefs.antialias()},training?.terrain)
+    arena.setAntialias(prefs.antialias())
     $('#touch [data-key="KeyB"]').hidden=!training
     m.traces??=[]
     m.fx??=feedback()
@@ -225,10 +243,14 @@ export function openGame(api){
   $('#quit').onclick=$('#exit').onclick=$('#back').onclick=quit
   function pause(){
     if(!['menu','play','dead'].includes(mode))return
+    prefs.show()
+    $('#pauseMap').textContent=training?'TRAINING RANGE':'WAKE ISLAND'
     $('#pauseHelp').textContent=training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
     previous=mode;mode='pause';clear();$('#modal').hidden=false
+    $('#resume').focus({preventScroll:true})
   }
   function resume(){
+    arena?.setAntialias(prefs.antialias())
     mode=previous;$('#modal').hidden=true
     if(mode==='play'){
       screen.hidden=$('#hud').hidden=false
@@ -259,6 +281,7 @@ export function openGame(api){
     if(k==='Escape'){if(mode==='pause')resume();else pause();return}
     if(mode!=='play')return
     if(k==='KeyL'){mouse.request(true);return}
+    if(k==='KeyV'&&mouse.free(true)){controls.fire=controls.tap=controls.zoom=false;return}
     if(training&&k==='KeyB'){stations();return}
     if(training&&k==='KeyT'){refill();return}
     if(!audio)enableAudio()
@@ -307,7 +330,11 @@ export function openGame(api){
     if(mode==='play'&&/^(Key|Digit|Arrow|Tab|Space|Control|Shift|F[1-6]$)/.test(e.code))e.preventDefault()
     if(!e.repeat)key(e.code)
   })
-  on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}})
+  on(window,'keyup',e=>{
+    keys.delete(e.code)
+    if(e.code==='KeyV')mouse.free(false)
+    if(e.code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}
+  })
   on(window,'blur',pause)
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
   on(screen,'contextmenu',e=>e.preventDefault())
@@ -326,7 +353,7 @@ export function openGame(api){
   on(window,'pointerup',release);on(window,'pointercancel',release)
   function look(e){
     if(mode!=='play'||m.me.dead||m.me.v?.air&&!m.me.seat)return
-    const s=.0026-.00175*(arena?.zoom||0),a=m.me
+    const s=prefs.sensitivity(arena?.zoom||0),a=m.me
     a.yaw+=e.movementX*s;a.pitch=clamp(a.pitch-e.movementY*s,-1.38,1.38)
   }
   on(screen,'pointermove',e=>{
@@ -338,9 +365,14 @@ export function openGame(api){
       }else look(e)
     }
   })
-  on($('#touch'),'pointerdown',e=>{
+  on(touchBar,'pointerdown',e=>{
+    if(mode!=='play')return
     if(!audio)enableAudio()
     const k=e.target.dataset.key
+    if(touchBar.classList.contains('pilot')){
+      if(k==='aim'){key('KeyC');return}
+      if(k==='KeyR'){touchFlare=true;return}
+    }
     if(k==='shoot'&&m.me.drop)deployChute(m.me)
     else if(k==='shoot'){touchFire=e.pointerId;controls.tap=controls.fire=true}
     else if(k==='aim')controls.zoom=!controls.zoom
@@ -367,6 +399,14 @@ export function openGame(api){
       jump:held('Space'),fire:a.slot===1&&!guns(a)?tap:fire||tap,spot:held('KeyQ'),flare:held('KeyX'),trigger:held('KeyX'),zoom}
     const air=a.v?.air
     if(touch){
+      const pilot=!!air&&!a.seat
+      if(touchBar.classList.contains('pilot')!==pilot){
+        touchBar.classList.toggle('pilot',pilot)
+        touchBar.querySelector('[data-key="aim"]').textContent=pilot?'View':'Aim'
+        touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':'Reload'
+        touchBar.querySelector('[data-key="KeyE"]').textContent=pilot?'Bail out':'Enter / exit'
+      }
+      if(touchFlare&&pilot)input.flare=true
       const action=$('#touch [data-key="shoot"]'),caption=a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
     }
@@ -390,7 +430,7 @@ export function openGame(api){
       if(training)training.step(m,tickSeconds,input)
       else step(m,tickSeconds,input)
       if(m.range?.reset){refill();return}
-      acc-=tickSeconds;controls.tap=false
+      acc-=tickSeconds;controls.tap=touchFlare=false
       if((!fire&&!(air&&held('Space')))||(a.slot===1&&!guns(a)))input.fire=false
     }
     if(a.fired!==shot){
@@ -408,6 +448,7 @@ export function openGame(api){
       return
     }
     const view=arena.draw(m,third,zoom,dt)
+    if(!hint.hidden)hint.classList.toggle('pilot',!!air&&!a.seat)
     hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom)
     if(keys.has('Tab')&&elapsed>.5){boardView(false);elapsed=0}
   }

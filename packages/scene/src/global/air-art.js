@@ -1,6 +1,7 @@
 import {soldier,teams} from './troops.js'
 import {frame} from './geometry.js'
 import {altitude} from './elevation.js'
+import {jetPanel} from './jet.js'
 
 const dark=0x202d36,edge=0x516276,canvas=0xebe5cb
 function line(p,x,y,z,tx,ty,tz,size,color){
@@ -49,28 +50,52 @@ export function cockpit(T,camera,geo){
   const root=new T.Group()
   camera.add(root)
   const p=geo.batch(root,{box:110,tube:28,hull:12,oval:16},true)
-  return (v,third,seat)=>{
+  return (v,third,seat,screen)=>{
     root.visible=v?.type==='jet'&&!third&&!seat
     if(!root.visible)return
-    const w=Math.min(1.82,camera.aspect)
-    root.scale.set(.75*w,.75,.75)
-    p.hull(0,.61,-.451,1.12,.41,.431,dark)
-    p.box(0,.532,-.251,.743,.22,.04,edge)
-    for(const s of [-1,1]){
-      p.box(s*.338,.448,-.294,.365,.29,.139,dark,0,.19,s*.21)
-      p.box(s*.196,.439,-.237,.236,.061,.151,0x101f25,0,0,s*.09)
-      p.box(s*.196,.407,-.236,.192,.018,.107,0x234948,0,0,s*.09)
-      for(let j=-2;j<=2;j++)p.box(s*.196,.394,-.234+j*.016,.11+.015*j,.012,.005,0x54eec5,0,0,.061*s)
-      for(let j=0;j<5;j++)p.box(s*(.117+.035*j),.404,-.169,.019,.014,.013,j===v.seats[0].mount?0xffba47:edge)
-      line(p,.495*s,.574,-.367,.707*s,.987,.111,.059,dark)
-      line(p,.707*s,.987,.111,.613*s,1.14,.527,.052,dark)
-      line(p,.613*s,1.14,.527,.313*s,1.21,.852,.045,dark)
-      line(p,.313*s,1.21,.852,0,1.22,.929,.041,dark)
-      line(p,.129*s,.589,-.278,.154*s,.646,.018,.011,0x779ea0)
-      p.box(.12*s,.485,-.211,.038,.122,.046,edge)
+    const w=screen.clientWidth||screen.width,h=screen.clientHeight||screen.height
+    const panel=jetPanel(w,h),tan=Math.tan(camera.fov*Math.PI/360)
+    root.scale.set(.32*tan*camera.aspect,.32*tan,.32)
+    const black=0x101a21,steel=0x61737e
+    // At depth one, the edges are at ±1 on both axes. Align the display
+    // glass to the HUD even when the host renders at a reduced resolution.
+    p.box(0,1.16,-.932,2.72,.254,.736,black)
+    p.hull(0,1.12,-.738,1.81,.173,.367,dark)
+    p.box(0,1.028,-.553,1.34,.091,.043,edge)
+    p.box(0,1.017,-.568,1.33,.109,.042,black)
+    p.box(0,1.041,-.501,.514,.147,.07,dark)
+    for(let i=-4;i<=4;i++)p.box(i*.049,1.016,-.461,.03,.061,.014,black)
+    const z=1-2*panel.y/h
+    for(const s of [-1,0,1]){
+      const x=2*s*panel.offset/w,l=2*(s?panel.width:panel.centre)/w
+      p.box(x,1.032,z,l+.04,.087,.394,black)
+      p.box(x,1.007,z,l+.022,.048,.348,edge)
+      p.box(x,.994,z,l+.005,.037,.326,0x0b1f24)
+      for(let i=-2;i<=2;i++){
+        p.box(x+i*l*.18,.985,z+.187,.02,.031,.021,steel)
+        p.box(x+i*l*.18,.967,z+.188,.013,.007,.011,!s&&v.seats[0].mount===i+2?0xffc14a:black)
+        if(!panel.wide){
+          const lit=s<0?i+2<Math.ceil(v.hp/20):s>0?i+2<Math.round(v.throttle*5):v.seats[0].mount===i+2
+          p.box(x,.966,z+i*.049,l*.7,.012,.012,lit?0x3fa892:black)
+        }
+      }
     }
-    p.box(0,.431,-.212,.148,.076,.067,0x162528)
-    p.box(0,.389,-.204,.112,.012,.009,0x63f3c8)
-    p.box(0,.389,-.221,.084,.012,.005,0xffc54d)
+    for(const s of [-1,1]){
+      const bow=[[1.22,-.6],[1.01,.235],[.754,.655],[.396,.937],[0,1.069]]
+      for(let i=1;i<bow.length;i++){
+        const [x,z]=bow[i-1],[u,b]=bow[i]
+        line(p,x*s,1,z,u*s,1,b,.069,black)
+        line(p,x*s*.97,.996,z*.97,u*s*.97,.996,b*.97,.012,steel)
+      }
+      for(let j=0;j<3;j++){
+        const x=s*(.89-.098*j)
+        p.box(x,1.02,-.628,.081,.094,.067,j===2?black:dark)
+        p.box(x,.969,-.619,.045,.01,.009,j===2?0xffba4b:steel)
+      }
+      line(p,.269*s,1.057,-.564,.319*s,1.057,-.196,.023,edge)
+      p.box(.317*s,1.052,-.202,.026,.032,.049,steel)
+      p.box(.279*s,1.04,-.508,.05,.096,.089,black)
+      p.box(.291*s,1.007,-.498,.016,.015,.039,steel)
+    }
   }
 }

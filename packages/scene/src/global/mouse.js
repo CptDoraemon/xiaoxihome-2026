@@ -22,16 +22,26 @@ export function mouseButtons(screen,on,active,secondary){
 export function mouseLook(screen,shadow,on,look,pause,notice=()=>{}){
   const doc=screen.ownerDocument
   const ownsLock=()=>shadow.pointerLockElement===screen||doc.pointerLockElement===screen
-  let locked=false,pending=null,waiting=false,limited=false
-  function message(text='',wait=false){
+  let locked=false,pending=null,waiting=false,limited=false,freeCursor=false
+  function message(text='',wait=false,free=false){
     waiting=wait
-    notice(text)
+    freeCursor=free
+    notice(text,free)
+  }
+  function fallback(){
+    message((screen.requestPointerLock?'Press L to retry lock':'Lock unavailable')+' · Hold V for cursor')
+  }
+  function free(held){
+    if(held===freeCursor||locked||pending||waiting||screen.hidden)return false
+    if(held)message('Move cursor to centre · Release V to aim',false,true)
+    else fallback()
+    return true
   }
   // A countdown can't supply the user gesture required for pointer lock.
   function prompt(){
     if(locked||pending)return
     if(screen.requestPointerLock)message('Click to lock mouse',true)
-    else message('Mouse lock unavailable')
+    else fallback()
   }
   function release(){
     pending=null
@@ -43,7 +53,7 @@ export function mouseLook(screen,shadow,on,look,pause,notice=()=>{}){
     if(!attempt||pending!==attempt)return
     pending=null
     limited=attempt.retry
-    if(limited)message('Mouse unlocked · Press L to retry')
+    if(limited)fallback()
     else prompt()
   }
   function request(retry=false){
@@ -55,6 +65,7 @@ export function mouseLook(screen,shadow,on,look,pause,notice=()=>{}){
     catch{failed(attempt)}
   }
   function press(){
+    if(freeCursor)return false
     // Consume the lock prompt, including a second button while it is pending.
     if(waiting){request(true);return false}
     // A real mouse may be connected after starting on a touch device.
@@ -74,7 +85,7 @@ export function mouseLook(screen,shadow,on,look,pause,notice=()=>{}){
   on(doc,'pointerlockerror',()=>failed(pending))
   on(doc,'mousemove',e=>{if(locked)look(e)})
   on(screen,'pointermove',e=>{
-    if(!locked&&!waiting&&e.pointerType==='mouse')look(e)
+    if(!locked&&!waiting&&!freeCursor&&e.pointerType==='mouse')look(e)
   })
-  return {request,release,prompt,press}
+  return {request,release,prompt,press,free}
 }

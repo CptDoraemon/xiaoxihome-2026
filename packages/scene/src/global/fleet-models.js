@@ -1,4 +1,5 @@
 import {helicopter} from './rotorcraft.js'
+import {landingGear,deflection} from './jet.js'
 import {launcherPhase} from './config.js'
 import {armor} from './armor.js'
 import {frame} from './geometry.js'
@@ -111,16 +112,13 @@ function aircraft(p,v,t,color,stripe,near){
   if(v.type!=='jet')return helicopter(p,v,t,stripe,near)
   const {box,hull,tube,oval,cone}=p
   const blue=v.model===1
-  const canopy=0x25485a
+  const canopy=blue?0x234d6e:0x235264
+  const servo=near?deflection(v,t):null
   {
     // Forward is +Y. The fighter variants have different tail and foreplane layouts.
-    oval(0,.41,1.53,2.18,13.39,1.94,color)
-    cone(0,5.77,1.58,.86,.89,2.99,steel,0,-half)
-    oval(0,2.68,2.32,1.45,4.14,1.36,canopy)
-    oval(0,2.88,2.72,1.15,2.42,.56,0x3e7180)
-    box(0,2.43,2.86,1.15,.14,.16,color)
-    p.wing(0,-1.02,1.61,11.82,6.66,.35,color)
-    hull(0,-2.37,1.56,3.25,6.04,1.12,color)
+    p.wing(0,0,0,1,1,1,color)
+    hull(0,2.61,2.23,1.56,3.81,.31,iron,0,-.113)
+    p.glazing(0,2.71,2.344,1.424,3.56,1.36,canopy,0,-.114)
     tube(0,-5.63,1.46,1.46,1.46,2.44,iron,0,half)
     tube(0,-6.88,1.46,1.22,1.22,.09,ink,0,half)
     tube(0,-6.94,1.46,.93,.93,.07,v.speed>39?0xff943f:iron,0,half)
@@ -136,22 +134,49 @@ function aircraft(p,v,t,color,stripe,near){
         box(.69*Math.sin(a),-6.48,1.46+.69*Math.cos(a),.29,.76,.103,j%2?iron:steel,0,0,-a)
       }
       for(let j=0;j<5;j++)box(0,-1.73-j*.21,2.34,.85,.092,.046,iron)
-      oval(0,3.46,2.87,.52,1.03,.114,0x93c9cd)
-      box(0,1.36,2.77,.115,1.41,.122,iron,0,.31)
+      box(0,1.29,2.67,.142,1.21,.123,iron,0,.38)
+      box(0,3.04,2.99,.71,.089,.072,iron,0,-.114)
+      tube(0,7.64,1.51,.053,.053,.33,iron,0,half)
+      tube(-.61,5.67,1.62,.135,.135,2.21,iron,0,half)
+      tube(-.61,6.654,1.62,.177,.177,.304,ink,0,half)
+      hull(-.577,5.04,1.609,.312,1.185,.39,color,-.112)
       const pilot=v.seats[0]
       if(pilot?.mount===0)flash(p,-.61,6.81,1.62,2.2,t-pilot.fired,pilot)
     }
     for(const s of sides){
       box(s*5.69,-3.41,1.64,.44,1.92,.21,stripe)
-      box(s*1.15,.7,1.25,.83,2.85,.83,steel)
-      box(s*1.15,2.14,1.26,.67,.07,.59,ink)
-      hull(s*1.5,blue?2.37:-5.59,1.82,2.86,1.55,.16,color,s*.45)
+      if(blue){
+        if(s===1){
+          hull(0,.665,.955,1.532,3.454,.849,color,0,.063)
+          box(0,2.374,1.02,1.193,.091,.536,ink,0,.06)
+        }
+      }else{
+        hull(s*1.15,.7,1.31,.872,3.12,.862,color,s*.08)
+        box(s*1.245,2.225,1.26,.658,.076,.553,ink,s*.08,0,-s*.17)
+      }
+      const elevator=servo?(blue?servo.pitch:-servo.pitch)-s*servo.roll*.35:0
+      hull(s*1.5,blue?2.37:-5.59,1.82,2.86,1.55,.16,color,s*.45,elevator)
       if(!blue||s===1){
         const x=blue?0:s*1.2
         box(x,-4.78,2.75,.22,2.35,2.94,color,-.04*s,.38,blue?0:-s*.31)
         box(blue?0:x+s*.43,-5.25,4.02,.24,2.38,.34,stripe,-.04*s,.38,blue?0:-s*.31)
+        if(near)p.joint(blue?0:x+s*.245,-5.94,3.13,servo.yaw,.38,blue?0:-s*.31,()=>{
+          box(0,-.17,0,.152,.51,1.68,steel)
+          box(0,-.39,.24,.157,.065,.72,stripe)
+        })
       }
       if(near){
+        box(s*.492,3.02,2.641,.076,.091,.84,iron,0,-.114,-s*.454)
+        box(s*.742,2.69,2.228,.093,3.13,.112,iron,0,-.113)
+        box(s*.859,3.36,1.765,.048,.741,.059,stripe,-s*.106)
+        box(s*.872,3.12,1.869,.05,.231,.06,white,-s*.106)
+        for(let i=0;i<3;i++)box(s*(.764-.033*i),4.076+i*.186,1.611,.049,.093,.131,iron,-s*.17)
+        // Hinged flaperons follow the sweep of the trailing edge.
+        p.joint(s*3.78,-3.88,1.614,s*.21,-s*servo.roll-servo.pitch*.44,0,()=>{
+          box(0,-.201,0,2.83,.485,.139,steel)
+          box(0,-.407,.013,2.83,.07,.15,iron)
+          for(const k of [-1,1])box(k*1.01,.04,0,.15,.39,.192,color)
+        })
         box(s*2.99,-3.36,1.776,4.32,.054,.02,iron,s*.196)
         box(s*3.14,-.6,1.777,.092,5.39,.027,steel,-s*.91)
         box(s*3.78,-1.6,1.773,.52,1.81,.035,stripe,-s*.9)
@@ -174,11 +199,7 @@ function aircraft(p,v,t,color,stripe,near){
       }
     }
   }
-  if(v.z<7)for(const x of [-.96,0,.96]){
-    const y=x?-1.56:3.01
-    tube(x,y,.78,.1,.1,.92,steel)
-    tube(x,y,.34,.66,.66,.28,rubber,0,0,half)
-  }
+  landingGear(p,v,near,color)
 }
 function airDefense(p,v,t,color,stripe,near){
   const {tube,box,hull,oval}=p,operator=v.seats[0]

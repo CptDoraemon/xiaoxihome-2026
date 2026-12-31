@@ -3,7 +3,7 @@ import {fleet,guns,crew,pendingPad} from './vehicles.js'
 import {weapon,reticlePoint} from './combat.js'
 import {surface as groundLevel,altitude} from './elevation.js'
 import {seatedView,machineGun,seatFov} from './stations.js'
-import {stationDisplay} from './station-displays.js'
+import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
 export const red='#ff7764',blue='#64bafa',gold='#ffce60',white='#f3faf7'
 export const side=t=>[red,blue][t]||white
@@ -113,16 +113,28 @@ function orderPanel(c,m,p,r,h,compact){
     label(c,timer,x+9,top+56,white,11,'left')
   }
 }
+export function overFlightGauges(x,y,w,h){
+  const dx=Math.abs(x-w/2)
+  if(dx<142&&y<128)return true
+  return w>=870&&h>=520&&Math.abs(dx-Math.min(w*.24,282))<98&&Math.abs(y-h/2)<84
+}
 function instruments(c,w,h,a,third){
   const v=a.v,compact=w<870||h<520
   const mint='#9effda',deg=180/Math.PI
   const heading=(Math.round(v.yaw*deg)%360+360)%360
   const nose=Math.round(v.pitch*deg),bank=Math.round(v.roll*deg)
+  // z follows the surface. The climb rate is measured in the world frame,
+  // so crossing a slope in level flight must not move the vertical needle.
+  const climb=Math.round(v.climb*10)/10
+  const rate='V/S '+(climb>0?'+':'')+climb.toFixed(1)+' m/s'
+  const height=Math.round(v.z)+' m'
+  const tone=climb< -3&&v.z< -2*climb?gold:mint
   const cx=w*.5,cy=h*.5
   c.save()
   c.shadowBlur=2;c.shadowColor='#03282a'
-  fill(c,cx-104,76,208,24,'#092830be')
+  fill(c,cx-104,76,208,compact?41:24,'#092830be')
   label(c,'HDG '+String(heading).padStart(3,'0')+'°    P '+nose+'°    R '+bank+'°',cx,88,mint,12)
+  if(compact)label(c,'AGL '+height+'    '+rate,cx,107,tone,11)
   if(!compact){
     // Fixed ticks show the target axis. The ladder follows the horizon.
     c.save();c.translate(cx,cy-(third?h*.104:0));c.rotate(-(third?v.chaseRoll:v.roll))
@@ -141,15 +153,23 @@ function instruments(c,w,h,a,third){
     for(const s of [-1,1]){
       const x=cx+s*offset
       fill(c,x-39,cy-16,78,32,'#08202acf')
-      label(c,s<0?Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h':Math.round(v.z)+' m',x,cy,mint)
-      label(c,s<0?'SPEED':'ALT',x,cy-28,mint,11)
+      label(c,s<0?Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h':height,x,cy,s<0?mint:tone)
+      label(c,s<0?'SPEED':'AGL',x,cy-28,mint,11)
       for(let j=-5;j<=5;j++)if(Math.abs(j)>1)fill(c,x-s*40,cy+j*14,-s*(j%2?8:15),1.5,mint)
+      if(s>0){
+        const y=cy-68*Math.max(-1,Math.min(1,climb/(v.type==='jet'?80:22)))
+        fill(c,x-41,y-1.5,18,3,tone)
+        fill(c,x-33,cy+22,104,21,'#08202acf')
+        label(c,rate,x+19,cy+33,tone,11)
+      }
     }
   }
   c.restore()
   if(v.type!=='jet')return
-  const width=compact?Math.min(315,w-22):Math.min(448,w-500)
-  const top=compact?h-198:h-83,left=cx-width/2
+  if(!third&&fighterDisplay(c,a,w,h))return
+  const short=h<490&&w>=600
+  const width=short?Math.min(315,w-(w<720?340:440)):compact?Math.min(315,w-22):Math.min(448,w-500)
+  const top=short?h-58:compact?h-198:h-83,left=cx-width/2-(short?40:0)
   const names=compact?['GUN','AAM','BOMB','RKT','TOW']:['GATLING','AAM','BOMB','ROCKETS','TOW']
   fill(c,left,top,width,compact?35:70)
   guns(a).forEach((name,i)=>{
@@ -276,6 +296,8 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     vec.set(p.x,z+groundLevel(p),-p.y).project(camera)
     if(vec.z>1||vec.z<0||Math.abs(vec.x)>.97)return
     const px=x*(1+vec.x),py=y*(1-vec.y)
+    if(jet&&!third&&py>h*.71)return
+    if(v?.air&&!a.seat&&overFlightGauges(px,py,w,h))return
     if(interior&&(py>h*.69||py<Math.max(168,h*.255)||Math.abs(vec.x)>(optic?.595:.698)))return
     if(Math.abs(px-crossX)<(text.length>1?82:25)&&Math.abs(py-crossY)<(text.length>1?40:23))return
     if(py<75&&Math.abs(px-x)<180||py>h-r-90&&px<240)return
@@ -333,8 +355,8 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     }
     const status=v.type==='aa'?a.mount?(v.vent>t?'COOLING  '+(v.vent-t).toFixed(1)+' s':'HEAT   '+Math.round(v.ciwsHeat*100)+'%'):
       v.ammo.SAM?'SURFACE TO AIR':'RELOAD  '+Math.max(0,v.refill-t).toFixed(1)+' s':
-      Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   ALT '+Math.round(v.z)+' m   X ×'+v.flares:'')
-    fill(c,bx,h-130,w-bx-12,23);label(c,status,bx+14,h-118,white,12,'left')
+      Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   MSL '+Math.round(altitude(v))+' m   X ×'+v.flares:'')
+    fill(c,bx,h-130,w-bx-12,23);label(c,status,bx+14,h-118,white,compact&&v.air?11:12,'left')
     if(v.type==='aa'&&a.mount){
       const width=w-bx-126
       fill(c,bx+106,h-120,width,5,'#456066')

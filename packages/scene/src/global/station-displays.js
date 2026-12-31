@@ -1,6 +1,7 @@
 import {clamp} from './config.js'
 import {guns} from './vehicles.js'
 import {machineGun} from './stations.js'
+import {gearExtension,jetPanel} from './jet.js'
 
 const mint='#90f5ce',amber='#ffc369',paper='#d3e8de',dark='#081818'
 const deg=180/Math.PI
@@ -65,6 +66,53 @@ function attitude(c,v,x,y,r){
     line(c,r*.21*s,0,r*.21*s,.13*r,amber,3)
   }
   c.restore()
+}
+// Use the existing HUD canvas for the three cockpit displays. Their bezels
+// live in the camera-local model, with the same projection on both axes.
+export function fighterDisplay(c,a,w,h){
+  const {wide,offset,width,height,centre,y}=jetPanel(w,h)
+  if(!wide)return false
+  const v=a.v,cx=w/2,unit=clamp(Math.min(height*.103,width*.092),9,15)
+  const gear=gearExtension(v)
+  c.save()
+  c.textAlign='center';c.textBaseline='middle'
+  for(const s of [-1,0,1]){
+    const x=cx+s*offset,l=s?width:centre
+    c.fillStyle='#061b21';c.fillRect(x-l/2,y-height/2,l,height)
+    line(c,x-l/2,y-height/2,x+l/2,y-height/2,'#649ba1')
+  }
+  const r=Math.min(height*.42,width*.32)
+  attitude(c,v,cx-offset,y,r)
+  for(let i=-6;i<=6;i++){
+    const k=i*Math.PI/12
+    line(c,cx-offset+.92*r*Math.sin(k),y-.92*r*Math.cos(k),
+      cx-offset+r*Math.sin(k),y-r*Math.cos(k),i%2?mint:paper,1.3)
+  }
+  const sx=cx+offset
+  c.save();c.translate(sx,y-height*.086)
+  for(let i=0;i<=30;i++){
+    c.save();c.rotate((i/30-.5)*4.56)
+    const lit=i<=30*v.throttle
+    line(c,0,-r*.9,0,-r*(i%5?.72:.61),lit?i>26?amber:mint:'#3e5c62',i%5?1.6:2.5)
+    c.restore()
+  }
+  text(c,Math.round(v.throttle*100)+'%',0,0,unit*1.33,paper)
+  text(c,'THR',0,unit*1.48,unit*.91,mint)
+  c.restore()
+  text(c,gear===1?'GEAR DOWN':gear===0?'GEAR UP':'IN TRANSIT',sx,y+height*.388,unit,gear===0||gear===1?mint:amber)
+  const names=['GUN','AAM','BOMB','RKT','TOW']
+  const step=(centre-12)/5
+  const top=y-height*.198,high=height*.49
+  text(c,'STORES     /     '+guns(a)[a.mount].toUpperCase(),cx,y-height*.35,unit,paper)
+  guns(a).forEach((name,i)=>{
+    const x=cx+(i-2)*step,sel=a.mount===i,count=v.ammo[name]
+    c.fillStyle=sel?mint:'#123039';c.fillRect(x-step*.5+1,top,step-2,high)
+    text(c,(i+1)+' '+names[i],x,top+high*.29,unit*.92,sel?dark:paper)
+    text(c,String(count),x,top+high*.7,unit*1.24,sel?dark:count?mint:amber)
+  })
+  text(c,'FLR '+v.flares+'    /    AIRFRAME '+Math.ceil(v.hp)+'%',cx,y+height*.392,unit*.91,v.hp<30?amber:mint)
+  c.restore()
+  return true
 }
 function sight(c,a,w,h,t,heavy){
   const heading=((a.yaw*deg)%360+360)%360

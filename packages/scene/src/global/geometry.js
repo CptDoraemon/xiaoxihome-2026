@@ -31,7 +31,7 @@ function slope(T){
   g.computeVertexNormals()
   return g
 }
-function sweptWing(T){
+function airframe(T){
   const g=new T.BoxGeometry(1,1,1,2,1,1),pos=g.attributes.position
   for(let i=0;i<pos.count;i++){
     const tip=Math.abs(pos.getX(i))>.4
@@ -40,8 +40,46 @@ function sweptWing(T){
       pos.setY(i,pos.getY(i)*.44+.06)
     }else if(pos.getZ(i)>0)pos.setZ(i,.31)
   }
-  g.computeVertexNormals()
-  return g
+  // Build the wings and hull into one mesh in aircraft coordinates. This
+  // keeps both models in the same instanced draw and shadow pass.
+  g.scale(11.82,.35,6.66).translate(0,1.61,1.02)
+  const mesh=g.toNonIndexed(),vertices=[...mesh.attributes.position.array],colors=[]
+  const tint=(value,tone)=>colors.push(value*tone,value*(.03+.97*tone),value*(.09+.91*tone))
+  for(let i=0;i<vertices.length;i+=3)tint(.88+.77*(vertices[i+1]-1.61),1)
+  // Forward position, half-beam, keel, spine and panel tint.
+  const sections=[
+    [-5.91,.79,.73,2.19,.63],[-5.23,1.04,.69,2.27,.81],
+    [-4.29,1.37,.65,2.32,.97],[-2.64,1.51,.66,2.4,1],
+    [-1.36,1.47,.68,2.43,1],[.77,1.29,.72,2.5,.94],
+    [2.01,1.05,.75,2.42,.96],[3.71,.82,.92,2.23,1],
+    [4.59,.69,1.02,2.09,1],[5.47,.55,1.13,1.96,.77],
+    [6.42,.34,1.265,1.79,.77],[7.54,.033,1.475,1.538,.72]
+  ]
+  const half=[[.55,0],[.88,.17],[1,.49],[.87,.69],[.48,.94],[.21,1]]
+  const profile=[...half,...half.slice().reverse().map(([x,h])=>[-x,h])]
+  function emit(points,tone){
+    for(const [x,z,d,f] of points){
+      vertices.push(x,z,d);tint(f,tone)
+    }
+  }
+  let prior
+  for(const [y,w,b,t,tone] of sections){
+    const ring=profile.map(([x,h])=>[x*w,b+(t-b)*h,-y,.72+h*.3])
+    if(!prior)for(let i=1;i<ring.length-1;i++)emit([ring[0],ring[i],ring[i+1]],tone)
+    else for(let i=0;i<ring.length;i++){
+      const j=(i+1)%ring.length
+      emit([prior[i],ring[i],prior[j],prior[j],ring[i],ring[j]],tone)
+    }
+    prior=ring
+  }
+  for(let i=1;i<prior.length-1;i++)emit([prior[0],prior[i+1],prior[i]],.72)
+  mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  mesh.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  mesh.deleteAttribute('normal')
+  mesh.deleteAttribute('uv')
+  mesh.clearGroups()
+  mesh.computeVertexNormals()
+  return mesh
 }
 function blade(T){
   const profile=new T.Shape()
@@ -111,7 +149,7 @@ export function geometry(T,scene,tile,day){
     armour:sections(T,[[-.5,.35,-.4,.32,.93],[-.31,.48,-.5,.5,.84],[.17,.5,-.5,.48,.77],[.39,.43,-.44,.19,.64],[.5,.18,-.29,-.055,.88]]),
     cabin:sections(T,[[-.5,.25,-.19,.26,.62],[-.31,.47,-.46,.48,.75],[.16,.5,-.5,.5,.79],[.34,.46,-.44,.39,.73],[.46,.33,-.35,.06,.71],[.5,.19,-.2,-.06,.87]]),
     cone:new T.CylinderGeometry(.19,.5,1,9),oval:new T.IcosahedronGeometry(.5,1),
-    keel:keel(T),wing:sweptWing(T),glow:new T.SphereGeometry(.5,10,6),streak:new T.BoxGeometry(),flame:new T.PlaneGeometry(),
+    keel:keel(T),wing:airframe(T),glow:new T.SphereGeometry(.5,10,6),streak:new T.BoxGeometry(),flame:new T.PlaneGeometry(),
     rock:new T.IcosahedronGeometry(.5),leaf:frond(T),shade:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   }
   const lit=new T.MeshLambertMaterial({vertexColors:true})
@@ -169,7 +207,7 @@ export function geometry(T,scene,tile,day){
       }`
   })
   for(const [key,g] of Object.entries(shapes)){
-    if(key==='shade'||key==='keel')continue
+    if(key==='shade'||g.attributes.color)continue
     const pos=g.attributes.position,colors=[]
     for(let i=0;i<pos.count;i++){
       const factor=.84+pos.getY(i)*.32

@@ -13,6 +13,7 @@ import {act,effects,weapon,reticlePoint,eye} from './src/global/combat.js'
 import {flightInput,exitVehicle,deployChute,descend} from './src/global/flight.js'
 import {altitude,surface,deckHeight,ground,gangways} from './src/global/elevation.js'
 import {mouseLook,mouseButtons} from './src/global/mouse.js'
+import {loadSettings,speed} from './src/global/preferences.js'
 import {walk,blocked} from './src/global/terrain.js'
 import {feedback} from './src/global/feedback.js'
 import {waveform,location} from './src/global/soundscape.js'
@@ -256,6 +257,18 @@ for(const side of [0,1]){
   base.owner=1;refresh(262);assert.equal(air.hp,100)
 }
 {
+  const defaults={aa:'auto',look:100,aim:100}
+  const load=value=>loadSettings({localStorage:{getItem:()=>value}})
+  assert.deepEqual(loadSettings({get localStorage(){throw Error('denied')}}),defaults)
+  assert.deepEqual(load('{'),defaults)
+  assert.deepEqual(load('{"aa":"8","look":-5,"aim":0}'),defaults)
+  const prefs=load('{"aa":"2","look":200,"aim":25}')
+  assert.deepEqual(prefs,{aa:'2',look:200,aim:25})
+  assert.equal(speed(prefs,0),speed(defaults,0)*2)
+  assert.equal(speed(prefs,1),speed(defaults,1)*.25)
+  for(const z of [0,.2,.6,1])assert.ok(Math.abs(speed(defaults,z)-(.0026-.00175*z))<1e-10)
+}
+{
   const doc=new EventTarget(),shadow={},screen=new EventTarget()
   screen.ownerDocument=doc
   const on=(el,event,fn)=>el.addEventListener(event,fn)
@@ -280,8 +293,13 @@ for(const side of [0,1]){
   assert.ok(mouse.press())
   assert.equal(requests,2,'No repeated permission requests on fallback fire')
   move();assert.equal(moves,3)
+  assert.ok(mouse.free(true))
+  move();assert.equal(moves,3)
+  assert.ok(!mouse.press())
+  mouse.free(false)
   screen.requestPointerLock=()=>change(screen)
   mouse.request(true);assert.equal(hint,'')
+  assert.ok(!mouse.free(true))
   mouse.release()
   // Auto-deploy, async denial, retry from the next real mouse gesture.
   mouse.prompt()
@@ -804,6 +822,7 @@ if(process.argv.includes('--built')){
   const ranges=scripts.filter(b=>b.name.startsWith('training-'))
   assert.equal(ranges.length,1)
   const range=ranges[0]
+  assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
   // The optional range imports shared combat functions back from the
   // game chunk. No other scene or page may request either module.
   const hosts=scripts.filter(b=>b!==range&&b.code.includes(game.name))

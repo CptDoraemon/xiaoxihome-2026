@@ -1,6 +1,7 @@
 import {clamp,dist} from './config.js'
 import {ground,groundPitch} from './elevation.js'
 import {water} from './feedback.js'
+import {rotorDrive} from './rotorcraft.js'
 
 const amber=0xff952d,fire=0xff4811,steel=0x333637,ash=0x282a29,dust=0xc4a67a,mist=0xddeff0
 const hash=i=>.5+.5*Math.sin(421.19*i+1.651)
@@ -164,8 +165,10 @@ export function wash(p,v,t){
       if(h>0)p.puff(x,y,h+.23+u*.86,r,k*.53*(1-u),r*.714,dust)
     }
   }
-  if(!['gunship','lift'].includes(v.type)||!v.seats[0]||v.z>27)return
-  const k=1-v.z/27,sea=water(v.x,v.y)
+  if(!['gunship','lift'].includes(v.type)||v.z>27)return
+  const rpm=rotorDrive(v,t).speed
+  if(rpm<.1)return
+  const k=(1-v.z/27)*rpm*rpm,sea=water(v.x,v.y)
   for(let i=0;i<27;i++){
     const a=i*2.4+t*.31,u=(t*1.06+i*.389)%1,d=(4.5+u*10.41)*(.82+k*.36)
     const x=v.x+Math.sin(a)*d,y=v.y+Math.cos(a)*d

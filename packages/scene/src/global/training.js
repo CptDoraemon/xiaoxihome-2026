@@ -8,6 +8,7 @@ import {eye} from './ballistics.js'
 import {altitude} from './elevation.js'
 import {build,draw,rangeHud,rangeMap,field,markings} from './training-art.js'
 import {slide,clip} from './training-cover.js'
+import {flightCourse,crossGate} from './flight-course.js'
 
 const X=site.x,H=site.height
 export const stations=[
@@ -37,16 +38,26 @@ export function setup(root,selection,deploy,cancel,maps){
       <select aria-label="Engineer launcher"><option>Anti-tank</option><option>Anti-air</option></select>
     </div>
     <p id="inventory"></p>
+    <section id="flightCourse" hidden>
+      <h3>03　FLIGHT COURSE</h3>
+      <select aria-label="Flight course"><option value="straight">Runway 36 · 5 gates</option><option value="circuit">Island Circuit · 9 gates</option></select>
+      <p id="routeHelp"></p>
+    </section>
     <button class="primary" id="applyStation">Deploy</button>
     <p>Deploy to reset the range and refill ammunition. Press B to return here at any time.</p>
   </div>`
-  const [team,role,aa]=root.querySelectorAll('select')
+  const [team,role,aa,course]=root.querySelectorAll('select')
+  course.value=selection.course||'straight'
   team.selectedIndex=selection.team;role.selectedIndex=selection.role;aa.selectedIndex=Number(selection.aa)
   let station=selection.station
-  const current=()=>({station,team:team.selectedIndex,role:role.selectedIndex,aa:!!aa.selectedIndex})
+  const current=()=>({station,team:team.selectedIndex,role:role.selectedIndex,aa:!!aa.selectedIndex,course:course.value})
   function refresh(){
     const s=current()
     aa.hidden=s.role!==1
+    root.querySelector('#flightCourse').hidden=station!=='jet'
+    root.querySelector('#routeHelp').textContent=s.course==='circuit'?
+      'Pass the gold gates in order. Turn left around the island. Timing starts at the first gate. T to retry.':
+      'Fly straight ahead to practise takeoff. The five rings can be cleared in either direction.'
     root.querySelector('#inventory').textContent=kit(s.team,s.role,s.aa).map((w,i)=>w?(i+1)+' '+w.name:'').filter(Boolean).join('    ·    ')
     for(const b of root.querySelectorAll('[data-pad]')){
       const active=b.dataset.pad===station
@@ -55,7 +66,7 @@ export function setup(root,selection,deploy,cancel,maps){
       b.onclick=()=>{station=b.dataset.pad;refresh()}
     }
   }
-  team.onchange=role.onchange=aa.onchange=refresh
+  team.onchange=role.onchange=aa.onchange=course.onchange=refresh
   root.querySelector('#applyStation').onclick=()=>deploy(current())
   root.querySelector('#practiceMaps').onclick=maps
   root.querySelector('#practiceCancel').onclick=cancel
@@ -85,6 +96,19 @@ function hit(m,b,offset,point){
   if(b.plate&&point){
     b.strike={x:point.x-b.x,z:point.z-b.height}
     this.last.vertical=b.strike.z
+    // Keep impacts in plate coordinates so a sliding target carries its
+    // group with it. Splash damage has no contact point on the plate.
+    const group=b.group
+    group.push(b.strike)
+    if(group.length>10)group.shift()
+    let spread=0,radius=0
+    for(let i=0;i<group.length;i++){
+      const p=group[i]
+      radius=Math.max(radius,Math.hypot(p.x,p.z))
+      for(let j=0;j<i;j++)spread=Math.max(spread,Math.hypot(p.x-group[j].x,p.z-group[j].z))
+    }
+    const ring=[2,5,10,20,50,100].find(cm=>cm*3>=radius*100)??100
+    this.group={plate:b,distance:this.last.distance,spread,ring,end:m.t+6}
   }
 }
 function explosion(m,p,r){
@@ -105,13 +129,13 @@ function place(v){
     if(v.air)v.z=52
   }
 }
-export function start(selection=defaultKit()){
+export function start(selection=defaultKit(),record={}){
   const {team,role,aa,station}=selection
   const a={human:true,team,role,aa,i:0,name:'You',score:0,kills:0,deaths:0}
   const range={shots:0,hits:0,bulls:0,selection,draw,hud:rangeHud,map:rangeMap,slide,clip,
-    gates:[-124,-16,92,200,308].map((y,i)=>({x:X+224,y,z:H+41+i*4,passed:false})),
+    record,...flightCourse(station==='jet'&&selection.course==='circuit',record),
     hit,intersection,explosion,plates:layouts.map(([dx,d,r,moving])=>({
-      x:X-100+dx,home:X-100+dx,y:-245+Math.sqrt(d*d-dx*dx),r,moving,d,plate:true,height:H+Math.max(1.58,r+.39),lit:0
+      x:X-100+dx,home:X-100+dx,y:-245+Math.sqrt(d*d-dx*dx),r,moving,d,plate:true,height:H+Math.max(1.58,r+.39),lit:0,group:[]
     }))}
   const m={range,team,role,aa,me:a,units:[a],t:0,random:Math.random,flags:[],traces:[],
     vehicles:[],shots:[],items:[],events:[],takeoffs:[0,0],tickets:[0,0]}
@@ -152,13 +176,10 @@ export function step(m,dt,input){
         if(m.t>=v.refresh){resetVehicle(v);place(v);v.refresh=null}
       }else if(v.air)v.x=v.pad.x+19*Math.sin(m.t*.26)
     }else{
-      const previous=v.y
+      const previous=v.air&&v.seats[0]===a?{x:v.x,y:v.y,z:altitude(v)+1.6}:null
       drive(m,v,v.seats[0]?.input,dt)
-      if(v.air&&v.seats[0]===a)for(const gate of r.gates){
-        if(gate.passed||(previous<gate.y)===(v.y<gate.y))continue
-        if(Math.hypot(v.x-gate.x,altitude(v)+1.6-gate.z)<24){
-          gate.passed=true;r.gateTime=m.t
-        }
+      if(previous&&v.seats[0]===a&&(!r.circuit||v.type==='jet')){
+        crossGate(r,previous,{x:v.x,y:v.y,z:altitude(v)+1.6},m.t,dt)
       }
     }
   }

@@ -1,5 +1,9 @@
 # 3D scene interface
 
+Global Action fighter update · The game uses the existing aircraft batch, canopy material and HUD canvas for articulated jets and their instruments. The pilot touch layout is game-local. The optional Island Circuit and its session record belong to Training Range. No host options, new dependencies or page assets. The two additional model views and simulated touch controls are development tools.
+
+Global Action preferences and telemetry · A game-only pause panel saves AA, look sensitivity and zoom sensitivity under `xiaoxihome.global-action.settings.v1` when storage is available. Auto follows the existing host AA value. The map owns replacement buffers. The range stores recent plate impacts in memory. Aircraft instruments, rotor animation and track detail remain in the game module. Flyover measurements run on the local art page only. No change to the page contract.
+
 Global Action rendering and input · The Wuhan computer passes the current AA preference to the lazy game. Active maps own their multisample target and resolve pass. They release both on exit and use direct rendering if AA is disabled or unsupported. The range draws runway markings on the ground surface. The English HUD indicates mouse lock recovery and engineer launcher reloading. No public host API or dependency changes.
 
 Global Action ballistics · Firearms test the shot against a curved path. The renderer reads muzzle positions from the existing flash instances and uses them for the near tracer. Tank and rocket sights can show the predicted impact offset. The range reports vertical misses relative to the bullseye. No host changes.

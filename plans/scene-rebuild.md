@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. User requested the next release with drop, MSAA, range markings, launcher reloads and mouse lock recovery. Production build, IAB and scene tests passed. Verify index-COm6woug.js, game-CdrS_oPG.js and training-Bf2xX6ZZ.js after push, then start the non-balance improvements. Preserve independent Bot research.
+Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Global Action release after 6fb50c3 requested. Rebuilt game-C9-zJy62.js and training-X2Z2inND.js with fighter and settings work, 678 views and 162 disposals passed. Verify deployment, then work on visuals locally. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1472,3 +1472,13 @@ Append implementation results, browser observations, test coverage and the next 
 - Replaced straight gun rays with a sighted curve for hit tests and tracers. Aligned near trails to the firing models. Corrected projectile prediction, introduced map-local MSAA, merged the range ground and markings, and added engineer tube swaps and mouse lock recovery.
 - IAB verified runway continuity from 335 m, four tube models, live FIM-92 and SRAW shots, denied lock recovery and zero range resources at Maps. Fixed a projectile trail time reference caught while firing. Automated checks now fire all four launchers through the renderer.
 - Production assets keep the game (79.59 kB gzip) and range (7.31 kB gzip) lazy. City, Hankou, training, built import checks, 643 view checks, 153 disposals and 56 muzzle alignments passed. No balance batch.
+
+## Global Action · local work after 6fb50c3
+
+- Published 6fb50c3 as requested. Verified the HTTP 200 chain from xiaoxihome.com to game-CdrS_oPG.js and training-Bf2xX6ZZ.js. Planned and implemented a separate local pass in plans/global-action.md. It covers AA and sensitivity settings, cursor reposition, per-plate groups, flight indications, track details, rotor inertia and a repeatable flyover.
+- IAB checked settings persistence, reset, small screens, shot groups, vehicle previews and first and third person flight. Two 1280 × 720 range passes at 4× MSAA averaged 16.7 ms with p95 of 17.5 and 17.4 ms. The Maps menu returned to zero geometries and textures. Local build, import checks, training, Hankou and 656 view checks passed. No additional push.
+
+## Global Action · fighter views and Island Circuit
+
+- Kept the earlier local changes. Added the new airframe, animated gear, flight controls, cockpit and pilot touch controls. The optional circuit is local to the training chunk. Two scripted 60 Hz keyboard laps completed all nine gates in about 24 seconds each.
+- Checked the live cockpit, gear and stores, a Wake Island launch and camera switch, 667 × 375 and 390 × 844 layouts, touch controls and map cleanup in IAB. The two five-second range flyovers at 4× MSAA averaged 16.7 ms, p95 17.3 ms. Production build, game and training lazy import checks, 678 view checks, 162 disposals and Hankou passed. No balance retuning or publication.

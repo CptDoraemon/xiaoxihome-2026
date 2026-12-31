@@ -13,9 +13,10 @@ const renderer=new T.WebGLRenderer({antialias:false})
 document.body.prepend(renderer.domElement)
 const resize=()=>renderer.setSize(innerWidth,innerHeight)
 resize();addEventListener('resize',resize)
-const session=computer(document.querySelector('#overlay'),{T,studio,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
+const params=new URLSearchParams(location.search)
+const session=computer(document.querySelector('#overlay'),{T,studio,renderer,touch:params.has('touch'),reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
 const monitor=document.querySelector('output')
-const metrics=new URLSearchParams(location.search).has('metrics')
+const metrics=params.has('metrics')
 let last=performance.now(),time=last,frames=0
 renderer.setAnimationLoop(now=>{
   session.tick((now-last)/1000)

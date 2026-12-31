@@ -27,7 +27,7 @@ import {feedback} from './src/global/feedback.js'
 import {ground,surface,deckHeight} from './src/global/elevation.js'
 import {optics} from './src/global/optics.js'
 import {traceShot,gunPath,lineOfFire} from './src/global/ballistics.js'
-import {stationDisplay} from './src/global/station-displays.js'
+import {stationDisplay,fighterDisplay} from './src/global/station-displays.js'
 import * as training from './src/global/training.js'
 const renderer=new T.WebGLRenderer({antialias:false})
 renderer.info.autoReset=false
@@ -68,6 +68,8 @@ const views={
   reload:[359,-394,1.58,369,-395,1.03],
   gear:[349,-395,1.58,362,-395,1.24],
   range:[0,0,0,0,0,0],
+  jet:[-107,-246,94,100,-355,52],
+  jetgear:[220,-361,1.93,214,-350,1.68],
   hills:[-342,-162,11,-189,-275,3],
   reflex:[349,-395,1.58,362,-395,1.24],
   scope:[316,-384,1.58,363,-395,1.15],
@@ -85,6 +87,7 @@ const views={
 }
 const additions={armour:'Type 98',abrams:'M1A2',cannon:'Tank sight',hmg:'HMG',attack:'Gunship',transport:'Transport',cockpit:'Cockpit',door:'Door gun'}
 Object.assign(additions,{sam:'Air defense',blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment',range:'Range flyover'})
+Object.assign(additions,{jet:'Jet cockpit',jetgear:'Landing gear'})
 for(const [id,title] of Object.entries(additions)){
   const link=document.createElement('a')
   link.href='#'+id;link.textContent=title
@@ -113,13 +116,42 @@ cycle.oninput=()=>{
 }
 flight.type='range';flight.min='0';flight.max='1000';flight.value='130'
 flight.setAttribute('aria-label','Flyover position')
-flight.oninput=()=>draw()
+flight.oninput=()=>{cancelAnimationFrame(animation);draw()}
+const fly=document.createElement('button')
+fly.textContent='Run flyover'
+fly.onclick=()=>{
+  cancelAnimationFrame(animation)
+  let start,last,calls=0
+  const times=[]
+  function frame(now){
+    start??=now
+    if(last!=null)times.push(now-last)
+    last=now
+    const elapsed=Math.min(5000,now-start)
+    flight.value=130+elapsed*.08
+    flyover.t=elapsed/1000
+    draw()
+    calls=Math.max(calls,renderer.info.render.calls)
+    if(elapsed<5000){animation=requestAnimationFrame(frame);return}
+    times.sort((a,b)=>a-b)
+    const mean=(now-start)/times.length,p95=times[Math.ceil(times.length*.95)-1]
+    document.querySelector('output').value+=' · '+times.length+' frames · mean '+mean.toFixed(1)+' ms · p95 '+p95.toFixed(1)+' ms · peak '+calls+' calls'
+  }
+  animation=requestAnimationFrame(frame)
+}
 equipment.setAttribute('aria-label','Equipment')
 const choices=[[0,2],[1,2],[1,2,true],[1,2,false,1],[1,2,true,1],[0,3],[3,3],[0,4],[1,4],[2,4],[3,4],[0,5],[1,5],[2,5],[3,5],[0,6]]
 for(const [role,slot,aa,team=0] of choices)equipment.add(new Option(kit(team,role,aa)[slot].name))
 use.textContent='Use'
 equipment.onchange=()=>view()
-document.querySelector('nav').lastElementChild.before(equipment,use,aim,flight,cycle)
+const clearance=document.createElement('input'),airframe=document.createElement('select')
+clearance.type='range';clearance.min=0;clearance.max=30;clearance.step=.1;clearance.value=0
+clearance.setAttribute('aria-label','Height above runway')
+clearance.oninput=()=>view()
+airframe.setAttribute('aria-label','Fighter model')
+for(const label of ['F-35B','J-10'])airframe.add(new Option(label))
+airframe.onchange=()=>view()
+document.querySelector('nav').lastElementChild.before(equipment,use,aim,flight,fly,cycle,airframe,clearance)
 let aiming,animation,previous
 function view(){
   cancelAnimationFrame(animation)
@@ -129,7 +161,9 @@ function view(){
     flyover=key==='range'?training.start({...training.defaultKit(),station:'jet'}):null
     arena=world(api,flyover?training.terrain:null)
   }
-  flight.hidden=!flyover
+  flight.hidden=fly.hidden=!flyover
+  clearance.hidden=key!=='jetgear'
+  airframe.hidden=key!=='jetgear'
   cycle.hidden=true;cycle.value='0'
   const [x,y,z,tx,ty,tz]=views[key],a={x,y},b={x:tx,y:ty}
   m.vehicles.length=count
@@ -177,6 +211,16 @@ function view(){
     v.seats[1].yaw=.26
     m.vehicles.push(v)
   }
+  if(key==='jetgear'){
+    const height=clearance.valueAsNumber
+    m.me.z+=height
+    m.vehicles.push(staged('jet',{x:tx,y:ty,z:height,yaw:Math.PI/2,model:airframe.selectedIndex}))
+  }
+  if(key==='jet'){
+    const v=staged('jet',{x,y,z:z-2,yaw:m.me.yaw,pitch:m.me.pitch,roll:.32,speed:88,throttle:.91})
+    m.me=v.seats[0]
+    m.me.mount=3
+  }
   if(['cannon','hmg','cockpit','door'].includes(key)){
     const type=key==='cockpit'?'gunship':key==='door'?'lift':'tank'
     const v=staged(type,{x,y,z:z-2,yaw:m.me.yaw+.343,speed:type==='tank'?9:33,roll:.192,climb:5.3})
@@ -202,9 +246,11 @@ function draw(dt=1,time=.74){
   }
   const {zoom,fov}=arena.draw(flyover||m,!!flyover,aiming,dt)
   const lens=document.querySelector('#lens')
-  lens.width=innerWidth;lens.height=innerHeight
+  if(lens.width!==innerWidth||lens.height!==innerHeight){lens.width=innerWidth;lens.height=innerHeight}
+  else lens.getContext('2d').clearRect(0,0,innerWidth,innerHeight)
   if(!m.me.v&&zoom>0)optics(lens.getContext('2d'),m.me,innerWidth,innerHeight,zoom)
-  if(m.me.v)stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
+  if(m.me.v?.type==='jet')fighterDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight)
+  else if(m.me.v)stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
   aim.textContent=aiming?'Zoom out':'Zoom in'
   const {render,memory}=renderer.info
   const shadows=arena.shadowStats

@@ -2,6 +2,8 @@ import {rangeSite,dist} from './config.js'
 import {altitude} from './elevation.js'
 import {eye} from './ballistics.js'
 import {walls} from './training-cover.js'
+import {overFlightGauges} from './hud.js'
+import {raceTime} from './flight-course.js'
 const {x:X,height:H}=rangeSite
 const steel=0x425563,ink=0x192e39,red=0xc14227,orange=0xff9f36,sand=0xd5ba85,ivory=0xffefce
 const half=Math.PI/2
@@ -116,10 +118,21 @@ export function build(p){
   }
 }
 export function draw(p,m){
-  for(const {x,y,z,passed} of m.range.gates){
+  const {gates,circuit}=m.range
+  for(const g of gates){
+    // Do not put the finish hoop directly in front of the starting hoop.
+    // The map shows the whole route. In flight preview only the next leg.
+    if(circuit&&!g.passed&&g!==gates[circuit.next]&&g!==gates[circuit.next+1])continue
+    const {x,y,z,passed,radius,ny,nx,yaw}=g
+    const active=circuit&&g===gates[circuit.next]
     for(let i=0;i<24;i++){
-      const a=i*Math.PI/12
-      p.box(x+24*Math.sin(a),y,z+24*Math.cos(a),6.5,1.16,1.31,i%3?passed?0x45d9a1:0xff6829:ivory,0,0,-a)
+      const a=i*Math.PI/12,u=radius*Math.sin(a),v=radius*Math.cos(a)
+      const base=passed?0x45d9a1:active?0xffb01c:circuit?0x4d9bb8:0xff6829
+      p.box(x+u*ny,y-u*nx,z+v,radius*.27,1.16,active?2.16:1.31,i%3?base:ivory,yaw,0,-a)
+      if(active&&i%3===0){
+        p.glow(x+u*ny-nx,y-u*nx-ny,z+v,4.4,4.4,4.4,0xffc047)
+        p.box(x+u*ny*1.12,y-u*nx*1.12,z+v*1.12,1.7,1.12,3.7,base,yaw,0,-a)
+      }
     }
   }
   for(const b of m.range.plates){
@@ -151,8 +164,9 @@ function rect(c,x,y,w,h,color='#071d29e6'){
   c.fillStyle=color;c.fillRect(x,y,w,h)
 }
 export function rangeMap(c,m,w,h,mini){
-  const a=m.me,k=mini?.38:Math.min(w/1070,h/1080)
-  const x=n=>w/2+(n-(mini?a.x:X-28))*k,y=n=>h/2-(n-(mini?a.y:0))*k
+  const {circuit,gates}=m.range
+  const a=m.me,local=mini&&!circuit,k=local?.38:Math.min(w/1070,h/1080)
+  const x=n=>w/2+(n-(local?a.x:X-28))*k,y=n=>h/2-(n-(local?a.y:0))*k
   rect(c,0,0,w,h,'#124052')
   rect(c,x(X-310),y(440),620*k,880*k,'#836d4e')
   for(const [dx,dy,width,len] of [[224,405,48,810],[55,308,16,618],[-100,80,140,340]]){
@@ -162,11 +176,32 @@ export function rangeMap(c,m,w,h,mini){
   for(const b of m.vehicles)if(b.hp){
     rect(c,x(b.x)-3,y(b.y)-3,6,6,b.targetDrone?'#ff6947':mint)
   }
+  if(circuit){
+    c.save()
+    c.strokeStyle='#ddf8f8aa';c.lineWidth=1.6
+    c.beginPath()
+    for(const g of gates)c.lineTo(x(g.x),y(g.y))
+    c.stroke()
+    for(const [i,g] of gates.entries()){
+      const active=i===circuit.next,tone=active?gold:g.passed?mint:'#b6dce4'
+      const r=mini?active?5:3:12
+      if(!mini){
+        c.save();c.translate(x(g.x),y(g.y));c.rotate(g.yaw)
+        c.beginPath();c.moveTo(-6,-16);c.lineTo(0,-22);c.lineTo(6,-16)
+        c.lineWidth=2;c.strokeStyle=tone;c.stroke();c.restore()
+      }
+      c.beginPath();c.arc(x(g.x),y(g.y),r,0,Math.PI*2)
+      c.fillStyle=mini||active?tone:'#082430';c.fill()
+      c.strokeStyle=mini?'#092331':tone;c.stroke()
+      if(!mini)text(c,String(i+1),x(g.x),y(g.y),active?'#082430':tone,12)
+    }
+    c.restore()
+  }
   if(!mini){
-    for(const gate of m.range.gates)rect(c,x(gate.x)-24*k,y(gate.y),48*k,2,gate.passed?mint:gold)
-    text(c,'TRAINING RANGE     /     M  CLOSE',w/2,23,mint,15)
+    if(!circuit)for(const gate of gates)rect(c,x(gate.x)-24*k,y(gate.y),48*k,2,gate.passed?mint:gold)
+    text(c,(circuit?'ISLAND CIRCUIT':'TRAINING RANGE')+'     /     M  CLOSE',w/2,23,mint,15)
     const size=w<600?10:12
-    for(const [dx,dy,name] of [[-100,-282,'FIRING LINE'],[224,345,'RUNWAY'],[59,137,'ARMOR'],[-365,-197,'BOATS'],[105,-383,'HANGARS']]){
+    if(!circuit)for(const [dx,dy,name] of [[-100,-282,'FIRING LINE'],[224,345,'RUNWAY'],[59,137,'ARMOR'],[-365,-197,'BOATS'],[105,-383,'HANGARS']]){
       const px=Math.max(28,Math.min(w-34,x(X+dx)))
       rect(c,px-name.length*size*.35,y(dy)-10,name.length*size*.7,20)
       text(c,name,px,y(dy),gold,size)
@@ -174,12 +209,100 @@ export function rangeMap(c,m,w,h,mini){
     text(c,'N ↑',w-32,32)
     text(c,'B  Change station       T  Reset',w/2,h-21)
     if(w>720){
-      text(c,'■   Targets',24,72,'#ff896c',13,'left')
-      text(c,'■   Vehicles',24,94,mint,13,'left')
+      text(c,circuit?'●   Next gate':'■   Targets',24,72,circuit?gold:'#ff896c',13,'left')
+      text(c,circuit?'●   Cleared':'■   Vehicles',24,94,mint,13,'left')
     }
   }
-  c.save();c.translate(x(a.x),y(a.y));c.rotate(a.yaw)
+  c.save();c.translate(Math.max(7,Math.min(w-7,x(a.x))),Math.max(7,Math.min(h-7,y(a.y))));c.rotate(a.yaw)
+  if(mini&&circuit)c.scale(.68,.68)
   c.beginPath();c.moveTo(0,-9);c.lineTo(-6,6);c.lineTo(6,6);c.fillStyle=gold;c.fill()
+  c.restore()
+}
+function shotGroup(c,report,w,h){
+  const {plate,distance,spread,ring}=report
+  const {strike,group}=plate
+  const narrow=w<900,small=narrow||h<510
+  const sideSpace=(w-(w<720?258:370))/2-20
+  const below=sideSpace<166
+  // Leave the middle of the reticle and the lower control strip clear.
+  if(below&&h<480)return
+  const width=small?(below?244:Math.min(244,sideSpace)):238,height=small?88:168
+  const tight=width<222
+  const radius=tight?25:small?32:53,px=tight?34:small?45:67,py=small?45:90
+  const scale=radius*100/(3*ring)
+  const axis=(x,left,right)=>Math.abs(x)<.005?'0 cm':Math.round(Math.abs(x)*100)+' cm '+(x<0?left:right)
+  c.save()
+  c.translate(below?(w-width)/2:12,below?101:12)
+  rect(c,0,0,width,height,'#061c28ee')
+  rect(c,0,0,width,2,mint)
+  const tx=tight?67:small?90:136
+  text(c,tight?'GROUP / '+group.length:'SHOT GROUP',small?tx:13,17,mint,11,'left')
+  if(!tight)text(c,distance+' m',width-12,17,gold,12,'right')
+  if(!small){
+    rect(c,12,30,width-24,1,'#39525a')
+    text(c,ring+' cm / ring',px,154,'#a7c4c9',11)
+    text(c,'LATEST',tx,51,gold,10,'left')
+    text(c,'SPREAD  /  '+group.length,tx,118,'#a7c4c9',10,'left')
+  }
+  text(c,axis(strike.x,'LEFT','RIGHT'),tx,small?36:70,'white',12,'left')
+  text(c,axis(strike.z,'LOW','HIGH'),tx,small?54:88,'white',12,'left')
+  const value=group.length===1?'—':(spread*100).toFixed(1)+' cm'
+  text(c,small?'Spread  '+value+(tight?'':'  /  '+group.length):value,tx,small?73:138,mint,small?11:15,'left')
+  c.translate(px,py)
+  c.lineWidth=1
+  for(let i=3;i>=1;i--){
+    c.beginPath();c.arc(0,0,radius*i/3,0,Math.PI*2)
+    c.fillStyle=['','#1a4852','#143844','#0d2c3a'][i];c.fill()
+    c.strokeStyle='#668b92';c.stroke()
+  }
+  rect(c,-radius,0,radius*2,1,'#7ca4aa')
+  rect(c,0,-radius,1,radius*2,'#7ca4aa')
+  for(const p of group){
+    const last=p===strike
+    c.beginPath();c.arc(p.x*scale,-p.z*scale,last?4:2.8,0,Math.PI*2)
+    c.fillStyle=last?gold:mint;c.fill()
+    c.strokeStyle='#081c27';c.lineWidth=1.3;c.stroke()
+  }
+  c.restore()
+}
+function circuitHud(c,m,w,h,camera,T){
+  const {circuit:lap,gates}=m.range,gate=gates[lap.next],cx=w/2
+  const elapsed=lap.time??(lap.start===null?0:m.t-lap.start)
+  const title=gate?'ISLAND CIRCUIT':lap.best?'NEW BEST':'CIRCUIT COMPLETE'
+  text(c,title+'     /     '+raceTime(elapsed),cx,25,gold,13)
+  if(!gate){
+    text(c,'BEST  '+raceTime(lap.record.time)+'     /     T  RETRY',cx,46,mint)
+    return
+  }
+  const v=m.me.v,dz=gate.z-altitude(v)-1.6
+  const distance=Math.round(Math.hypot(dist(v,gate),dz))
+  const correction=Math.abs(dz)<3?'LEVEL':(dz>0?'↑ ':'↓ ')+Math.round(Math.abs(dz))+' m'
+  const cleared=m.t-m.range.gateTime<.75
+  const info=lap.until>m.t?lap.warning+'   /   T  RETRY':'GATE '+(lap.next+1)+' / '+gates.length+'     '+distance+' m     '+correction
+  text(c,info,cx,46,lap.until>m.t?'#ff927a':cleared?mint:'white',13)
+  if(lap.record.time&&w>=910){
+    rect(c,cx+192,11,128,24)
+    text(c,'BEST  '+raceTime(lap.record.time),cx+256,23,mint,12)
+  }
+  // Camera space keeps left/right meaningful when the gate is behind
+  // the pilot. Put the chevron outside the hole, never on the aim point.
+  const p=new T.Vector3(gate.x,gate.z,-gate.y).applyMatrix4(camera.matrixWorldInverse)
+  const behind=p.z>=0,depth=Math.max(1,-p.z)
+  const focal=h*.5*camera.projectionMatrix.elements[5]
+  let dx=p.x*focal/depth,dy=-p.y*focal/depth,angle=0
+  if(behind||Math.abs(dx)>w*.42||Math.abs(dy)>h*.3){
+    if(behind){dx=p.x>0?w:-w;dy=0}
+    angle=Math.atan2(-dx,dy)
+    const k=1/Math.max(Math.abs(dx)/(w*.417),Math.abs(dy)/(h*.274))
+    dx*=k;dy*=k
+  }else{
+    dy-=gate.radius*focal/depth+16
+    if(dy< -h*.31)return
+  }
+  c.save();c.translate(cx+dx,h/2+dy);c.rotate(angle)
+  c.beginPath();c.moveTo(-11,-5);c.lineTo(0,4);c.lineTo(11,-5)
+  c.lineWidth=7;c.strokeStyle='#172329';c.stroke()
+  c.lineWidth=4;c.strokeStyle=gold;c.stroke()
   c.restore()
 }
 export function rangeHud(c,m,w,h,camera,T,mini){
@@ -187,10 +310,14 @@ export function rangeHud(c,m,w,h,camera,T,mini){
   const compact=w<720
   const panel=compact?258:370,offset=(w-panel)/2
   rect(c,offset,11,panel,51)
+  if(r.circuit&&a.v?.type==='jet'&&!a.seat){
+    circuitHud(c,m,w,h,camera,T)
+    return
+  }
   text(c,'TRAINING RANGE',w/2,25,gold,12)
   const pilot=a.v?.air&&!a.seat,gates=r.gates.filter(g=>g.passed).length
-  text(c,count(r.hits,'HIT')+'     /     '+count(r.shots,'SHOT')+'     /     '+(pilot?gates+' / 5 GATES':count(r.bulls,'BULLSEYE')),w/2,46,mint,compact?11:13)
-  if(pilot&&m.t-r.gateTime<1.2)text(c,gates===5?'COURSE COMPLETE':'GATE CLEARED',w/2,122,mint,15)
+  text(c,count(r.hits,'HIT')+'     /     '+count(r.shots,'SHOT')+'     /     '+(pilot?gates+' / '+r.gates.length+' GATES':count(r.bulls,'BULLSEYE')),w/2,46,mint,compact?11:13)
+  if(pilot&&m.t-r.gateTime<1.2)text(c,gates===r.gates.length?'COURSE COMPLETE':'GATE CLEARED',w/2,132,mint,15)
   if(!compact){
     rect(c,12,h-mini-75,mini,56)
     text(c,'B    Change station',24,h-mini-58,mint,13,'left')
@@ -200,7 +327,7 @@ export function rangeHud(c,m,w,h,camera,T,mini){
   if(r.last?.end>m.t){
     // Keep the sight, muzzle and the first part of the tracer visible.
     const dz=r.last.vertical
-    const correction=Math.abs(dz)>=.05?'   /   '+Math.abs(dz).toFixed(1)+' m '+(dz<0?'LOW':'HIGH'):''
+    const correction=Math.abs(dz)>=.05?'   /   '+Math.round(Math.abs(dz)*100)+' cm '+(dz<0?'LOW':'HIGH'):''
     const width=correction?280:198
     rect(c,w/2-width/2,reportY-12,width,24)
     text(c,r.last.label+'   /   '+r.last.distance+' m'+correction,w/2,reportY,mint,13)
@@ -224,11 +351,13 @@ export function rangeHud(c,m,w,h,camera,T,mini){
     const width=b.moving?65:49
     while(labels.some(q=>Math.abs(q.x-x)<(q.width+width)/2+5&&Math.abs(q.y-y)<22))y-=23
     if(y<(pilot?119:74)||x<width/2||x>w-width/2||top-y>100)continue
+    if(pilot&&overFlightGauges(x,y,w,h))continue
     if(r.last?.end>m.t&&Math.abs(x-w/2)<168&&Math.abs(y-reportY)<24)continue
     labels.push({x,y,width})
     if(top-y>24)rect(c,x,y+10,1,top-y-13,'#eef3d994')
     rect(c,x-width*.5,y-10,width,19)
     text(c,label,x,y,b.lit>m.t?mint:b.plate?ivoryText:gold,12)
   }
+  if(lane&&!airOnly&&r.group?.end>m.t)shotGroup(c,r.group,w,h)
 }
 const ivoryText='#fff4d9'
