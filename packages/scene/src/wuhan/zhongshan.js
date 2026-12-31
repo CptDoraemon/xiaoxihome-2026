@@ -1,6 +1,6 @@
 import {point} from './layout.js';
 import {label} from './shop-sign.js';
-import {neighbour} from './liuduqiao.js';
+import {flagstone,neighbour} from './liuduqiao.js';
 
 const [x,z]=point([400,310]);
 const {cos,sin,PI,abs,hypot}=Math;
@@ -177,7 +177,6 @@ function rides(kit,g,avatar){
     ball(bulbs,side*1.64,1.31,-1.27,.12,.12,.12,frame);
     rod(gold,[side*1.64,.96,-1.27],[side*.74,.96,-1.27],.048,frame);
   }
-  cyl(0xdab889,carouselX,.074,carouselZ,2.59,.078,2.59,g);
   const turn=group(carouselX,.12,carouselZ,g),horses=[];
   cyl(red,0,.121,0,2.04,.24,2.04,turn);
   cyl(cream,0,.256,0,1.99,.061,1.99,turn);
@@ -212,13 +211,66 @@ function rides(kit,g,avatar){
   }};
 }
 
+// One level promenade on each side of the arched bridge. The bevel forms
+// a continuous pale stone edge without laying strips over the walking surface.
+function promenade({T},g){
+  const west=new T.Shape();
+  west.moveTo(-7.18,.08);
+  west.quadraticCurveTo(-5.7,-.83,-3.42,-1.32);
+  west.lineTo(-3.42,1.32);
+  west.quadraticCurveTo(-5.1,1.39,-7.18,2.26);
+  west.closePath();
+
+  const east=new T.Shape();
+  east.moveTo(3.42,-1.32);
+  east.quadraticCurveTo(4.94,-1.34,4.94,carouselZ);
+  east.absarc(carouselX,carouselZ,2.48,PI,2*PI,false);
+  east.quadraticCurveTo(9.9,-3.32,11.7,-3.32);
+  east.lineTo(22.16,-3.32);
+  east.lineTo(22.16,-1.72);
+  east.lineTo(19.83,-1.72);
+  east.bezierCurveTo(17.45,-1.72,18.26,1.15,19.02,2.09);
+  east.quadraticCurveTo(20.58,4.91,17.32,4.91);
+  east.lineTo(13.65,4.91);
+  east.bezierCurveTo(11.23,4.91,11.69,2.22,9.64,2.22);
+  east.lineTo(7.82,2.22);
+  east.quadraticCurveTo(5.77,2.22,5.77,4.36);
+  east.lineTo(5.77,6.61);
+  east.lineTo(4.03,6.61);
+  east.lineTo(4.03,2.28);
+  east.quadraticCurveTo(4.03,1.32,3.42,1.32);
+  east.closePath();
+
+  const geometry=new T.ExtrudeGeometry([west,east],{
+    depth:.069,bevelSize:.112,bevelThickness:.009,bevelSegments:1,curveSegments:10
+  });
+  geometry.rotateX(PI/2);
+  // Use local plan coordinates for continuous joints, even at the south fork.
+  const {position,uv}=geometry.attributes;
+  const colors=new T.BufferAttribute(new Float32Array(position.count*3),3);
+  const paving=new T.Color(0xeccb9f),edge=new T.Color(0xffefcd);
+  for(const {start,count,materialIndex} of geometry.groups){
+    const tint=materialIndex===0?paving:edge;
+    for(let i=start;i<start+count;i++){
+      colors.setXYZ(i,tint.r,tint.g,tint.b);
+      uv.setXY(i,position.getX(i)/3.2,position.getZ(i)/3.2);
+    }
+  }
+  geometry.clearGroups();
+  geometry.setAttribute('color',colors);
+  const path=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,map:flagstone(T,232)}));
+  path.name='中山公园园路';
+  path.position.y=.087;
+  path.receiveShadow=true;
+  g.add(path);
+}
+
 export function zhongshan(kit,walls,avatar){
   const {group,box,cyl,ball,rock,tree}=kit;
   const g=group(x,0,z);
   const ducks=lake(kit,g),fun=rides(kit,g,avatar);
   function solid(u,v,w,d,h){walls.push([x+u,z+v,w/2,d/2,h])}
-  box(0xdab889,4.9,.083,3.329,1.828,.042,6.658,g);
-  box(0xe3bc8d,12.74,.063,1.31,14.79,.029,7.925,g);
+  promenade(kit,g);
   for(const [u,v,s] of [[-4.55,-2.734,1.19],[-4.95,4.84,1.04],[1.84,-5.28,1.34],[4.52,-4.96,1.12],[12.53,-5.23,1.19],[16.44,-5.11,1.46],[19.36,-4.9,1.24],[20.15,.36,1.42],[20,4.75,1.17],[-.8,5.38,.79]]){
     tree(x+u,z+v,s,false,.07);
     solid(u,v,.21,.21,1.9);

@@ -783,3 +783,4 @@ version and gets a line in the change log below.
 
 - Walk to the unsigned platform inside Zhongshan Park. The park remains the travel destination. E boards or exits, C or the jump control switches views. Reduced motion offers a stationary summit view. No host API changes.
 - Hollow cabins now have a bench, floor and rails. The carousel moved north of the path. No menu changes.
+- Zhongshan Park uses connected stone paving between the gates, lake bridge and rides. No API changes.

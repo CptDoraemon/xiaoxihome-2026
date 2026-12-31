@@ -656,7 +656,8 @@ async function createView(){
         [site(5.26,.23,2.16),site(12.64,.03,2.68)],
         [site(4.9,1.12,1.69),site(4.9,10.93,1.435)],
         [site(7.22,13,18),site(7.24,0,2.6)],
-        [[pivot.x,pivot.y-.46,pivot.z+.52],[pivot.x,pivot.y-1.19,pivot.z-.32]]
+        [[pivot.x,pivot.y-.46,pivot.z+.52],[pivot.x,pivot.y-1.19,pivot.z-.32]],
+        [site(7.5,.001,16),site(7.5,0)]
       ][parkView()];
       camera.position.set(...eye);
       camera.lookAt(...aim);

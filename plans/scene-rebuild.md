@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published dd3234f and verified exact production JS hashes. Local Zhongshan wheel enlarged and rideable. Scene checks passed at 20/60/120 Hz. IAB boarding, exterior view and automatic exit verified. Verified clear view from the cabin, full Chinese label, early exit and production build. Removed the platform sign and standalone wheel destination per review. Walk-up boarding and the original 45 destinations verified. Hollow cabin and north carousel layout verified in IAB and scene tests. Local review pending.
+Published dd3234f and verified exact production JS hashes. Local Zhongshan wheel enlarged and rideable. Scene checks passed at 20/60/120 Hz. IAB boarding, exterior view and automatic exit verified. Verified clear view from the cabin, full Chinese label, early exit and production build. Removed the platform sign and standalone wheel destination per review. Walk-up boarding and the original 45 destinations verified. Hollow cabin and north carousel layout verified in IAB and scene tests. Local paving pass joins the park entrances, ride forecourts and arched bridge. Checked day and dusk views and walking paths. Local only.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1326,3 +1326,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Opened the cabin footwells and aligned seated pose and lens to the new benches. Moved the carousel northwest, removed two trees and moved one occupied bench south. The first candidate blocked the diagonal lane. Its revised location cleared the full street checks.
 - IAB reviewed the cabin, playground and park overview. Scene suite, multiplayer and production build passed. Local only.
+
+## Zhongshan Park paving
+
+- Unified the park approaches and ride plaza with warm flagstones and curved edging. Preserved surveyed navigation and removed redundant drawn road surfaces. Added a top view to the local park review.
+- IAB checked plaza, entrances and overhead layout in daylight and at dusk. Full scene, multiplayer and production checks passed. Local only.

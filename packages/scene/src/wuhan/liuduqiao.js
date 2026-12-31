@@ -15,7 +15,7 @@ const colors=[blue,red,0x74ac99,chalk,pink,0x675879,0xeba44c];
 
 // One seamless, mipmapped tile for the whole neighbourhood. The joints
 // disappear naturally at overview scale instead of flickering between slabs.
-function flagstone(T){
+export function flagstone(T,base=141){
   const n=256,data=new Uint8Array(n*n*4);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const row=Math.floor(j/32);
@@ -23,7 +23,7 @@ function flagstone(T){
     const k=(row*11+Math.floor((i+row%2*32)%n/64)*7)%13;
     const edge=Math.min(x,63-x,y,31-y);
     const grain=((i*17+j*37+i*j*13)%11)-5;
-    const value=141+.84*k+grain*.57+(edge===0?-26:edge===1?6:0);
+    const value=base+.84*k+grain*.57+(edge===0?-26:edge===1?6:0);
     const at=(i+j*n)*4;
     data[at]=value-5;data[at+1]=value;data[at+2]=value-2;data[at+3]=255;
   }
