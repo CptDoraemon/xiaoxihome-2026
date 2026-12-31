@@ -773,3 +773,4 @@ version and gets a line in the change log below.
 ## Field Notes HUD
 
 - Toronto and Wuhan share the paper and ink theme for exploration controls and menus. Load the two notes WebPs from /scene/ and the self-hosted Caveat font from /fonts/. No host API or navigation changes.
+- Removed the mode group outline on canvas focus and the simulated map folds. Gave handwritten location names extra space for slanted letters.

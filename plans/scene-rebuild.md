@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published baseline 58deb7b. Field Notes HUD local only for review. Self-hosted Caveat and generated paper and paint textures. Implemented menus, map, compass and mode controls. Toronto travel and Old Hankou checked in IAB. Adjusted landscape hint spacing and top button bounds. 90 touch and 90 desktop layouts passed. Map caption verified. Scene and production checks passed. Await local review.
+Published baseline 58deb7b. Field Notes HUD local only for review. Self-hosted Caveat and generated paper and paint textures. Implemented menus, map, compass and mode controls. Toronto travel and Old Hankou checked in IAB. Adjusted landscape hint spacing and top button bounds. 90 touch and 90 desktop layouts passed. Map caption verified. Scene and production checks passed. Local review follow-up on 6fe1c2c removes the canvas focus frame and decorative map creases, and allows for handwriting overhang. Checked Equinox, Rogers Centre and Wuhan labels. Build passed. Local only.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1302,3 +1302,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Restyled the shared exploration HUD and panels with generated paper and ink, a folded Toronto map, linked mode tabs and taped compass. Kept city navigation and actions intact.
 - IAB checked Toronto City Hall, Wuhan travel and Old Hankou. Passed 90 desktop and 90 simulated touch layouts. Verified the Map caption after simplifying its shadow. Scene suite, multiplayer checks and Vite build passed. No push.
+
+## Field Notes review adjustments
+
+- Removed the group outline triggered by canvas focus and the decorative minimap folds. Kept button focus styles. Added 5px overhang space per side for handwritten labels without changing layout width.
+- IAB checked the map and controls at Equinox, plus English and Chinese labels. Verified Waterfront in an isolated full-width picker with the shared stylesheet. Multiplayer checks and Vite build passed locally.

@@ -14,7 +14,6 @@
 .isles .sr{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap;padding:0!important}
 .isles :focus-visible{outline:3px solid #bb401e;box-shadow:0 0 0 2px #fff7df;outline-offset:2px}
 .isles canvas:focus-visible{outline:none}
-.isles:has(canvas:focus-visible) .bar{outline:2px solid #fff6dc;outline-offset:3px}
 .isles.travelling canvas{pointer-events:none}
 .isles.in-flight > :not(canvas,.flight-overlay){visibility:hidden!important}
 .isles.in-flight canvas{pointer-events:none}
@@ -66,7 +65,7 @@
 .isles:has(.corner .preview) .picker{max-width:min(222px,calc(100cqw - var(--left) - var(--right) - 254px))}
 .isles .picker svg{width:16px}
 .isles .picker svg:first-child{color:var(--red);width:20px}
-.isles .where{font:700 23px/1.22 var(--hand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.isles .where{font:700 23px/1.22 var(--hand);padding-inline:5px;margin-inline:-5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .isles .where:lang(zh){font-size:18px}
 .isles .info{position:absolute;top:calc(var(--top) + 59px);right:var(--right);max-width:min(300px,40%);pointer-events:none}
 .isles .info output{display:block;text-align:right;text-shadow:0 1px 4px #000;font:11px/1.4 monospace}
@@ -130,10 +129,6 @@
 }
 .isles .radar span{position:absolute;right:-7px;bottom:-8px;rotate:-5deg;padding:3px 12px 6px;font:700 21px var(--hand);color:var(--ink);box-shadow:0 2px 3px #31200c45}
 .isles .radar span::before{content:'';position:absolute;left:15%;right:15%;bottom:7px;border-bottom:2px solid var(--red);rotate:-2deg}
-.isles .radar span::after{
-  content:'';position:absolute;pointer-events:none;inset:-96px 14px 37px -63px;rotate:5deg;
-  background:linear-gradient(90deg,transparent 24%,#39280923 32%,#fffa 33%,transparent 39% 60%,#fff5 66%,#47331424 67%,transparent 76%)
-}
 .isles .pad,.isles .cockpit,.isles .leave{bottom:var(--bottom);width:58px;height:58px;touch-action:none}
 .isles .pad{display:none}
 .isles.touch .pad{display:flex}
@@ -234,7 +229,6 @@
   .isles .radar svg{width:82px;height:82px}
   .isles .radar{bottom:calc(var(--bottom) + 74px);padding:7px}
   .isles .radar span{font-size:17px}
-  .isles .radar span::after{inset:-65px 13px 30px -31px}
   .isles .offer{bottom:calc(var(--bottom) + 65px);font-size:18px;padding-right:11px;gap:5px;max-width:calc(100cqw - 258px)}
   .isles .offer svg{width:44px;height:44px}
   .isles :is(.pad,.cockpit,.leave){width:48px;height:52px}
