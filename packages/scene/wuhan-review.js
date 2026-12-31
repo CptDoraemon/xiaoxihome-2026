@@ -167,6 +167,7 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
+    if(id==='rides'){slider.value=0;setPlaying(false)}
     if(id==='garden'){
       slider.max=i===4?8:120;
       slider.value=0;
@@ -503,7 +504,22 @@ async function createView(){
     }else if(mode===44){
       const i=rideView(),{travel,body}=city;
       travel.reset();
-      if(!i){
+      if(i===13){
+        const shift=8*Math.sin(seconds*.42);
+        camera.position.set(34+shift,19,44-shift*.5);
+        camera.lookAt(-9+shift,0,25-shift*.5);
+      }else if(i===12){
+        bus.visible=true;
+        camera.position.set(-81,13.8,70.1);
+        camera.lookAt(-91.8,1.5,60.2);
+      }else if(i>=5){
+        const cycle=i===11;
+        const name=['爱丽舍','富康','3 系','307','麻木','桑塔纳','Bridge cyclist'][i-5];
+        city.traffic(seconds+(cycle?0:(30-(i-4)*(circuit-52)/7)/4.1));
+        const car=city.scene.getObjectByName(name);
+        camera.position.set(cycle?-14:2.06,cycle?5.8:1.18,cycle?-4.41:-2.57).applyQuaternion(car.quaternion).add(car.position);
+        camera.lookAt(car.position.x,car.position.y+.54,car.position.z);
+      }else if(!i){
         pos.set(-73.5,.91,16.2);
         travel.interact();
         pos.set(-7.3,.12,-27.16);
@@ -1385,6 +1401,10 @@ tabs.forEach((tab,i)=>tab.onclick=async()=>{
 });
 if(location.hash==='#wuchang-ground')tabs[46].click();
 else if(location.hash==='#hankou-ground')tabs[45].click();
+else if(location.hash==='#traffic'||location.hash==='#river-motion'){
+  tabs[44].click();
+  $('#rides').children[location.hash==='#traffic'?5:13].click();
+}
 else if(location.hash==='#rides')tabs[44].click();
 else if(location.hash==='#roofs')tabs[43].click();
 else if(location.hash==='#metro')tabs[42].click();

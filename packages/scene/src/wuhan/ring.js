@@ -261,7 +261,7 @@ export function busPose(s){
 // From the Yangtze heading back to Jianghan Bridge, take the first exit.
 // Mirroring the longer outbound arc would send riders through the flowerbed.
 export function returnLane(s,offset){
-  const d=(s%circuit+circuit+30)%circuit-30;
+  const d=((s+30)%circuit+circuit)%circuit-30;
   if(d< -19||d>6)return station(s,offset);
   const p=station(-19,offset),q=station(6,offset);
   const t=(d+19)/25,u=1-t;

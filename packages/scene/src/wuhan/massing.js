@@ -8,7 +8,6 @@ import {deckHeight,elevation,summits,sea,roadDistance} from './ring.js';
 import {buildStreets} from './streets.js';
 import {bridgeWalk} from './bridge-walk.js';
 import {passengerTrain} from './passenger-train.js';
-import {cyclist} from './cyclist.js';
 import {yangtze} from './yangtze.js';
 import {jianghan} from './jianghan.js';
 import {hanyang} from './hanyang.js';
@@ -31,8 +30,7 @@ export function buildStudy(T,kit){
       if(y>5&&u<x+3.7&&v>z-4.6&&roadDistance(u,v)>4.5)rock(j%2?0x418358:0x68a249,u,y+.42,v,1.22,1.12,1.22,solid);
     }
   }
-  const drive=arterial(kit,flat);
-  cyclist(kit);
+  arterial(kit,flat);
   let bridgeFrame;
   buildStreets(kit,flat,solid,walls,links);
   for(const b of crossings){
@@ -61,5 +59,5 @@ export function buildStudy(T,kit){
     secondBridge(kit,deck,l,w);
   }
   const {gate,runway,terminal}=tianhe(kit);
-  return {gate,runway,terminal,flat,walls,links,drive,bridgeFrame,lightTower};
+  return {gate,runway,terminal,flat,walls,links,bridgeFrame,lightTower};
 }

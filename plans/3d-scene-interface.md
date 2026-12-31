@@ -808,3 +808,9 @@ version and gets a line in the change log below.
 
 - The waterfall overlook joins the level section of the eastern footbridge. Its travel destination moves 1.025 scene units north with the deck. The guardrail footprint leaves the turn open and blocks the outer edges.
 - The two slopes descend to the existing lake through rock shelves. The hill paths, lift and spillway remain in place. Local review cameras are available at `wuhan-review.html#moshan-bay`. No host API or control changes.
+
+## Wuhan road traffic and water
+
+- Shared traffic updates coordinate the two coach services, six ring vehicles, the Qingchuan taxi and the cyclist. Boarding still uses the existing stops and camera controls. Journey time now includes queuing and giving way. The taxi turns north of Carrefour, the trolley follows its own approach in each direction and the cyclist clears the Second Bridge exit.
+- Distant bicycles retain their frames and riders. The fleet has distinct sedan, hatchback, taxi and covered three-wheeler bodies.
+- Short, world-aligned water triangles span the city and transition to the original horizon. The river level, lake levels and control interface are unchanged. The local review includes `#traffic` and `#river-motion`.

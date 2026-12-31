@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Verified Wuchang paving on local main d1511c3, live fba3fca. Moshan bay bridge and riverbanks, local review only. Verified the bridge, guardrails, sloped shore and finished terrain seams. See the Moshan ravine milestone. Full suite and production build passed. Local #moshan-bay review is ready. Await publication request.
+Published and verified main f318e61. Wuhan traffic, local review only. Traffic, bicycle detail and river motion verified. Full suite and clean production build passed with the Wuhan chunk size advisory. See Wuhan traffic and waterline milestone. Local #traffic and #river-motion review ready. Await publication request.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1368,3 +1368,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Joined the waterfall lookout to the level bridge with a single open turn. Both walk collision and guardrails follow the same outline. The lookout and its arrival point moved north by half the deck width. Recessed the supports and set the northern posts back from the trail turn.
 - Graded the two banks beyond the lake approach. Matched the terrain subdivision and paving lift, added rock shelves, vegetation and stone spurs, and moved two trail signs onto the bank. The first grade and post placements affected the lake path and a corner. Corrected both before retesting.
 - Inspected the hillside, waterline, bridge and reverse views in the built-in browser. Full scene tests passed, including the new rail, deck, route, slope and seam checks. Multiplayer and Vite build passed with the existing Wuhan size advisory. Verified the generated lazy imports and exclusion of local review views. Local only.
+
+## Wuhan traffic and waterline
+
+- Replaced the six ring car models and the local taxi, retaining the original names. Sedans, hatchbacks, two-tone taxis and a covered three-wheeler have different silhouettes. Mobile and desktop keep bicycle frames and riders together.
+- Coordinated queue spacing, passenger coaches, merge priority and the Hanyang circle. The original taxi drove through the raised block at z 17.08. It now doubles back on the cross street north of Carrefour. Both trolley directions follow continuous curves instead of stepping sideways at the merge. Trimmed the inner Second Bridge rail at the park turn and checked the bicycle envelope every 0.05 units.
+- The Wuhan river uses fixed ten-unit cells around the city with a coarse skirt to the previous horizon. Checked the embankment and piers during a moving IAB dusk shot, and inspected cars, cycling and the roundabout. Local review links use #traffic and #river-motion.
+- Checked model bounds against static geometry and ran an extended 20 Hz traffic simulation with both passenger lines. Early passes exposed a queue conflict and a cycle-footing contact. Final scene suite passed including the new separation, merge, taxi, bike detail and water grid checks. Verified the production build, lazy Wuhan asset links and exclusion of local controls. Local only.

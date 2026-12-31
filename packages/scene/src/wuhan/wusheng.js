@@ -95,6 +95,7 @@ function shelter(kit,parent){
 export function parking(kit,parent,name='武胜路'){
   const {box,rod,part}=kit;
   parent.name=name+'自行车停放区';
+  parent.userData.keepSilhouette=true;
   box(iron,0,.12,-.2,3.26,.065,.09,parent);
   for(let i=-2;i<=2;i++){
     const x=i*.69;

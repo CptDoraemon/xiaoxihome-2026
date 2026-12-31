@@ -244,6 +244,20 @@ function reflections(T,scene,lights){
   scene.add(mesh);
 }
 
+// Large triangles clipped against the eye plane lose depth precision at
+// the waterline. Keep short spans around Wuhan, with a coarse outer skirt
+// to the original horizon. All vertices remain fixed in world space.
+function riverPlane(T){
+  const grid=[-8000,-2048,-512,-256];
+  for(let i=-160;i<=160;i+=10)grid.push(i);
+  grid.push(256,512,2048,8000);
+  const n=grid.length;
+  const geo=new T.PlaneGeometry(2,2,n-1,n-1);
+  const p=geo.attributes.position;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)p.setXY(j*n+i,grid[i],-grid[j]);
+  return geo;
+}
+
 export function lake(T,scene,{height=-.68,shore}={}) {
   const uniforms={
     gorge:{value:new T.Vector2(fallsRegion.dx,fallsRegion.dz)},
@@ -256,14 +270,14 @@ export function lake(T,scene,{height=-.68,shore}={}) {
   };
   if(shore)uniforms.shore={value:shore};
   scene.userData.lake=uniforms;
-  const water=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShaderMaterial({
+  const water=new T.Mesh(shore?riverPlane(T):new T.PlaneGeometry(2000,2000),new T.ShaderMaterial({
     uniforms,
     vertexShader:`
       varying vec3 point;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
         point=p.xyz;
-        gl_Position=projectionMatrix*viewMatrix*p;
+        gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
       }`,
     fragmentShader:`
       varying vec3 point;
@@ -338,7 +352,6 @@ export function lake(T,scene,{height=-.68,shore}={}) {
   };
   if(shore){
     water.material.defines={RIVER_BANKS:1};
-    water.scale.setScalar(8);
   }
   water.position.set(0,height,0);
   scene.add(water);

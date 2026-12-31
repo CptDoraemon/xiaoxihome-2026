@@ -2,6 +2,67 @@ import assert from 'node:assert/strict';
 import {carCount,spacing,trainPeriod} from './src/wuhan/passenger-train.js';
 import {halfRoad} from './src/wuhan/ring.js';
 import {crossings} from './src/wuhan/layout.js';
+import {trolleyPose,merge} from './src/wuhan/bus-service.js';
+
+export function checkWuhanTraffic(T,city){
+  const {scene,travel,body}=city;
+  const riders=['Route 64','Route 1','爱丽舍','富康','3 系','307','麻木','桑塔纳','晴川桥出租车','Bridge cyclist'];
+  const fleet=riders.map((name,i)=>({
+    model:scene.getObjectByName(name),
+    l:i<2?2.4:i===6?.95:i===9?.64:1.37,
+    w:i<2?.74:i===6?.5:i===9?.24:.58
+  }));
+  const angles=new T.Euler();
+  function sample(){
+    for(const a of fleet){
+      const yaw=angles.setFromQuaternion(a.model.quaternion,'YXZ').y;
+      a.c=Math.cos(yaw);a.s=Math.sin(yaw);
+    }
+    // Separating axes of both vehicles, including during a turn. The
+    // lower road passes under the bridge, so reject different levels.
+    for(const [i,a] of fleet.entries())for(let j=0;j<i;j++){
+      const b=fleet[j],p=a.model.position,q=b.model.position;
+      if(!a.model.visible||!b.model.visible||p.distanceToSquared(q)>27||Math.abs(p.y-q.y)>1.6)continue;
+      const dx=p.x-q.x,dz=p.z-q.z;
+      const cos=Math.abs(a.c*b.c+a.s*b.s),sin=Math.abs(a.c*b.s-a.s*b.c);
+      const apart=(u,v)=>Math.abs(dx*u.c-dz*u.s)>u.w+v.w*cos+v.l*sin||
+        Math.abs(dx*u.s+dz*u.c)>u.l+v.l*cos+v.w*sin;
+      assert.ok(apart(a,b)||apart(b,a),a.model.name+' overlaps '+b.model.name+' at '+p.toArray());
+    }
+  }
+  for(const reverse of [true,false]){
+    let last=trolleyPose(merge-10,reverse);
+    for(let s=merge-9.95;s<merge+2;s+=.05){
+      const p=trolleyPose(s,reverse);
+      assert.ok(Math.hypot(p.x-last.x,p.z-last.z)<.105,'Continuous trolley merge');
+      last=p;
+    }
+  }
+  travel.reset();
+  city.traffic(0);
+  for(let i=0;i<4200;i++){
+    travel.update(.05,false,false);
+    sample();
+    const {x,z}=fleet[8].model.position;
+    assert.ok(x< -65.3||x> -52.3||z<10.2||z>24,'Taxi clear of Carrefour plinth');
+  }
+  body.position.set(25.75,city.elevation(25.75,43.63)+.12,43.63);
+  travel.interact();
+  travel.switchView();
+  for(let i=0;i<2300&&travel.locked;i++){
+    travel.update(.05,false);
+    sample();
+  }
+  assert.ok(!travel.locked&&body.position.x===-23.8,'Return trolley exited the shared bends');
+  const water=scene.children.find(o=>o.userData.horizon&&o.material.uniforms===city.water);
+  const pos=water.geometry.attributes.position,levels=new Set();
+  for(let i=0;i<pos.count;i++){
+    assert.equal(pos.getZ(i),0);
+    if(Math.abs(pos.getX(i))<=160)levels.add(pos.getX(i));
+  }
+  assert.ok(levels.size>=33,'Short, coplanar water triangles at the banks');
+  console.log('Wuhan traffic spacing, taxi clearance, trolley return and river grid passed');
+}
 
 export function checkBridgeTraffic(T,city,train,rider,bus){
   const deck=train.parent,{length}=crossings[0];

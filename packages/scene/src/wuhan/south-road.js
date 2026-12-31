@@ -160,9 +160,9 @@ export function southRoad(kit,root){
   }
 }
 
-// Sample both lanes once. The local car returns around the supermarket
-// block in Hankou and around the flowerbed in Hanyang.
-export function shoreTraffic(kit,car,player,traffic){
+// Turn back on the cross street north of Carrefour. The older route
+// through the south entrance crossed the raised building and its steps.
+export function shoreTraffic(kit,car,player){
   const {T}=kit,points=[];
   function add(x,z){
     const y=z>40?roadLevel(x,z):z>24.6?-.86:elevation(x,z);
@@ -180,29 +180,35 @@ export function shoreTraffic(kit,car,player,traffic){
   add(-93.14,65.86);add(-92.21,68.54);add(-89.86,70.43);add(-87.82,71.32);
   for(const p of span.reverse())lane(p,-.96);
   add(-49.66,24.4);add(-49.9,21);add(-49.9,16);add(-49.9,11);
-  add(-50.11,9.07);add(-51.54,7.77);add(-54,7.4);add(-59,7.4);
-  add(-63.7,7.4);add(-66.52,7.95);add(-67.49,10);
-  add(-67.49,14.6);add(-66.85,16.6);add(-64,17.08);add(-59,17.08);
-  add(-53.32,17.08);add(-51.74,17.56);
+  add(-50.11,9.07);add(-51.54,7.77);add(-54,7.37);add(-63,7.37);
+  add(-65.4,7.24);
+  for(let j=0;j<=12;j++){
+    const a=-PI*(.5+j/12);
+    add(-66.56+1.12*cos(a),7.98+1.12*sin(a));
+  }
+  add(-65.4,8.72);add(-63,8.59);add(-54,8.59);
+  add(-52.44,8.83);add(-51.35,10.09);add(-51.17,12.11);add(-51.17,16);
   const curve=new T.CatmullRomCurve3(points,true);
   curve.arcLengthDivisions=3600;
   const length=curve.getLength(),samples=curve.getSpacedPoints(Math.ceil(length*7));
   const n=samples.length-1,step=length/n;
   const stop=samples.findIndex(v=>v.x< -87&&v.z>67);
+  const exit=samples.findIndex((v,i)=>i>stop&&v.x> -86&&v.z>69);
   const pose=(i)=>samples[(i+n)%n];
   let index=0;
   const front=new T.Vector3(),back=new T.Vector3();
-  return dt=>{
+  return (dt,busy=false,walking=true)=>{
     const i=Math.floor(index),at=pose(i),gap=(stop-i)*step;
-    const near=at.distanceToSquared(player)<15&&pose(i+6).distanceToSquared(player)<at.distanceToSquared(player);
-    const wait=gap>=0&&gap<3&&traffic.some(o=>o.visible&&o.position.x< -86&&o.position.z>43&&o.position.z<65.2);
-    const speed=near?0:wait?Math.min(3,gap*1.8):at.x< -85||at.z<19?3:4.1;
-    index=(index+Math.min(.13,Math.max(0,dt))*speed/step)%n;
+    const near=walking&&at.distanceToSquared(player)<12&&pose(i+6).distanceToSquared(player)<at.distanceToSquared(player);
+    const wait=gap>=0&&gap<4&&busy;
+    const speed=near?0:wait?Math.min(3,Math.max(0,gap-.2)*1.8):at.x< -85||at.z<19?3:4.1;
+    index=(index+dt*speed/step)%n;
     const j=Math.floor(index),t=index-j;
     car.position.lerpVectors(pose(j),pose(j+1),t);
     front.lerpVectors(pose(j+5),pose(j+6),t);
     back.lerpVectors(pose(j-5),pose(j-4),t);
     front.sub(back);
     car.rotation.set(atan2(front.y,hypot(front.x,front.z)),atan2(-front.x,-front.z),0,'YXZ');
+    return index>=stop&&index<exit;
   };
 }

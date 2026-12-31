@@ -37,11 +37,13 @@ export function secondBridge({group,box,rod,scene},deck,length,width){
 
   for(const side of [-1,1]){
     const x=side*(edge-.082);
-    box(ivory,x,-.038,-length/2,.22,.37,length,deck);
-    box('!#ffcf81',side*(edge+.039),-.046,-length/2,.033,.063,length,deck);
-    box(ivory,side*halfRoad,.151,-length/2,.068,.07,length,deck);
-    for(const y of [.33,.59,.94])box(y===.94?ivory:steel,x,y,-length/2,.09,.067,length,deck);
-    for(let i=0;i<=64;i++)box(steel,x,.52,-length*i/64,.079,.85,.074,deck);
+    // At the park end the inside lane has already turned off the deck.
+    const rail=side>0?length-2.7:length;
+    box(ivory,x,-.038,-rail/2,.22,.37,rail,deck);
+    box('!#ffcf81',side*(edge+.039),-.046,-rail/2,.033,.063,rail,deck);
+    box(ivory,side*halfRoad,.151,-rail/2,.068,.07,rail,deck);
+    for(const y of [.33,.59,.94])box(y===.94?ivory:steel,x,y,-rail/2,.09,.067,rail,deck);
+    for(let i=0;i<=64;i++)box(steel,x,.52,-rail*i/64,.079,.85,.074,deck);
     for(let i=0;i<10;i++){
       const z=-length*(i+.5)/10;
       if(i===2||i===7)continue;

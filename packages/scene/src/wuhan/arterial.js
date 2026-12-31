@@ -1,5 +1,4 @@
-import {coachBody} from './coach.js';
-import {extraSpan,route,station,bridgeStart,circuit,halfRoad,halfDeck,busPose,elevation} from './ring.js';
+import {extraSpan,route,station,bridgeStart,circuit,halfRoad,halfDeck,elevation} from './ring.js';
 import {point,crossings as bridges} from './layout.js';
 
 const {sin,cos,hypot}=Math;
@@ -13,22 +12,6 @@ export function serviceDistance(distance){
   const f=Math.max(0,(t-7)/24);
   return distance-d+Math.sign(d)*f*f*(69-38*f);
 }
-function transitTraffic(kit){
-  const bus=coachBody(kit,true),trolley=coachBody(kit,false);
-  function place(coach,d){
-    const {x,y,z,yaw,pitch}=busPose(serviceDistance(d));
-    coach.position.set(x,y+.13,z);
-    coach.rotation.set(pitch,yaw,0,'YXZ');
-  }
-  return seconds=>{
-    const lead=35+seconds*4.1,lag=lead-49.2;
-    place(bus,lead);
-    place(trolley,lag);
-    const d=(lag%circuit+circuit)%circuit;
-    trolley.visible=d>445||d<squareStop+1;
-  };
-}
-
 export function arterial(kit,flat){
   const {T,box}=kit;
   const vertices=[],tints=[],indices=[];
@@ -105,6 +88,4 @@ export function arterial(kit,flat){
     if(Math.abs(s-junction.s)>3&&crossings.every(c=>Math.abs(s-c)>1.65))paint(s,0,.095,1.12);
   }
   for(const s of crossings)for(let j=-4;j<=4;j++)paint(s,j*.43,.26,1.04);
-
-  return transitTraffic(kit);
 }

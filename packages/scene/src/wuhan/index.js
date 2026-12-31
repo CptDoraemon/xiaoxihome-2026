@@ -58,7 +58,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const water=lake(T,scene,{height:sea,shore});
   fillLakes(T,scene);
   moshanBay(kit);
-  const {gate,runway,terminal,flat,walls,links,drive,bridgeFrame,lightTower}=buildStudy(T,kit);
+  const {gate,runway,terminal,flat,walls,links,bridgeFrame,lightTower}=buildStudy(T,kit);
   const avatar=explorer(kit),{body}=avatar;
   const scenic=tiemenguan(kit,body);
   const pulse={value:0};
@@ -445,8 +445,10 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
       scene.fog.far=scene.fog.near+600;
     }
   }
+  let previewTime=false;
   function traffic(seconds){
-    drive(seconds);
+    previewTime=true;
+    travel.traffic(seconds);
     for(const fn of animate)fn(seconds);
   }
   let reduceSigns=false;
@@ -470,8 +472,9 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     if(!walk&&!redraw)hall.cinema.reset();
     else if(walk)hall.cinema.update(Math.min(.25,elapsedSeconds),reduced);
     if(!walk){market.reset();middle.court.reset();rice.reset();diner.reset();store.reset();school.reset();flatVisit.reset()}
+    if(previewTime){travel.resetTraffic(pulse.value);previewTime=false}
     pulse.value+=reduced?0:dt;
-    traffic(pulse.value);
+    for(const fn of animate)fn(pulse.value);
     if(!walk&&travel.locked)travel.reset();
     travel.update(elapsedSeconds,reduced,walk);
     if(!reduced){park.animate(pulse.value);plaza.animate(pulse.value)}

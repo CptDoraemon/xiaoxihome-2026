@@ -578,6 +578,7 @@ function table(kit,p){
 }
 
 export function bike({box,rod,part,cyl},p,motor,empty=false){
+  p.userData.keepSilhouette=true;
   const c=empty?0x3584a9:motor?0x882927:0x74ad39;
   for(const s of [-1,1]){
     part('ring',dark,s*.561,.32,0,.298,.298,motor?1.58:.736,p);

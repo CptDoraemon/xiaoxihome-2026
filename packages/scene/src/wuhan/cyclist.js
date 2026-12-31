@@ -3,10 +3,10 @@ import {crossings} from './layout.js';
 
 const {cos,sin,atan2,hypot,PI}=Math;
 const bridge=crossings[0];
-export const bikeOffset=-1.55;
-const speed=3.15;
+export const bikeOffset=-1.22;
+export const bikeSpeed=3.15,bikeStart=bridgeStart+bridge.length*.48;
 export function bikePose(seconds){
-  const s=bridgeStart+bridge.length*.48-speed*seconds;
+  const s=bikeStart-bikeSpeed*seconds;
   const back=returnLane(s+.372,bikeOffset),front=returnLane(s-.372,bikeOffset);
   const x=(front.x+back.x)/2,z=(front.z+back.z)/2;
   const dx=front.x-back.x,dz=front.z-back.z;
@@ -21,6 +21,7 @@ export function cyclist(kit,player=false){
   const bike=group(),lime=0x86d329,tire=0x1a2935,chrome=0xabbcc1;
   const jeans=0x274c69,shirt=0x3985aa,skin=0xffbb78;
   bike.name=player?'山地车':'Bridge cyclist';
+  bike.userData.keepSilhouette=true;
   const wheels=[],legs=[];
   for(const s of [-1,1]){
     const wheel=group(0,.253,s*.372,bike);
@@ -74,7 +75,7 @@ export function cyclist(kit,player=false){
     const {x,y,z,yaw,pitch}=bikePose(t);
     bike.position.set(x,y,z);
     bike.rotation.set(pitch,yaw,0,'YXZ');
-    const phase=t*speed/.253;
+    const phase=t*bikeSpeed/.253;
     for(const wheel of wheels)wheel.rotation.x=-phase;
     for(const {s,hip,knee,shoe} of legs){
       const down=.722-.295-s*.102*cos(phase/2),forward=.132+s*.102*sin(phase/2);
@@ -85,5 +86,5 @@ export function cyclist(kit,player=false){
     }
   }
   ride(0);
-  kit.animate.push(ride);
+  return ride;
 }

@@ -26,6 +26,7 @@ import {land} from './src/wuhan/ground.js';
 import {busPose,circuit,station,vehicle,roadDistance,halfRoad,elevation,sea,summits} from './src/wuhan/ring.js';
 import './wuhan-plan.mjs';
 import {checkCrossing} from './wuhan-crossing.mjs';
+import {checkWuhanTraffic} from './wuhan-traffic.mjs';
 import {createWuhan} from './src/wuhan/index.js';
 import {streetTune} from './src/wuhan/old-hankou.js';
 import {islands,crossings,parcels,point as sheetPoint} from './src/wuhan/layout.js';
@@ -464,7 +465,7 @@ const scene=new T.Scene(),map=world(T,scene);
   {
     const {shoreTraffic}=await import('./src/wuhan/south-road.js');
     const taxi=new T.Group(),offsite=new T.Vector3();
-    const runCab=shoreTraffic({T},taxi,offsite,[]);
+    const runCab=shoreTraffic({T},taxi,offsite);
     const visited=new Set();
     for(let i=0;i<1500;i++){
       const before=taxi.position.clone();
@@ -2689,6 +2690,11 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(ribs.reduce((n,m)=>n+m.count,0),166);
     for(const mobile of [false,true]){
       drawCount(115,18,33,mobile);
+      for(const name of ['Bridge cyclist','山地车','武胜路自行车停放区']){
+        city.scene.getObjectByName(name).traverse(m=>{
+          if(m.isInstancedMesh)assert.equal(m.count,m.instanceMatrix.count,'Complete bicycle at distance');
+        });
+      }
       tv.traverse(m=>{
         if(m.isInstancedMesh)assert.ok(m.count===m.instanceMatrix.count&&camera.layers.test(m.layers),'Distant mast retained');
       });
@@ -2716,6 +2722,7 @@ const scene=new T.Scene(),map=world(T,scene);
     assert.equal(drawCount(12,2,-20,false),near,'Restored original detail after return');
     console.log('D6 mobile detail and restoration passed');
   }
+  checkWuhanTraffic(T,city);
   city.dispose();
   assert.equal(city.scene.children.length,0);
   console.log('Wuhan lighting, shared Auto phase, independent uniforms and shadow quality passed');
