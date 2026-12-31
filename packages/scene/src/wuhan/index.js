@@ -397,7 +397,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     }
   }
   const pointOnRay=new T.Vector3();
-  function frame(camera,focus,walk){
+  function frame(camera,focus,walk,dt=1/60){
     if(walk&&travel.subway.active){travel.frame(camera);return}
     if(walk&&travel.locked)travel.frame(camera);
     else if(walk&&suite.active)suite.frame(camera);
@@ -405,6 +405,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
     else if(walk&&hall.records.active){hall.records.frame(camera);body.visible=false}
     else if(walk&&meal.active)meal.frame(camera);
     else if(walk&&tower.active)tower.frame(camera,focus);
+    else if(walk&&grocery.floors.follows(p))body.visible=grocery.floors.follow(camera,focus,dt)>.7;
     else if(walk&&bridgeGallery(p.x,p.z)){
       camera.position.copy(p);
       camera.position.y+=1.27;

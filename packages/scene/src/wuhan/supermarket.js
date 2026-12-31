@@ -1,3 +1,4 @@
+import {tileFloor,cooker,deskFan,television} from './showroom.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
 import {label} from './shop-sign.js';
@@ -265,9 +266,10 @@ function lining({T},room){
 }
 
 function upstairs(kit,g){
-  const {box,group,cyl,ball,rod}=kit;
+  const {box,group,ball,rod}=kit;
   let room=group(0,rise,0,g);
   const tint=lining(kit,room);
+  tileFloor(kit,room,lip,start,end);
   const fixtures=[];
   const b=(...args)=>box(...args,room);
   const wall=(u,v,w,d)=>fixtures.push([u,v,w/2+.28,d/2+.28]);
@@ -308,38 +310,80 @@ function upstairs(kit,g){
     for(const s of [-1,1])ball(white,u+s*.438,.714,4.287,.416,.112,.296,room);
     b(white,u,.695,2.57,1.908,.019,.112);
     wall(u,3.42,1.89,2.51);
-    b(0x936240,u,.388,-.33,1.36,.77,1.34);
+    b(0x936240,u,.36,-.33,1.36,.71,1.34);
+    b(0xcdb28b,u,.741,-.33,1.398,.058,1.376);
+    b(0x587288,u,.081,-.33,1.375,.089,1.355);
     wall(u,-.33,1.36,1.34);
     for(let i=0;i<3;i++){
       if(j===0){
         for(let k=0;k<4;k++)b(k%2?cloth:white,u+(i-1)*.413,.836+k*.114,-.33,.399,.108,.87);
-      }else if(j===1){
-        cyl(white,u+(i-1)*.425,.966,-.33,.197,.382,.197,room);
-        cyl(red,u+(i-1)*.425,1.183,-.33,.201,.062,.201,room);
-        b(ink,u+(i-1)*.425,1.233,-.33,.182,.054,.068);
-      }else{
-        const fan=group(u+(i-1)*.432,1.284,-.33,room);
-        box(steel,0,-.25,0,.046,.48,.046,fan);
-        box(white,0,-.475,0,.33,.053,.32,fan);
-        cyl(0x5688ae,0,0,0,.202,.094,.202,fan).rotation.x=Math.PI/2;
-        for(let k=0;k<3;k++)box(white,0,0,.066,.353,.035,.034,fan).rotation.z=k*Math.PI/3;
-        ball(blue,0,0,.095,.065,.065,.043,fan);
-      }
+      }else if(j===1)cooker(kit,room,u+(i-1)*.435,i);
+      else deskFan(kit,room,u+(i-1)*.435,i);
     }
   }
   label(kit,room,'家纺床品',0,2.52,4.9,2.5).rotation.y=Math.PI;
   label(kit,room,'生活电器',1.19,2.53,-.32,2.24).rotation.y=Math.PI;
-  for(const v of [-1.52,.1,1.72]){
+  for(const [i,v] of [-1.52,.1,1.72].entries()){
     b(steel,-4.497,.37,v,.55,.74,1.53);
-    b(ink,-4.47,1.324,v,.221,1.071,1.49);
-    b(0x58aed4,-4.349,1.327,v,.025,.93,1.379);
-    b(0x42698e,-4.327,1.101,v,.024,.438,1.371);
-    ball(0xffd079,-4.31,1.538,v+.282,.027,.155,.155,room);
+    b(ink,-4.213,.38,v,.026,.58,1.422);
+    for(const side of [-1,1])b(0xb7c9cc,-4.19,.428,v+side*.11,.035,.034,.117);
+    television(kit,room,v,i);
   }
   wall(-4.493,.1,.55,4.81);
-  let upper=false;
+  let upper=false,range=Infinity;
+  const direction=new kit.T.Vector3();
+  const onFlight=(u,v)=>gap(u,v)&&v> -5.18;
+  const lowerLanding=(u,v)=>u>=-4.8&&u<start&&v<lip&&v> -5.18;
+  const progress=u=>(u-start)/(end-start);
+  const stepHeight=u=>rise*Math.ceil(progress(u)*26)/26;
+  function follows(p){
+    const u=p.x-x,v=p.z-z;
+    return upper||onFlight(u,v)||lowerLanding(u,v);
+  }
+  function follow(camera,focus,dt){
+    const u=focus.x-x,v=focus.z-z;
+    const stairs=onFlight(u,v);
+    // Feet land on individual treads. The lens follows the continuous grade.
+    if(stairs){
+      const shift=rise*progress(u)-stepHeight(u);
+      focus.y+=shift;
+      camera.position.y+=shift;
+    }
+    direction.subVectors(camera.position,focus);
+    const requested=direction.length();
+    direction.normalize();
+    const {x:dx,y:dy,z:dz}=direction;
+    const h=focus.y-floor;
+    let limit=requested;
+    // Intersect the arm with the room planes directly. Marching in fixed
+    // increments made an otherwise steady pan advance in 12 cm steps.
+    if(dx)limit=Math.min(limit,(Math.sign(dx)*(innerX-clearance)-u)/dx);
+    if(dz)limit=Math.min(limit,(Math.sign(dz)*(innerZ-clearance)-v)/dz);
+    if(dy>0)limit=Math.min(limit,(rise+ceilingY-clearance-h)/dy);
+    if(stairs||!upper){
+      const slope=rise/(end-start);
+      if(dx*slope>dy)
+        limit=Math.min(limit,(h-rise*progress(u)-.34)/(dx*slope-dy));
+      // While below the landing keep the lens in the stairwell opening.
+      const below=rise-.22-clearance-h;
+      // Approach the slab gradually even when the arm is nearly horizontal.
+      const under=Math.max(0,below)/Math.max(dy,.38);
+      if(!stairs)limit=Math.min(limit,under);
+      else if(h<rise+clearance){
+        if(dx<0)limit=Math.min(limit,Math.max(under,(start+clearance-u)/dx));
+        if(dz>0)limit=Math.min(limit,Math.max(under,(lip-clearance-v)/dz));
+      }
+    }
+    if(dy<0&&!stairs&&upper)limit=Math.min(limit,(rise+clearance-h)/dy);
+    // Never ease through a wall. Restore distance gently as it clears.
+    limit=Math.max(0,limit);
+    range=range>=limit?limit:range+Math.min(dt*4,(limit-range)*(-Math.expm1(-8*dt)));
+    camera.position.copy(focus).addScaledVector(direction,range);
+    return range;
+  }
   return {
-    reset(){upper=false},
+    follows,follow,
+    reset(){upper=false;range=Infinity},
     clear(a,b,walking){
       const u=a-x,v=b-z;
       if(Math.abs(u)>5.32||Math.abs(v)>5.62)return !upper||!walking;
@@ -353,10 +397,11 @@ function upstairs(kit,g){
     },
     floor(a,b,base){
       const u=a-x,v=b-z;
-      if(gap(u,v)&&v> -5.18){
+      if(onFlight(u,v)){
         upper=u>0;
-        return floor-.12+rise*Math.ceil((u-start)*4)/26;
+        return floor-.12+stepHeight(u);
       }
+      if(!upper&&!lowerLanding(u,v))range=Infinity;
       return upper?floor-.12+rise:grade(a,b,base);
     },
     light(sky){

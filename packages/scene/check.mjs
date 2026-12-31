@@ -1461,7 +1461,25 @@ const scene=new T.Scene(),map=world(T,scene);
       for(let j=0;j<n;j++)city.move(dx,dz,0,1/60,false);
       assert.ok(Math.hypot(p.x-a,p.z-b)<.01,'Supermarket walk '+[p.x-x,p.z-z,a-x,b-z]);
     }
-    stride(.05,0,162);
+    // Follow the real stepped feet in both directions, plus a flat aisle
+    // parallel to the beds. Check the lens, not just the collision bounds.
+    const chase=new T.PerspectiveCamera(63,16/9,.055,1800);
+    function track(dx,dz,count){
+      const previous=chase.position.clone();
+      for(let i=0;i<count;i++){
+        city.move(dx,dz,0,1/60,false);
+        const aim=p.clone();aim.y+=.96;
+        chase.position.copy(aim).add(new T.Vector3(-dx*100,.8,-dz*100));
+        chase.lookAt(aim);
+        city.frame(chase,aim,true,1/60);
+        if(i){
+          assert.ok(Math.abs(chase.position.y-previous.y)<.065,'Carrefour camera height '+[i,dx,dz]);
+          assert.ok(chase.position.distanceTo(previous)<.16,'Carrefour camera distance '+[i,dx,dz]);
+        }
+        previous.copy(chase.position);
+      }
+    }
+    track(.05,0,164);
     assert.ok(Math.abs(p.y-y-3.95)<.01);
     for(const side of [-1,1]){
       assert.ok(city.grocery.overhead(new T.Vector3(x+side*4.92,p.y+1,z)));
@@ -1488,9 +1506,9 @@ const scene=new T.Scene(),map=world(T,scene);
       }
     }
     p.copy(landing);
-    stride(0,.05,114);stride(-.05,0,140);
-    stride(.05,0,140);stride(0,-.05,114);
-    stride(-.05,0,162);
+    stride(0,.05,114);track(-.05,0,140);
+    track(.05,0,140);stride(0,-.05,114);
+    track(-.05,0,164);
     assert.ok(Math.abs(p.y-y)<.01);
     // The stair cutout must not punch through the north facade. Check from
     // the stair side so an exterior trim strip cannot mask a missing wall.

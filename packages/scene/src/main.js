@@ -1635,7 +1635,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     const tilt=clamp(pitch,walk?-.08:.16,PI/2-.0001);
     const radius=distance*(walk?1:Math.max(1,1.25/camera.aspect));
     camera.fov=walk?63:50;
-    const inStore=walk&&wuhan.grocery.floors.upper;
+    const inStore=walk&&wuhan.grocery.floors.follows(pos);
     camera.near=inStore?wuhan.grocery.floors.near(camera):walk?.055:Math.max(.1,radius*.035);
     camera.far=radius+1800;
     camera.layers.set(0);
@@ -1644,7 +1644,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     camera.lookAt(focus);
     // Keep the chase arm above ground and aim higher with the lens alone.
     if(walk&&pitch<tilt)camera.rotateX(tilt-pitch);
-    wuhan.frame(camera,focus,walk);
+    wuhan.frame(camera,focus,walk,dt);
     // Give distant signs and window mouldings more depth precision. Keep
     // the near plane close in lifts, trains and first-person interiors.
     if(walk&&!inStore&&wuhan.body.visible&&!arrival&&!transfer&&camera.position.distanceToSquared(focus)>2.25){
