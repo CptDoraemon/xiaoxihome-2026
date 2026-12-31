@@ -56,8 +56,9 @@ function wallFace(origin,point,o){
 export function feedback(){
   const events=[],sounds=[],wrecks=[]
   let load
-  function reload(a){
-    load={end:a.reload,slot:a.slot,duration:a.ammo[a.slot].gun[7],index:0}
+  function reload(a,cycle){
+    const w=a.ammo[a.slot]
+    load={end:cycle?w.ready:a.reload,slot:a.slot,duration:cycle||w.gun[7],cycle,index:0}
   }
   function sound(kind,p,time,own=false){
     push(sounds,{kind,x:p.x,y:p.y,z:p.z,time,own},96)
@@ -121,7 +122,8 @@ export function feedback(){
     }
     const listener=m.me
     if(load){
-      if(listener.reload!==load.end||listener.slot!==load.slot||!listener.hp)load=null
+      const end=load.cycle?listener.ammo[load.slot]?.ready:listener.reload
+      if(end!==load.end||listener.slot!==load.slot||!listener.hp||load.cycle&&listener.v&&listener.seat<2)load=null
       else if(t>=load.end-load.duration*(1-[.215,.676,.807][load.index])){
         sound('reload',listener,t,true)
         if(++load.index===3)load=null

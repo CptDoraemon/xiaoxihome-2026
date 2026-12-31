@@ -99,16 +99,22 @@ export function pacific(T,scene,day,range){
         }
         return sqrt(d);
       }
+      ${range?.markings||''}
       void main(){
         vec3 dir=normalize(ray);
         vec2 p=(cameraPosition+ray).xz*vec2(1.,-1.);
         float range=length(ray);
         float d=${range?range.bank:'coast(p)'};
+        ${range?`
+          vec2 footprint=max(fwidth(p)*.55,vec2(.001));
+          if(cameraPosition.y+ray.y<0.&&d<78.)discard;
+        `:''}
         float broad=noiseAt(p*.035),grain=noiseAt(p*.19);
         float rough=noiseAt(p*1.65)-.5;
         float bank=d+broad*7.+grain*3.-5.;
         vec3 sand=vec3(.89,.708,.398)*(.94+.09*grain+rough*.11);
         vec3 col;
+        ${range?'if(abs(terrainNormal.y)<.5)col=vec3(.375,.274,.134);else':''}
         if(d<78.){
           ${range?range.field:`
           float field=clamp(.67*broad+.33*grain+rough*.2,0.,1.);
@@ -167,12 +173,11 @@ export function pacific(T,scene,day,range){
       }
     `
   }))
-  const land=new T.Mesh(range?new T.PlaneGeometry(2*range.site.w,2*range.site.l):landGeometry(T),ocean.material)
+  const land=new T.Mesh(range?new T.BoxGeometry(2*range.site.w,range.site.height+.2,2*range.site.l):landGeometry(T),ocean.material)
   ocean.rotation.x=-Math.PI/2;ocean.position.y=-.055
   if(range){
     ocean.position.x=range.site.x
-    land.rotation.x=-Math.PI/2
-    land.position.set(range.site.x,range.site.height-.009,-range.site.y)
+    land.position.set(range.site.x,(range.site.height-.2)*.5,-range.site.y)
   }
   // Render the expensive background only where opaque models left depth open.
   land.renderOrder=1;ocean.renderOrder=2;sky.renderOrder=3

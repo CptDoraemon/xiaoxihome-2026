@@ -4,21 +4,26 @@ Launch 全球行动 on the Wuhan internet cafe desktop. The standalone developme
 `/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate
 and the renderer's live geometry and texture counts during launch and teardown.
 
-For a local art review open `/packages/scene/global-art.html`. The 30 fixed
+For a local art review open `/packages/scene/global-art.html`. The 31 review
 cameras use posed troops and vehicles, including a controlled blue airfield to
 show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and
 Burst for the carrier waterline, elevations, optics and muzzle effects.
 Inspect Type 98, M1A2, Tank sight, HMG, Gunship, Transport, Cockpit, Door gun and Air defense
-for close vehicle views. Rifle, Reflex, Scope, Tank sight and HMG have Zoom in
+for close vehicle views. Rifle, Reflex, Scope, Burst, Tank sight and HMG have Zoom in
 and Zoom out controls using the live lens animation. Blast, Wreck, Splash,
 Downwash and Reload show posed frames of the live effects. In Equipment
-(`#gear`), select one of 14 items and press Use for the action animation.
-Try Zoom in with Binoculars or a launcher. The preview does not run
+(`#gear`), select one of 16 items and press Use for the action animation.
+Try Zoom in with Binoculars or a launcher. Scrub Launcher reload to check
+the tube swap. Range flyover (`#range`) moves in one-metre steps at 335 m
+to inspect the runway and helicopter pads. The preview does not run
 a match or change starting ownership. The live desktop and homepage never import it.
 
 The game owns its Three scene, UI and simulation. Only the desktop may import its entry,
 and only in the launch handler. It borrows the existing renderer and clock. Do not start
 a separate rendering loop or dispose the shared renderer in the game.
+The city AA setting controls a map-local WebGL2 multisample target. It requests
+up to 4 samples, or 2 on touch devices and above 2560 × 1440 pixels. Unsupported
+devices and AA Off draw directly. Returning to Maps disposes the target.
 
 ## Map selection
 
@@ -45,6 +50,14 @@ blocking a projectile shows LINE BLOCKED. Bombs have an IMPACT cue. The
 estimate uses current positions and does not lead moving targets. Gun spread,
 moving cover and changes to guidance can still change the hit.
 
+Gunfire resolves against the curved trajectory at trigger time. Tracer travel,
+whizz and impact effects use the same arc. The first visible segment follows
+the animated muzzle. Sight zeros are 25 m for pistols, 35 m for SMGs, 75 m
+for assault rifles and support guns, and 100 m for recon rifles. Aim higher
+for distant shots. Training plates remember the last strike. HIGH and LOW
+show vertical distance from centre. In a vehicle, a small hollow circle shows
+an off-axis cannon or rocket impact in the first-person sight.
+
 Red starts on the northwest carrier. Two RIBs head east to A Village and
 two head south to F Beach. The yellow route on the chart shows your selection.
 Ride with a bot driver (F by default), drive either route or start on deck.
@@ -62,7 +75,9 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   R to reload and 1–7 to select gear. Q spots a target. X detonates C4.
   You can fire while holding aim. On the RIB, F1 drives, F2 fires the mounted
   machine gun and F3–F6 use personal weapons. Aiming switches to the seat view.
-  If the browser denies pointer lock, move the mouse over the game to aim without dragging.
+  After auto-deploy or a rejected mouse lock, click once to capture the mouse.
+  This click does not fire. If the browser still denies the request, aim inside
+  the game and press L to retry. Esc releases the mouse and pauses the game.
 - E enters or exits, F1–F6 changes seats and C switches cameras. A/D turns vehicles.
   On ground vehicles, the RIB and stationary AA, select the numbered weapon shown
   in the HUD. Hold the right mouse button to zoom and release it to zoom back out.
@@ -71,6 +86,8 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   Aim near an enemy aircraft until the bracket turns green. The launchers
   acquire within 8° and 500 m in 0.7 s and track to 13°. After a brief break
   in sight, REACQUIRE holds progress for 0.28 s. Fire requires a clear lock.
+  With ammunition left, both anti-air and anti-tank launchers swap tubes
+  during the one-second firing interval. Hold aim to return to the optic.
 - Stationary air defense has two modes. Press 1 for SAM, which locks in
   1.1 s up to 550 m. After both shots the pair reloads in six seconds.
   Press 2 for CIWS and lead the target manually. The cannon has its own heat

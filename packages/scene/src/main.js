@@ -1391,6 +1391,7 @@ async function start(T,root,options,stage,abort,directWuhan){
     const seat=wuhan.body.position.clone(),heading=wuhan.body.rotation.y;
     const session=pc=wuhan.market.computer(root,{
       T,renderer,studio,reduced,
+      antialias:ui.settings.aa==='On',
       suspend(){
         wuhan.dispose();
         wuhan=null;

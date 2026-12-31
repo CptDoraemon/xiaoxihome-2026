@@ -1,6 +1,6 @@
 import {handheld,magnified} from './optics.js'
 import {flash} from './flash.js'
-import {angle,clamp} from './config.js'
+import {angle,clamp,launcherPhase} from './config.js'
 import {equipped} from './equipment.js'
 function ease(t,start,end){
   const k=clamp((t-start)/(end-start),0,1)
@@ -9,7 +9,6 @@ function ease(t,start,end){
 // Camera-local model. The reticle and all hit tests still use the world camera.
 export function weaponModel(T,camera,geometry,reduced){
   const mount=new T.Group()
-  const tip=new T.Vector3()
   camera.add(mount)
   const parts=geometry.batch(mount,{box:90,tube:49,oval:24,hull:8,cone:6,blade:3,flame:2,glow:10,puff:12},true)
   const {box,tube,oval,hull}=parts
@@ -26,6 +25,10 @@ export function weaponModel(T,camera,geometry,reduced){
     }
     const side=a.slot===1,long=!a.slot&&a.role===3,heavy=!a.slot&&a.role===2
     const launcher=a.slot===2&&a.role===1,grenade=a.slot===2&&a.role===0
+    const cycle=launcherPhase(a,t)??0
+    const swap=ease(cycle,.065,.335)-ease(cycle,.715,.99)
+    const exchange=ease(cycle,.225,.47)-ease(cycle,.495,.745)
+    const seat=ease(cycle,.675,.762)-ease(cycle,.762,.84)
     const age=a.firedSlot!=null&&a.firedSlot!==a.slot?Infinity:t-(a.fired??-10)
     const kick=Math.max(0,1-age*9)*(reduced?.25:1)
     const duration=a.ammo[a.slot]?.gun?.[7]
@@ -45,7 +48,7 @@ export function weaponModel(T,camera,geometry,reduced){
     lagX=clamp((lagX+angle(a.yaw-yaw))*decay,-.16,.16)
     lagY=clamp((lagY+a.pitch-pitch)*decay,-.11,.11)
     yaw=a.yaw;pitch=a.pitch
-    const sprint=moving&&a.input.run&&!a.low&&!a.swim&&!a.prone&&!a.reload&&age>.18
+    const sprint=moving&&a.input.run&&!a.low&&!a.swim&&!a.prone&&!a.reload&&!cycle&&age>.18
     run+=(Number(!!sprint)-run)*(1-decay)
     const k=.43
     mount.scale.setScalar(k)
@@ -57,8 +60,17 @@ export function weaponModel(T,camera,geometry,reduced){
       (hip*low+aimed*zoom-.055*swing-.049*dip-.114*lagY*sway)*k,((-.265+.035*kick)*low+(-.333+.022*kick)*zoom-.101*load)*k)
     mount.rotation.set((.035+kick*.041)*low+kick*.009*zoom+.168*load-.18*dip-.28*lagY*sway,
       .104*low+.189*load+.49*dip+.34*lagX*sway,.012*low+.108*swing-.76*load-.29*dip,'YXZ')
+    if(swap){
+      const motion=reduced?.24:1
+      mount.position.x+=k*.085*swap*motion
+      mount.position.y-=k*(.084*swap+.031*seat)*motion
+      mount.position.z-=k*.453*swap*motion
+      mount.rotation.y+=.806*swap*motion
+      mount.rotation.x+=.185*swap*motion
+      mount.rotation.z-=.46*swap*motion
+    }
     const sleeve=a.team?0x537280:0x998057
-    const end=side?.37:long?.96:heavy?.89:.792
+    const end=side?a.role===3?.493:.317:long?.96:heavy?.89:.792
     const grip=side?.198:.371
     const well=side?.089:heavy?.205:.187
     const dx=-.082*pull,dy=.062*pull,dz=-.314*pull
@@ -73,7 +85,11 @@ export function weaponModel(T,camera,geometry,reduced){
       if(pull>.1)tube(x,y,z+h*.5,.018,.018,l*.85,0xebbb68,0,half)
     }
     // Cuff and support hand. Use a wrapped thumb and four padded knuckles.
-    parts.pose({x:dx-.024*reach+.051*rack,y:dy+(well-grip)*reach-.193*rack,z:dz-.079*reach+.093*rack,yaw:0})
+    // The support hand carries the spent tube down, then lifts and locks
+    // a fresh one against the fixed optic and firing unit.
+    const travel=exchange*(reduced?.22:1)
+    const handX=-(cycle<.48?.24:.34)*travel,handY=-.162*travel,handZ=-1.04*travel
+    parts.pose({x:dx-.024*reach+.051*rack+handX,y:dy+(well-grip)*reach-.193*rack+handY,z:dz-.079*reach+.093*rack+handZ,yaw:0})
     oval(-.16,grip-.158,-.139,.124,.46,.142,sleeve,.57,.24)
     tube(-.099,grip-.081,-.112,.132,.132,.097,glove,.48,1.29)
     oval(-.072,grip,-.045,.112,.19,.135,glove)
@@ -85,9 +101,35 @@ export function weaponModel(T,camera,geometry,reduced){
     parts.pose(null)
     if(launcher){
       const paint=a.aa?0x636e6f:a.team?0x81724f:0x596644
+      const empty=!a.ammo[2].left||cycle>0&&cycle<.48
+      parts.pose({x:handX,y:handY,z:handZ,yaw:.145*travel})
       tube(0,.293,0,.151,.151,.924,paint,0,half)
       for(const j of [-.023,.029,.61,.722])tube(0,j,0,.174,.174,.045,black,0,half)
       for(const j of [.053,.577,.691])tube(0,j,0,.163,.163,.018,a.aa?0x79bfd3:0xe2b34c,0,half)
+      tube(0,-.156,0,.169,.169,.052,rail,0,half)
+      tube(0,-.186,0,.137,.137,.012,black,0,half)
+      if(!empty){
+        tube(0,-.195,0,.111,.111,.015,paint,0,half)
+        box(0,-.205,0,.071,.009,.013,metal)
+      }
+      box(0,.451,.079,.047,.128,.009,empty?black:0xffdf94)
+      for(const s of [-1,1])box(s*.077,.301,0,.013,.165,.026,rail)
+      parts.pose(null)
+      box(.036,.284,-.076,.146,.326,.044,gun)
+      // The optic stays bolted to the grip as the tube is removed.
+      for(const y of [.166,.304]){
+        box(.095,y,.023,.04,.053,.211,gun)
+        box(.014,y,.103,.196,.053,.031,rail)
+        tube(-.082,y,.114,.026,.026,.011,metal)
+        box(.073,y,-.037,.042,.063,.018,rail)
+      }
+      box(.085,.255,.049,.038,.193,.039,gun)
+      box(.069,.187,-.153,.082,.105,.163,black,0,-.17)
+      oval(.103,.188,-.185,.131,.197,.158,glove)
+      oval(.18,.052,-.273,.173,.433,.16,sleeve,-.36,.4)
+      for(let i=0;i<3;i++)oval(.047,.22,-.122-i*.039,.112,.07,.041,black)
+      box(-.064,.162,.045,.026,.09,.019,swap>.25||empty?0xcf612d:0x75c589)
+      box(-.084,.21+.076*seat,-.053,.032,.104,.044,metal)
       for(let i=0;i<6;i++)box(0,.42+i*.024,.074,.062,.011,.018,rail)
       box(.056,.23,.056,.037,.269,.028,black)
       box(.034,.218,.072,.045,.128,.012,0xe2dbb3)
@@ -143,6 +185,9 @@ export function weaponModel(T,camera,geometry,reduced){
         oval(-.012,.049,.139,.033,.008,.012,0x68adbb)
         tube(0,.196,.184,.047,.047,.054,black)
       }else if(side){
+        tube(0,(.234+end)*.5,0,.039,.039,end-.234,black,0,half)
+        if(a.role===3)tube(0,end-.091,0,.068,.068,.182,gun,0,half)
+        tube(0,end-.01,0,.045,.045,.021,black,0,half)
         for(const s of [-1,1])box(.024*s,.049,.059,.017,.023,.025,black)
         box(0,.256,.063,.011,.017,.023,metal)
       }else{
@@ -170,21 +215,20 @@ export function weaponModel(T,camera,geometry,reduced){
       const x=.058+u*1.47,y=.161-u*.39,z=.028+u*(1.51-7.28*u)
       tube(x,y,z,.018,.018,side?.032:.059,0xe3ae51,u*42,u*21,u*18)
     }
-    if(!reduced&&age>=.032&&age<.54)for(let j=0;j<4;j++){
+    if(!reduced&&duration&&age>=.032&&age<.54)for(let j=0;j<4;j++){
       const u=age-.032-j*.042
       if(u>0)parts.puff(.14*u*Math.sin(j+3*age),end+.086+u*.48,height+u*.34,
         .061+u*.38,(.38-.59*u)*(1-.67*zoom),.082+.54*u,0xc3c8bf)
     }
-    if((launcher||grenade)&&age>=0&&age<.67){
+    // Fade the local plume before the spent tube leaves the mount.
+    const plume=launcher?.29:.67
+    if((launcher||grenade)&&age>=0&&age<plume){
       for(let i=0;i<9;i++){
-        const u=age/.67,d=age*(.16+i*.12),r=(launcher?.22:.143)+u*.46
+        const u=age/plume,d=age*(.16+i*.12),r=(launcher?.22:.143)+u*.46
         parts.puff(d*Math.sin(i*2.4),muzzle+.131+d,height+d*Math.cos(i*2.4)+u*.18,r,(1-u)*.84,r*.81,0xd7cdb6)
       }
     }
-    flash(parts,0,muzzle+.047,height,size*(reduced?.45:1-.36*zoom),age,a.fired)
-    if(zoom<.5&&t-a.fired<.055){
-      mount.localToWorld(tip.set(0,height,-end-.05))
-      return {x:tip.x,y:-tip.z,z:tip.y}
-    }
+    const lip=side||launcher||grenade?0:long?.06:.018
+    flash(parts,0,muzzle+lip,height,size*(reduced?.45:1-.36*zoom),age,a)
   }
 }

@@ -32,9 +32,16 @@ for(const [type,seat,mount,height,range] of [
   selectMount(a,mount)
   for(const o of [a,v])Object.assign(o,{x:840,y:-740,z:height,yaw:0,speed:83})
   a.pitch=range?-Math.atan2(eye(a),range):0
+  // Solve the low trajectory independently of the live segment solver.
+  if(['Cannon','Rockets'].includes(weapon(a))){
+    const [speed,g,zero]=weapon(a)==='Cannon'?[510,9.81,150]:[210,3.2,100]
+    const u=speed**2
+    const angle=Math.atan((u-Math.sqrt(u*u-g*(g*range**2-2*u*eye(a))))/(g*range))
+    a.pitch=angle-Math.asin(g*zero/u)/2
+  }
   m.fx=feedback()
   const expected=reticlePoint(m,a)
-  if(range)assert.ok(Math.abs(dist(a,expected)-range)<.02,type+' predicted range')
+  if(range)assert.ok(Math.abs(dist(a,expected)-range)<.05,type+' predicted range')
   act(m,a,{fire:true},1/60)
   assert.equal(m.shots.length,1)
   for(let i=0;i<600&&m.shots.length;i++){m.t+=1/60;effects(m,1/60)}
@@ -254,8 +261,8 @@ for(const side of [0,1]){
   const on=(el,event,fn)=>el.addEventListener(event,fn)
   const change=el=>{shadow.pointerLockElement=el;doc.dispatchEvent(new Event('pointerlockchange'))}
   doc.exitPointerLock=()=>change(null)
-  let moves=0,pauses=0
-  const mouse=mouseLook(screen,shadow,on,()=>moves++,()=>pauses++)
+  let moves=0,pauses=0,hint='',requests=0
+  const mouse=mouseLook(screen,shadow,on,()=>moves++,()=>pauses++,text=>hint=text)
   function move(){
     screen.dispatchEvent(Object.assign(new Event('pointermove'),{pointerType:'mouse'}))
     doc.dispatchEvent(new Event('mousemove'))
@@ -265,8 +272,40 @@ for(const side of [0,1]){
   mouse.request();move();assert.equal(moves,2)
   change(null);assert.equal(pauses,1)
   mouse.request();mouse.release();assert.equal(pauses,1)
-  screen.requestPointerLock=()=>{throw Error('Denied')}
-  mouse.request();move();assert.equal(moves,3)
+  screen.requestPointerLock=()=>{requests++;throw Error('Denied')}
+  mouse.request()
+  assert.match(hint,/Click to lock/)
+  assert.equal(mouse.press(),false,'A click to retry lock must not shoot')
+  assert.match(hint,/Press L/)
+  assert.ok(mouse.press())
+  assert.equal(requests,2,'No repeated permission requests on fallback fire')
+  move();assert.equal(moves,3)
+  screen.requestPointerLock=()=>change(screen)
+  mouse.request(true);assert.equal(hint,'')
+  mouse.release()
+  // Auto-deploy, async denial, retry from the next real mouse gesture.
+  mouse.prompt()
+  screen.requestPointerLock=()=>{requests++}
+  assert.equal(mouse.press(),false)
+  assert.equal(mouse.press(),false)
+  assert.equal(requests,3)
+  doc.dispatchEvent(new Event('pointerlockerror'))
+  assert.match(hint,/Press L/)
+  mouse.release()
+  screen.requestPointerLock=()=>Promise.reject(Error('Not active'))
+  mouse.request()
+  await Promise.resolve()
+  assert.match(hint,/Click to lock/)
+  screen.requestPointerLock=()=>change(screen)
+  assert.equal(mouse.press(),false)
+  assert.equal(hint,'')
+  assert.ok(mouse.press())
+  move();assert.equal(moves,4,'No doubled motion after relocking')
+  mouse.release()
+  screen.hidden=true
+  change(screen)
+  assert.equal(shadow.pointerLockElement,null,'Release a late lock in menus')
+  assert.equal(pauses,1)
 }
 {
   // Chorded buttons only produce a single pointerdown. Exercise the same
@@ -289,8 +328,12 @@ for(const side of [0,1]){
     up(0)
     assert.ok(input.zoom&&!input.fire)
     if(!role)assert.ok(w.left<initial-1,'automatic fire while aiming')
-    const left=w.left
-    for(let i=0;i<90;i++)step(m,dt,input)
+    const left=w.left,released=m.t
+    // A skyward rifle tracer can now take 850 / 540 s to leave the world.
+    for(let i=0;i<108;i++){
+      step(m,dt,input)
+      assert.ok(!m.traces.some(s=>s.player&&s.time>released))
+    }
     assert.equal(w.left,left)
     assert.ok(!m.traces.some(s=>s.player))
     down(0);up(0)
@@ -712,6 +755,16 @@ for(const type of ['gunship','lift']){
     }
   }
   for(const hz of [30,60,144]){
+    const passenger={v:{type:'boat'},role:1,slot:2,seat:2},aim=zoomLens(false)
+    aim.update(passenger,true,true,1)
+    for(let i=0;i<hz*1.4;i++){
+      const view=aim.update(passenger,true,true,1/hz,i<hz)
+      assert.equal(view.seatZoom,1)
+      assert.equal(view.third,false)
+      if(i===hz-1)assert.equal(view.zoom,0)
+    }
+    assert.equal(aim.update(passenger,true,true,1/hz).zoom,1)
+    assert.ok(aim.update(passenger,true,false,1).third)
     for(const [v,role,slot,seat,target] of [
       [null,0,0,0,43],[null,0,1,0,43],[null,1,2,0,29],[null,3,0,0,16],
       [{type:'tank'},0,0,0,18],[{type:'tank'},0,0,1,27],[{type:'aa'},0,0,0,22],

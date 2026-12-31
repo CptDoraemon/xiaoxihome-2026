@@ -1,12 +1,12 @@
 import {rangeSite as site,dist,bearing,kit,classes} from './config.js'
 import {spawn} from './rules.js'
 import {addVehicle,resetVehicle,drive,board} from './vehicles.js'
-import {walk,blocked} from './terrain.js'
+import {walk} from './terrain.js'
 import {descend} from './flight.js'
 import {act,effects} from './combat.js'
-import {seatPosition,eye} from './ballistics.js'
+import {eye} from './ballistics.js'
 import {altitude} from './elevation.js'
-import {build,draw,rangeHud,rangeMap,field} from './training-art.js'
+import {build,draw,rangeHud,rangeMap,field,markings} from './training-art.js'
 import {slide,clip} from './training-cover.js'
 
 const X=site.x,H=site.height
@@ -74,15 +74,7 @@ function intersection(from,to,limit=1,drop=0){
   }
   return hit
 }
-function sight(m,a,yaw,pitch,range){
-  const pos=seatPosition(a),z=eye(a)
-  const end={x:pos.x+Math.sin(yaw)*range,y:pos.y+Math.cos(yaw)*range,z:z+Math.tan(pitch)*range}
-  const sniper=!a.v&&!a.slot&&a.role===3
-  const hit=this.intersection({x:pos.x,y:pos.y,z},end,1,sniper?4.9*(range/650)**2:0)
-  if(!hit||blocked(pos,hit,m.items,z,hit.z,this))return
-  return {b:hit.b,d:dist(pos,hit),z:hit.z-H,offset:hit.offset}
-}
-function hit(m,b,offset){
+function hit(m,b,offset,point){
   const bull=b.plate&&offset<b.r*.27
   b.lit=m.t+.23
   this.hits++
@@ -90,9 +82,13 @@ function hit(m,b,offset){
   m.me.confirm=m.t+.16
   this.last={end:m.t+1.2,label:bull?'BULLSEYE':b.plate?'PLATE HIT':'VEHICLE HIT',
     distance:Math.round(Math.hypot(dist(m.me,b),eye(m.me)-(b.height??altitude(b)+1)))}
+  if(b.plate&&point){
+    b.strike={x:point.x-b.x,z:point.z-b.height}
+    this.last.vertical=b.strike.z
+  }
 }
 function explosion(m,p,r){
-  if(p.b?.plate)return this.hit(m,p.b,p.offset)
+  if(p.b?.plate)return this.hit(m,p.b,p.offset,p)
   if(p.vehicle?.targetDrone)return this.hit(m,p.vehicle)
   const near=[...this.plates,...m.vehicles.filter(v=>v.targetDrone&&v.hp)]
   let closest
@@ -114,7 +110,7 @@ export function start(selection=defaultKit()){
   const a={human:true,team,role,aa,i:0,name:'You',score:0,kills:0,deaths:0}
   const range={shots:0,hits:0,bulls:0,selection,draw,hud:rangeHud,map:rangeMap,slide,clip,
     gates:[-124,-16,92,200,308].map((y,i)=>({x:X+224,y,z:H+41+i*4,passed:false})),
-    sight,hit,intersection,explosion,plates:layouts.map(([dx,d,r,moving])=>({
+    hit,intersection,explosion,plates:layouts.map(([dx,d,r,moving])=>({
       x:X-100+dx,home:X-100+dx,y:-245+Math.sqrt(d*d-dx*dx),r,moving,d,plate:true,height:H+Math.max(1.58,r+.39),lit:0
     }))}
   const m={range,team,role,aa,me:a,units:[a],t:0,random:Math.random,flags:[],traces:[],
@@ -170,4 +166,4 @@ export function step(m,dt,input){
   // Leave enough room for a full fighter turn on either end of the runway.
   if(!a.hp||Math.abs(a.x-X)>1850||Math.abs(a.y)>2100)r.reset=true
 }
-export const terrain={build,site,field,bank:'78.+max(abs(p.x-'+X+'.)-'+site.w+'.,abs(p.y)-'+site.l+'.)'}
+export const terrain={build,site,field,markings,bank:'78.+max(abs(p.x-'+X+'.)-'+site.w+'.,abs(p.y)-'+site.l+'.)'}

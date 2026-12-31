@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {world} from './src/global/world.js'
+import {presentation} from './src/global/presentation.js'
 import {feedback} from './src/global/feedback.js'
 import * as training from './src/global/training.js'
 import {ground} from './src/global/elevation.js'
@@ -16,8 +17,8 @@ const T=await import(pathToFileURL(process.argv[2]).href)
 const resources=new Set(),released=new Set()
 let renders=0,cleared=0,armed=false
 const peaks={},counts={}
-let target,passes=0
-let cannon
+let target=null,passes=0,resolves=0,multisample=false
+let cannon,checkOrigin=false,originChecks=0,worstError=0
 function track(o){
   if(!o||resources.has(o))return
   resources.add(o)
@@ -33,6 +34,14 @@ const renderer={
   render(scene,camera){
     assert.ok(camera.projectionMatrix.elements.every(Number.isFinite))
     if(camera.isOrthographicCamera){
+      if(!target){
+        assert.ok(multisample)
+        const quad=scene.children[0]
+        assert.ok(quad.material.map.isRenderTargetTexture&&!quad.material.depthTest)
+        track(quad.geometry);track(quad.material)
+        resolves++
+        return
+      }
       passes++
       assert.ok(target?.depthTexture&&scene.overrideMaterial?.isMeshDepthMaterial)
       track(target);track(scene.overrideMaterial)
@@ -43,11 +52,18 @@ const renderer={
       })
       return
     }
-    assert.ok(!target&&!scene.overrideMaterial)
+    if(multisample){
+      assert.ok(target?.samples===4)
+      assert.equal(target.width,this.domElement.width)
+      assert.equal(target.height,this.domElement.height)
+      track(target)
+    }else assert.ok(!target)
+    assert.ok(!scene.overrideMaterial)
     assert.equal(camera.children[0].visible,armed)
     assert.equal(camera.children[1].visible,inCockpit)
     assert.equal(camera.children[2].visible,inStation)
     let flames=0,streaks=0
+    const tips=[],starts=[]
     scene.updateMatrixWorld()
     scene.traverse(o=>{
       if(!o.isMesh)return
@@ -72,7 +88,24 @@ const renderer={
       assert.ok(o.instanceMatrix.array.subarray(0,16*o.count).every(Number.isFinite),o.name)
       if(o.name==='flame')flames+=o.count
       if(o.name==='streak')streaks+=o.count
+      if(checkOrigin&&(o.name==='flame'||o.name==='streak')){
+        for(let i=0;i<o.count;i++){
+          const matrix=new T.Matrix4()
+          o.getMatrixAt(i,matrix)
+          matrix.premultiply(o.matrixWorld)
+          if(o.name==='flame')tips.push(new T.Vector3().setFromMatrixPosition(matrix))
+          // A streak extends along local -Z, so its near face is at +0.5.
+          else starts.push(new T.Vector3(0,0,.5).applyMatrix4(matrix))
+        }
+      }
     })
+    if(checkOrigin){
+      assert.equal(tips.length,1,'One firing weapon in the fixture')
+      const error=Math.min(...starts.map(s=>s.distanceTo(tips[0])))
+      assert.ok(error<.001,'Tracer detached from flash by '+error+' metres')
+      worstError=Math.max(error,worstError)
+      originChecks++
+    }
     if(firing)assert.ok(flames&&streaks,'missing muzzle flash or tracer')
     renders++
   }
@@ -87,7 +120,7 @@ const gauge=new Proxy({},{
     return (...args)=>assert.ok(args.every(n=>typeof n!=='number'||Number.isFinite(n)),String(key))
   }
 })
-function draw(m,third,zoom){
+function draw(m,third,zoom,held=zoom){
   const a=m.me
   const handheld=!a.v||['boat','jeep'].includes(a.v.type)&&a.seat>=2&&(!third||zoom)
   const longScope=a.role===3&&(!a.slot||a.slot===5)||a.role===1&&a.slot===2
@@ -95,7 +128,7 @@ function draw(m,third,zoom){
   inCockpit=a.v?.type==='jet'&&!third
   inStation=!third&&(['tank','gunship','lift'].includes(a.v?.type)||a.v?.type==='jeep'&&a.seat===1)
   const calls=randomCalls
-  arena.draw(m,third,zoom)
+  arena.draw(m,third,held)
   if(inStation){
     if(!zoom)assert.equal(arena.camera.fov,a.v.type==='tank'?a.seat?65:51:a.v.type==='gunship'&&a.seat?47:72)
     stationDisplay(gauge,a,renderer.domElement.width,renderer.domElement.height,m.t)
@@ -202,17 +235,18 @@ for(const team of [0,1]){
   renderer.domElement={width:390,height:844}
 }
 // Near/far reticles must follow actual impacts with the camera pulled
-// behind the vehicle. The periscope always sees them on its optical axis.
+// behind the vehicle. Compare to the actual water contact in both views.
 {
   const m=start(1,0,false,1,undefined,rng,'tank'),a=m.me
   for(const o of [a,a.v])Object.assign(o,{x:875,y:-740,z:0,yaw:0})
   const project=o=>new T.Vector3(o.x,o.z,-o.y).project(arena.camera)
   for(const range of [14,55,340])for(const third of [false,true])for(const zoom of [false,true]){
-    a.pitch=-Math.atan2(eye(a),range)
+    const u=510**2,g=9.81
+    a.pitch=Math.atan((u-Math.sqrt(u*u-g*(g*range**2-2*u*eye(a))))/(g*range))-Math.asin(g*150/u)/2
     draw(m,third,zoom)
     const point=project(reticlePoint(m,a)),actual=project({x:a.x,y:a.y+range,z:0})
     assert.ok(actual.distanceTo(point)*renderer.domElement.height<.5)
-    if(!third)assert.ok(Math.abs(point.y)<1e-5)
+    if(!third)assert.equal(Math.sign(point.y),Math.sign(150-range))
   }
 }
 {
@@ -270,7 +304,89 @@ for(const team of [0,1]){
 }
 arena.dispose()
 assert.equal(cleared,1)
+// The normal game uses the host's canvas. Check the preference, unsupported
+// fallback, resize, restoration on failure and per-map buffer lifetime.
+assert.equal(presentation(T,{capabilities:{isWebGL2:false}}),null)
+renderer.capabilities.maxSamples=4
+assert.equal(presentation(T,renderer,false),null)
+{
+  const previous={},stub={...renderer,domElement:{width:390,height:844}}
+  let buffer,freed=false
+  stub.getRenderTarget=()=>previous
+  stub.setRenderTarget=v=>{buffer=v}
+  stub.render=()=>{
+    assert.equal(buffer.samples,2)
+    buffer.addEventListener('dispose',()=>{freed=true})
+    throw Error('simulated interrupted draw')
+  }
+  const screen=presentation(T,stub,true,true)
+  assert.throws(()=>screen.draw({},{}),/interrupted draw/)
+  assert.equal(buffer,previous)
+  screen.dispose()
+  assert.ok(freed)
+}
+multisample=true
 arena=world({T,renderer},training.terrain)
+{
+  const m=training.start({...training.defaultKit(),station:'jet'})
+  const a=m.me
+  for(const y of [-555,-554,-254]){
+    for(const o of [a,a.v])Object.assign(o,{y,z:335,pitch:-.485})
+    draw(m,true,false)
+    assert.ok(arena.camera.near>=.9)
+    assert.equal(target,null)
+  }
+  draw(m,false,false)
+  assert.equal(arena.camera.near,.055)
+}
+for(const team of [0,1])for(const aa of [false,true]){
+  const m=training.start({...training.defaultKit(),team,role:1,aa})
+  const a=m.me
+  a.slot=2
+  if(!aa)a.pitch=.3
+  m.fx=feedback()
+  renderer.domElement=team?{width:390,height:844}:{width:1280,height:720}
+  for(let i=0;i<48;i++)training.step(m,1/60,{zoom:true})
+  draw(m,false,true)
+  assert.equal(arena.zoom,1)
+  for(let i=0;i<=60;i++){
+    training.step(m,1/60,{fire:i===0,zoom:true})
+    if(i===0)assert.ok(m.shots[0]?.trail?.length,'Live launcher trail')
+    if(![0,1,3,6,18,28,37,46,53,59,60].includes(i))continue
+    draw(m,false,i===60,true)
+    assert.equal(arena.zoom,i===60?1:0)
+  }
+  assert.equal(m.fx.sounds.filter(e=>e.kind==='reload').length,3)
+}
+renderer.domElement={width:1280,height:720}
+// Inspect the uploaded instance transforms, independent of the muzzle map.
+// Exercise the very first segment and the next one after the tail leaves.
+for(const [station,seat,slot,role,mount] of [
+  ['foot',0,0,0],['foot',0,0,1],['foot',0,0,2],['foot',0,0,3],
+  ['foot',0,1,0],['foot',0,1,3],['tank',1],['jeep',1],['boat',1],
+  ['boat',2,0,0],['lift',1],['aa',0,0,0,1],['tank',0,0,0,1],['gunship',1],['jet',0]
+]){
+  const m=training.start({...training.defaultKit(),station,role:role||0})
+  m.random=()=>.5
+  const a=m.me
+  if(seat)board(a,a.v,seat)
+  if(mount)selectMount(a,mount)
+  a.slot=slot||0
+  m.t=1
+  a.yaw+=.117;a.pitch=.132
+  act(m,a,{fire:true},1/60)
+  assert.equal(m.traces.length,1)
+  for(const age of [0,.028]){
+    m.t=a.fired+age
+    checkOrigin=true
+    if(!a.v||station==='boat'||seat&&['jeep','tank','lift'].includes(station)){
+      draw(m,false,false)
+      if(!a.v&&role!==3||station==='boat'||['jeep','tank'].includes(station))draw(m,false,true)
+    }
+    if(a.v)draw(m,true,false)
+    checkOrigin=false
+  }
+}
 for(const [station] of training.stations){
   const m=training.start({...training.defaultKit(),station})
   m.fx=feedback()
@@ -287,6 +403,9 @@ for(const [station] of training.stations){
 }
 arena.dispose()
 assert.equal(cleared,2)
+assert.ok(resolves>=100&&!target)
+console.log(resolves,'multisample resolves, flight depth, launcher swaps and AA fallback passed')
 assert.equal(released.size,resources.size,'Game-owned GPU resources must be disposed')
 console.log('Global Action ·',renders,'view checks and',released.size,'resource disposals passed')
 console.log('Dynamic peaks',peaks)
+console.log(originChecks,'muzzle checks, worst alignment error', (worstError*1000).toFixed(3),'mm')

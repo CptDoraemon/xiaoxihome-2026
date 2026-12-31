@@ -43,6 +43,14 @@ export function coast(p){
 }
 export const deck=p=>Math.abs(p.x-carrier.x)<145&&Math.abs(p.y-carrier.y)<33
 export const classes=['Assault','Engineer','Support','Recon']
+// The tube swap occupies the existing one-second interval between shots.
+// Store it on the slot so changing weapons cannot restart it or add ammo.
+export const launcherSeconds=1
+export function launcherPhase(a,t){
+  if(a.role!==1||a.slot!==2)return null
+  const end=a.ammo[2].ready
+  return end>t+1e-8?clamp(1-(end-t)/launcherSeconds,0,1):null
+}
 export const roster=[0,1,2,3,0,1,0,3,0,1,2,3,0,1,2,0,0,1,2,3,0,1,2,3,0,1,2,3,0,1,0,0]
 export const weapons=[
   ['M4A1',25,18,50,150,700,30,2.3,6],['QBZ-97',26,19,50,150,650,30,2.5,6],

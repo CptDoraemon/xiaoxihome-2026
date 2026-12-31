@@ -63,7 +63,7 @@ function commander(p,v,t,bodyYaw,color,near){
         for(let j=0;j<5;j++)p.tube(-.29+j*.054,.082,.109,.039,.039,.149,brass,0,half)
         for(const y of [.47,.59,.71,1.44])p.tube(0,y-slide,0,.116,.116,.072,iron,0,half)
       }
-      if(gunner?.firedWeapon==='HMG')flash(p,0,1.49-slide,0,1.61,age,gunner.fired)
+      if(gunner?.firedWeapon==='HMG')flash(p,0,1.49-slide,0,1.61,age,gunner)
     })
   })
 }
@@ -135,8 +135,8 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
       for(const y of [1.22,2.56,3.27,4.835])tube(0,y-recoil,0,.322,.322,.066,iron,0,half)
       box(0,5.173-recoil,.172,.155,.167,.076,paint)
     }
-    if(fired==='Cannon')flash(p,0,5.34-recoil,0,5.34,age,driver.fired)
-    if(fired==='Coax')flash(p,-.328,1.35,0,1.31,age,driver.fired)
+    if(fired==='Cannon')flash(p,0,5.34-recoil,0,5.34,age,driver)
+    if(fired==='Coax')flash(p,-.328,1.35,0,1.31,age,driver)
   })
 }
 

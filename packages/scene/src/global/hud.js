@@ -1,4 +1,4 @@
-import {road,carrier,dist,rules,classes} from './config.js'
+import {road,carrier,dist,rules,classes,launcherPhase} from './config.js'
 import {fleet,guns,crew,pendingPad} from './vehicles.js'
 import {weapon,reticlePoint} from './combat.js'
 import {surface as groundLevel,altitude} from './elevation.js'
@@ -213,8 +213,9 @@ export function hud(canvas,m,big,third,camera,T,zoom){
   const jet=v?.type==='jet'
   let crossX=x,crossY=y
   const vec=new T.Vector3()
-  const bomb=jet&&weapon(a)==='Bomb'
-  if(v&&(third&&!sight||bomb)&&weapon(a)){
+  const name=weapon(a),bomb=jet&&name==='Bomb'
+  const dropCue=!third&&(name==='Cannon'||name==='Rockets')
+  if(v&&(third&&!sight||bomb||dropCue)&&name){
     const point=reticlePoint(m,a)
     vec.set(point.x,point.z,-point.y).project(camera)
     if(vec.z<=1&&Number.isFinite(vec.x+vec.y)){
@@ -224,6 +225,16 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     if(!bomb&&point.vehicle&&Math.hypot(dist(a,point),point.z-altitude(a))<10){
       fill(c,crossX-58,crossY-39,116,19)
       label(c,'LINE BLOCKED',crossX,crossY-29,gold,11)
+    }
+    // Preserve the fixed periscope markings. A small hollow circle indicates
+    // an impact far enough off that axis to matter, especially at high zoom.
+    if(dropCue){
+      if(Math.hypot(crossX-x,crossY-y)>5&&Math.abs(vec.y)<.65){
+        c.save();c.strokeStyle='#98fbd3';c.lineWidth=1.5
+        c.beginPath();c.arc(crossX,crossY,4,0,Math.PI*2);c.stroke()
+        c.restore()
+      }
+      crossX=x;crossY=y
     }
     if(bomb){
       const outside=vec.z>1||Math.abs(vec.x)>.94||Math.abs(vec.y)>.91
@@ -304,7 +315,8 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     c.restore()
   }
   const seeker=['FIM-92','QW-2','SAM'].includes(weapon(a))
-  if(seeker&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
+  const cycle=handheld(a)?launcherPhase(a,t):null
+  if(seeker&&cycle===null&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
   const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold Space to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! X Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · E to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
   if(warn){fill(c,x-120,y-68,240,28);label(c,warn,x,y-54,gold)}
   const item=a.ammo[a.slot],ammo=guns(a)?v.ammo[weapon(a)]??'∞':item.left===Infinity?'∞':item.left+(item.gun?' / '+item.reserve:'')
@@ -337,7 +349,11 @@ export function hud(canvas,m,big,third,camera,T,zoom){
   }
   fill(c,bx,h-106,w-bx-12,94)
   label(c,v?fleet[v.type][v.model]+'   '+v.seats.map((b,i)=>b===a?'◆':b?'●':'○').join(' '):classes[a.role]+'  /  '+(a.slot+1),bx+14,h-86,white,13,'left')
-  label(c,a.reload?'Reloading':weapon(a)||'Driver',bx+14,h-60,gold,15,'left')
+  label(c,a.reload||cycle!==null?'Reloading':weapon(a)||'Driver',bx+14,h-60,gold,15,'left')
+  if(cycle!==null){
+    fill(c,bx+14,h-46,w-bx-40,3,'#435963')
+    fill(c,bx+14,h-46,(w-bx-40)*cycle,3,gold)
+  }
   label(c,weapon(a)?String(ammo):'',w-24,h-60,white,16,'right')
   const hp=Math.ceil(v?v.hp:a.hp)
   fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')

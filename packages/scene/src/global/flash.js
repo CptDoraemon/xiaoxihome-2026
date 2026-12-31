@@ -49,9 +49,9 @@ export function flashMaterial(T){
   })
 }
 
-export function flash(p,x,y,z,size,age,fired){
+export function flash(p,x,y,z,size,age,source){
   if(!(age>=0&&age<.083))return
   const t=age/.083,k=1-t
-  p.flame(x,y+size*.042,z,size,size,size,{t,phase:11*Math.sin(fired*279.4)})
+  p.flame(x,y+size*.042,z,size,size,size,{t,phase:11*Math.sin(source.fired*279.4),source})
   p.glow(x,y+size*.112,z,.44*size*k,.85*size*k,.44*size*k,0xff7622)
 }

@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Mobile homepage and Global Action release · User requested publication after f89eda3. The phone loader moves up and the introduction stays at the bottom. The map selector, standalone range and air defense update ship together. See plans/global-action.md. Production build, --built, check-training, 535 views / 150 disposals, Hankou and IAB round trip passed. Verify index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js on xiaoxihome.com after push.
+Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. User requested the next release with drop, MSAA, range markings, launcher reloads and mouse lock recovery. Production build, IAB and scene tests passed. Verify index-COm6woug.js, game-CdrS_oPG.js and training-Bf2xX6ZZ.js after push, then start the non-balance improvements. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1466,3 +1466,9 @@ Append implementation results, browser observations, test coverage and the next 
 ## Mobile loader and Global Action release
 
 - Rebuilt the multiplayer handoff and production assets for the requested release. Verified that only Wuhan can request the game (77.46 kB gzip), and only the map picker can request the range (6.84 kB gzip). The existing Wuhan chunk size warning remains.
+
+## Global Action · ballistics, airfield rendering, launchers and input
+
+- Replaced straight gun rays with a sighted curve for hit tests and tracers. Aligned near trails to the firing models. Corrected projectile prediction, introduced map-local MSAA, merged the range ground and markings, and added engineer tube swaps and mouse lock recovery.
+- IAB verified runway continuity from 335 m, four tube models, live FIM-92 and SRAW shots, denied lock recovery and zero range resources at Maps. Fixed a projectile trail time reference caught while firing. Automated checks now fire all four launchers through the renderer.
+- Production assets keep the game (79.59 kB gzip) and range (7.31 kB gzip) lazy. City, Hankou, training, built import checks, 643 view checks, 153 disposals and 56 muzzle alignments passed. No balance batch.

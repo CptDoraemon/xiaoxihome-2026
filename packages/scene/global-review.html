@@ -9,7 +9,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 import {studio} from './src/studio.js'
 import {computer} from './src/hankou/desktop.js'
-const renderer=new T.WebGLRenderer({antialias:true})
+const renderer=new T.WebGLRenderer({antialias:false})
 document.body.prepend(renderer.domElement)
 const resize=()=>renderer.setSize(innerWidth,innerHeight)
 resize();addEventListener('resize',resize)

@@ -1,5 +1,9 @@
 # 3D scene interface
 
+Global Action rendering and input · The Wuhan computer passes the current AA preference to the lazy game. Active maps own their multisample target and resolve pass. They release both on exit and use direct rendering if AA is disabled or unsupported. The range draws runway markings on the ground surface. The English HUD indicates mouse lock recovery and engineer launcher reloading. No public host API or dependency changes.
+
+Global Action ballistics · Firearms test the shot against a curved path. The renderer reads muzzle positions from the existing flash instances and uses them for the near tracer. Tank and rocket sights can show the predicted impact offset. The range reports vertical misses relative to the bullseye. No host changes.
+
 Mobile loading · The homepage positions the scene's loading status and progress bar at the top on phones, with space for the safe area. The introduction, actions and gradient stay at the bottom. Desktop and standalone scene layouts are unchanged.
 
 Global Action maps and air defense · The Wuhan desktop still loads the game on demand. Its English map selector starts Wake Island or dynamically imports Training Range. Returning to Maps releases the active world. Training uses the existing renderer and simulation clock. Engineer tracking, SAM and CIWS are game-local. The model review page stays outside the production build. No host API or dependency change.

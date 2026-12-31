@@ -1,9 +1,9 @@
-import {dist,clamp,angle,bearing,nearest} from './config.js'
+import {dist,clamp,angle,bearing,nearest,launcherSeconds} from './config.js'
 import {hurt,revive} from './rules.js'
 import {guns,destroy,crew} from './vehicles.js'
 import {blocked} from './terrain.js'
 import {altitude,surface} from './elevation.js'
-import {seatPosition,eye,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
+import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
 
 export {eye}
@@ -49,26 +49,35 @@ export function reticlePoint(m,a){
     const kind=name in blasts||missile(name)?name:a.role?'at':'gl'
     return landingPoint(m,launch(a,kind,null,m.t))
   }
-  const hit=aim(m,a,false,850)
-  return lineOfFire(m,a,a.yaw,a.pitch,hit,!guns(a)&&!a.slot&&a.role===3).point
+  return resolveBullet(m,a,name,a.yaw,a.pitch,true).point
 }
-export function aim(m,a,onlyAir=false,range=450,yaw=a.yaw,pitch=a.pitch){
-  const origin=seatPosition(a),start=eye(a)
+function resolveBullet(m,a,name,yaw,pitch,predict=false){
+  const path=gunPath(a,name,yaw,pitch)
+  const hit=aim(m,a,false,path.distance,path)
+  if(hit||predict||m.traces)return lineOfFire(m,path,hit)
+}
+// Spotting, knife reach and missile seekers use line of sight. Only gunfire
+// samples target heights along the arc, with one final test for cover.
+export function aim(m,a,onlyAir=false,range=450,path){
+  const origin=path?.from??seatPosition(a),start=path?.from.z??eye(a)
+  const sx=path?.dx??Math.sin(a.yaw),sy=path?.dy??Math.cos(a.yaw)
+  const rise=path?(path.end.z-start)/path.distance:Math.tan(a.pitch)
+  const fall=path?path.drop/(path.distance*path.distance):0
   let target
   function check(b,r,h){
     const dx=b.x-origin.x,dy=b.y-origin.y
-    const along=dx*Math.sin(yaw)+dy*Math.cos(yaw)
-    if(along<0||along>range||Math.abs(dx*Math.cos(yaw)-dy*Math.sin(yaw))>r)return
-    const end=start+Math.tan(pitch)*along,z=end-altitude(b)
-    if(z<-.2||z>h||blocked(origin,b,m.items,start,end,m.range))return
+    const along=dx*sx+dy*sy
+    if(along<0||along>range||Math.abs(dx*sy-dy*sx)>r)return
+    const end=start+along*(rise-fall*along),z=end-altitude(b)
+    if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.range))return
     range=along;target={b,z,d:along}
   }
   if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
   for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null))check(v,onlyAir?10:v.air?4:1.9,onlyAir?10:v.air?5:2.3)
   if(m.range&&onlyAir)for(const v of m.vehicles)if(v.hp&&v.air&&v.targetDrone)check(v,10,10)
-  if(m.range&&!onlyAir){
-    const plate=m.range.sight(m,a,yaw,pitch,range)
-    if(plate)return plate
+  if(m.range&&path){
+    const p=m.range.intersection(path.from,path.end,range/path.distance,path.drop)
+    if(p)return {b:p.b,d:dist(origin,p),offset:p.offset}
   }
   return target
 }
@@ -107,7 +116,7 @@ export function act(m,a,input,dt){
   }
   const ciws=name==='CIWS'
   const ready=ciws?Math.max(a.v.ciwsReady,a.v.vent):name==='SAM'?a.v.samReady:a.next
-  if(!input.fire||!name||a.reload||m.t+1e-8<ready||!mounted&&m.t<w.ready)return
+  if(!input.fire||!name||a.reload||m.t+1e-8<ready||!mounted&&m.t+1e-8<w.ready)return
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
   const slot=mounted?-1:a.slot
   if(slot===4||slot===5){
@@ -176,24 +185,28 @@ export function act(m,a,input,dt){
     const kind=slot===3?(a.role===3?'smoke':'frag'):slot===2&&!lock?(a.role?'at':'gl'):name
     m.shots.push(launch(a,kind,lock,m.t))
     a.next=m.t+(name==='Cannon'?4:name==='Rockets'?.18:1)
+    if(slot===2&&a.role===1&&w.left){
+      w.ready=a.next=m.t+launcherSeconds
+      if(a.human)m.fx?.reload(a,launcherSeconds)
+    }
     return
   }
   const g=mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
   a.next=m.t+60/g[5]
-  const sniper=!mounted&&!slot&&a.role===3
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
   const yaw=a.yaw+(m.random()-.5)*spread,pitch=a.pitch+(m.random()-.5)*spread
-  const hit=aim(m,a,false,850,yaw,pitch)
-  traceShot(m,a,yaw,pitch,hit,sniper)
+  const line=resolveBullet(m,a,name,yaw,pitch)
+  if(!line)return
+  traceShot(m,a,line)
+  const hit=line.hit
   if(!hit)return
-  const {b,d,z}=hit
+  const {b,d,z:h}=hit
   if(m.range){
-    if(b.plate){m.range.hit(m,b,hit.offset);return}
+    if(b.plate){m.range.hit(m,b,hit.offset,line.point);return}
     if(b.targetDrone)m.range.hit(m,b)
   }
   if(b.seats){armor(m,b,a,name);return}
-  const h=z-(sniper?4.9*(d/650)**2:0)
-  if(h<0)return
+  const sniper=!mounted&&!slot&&a.role===3
   const head=h>eye(b)-altitude(b)-.12
   const amount=g[1]+(g[2]-g[1])*clamp((d-g[3])/(g[4]-g[3]),0,1)
   hurt(m,b,a,amount*(head?(sniper?2.5:2):h<.65?.85:1),head)
@@ -219,7 +232,7 @@ export function effects(m,dt){
       p.trail.push(old)
       if(p.trail.length>6)p.trail.shift()
     }
-    p.x+=dt*p.vx;p.y+=dt*p.vy;p.vz-=dt*p.g;p.z+=dt*p.vz
+    p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*(p.vz-.5*dt*p.g);p.vz-=dt*p.g
     const floor=surface(p)
     if(p.thrown&&p.z<=floor){p.z=floor;p.vz=p.vx=p.vy=0}
     if(p.thrown&&m.t<p.end)return true
@@ -231,7 +244,7 @@ export function effects(m,dt){
       // debris and audio stay on the struck side, at the actual hit height.
       p.x=v?v.x:impact.x;p.y=v?v.y:impact.y;p.z=v?altitude(v):impact.z
     }
-    if(p.kind!=='gl'||m.t-p.start>=10/190)blast(m,p,impact||p)
+    if(p.kind!=='gl'||m.t>=p.armed)blast(m,p,impact||p)
     return false
   })
   for(const p of m.items){

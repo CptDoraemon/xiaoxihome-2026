@@ -1,4 +1,4 @@
-import {dist,deck,carrier} from './config.js'
+import {dist,deck,carrier,launcherPhase} from './config.js'
 import {eye} from './combat.js'
 import {geometry,frame} from './geometry.js'
 import {pacific} from './pacific.js'
@@ -13,6 +13,7 @@ import {stationModel} from './stations.js'
 import {zoomLens,handheld} from './optics.js'
 import {battlefield,wash} from './battle-art.js'
 import {daylight} from './shadows.js'
+import {presentation} from './presentation.js'
 import {placed,prop} from './equipment.js'
 
 const steel=0x667e84,white=0xfff9dd,gold=0xffbd41
@@ -26,7 +27,7 @@ function groundAt(o){
   if(Math.abs(o.x-100)<166&&Math.abs(o.y+350)<17)return surface(o)+.239
   return surface(o)+.058
 }
-export function world({T,renderer,reduced},range){
+export function world({T,renderer,reduced,antialias,touch},range){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,3900)
   scene.add(camera)
   scene.fog=new T.FogExp2(0xccebf4,.00105)
@@ -34,6 +35,7 @@ export function world({T,renderer,reduced},range){
   sun.position.set(-620,690,370)
   scene.add(sun,new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76))
   const day=daylight(T,renderer,scene,sun)
+  const output=presentation(T,renderer,antialias,touch)
   const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea.tile,day)
   geo.fixed(range?range.build:island)
   const parts=geo.batch(scene,{box:6500,tube:1550,oval:1500,hull:640,armour:26,cabin:18,glazing:10,cone:110,wing:6,glow:600,streak:760,flame:72,shade:144,puff:580,ripple:64},true)
@@ -50,11 +52,14 @@ export function world({T,renderer,reduced},range){
   }
   function draw(m,chase,held,dt=1){
     const me=m.me,v=me.v,t=m.t
-    const view=lens.update(me,chase,held,dt)
+    const cycling=handheld(me)&&launcherPhase(me,t)!==null
+    const view=lens.update(me,chase,held,dt,cycling)
     const {third}=view
     zoom=view.zoom
     camera.aspect=renderer.domElement.width/renderer.domElement.height
     camera.fov=view.fov
+    // A chase camera at altitude can reserve far more precision for terrain.
+    camera.near=third&&v?.air?Math.min(1,.055+v.z*.006):.055
     camera.updateProjectionMatrix()
     const bank=v?.air&&!me.seat?(third?v.chaseRoll:v.roll):0
     camera.rotation.set(me.pitch,-me.yaw,-bank,'YXZ')
@@ -74,7 +79,7 @@ export function world({T,renderer,reduced},range){
       // Move a passenger above the crew, then lower to the seat as the
       // weapon comes up. The saved camera choice survives aiming.
       const length=v.type==='boat'?boatArm(origin):13
-      const pull=Math.max(0,1-zoom/.78)
+      const pull=Math.max(0,1-view.seatZoom/.78)
       camera.translateZ(length*pull*pull)
       camera.position.y+=(2.7+length*.085)*pull
       camera.rotation.x-=Math.atan2(2.24,length)*pull
@@ -190,16 +195,17 @@ export function world({T,renderer,reduced},range){
       }else placed(parts,p,dist(me,p)<56)
     }
     if(m.fx)battlefield(parts,m)
-    const barrel=weapon(me,t,zoom,third,dt)
-    trails(parts,m,barrel)
+    weapon(me,t,zoom,third,dt)
     instruments(v,third,me.seat)
     station(me,t,third)
+    trails(parts,m,geo.muzzles)
     geo.end()
     day?.render(camera,m)
-    renderer.render(scene,camera)
+    if(output)output.draw(scene,camera)
+    else renderer.render(scene,camera)
     return view
   }
-  return {draw,camera,shadowStats:day?.stats,get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
-    day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
+  return {draw,camera,shadowStats:day?.stats,get samples(){return output?.samples||0},get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
+    output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}
 }

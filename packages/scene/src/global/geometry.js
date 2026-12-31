@@ -194,6 +194,9 @@ export function geometry(T,scene,tile,day){
       }`
   })
   const temp=new T.Object3D(),tint=new T.Color(),meshes=[],moving=[]
+  // Resolve the exact same transform as the flash, after the gun's pose,
+  // turret joints, recoil and any camera-local scaling have been applied.
+  const muzzles=new Map(),tip=new T.Vector3()
   function batch(parent,capacities,dynamic){
     const parts={}
     const pose=new T.Matrix4(),origin=new T.Matrix4(),angles=new T.Euler()
@@ -238,7 +241,16 @@ export function geometry(T,scene,tile,day){
         temp.updateMatrix()
         if(local)temp.matrix.premultiply(pose)
         mesh.setMatrixAt(mesh.count,temp.matrix)
-        if(key==='flame')mesh.setColorAt(mesh.count,tint.setRGB(color.t,color.phase,0))
+        if(key==='flame'){
+          mesh.setColorAt(mesh.count,tint.setRGB(color.t,color.phase,0))
+          if(color.source){
+            // Use the uploaded float32 position, including at distant map
+            // coordinates where it differs slightly from the CPU matrix.
+            tip.fromArray(mesh.instanceMatrix.array,16*mesh.count+12)
+            if(parent!==scene)parent.localToWorld(tip)
+            muzzles.set(color.source,{x:tip.x,y:-tip.z,z:tip.y})
+          }
+        }
         else if(key!=='shade')mesh.setColorAt(mesh.count,tint.set(color))
         mesh.count++
       }
@@ -269,8 +281,8 @@ export function geometry(T,scene,tile,day){
   }
   const materials={shade:shadow,leaf:foliage,glow,streak,flame,glazing,...particles(T,tile)}
   return {
-    batch,fixed,
-    begin(){for(const m of moving)m.count=0},
+    batch,fixed,muzzles,
+    begin(){muzzles.clear();for(const m of moving)m.count=0},
     end(){
       for(const m of moving){
         m.visible=m.count>0

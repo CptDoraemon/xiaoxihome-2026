@@ -161,7 +161,7 @@ function mounted(p,a,t,wide,reduced){
     tube(-x,d-.126,h,.029,.029,.025,0xf3c16d,0,half)
     box(-x,d-.027,h,.032,.044,.031,iron)
   }
-  flash(p,0,1.986,z,reduced?.31:.715,age,a.fired)
+  flash(p,0,1.951,z,reduced?.31:.715,age,a)
 }
 export function stationModel(T,camera,geo,reduced){
   const root=new T.Group()

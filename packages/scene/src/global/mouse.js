@@ -19,29 +19,62 @@ export function mouseButtons(screen,on,active,secondary){
 
 // Pointer lock in a shadow tree is retargeted to its host on the document.
 // Like Hankou, use a single input stream even if both event types arrive.
-export function mouseLook(screen,shadow,on,look,pause){
+export function mouseLook(screen,shadow,on,look,pause,notice=()=>{}){
   const doc=screen.ownerDocument
   const ownsLock=()=>shadow.pointerLockElement===screen||doc.pointerLockElement===screen
-  let locked=false,fallback=false
+  let locked=false,pending=null,waiting=false,limited=false
+  function message(text='',wait=false){
+    waiting=wait
+    notice(text)
+  }
+  // A countdown can't supply the user gesture required for pointer lock.
+  function prompt(){
+    if(locked||pending)return
+    if(screen.requestPointerLock)message('Click to lock mouse',true)
+    else message('Mouse lock unavailable')
+  }
   function release(){
-    locked=false
+    pending=null
+    locked=limited=false
+    message()
     if(ownsLock())doc.exitPointerLock()
   }
-  function request(){
-    if(locked||fallback||!screen.requestPointerLock)return
-    try{screen.requestPointerLock()?.catch(()=>{fallback=true})}
-    catch{fallback=true}
+  function failed(attempt){
+    if(!attempt||pending!==attempt)return
+    pending=null
+    limited=attempt.retry
+    if(limited)message('Mouse unlocked · Press L to retry')
+    else prompt()
+  }
+  function request(retry=false){
+    if(locked||pending||screen.hidden)return
+    if(!screen.requestPointerLock){prompt();return}
+    const attempt=pending={retry}
+    message('',waiting)
+    try{screen.requestPointerLock()?.catch(()=>failed(attempt))}
+    catch{failed(attempt)}
+  }
+  function press(){
+    // Consume the lock prompt, including a second button while it is pending.
+    if(waiting){request(true);return false}
+    // A real mouse may be connected after starting on a touch device.
+    if(!limited&&!locked&&!pending&&screen.requestPointerLock)request(true)
+    return true
   }
   on(doc,'pointerlockchange',()=>{
     const wasLocked=locked
     locked=ownsLock()
-    if(locked&&screen.hidden)release()
-    else if(wasLocked&&!locked)pause()
+    if(locked){
+      pending=null
+      limited=false
+      if(screen.hidden)release()
+      else message()
+    }else if(wasLocked)pause()
   })
-  on(doc,'pointerlockerror',()=>{fallback=true})
+  on(doc,'pointerlockerror',()=>failed(pending))
   on(doc,'mousemove',e=>{if(locked)look(e)})
   on(screen,'pointermove',e=>{
-    if(!locked&&e.pointerType==='mouse')look(e)
+    if(!locked&&!waiting&&e.pointerType==='mouse')look(e)
   })
-  return {request,release}
+  return {request,release,prompt,press}
 }

@@ -2,9 +2,27 @@ import {rangeSite,dist} from './config.js'
 import {altitude} from './elevation.js'
 import {eye} from './ballistics.js'
 import {walls} from './training-cover.js'
-const {x:X,height:H,w,l}=rangeSite
+const {x:X,height:H}=rangeSite
 const steel=0x425563,ink=0x192e39,red=0xc14227,orange=0xff9f36,sand=0xd5ba85,ivory=0xffefce
 const half=Math.PI/2
+// One depth surface for soil, asphalt and paint. Integrating the width of
+// each line across a pixel keeps even distant stripes from blinking on/off.
+export const markings=`
+  float band(float d,float r,float pixel){
+    return clamp((r+pixel-abs(d))/(2.*pixel),0.,min(1.,r/pixel));
+  }
+  float rectMask(vec2 v,vec2 r,vec2 pixel){
+    return band(v.x,r.x,pixel.x)*band(v.y,r.y,pixel.y);
+  }
+  float repeatDist(float x,float spacing){
+    return abs(mod(x+spacing*.5,spacing)-spacing*.5);
+  }
+  void paintLane(inout vec3 col,vec2 uv,vec2 r,vec2 pixel,vec3 asphalt){
+    float edge=band(abs(uv.x)-r.x+.54,.115,pixel.x);
+    vec3 road=mix(asphalt,vec3(1.,.86,.62),edge);
+    col=mix(col,road,rectMask(uv,r,pixel));
+  }
+`
 // Reuse the Pacific noise tile for compacted dirt and scrub on this island.
 export const field=`
   vec2 local=p-vec2(${X}.0,0.);
@@ -17,34 +35,40 @@ export const field=`
   col=mix(dry,scrub,scrubCoverage*(1.-.84*cleared));
   col*=.96+.14*rough+.17*detail+.114*(noiseAt(local*.56)-.5);
   float tyre=abs(abs(local.x-55.)-1.55);
-  col*=.99-.25*(1.-smoothstep(.23,.57,tyre+rough*.21));
-  col=mix(col,sand,smoothstep(66.,78.,d+rough*3.));`
+  col=mix(col,sand,smoothstep(66.,78.,d+rough*3.));
+  vec3 whitePaint=vec3(1.,.86,.62);
+  vec2 uv=local-vec2(224.,0.);
+  paintLane(col,uv,vec2(24.,405.),footprint,vec3(.044,.061,.082));
+  paintLane(col,local-vec2(55.,-2.),vec2(7.5,310.),footprint,vec3(.177,.153,.098));
+  paintLane(col,local-vec2(92.,-7.),vec2(5.5,312.),footprint,vec3(.175,.145,.077));
+  col*=1.-.22*band(tyre,.34,footprint.x)*band(local.y+2.,310.,footprint.y);
+  float dash=rectMask(vec2(uv.x,repeatDist(uv.y,20.)),vec2(.305,4.5),footprint);
+  dash*=band(uv.y,385.,footprint.y);
+  float threshold=band(abs(uv.y)-361.,14.5,footprint.y)*band(uv.x,18.2,footprint.x);
+  float stripes=band(repeatDist(uv.x,2.9),.68,min(footprint.x,1.45));
+  stripes=mix(stripes,.469,smoothstep(.68,1.45,footprint.x));
+  col=mix(col,whitePaint,max(dash,threshold*stripes));
+  vec2 pad=vec2(local.x-131.,abs(local.y+315.)-26.);
+  float radius=length(pad),px=max(footprint.x,footprint.y);
+  float ring=band(radius-15.,.5,px);
+  float letter=max(rectMask(vec2(abs(pad.x)-5.,pad.y),vec2(.95,7.5),footprint),
+                   rectMask(pad,vec2(5.,.9),footprint));
+  col=mix(col,mix(vec3(.054,.091,.125),whitePaint,max(ring,letter)),band(radius,22.5,px));
+  vec2 line=local+vec2(100.,245.);
+  col=mix(col,vec3(.225,.208,.142),rectMask(line+vec2(0.,4.),vec2(45.,7.5),footprint));
+  col=mix(col,vec3(1.,.347,.036),rectMask(line-vec2(0.,3.),vec2(45.,.14),footprint));
+  float along=min(min(abs(line.y-25.),abs(line.y-50.)),min(abs(line.y-75.),abs(line.y-100.)));
+  along=min(along,min(abs(line.y-200.),abs(line.y-300.)));
+  float ticks=band(repeatDist(line.x,10.),.084,footprint.x)*band(along,.875,footprint.y);
+  col=mix(col,whitePaint,max(ticks,band(along,.119,footprint.y))*band(line.x,52.5,footprint.x));`
 export function build(p){
   const box=(x,y,z,...args)=>p.box(X+x,y,H+z,...args)
   const tube=(x,y,z,...args)=>p.tube(X+x,y,H+z,...args)
-  // A separate rectangular island, with a dry range, hardstand and sea lane.
-  box(0,0,-2.04,w*2,l*2,4,0xad986a)
-  function lane(x,y,width,length,color){
-    box(x,y,-.042,width,length,.09,color)
-    for(const s of [-1,1])box(x+s*(width/2-.54),y,.023,.23,length,.038,ivory)
-  }
-  lane(224,0,48,810,0x394651)
-  lane(55,-2,15,620,0x756d58)
-  lane(92,-7,11,624,0x74684e)
   for(let i=-19;i<=19;i++){
-    box(224,i*20,.031,.61,9,.032,ivory)
     for(const s of [-1,1]){
       box(224+24*s,i*20,.17,.8,.76,.29,orange)
       box(55+9*s,i*14,.39,1,.92,.82,i%2?red:ivory)
     }
-  }
-  for(let i=-6;i<=6;i++)for(const s of [-1,1])box(224+i*2.9,361*s,.028,1.36,29,.031,ivory)
-  for(const y of [-289,-341]){
-    tube(131,y,-.072,45,45,.15,steel)
-    tube(131,y,.019,31,31,.024,ivory)
-    tube(131,y,.032,29,29,.02,steel)
-    for(const s of [-1,1])box(131+s*5,y,.064,1.9,15,.032,ivory)
-    box(131,y,.064,10,1.8,.032,ivory)
   }
   for(const {kind,x,y,width,length,h,color} of walls){
     box(x,y,h/2,width,length,h,color)
@@ -65,12 +89,6 @@ export function build(p){
     box(x+1.42,y,21,3,.09,1.24,orange)
   }
   for(const s of [-1,1]){
-    for(let i=-2;i<=2;i++){
-      if(s<0){
-        box(-100+i*18,-249,-.027,17.85,15,.101,0x837e68)
-        box(-100+i*18,-242,.039,17.87,.28,.025,orange)
-      }
-    }
     if(s<0){
       box(-100,-248,4.1,91,15,.46,steel)
       box(-100,-240.4,3.98,91,.28,.37,orange)
@@ -87,12 +105,6 @@ export function build(p){
       tube(-348+s*18,y,-1.44,.136,.136,1.7,steel)
       box(-348+s*18,y,-.61,.44,.44,.37,orange)
     }
-  }
-  // Concentric firing distances and an earthen backstop.
-  for(const d of [25,50,75,100,200,300]){
-    const y=-245+d
-    box(-100,y,-.011,105,.237,.061,ivory)
-    for(let j=-5;j<=5;j++)box(-100+j*10,y,.007,.167,1.75,.041,ivory)
   }
   for(let i=-8;i<=8;i++)p.hull(X-100+i*10,81,H+3.9,13,13,10,0x8b694c)
   for(let i=0;i<68;i++){
@@ -121,6 +133,11 @@ export function draw(p,m){
       p.tube(x,y-.027*i,z,size,size,.034,hot?i%2?0x138a75:0x8affcf:color,0,half)
     }
     if(hot)p.glow(x,y-.22,z,r,r*.58,r,0x65ffcc)
+    if(b.strike){
+      const mx=x+b.strike.x,mz=z+b.strike.z
+      p.tube(mx,y-.185,mz,r*.19,r*.19,.032,ink,0,half)
+      p.tube(mx,y-.208,mz,r*.125,r*.125,.024,0x52ffdf,0,half)
+    }
     if(b.moving)p.box(b.home,y,H+.063,11,.56,.132,steel)
   }
 }
@@ -179,10 +196,14 @@ export function rangeHud(c,m,w,h,camera,T,mini){
     text(c,'B    Change station',24,h-mini-58,mint,13,'left')
     text(c,'T    Reset & refill',24,h-mini-36,'white',13,'left')
   }
+  const reportY=pilot?148:80
   if(r.last?.end>m.t){
-    const y=h*.5+Math.min(h*.086,57)
-    rect(c,w/2-99,y-12,198,24)
-    text(c,r.last.label+'   /   '+r.last.distance+' m',w/2,y,mint,13)
+    // Keep the sight, muzzle and the first part of the tracer visible.
+    const dz=r.last.vertical
+    const correction=Math.abs(dz)>=.05?'   /   '+Math.abs(dz).toFixed(1)+' m '+(dz<0?'LOW':'HIGH'):''
+    const width=correction?280:198
+    rect(c,w/2-width/2,reportY-12,width,24)
+    text(c,r.last.label+'   /   '+r.last.distance+' m'+correction,w/2,reportY,mint,13)
   }
   if(Math.abs(a.x-X)>1500||Math.abs(a.y)>1650)text(c,'RETURN TO RANGE',w/2,h*.32,gold,15)
   const v=new T.Vector3(),labels=[]
@@ -203,6 +224,7 @@ export function rangeHud(c,m,w,h,camera,T,mini){
     const width=b.moving?65:49
     while(labels.some(q=>Math.abs(q.x-x)<(q.width+width)/2+5&&Math.abs(q.y-y)<22))y-=23
     if(y<(pilot?119:74)||x<width/2||x>w-width/2||top-y>100)continue
+    if(r.last?.end>m.t&&Math.abs(x-w/2)<168&&Math.abs(y-reportY)<24)continue
     labels.push({x,y,width})
     if(top-y>24)rect(c,x,y+10,1,top-y-13,'#eef3d994')
     rect(c,x-width*.5,y-10,width,19)

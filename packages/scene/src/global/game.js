@@ -22,6 +22,7 @@ export function openGame(api){
   shadow.innerHTML=`<style>${css}</style><main lang="en">
     ${mapSelect()}
     <div id="screen" tabindex="0"></div><canvas id="hud"></canvas>
+    <div id="mouseHint" role="status" hidden></div>
     <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyB" hidden>Station</button><button data-key="KeyE">Enter / exit</button><button data-key="KeyR">Reload</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
     <button id="pause" hidden>Ⅱ</button>
     <section id="menu" hidden>
@@ -50,11 +51,15 @@ export function openGame(api){
   let training,selection
   const keys=new Set()
   let bank=0,tilt=0
-  const mouse=mouseLook(screen,shadow,on,look,pause)
+  const hint=$('#mouseHint')
+  const mouse=mouseLook(screen,shadow,on,look,pause,text=>{
+    hint.textContent=text;hint.hidden=!text
+  })
   const controls=mouseButtons(screen,on,()=>{
     if(mode!=='play')return false
-    request()
-    return !m.me.drop
+    enableAudio()
+    screen.focus({preventScroll:true})
+    return mouse.press()&&!m.me.drop
   },()=>secondaryAction(m.me))
   let touchFire=null
   function clear(){
@@ -203,7 +208,7 @@ export function openGame(api){
     begin(manual)
   }
   function begin(manual){
-    arena??=world(api,training?.terrain)
+    arena??=world({...api,touch},training?.terrain)
     $('#touch [data-key="KeyB"]').hidden=!training
     m.traces??=[]
     m.fx??=feedback()
@@ -213,6 +218,7 @@ export function openGame(api){
     screen.hidden=$('#hud').hidden=false
     $('#pause').hidden=$('#touch').hidden=!touch
     if(manual)request()
+    else if(!touch)mouse.prompt()
   }
   $('#deploy').onclick=()=>deploy(true)
   $('#restart').onclick=reset
@@ -252,6 +258,7 @@ export function openGame(api){
     const a=m.me
     if(k==='Escape'){if(mode==='pause')resume();else pause();return}
     if(mode!=='play')return
+    if(k==='KeyL'){mouse.request(true);return}
     if(training&&k==='KeyB'){stations();return}
     if(training&&k==='KeyT'){refill();return}
     if(!audio)enableAudio()

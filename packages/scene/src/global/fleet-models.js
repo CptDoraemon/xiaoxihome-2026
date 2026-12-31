@@ -1,4 +1,5 @@
 import {helicopter} from './rotorcraft.js'
+import {launcherPhase} from './config.js'
 import {armor} from './armor.js'
 import {frame} from './geometry.js'
 import {soldier,teams} from './troops.js'
@@ -57,7 +58,7 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
     if(!i){if(a!==viewer)soldier(p,a,t,near,x,y,.36,true);return}
     const gunner=i===1
     const age=t-a.fired,kick=Math.max(0,1-age/.15)||0
-    const reload=a.reload?Math.sin(Math.PI*(a.reload-t)/(a.ammo[a.slot]?.gun?.[7]||2)):0
+    const reload=a.reload?Math.sin(Math.PI*(a.reload-t)/(a.ammo[a.slot]?.gun?.[7]||2)):gunner?0:Math.sin(Math.PI*(launcherPhase(a,t)??0))
     const pose={x,y,yaw:a.yaw-v.yaw,z:0}
     const lift=gunner?.08:boatEye(i)-1.73
     if(near){
@@ -84,7 +85,7 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
       if(!gunner&&a.slot===2&&a.role===1){
         parts.tube(side,.373,0,.166,.166,1.061,0x636e46,0,half)
         parts.tube(side,.857,0,.192,.192,.074,ink,0,half)
-        flash(parts,side,.932,0,1.55,age,a.fired)
+        flash(parts,side,.932,0,1.55,age,a)
         return
       }
       parts.box(side,.39-recoil,0,gunner?.21:.107,gunner?.69:.53,gunner?.19:.126,ink)
@@ -101,7 +102,7 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
       }
       const gl=!gunner&&a.slot===2
       if(gl)parts.tube(side,.521,-.09,.106,.106,.412,iron,0,half)
-      flash(parts,side,gl?.756:end+.036,gl?-.09:0,gunner?1.55:.99,age,a.fired)
+      flash(parts,side,gl?.756:end+.036,gl?-.09:0,gunner?1.55:.99,age,a)
       if(near&&age<.19)parts.box(side+.24+age*2,.32,.06+age*(2-10*age),.028,.072,.028,yellow,t*23)
     })
   })
@@ -138,7 +139,7 @@ function aircraft(p,v,t,color,stripe,near){
       oval(0,3.46,2.87,.52,1.03,.114,0x93c9cd)
       box(0,1.36,2.77,.115,1.41,.122,iron,0,.31)
       const pilot=v.seats[0]
-      if(pilot?.mount===0)flash(p,-.61,6.81,1.62,2.2,t-pilot.fired,pilot.fired)
+      if(pilot?.mount===0)flash(p,-.61,6.81,1.62,2.2,t-pilot.fired,pilot)
     }
     for(const s of sides){
       box(s*5.69,-3.41,1.64,.44,1.92,.21,stripe)
@@ -225,7 +226,7 @@ function airDefense(p,v,t,color,stripe,near){
         tube(x,2.025,0,.649,.649,.069,ink,0,half)
         if(v.ammo.SAM>(s>0?1:0))p.cone(x,2.151,0,.477,.477,.387,white,0,-half)
         if(!gun&&operator?.firedWeapon==='SAM'&&s===(v.ammo.SAM?1:-1))
-          flash(p,x,2.34,0,2.61,age,operator.fired)
+          flash(p,x,2.34,0,2.61,age,operator)
         if(near){
           box(x,-.311,.407,.51,1.246,.062,stripe)
           tube(x,1.686,0,.748,.748,.094,yellow,0,half)
@@ -247,12 +248,11 @@ function airDefense(p,v,t,color,stripe,near){
       }
       else tube(0,2.04,0,.425,.425,2.12,ink,0,half)
       for(const y of [1.25,2.115,2.873])tube(0,y,0,.546,.546,.149,iron,0,half)
-      if(gun)flash(p,0,3.175,0,2.02,age,operator.fired)
+      if(gun)flash(p,0,3.175,0,2.02,age,operator)
     })
   })
 }
 function ground(parts,p,v,color,stripe,near,t){
-  const turret=i=>frame(parts,{x:0,y:0,z:0},(v.seats[i]?.yaw??v.yaw)-v.yaw)
   const {box,hull,tube,oval}=p,aa=v.type==='aa'
   if(aa)return airDefense(p,v,t,color,stripe,near)
   {
@@ -281,10 +281,13 @@ function ground(parts,p,v,color,stripe,near,t){
       tube(-.98,-1.89,2.77,.045,.045,2.48,ink)
     }
     tube(0,0,2.58,1.25,1.25,.22,iron)
-    const g=turret(1)
-    g.box(0,0,2.89,.37,.49,.54,iron)
-    g.box(0,.23,3.19,.29,1.12,.29,ink)
-    g.tube(0,1.22,3.25,.11,.11,1.16,ink,0,half)
+    const gunner=v.seats[1]
+    box(0,0,2.89,.37,.49,.54,iron)
+    p.joint(0,0,3.25,(gunner?.yaw??v.yaw)-v.yaw,gunner?.pitch||0,0,()=>{
+      box(0,.23,-.06,.29,1.12,.29,ink)
+      p.tube(0,1.22,0,.11,.11,1.16,ink,0,half)
+      if(gunner?.firedWeapon==='HMG')flash(p,0,1.8,0,1.61,t-gunner.fired,gunner)
+    })
   }
 }
 function wheels(p,v,near){

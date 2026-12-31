@@ -43,7 +43,9 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
   for(const o of smoke)if(o.kind==='smoke')test(o)
   if(Math.min(from,to-drop)>30)return end
   const n=Math.ceil(Math.sqrt(d2)/3)
-  for(let i=1;i<n&&i/n<end;i++){
+  // A falling round can meet the ground in the last partial 3 m interval.
+  const last=drop&&contact?n:n-1
+  for(let i=1;i<=last&&i/n<=end;i++){
     const t=i/n
     if(height(t)<=ground(a.x+dx*t,a.y+dy*t)){
       if(!contact)return t

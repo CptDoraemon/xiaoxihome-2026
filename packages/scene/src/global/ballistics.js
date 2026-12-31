@@ -18,14 +18,43 @@ export function eye(a){
   if(a.v?.type==='jeep'&&a.seat===1)return altitude(a)+3.25
   return altitude(a)+(a.v?.type==='boat'?boatEye(a.seat):a.v?2:a.swim?.45:a.prone?.55:a.low?1:1.58)
 }
+// Gameplay velocities in m/s, sight zero in metres and bore below sight in m.
+// This frame stays stable through recoil, camera lag and zoom animations.
+const rifle=[540,75,.05],smg=[340,35,.045],support=[580,75,.05]
+const sniper=[650,100,.065],pistol=[295,25,.035],mounted=[710,100,.06]
+const rounds={
+  M4A1:rifle,'QBZ-97':rifle,MP5:smg,'QCW-05':smg,M249:support,'QBB-95':support,
+  M24:sniper,'Type 88':sniper,M9:pistol,'QSZ-92':pistol,
+  'Suppressed M9':pistol,'Suppressed QSZ-92':pistol,
+  HMG:mounted,GPMG:mounted,Coax:mounted,Minigun:mounted,
+  Autocannon:[760,150,.06],Gatling:[850,200,.06],CIWS:[920,200,.06]
+}
+const gravity=9.81,reach=850
+export function gunPath(a,name,yaw,pitch){
+  const [speed,zero,bore]=rounds[name]??rifle
+  const pos=seatPosition(a),from={x:pos.x,y:pos.y,z:eye(a)-bore}
+  const distance=reach*Math.max(.001,Math.cos(pitch)),duration=reach/speed
+  const drop=.5*gravity*duration**2
+  const lift=bore/zero+.5*gravity*zero/(speed*speed)
+  const dx=Math.sin(yaw),dy=Math.cos(yaw)
+  const end={x:from.x+dx*distance,y:from.y+dy*distance,z:from.z+reach*Math.sin(pitch)+lift*distance}
+  return {from,end,distance,duration,drop,dx,dy}
+}
+
+// Unguided ordnance uses the same elevation and gravity in prediction and
+// the live simulation. Powered rockets have less effective fall in flight.
+const ordnance={Cannon:[510,150,gravity],gl:[78,50,gravity],at:[155,75,4.5],Rockets:[210,100,3.2]}
 export function launch(a,kind,lock,start){
   const thrown=kind==='frag'||kind==='smoke',bomb=kind==='Bomb'
   const release=bomb&&a.human&&a.v?.type==='jet'
-  const speed=thrown?22:release?a.v.speed:bomb?0:kind==='at'?120:kind==='TOW'?170:190
-  const pitch=a.pitch+(thrown?.32:0),origin=seatPosition(a),horizontal=speed*Math.cos(pitch)
+  const profile=ordnance[kind]
+  const speed=profile?profile[0]:thrown?22:release?a.v.speed:bomb?0:kind==='TOW'?170:190
+  const g=profile?profile[2]:thrown||bomb?10:0
+  const lift=profile ? .5*Math.asin(g*profile[1]/(speed*speed)) : thrown?.32:0
+  const pitch=a.pitch+lift,origin=seatPosition(a),horizontal=speed*Math.cos(pitch)
   return {a,kind,airframe:a.v,x:origin.x,y:origin.y,z:eye(a),
     vx:Math.sin(a.yaw)*horizontal,vy:Math.cos(a.yaw)*horizontal,vz:Math.sin(pitch)*speed,
-    g:thrown||bomb?10:0,end:start+(thrown?3.5:release?25:7),thrown,lock,start}
+    g,armed:start+(kind==='gl'?10/speed:0),end:start+(thrown?3.5:release?25:7),thrown,lock,start}
 }
 // Compare first contact along a segment, including steep dives and shots
 // crossing several metres per tick. Keep the contact and damage centre distinct.
@@ -61,55 +90,37 @@ export function collision(m,p,from,to){
   return {x:from.x+dx*f,y:from.y+dy*f,z:from.z+dz*f,vehicle}
 }
 // Use the same release velocity, time limit, gravity and geometry as live
-// rounds. The closed form matches the 60 Hz semi-implicit gravity step.
+// rounds. Match the live 60 Hz segments for flat, grazing impacts.
 export function landingPoint(m,p){
   const duration=p.end-p.start
   let from=p
   for(let i=1;;i++){
-    const t=p.g?Math.min(duration,i/10):duration
-    const to={x:p.x+p.vx*t,y:p.y+p.vy*t,z:p.z+p.vz*t-.5*p.g*t*(t+1/60)}
+    const t=p.g?Math.min(duration,i/(p.kind==='Bomb'?10:60)):duration
+    const to={x:p.x+p.vx*t,y:p.y+p.vy*t,z:p.z+p.vz*t-.5*p.g*t*t}
     const hit=collision(m,p,from,to)
     if(hit||t===duration)return hit||to
     from=to
   }
 }
-export function muzzle(a){
-  if(a.v?.type==='aa'){
-    const d=3.09*Math.cos(a.pitch)
-    return {x:a.x+d*Math.sin(a.yaw),y:a.y+d*Math.cos(a.yaw),z:eye(a)+3.09*Math.sin(a.pitch)}
-  }
-  const gunner=a.v?.type==='boat'&&a.seat===1
-  const seat=seatPosition(a),s=Math.sin(a.yaw),c=Math.cos(a.yaw)
-  const tank=a.v?.type==='tank',jeep=a.v?.type==='jeep'&&a.seat===1
-  const length=gunner?1.52:tank?a.seat?1.54:2.74:jeep?1.8:a.v?.type==='boat'?.95:a.v?.type==='jet'?6.8:.89
-  const side=gunner||jeep?0:tank?a.seat?.65:-.328:a.v?.type==='jet'?-.61:.15
-  const advance=length*Math.cos(a.pitch)
-  return {x:seat.x+advance*s+side*c,y:seat.y+advance*c-side*s,
-    z:eye(a)+length*Math.sin(a.pitch)-(gunner?.27:tank||jeep?0:.15)}
-}
-// Cosmetic only. The same scatter and intersection as the shot determine
-// the end of the streak. Never advance the simulation's random stream here.
-export function lineOfFire(m,a,yaw,pitch,hit,sniper){
-  const seat=seatPosition(a)
-  const flight=hit?hit.d/Math.max(.001,Math.cos(pitch)):850
-  const horizontal=flight*Math.cos(pitch),drop=sniper?4.9*(horizontal/650)**2:0
-  const end={x:seat.x+Math.sin(yaw)*horizontal,y:seat.y+Math.cos(yaw)*horizontal,z:eye(a)+flight*Math.sin(pitch)}
+// A distance fraction also represents elapsed time along this parabola.
+// Cut the same curve at the first obstruction, even when a target is in line.
+export function lineOfFire(m,path,hit){
+  const {from,end,distance,duration,drop}=path
+  const limit=hit?hit.d/distance:1
+  const to={x:from.x+(end.x-from.x)*limit,y:from.y+(end.y-from.y)*limit,z:from.z+(end.z-from.z)*limit}
   const contact={}
-  const fraction=hit?1:obstruction(seat,end,eye(a),end.z,m.items,drop,contact,m.range)
-  const point={x:seat.x+(end.x-seat.x)*fraction,y:seat.y+(end.y-seat.y)*fraction,
-    z:eye(a)+(end.z-eye(a))*fraction-drop*fraction*fraction}
-  return {point,contact,fraction,drop}
+  const fraction=obstruction(from,to,from.z,to.z,m.items,drop*limit*limit,contact,m.range)
+  const u=limit*fraction
+  const point={x:from.x+(end.x-from.x)*u,y:from.y+(end.y-from.y)*u,z:from.z+(end.z-from.z)*u-drop*u*u}
+  return {start:from,point,contact,hit:fraction<1?null:hit,impact:!!hit||fraction<1,
+    duration:duration*u,length:reach*u,drop:drop*u*u}
 }
-export function traceShot(m,a,yaw,pitch,hit,sniper){
-  if(!m.traces)return
-  const start=muzzle(a)
-  const {point,contact,fraction,drop}=lineOfFire(m,a,yaw,pitch,hit,sniper)
-  const length=Math.hypot(point.x-start.x,point.y-start.y,point.z-start.z)
-  if(length<.3||fraction<=0)return
+export function traceShot(m,a,line){
+  if(!m.traces||line.length<.02)return
   if(m.traces.length>=128)m.traces.shift()
-  const speed=sniper?650:a.v?920:760
-  const trace={start,point,time:m.t,duration:Math.max(.055,length/speed),length,
-    drop:drop*fraction*fraction,impact:!!hit||fraction<1,heavy:!!a.v&&a.seat<2,player:a.human}
+  const {start,point,duration,length,drop,impact,hit,contact}=line
+  const trace={start,point,time:m.t,duration:Math.max(.055,duration),length,drop,impact,
+    heavy:!!a.v&&a.seat<2,player:a.human,source:a}
   m.traces.push(trace)
   m.fx?.trace(trace,hit?.b,contact)
 }
@@ -125,7 +136,7 @@ function sample(s,t){
   const a=s.start,b=s.point
   return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t+s.drop*t*(1-t)}
 }
-export function trails(p,m,barrel){
+export function trails(p,m,muzzles){
   for(const s of m.traces||[]){
     const age=m.t-s.time,f=age/s.duration
     if(f>=1){
@@ -135,22 +146,36 @@ export function trails(p,m,barrel){
       }
       continue
     }
-    const head=clamp(f+Math.min(.05,2/s.length),0,1)
-    const tail=Math.max(0,head-Math.min(.85,(s.heavy?19:9)/s.length))
+    const head=clamp(f+Math.min(.5,(s.heavy?12:2)/s.length),0,1)
+    const tail=Math.max(0,head-(s.heavy?19:9)/s.length)
     const width=(s.heavy?.057:.032)+Math.min(.13,head*s.length*.00035)
-    // On a moving boat the original muzzle can already be behind the eye.
-    // Anchor only the brief near-field glow to the rendered view model.
-    if(barrel&&s.player&&age<.055&&tail>0)
-      streak(p,barrel,sample(s,tail),.006*(1-age/.055),0xffba52)
-    streak(p,sample(s,tail),sample(s,head),width,s.player?0xffed98:s.heavy?0xff9e45:0xffcc6f)
+    const color=s.player?0xffed98:s.heavy?0xff9e45:0xffcc6f
+    // Only connect the latest shot to a live muzzle. A turn, recoil or a
+    // second shot must never drag an older projectile away from its path.
+    const tip=age<.055&&s.source?.fired===s.time&&muzzles.get(s.source)
+    if(tip){
+      const split=Math.max(tail,Math.min(head,(s.heavy?9:4)/s.length))
+      const joint=sample(s,split)
+      streak(p,tip,joint,s.player?.0028:.013,color)
+      if(head>split)streak(p,joint,sample(s,head),width,color)
+    }else{
+      const start=Math.max(tail,Math.min(head*.8,(s.player?2:.7)/s.length))
+      streak(p,sample(s,start),sample(s,head),width,color)
+    }
   }
   for(const shot of m.shots){
     const path=shot.trail
     if(!path||shot.thrown)continue
     const color=shot.kind==='Bomb'?0xc8d1c6:0xffb95b
+    const tip=shot.a?.fired===shot.start&&m.t-shot.start<.083&&muzzles.get(shot.a)
+    let from=tip||path[0]
     for(let i=0;i<path.length;i++){
+      const to=path[i+1]||shot
+      // Skip trail samples that are still inside a long barrel.
+      if(from===tip&&(to.x-tip.x)*shot.vx+(to.y-tip.y)*shot.vy+(to.z-tip.z)*shot.vz<=0)continue
       const r=.016+.091*(i+1)/path.length
-      streak(p,path[i],path[i+1]||shot,r,color)
+      streak(p,from,to,r,color)
+      from=to
     }
   }
 }

@@ -22,15 +22,18 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 import {world} from './src/global/world.js'
 import {start} from './src/global/simulation.js'
 import {drive} from './src/global/vehicles.js'
-import {bearing,dist,carrier as cv,kit} from './src/global/config.js'
+import {bearing,dist,carrier as cv,kit,launcherSeconds} from './src/global/config.js'
 import {feedback} from './src/global/feedback.js'
 import {ground,surface,deckHeight} from './src/global/elevation.js'
 import {optics} from './src/global/optics.js'
-import {traceShot} from './src/global/ballistics.js'
+import {traceShot,gunPath,lineOfFire} from './src/global/ballistics.js'
 import {stationDisplay} from './src/global/station-displays.js'
-const renderer=new T.WebGLRenderer({antialias:true})
+import * as training from './src/global/training.js'
+const renderer=new T.WebGLRenderer({antialias:false})
+renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
-const arena=world({T,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)')})
+const api={T,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)')}
+let arena,flyover
 const resize=()=>renderer.setSize(innerWidth,innerHeight)
 resize();addEventListener('resize',resize)
 // Posed, render-only fixtures. No clock or camera hooks in the shipping game.
@@ -64,6 +67,7 @@ const views={
   downwash:[192,-330,4.1,175,-350,5.1],
   reload:[359,-394,1.58,369,-395,1.03],
   gear:[349,-395,1.58,362,-395,1.24],
+  range:[0,0,0,0,0,0],
   hills:[-342,-162,11,-189,-275,3],
   reflex:[349,-395,1.58,362,-395,1.24],
   scope:[316,-384,1.58,363,-395,1.15],
@@ -80,7 +84,7 @@ const views={
   door:[-161,-278,119,97,-349,0]
 }
 const additions={armour:'Type 98',abrams:'M1A2',cannon:'Tank sight',hmg:'HMG',attack:'Gunship',transport:'Transport',cockpit:'Cockpit',door:'Door gun'}
-Object.assign(additions,{sam:'Air defense',blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment'})
+Object.assign(additions,{sam:'Air defense',blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment',range:'Range flyover'})
 for(const [id,title] of Object.entries(additions)){
   const link=document.createElement('a')
   link.href='#'+id;link.textContent=title
@@ -97,30 +101,50 @@ function staged(type,options){
 }
 const count=m.vehicles.length,aim=document.querySelector('#aim')
 const equipment=document.createElement('select'),use=document.createElement('button')
+const flight=document.createElement('input')
+const cycle=document.createElement('input')
+cycle.type='range';cycle.min='0';cycle.max='100';cycle.value='0'
+cycle.setAttribute('aria-label','Launcher reload')
+cycle.oninput=()=>{
+  cancelAnimationFrame(animation)
+  m.me.fired=.74
+  m.me.ammo[2].ready=.74+launcherSeconds
+  draw(1,.74+launcherSeconds*Number(cycle.value)/100)
+}
+flight.type='range';flight.min='0';flight.max='1000';flight.value='130'
+flight.setAttribute('aria-label','Flyover position')
+flight.oninput=()=>draw()
 equipment.setAttribute('aria-label','Equipment')
-const choices=[[0,2],[1,2],[1,2,true],[0,3],[3,3],[0,4],[1,4],[2,4],[3,4],[0,5],[1,5],[2,5],[3,5],[0,6]]
-for(const [role,slot,aa] of choices)equipment.add(new Option(kit(0,role,aa)[slot].name))
+const choices=[[0,2],[1,2],[1,2,true],[1,2,false,1],[1,2,true,1],[0,3],[3,3],[0,4],[1,4],[2,4],[3,4],[0,5],[1,5],[2,5],[3,5],[0,6]]
+for(const [role,slot,aa,team=0] of choices)equipment.add(new Option(kit(team,role,aa)[slot].name))
 use.textContent='Use'
 equipment.onchange=()=>view()
-document.querySelector('nav').lastElementChild.before(equipment,use,aim)
+document.querySelector('nav').lastElementChild.before(equipment,use,aim,flight,cycle)
 let aiming,animation,previous
 function view(){
   cancelAnimationFrame(animation)
   const key=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'landing'
+  if(!arena||!!flyover!==(key==='range')){
+    arena?.dispose()
+    flyover=key==='range'?training.start({...training.defaultKit(),station:'jet'}):null
+    arena=world(api,flyover?training.terrain:null)
+  }
+  flight.hidden=!flyover
+  cycle.hidden=true;cycle.value='0'
   const [x,y,z,tx,ty,tz]=views[key],a={x,y},b={x:tx,y:ty}
   m.vehicles.length=count
   Object.assign(fighter,key==='fighter'?{x:-110,y:-380,z:119,speed:91,yaw:1.04,pitch:.06,roll:.57}:parked)
   if(m.units.at(-1)===jumper)m.units.pop()
   if(key==='chute')m.units.push(jumper)
   aiming=key==='scope'||key==='reflex'
-  aim.hidden=!['scope','reflex','rifle','cannon','hmg'].includes(key)
+  aim.hidden=!['scope','reflex','rifle','burst','cannon','hmg'].includes(key)
   equipment.hidden=use.hidden=key!=='gear'
   m.t=.74;m.traces=[];m.fx=feedback()
   for(const [i,crew] of landing.seats.entries())if(crew){
     crew.yaw=landing.yaw+(i===1?.17:i===5?.75:1.1);crew.pitch=i===1?.14:.054;crew.fired=-10
     if(key==='salvo'&&[1,5].includes(i)){
       crew.fired=m.t=i===1?.736:.738
-      traceShot(m,crew,crew.yaw,crew.pitch,null,false)
+      traceShot(m,crew,lineOfFire(m,gunPath(crew,i===1?'GPMG':crew.ammo[0].name,crew.yaw,crew.pitch)))
     }
   }
   m.me={...m.units[0],x,y,z:z-1.58,v:null,input:{zoom:aiming},slot:aiming||key==='rifle'||key==='burst'?0:7,
@@ -136,8 +160,9 @@ function view(){
   }
   if(key==='reload')Object.assign(m.me,{slot:0,reload:m.t+.68*m.me.ammo[0].gun[7]})
   if(key==='gear'){
-    const [role,slot,aa]=choices[equipment.selectedIndex]
-    Object.assign(m.me,{slot,role,aa,ammo:kit(0,role,aa)})
+    const [role,slot,aa,team=0]=choices[equipment.selectedIndex]
+    Object.assign(m.me,{slot,role,aa,team,ammo:kit(team,role,aa)})
+    cycle.hidden=role!==1||slot!==2
     aim.hidden=slot!==2&&!(slot===5&&role===3)
   }
   if(key==='armour'||key==='abrams'){
@@ -162,15 +187,20 @@ function view(){
   }
   if(key==='burst'){
     m.t=m.me.fired
-    traceShot(m,m.me,m.me.yaw,m.me.pitch,null,false)
+    traceShot(m,m.me,lineOfFire(m,gunPath(m.me,m.me.ammo[0].name,m.me.yaw,m.me.pitch)))
   }
   for(const link of document.links)link.toggleAttribute('aria-current',link.hash==='#'+key)
   draw()
 }
 function draw(dt=1,time=.74){
+  renderer.info.reset()
   m.t=time
   m.fx.advance(m)
-  const {zoom,fov}=arena.draw(m,false,aiming,dt)
+  if(flyover){
+    const a=flyover.me
+    for(const o of [a,a.v])Object.assign(o,{x:training.terrain.site.x+52,y:-685+Number(flight.value),z:335,yaw:0,pitch:-.485})
+  }
+  const {zoom,fov}=arena.draw(flyover||m,!!flyover,aiming,dt)
   const lens=document.querySelector('#lens')
   lens.width=innerWidth;lens.height=innerHeight
   if(!m.me.v&&zoom>0)optics(lens.getContext('2d'),m.me,innerWidth,innerHeight,zoom)
@@ -178,7 +208,7 @@ function draw(dt=1,time=.74){
   aim.textContent=aiming?'Zoom out':'Zoom in'
   const {render,memory}=renderer.info
   const shadows=arena.shadowStats
-  document.querySelector('output').value='FOV '+fov.toFixed(1)+'°   /   '+render.calls+' calls + '+(shadows?.calls||0)+' shadow calls · '+(render.triangles+(shadows?.triangles||0)).toLocaleString('en-US')+' triangles · '+memory.textures+' textures'
+  document.querySelector('output').value='FOV '+fov.toFixed(1)+'°   /   MSAA '+arena.samples+'×   /   '+render.calls+' calls incl. '+(shadows?.calls||0)+' shadow calls · '+render.triangles.toLocaleString('en-US')+' triangles · '+memory.textures+' textures'
 }
 function animate(now){
   draw(Math.max(0,now-previous)/1000)
@@ -187,6 +217,7 @@ function animate(now){
 }
 aim.onclick=()=>{
   cancelAnimationFrame(animation)
+  if(!cycle.hidden){m.me.ammo[2].ready=0;m.me.fired=-10;cycle.value='0'}
   aiming=!aiming;previous=performance.now()
   animation=requestAnimationFrame(animate)
 }
@@ -195,11 +226,16 @@ use.onclick=()=>{
   const start=performance.now()
   m.me.gesture={time:.74,slot:m.me.slot}
   if(m.me.slot===2)m.me.fired=.74
+  if(!cycle.hidden)m.me.ammo[2].ready=.74+launcherSeconds
   function frame(now){
     const u=Math.max(0,(now-start)*.00062)
+    if(!cycle.hidden)cycle.value=String(u*100/launcherSeconds)
     draw(1/60,.74+u)
-    if(u<1)animation=requestAnimationFrame(frame)
-    else{m.me.fired=-10;m.me.gesture=null;draw()}
+    if(u<(cycle.hidden?1:launcherSeconds))animation=requestAnimationFrame(frame)
+    else{
+      if(!cycle.hidden)m.me.ammo[2].ready=0
+      m.me.fired=-10;m.me.gesture=null;draw()
+    }
   }
   animation=requestAnimationFrame(frame)
 }

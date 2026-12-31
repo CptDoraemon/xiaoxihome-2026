@@ -1,4 +1,5 @@
 import {flash} from './flash.js'
+import {launcherPhase} from './config.js'
 
 export const teams=[0xff5c42,0x328efe]
 const boot=0x202c30,rifle=0x29343c,strap=0x393e35,cloth=[0xbca073,0x54798b],armor=[0x716444,0x384f59]
@@ -80,12 +81,12 @@ export function soldier(p,a,time,near,x=0,y=0,z=0,seated=false){
     return
   }
   if(a.slot===2&&a.role===1){
-    const angle=a.pitch||0
+    const angle=(a.pitch||0)-.61*Math.sin(Math.PI*(launcherPhase(a,time)??0))
     tube(.218,.264,h+1.453,.163,.163,1.19,0x606945,0,angle+Math.PI/2)
     for(const d of [-.52,.51]){
       tube(.218,.264+d*Math.cos(angle),h+1.453+d*Math.sin(angle),.194,.194,.076,boot,0,angle+Math.PI/2)
     }
-    flash(p,.218,.264+.61*Math.cos(angle),h+1.453+.61*Math.sin(angle),1.52,time-a.fired,a.fired)
+    flash(p,.218,.264+.61*Math.cos(angle),h+1.453+.61*Math.sin(angle),1.52,time-a.fired,a)
     return
   }
   const length=a.role===3?1.22:.96
@@ -96,5 +97,5 @@ export function soldier(p,a,time,near,x=0,y=0,z=0,seated=false){
   }
   tube(.15,.46+length*.46,h+1.32,.057,.057,length*.42,boot,0,Math.PI/2)
   if(a.slot===2)tube(.15,.697,h+1.224,.104,.104,.413,boot,0,Math.PI/2)
-  flash(p,.15,a.slot===2?.923:.46+length*.67,h+(a.slot===2?1.224:1.32),.82,time-a.fired,a.fired)
+  flash(p,.15,a.slot===2?.923:.46+length*.67,h+(a.slot===2?1.224:1.32),.82,time-a.fired,a)
 }

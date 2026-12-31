@@ -10,24 +10,26 @@ const focal=fov=>Math.tan(fov*Math.PI/360)
 // Zoom is render-only. Holding and releasing use the same curve in opposite
 // directions, including a reversal partway through shouldering the weapon.
 export function zoomLens(reduced){
-  let phase=0,player,vehicle,seat,slot
-  function reset(){phase=0}
-  function update(a,third,held,dt){
+  let phase=0,seatPhase=0,player,vehicle,seat,slot
+  function reset(){phase=seatPhase=0}
+  function update(a,third,held,dt,cycling=false){
     const hand=handheld(a),v=a.v,weapon=hand?a.slot:null
     if(a!==player||v!==vehicle||a.seat!==seat||slot!==weapon)reset()
     player=a;vehicle=v;seat=a.seat;slot=weapon
     const enabled=!a.down&&!a.dead&&!a.drop&&!v?.air
     const long=hand&&magnified(a),duration=long?.255:hand?.178:.235
-    if(!enabled)reset()
-    else if(reduced)phase=held?1:0
-    else phase=clamp(phase+dt*(held?1:-1.24)/duration,0,1)
-    const zoom=ease(phase)
+    // Lower the optic for a tube change without pulling the camera out of
+    // a passenger seat. Releasing aim still eases back to the chase view.
+    const advance=(p,up)=>!enabled?0:reduced?Number(up):clamp(p+dt*(up?1:-1.24)/duration,0,1)
+    phase=advance(phase,held&&!cycling)
+    seatPhase=v&&hand?advance(seatPhase,held):phase
+    const zoom=ease(phase),seatZoom=ease(seatPhase)
     const base=third?72:seatFov(a)
     const target=hand?(long?a.role===3?a.slot===5?21:16:29:a.slot>2?59:43):v.type==='tank'?(a.seat?27:18):v.type==='aa'?22:a.seat?29:37
     // A uniform change in log focal length avoids a sudden final snap at 16°.
     const fov=zoom===0?base:zoom===1?target:
       360/Math.PI*Math.atan(focal(base)**(1-zoom)*focal(target)**zoom)
-    return {zoom,fov,third:third&&!(v&&hand&&zoom>.34)}
+    return {zoom,seatZoom,fov,third:third&&!(v&&hand&&seatZoom>.34)}
   }
   return {update,reset}
 }
