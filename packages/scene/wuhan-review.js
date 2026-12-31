@@ -919,8 +919,9 @@ async function createView(){
           [[6.34,apartmentY+1.53,.33],[4.52,apartmentY+.91,3.09]],
           [[.98,storey*2+1.52,.21],[-4.5,storey*2-.51,-.72]],
           [[10.14,apartmentY+1.58,-.13],[14.98,apartmentY-.27,3.11]],
-          [[21,roof*.47,-16],[5,roof*.53,0]],
-          [[5.7,apartmentY+1.54,-1.06],[9.1,apartmentY+1.37,-2.88]]
+          [[14.1,roof*.47,-9.3],[5,roof*.53,0]],
+          [[5.7,apartmentY+1.54,-1.06],[9.1,apartmentY+1.37,-2.88]],
+          [[6.8,roof+1.53,-2.6],[3.32,roof+.76,-4.52]]
         ][view];
         camera.position.set(x+eye[0],eye[1],z+eye[2]);
         camera.lookAt(x+aim[0],aim[1],z+aim[2]);

@@ -40,8 +40,9 @@ function stairwell(kit){
     for(const k of (u?[-1,1]:[0]))b(iron,u+k*.49,y+(high+low)/2,0,.042,high-low,.091);
     panes.setMatrixAt(pane++,new T.Matrix4().makeScale(opening,high-low,1).setPosition(-u,y+(low+high)/2,0));
   }
-  b(stone,1.86,-.45,-end/2,5.96,1.13,end);
-  b(stone,-2.94,-.45,-(end+3)/2,3.72,1.13,end-3);
+  // Keep the plinth behind the exterior faces, including the recessed bus bay.
+  b(stone,1.84,-.45,-end/2,5.84,1.13,end-.08);
+  b(stone,-2.92,-.45,-(end+3)/2,3.68,1.13,end-3.08);
   b(green,0,2.36,.5,2.66,.13,1.25);
   b(lamp,0,2.27,.48,.75,.06,.22);
   b(0x9d4132,0,.126,.45,1.68,.024,.81);
@@ -53,13 +54,13 @@ function stairwell(kit){
     // Full landing, intermediate landing and return flight.
     b(stone,0,y+.04,-1.7,2*start,.16,hall);
     if(!top){
-      b(stone,4.11,floor+h/2-.08,-1.7,1.38,.16,hall);
+      b(stone,4.11,floor+h/2-.08,-1.7,1.38,.16,hall-.16);
       for(let j=0;j<8;j++){
         const u=start+run*(j+.5)/8;
         for(const s of [-1,1]){
-          const t=1.7+s*.85,step=floor+h/16*(s<0?j+1:16-j);
-          b(stone,u,step-.105,-t,run/8+.004,.21,1.7);
-          b(cream,u-s*run/16,step-.013,-t,.036,.027,1.66);
+          const t=1.7+s*.81,step=floor+h/16*(s<0?j+1:16-j);
+          b(stone,u,step-.105,-t,run/8,.21,1.62);
+          b(cream,u-s*run/16,step-.005,-t,.036,.027,1.58);
           if(j%2===0)b(iron,u,step+.39,-1.7-s*.04,.034,.8,.038);
         }
       }
@@ -73,26 +74,28 @@ function stairwell(kit){
         b(cream,x,y+.7,-.85,.12,1.4,1.7);
         continue;
       }
-      b(cream,x,y+h/2,-1.7,.12,h,hall);
-      b(green,x,y+.53,-1.7,.14,1.06,hall);
+      b(cream,x,y+(h+1.06)/2,-1.7,.12,h-1.06,hall);
+      b(green,x,y+.53,-1.7,.12,1.06,hall);
     }
     // Street-facing windows and a numbered landing at every turn.
     if(i)windowBay(0,y,h,2.16,1.46);
     else b(wall,0,2.47,0,2.16,.46,.14);
     if(!top){
       windowBay(2.95,y,h,3.74,2.87);
-      b(wall,2.95,y+h/2,-hall,3.74,h,.13);
-      b(green,2.95,y+.52,-hall+.08,3.74,1.04,.05);
+      // The walkable flat already supplies both sides of this partition.
+      if(i!==apartmentIndex)b(wall,2.95,y+h/2,-hall,3.74,h,.13);
+      b(green,2.95,y+.52,-hall+.08,3.66,1.04,.05);
       if(!i)b(wall,-2.94,h/2,-3.2,3.72,h,.4);
       else{
-        b(0xe8bc8e,-2.94,y+h/2,-1.68,3.72,h,3.36);
+        const back=i===apartmentIndex?hall-.09*scale:hall;
+        b(0xe8bc8e,-2.97,y+h/2,-back/2,3.66,h,back);
         for(let j=-1;j<=1;j++)b(glass,-2.94+j*.89,y+1.38,.035,.78,1.34,.06);
         for(const t of [.82,2.45])b(glass,-4.82,y+1.38,-t,.055,1.34,1.1);
       }
       if(i!==apartmentIndex){
         b(wall,0,y+h/2,-(hall+end)/2,9.6,h,end-hall);
         for(const s of [-1,1]){
-          b(glass,-mid+s*half/2,y+(high+low)/2,-end-.04,half-.07,high-low,.07);
+          b(glass,-mid+s*half/2,y+(high+low)/2,-end-.04,half-.07,high-low-.025,.07);
           b(iron,-mid+s*half,y+(high+low)/2,-end-.07,.085,high-low,.07);
         }
         b(iron,-mid,y+(high+low)/2,-end-.07,.055,high-low,.08);
@@ -136,16 +139,20 @@ function stairwell(kit){
     b(lamp,0,y+h-.095,-1.68,.87,.046,.23);
   }
   // A separate stair enclosure keeps headroom over the final flight.
-  b(stone,0,roof+.03,-6.25,9.66,.18,5.7);
-  b(stone,-2.94,roof+.03,-1.7,3.72,.18,3.4);
+  b(stone,0,roof+.03,-6.28,9.72,.18,5.76);
+  b(stone,-2.97,roof+.03,-1.67,3.78,.18,3.46);
   b(wall,4.8,roof+1.25,-1.7,.16,2.5,3.4);
   for(const z of [0,-hall])b(wall,2.94,roof+1.25,z,3.72,2.5,.14);
   b(cream,1.86,roof+2.54,-1.7,6.18,.18,3.64);
-  for(const s of [-1,1]){
-    b(green,s*4.8,roof+.39,-4.55,.16,.72,9.1);
-    b(cream,s*4.8,roof+.79,-4.55,.21,.1,9.1);
-    b(green,0,roof+.39,-4.55+s*4.55,9.6,.72,.16);
-    b(cream,0,roof+.79,-4.55+s*4.55,9.6,.1,.21);
+  // Stop the parapet at the stair enclosure. The end pieces run through
+  // the corners, so neither the green panels nor their caps overlap.
+  for(const [color,y,h,w] of [[green,.39,.72,.16],[cream,.8,.1,.21]]){
+    b(color,0,roof+y,-end,9.6+w,h,w);
+    const back=end-w/2;
+    const stairEdge=hall+.07;
+    b(color,4.8,roof+y,-(back+stairEdge)/2,w,h,back-stairEdge);
+    b(color,-4.8,roof+y,-end/2,w,h,end-w);
+    b(color,-2.97-w/4,roof+y,0,3.66+w/2,h,w);
   }
   for(let j=0;j<5;j++){
     const u=-4.14+j*.55;
@@ -218,7 +225,7 @@ export function residence(kit,body,flightBeacon,pulse){
     riverside(c);
     placard(canvas,x,y,z,w,room);
   }
-  b(0x925235,0,.045,-3.8,9.6,.13,depth);
+  b(0x925235,0,.055,-3.8,9.6,.11,depth);
   for(let i=0;i<24;i++)b(i%3?0xa85e38:0xb76e42,0,.115,-.16-i*.316,9.6,.01,.31);
   b(cream,0,storey-.05,-3.8,9.68,.14,depth);
   const {T}=kit;

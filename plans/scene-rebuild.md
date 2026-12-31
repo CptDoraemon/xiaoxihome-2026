@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published dd3234f and verified exact production JS hashes. Local Zhongshan wheel enlarged and rideable. Scene checks passed at 20/60/120 Hz. IAB boarding, exterior view and automatic exit verified. Verified clear view from the cabin, full Chinese label, early exit and production build. Removed the platform sign and standalone wheel destination per review. Walk-up boarding and the original 45 destinations verified. Hollow cabin and north carousel layout verified in IAB and scene tests. Local paving pass joins the park entrances, ride forecourts and arched bridge. Checked day and dusk views and walking paths. Local only.
+Published 628f95f with all park changes. Verified production JS hashes. Local H13 residence seam pass. Entry wall and exterior checked in IAB, added a stair roof corner view. Roof junction checked. Scene and production checks passed. Local review only.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1331,3 +1331,8 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Unified the park approaches and ride plaza with warm flagstones and curved edging. Preserved surveyed navigation and removed redundant drawn road surfaces. Added a top view to the local park review.
 - IAB checked plaza, entrances and overhead layout in daylight and at dusk. Full scene, multiplayer and production checks passed. Local only.
+
+## Hankou residence seams
+
+- Removed duplicate fourth-floor partition, split stairwell trim and stopped the parapet at the rooftop enclosure. Inset plinths, separated slab edges and joined wall returns. Moved the local exterior camera clear of a neighboring building and added a roof junction view.
+- IAB checked the exterior, fourth-floor entry and roof junction. Full scene suite including stairs and apartment interactions, multiplayer checks and Vite build passed. Local only.
