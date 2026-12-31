@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published and verified main f318e61. Wuhan traffic, local review only. Traffic, bicycle detail and river motion verified. Full suite and clean production build passed with the Wuhan chunk size advisory. See Wuhan traffic and waterline milestone. Local #traffic and #river-motion review ready. Await publication request.
+Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1375,3 +1375,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Coordinated queue spacing, passenger coaches, merge priority and the Hanyang circle. The original taxi drove through the raised block at z 17.08. It now doubles back on the cross street north of Carrefour. Both trolley directions follow continuous curves instead of stepping sideways at the merge. Trimmed the inner Second Bridge rail at the park turn and checked the bicycle envelope every 0.05 units.
 - The Wuhan river uses fixed ten-unit cells around the city with a coarse skirt to the previous horizon. Checked the embankment and piers during a moving IAB dusk shot, and inspected cars, cycling and the roundabout. Local review links use #traffic and #river-motion.
 - Checked model bounds against static geometry and ran an extended 20 Hz traffic simulation with both passenger lines. Early passes exposed a queue conflict and a cycle-footing contact. Final scene suite passed including the new separation, merge, taxi, bike detail and water grid checks. Verified the production build, lazy Wuhan asset links and exclusion of local controls. Local only.
+
+## H12 hot dry noodles
+
+- Modeled the red paper bowl with a rolled rim, a mound of curved noodles, sesame paste, scallion rings, pickled radish, chili and seeds. Close detail drops out at street distances.
+- Replaced the rotating bowl contents with three successive lift, drape and release motions. The strand ends settle back into the mound, the paste coats the noodles and toppings spread out. A smaller portion lifts while seated.
+- Reviewed serving, mixing, release and seated views in IAB. Covered the exposed front of the mound and aligned the bends with the chopsticks. Checked three continuous lifts at 60 Hz, finite positions and normals, and release at the end.
+- Full scene suite passed including grip heights, portrait and landscape framing, reduced motion, eating and exit. Multiplayer and Vite builds passed with the existing Wuhan bundle size advisory. Verified the lazy asset chain and exclusion of the review UI. Local only.

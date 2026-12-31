@@ -1,3 +1,4 @@
+import {hotDryNoodles,mixSeconds} from './hot-dry-noodles.js';
 import {led,stool} from './street-shop.js';
 import {point} from './layout.js';
 import {elevation} from './ring.js';
@@ -27,7 +28,8 @@ export function steam(kit,stall,x,y){
   });
 }
 
-function paperBowl({T,group,cyl,ball,rock,part,rod},stall){
+function paperBowl(kit,stall){
+  const {T,group,cyl,ball,rod}=kit;
   const bowl=group(0,.96,.15,stall);
   bowl.name='红纸碗';
   const canvas=document.createElement('canvas');
@@ -40,47 +42,20 @@ function paperBowl({T,group,cyl,ball,rock,part,rod},stall){
   for(const x of [171,512,853])ctx.fillText('热干面',x,106);
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
-  const cup=new T.Mesh(new T.CylinderGeometry(.19,.139,.183,32,1,false,PI),
+  const cup=new T.Mesh(new T.CylinderGeometry(.19,.139,.183,40,1,true,PI),
     new T.MeshStandardMaterial({map,roughness:.82}));
   cup.position.y=.092;
   bowl.add(cup);
-  cyl(cream,0,.183,0,.193,.013,.193,bowl);
-  const noodles=group(0,.192,0,bowl);
-  cyl(0xeda944,0,0,0,.177,.015,.177,noodles);
-  for(let i=0;i<24;i++){
-    const a=i*2.4,r=.113*Math.sqrt(i/24);
-    const loop=part('ring',i%2?0xffd36c:0xffec9b,r*cos(a),.024-r*.12,r*sin(a),.071,.059,.165,noodles);
-    loop.rotation.set(PI/2+.24*sin(a),a*.65,0,'YXZ');
-  }
-  const topping=group(0,0,0,noodles),garnish=[];
-  for(let i=0;i<19;i++){
-    const a=i*2.4,r=.013*Math.sqrt(i);
-    for(const side of [-1,1]){
-      const u=side*.107+r*cos(a),v=r*sin(a),j=a+side;
-      rock(side<0?green:0xd58725,u,.039,v,.015,.015,.013,topping);
-      garnish.push([u,v,.15*cos(j)*Math.sqrt(i/19),.15*sin(j)*Math.sqrt(i/19)]);
-    }
-  }
-  const paste=group(0,.035,0,noodles);
-  ball(sauce,0,.003,0,.092,.019,.08,paste);
-  for(let i=0;i<6;i++){
-    const a=i*PI/3;
-    ball(i%2?sauce:0xc5752e,.057*cos(a),0,.059*sin(a),.033,.013,.043,paste).rotation.y=a;
-  }
-  const sticks=group(0,.23,0,bowl);
-  for(const s of [-1,1])rod(wood,[s*.011,-.025,0],[.23+s*.047,.43,.21],.01,sticks);
-  const bite=group(0,0,0,sticks);
-  for(let j=-2;j<=2;j++){
-    const x=j*.005;
-    rod(j%2?0xffbc53:0xf5a03c,[x,0,0],[x+.01,-.19+.01*j,.005*j],.005,bite);
-  }
+  const profile=[[.184,.168],[.193,.181],[.194,.187],[.19,.191],[.184,.19],
+    [.181,.185],[.138,.015],[0,.015]].map(([r,y])=>new T.Vector2(r,y));
+  bowl.add(new T.Mesh(new T.LatheGeometry(profile,40),new T.MeshStandardMaterial({color:cream})));
+  cyl(cream,0,.006,0,.142,.012,.142,bowl);
+  const dress=hotDryNoodles(kit,bowl);
   const hand=group(-.165,.077,.062,bowl);
   ball(0xf3b179,0,0,0,.062,.074,.084,hand);
   rod(0x355e9a,[-.01,-.04,.028],[-.145,-.143,.354],.071,hand);
-  const tint=new T.Color(),plain=new T.Color(0xffe086),coated=new T.Color(0xe9993f);
-  let lastMix;
   return (pour,mix,seat,lift=0)=>{
-    hand.visible=bite.visible=!!seat;
+    hand.visible=!!seat;
     bowl.rotation.y=seat?.rotation.y??0;
     if(seat){
       const yaw=seat.rotation.y;
@@ -89,31 +64,7 @@ function paperBowl({T,group,cyl,ball,rock,part,rod},stall){
       bowl.position.z-=.54*cos(yaw);
       bowl.position.y+=.73;
     }else bowl.position.set(0,.96,.15+.096*ease((pour-.8)*5));
-    const turn=mix*PI*5;
-    paste.visible=pour>.22&&mix<.94;
-    paste.scale.setScalar(Math.max(.001,ease((pour-.22)*2)*(1-mix)));
-    sticks.visible=mix>0;
-    sticks.position.x=.067*cos(turn);
-    sticks.position.z=.067*sin(turn);
-    sticks.position.y=.23+.06*sin(turn)**2;
-    if(seat)sticks.position.set(.035,.236+.224*lift,.105*lift);
-    noodles.rotation.y=turn*.7;
-    if(lastMix===mix||!topping.children.length)return;
-    lastMix=mix;
-    const bits=topping.children[0],matrix=bits.instanceMatrix;
-    for(const [i,[x,z,u,v]] of garnish.entries()){
-      matrix.array[i*16+12]=x+(u-x)*mix;
-      matrix.array[i*16+14]=z+(v-z)*mix;
-    }
-    matrix.needsUpdate=true;
-    for(const mesh of noodles.children)if(mesh.isInstancedMesh){
-      for(let i=0;i<mesh.count;i++){
-        tint.copy(plain).lerp(coated,clamp(1.4*mix-i%5*.08)).multiplyScalar(.83+.16*(i%3));
-        mesh.setColorAt(i,mesh.count===1?tint.multiplyScalar(.59):tint);
-        if(mesh.count>1)mesh.instanceMatrix.array[i*16+13]=.021+.052*sin(turn+i*.17)**2*sin(PI*mix);
-      }
-      mesh.instanceColor.needsUpdate=mesh.instanceMatrix.needsUpdate=true;
-    }
+    dress(pour,mix,!!seat,lift);
   };
 }
 
@@ -365,7 +316,7 @@ export function breakfast(kit,walls,body){
       return;
     }
     if(stage!=='mix'&&stage!=='pour')return;
-    elapsed=reduced?1:clamp(elapsed+dt/1.8);
+    elapsed=reduced?1:clamp(elapsed+dt/(stage==='mix'?mixSeconds:1.8));
     if(stage==='pour')pose(elapsed,0);
     else pose(1,elapsed);
     if(elapsed===1)stage=stage==='pour'?'served':'done';
@@ -382,9 +333,9 @@ export function breakfast(kit,walls,body){
     }
     const food=view==='snacks',close=['mix','done'].includes(view);
     const {x,y,z}=stalls[food?1:0].position;
-    const k=Math.max(1,(food?1.7:close?.8:1.04)/camera.aspect);
-    camera.position.set(x+(food?.28:close?.03:.19)*k,y+(food?1.72:close?1.65:1.53),z+(food?1.17:close?.87:1.26)*k);
-    camera.lookAt(x,y+(food?1.26:close?1.12:1.35),z+(close?.29:.05));
+    const k=Math.max(1,(food?1.7:close?.87:1.04)/camera.aspect);
+    camera.position.set(x+(food?.28:close?.04:.19)*k,y+(food?1.72:close?1.582:1.53),z+(food?1.17:close?.718:1.26)*k);
+    camera.lookAt(x,y+(food?1.26:close?1.2:1.35),z+(close?.246:.05));
     body.visible=false;
   }
   return {action,interact,update,frame,reset,pose,

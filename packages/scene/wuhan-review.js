@@ -1,3 +1,4 @@
+import {mixSeconds} from './src/wuhan/hot-dry-noodles.js';
 import {ports} from './src/wuhan/river-ferry.js';
 import {squareStop,serviceDistance} from './src/wuhan/arterial.js';
 import {createFlight} from './src/wuhan/flight.js';
@@ -167,6 +168,7 @@ function viewSelector(id){
   const buttons=[...document.querySelectorAll('#'+id+' button')];
   buttons.forEach((button,i)=>button.onclick=()=>{
     current=i;
+    if(id==='breakfast'){slider.value=i===1 ? mixSeconds/6 : 0;setPlaying(false)}
     if(id==='rides'){slider.value=0;setPlaying(false)}
     if(id==='garden'){
       slider.max=i===4?8:120;
@@ -1080,7 +1082,7 @@ async function createView(){
       const view=mealView(),t=seconds%6;
       const [x,z]=sheetPoint([167,651]);
       const pour=view===1?1:Math.min(1,(t+.75)/1.8);
-      const mix=view===1?Math.min(1,(t+.46)/1.8):0;
+      const mix=view===1?Math.min(1,t/mixSeconds):0;
       if(view===5)city.meal.previewSeat(seconds);
       else city.meal.pose(pour,mix);
       if(view===5)city.meal.frame(camera,'eating');
@@ -1462,6 +1464,7 @@ if(location.hash==='#rice')tabs[14].click();
 if(location.hash==='#secondary')tabs[13].click();
 if(location.hash==='#residence')tabs[12].click();
 if(location.hash==='#primary')tabs[11].click();
+if(location.hash==='#noodles'){tabs[10].click();$('#breakfast').children[1].click()}
 if(location.hash==='#breakfast')tabs[10].click();
 if(location.hash==='#wusheng')tabs[9].click();
 if(location.hash==='#jianghan')tabs[8].click();

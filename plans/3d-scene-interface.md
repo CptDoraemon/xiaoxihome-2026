@@ -814,3 +814,8 @@ version and gets a line in the change log below.
 - Shared traffic updates coordinate the two coach services, six ring vehicles, the Qingchuan taxi and the cyclist. Boarding still uses the existing stops and camera controls. Journey time now includes queuing and giving way. The taxi turns north of Carrefour, the trolley follows its own approach in each direction and the cyclist clears the Second Bridge exit.
 - Distant bicycles retain their frames and riders. The fleet has distinct sedan, hatchback, taxi and covered three-wheeler bodies.
 - Short, world-aligned water triangles span the city and transition to the original horizon. The river level, lake levels and control interface are unchanged. The local review includes `#traffic` and `#river-motion`.
+
+## Wuhan breakfast stall
+
+- At H12 the second interaction starts three lifts and releases with chopsticks over 3.6 seconds. The seated meal uses the same strand model for a smaller bite. Reduced motion completes the mixing step immediately.
+- The serving, seating and exit controls and page API are unchanged. The local Wuhan review has a `#noodles` close-up.
