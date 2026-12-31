@@ -152,6 +152,11 @@ function landscape({court,line,area,stroke,disc}){
   line([[27,69],[53,70.1],[77,65.5],[105.3,55.4]],17.5,'#669b61');
   line([[95,54],[110.6,47.2],[114.4,27],[107,16]],16.4,moss);
   line([[110.5,25.3],[105.6,27.1],[98.1,31.1]],10.04,'#719b55');
+  // Follow the rock shelves around the lower lift supports.
+  for(const [x,z,r] of [[91.6,42.5,1.52],[92.3,40.4,1.34],[94.2,39.6,1.48],
+    [97.2,40.2,1.81],[100.8,40.2,2.19],[104.8,41.4,1.77],[98.6,26.3,2.12]]){
+    disc('#779e58',x,z,r);
+  }
   // The lake cuts the actual geometry, so the bank can follow every inlet
   // without a mask or a second green surface above the water.
   const shore=islands[2].holes[0];
@@ -227,12 +232,12 @@ function lakeside({disc,walk,line,stroke,bed,court}){
   stroke(cream,.13);
 }
 
+// The ground and exposed edges must meet at the same finished height.
+export const wuchangLift=(x,z)=>.032+.036*Math.max(0,Math.min(1,(50-x)/5,(z-26)/4));
+
 export function wuchangGround(kit,xyz){
-  // Keep the tactile paving above grade and the west ridge recess below
-  // its landings. There is no change to the surveyed walking heights.
-  const lift=(x,z)=>.032+.036*Math.max(0,Math.min(1,(50-x)/5,(z-26)/4));
   kit.parkRoutes=parkRoutes(kit.T);
-  return pavedGround(kit,xyz,plan,lift,tools=>{
+  return pavedGround(kit,xyz,plan,wuchangLift,tools=>{
     landscape(tools);
     city(tools);
     junction(tools);

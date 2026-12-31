@@ -803,3 +803,8 @@ version and gets a line in the change log below.
 ## Wuchang ground
 
 - W01–W12 draw paths and planting on the original island terrain, using the same paving material as Hankou. The lake and metro openings, raised timber boardwalk, cycle route and travel destinations remain intact. Steps follow the transverse slope. The Zhonghua Road directions post and its collision footprint now sit between the two waterfront planters. No host API or control changes.
+
+## Moshan waterfall and ravine
+
+- The waterfall overlook joins the level section of the eastern footbridge. Its travel destination moves 1.025 scene units north with the deck. The guardrail footprint leaves the turn open and blocks the outer edges.
+- The two slopes descend to the existing lake through rock shelves. The hill paths, lift and spillway remain in place. Local review cameras are available at `wuhan-review.html#moshan-bay`. No host API or control changes.

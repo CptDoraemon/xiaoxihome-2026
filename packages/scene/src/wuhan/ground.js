@@ -47,6 +47,9 @@ export function ashlar(T){
   return map;
 }
 
+// The exposed rock at the lake must split at the same vertices as the land.
+export const hillsideEdgeSquared=.38;
+
 // Sample only the eight-unit strip beside each edge, including inland lakes.
 // Same world-space footprint for rendering, shallow water and collision.
 export function ground(T,kit){
@@ -64,7 +67,7 @@ export function ground(T,kit){
       const detail=south>25||east>68&&south>0;
       if(south> -52||paving){
         const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a);
-        if(Math.max(ab,bc,ca)>(detail ? .38 : 3)){
+        if(Math.max(ab,bc,ca)>(detail?hillsideEdgeSquared:3)){
           if(bc>ab&&bc>=ca)[a,b,c]=[b,c,a];
           else if(ca>ab&&ca>bc)[a,b,c]=[c,a,b];
           const m=a.clone().lerp(b,.5);

@@ -1,5 +1,5 @@
 import {drawMap} from './minimap.js';
-import {moshanBay,bayFloor} from './moshan-bay.js';
+import {moshanBay,bayFloor,waterfallView} from './moshan-bay.js';
 import {tiemenguan} from './qingchuan.js';
 import {officeWindows} from './office-windows.js';
 import {batchFrontages,distanceDetail} from './distance-detail.js';
@@ -135,7 +135,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   places['W05A 公寓']=[...suite.world(-5,-1.51),suite.yaw-PI/2];
   places['唐人网吧']=market.seat;
   places['磨山索道']=[...travel.lift.lower,Math.PI-.31];
-  places['磨山瀑布']=[123.49,41.776,.044];
+  places['磨山瀑布']=waterfallView;
   places['铁门关']=[-65.91,45.7,PI];
   places['南岸嘴']=[-53.6,41.8,-PI/3];
   places['龟山电视塔']=[-78.4,49.6,PI/2];
@@ -179,7 +179,8 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   function clear(x,z,streetLevel=true){
     if(!streetLevel&&suite.active)return suite.clear(x,z);
     if(!scenic.clear(x,z,streetLevel))return false;
-    if(bayFloor(x,z)!==undefined)return true;
+    const bay=bayFloor(x,z);
+    if(bay!==undefined)return bay!==null;
     const terrace=pavilion.surface(x,z);
     if(terrace!==undefined)return terrace!==null;
     const ledge=ridge.surface(x,z);

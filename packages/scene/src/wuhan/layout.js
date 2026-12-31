@@ -33,6 +33,18 @@ const hanyangRim=[
 ];
 // The bay shares East Lake's level. Its two eastern vertices are the spillway.
 export const bay=line('1149,748 1174,755 1195,751 1215,743 1236,741 1264,750 1281,762 1300,767 1315,772 1326,782 1345,787 1361,789 1377,786 1377,807 1358,804 1343,808 1326,816 1312,824 1292,825 1272,820 1259,811 1243,803 1227,803 1209,805 1186,794 1168,786 1147,783 1136,774');
+// Both slopes share the same cross section. From the lake mouth to
+// the falls, each side of the survey runs monotonically east.
+const banks=[bay.slice(0,13),bay.slice(13).reverse()];
+export function baySection(x){
+  if(x<bay[0][0]||x>bay[12][0])return;
+  return banks.map(path=>{
+    let i=1;
+    while(path[i][0]<x)i++;
+    const [a,b]=path[i-1],[c,d]=path[i];
+    return b+(d-b)*(x-a)/(c-a);
+  });
+}
 const lake=surveyIslands[2].holes[0];
 const eastLake=[...lake.slice(0,8),...bay,...lake.slice(9)];
 export const islands=surveyIslands.map((island,i)=>i===0

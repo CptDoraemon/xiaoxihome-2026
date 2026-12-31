@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published and verified main fba3fca. Wuchang paving, local review only. W01–W12 implemented and verified. See Wuchang paving milestone. Local #wuchang-ground review shows overhead or close views and exports the twelve-camera sheet. Suite, clearance, build and bundle checks passed. Await user review before publication.
+Verified Wuchang paving on local main d1511c3, live fba3fca. Moshan bay bridge and riverbanks, local review only. Verified the bridge, guardrails, sloped shore and finished terrain seams. See the Moshan ravine milestone. Full suite and production build passed. Local #moshan-bay review is ready. Await publication request.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1362,3 +1362,9 @@ Append implementation results, browser observations, test coverage and the next 
 - Reused the terrain and stone drawing code across both banks. Matched the Red House plaza, snack lane shortcuts, ferry, metro, park paths and lakeside circuit to their models. Transverse stair samples follow the hillside. Existing timber decks and cycle markings remain in place.
 - Added the local #wuchang-ground review and downloadable twelve-camera sheets. Inspected every parcel in IAB from overhead and at street level. The first W04 post move blocked the outside walk sample. Mounted it on the planter ledge and extended the lettering clear of foliage.
 - Full scene suite verified both banks, all 12 Wuchang approaches, metro and lake openings, route widths, pontoon, boardwalk and summit access. Multiplayer checks and production build passed with the Wuhan chunk size advisory. Verified lazy Wuhan assets and exclusion of review tools. Local only.
+
+## Moshan ravine
+
+- Joined the waterfall lookout to the level bridge with a single open turn. Both walk collision and guardrails follow the same outline. The lookout and its arrival point moved north by half the deck width. Recessed the supports and set the northern posts back from the trail turn.
+- Graded the two banks beyond the lake approach. Matched the terrain subdivision and paving lift, added rock shelves, vegetation and stone spurs, and moved two trail signs onto the bank. The first grade and post placements affected the lake path and a corner. Corrected both before retesting.
+- Inspected the hillside, waterline, bridge and reverse views in the built-in browser. Full scene tests passed, including the new rail, deck, route, slope and seam checks. Multiplayer and Vite build passed with the existing Wuhan size advisory. Verified the generated lazy imports and exclusion of local review views. Local only.

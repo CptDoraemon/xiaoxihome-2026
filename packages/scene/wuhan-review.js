@@ -550,8 +550,16 @@ async function createView(){
       camera.position.set(x+eye[0],-9+eye[1],z+eye[2]);
       camera.lookAt(x+aim[0],-9+aim[1],z+aim[2]);
     }else if(mode===41){
-      if(forestView()){camera.position.set(106.1,8.15,32);camera.lookAt(104,7.3,35.8)}
-      else{camera.position.set(89,19,22);camera.lookAt(107,6,32)}
+      const [eye,aim]=[
+        [[89,19,22],[107,6,32]],
+        [[106.1,8.15,32],[104,7.3,35.8]],
+        [[82.5,23.6,34.9],[100.8,4.9,36.1]],
+        [[121.6,7.32,43.9],[118.3,4.52,40.4]],
+        [[117.44,5.76,36.97],[118.24,4.69,40.88]],
+        [[95.25,1.5,34.8],[107,2.29,37.63]]
+      ][forestView()];
+      camera.position.set(...eye);
+      camera.lookAt(...aim);
     }else if(mode===40){
       const {x,z,deck,views}=city.pavilion,i=pavilionView();
       if(i>=3){
@@ -1380,6 +1388,10 @@ else if(location.hash==='#hankou-ground')tabs[45].click();
 else if(location.hash==='#rides')tabs[44].click();
 else if(location.hash==='#roofs')tabs[43].click();
 else if(location.hash==='#metro')tabs[42].click();
+else if(location.hash==='#moshan-bay'){
+  tabs[41].click();
+  $('#forest').children[2].click();
+}
 else if(location.hash==='#forest')tabs[41].click();
 else if(location.hash==='#pavilion')tabs[40].click();
 else if(location.hash==='#ridge')tabs[39].click();

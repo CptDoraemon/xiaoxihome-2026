@@ -83,7 +83,7 @@ export function eastForest(kit,walls){
       }
     }
   }
-  for(const [x,z,a,line,next] of [[108.9,26.5,2.7,'东岭森林','栈道 · 西岭'],[102.6,30.1,2.5,'栈道 ↘','西岭 ↙'],[95.35,33.65,-.8,'东岭 ↑','← 环湖']]){
+  for(const [x,z,a,line,next] of [[108.9,26.5,2.7,'东岭森林','栈道 · 西岭'],[102.35,29.49,2.5,'栈道 ↘','西岭 ↙'],[94.63,31.24,-1.29,'东岭 ↑','← 环湖']]){
     const p=group(x,elevation(x,z),z,root);
     p.rotation.y=a;
     box(0x694832,0,.43,0,.14,2.5,.14,p);

@@ -1,7 +1,7 @@
 import {terrace} from './lift-route.js';
 import {southBank,hillside} from './hanyang-ground.js';
 import {roundRoute,hubY} from './roundabout.js';
-import {point,crossings as spans,bankShift,southShift} from './layout.js';
+import {point,crossings as spans,bankShift,southShift,baySection} from './layout.js';
 
 // The sheet is north-up. Turn left around the two tight bends,
 // keeping the right-hand traffic lane on the outside of the city loop.
@@ -36,7 +36,7 @@ const benches=paths=>paths.flatMap(path=>path.slice(1).map(([u,v,h],i)=>{
   const landing=1.25/hypot(dx,dz);
   return {x,z,y,dx,dz,dy:h-y,from:y===17?landing:0,to:h===17?1-landing:1,inv:1/(dx*dx+dz*dz)};
 }));
-function relief(x,z,base,cuts){
+function relief(x,z,base,cuts,shift){
   if(x<12||z< -3||z>66+bankShift[1])return base;
   // Cut a bench into the slopes, fading into natural ground past the trail.
   let best=16,sum=0,weights=0;
@@ -49,7 +49,17 @@ function relief(x,z,base,cuts){
     weights+=weight;
     best=min(best,d);
   }
-  const graded=weights?base+(sum/weights-base)*smooth((3-Math.sqrt(best))/2.15):base;
+  const gap=Math.sqrt(best);
+  let graded=weights?base+(sum/weights-base)*smooth((3-gap)/2.15):base;
+  // Roll the top of the ravine down towards the water, while leaving
+  // a full-width bench beneath the switchbacks and bridge abutments.
+  if(shift&&gap>.9&&x>94&&x<121&&z>27&&z<46){
+    const [north,south]=baySection(x);
+    const setback=max(north-z,z-south,0);
+    const taper=smooth((x-94)/4)*smooth((121-x)/3);
+    const fall=smooth(1-setback/3)*smooth((gap-.9)/1.2)*taper;
+    graded-=.42*(graded-sea-lakeLevels[1])*fall;
+  }
   const [px,pz,,,top]=ridges[1];
   return graded+(top-7-graded)*smooth((1.35-hypot(x-px,z-pz))/.5);
 }
@@ -196,7 +206,7 @@ export function buildRing(crossings,shift){
     // Old town slopes to the waterfront. Leave the campus and airport level.
     const plain=-1.65*smooth((v+29)/36)*smooth((u+68)/34)*smooth((37-v)/11)*smooth((26-u)/34);
     const local=cells.get(key(x,z));
-    if(!local)return relief(x,z,plain+mountain,cuts);
+    if(!local)return relief(x,z,plain+mountain,cuts,shift);
     let best=400,y=0,closest;
     for(const {p,q,dx,dz,inv} of local){
       const u=x-p.x,v=z-p.z,t=clamp((u*dx+v*dz)*inv);
@@ -226,11 +236,11 @@ export function buildRing(crossings,shift){
       const boulevard=west+(plain-west)*smooth((x+79)/19);
       base+=(boulevard-base)*fade;
     }
-    if(v<22||u>8)return relief(x,z,base+mountain,cuts);
+    if(v<22||u>8)return relief(x,z,base+mountain,cuts,shift);
     const [a,b]=summits[x<-49?0:1];
     const peak=x<-49?7:6;
     const hill=smooth((13-hypot(x-a,z-b))/9.5)*smooth((v-23)/6);
-    return relief(x,z,base+(peak-base)*hill*smooth((d-3.55)/4.2),cuts);
+    return relief(x,z,base+(peak-base)*hill*smooth((d-3.55)/4.2),cuts,shift);
   }
   function roadDistance(x,z){
     let d=Infinity;

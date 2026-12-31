@@ -692,6 +692,50 @@ const scene=new T.Scene(),map=world(T,scene);
       }
       assert.ok(Math.hypot(p.x-a,p.z-b)<.01);
     }
+    // Turn through the open side of the bridge, including an off-centre
+    // line that used to cross both the post and the overlapping planks.
+    const [[x,z],[,north],level,width]=crossingsOnLake[2];
+    city.spawn('磨山瀑布');
+    const end=p.x,mid=z-width/2;
+    const rail=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,end-x);
+    const gorge=city.scene.getObjectByName('磨山湖湾');
+    const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+    down.ray.origin.set(x+width/2-.08,level+2,z-1.1);
+    const deck=down.intersectObject(gorge,true)[0];
+    assert.ok(Math.abs(deck.point.y-level-.12)<.002,'Pier stays below the turning deck');
+    for(const offset of [-.55,0,.55]){
+      for(const h of [.48,.737,1.02]){
+        rail.ray.origin.set(x,level+h,mid+offset);
+        assert.equal(rail.intersectObject(gorge,true).length,0,'Open waterfall lookout junction');
+      }
+      for(const [u,v] of [[x,mid+offset],[x,north],[x,mid+offset],[end,mid+offset]]){
+        for(let n=Math.ceil(Math.hypot(p.x-u,p.z-v)/.068);n;n--){
+          city.move((u-p.x)/n,(v-p.z)/n,0,.016,false);
+          assert.ok(Math.abs(p.y-level-.12)<.005,'Level lookout turn');
+        }
+        assert.ok(Math.hypot(p.x-u,p.z-v)<.01,'Waterfall lookout round trip');
+      }
+    }
+    for(const [u,v] of [[x+width,mid-width/2],[x+width,z],[x-width/2,mid],[x+width/2,mid-width]]){
+      assert.ok(!city.clear(u,v),'Closed lookout railing');
+    }
+    const {baySection}=await import('./src/wuhan/layout.js');
+    const banks=city.scene.getObjectByName('磨山溪谷岩岸');
+    const ground=city.scene.getObjectByName('武昌街坊铺装');
+    for(let u=92.05;u<121;u+=.31){
+      const [a,b]=baySection(u);
+      function surfaceAt(z,mesh=banks){
+        down.ray.origin.set(u,18,z);
+        return down.intersectObject(mesh,false)[0]?.point.y;
+      }
+      assert.equal(surfaceAt((a+b)/2),undefined,'Open water between rock shelves');
+      for(const [edge,side] of [[a,1],[b,-1]]){
+        const inner=surfaceAt(edge+.0002*side),outer=surfaceAt(edge+.16*side);
+        assert.ok(outer<inner,'Shore slopes towards the water at '+[u,edge]);
+        assert.ok(Math.abs(inner-surfaceAt(edge-.0002*side,ground))<.005,'Rock to terrain seam at '+[u,edge]);
+      }
+    }
+    console.log('Moshan lookout turn, rail clearance and sloped banks passed');
     for(const at of [[1208,774],[1258,783],[1311,797],[1364,798]]){
       const [x,z]=sheetPoint(at);
       assert.ok(!land(x,z)&&!city.clear(x,z)&&bayFloor(x,z)===undefined);
