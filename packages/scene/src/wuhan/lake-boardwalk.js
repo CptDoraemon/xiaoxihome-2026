@@ -1,3 +1,4 @@
+import {lakeLink} from './pangxiejia.js';
 import {contains,islands} from './layout.js';
 import {sea,lakeLevels} from './ring.js';
 import {streets} from './streets.js';
@@ -124,22 +125,12 @@ function lotus({group,rock,cyl,rod},root){
   }
 }
 
-export function lakeBoardwalk(kit,body,junction,walls){
-  const {group,box,cyl}=kit;
+export function lakeBoardwalk(kit,body,walls){
+  const {group,box}=kit;
   const root=group();
   root.name='东湖栈道';
   timber(kit,root);
   lotus(kit,root);
-  const local=(u,v)=>{
-    const [x,,z]=junction.site(u,v);
-    return [x,z];
-  };
-  const north=[lake[13],local(-1.62,2.4),local(-2.55,1.95),local(-2.55,0)];
-  for(let i=1;i<north.length;i++){
-    const [x,z]=north[i-1],[u,v]=north[i];
-    box(0xe6bc86,(x+u)/2,.073,(z+v)/2,hypot(u-x,v-z),.052,1.27,root).rotation.y=-Math.atan2(v-z,u-x);
-    if(i>1)cyl(0xe6bc86,x,.073,z,.636,.052,.636,root);
-  }
   for(const [x,z,yaw,text] of [[57.62,47.93,PI/3,'东湖栈道'],[67.25,24.8,.67,'螃蟹岬 地铁 ↗']]){
     const pole=group(x,0,z,root);
     pole.rotation.y=yaw;
@@ -160,7 +151,7 @@ export function lakeBoardwalk(kit,body,junction,walls){
     return seats.find(u=>hypot(x-u,z-seatZ)<1.61);
   }
   return {
-    path,north,
+    path,north:lakeLink,
     includes(x,z){return x>57&&x<89&&z>37&&z<51&&contains(safe,x,z)},
     clear(x,z){return z<40||z>41.14||seats.every(u=>abs(x-u)>1.36)},
     reset(){seat=undefined},

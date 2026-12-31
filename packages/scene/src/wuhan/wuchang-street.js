@@ -9,6 +9,7 @@ const {sin,cos,PI}=Math;
 const [ox,oz]=point([804,777]),angle=.508,c=cos(angle),s=sin(angle);
 const wood=0x844023,dark=0x492b25,slate=0x3b464d,ivory=0xffedc8,amber='!#ffc677';
 const bamboo=0xe0a254,rim=0xb86d34,jade=0x236758,red=0xb82c22;
+export const snackFront=[ox,oz,angle];
 function site(u,v,h=0){
   const x=ox+c*u-s*v,z=oz+s*u+c*v;
   return [x,elevation(x,z)+.12+h,z];
@@ -325,20 +326,6 @@ export function wuchangStreet(kit,body){
     box(amber,4.486,1.57,z,.044,.91,.654,root);
     for(const k of [-1,0,1])box(wood,4.527,1.57,z+k*.183,.052,.941,.04,root);
     box(wood,4.531,1.65,z,.05,.048,.73,root);
-  }
-  // Slate runs from the north entrance through the two breaks in the row.
-  const paths=[[5.217,-.723,1.37,12.12],[2.894,-3.033,3.218,1.131],[2.864,2.064,3.284,1.299]];
-  for(const [x,z,w,d] of paths){
-    const nx=Math.ceil(w/.55),nz=Math.ceil(d/.42);
-    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-      const u=x+w*((i+.5)/nx-.5),v=z+d*((j+.5)/nz-.5);
-      const tile=box((i+2*j)%3?0xad9885:0xb6a28c,u,site(u,v)[1]-.092,v,w/nx-.006,.17,d/nz-.006,root);
-      tile.rotation.z=Math.atan2(site(u+.2,v)[1]-site(u-.2,v)[1],.4);
-    }
-  }
-  for(let i=0;i<8;i++){
-    const u=5.174-i*.189,v=5.57+i*.366;
-    box(i%2?0xad9885:0xb6a28c,u,site(u,v)[1]-.085,v,1.394,.17,.399,root).rotation.y=-.478;
   }
   for(const [u,v,rot] of [[-2.24,1.703,.135],[3.29,6.141,-.33]]){
     const p=at(u,v,rot);

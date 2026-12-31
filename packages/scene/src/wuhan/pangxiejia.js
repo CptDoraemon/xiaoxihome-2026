@@ -1,6 +1,6 @@
 import {streetSteps} from './metro-mouth.js';
 import {lakeSuite,suiteScale} from './lake-suite.js';
-import {metro,shelters} from './streets.js';
+import {metro,shelters,wuchangWalks} from './streets.js';
 import {parking} from './wusheng.js';
 import {neighbour} from './liuduqiao.js';
 import {label} from './shop-sign.js';
@@ -10,8 +10,16 @@ const {x,z}=metro.find(m=>m.name==='螃蟹岬');
 const angle=.52,c=cos(angle),s=sin(angle);
 const steel=0x274451,jade=0x117b80,teal=0x25a7ae,cream=0xffebc5,stone=0xc9bba6;
 const light='!#fff0bb',navy=0x154996,red=0xc33d29,wood=0x9d522f;
+export const metroOrigin=[x,z,-angle];
+export const stationTrees=[[.147,1.651],[2.454,-.992],[9.69,-.817]];
 function site(u,v,h=0){return [x+c*u+s*v,.12+h,z-s*u+c*v]}
 function local(a,b){return [c*(a-x)-s*(b-z),s*(a-x)+c*(b-z)]}
+
+// The walk back from the lake meets the tactile strip at the stair lip.
+export const lakeLink=[wuchangWalks.lake[13],...[[-1.62,2.4],[-2.55,1.95],[-2.55,0]].map(([u,v])=>{
+  const [a,,b]=site(u,v);
+  return [a,b];
+})];
 
 // Cut only the rendered paving. B1–B3 remain reserved below the landing.
 export const stairOpening=[[-1.83,-.93],[1.83,-.93],[1.83,.93],[-1.83,.93]].map(([u,v])=>{
@@ -217,7 +225,7 @@ export function pangxiejia(kit,body){
     shops(kit,at(u,v,PI),w,n,i,name);
     bounds.push([u,v+1.114,w/2,1.114]);
   }
-  for(const [u,v] of [[.147,1.651],[2.454,-.992],[9.69,-.817]]){
+  for(const [u,v] of stationTrees){
     const g=at(u,v);
     cyl(stone,0,.126,0,.332,.199,.332,g);
     cyl(0x7f553a,0,1.36,0,.126,2.51,.126,g);

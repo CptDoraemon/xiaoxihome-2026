@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Published and verified main 2c31cbf. Hankou paving, local review only. All 19 parcels complete on local main. See the Hankou paving milestone. Source, review views, tests, plans and regenerated docs verified. Check #hankou-ground in the local Wuhan review or /?region=wuhan to play. Await user review before publication.
+Published and verified main fba3fca. Wuchang paving, local review only. W01–W12 implemented and verified. See Wuchang paving milestone. Local #wuchang-ground review shows overhead or close views and exports the twelve-camera sheet. Suite, clearance, build and bundle checks passed. Await user review before publication.
 
 Toronto and Wuhan ship together on standard. Future updates go directly to standard. Reserve the separate preview entry for opt-in experiments. This supersedes the historical V2 freeze. Keep archived scripts intact and Wuhan assets lazy.
 
@@ -1356,3 +1356,9 @@ Append implementation results, browser observations, test coverage and the next 
 - H01–H17 and H19–H20 now use one terrain-aligned plan, a shared stone repeat and routes drawn to the kerbs. Tree wells and lakeside seats follow the model placements. Retained the raised park promenade, market grade, school courts, supermarket handrails and stepped river terraces.
 - Added the local #hankou-ground parcel cutaways in wuhan-review.html. IAB inspected all 19 parcels and checked street views at schools, the station, lake, theatre, computer market, Jianghan Road, Carrefour and the river. Tested direct local Wuhan entry and travel to Breakfast Street.
 - Full scene suite passed including new UV bounds, 19 entrance grades, both Hankou subway openings and both lake cuts. Multiplayer checks and Vite production build passed with the Wuhan chunk size advisory. Verified generated entry links and exclusion of the review controls. Local review only.
+
+## Wuchang paving
+
+- Reused the terrain and stone drawing code across both banks. Matched the Red House plaza, snack lane shortcuts, ferry, metro, park paths and lakeside circuit to their models. Transverse stair samples follow the hillside. Existing timber decks and cycle markings remain in place.
+- Added the local #wuchang-ground review and downloadable twelve-camera sheets. Inspected every parcel in IAB from overhead and at street level. The first W04 post move blocked the outside walk sample. Mounted it on the planter ledge and extended the lettering clear of foliage.
+- Full scene suite verified both banks, all 12 Wuchang approaches, metro and lake openings, route widths, pontoon, boardwalk and summit access. Multiplayer checks and production build passed with the Wuhan chunk size advisory. Verified lazy Wuhan assets and exclusion of review tools. Local only.

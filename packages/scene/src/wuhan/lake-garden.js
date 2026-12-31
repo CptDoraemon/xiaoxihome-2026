@@ -4,6 +4,8 @@ import {neighbour} from './liuduqiao.js';
 
 const cream=0xf6e8d0,stone=0xaba599,rail=0x344e59;
 const {sin,cos,PI}=Math;
+export const gardenBeds=[[1080,629],[1096,652],[1104,654],[1146,621],
+    [1084,655],[1128,599],[1139,560],[1154,569],[1152,585],[1077,606],[1090,603],[1101,613],[1133,576],[1142,581],[1136,591],[1162,555],[1171,546]];
 function chess(kit,root,walls){
   const {group,cyl,box,ball}=kit;
   const [x,z]=point([1129,638]),p=group(x,.086,z,root);
@@ -38,9 +40,7 @@ export function lakeGarden(kit,walls){
   const root=group();
   root.name='W06 lakeside garden';
   chess(kit,root,walls);
-  const beds=[[1080,629],[1096,652],[1104,654],[1146,621],
-    [1084,655],[1128,599],[1139,560],[1154,569],[1152,585],[1077,606],[1090,603],[1101,613],[1133,576],[1142,581],[1136,591],[1162,555],[1171,546]];
-  for(const [i,[u,v]] of beds.entries()){
+  for(const [i,[u,v]] of gardenBeds.entries()){
     const [x,z]=point([u,v]),y=elevation(x,z);
     tree(x,z,i%4===0?1.18:.87,false,y,false,i%3===0?[0xcc6873,0xff9e9b,0xffd1b9]:[0x397851,0x609a4b,0xa8c95e]);
     walls.push([x,z,.11,.11,y+2]);

@@ -12,6 +12,9 @@ function site(u,v,h=0){
   return [x,elevation(x,z)+.12+h,z];
 }
 
+export const squareOrigin=[origin.x,origin.z,origin.a];
+export const hillTrees=[[-5.88,48.3],[-.04,54.63],[-.35,57.96],[-4.696,62.27]].map(across);
+
 // Connect the transfer square to the south entrance, around the east flank of Snake Hill.
 export const craneWalk=[point([696,875]),...[[-2.69,46.06],[-1.43,48.58],[-1.43,54.75],[-2.168,58.611],[-3.91,60.34]].map(across),point([646,992])];
 
@@ -136,7 +139,7 @@ export function yuemachang(kit,walls){
     if(r)walls.push([x,z,r,r,y+3,true]);
     return p;
   }
-  for(const [x,z] of [[-5.88,48.3],[-.04,54.63],[-.35,57.96],[-4.696,62.27]].map(across)){
+  for(const [x,z] of hillTrees){
     const g=group(x,elevation(x,z),z);
     cyl(0x6d543c,0,1.03,0,.107,2.11,.107,g);
     for(let j=0;j<5;j++)rock(j%2?0x4c7c37:0x759b42,.623*sin(j*2.4),2.145+j*.149,.625*cos(j*2.4),.831,.836,.813,g);

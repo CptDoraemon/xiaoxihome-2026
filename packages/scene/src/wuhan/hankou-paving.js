@@ -1,7 +1,8 @@
 import {parcels} from './layout.js';
 import {treeSites} from './hankou-streets.js';
 import {lakePaths,lakeBenches} from './xibeihu.js';
-import {flagstone} from './liuduqiao.js';
+import {hankouRoads,docks} from './streets.js';
+import {pavedGround} from './paving.js';
 
 // Paint the public realm once, in world metres. The island triangles already
 // follow the slopes and cut out the metro stairs and both lake basins. Use a
@@ -11,72 +12,7 @@ const cream='#f2e1bf',sand='#dfc29d',grass='#98c77e',turf='#85b674';
 const limestone='#d7cbbb',slate='#969d9b';
 const outline=id=>parcels.find(p=>p.id===id).outline;
 
-function paint(c,roads,dock){
-  c.scale(scale,scale);
-  c.translate(-left,-top);
-  c.lineJoin='round';
-  c.lineCap='round';
-  function fill(color){
-    c.fillStyle=color;
-    c.fill();
-  }
-  function stroke(color,w){
-    c.strokeStyle=color;
-    c.lineWidth=w;
-    c.stroke();
-  }
-  function trace(points,closed=false){
-    c.moveTo(...points[0]);
-    for(const p of points.slice(1))c.lineTo(...p);
-    if(closed)c.closePath();
-  }
-  function area(color,points){
-    c.beginPath();
-    trace(points,true);
-    fill(color);
-  }
-  function court(color,x,z,w,d,r=.55){
-    r=Math.min(r,w/2,d/2);
-    c.beginPath();
-    c.moveTo(x+r,z);
-    c.lineTo(x+w-r,z);c.quadraticCurveTo(x+w,z,x+w,z+r);
-    c.lineTo(x+w,z+d-r);c.quadraticCurveTo(x+w,z+d,x+w-r,z+d);
-    c.lineTo(x+r,z+d);c.quadraticCurveTo(x,z+d,x,z+d-r);
-    c.lineTo(x,z+r);c.quadraticCurveTo(x,z,x+r,z);
-    c.closePath();
-    fill(color);
-  }
-  function disc(color,x,z,r){
-    c.beginPath();
-    c.arc(x,z,r,0,Math.PI*2);
-    fill(color);
-  }
-  function bed(x,z,r=.64){
-    disc('#779f60',x,z,r);
-    stroke(cream,.14);
-    disc('#997456',x,z,r*.51);
-  }
-  // Each pass covers the whole network before insetting the next colour.
-  // This keeps the centre open at forks and across adjoining plazas.
-  function walk(routes,w,color,edge,trim=cream){
-    c.beginPath();
-    for(const path of routes)trace(path);
-    stroke(edge,w+.32);
-    stroke(trim,w+.14);
-    stroke(color,w-.12);
-  }
-  function line(points,w,color){
-    c.beginPath();
-    trace(points);
-    stroke(color,w);
-  }
-  function pads(points,w,d,color){
-    for(const [x,z] of points){
-      court(color,x-w/2,z-d/2,w,d,.25);
-      stroke(cream,.13);
-    }
-  }
-
+function paint({line,network,area,disc,walk,stroke,bed,court,pads},roads,dock){
   // A grass verge at the outer bank and a shared stone shoulder at roads.
   court('#abc989',left,top,width/scale,height/scale,0);
   area(limestone,[[-81,8],[-82,-11],[-79,-27],[-72,-37],[-47,-45],
@@ -305,8 +241,7 @@ function paint(c,roads,dock){
   // Draw all kerbs in one pass over the path ends. Asphalt and markings
   // stay on their original mesh, above the paving.
   const lanes=roads.map(({points})=>points);
-  c.beginPath();
-  for(const route of lanes)trace(route);
+  network(lanes);
   stroke('#e2dac9',4.14);
   stroke('#b9af9d',3.12);
   stroke('#f2e7cf',2.91);
@@ -339,39 +274,7 @@ function lift(x,z){
   return (.06-.035*central+.019*east)*(1-lobby)*verge;
 }
 
-export function hankouGround(kit,xyz,roads,dock){
-  const {T}=kit;
-  const canvas=document.createElement('canvas');
-  canvas.width=width;
-  canvas.height=height;
-  paint(canvas.getContext('2d'),roads,dock);
-  const plan=new T.CanvasTexture(canvas);
-  plan.colorSpace=T.SRGBColorSpace;
-  plan.anisotropy=4;
-  const uv=[];
-  for(let i=0;i<xyz.length;i+=3){
-    const x=xyz[i],z=xyz[i+2];
-    xyz[i+1]+=lift(x,z);
-    uv.push((x-left)*scale/width,1-(z-top)*scale/height);
-  }
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  geo.computeVertexNormals();
-  const material=new T.MeshStandardMaterial({map:plan});
-  // Share Zhongshan's mipmapped stone. Cut the joint pattern out of grass.
-  kit.hankouStone=flagstone(T,232);
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.stoneMap={value:kit.hankouStone};
-    shader.fragmentShader='uniform sampler2D stoneMap;\n'+shader.fragmentShader.replace(
-      '#include <map_fragment>',`#include <map_fragment>
-      vec2 metres=vMapUv*vec2(${width/scale},-${height/scale});
-      vec3 tile=texture2D(stoneMap,metres/vec2(3.2,3.2)).rgb;
-      float stone=smoothstep(-.1,-.04,diffuseColor.r-diffuseColor.g);
-      diffuseColor.rgb*=mix(vec3(1.),tile*1.16,stone);`);
-  };
-  const mesh=new T.Mesh(geo,material);
-  mesh.name='汉口街坊铺装';
-  mesh.receiveShadow=true;
-  return mesh;
+export function hankouGround(kit,xyz){
+  const plan={width,height,scale,left,top,name:'汉口街坊铺装'};
+  return pavedGround(kit,xyz,plan,lift,tools=>paint(tools,hankouRoads,docks[0]));
 }

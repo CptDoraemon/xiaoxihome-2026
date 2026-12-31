@@ -106,7 +106,7 @@ console.log('Walk arrival framing and camera continuity passed');
   resolve.dispose();
   target.dispose();
 }
-globalThis.document={createElement:()=>({getContext:()=>({save(){},restore(){},translate(){},createRadialGradient:()=>({addColorStop(){}}),scale(){},fillRect(){},fillText(){},clearRect(){},arc(){},
+globalThis.document={createElement:()=>({getContext:()=>({save(){},restore(){},rotate(){},translate(){},createRadialGradient:()=>({addColorStop(){}}),scale(){},fillRect(){},fillText(){},clearRect(){},arc(){},
   getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)}},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},bezierCurveTo(){},stroke(){},fill(){}})})};
 const scene=new T.Scene(),map=world(T,scene);
 {
@@ -173,27 +173,36 @@ const scene=new T.Scene(),map=world(T,scene);
   const eye=visitor.clone().setY(visitor.y+1.08);
   city.scene.updateMatrixWorld(true);
   {
-    const ground=city.scene.getObjectByName('汉口街坊铺装');
-    const {position,uv}=ground.geometry.attributes;
-    assert.equal(uv.count,position.count);
-    assert.ok(uv.array.every(v=>v>=0&&v<=1),'Hankou stone plan covers the whole bank');
     const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
-    const sample=(x,z)=>{
-      ray.ray.origin.set(x,8,z);
-      return ray.intersectObject(ground,false);
-    };
-    const lots=parcels.filter(p=>p.id.startsWith('H'));
-    assert.equal(lots.length,19);
-    for(const {id,entry:[x,z]} of lots){
-      const hits=sample(x,z);
-      assert.ok(hits.length&&hits.every(hit=>Math.abs(hit.point.y-elevation(x,z))<.115),id+' paved approach');
+    function verifyPaving(name,prefix,count){
+      const ground=city.scene.getObjectByName(name);
+      const {position,uv}=ground.geometry.attributes;
+      assert.equal(uv.count,position.count);
+      assert.ok(uv.array.every(v=>v>=0&&v<=1),name+' covers the whole bank');
+      const sample=(x,z)=>{
+        ray.ray.origin.set(x,30,z);
+        return ray.intersectObject(ground,false);
+      };
+      const lots=parcels.filter(p=>p.id.startsWith(prefix));
+      assert.equal(lots.length,count);
+      for(const {id,entry:[x,z]} of lots){
+        const hits=sample(x,z);
+        assert.ok(hits.length&&hits.every(hit=>Math.abs(hit.point.y-elevation(x,z))<.115),id+' paved approach');
+      }
+      return sample;
     }
+    const sample=verifyPaving('汉口街坊铺装','H',19);
     for(const {x,z} of metro.slice(0,2))assert.equal(sample(x,z).length,0,'Open metro stairs');
     for(const hole of islands[0].holes){
       const mid=i=>hole.reduce((s,p)=>s+p[i],0)/hole.length;
       assert.equal(sample(mid(0),mid(1)).length,0,'Open Xibeihu basin');
     }
     console.log('Hankou paving, 19 approaches, twin lakes and station cutouts passed');
+    const eastSample=verifyPaving('武昌街坊铺装','W',12);
+    for(const [x,z] of [[metro[2].x,metro[2].z],[71,35],[106,36],[120,38]]){
+      assert.equal(eastSample(x,z).length,0,'Open subway, East Lake and Moshan spillway');
+    }
+    console.log('Wuchang paving, 12 approaches, metro, lake and spillway cutouts passed');
   }
   const landmark=city.scene.getObjectByName('黄鹤楼');
   for(const t of [0,.5,1]){
@@ -2419,7 +2428,8 @@ const scene=new T.Scene(),map=world(T,scene);
     console.log('C16 customs walls, ticket purchase, storage and reinspection passed');
   }
   {
-    const {site,edge,dock}=city.landing,p=city.body.position;
+    const {site,edge,dock,post}=city.landing,p=city.body.position;
+    assert.ok(roadDistance(post.position.x,post.position.z)>halfRoad+.35,'W04 directions clear the roadway');
     function step(x,z){
       for(let j=Math.ceil(Math.hypot(x-p.x,z-p.z)/.04);j>0;j--)city.move((x-p.x)/j,(z-p.z)/j,0,1/60,false);
       assert.ok(Math.hypot(x-p.x,z-p.z)<.001,'W04 blocked at '+[x,z,p.x,p.z]);

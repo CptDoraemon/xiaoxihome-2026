@@ -799,3 +799,7 @@ version and gets a line in the change log below.
 ## Hankou ground
 
 - All 19 Hankou parcels use a single terrain surface with locally drawn paving and planted verges. The park, market, stepped commercial entries and river terraces retain their structural surfaces. No changes to navigation, collision, multiplayer or the host API.
+
+## Wuchang ground
+
+- W01–W12 draw paths and planting on the original island terrain, using the same paving material as Hankou. The lake and metro openings, raised timber boardwalk, cycle route and travel destinations remain intact. Steps follow the transverse slope. The Zhonghua Road directions post and its collision footprint now sit between the two waterfront planters. No host API or control changes.

@@ -1,5 +1,4 @@
 import {paintHankou,streetGardens} from './hankou-streets.js';
-import {craneWalk} from './yuemachang.js';
 import {wusheng} from './wusheng.js';
 import {atAirport,point,parcels,islands} from './layout.js';
 import {elevation,sea,hikes,surveyHikes,station,route} from './ring.js';
@@ -70,16 +69,17 @@ const hankouStreets=[
   ['lane','340,322 382,310 445,310 485,292 544,292 567,292'],
   ['lane','H09 455,430 435,404 435,367'],
 ];
-const cityStreets=[...hankouStreets,
-  ['access','589,953 605,989 625,1001 W01'],
-  ['access','658,827 W02 728,892 773,883 W08'],
-  ['walk','822,744 W03 786,806 788,842 773,883'],
-  ['walk','822,744 810,728 798,708 770,719 736,741 714,756 W04 W04-bank'],
-  ['access','W05 981,689 1011,685 1077,646 W06 1116,595 1087,582 1075,568'],
-  ['access','W06 1188,578 W07 1229,473'],
-  ['access','798,708 847,680 902,649 946,625 958,645 970,664 W05'],
-  ['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
-];
+const wuchangStreets={
+  hill:['access','589,953 605,989 625,1001 W01'],
+  transfer:['access','658,827 W02 728,892 773,883 W08'],
+  snacks:['walk','822,744 W03 786,806 788,842 773,883'],
+  quay:['walk','822,744 810,728 798,708 770,719 736,741 714,756 W04 W04-bank'],
+  metro:['access','W05 981,689 1011,685 1077,646 W06 1116,595 1087,582 1075,568'],
+  garden:['access','W06 1188,578 W07 1229,473'],
+  bund:['access','798,708 847,680 902,649 946,625 958,645 970,664 W05'],
+  lake:['lake','W08 855,906 897,901 W09 965,861 1003,865 1072,855 1126,826 1179,773 1161,733 1174,695 1140,659 1085,667 1010,705 934,734 890,789 869,844 870,888 855,906'],
+};
+const cityStreets=[...hankouStreets,...Object.values(wuchangStreets)];
 function network(trails,...airport){
   const roads=[...cityStreets,...airport].map(([kind,s])=>({kind,points:path(s),width:styles[kind][0]}));
   for(const trail of trails)roads.push({kind:'trail',points:trail.map(([x,z])=>[x,z]),width:styles.trail[0]});
@@ -90,12 +90,17 @@ function network(trails,...airport){
 export const surveyStreets=()=>network(surveyHikes.slice(0,4),['street','277,195 265,207 253,215 239,216 201,216'],['access','239,216 232,207']);
 export const streets=network(hikes);
 export const hankouRoads=streets.slice(0,hankouStreets.length).filter(r=>r.kind==='street');
-const loop=streets.find(r=>r.kind==='lake').points;
+// Paving, route maps and the controller use the same points.
+export const wuchangWalks=Object.fromEntries(Object.keys(wuchangStreets).map((name,i)=>
+  [name,streets[hankouStreets.length+i].points]));
+const loop=wuchangWalks.lake;
 loop.splice(8,1,point([1164,796]),point([1173,742]));
 export const crossingsOnLake=[
   [loop[8],loop[9],0,2.18],[hikes[1][2],hikes[1][3],7,1.98],[hikes[0][10],hikes[0][11],4,2.05]
 ];
-streets.push({kind:'access',points:path('1229,473 1243,481 1261,476 1284,486'),width:1.8});
+wuchangWalks.landing=path('1229,473 1243,481 1261,476 1284,486');
+streets.push({kind:'access',points:wuchangWalks.landing,width:styles.access[0]});
+const painted=new Set(Object.values(wuchangWalks));
 streets.push({kind:'access',points:path('277,195 265,194 256,201').map(atAirport),width:styles.access[0]});
 
 export const metro=[
@@ -176,25 +181,48 @@ export function buildStreets(kit,flat,solid,walls,links){
       }
     }
   }
-  for(let i=1;i<gardenWalk.length;i++){
-    const [x,z]=gardenWalk[i];
-    if(i===2)continue; // W06 already has the north access walk.
-    segment(gardenWalk[i-1],[x,z],1.52,0xe6c898,.108);
-    if(i<gardenWalk.length-1)cap(x,z,.76,0xe6c898,.108);
+  // Sample across the flight as well as along it. A level box on a
+  // cross-slope buries one edge and leaves the other suspended. Neighbouring
+  // treads share one riser, with open space at the switchback landings.
+  function flight([x,z],[u,v],width,trail){
+    const len=hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len;
+    const start=elevation(x,z)===17?1.36:.66;
+    const end=len-(elevation(u,v)===17?1.36:.66);
+    const rise=Math.abs(elevation(u,v)-elevation(x,z));
+    const count=Math.ceil(rise/.115);
+    if(end<=start||rise<.16*len)return;
+    const step=(end-start)/count;
+    const stone=new kit.T.Color(trail?0xcfb899:0xd7c2a1);
+    const edge=new kit.T.Color(0xe5d2af),side=new kit.T.Color(0x99816b);
+    function face(a,b,c,d,color){
+      for(const p of [a,b,c,a,c,d]){
+        positions.push(...p);
+        colors.push(color.r,color.g,color.b);
+      }
+    }
+    function row(d){
+      return [-.5,-.25,0,.25,.5].map(t=>{
+        const a=x+dx*d+dz*t*width,b=z+dz*d-dx*t*width;
+        return [a,elevation(a,b),b];
+      });
+    }
+    const lower=([x,y,z])=>[x,y-.17,z];
+    let a=row(start),prev=a.map(lower);
+    for(let j=0;j<count;j++){
+      const b=row(start+(j+1)*step);
+      const heights=a.map((p,k)=>Math.max((p[1]+b[k][1])/2+.116,Math.max(p[1],b[k][1])+.058));
+      const level=([x,,z],k)=>[x,heights[k],z];
+      const front=a.map(level),back=b.map(level);
+      for(let i=0;i<4;i++){
+        face(front[i],back[i],back[i+1],front[i+1],j%5?stone:edge);
+        face(prev[i],front[i],front[i+1],prev[i+1],side);
+        if(j===count-1)face(back[i],lower(b[i]),lower(b[i+1]),back[i+1],side);
+      }
+      for(const k of [0,4])face(front[k],back[k],lower(b[k]),lower(a[k]),side);
+      prev=back;
+      a=b;
+    }
   }
-  segment(point([1110,641]),point([1129,638]),1.04,0xd3bc98,.077);
-  for(let i=1;i<craneWalk.length;i++){
-    const [x,z]=craneWalk[i];
-    const [a,b]=craneWalk[i-1];
-    const count=Math.ceil(hypot(x-a,z-b)/.373);
-    const at=j=>[a+(x-a)*j/count,b+(z-b)*j/count];
-    for(let j=0;j<count;j++)segment(at(j),at(j+1),1.563,j%2?0xc9b095:0xbda28b,.104);
-    if(i<craneWalk.length-1)cap(x,z,.79,0xc8a884,.138);
-  }
-  // Local paving between the landing and the existing road crossing.
-  const [bank,turn,crossing]=path('W04-bank 647,807 658,827');
-  segment(bank,turn,1.51,stone,.073);
-  cap(...turn,.755,stone,.073);
   const [marketX,marketZ]=point([340,683]);
   for(const [index,{points,kind,width}] of streets.entries()){
     // Preserve the survey for navigation. Hankou's paths and shoulders
@@ -202,30 +230,26 @@ export function buildStreets(kit,flat,solid,walls,links){
     const hankou=index<hankouStreets.length;
     if(hankou&&kind!=='street')continue;
     const [,tint,y]=styles[kind];
+    // The west ridge supplies its own stair flights. Elsewhere only real
+    // treads rise above the painted walks, including the uphill approaches.
     if(kind==='trail'&&points[0][0]===hikes[3][0][0]&&points[0][1]===hikes[3][0][1])continue;
+    if(painted.has(points)||kind==='trail'){
+      if(kind==='trail'||points===wuchangWalks.hill){
+        for(let i=1;i<points.length;i++){
+          const a=points[i-1],b=points[i];
+          if(crossingsOnLake.some(([p,q])=>p[0]===a[0]&&p[1]===a[1]&&q[0]===b[0]&&q[1]===b[1]))continue;
+          flight(a,b,width,kind==='trail');
+        }
+      }
+      continue;
+    }
     for(const [i,[x,z]] of points.entries()){
       const prev=points[i-1];
       // Qingchuan Avenue owns the last block.
       if(kind==='street'&&x===marketX&&z>marketZ)continue;
-      if(i&&crossingsOnLake.some(([a,b])=>a[0]===prev[0]&&a[1]===prev[1]&&b[0]===x&&b[1]===z))continue;
-      if(i){
-        const [a,b]=prev,dx=x-a,dz=z-b,len=hypot(dx,dz);
-        const low=elevation(a,b),rise=elevation(x,z)-low;
-        if(a===crossing[0]&&b===crossing[1]){
-          segment([a+dx*3.28/len,b+dz*3.28/len],[x,z],width,tint,y);
-        }else if((kind==='trail'||kind==='access')&&Math.abs(rise)>.16*len){
-          const steps=Math.ceil(Math.abs(rise)/.13);
-          for(let j=0;j<steps;j++){
-            const t=(j+.5)/steps,u=a+t*dx,v=b+t*dz;
-            box(j%2?tint:0xedcc8b,u,elevation(u,v)+y-.21,v,len/steps,.47,width,flat).rotation.y=-atan2(dz,dx);
-          }
-        }else segment(prev,[x,z],width,tint,y);
-      }
+      if(i)segment(prev,[x,z],width,tint,y);
       // A horizontal end cap would cut across the sloped zebra stripes.
       if(kind==='street'&&x===marketX&&z===marketZ)continue;
-      if(x===crossing[0]&&z===crossing[1])continue;
-      if((kind==='trail'||kind==='access')&&[prev,points[i+1]].some(p=>
-        p&&Math.abs(elevation(...p)-elevation(x,z))>.16*hypot(x-p[0],z-p[1])))continue;
       cap(x,z,width/2,tint,y);
     }
   }

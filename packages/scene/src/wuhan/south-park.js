@@ -6,9 +6,24 @@ import {label} from './shop-sign.js';
 const iron=0x295358,wood=0xbc6e3b,cream=0xffedc7;
 const {PI,sin,cos,hypot}=Math;
 
+export function parkRoutes(T){
+  function curve(points){
+    const spline=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)));
+    return spline.getSpacedPoints(Math.ceil(spline.getLength()/.19)).map(p=>[p.x,p.z]);
+  }
+  const turn=station(215,3.32);
+  const trail=curve([[turn.x,turn.z],...line('1215,515 1200,535 1188,550 1181,572 1163,608 1160,633 1140,659')]);
+  const walk=curve(line('1200,535 1219,533 1237,533 1253,541'));
+  const garden=curve(line('1301,547 1325,521 1334,492 1331,460 1323,441 1306,426 1293,428'));
+  return {trail,walk,garden,branches:[
+    curve(line('1334,490 1326,491 1319,493')),
+    curve(line('1331,461 1342,462 1352,468'))
+  ]};
+}
+
 // Build each strip from shared transverse rows. Sample the ground under
 // both edges so the paint follows the bank down from the hairpin.
-function paving({T},root){
+function paving({T},root,routes){
   const vertices=[],colors=[],indices=[];
   function band(path,a,b,tint,rise){
     const color=new T.Color(tint);
@@ -26,24 +41,12 @@ function paving({T},root){
       }
     }
   }
-  function curve(points){
-    const spline=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)));
-    return spline.getSpacedPoints(Math.ceil(spline.getLength()/.19)).map(p=>[p.x,p.z]);
-  }
-  const turn=station(215,3.32);
-  const trail=curve([[turn.x,turn.z],...line('1215,515 1200,535 1188,550 1181,572 1163,608 1160,633 1140,659')]);
+  const {trail}=routes;
   for(const s of [-1,1])band(trail.slice(4,-5),s*.94,s*1.59,0x8cbd6a,.09);
   band(trail,-.88,0,0xc55943,.139);
   band(trail,0,.88,0xc55943,.139);
   for(const s of [-1,1])band(trail,s*.88,s*.94,cream,.139);
   for(let i=15;i<trail.length-16;i+=9)band(trail.slice(i,i+4),-.026,.026,cream,.153);
-  const walk=curve(line('1200,535 1219,533 1237,533 1253,541'));
-  band(walk,-.73,.73,0xe3c397,.106);
-  const garden=curve(line('1301,547 1325,521 1334,492 1331,460 1323,441 1306,426 1293,428'));
-  for(const side of [-1,1])band(garden,side*.68,side*.78,cream,.082);
-  band(garden,-.68,.68,0xe0bb89,.082);
-  band(curve(line('1334,490 1326,491 1319,493')),-.58,.58,0xdcb98d,.091);
-  band(curve(line('1331,461 1342,462 1352,468')),-.58,.58,0xe0bb89,.094);
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -132,7 +135,7 @@ export function southPark(kit,walls){
   const {box,group,rock,cyl,tree,rod}=kit;
   const root=group();
   root.name='W07 south landing';
-  const trail=paving(kit,root);
+  const trail=paving(kit,root,kit.parkRoutes??parkRoutes(kit.T));
   shelter(kit,walls);
   waterfrontGarden(kit,root,walls);
   function at(u,v){

@@ -214,7 +214,7 @@ function rides(kit,g,avatar){
 
 // One level promenade on each side of the arched bridge. The bevel forms
 // a continuous pale stone edge without laying strips over the walking surface.
-function promenade({T,hankouStone},g){
+function promenade({T,pavingStone},g){
   const west=new T.Shape();
   west.moveTo(-7.18,.08);
   west.quadraticCurveTo(-5.7,-.83,-3.42,-1.32);
@@ -259,7 +259,7 @@ function promenade({T,hankouStone},g){
   }
   geometry.clearGroups();
   geometry.setAttribute('color',colors);
-  const path=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,map:hankouStone}));
+  const path=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,map:pavingStone}));
   path.name='中山公园园路';
   path.position.y=.087;
   path.receiveShadow=true;

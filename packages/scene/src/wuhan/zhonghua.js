@@ -20,11 +20,12 @@ function site(a,d){
 
 function steps(kit,root){
   const {T,group,box,cyl,rod,ball,part}=kit;
-  const xyz=[],rgb=[];
+  const xyz=[],rgb=[],uv=[];
   function quad(a,b,u,v,tint){
-    const tone=new T.Color(tint);
+    const tone=new T.Color(tint).multiplyScalar(1.16);
     for(const p of [a,b,u,a,u,v]){
       xyz.push(p.x,p.y,p.z);
+      uv.push((p.x*c-p.z*s)/3.8,(p.x*s+p.z*c+p.y)/3.8);
       rgb.push(tone.r,tone.g,tone.b);
     }
   }
@@ -36,7 +37,7 @@ function steps(kit,root){
       const d=start+j*run,f=j===count?edge:d+run;
       const h=site(a,d).y+.114,g=site(b,d).y+.114;
       const p=at(a,d,h),q=at(b,d,g),u=at(b,f,g),v=at(a,f,h);
-      quad(p,q,u,v,(k+j)%3?0xd7c6ae:0xcdbca4);
+      quad(p,q,u,v,j===count?0xc1ac91:j%8?0xd7c6ae:0xecd6b3);
       const bottom=j===count?sea-.1:site(a,f).y+.115;
       quad(v,u,at(b,f,j===count?bottom:site(b,f).y+.115),at(a,f,bottom),0xab8970);
       if(!k)quad(p,v,at(a,f,sea-.1),at(a,d,sea-.1),0x93796a);
@@ -46,8 +47,9 @@ function steps(kit,root){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
-  const slab=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+  const slab=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,map:kit.pavingStone}));
   slab.receiveShadow=true;
   root.add(slab);
   function railing(a,b){
@@ -190,18 +192,26 @@ export function zhonghua(kit,walls){
     rock(0x80a54c,x+.236,y+2.796,z,.716,.684,.709,root);
     walls.push([x,z,.29,.29,y+2.46,true]);
   }
-  const p=site(.06,-3.53),post=group(p.x,p.y+.12,p.z,root);
-  post.rotation.y=yaw+PI;
-  walls.push([p.x,p.z,.091,.091,p.y+2.69]);
-  cyl(ink,0,1.251,0,.054,2.522,.054,post);
-  ball(glow,0,2.591,0,.107,.141,.107,post);
-  for(const [i,text] of ['← 老街','阅马场 →'].entries()){
-    box(cream,0,2.215-i*.436,0,1.689,.424,.111,post);
-    label(kit,post,text,0,2.215-i*.436,.067,1.599,'#145c58','#fff0d6',123);
+  // Keep the sign between the two planters, facing pedestrians on the
+  // quay. The original offset put its post in the traffic lane.
+  const a=2.29,p=site(a,.31),y=elevation(ox+c*a,oz-s*a);
+  const post=group(p.x,y+.109,p.z,root);
+  box(0x93796a,a,(y-sea)/2,-.29,.71,y-sea,.72,wall);
+  box(cream,a,y+.058,-.29,.761,.124,.77,wall);
+  post.rotation.y=yaw;
+  walls.push([p.x,p.z,.091,.091,y+3.12]);
+  // Stand the blades proud of the crowns while the post stays off the path.
+  cyl(ink,0,1.411,0,.054,2.842,.054,post);
+  ball(glow,0,2.911,0,.107,.141,.107,post);
+  const blades=group(0,.32,.96,post);
+  for(const h of [1.779,2.215])box(ink,0,h+.32,.46,.086,.092,.92,post);
+  for(const [i,text] of ['老街 →','← 阅马场'].entries()){
+    box(cream,0,2.215-i*.436,0,1.689,.424,.111,blades);
+    label(kit,blades,text,0,2.215-i*.436,.067,1.599,'#145c58','#fff0d6',123);
   }
 
   return {
-    site,start,end,edge,dock,
+    site,start,end,edge,dock,post,
     includes(x,z){
       const u=x-ox,v=z-oz,a=u*c-v*s,d=-u*s-v*c;
       return a>left+.36&&a<right-.36&&d>=start&&d<edge-.42;

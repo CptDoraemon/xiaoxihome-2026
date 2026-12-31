@@ -1,9 +1,10 @@
+import {wuchangGround} from './wuchang-paving.js';
 import {hankouGround} from './hankou-paving.js';
-import {metro,hankouRoads,docks} from './streets.js';
+import {metro} from './streets.js';
 import {southBank} from './hanyang-ground.js';
 import {westTurf} from './west-ridge.js';
 import {stairOpening} from './pangxiejia.js';
-import {parkGrass,line,bay,islands,parcels,contains} from './layout.js';
+import {bay,islands,contains} from './layout.js';
 import {elevation,sea,lakeLevels} from './ring.js';
 
 export function land(x,z){
@@ -52,16 +53,16 @@ export function ground(T,kit){
   const {box,scene,group}=kit;
   const edge=new Uint8Array(1024*1024).fill(255);
   const vertices=[],tints=[],trim=group();
-  function surface(rim,holes,tint,y,hankou=false){
-    const landform=hankou?[]:vertices;
+  function surface(rim,holes,tint,paving){
+    const landform=paving?[]:vertices;
     const ring=loop=>loop.map(([x,z])=>new T.Vector2(x,z));
     const path=ring(rim),cuts=holes.map(ring),all=[...path,...cuts.flat()];
-    const color=new T.Color(tint);
+    const color=paving?null:new T.Color(tint);
     // Subdivide curved ground more finely than the flat city blocks.
     function triangle(a,b,c){
       const south=Math.max(a.y,b.y,c.y),east=Math.max(a.x,b.x,c.x);
       const detail=south>25||east>68&&south>0;
-      if(south> -52||hankou){
+      if(south> -52||paving){
         const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a);
         if(Math.max(ab,bc,ca)>(detail ? .38 : 3)){
           if(bc>ab&&bc>=ca)[a,b,c]=[b,c,a];
@@ -73,14 +74,14 @@ export function ground(T,kit){
       }
       for(const p of [a,b,c]){
         const h=p.x>=-77&&p.x<=-57.5&&p.y>=56.45&&p.y<=64.3?southBank(p.x,p.y,2):westTurf(p.x,p.y,elevation(p.x,p.y));
-        landform.push(p.x,y+h,p.y);
-        if(hankou)continue;
-        if(!y&&(h>.3||parkGrass(p.x,p.y)))tints.push(.17,.38,.19);
+        landform.push(p.x,h,p.y);
+        if(paving)continue;
+        if(h>.3)tints.push(.17,.38,.19);
         else tints.push(color.r,color.g,color.b);
       }
     }
     for(const [i,j,k] of T.ShapeUtils.triangulateShape(path,cuts))triangle(all[k],all[j],all[i]);
-    if(hankou)scene.add(hankouGround(kit,landform,hankouRoads,docks[0]));
+    if(paving)scene.add(paving(kit,landform));
   }
   const bank=[],uv=[],shade=[];
   function border(x,z,u,v,offset){
@@ -129,7 +130,7 @@ export function ground(T,kit){
       const coast=[...loop.slice(0,lip+1).reverse(),...loop.slice(lip+1).reverse()];
       const turn=rim.findIndex(([x,z])=>x>bay[12][0]&&z<bay[12][1])+1;
       const shape=[...rim.slice(0,turn),...coast,...rim.slice(turn)];
-      surface(shape,[stairOpening],0xd9d7ca,0);
+      surface(shape,[stairOpening],null,wuchangGround);
       let length=0;
       segments(shape,(x,z,u,v)=>{
         const i=coast.findIndex(([a,b])=>x===a&&z===b);
@@ -144,7 +145,8 @@ export function ground(T,kit){
       const w=i?.781:1.823,d=i?1.195:.878;
       cuts.push([[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]);
     }
-    surface(rim,cuts,name==='天河机场'?0xb2cd9d:name==='汉阳'?0x95be7c:0xd9d7ca,0,name==='汉口');
+    if(name==='汉口')surface(rim,cuts,null,hankouGround);
+    else surface(rim,cuts,name==='天河机场'?0xb2cd9d:0x95be7c);
     let distance=0;
     segments(rim,(x,z,u,v)=>{
       wall(x,z,u,v,name==='汉阳',distance);
@@ -161,14 +163,6 @@ export function ground(T,kit){
   stone.name='Wuhan stone banks';
   stone.receiveShadow=true;
   scene.add(stone);
-  // Only lawns need a second surface. Streets and buildings share the island paving.
-  for(const {id,use,outline} of parcels){
-    if(use!=='park'||id==='W07'||id.startsWith('H'))continue;
-    const lawn=id==='W06'
-      ?line('1085,600 1163,538 1212,507 1257,495 1254,552 1171,613 1140,658 1085,666')
-      :outline;
-    surface(lawn,[],0x99cc90,.025);
-  }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));

@@ -79,7 +79,7 @@ export function createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanc
   const snacks=wuchangStreet(kit,body);
   const pavilion=moshanPavilion(kit,body);
   const ridge=westRidge(kit,walls,body);
-  const boardwalk=lakeBoardwalk(kit,body,junction,walls);
+  const boardwalk=lakeBoardwalk(kit,body,walls);
   const trailhead=eastLakeStop(kit,walls,body);
   const cruiseLights=sightseeingBoat(kit);
   const landing=zhonghua(kit,walls);
