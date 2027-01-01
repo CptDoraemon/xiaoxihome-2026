@@ -331,22 +331,31 @@ export function effects(m,dt){
     if(p.kind!=='gl'||m.t>=p.armed)blast(m,p,impact||p)
     return false
   })
+  // Advance from the scheduled pulse, never from the frame that observed it.
+  // Include the 20 s pulse before expiry, allowing for accumulated clock error.
+  const supplyTime=m.t+1e-8
   for(const p of m.items){
     const a=p.a
     if(p.kind==='mine'&&m.vehicles.some(v=>v.hp&&!v.air&&crew(v)===1-a.team&&dist(v,p)<3))p.end=0
     if(p.kind==='clay'&&m.units.some(b=>b.hp&&!b.v&&b.team!==a.team&&dist(p,b)<6&&Math.abs(angle(bearing(p,b)-p.yaw))<.524))p.end=0
     if(!p.end){blast(m,p);continue}
     if(p.kind!=='ammo'&&p.kind!=='med')continue
+    const mag=supplyTime>=p.mag,extra=supplyTime>=p.extra
+    if(p.kind==='ammo'&&!mag&&!extra)continue
     for(const b of m.units)if(b.team===a.team&&b.hp&&!b.v&&dist(p,b)<3){
       if(p.kind==='med'){
         const n=Math.min(10*dt,100-b.hp)
         b.hp+=n
         if(a!==b&&(a.heal+=n)>=100){a.score+=20;a.heal-=100}
       }else{
-        if(m.t>=p.mag)for(const w of b.ammo.slice(0,2))if(w.reserve<w.max*(w.gun[8]-1)){
-          w.reserve+=w.max;if(a!==b)a.score+=20;break
+        if(mag)for(const w of b.ammo.slice(0,2)){
+          const capacity=w.max*(w.gun[8]-1)
+          if(w.reserve>=capacity)continue
+          w.reserve=Math.min(capacity,w.reserve+w.max)
+          if(a!==b)a.score+=20
+          break
         }
-        if(m.t>=p.extra)for(const w of b.ammo.slice(2,5))if(w&&w.left<w.max){
+        if(extra)for(const w of b.ammo.slice(2,5))if(w&&w.left<w.max){
           if(m.field?.canRefill&&w===b.ammo[3]){
             if(!m.field.canRefill(b))continue
             b.lastGrenade=m.t
@@ -355,8 +364,8 @@ export function effects(m,dt){
         }
       }
     }
-    if(m.t>=p.mag)p.mag=m.t+3
-    if(m.t>=p.extra)p.extra=m.t+10
+    if(mag)p.mag+=3
+    if(extra)p.extra+=10
   }
-  m.items=m.items.filter(p=>p.end>m.t)
+  m.items=m.items.filter(p=>p.end>(p.kind==='ammo'?supplyTime:m.t))
 }
