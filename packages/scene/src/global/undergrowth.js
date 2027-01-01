@@ -54,6 +54,8 @@ export function undergrowth(p){
   function tree(x,y){
     const z=ground(x,y),h=4.7+random()*5.1,a=6.28*random()
     const conifer=random()<.29
+    p.tube(x,y,z+.213,.49,.49,.551,0x775139)
+    p.fragile={kind:'tree',x,y,z:z+.35}
     p.tube(x,y,z+h*.42,.45,.45,h*.94,0x745138)
     if(conifer){
       for(let j=0;j<4;j++){
@@ -69,6 +71,7 @@ export function undergrowth(p){
           [0x86a739,0x487635,0x60882f,0x396838,0x638c45][j],u)
       }
     }
+    p.fragile=null
   }
   for(let i=1;i<road.length;i++){
     const a=road[i-1],b=road[i],yaw=bearing(a,b),s=Math.sin(yaw),c=Math.cos(yaw)

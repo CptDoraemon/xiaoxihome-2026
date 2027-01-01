@@ -17,7 +17,8 @@ import {loadSettings,speed} from './src/global/preferences.js'
 import {walk,blocked,buildings,obstruction} from './src/global/terrain.js'
 import {feedback} from './src/global/feedback.js'
 import {trails} from './src/global/ballistics.js'
-import {waveform,location} from './src/global/soundscape.js'
+import {waveform,location,soundscape} from './src/global/soundscape.js'
+import {indoors,weatherAt} from './src/global/weather.js'
 function start(){
   const m=match(0,2)
   for(const a of m.units)spawn(m,a,a.team?m.flags[3]:carrier)
@@ -81,6 +82,85 @@ for(const o of buildings){
   effects(m,1/60)
   assert.equal(m.items.filter(p=>p.kind==='smoke').length,2)
 }
+// Presentation may move the model and its dropped weapon, never the live
+// soldier or the revive point. End the simulation after the joints settle.
+{
+  const m=start(),a=m.units[33],k=m.me
+  m.t=5;m.fx=feedback()
+  const o=buildings[0]
+  Object.assign(a,{x:o.x,y:o.y,z:0,inv:0,hp:100})
+  hurt(m,a,k,100)
+  m.t+=1
+  m.fx.advance(m)
+  assert(a.down&&m.fx.bodies.has(a))
+  assert.equal(a.x,o.x);assert.equal(a.y,o.y)
+  assert(revive(a,m.units[34]))
+  m.fx.advance(m);assert.equal(m.fx.bodies.size,0)
+  Object.assign(a,{x:180,y:-345})
+  hurt(m,a,k,120,true,{x:177,y:-345})
+  const r=m.fx.bodies.get(a)
+  assert.equal(r.nodes.length,16)
+  m.t+=.28;m.fx.advance(m)
+  assert(r.nodes[0].x>a.x+.8&&r.nodes[0].z>surface(a)+1)
+  m.t+=3;m.fx.advance(m)
+  assert(r.nodes.every(j=>Number.isFinite(j.x+j.y+j.z)&&j.z>=j.floor-.001))
+  assert(r.nodes[15].z<surface(a)+.18)
+  assert(dist(r.nodes[15],r.nodes[0])>.5)
+  for(const l of r.links){
+    const d=Math.hypot(dist(l.a,l.b),l.a.z-l.b.z)
+    assert(d>l.min-.054&&d<l.max+.054)
+  }
+  m.t+=6;m.fx.advance(m)
+  assert(!m.fx.bodies.size)
+  const vehicle={type:'tank',x:180,y:-345,z:0,hp:100,id:0,speed:0,yaw:0}
+  m.vehicles=[vehicle]
+  vehicle.hp=18;m.fx.advance(m);m.fx.advance(m)
+  assert.equal(m.fx.events.filter(e=>e.kind==='panel').length,2)
+  vehicle.hp=0;m.fx.wreck(vehicle,m.t,'combat')
+  const tickets=m.tickets.slice()
+  m.t+=1.7;m.fx.advance(m);m.fx.advance(m)
+  assert.equal(m.fx.events.filter(e=>e.secondary).length,1)
+  assert.deepEqual(m.tickets,tickets)
+}
+{
+  assert.equal(weatherAt(0).cloud,0)
+  assert.deepEqual(weatherAt(0),weatherAt(600))
+  assert(weatherAt(149).cloud>.71&&weatherAt(149).rain===0)
+  assert.equal(weatherAt(224).rain,1)
+  assert(weatherAt(220.12).flash>.97&&!weatherAt(220.12,true).flash)
+  assert.equal(weatherAt(420).dusk,1)
+  const o=buildings[0]
+  assert(indoors(o.x,o.y,o.shell.base+1.6))
+  assert(!indoors(o.x,o.y,o.top+1.6))
+  // Exercise the actual audio routing with a deterministic Web Audio sink.
+  const sources=[],gains=[]
+  const param=()=>({value:0,cancelScheduledValues(){},setTargetAtTime(value){this.value=value}})
+  const node=()=>({connect(to){return to},disconnect(){}})
+  const ctx={state:'running',currentTime:0,destination:node(),resume:async()=>{},suspend:async()=>{},close:async()=>{},
+    createBuffer:(channels,length)=>({length,copyToChannel(data){assert(data.every(Number.isFinite))}}),
+    createBufferSource:()=>({...node(),playbackRate:param(),start(){sources.push(this)},stop(){this.stopped=true}}),
+    createGain:()=>{const gain=param();gains.push(gain);return {...node(),gain}},
+    createDelay:()=>({...node(),delayTime:param()}),createStereoPanner:()=>({...node(),pan:param()}),
+    createBiquadFilter:()=>({...node(),frequency:param()}),createDynamicsCompressor:()=>({...node(),threshold:param(),ratio:param()})}
+  const m=start(),audio=soundscape(ctx),at=m.me
+  Object.assign(at,{x:o.x,y:o.y,z:0})
+  m.t=3;m.fx=feedback();audio.resume();audio.tick(m)
+  assert(gains[1].value>0)
+  const count=seconds=>sources.filter(v=>v.buffer.length===Math.round(seconds*24000)).length
+  m.fx.blast({x:o.x+343,y:o.y,z:eye(at)},5,m.t)
+  audio.tick(m);assert(!count(2.13))
+  m.t+=1.01;audio.tick(m);assert.equal(count(2.13),1)
+  for(let i=0;i<3;i++)m.fx.blast({x:o.x+2,y:o.y,z:eye(at)},5,m.t)
+  m.t+=.05;audio.tick(m);assert.equal(count(1.13),1)
+  m.t=221.36;at.y+=26;audio.tick(m)
+  assert(!gains[1].value&&count(2)===1&&count(2.63)===1)
+  const jet={x:at.x+18,y:at.y,z:10,id:1,hp:100,type:'jet',air:true,speed:99,seats:[null]}
+  m.vehicles=[jet]
+  for(const dx of [18,8,0,-8,-17]){m.t+=.1;jet.x=at.x+dx;audio.tick(m)}
+  assert.equal(count(1.61),1)
+  audio.dispose()
+  assert(sources.every(v=>v.stopped))
+}
 // A flat, open patch of water makes the expected impact independent of
 // the prediction code. Test the real act/effects path at simulation rate.
 for(const [type,seat,mount,height,range] of [
@@ -122,7 +202,8 @@ for(const [type,seat,mount,height,range] of [
 }
 {
   const kinds=['rifle','sniper','support','cannon','metal','water','whizz','reload','splash',
-    'blast','soil','tank','boat','gunship','lift','jet','jeep']
+    'blast','soil','tank','boat','gunship','lift','jet','jeep',
+    'rain','thunder','far','pass','ring','glass','snap']
   const peaks=new Set()
   for(const kind of kinds){
     const samples=waveform(kind)

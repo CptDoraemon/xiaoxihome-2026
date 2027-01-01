@@ -14,6 +14,14 @@ and Run flyover for a repeatable low pass. These controls are development-only.
 The parked aircraft and tow tractor are scenery. The deck elevator stays flush.
 Wake waves displace the water mesh visually and leave boat handling unchanged.
 
+For local battlefield effects use **Breach** (glass, tree, rails and a blast),
+**Tracks** (treads and scorch), **Damage** (armour panels through secondary
+explosion) and **Tumble** (a jointed fall and dropped rifle). Use Animate
+scenery to replay each sequence from the start. **Cloudy**, **Storm**,
+**Lightning** and **Dusk** sample the ten-minute Wake cycle. Training stays clear.
+Reduced motion hides lightning and falling rain and skips the physical fall.
+These fixtures are silent. Play a match for spatial audio.
+
 For a local art review open `/packages/scene/global-art.html`. The review
 cameras use posed troops and vehicles, including a controlled blue airfield to
 show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and

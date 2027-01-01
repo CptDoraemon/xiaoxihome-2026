@@ -153,7 +153,17 @@ export function battlefield(p,m){
     const d=dist(e,m.me)
     if(d>(e.kind==='blast'?940:188))continue
     if(e.kind==='blast'){burst(p,e,age,d<182);continue}
-    if(e.kind==='impact'){
+    if(e.kind==='panel'){
+      // A loose armour panel spins, bounces and settles into the ground.
+      const drop=Math.max(0,e.z-ground(e.x,e.y)-.081)
+      const hit=(3.2+Math.sqrt(10.24+36*drop))/18
+      const u=Math.min(hit,age),bounce=clamp(age-hit,0,.32)
+      const x=e.x+e.vx*u,y=e.y+e.vy*u,floor=ground(x,y)+.081
+      if(age>hit&&water(x,y))continue
+      const z=age<hit?Math.max(floor,e.z+3.2*u-9*u*u):floor+2.88*bounce-9*bounce*bounce
+      const spin=age<hit?e.side*u*10:groundPitch(x,y,e.yaw,1.16)
+      p.box(x,y,z,.46,1.16,.117,steel,e.yaw+u*4,spin,age<hit?half+u*6:0)
+    }else if(e.kind==='impact'){
       if((e.mark&&d<83||age<.46)&&budget>0){
         budget--;impact(p,e,age,d<87)
       }

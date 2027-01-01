@@ -17,6 +17,8 @@ export function island(parts){
   const sides=[-1,1]
   function palm(x,y){
     base=ground(x,y)
+    tube(x,y,.244,.471,.471,.572,0x664632)
+    parts.fragile={kind:'tree',x,y,z:base+.33}
     const h=5+random()*5,lean=(random()-.5)*.32,dx=h*Math.sin(lean),top=h*Math.cos(lean)
     tube(x+dx/2,y,top/2,.39,.39,h,0x936443,0,0,-lean)
     tube(x+dx*.14,y,top*.14,.49,.49,h*.28,0x74533f,0,0,-lean)
@@ -31,6 +33,7 @@ export function island(parts){
     const sx=x+dx+top*.66,sy=y+top*.39
     shade(sx,sy,.055,9,6,1,0,1.07,groundPitch(sx,sy,1.07,6),groundPitch(sx,sy,1.07+Math.PI/2,9))
     shade(x,y,.009,2.6,2.4,1)
+    parts.fragile=null
   }
   for(let i=1;i<road.length;i++){
     const a=road[i-1],b=road[i],angle=bearing(a,b),length=dist(a,b)

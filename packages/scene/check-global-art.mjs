@@ -45,6 +45,7 @@ let renders=0,cleared=0,armed=false
 const peaks={},counts={}
 let target=null,passes=0,resolves=0,multisample=false,lastBuffer
 let cannon,water,grid,grassCount,grassDrawn,checkOrigin=false,originChecks=0,worstError=0
+let rain,marks,windows
 function track(o){
   if(!o||resources.has(o))return
   resources.add(o)
@@ -97,6 +98,9 @@ const renderer={
       if(!o.isMesh)return
       track(o.geometry);track(o.material);track(o.material.uniforms?.tile?.value)
       if(o.material.uniforms?.wakes)water=o.material.uniforms
+      if(o.name==='rain')rain=o
+      if(o.name==='residue')marks=o
+      if(o.name==='window')windows=o
       if(o.material.uniforms?.wakes&&o.geometry.type==='PlaneGeometry')grid=o
       if(o.name==='tuft'){
         grassCount++
@@ -153,7 +157,7 @@ const renderer={
 }
 let randomCalls=0,inCockpit=false,inStation=false,firing=false,trackBarrel=false
 const rng=()=>{randomCalls++;return .45}
-const staticChecked=new WeakSet()
+const staticChecked=new Set()
 let arena=world({T,renderer})
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
@@ -441,6 +445,46 @@ for(const team of [0,1]){
       Math.abs(arena.camera.position.x-grid.position.x)<=.801&&
       Math.abs(arena.camera.position.z-grid.position.z)<=.801
   }
+}
+{
+  const m=start(1,0,false,1,undefined,rng),o=buildings[0]
+  m.fx=feedback()
+  Object.assign(m.me,{x:o.x,y:o.y-14,yaw:0,pitch:0,z:0})
+  m.t=220.12;draw(m,false,false)
+  assert(rain.visible&&water.climate.value.w>.97)
+  assert.equal(windows.count,72)
+  const initial=windows.instanceMatrix.array.slice()
+  const before=new Map()
+  for(const mesh of staticChecked)if(mesh.name==='box'||mesh.name==='tube'||mesh.name==='rock')
+    before.set(mesh,mesh.instanceMatrix.array.slice())
+  const changed=name=>[...before].some(([mesh,data])=>mesh.name===name&&data.some((n,i)=>n!==mesh.instanceMatrix.array[i]))
+  m.me.y=o.y;m.t+=.4;draw(m,false,false)
+  assert(!rain.visible)
+  const x=o.x+2.556
+  m.traces=[{start:{x,y:o.y-8,z:9.7},point:{x,y:o.y,z:9.7},length:8,drop:.01,duration:.03,time:m.t-.08}]
+  draw(m,false,false);draw(m,false,false)
+  assert.equal(m.fx.sounds.filter(s=>s.kind==='glass').length,1)
+  assert.notDeepEqual(windows.instanceMatrix.array,initial)
+  const v={type:'tank',hp:80,x:149,y:601,z:0,yaw:0}
+  m.fx.blast({x:144,y:606,z:8},6.4,m.t)
+  m.t+=.2;draw(m,false,false)
+  assert(changed('box')&&changed('tube')&&changed('rock'))
+  assert(marks.visible&&marks.geometry.attributes.stamp.array.includes(1))
+  m.t+=2;draw(m,false,false)
+  const tank=m.vehicles.find(o=>o.type==='tank'&&o.hp)
+  Object.assign(tank,v)
+  for(let j=0;j<5;j++){
+    tank.y+=1.5;m.t+=.18
+    draw(m,false,false)
+  }
+  const stamp=marks.geometry.attributes.stamp
+  assert(stamp.array.some((n,i)=>i%4===2&&n===2))
+  assert(marks.geometry.attributes.position.array.every(Number.isFinite))
+  m.t+=78;m.fx.advance(m);draw(m,false,false)
+  assert(!marks.visible)
+  m.traces=[];m.fx=feedback();m.t=0;draw(m,false,false)
+  assert.deepEqual(windows.instanceMatrix.array,initial)
+  assert(!changed('box')&&!changed('tube')&&!changed('rock')&&!marks.visible)
 }
 arena.dispose()
 assert.equal(cleared,1)

@@ -247,4 +247,37 @@ export function infantry(parts){
     parts.pose(null)
   }
 }
+export function ragdoll(p,a,r,t,near){
+  const [hip,chest,head]=r.nodes,dx=chest.x-hip.x,dy=chest.y-hip.y
+  const yaw=Math.atan2(-dx,-dy),pitch=Math.atan2(Math.hypot(dx,dy),chest.z-hip.z)
+  p.pose({...hip,yaw},pitch)
+  jacket(p,a,near,0,0,0)
+  p.pose({...head,yaw},pitch)
+  helmet(p,a,near,0,0,0)
+  p.pose(null)
+  function segment(k,w,color){
+    const u=r.nodes[k],v=r.nodes[k+1]
+    limb(p.fabric,u.x,u.y,u.z,v.x,v.y,v.z,w,color)
+  }
+  for(const i of [3,9]){
+    segment(i,.169,cloth[a.team]);segment(i+1,.137,cloth[a.team])
+    segment(i+3,.205,cloth[a.team]);segment(i+4,.164,cloth[a.team])
+    for(const k of [i+2,i+5]){
+      const j=r.nodes[k],foot=k===i+5
+      p.hull(j.x,j.y,j.z,foot?.18:.118,foot?.296:.16,foot?.162:.107,boot,a.yaw)
+    }
+  }
+  if(r.gun>2)return
+  const gunAt=r.nodes[15],age=Math.min(1,t-r.start),spin=gunAt.z>gunAt.floor+.018?age*9:0
+  p.pose({...gunAt,yaw:r.yaw+age*2.4},spin,half)
+  p.box(0,0,0,.091,r.gun===1?.263:.432,.129,gun)
+  p.box(0,-.092,-.094,.073,.074,.179,boot,0,.16)
+  if(r.gun!==1){
+    p.box(0,-.303,.011,.079,.215,.091,boot)
+    p.tube(0,.381,.023,.043,.043,.339,steel,0,half)
+    p.box(0,.131,-.104,.077,.112,.186,gun)
+    p.box(0,.037,.117,.067,.156,.086,strap)
+  }
+  p.pose(null)
+}
 export const fallen=(a,t)=>a.dead&&a.hit>a.dead-rules.respawn&&t<a.dead-rules.respawn+1.2&&a.z<.5

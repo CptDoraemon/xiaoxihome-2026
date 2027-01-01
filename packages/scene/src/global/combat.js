@@ -32,7 +32,7 @@ function blast(m,p,contact=p){
   m.range?.explosion(m,contact,r)
   for(const b of m.units)if(b.hp&&!b.v){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
-    if(d<r&&damage)hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true)
+    if(d<r&&damage)hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
   }
   for(const v of m.vehicles)if(v.hp&&Math.hypot(dist(p,v),p.z-altitude(v))<Math.max(4,r*.65))armor(m,v,a,kind)
   m.items.push({kind:'flash',x:p.x,y:p.y,z:p.z,r,end:m.t+.32})

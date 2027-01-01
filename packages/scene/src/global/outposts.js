@@ -37,6 +37,9 @@ function house(p,o){
       box(k*2.68,v,.35,3.41,.098,.583,site===0?wood:iron)
       box(k*2.555,v,.963,2.13,.378,.133,cream)
       box(k*2.555,v,2.47,2.19,.219,.126,cream)
+      p.fragile={kind:'glass',x:x+k*2.556,y:y+s*4.37,z:shell.base+1.697}
+      p.window(p.fragile.x,p.fragile.y,p.fragile.z,1.89,.032,1.409,0x6ecfe3)
+      p.fragile=null
       box(k*1.02,v,1.19,.112,.238,2.42,color)
     }
     box(0,v,2.48,2.18,.32,.15,color)
@@ -75,6 +78,15 @@ function house(p,o){
   }
   // A single skyline landmark per sector, kept away from the stairs.
   if(o.landmark)landmark(site,h,box,tube,oval,pane)
+  // Low breakaway rails leave both approaches to the doors and stairs open.
+  for(let i=0;i<3;i++){
+    const u=-8.4+i*2.39
+    p.fragile={kind:'rail',x:x+u,y:y-6.31,z:shell.base}
+    box(u-1.076,-6.31,.54,.156,.153,1.11,iron)
+    for(const z of [.38,.859])box(u,-6.31,z,2.33,.112,.153,site===0?wood:cream)
+    box(u-1.076,-6.31,1.073,.162,.16,.12,amber)
+    p.fragile=null
+  }
   // Short-range props are a separate instanced group per site. Nothing in
   // this group occupies the route between the front and rear entrances.
   p.detail=88

@@ -333,8 +333,36 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       parts.pose(null)
     }
   }
-  if(v.hp<25)for(let j=0;j<5;j++){
-    const age=(t*2+j)%5
-    p.oval(age*.54,-1,2.67+age*1.44,1+age*.45,1+age*.57,1.72,age<1?0xff942f:iron)
+  if(near&&(v.type==='tank'||v.type==='jeep')){
+    const tank=v.type==='tank'
+    for(const s of sides){
+      const x=s*(tank?2.052:1.287),z=tank?1.327:1.18
+      p.box(x,-.663,z,.073,1.266,.527,0x33383a)
+      if(v.hp>=(s>0?48:24)){
+        p.box(x+s*.05,-.66,z,.092,1.187,.483,color)
+        for(let j=-1;j<=1;j++)p.box(x+s*.105,-.66+j*.294,z,.04,.057,.374,iron)
+      }else p.box(x+s*.056,-.23,z-.263,.085,.379,.288,0x473a2f,.16,.74,.14)
+    }
+  }
+  if(v.hp<75){
+    const jet=v.type==='jet',smoke=(75-v.hp)/75,hot=Math.max(0,1-v.hp/32)
+    const clock=reduced?0:t
+    const exhaust=jet?-5.94:v.type==='jeep'?1.49:v.type==='boat'?-3.04:-2
+    const z=jet?1.87:v.type==='boat'?.98:v.air?2.28:1.74
+    const n=near?9:4
+    for(let j=0;j<n;j++){
+      const u=(clock*.77+j/n)%1,r=(.476+u*2.69)*(.76+smoke)
+      parts.puff(v.x+Math.sin(v.yaw)*(exhaust-u*v.speed*.74)+u*1.58,v.y+Math.cos(v.yaw)*(exhaust-u*v.speed*.74),
+        base+z+u*(2.26+smoke*4.64),r,(1-u)*smoke*.86,r*1.25,v.hp>48?0x95a29f:v.hp>28?0x4b4f4c:0x262427)
+    }
+    if(hot>0){
+      const x=v.x+Math.sin(v.yaw)*exhaust,y=v.y+Math.cos(v.yaw)*exhaust
+      for(let j=0;j<(near?7:3);j++){
+        const u=(clock*2.45+j*.618)%1
+        parts.puff(x+.35*Math.sin(j*5),y+.31*Math.cos(j*5),base+z+hot*u*1.93,
+          1.35-u*.77,2+hot*(1-u),.74+hot*1.61,j%2?0xff952d:0xff4211)
+      }
+      parts.glow(x,y,base+z,hot*3.1,hot*2.98,hot*3.72,0xff5c18)
+    }
   }
 }

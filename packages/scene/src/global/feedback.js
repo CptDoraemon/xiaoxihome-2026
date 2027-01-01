@@ -1,6 +1,7 @@
 import {altitude,ground} from './elevation.js'
 import {clamp,deck,segment,coast,carrier} from './config.js'
 import {eye,seatPosition} from './ballistics.js'
+import {casualties} from './ragdoll.js'
 
 // Presentation events are optional. No engine objects or match random numbers
 // are used here. Positions are snapshots in map metres above sea level.
@@ -62,14 +63,20 @@ function wallFace(origin,point,o){
 }
 
 export function feedback(){
-  const events=[],sounds=[],wrecks=[]
+  const events=[],sounds=[],wrecks=[],condition=new WeakMap()
   const pressure={time:-1,strength:0,bearing:0}
+  const {bodies,fall,update}=casualties()
   let load
   function reload(a,cycle){
     const w=a.ammo[a.slot]
     load={end:cycle?w.ready:a.reload,slot:a.slot,duration:cycle||w.gun[7],cycle,index:0}
   }
   function sound(kind,p,time,own=false){
+    if(sounds.length>=96&&kind!=='Cannon'&&kind!=='blast'){
+      // Preserve delayed booms when rapid gunfire fills the queue.
+      const i=sounds.findIndex(e=>e.kind!=='blast'&&e.kind!=='Cannon')
+      if(i>=0)sounds.splice(i,1)
+    }
     push(sounds,{kind,x:p.x,y:p.y,z:p.z,time,own},96)
   }
   function shot(a,name,time){
@@ -78,13 +85,14 @@ export function feedback(){
     if(!a.v&&a.slot<2)push(events,{kind:'case',...p,yaw:a.yaw,time,end:time+.54,own:a.human},208)
     if(name==='Cannon')push(events,{...p,kind:'dust',time,r:3,end:time+.65},208)
   }
-  function blast(p,r,time){
+  function blast(p,r,time,secondary=false){
     const sea=water(p.x,p.y)&&p.z<1.5
     const size=clamp(r,2.5,12)
-    push(events,{kind:'blast',x:p.x,y:p.y,z:p.z,r:size,time,end:time+(sea?2.3:4.4),sea},208)
+    push(events,{kind:'blast',x:p.x,y:p.y,z:p.z,r:size,time,end:time+(sea?2.3:4.4),sea,secondary},208)
     sound(sea?'splash':'blast',p,time)
   }
   function wreck(v,time,cause){
+    condition.delete(v)
     if(cause==='abandoned')return
     const sea=water(v.x,v.y),z=altitude(v)
     const r=sizes[v.type]
@@ -98,6 +106,7 @@ export function feedback(){
       o.sea=water(o.x+o.dx,o.y+o.dy)
     }
     o.end=v.targetDrone?time+5:(o.land||time)+(o.sea?4:19)
+    if(!o.sea&&!v.targetDrone)o.cookoff=(o.land||time)+1.62+.13*(v.id%5||0)
     push(wrecks,o,10)
   }
   function trace(s,hit,contact){
@@ -125,6 +134,19 @@ export function feedback(){
   }
   function advance(m){
     const t=m.t
+    update(t)
+    for(const v of m.vehicles||[]){
+      const before=condition.get(v)??100
+      if(before===v.hp)continue
+      condition.set(v,v.hp)
+      if(!v.hp||v.targetDrone)continue
+      for(const threshold of [48,24])if(before>=threshold&&v.hp<threshold){
+        const side=threshold===48?1:-1,c=Math.cos(v.yaw),s=Math.sin(v.yaw)
+        const span=v.type==='tank'?2.04:1.33
+        push(events,{kind:'panel',time:t,end:t+8,side,x:v.x+side*span*c-s,y:v.y-side*span*s-c,
+          z:altitude(v)+1.5,yaw:v.yaw,vx:v.speed*s+side*c*3.1,vy:v.speed*c-side*s*3.1},208)
+      }
+    }
     for(let i=events.length-1;i>=0;i--)if(events[i].end<=t)events.splice(i,1)
     for(let i=wrecks.length-1;i>=0;i--){
       const w=wrecks[i]
@@ -132,6 +154,11 @@ export function feedback(){
       if(w.land&&t>=w.land&&!w.landed){
         w.landed=true
         blast({x:w.x+w.dx,y:w.y+w.dy,z:w.floor},w.r,t)
+      }
+      // Purely audiovisual. Never re-enter the damage or scoring loop.
+      if(w.cookoff&&t>=w.cookoff){
+        if(t-w.cookoff<.35)blast({x:w.x+(w.dx||0)+.57,y:w.y+(w.dy||0),z:(w.floor??w.z)+1.43},w.r*.62,t,true)
+        w.cookoff=0
       }
     }
     const listener=m.me
@@ -173,6 +200,6 @@ export function feedback(){
     }
     return Math.min(1,force)
   }
-  return {events,sounds,wrecks,pressure,shot,blast,wreck,trace,advance,shake,reload,
-    tool(a,time,name){sound(name,a,time,true)}}
+  return {events,sounds,wrecks,bodies,fall,pressure,shot,blast,wreck,trace,advance,shake,reload,
+    tool(a,time,name,own=true){sound(name,a,time,own)}}
 }

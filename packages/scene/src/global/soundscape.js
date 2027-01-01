@@ -1,6 +1,7 @@
 import {altitude} from './elevation.js'
 import {eye,seatPosition} from './ballistics.js'
 import {clamp} from './config.js'
+import {indoors,weatherAt} from './weather.js'
 
 // Short, seeded mono samples. A shared bank keeps the cost of automatic
 // weapons independent of the number of rounds in the match.
@@ -12,6 +13,7 @@ const rounds={
   splash:[1.27,59,3.9,.31]
 }
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
+const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,ring:1.13,glass:.554,snap:.48}
 const variants={
   'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
@@ -21,7 +23,7 @@ const variants={
 }
 export function waveform(kind){
   const spec=rounds[kind],rpm=loops[kind]
-  const seconds=rpm?1:spec?.[0]??(kind==='reload'?.19:.31)
+  const seconds=rpm?1:spec?.[0]??effects[kind]??(kind==='reload'?.19:.31)
   const data=new Float32Array(Math.round(seconds*rate))
   let seed=788,low=0,mid=0
   for(let i=0;i<data.length;i++){
@@ -45,6 +47,25 @@ export function waveform(kind){
       const rumble=(low*2.13+mid*.43)*Math.exp(-fall*t)
       const echo=.43*mid*(Math.exp(-Math.abs(t-.097)*36)+.52*Math.exp(-Math.abs(t-.172)*28))
       s=kind==='splash'?rumble+(noise*.17+mid*.28)*Math.exp(-3*t):thump+crack+rumble+echo
+    }else if(kind==='rain'){
+      s=mid*.57+noise*.169+Math.max(0,noise-.935)*3.5
+    }else if(kind==='thunder'||kind==='far'){
+      const roll=kind==='thunder'
+      const tail=.86*Math.exp(-t*2.26)+.41*Math.exp(-Math.abs(t-.47)*5)+.26*Math.exp(-Math.abs(t-1.1)*4)
+      s=(2.2*low+.16*mid+.23*Math.sin(tau*(roll?41:58)*t))*tail*(roll?.74+.21*Math.sin(t*13):1)
+    }else if(kind==='pass'){
+      const doppler=Math.sin(tau*(679*t-111*t*t))
+      s=(low*2.4+mid*.46+noise*.078+doppler*.067)*Math.exp(-((t-.58)**2)*6)
+    }else if(kind==='ring'){
+      s=Math.sin(tau*(2760*t-52*t*t))*.087*Math.exp(-2.57*t)*Math.min(1,25*t)
+    }else if(kind==='glass'){
+      s=noise*.56*Math.exp(-34*t)
+      for(let k=0;k<5;k++){
+        const u=t-k*.033
+        if(u>0)s+=Math.sin(u*tau*(1413+k*447))*.143*Math.exp(-u*(13+k))
+      }
+    }else if(kind==='snap'){
+      s=(mid+low+noise*.18)*(.79*Math.exp(-42*t)+.55*Math.exp(-Math.abs(t-.137)*41))
     }else if(kind==='swipe'){
       s=(mid*.67+low*.84)*Math.exp(-((t-.113)**2)*254)
     }else if(kind==='repair'){
@@ -79,8 +100,20 @@ export function soundscape(ctx){
   const master=ctx.createGain(),limiter=ctx.createDynamicsCompressor()
   limiter.threshold.value=-13;limiter.ratio.value=6
   master.gain.value=.57
-  master.connect(limiter).connect(ctx.destination)
-  let active=false,next=0,prev=0,serial=0
+  const room=ctx.createGain(),dry=ctx.createBiquadFilter()
+  dry.type='lowpass';dry.frequency.value=15000
+  room.gain.value=0
+  master.connect(dry).connect(limiter).connect(ctx.destination)
+  // Short early reflections. Delays share a single input and are silent outdoors.
+  const echoes=[]
+  for(const [lag,level] of [[.027,.33],[.061,.23],[.109,.154],[.177,.091]]){
+    const delay=ctx.createDelay(.2),gain=ctx.createGain()
+    delay.delayTime.value=lag;gain.gain.value=level
+    master.connect(delay).connect(gain).connect(room)
+    echoes.push(delay,gain)
+  }
+  room.connect(dry)
+  let active=false,next=0,prev=0,serial=0,rain,thunder=-1,ring=-10
   function buffer(kind){
     if(!bank.has(kind)){
       const data=waveform(kind),b=ctx.createBuffer(1,data.length,rate)
@@ -103,18 +136,22 @@ export function soundscape(ctx){
   }
   function play(e,d,pan){
     const name=e.kind
-    const kind=variants[name]||(name.startsWith('Suppressed')?'side':name)
+    let kind=variants[name]||(name.startsWith('Suppressed')?'side':name)
     const boom=['cannon','blast','splash'].includes(kind)
+    if((kind==='cannon'||kind==='blast')&&d>193)kind='far'
     const near=kind==='whizz'||e.own
     const impact=['water','soil','stone','sand','metal'].includes(kind)
-    if(!impact&&!rounds[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
+    if(!impact&&!rounds[kind]&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
     const voice=source(kind)
     voice.pan.value=e.own?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
     voice.gain.value=(near?.61:drop*(boom?.93:impact?.24:.34))*(name.startsWith('Suppressed')?.23:1)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
-    voice.cut.value=near?10400:Math.max(750,10500/(1+d*.032))
+    if(kind==='ring')voice.gain.value=.34
+    if(kind==='pass')voice.gain.value=.42/(1+d/81)
+    if(kind==='thunder')voice.gain.value=.45
+    voice.cut.value=kind==='far'?584:kind==='thunder'?813:near?10400:Math.max(750,10500/(1+d*.032))
     voice.src.playbackRate.value=(name==='QBZ-97'?.9:1)+.041*Math.sin(++serial*75)
     voice.src.start()
     voices.add(voice)
@@ -146,6 +183,11 @@ export function soundscape(ctx){
       const speed=Math.abs(v.speed),rotor=v.air&&v.type!=='jet',self=v===m.me.v
       const load=clamp(speed/(v.air?90:24),0,1)
       const doppler=clamp((voice.d-d)/elapsed,-105,105)
+      if(!self&&v.type==='jet'&&speed>52&&d<108&&voice.closing>6&&doppler<=6&&m.t>(voice.pass??-1)){
+        play({kind:'pass'},d,pan)
+        voice.pass=m.t+4
+      }
+      voice.closing=doppler
       const pitch=rotor?.93+.1*load:.72+.87*load
       const volume=(.165+(v.air?.27:.21)*load)/(1+d/(v.air?64:26))
       const now=ctx.currentTime
@@ -161,23 +203,58 @@ export function soundscape(ctx){
     if(!active||ctx.state!=='running'||a.dead){sounds.length=0;return}
     const seat=seatPosition(a)
     const listener={x:seat.x,y:seat.y,z:eye(a),yaw:a.yaw}
-    if(m.t>=next){engines(m,listener);next=m.t+.074}
+    if(m.t>=next){
+      const inside=indoors(listener.x,listener.y,listener.z)
+      room.gain.setTargetAtTime(inside?.81:0,ctx.currentTime,.048)
+      const w=!m.range&&weatherAt(m.t)
+      if(w&&w.rain>.008){
+        if(!rain){
+          rain=source('rain',true);rain.gain.value=0
+          rain.src.start()
+        }
+        rain.cut.setTargetAtTime(inside?1860:7660,ctx.currentTime,.16)
+        rain.gain.setTargetAtTime(w.rain*(inside?.081:.213),ctx.currentTime,.16)
+        if(w.rain>.68&&w.age>1.28&&w.age<1.63&&m.t>thunder){
+          play({kind:'thunder'},0,.28)
+          thunder=m.t+4
+        }
+      }else if(rain){rain.src.stop();rain=null}
+      engines(m,listener);next=m.t+.074
+    }
     // Propagation is in simulation time, so pausing never queues a salvo.
     for(let i=sounds.length-1;i>=0;i--){
       const e=sounds[i],{d,pan}=location(listener,e)
       const delay=e.own||e.kind==='whizz'?0:d/343
       if(e.time+delay>m.t)continue
       sounds.splice(i,1)
-      if(m.t-e.time-delay<.26)play(e,d,pan)
+      if(m.t-e.time-delay>=.26)continue
+      play(e,d,pan)
+      if(e.kind==='blast'&&d<10&&m.t-ring>2.1){
+        ring=m.t
+        const now=ctx.currentTime
+        dry.frequency.cancelScheduledValues(now)
+        dry.frequency.setTargetAtTime(1550+255*d,now,.041)
+        dry.frequency.setTargetAtTime(15000,now+.37,.218)
+        play({kind:'ring',own:true},0,0)
+      }
     }
   }
   function silence(){
     active=false
+    rain?.src.stop();rain=null;ring=-10;thunder=-1
+    dry.frequency.cancelScheduledValues(ctx.currentTime)
+    dry.frequency.value=15000
+    room.gain.cancelScheduledValues(ctx.currentTime)
+    room.gain.value=0
     for(const v of [...motors.values(),...voices])v.src.stop()
     motors.clear();voices.clear()
     if(ctx.state==='running')ctx.suspend().catch(()=>{})
   }
   return {tick,silence,
     resume(){if(!active||ctx.state==='suspended'){active=true;prev=next=0;ctx.resume().catch(()=>{})}},
-    dispose(){silence();bank.clear();ctx.close().catch(()=>{})}}
+    dispose(){
+      silence();bank.clear()
+      for(const node of [master,room,dry,limiter,...echoes])node.disconnect()
+      ctx.close().catch(()=>{})
+    }}
 }

@@ -56,13 +56,14 @@ export function kill(m,a,killer){
   m.events.unshift({t:m.t,msg:(killer?.name||'Out of bounds')+'  ×  '+a.name})
   m.events.length=Math.min(5,m.events.length)
 }
-export function hurt(m,a,k,dmg,fatal=false){
+export function hurt(m,a,k,dmg,fatal=false,blast){
   if(!a.hp||a.inv>m.t||(k!==a&&a.team===k.team))return
   a.hit=m.t+.4;a.from=Math.atan2(k.x-a.x,k.y-a.y)
   k.confirm=m.t+.18
   a.assists.set(k,(a.assists.get(k)||0)+dmg)
   a.hp=Math.max(0,a.hp-dmg)
   if(a.hp)return
+  m.fx?.fall?.(a,m.t,blast)
   leave(a)
   if(fatal)kill(m,a,k)
   else {a.down=m.t+rules.down;a.killer=k}

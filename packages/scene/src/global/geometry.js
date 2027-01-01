@@ -1,6 +1,7 @@
 import {flashMaterial} from './flash.js'
 import {particles} from './particles.js'
 import {tuft,wind} from './undergrowth.js'
+import {breakables} from './breakables.js'
 
 // Local model axes are right, forward, up. Each dimension is a full extent,
 // including diameters. All scene resources belong to this game session.
@@ -146,6 +147,7 @@ function sections(T,stations){
 }
 export function geometry(T,scene,sea,day){
   const {tile}=sea
+  const props=breakables(T)
   const shapes={
     box:new T.BoxGeometry(),hull:slope(T),blade:blade(T),tube:new T.CylinderGeometry(.5,.5,1,10),
     armour:sections(T,[[-.5,.35,-.4,.32,.93],[-.31,.48,-.5,.5,.84],[.17,.5,-.5,.48,.77],[.39,.43,-.44,.19,.64],[.5,.18,-.29,-.055,.88]]),
@@ -249,6 +251,8 @@ export function geometry(T,scene,sea,day){
   }
   shapes.glazing=shapes.cabin
   shapes.pane=shapes.box
+  shapes.window=shapes.box
+  const windowGlass=new T.MeshBasicMaterial({transparent:true,opacity:.21,depthWrite:false})
   shapes.puff=shapes.flame
   shapes.ripple=shapes.shade
   const shadow=new T.ShaderMaterial({
@@ -345,12 +349,16 @@ export function geometry(T,scene,sea,day){
       const reach=record.detail||0
       const id=key+region+'/'+reach
       if(!lists.has(id))lists.set(id,{key,reach,items:[]})
+      if(record.fragile)args.prop=record.fragile
       lists.get(id).items.push(args)
     }
     build(record)
     for(const {key,items,reach} of lists.values()){
       const emit=batch(scene,{[key]:items.length},false)[key]
-      for(const args of items)emit(...args)
+      for(const args of items){
+        emit(...args)
+        if(args.prop)props.register(args.prop,meshes.at(-1),meshes.at(-1).count-1)
+      }
       if(reach){
         const mesh=meshes.at(-1)
         mesh.computeBoundingBox()
@@ -358,9 +366,9 @@ export function geometry(T,scene,sea,day){
       }
     }
   }
-  const materials={shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,...particles(T,tile)}
+  const materials={shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,window:windowGlass,...particles(T,tile)}
   return {
-    batch,fixed,muzzles,
+    batch,fixed,muzzles,breakables:props.draw,
     cull(camera){
       for(const {mesh,reach} of details){
         // Grass blades have already shrunk away at 57 m, even through a scope.

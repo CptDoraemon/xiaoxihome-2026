@@ -5,7 +5,7 @@ import {pacific} from './pacific.js'
 import {island,scanner,radar} from './island.js'
 import {flightLine} from './flightline.js'
 import {floorBelow} from './terrain.js'
-import {infantry,fallen,teams} from './troops.js'
+import {infantry,fallen,teams,ragdoll} from './troops.js'
 import {vehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
 import {airborne,cockpit} from './air-art.js'
@@ -17,6 +17,8 @@ import {battlefield,wash} from './battle-art.js'
 import {daylight} from './shadows.js'
 import {presentation} from './presentation.js'
 import {placed,prop} from './equipment.js'
+import {residue} from './residue.js'
+import {weather} from './weather.js'
 
 const steel=0x667e84,white=0xfff9dd,gold=0xffbd41
 function boatArm(p){
@@ -35,7 +37,8 @@ export function world({T,renderer,reduced,antialias,touch},range){
   scene.fog=new T.FogExp2(0xccebf4,.00105)
   const sun=new T.DirectionalLight(0xffebc5,2.36)
   sun.position.set(-620,690,370)
-  scene.add(sun,new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76))
+  const ambient=new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76)
+  scene.add(sun,ambient)
   const day=daylight(T,renderer,scene,sun)
   let output=presentation(T,renderer,antialias,touch)
   function setAntialias(value){
@@ -46,6 +49,8 @@ export function world({T,renderer,reduced,antialias,touch},range){
   }
   const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea,day)
   geo.fixed(range?range.build:island)
+  const marks=range?null:residue(T,scene,sea.tile)
+  const sky=range?null:weather(T,scene,sun,ambient,sea.climate)
   const parts=geo.batch(scene,{box:8960,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
@@ -118,9 +123,12 @@ export function world({T,renderer,reduced,antialias,touch},range){
     camera.position.y=Math.max(camera.position.y,ground(camera.position.x,-camera.position.z)+.36)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    sky?.update(camera,t,reduced?.matches)
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
     geo.cull(camera)
     geo.begin()
+    if(!range)geo.breakables(parts,m,reduced?.matches)
+    marks?.update(m)
     m.range?.draw(parts,m)
     if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
     if(!range)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
@@ -157,7 +165,13 @@ export function world({T,renderer,reduced,antialias,touch},range){
         if(a!==me||third)airborne(parts,a,t)
         continue
       }
-      if(a===me||a.v||a.dead&&!fallen(a,t))continue
+      if(a===me||a.v)continue
+      const body=!reduced?.matches&&!a.hp&&m.fx?.bodies?.get(a)
+      if(body&&dist(a,me)<185){
+        ragdoll(parts,a,body,t,dist(a,me)<54)
+        continue
+      }
+      if(a.dead&&!fallen(a,t))continue
       const d=dist(a,me)
       if(d>600||(!day||d>53)&&!visible(a,2.5))continue
       const foot=a.z?floorBelow(a)+.04:groundAt(a)
@@ -230,6 +244,6 @@ export function world({T,renderer,reduced,antialias,touch},range){
     return view
   }
   return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
-    output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
+    sky?.dispose();marks?.dispose();output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}
 }

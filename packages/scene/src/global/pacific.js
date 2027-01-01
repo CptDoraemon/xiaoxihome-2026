@@ -27,12 +27,19 @@ export function pacific(T,scene,day,range){
     wakes:{value:wakes},flow:{value:flow},wakeCount:{value:0},deck:{value:new T.Vector2(carrier.x,carrier.y)}}
   const common=`
     varying vec3 ray;
+    uniform vec4 climate;
+    uniform vec3 mist;
+    uniform float density;
     uniform sampler2D tile;
     uniform float time;
     const vec3 sun=vec3(-.621,.691,.37);
-    const vec3 haze=vec3(.64,.836,.92);
+    #define haze mist
     float noiseAt(vec2 p){return texture2D(tile,p/256.).r;}
   `
+  const climate=new T.Vector4(0,0,0,0)
+  uniforms.climate={value:climate}
+  uniforms.mist={value:scene.fog.color}
+  uniforms.density={value:scene.fog.density}
   const sky=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({
     uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:`
@@ -51,14 +58,27 @@ export function pacific(T,scene,day,range){
         float h=max(.0,d.y);
         vec3 col=mix(haze,vec3(.036,.265,.622),smoothstep(0.,.6,h));
         col=mix(col,vec3(.012,.103,.356),smoothstep(.35,1.,h));
+        col=mix(col,vec3(.104,.143,.246),climate.z*smoothstep(.03,.48,h));
+        col=mix(col,mix(haze,vec3(.066,.108,.183),smoothstep(.015,.53,h)),climate.x);
         vec2 p=d.xz*2.55/(h+.065)+vec2(time*.011,67.);
         float n=cloud(p);
-        float edge=smoothstep(.53,.62,n)*smoothstep(.015,.18,h);
+        float edge=smoothstep(.53,.62,n+.167*climate.x+.087*climate.y)*smoothstep(.015,.18,h);
         float light=smoothstep(-.04,.13,n-cloud(p+sun.xz*.31));
         vec3 lit=mix(vec3(.67,.796,.885),vec3(1.,.974,.882),light);
-        col=mix(col,lit,edge*.94);
-        float s=max(0.,dot(d,sun));
+        lit=mix(lit,mix(vec3(.09,.127,.169),vec3(.375,.422,.486),light),climate.x*(.61+.39*climate.y));
+        lit=mix(lit,mix(vec3(.39,.22,.253),vec3(1.,.59,.292),light),climate.z);
+        col=mix(col,lit*(.72+.46*n),edge*.94);
+        vec3 sunDir=normalize(mix(sun,vec3(-.85,.128,.5),climate.z));
+        float s=max(0.,dot(d,sunDir))*(1.-.41*climate.x);
         col+=vec3(1.,.83,.49)*(.2*pow(s,13.)+.55*pow(s,160.)+smoothstep(.999,.9996,s));
+        col+=vec3(.97,.271,.055)*climate.z*(.5*pow(s,7.)+.7*pow(s,120.));
+        if(climate.w>.0){
+          float a=atan(d.x,-d.z);
+          float zig=.046*noiseAt(vec2(h*39.,33.))+.017*noiseAt(vec2(h*141.,17.));
+          float line=abs(a-.252-zig+.19*h);
+          float arc=(1.-smoothstep(.001,.005,line))*smoothstep(.012,.07,h)*(1.-smoothstep(.28,.45,h));
+          col+=vec3(.54,.69,1.)*climate.w*(arc*2.3+.22*exp(-line*4.));
+        }
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }
@@ -273,7 +293,11 @@ export function pacific(T,scene,day,range){
         float cover=noiseAt(p*.005+vec2(time*.011,67.));
         col*=1.-.19*smoothstep(.48,.93,cover);
         ${day?'col*=sunVisibility();':''}
-        col=mix(col,haze,1.-exp(-range*range*.00000112));
+        col*=mix(vec3(1.),vec3(.57,.68,.824),climate.x)*(1.-.36*climate.y);
+        col*=mix(vec3(1.),vec3(1.08,.625,.447),climate.z);
+        col+=vec3(.174,.059,.022)*climate.z*pow(max(.0,dot(dir,vec3(-.85,.128,.5))),27.);
+        col*=1.+.28*climate.w;
+        col=mix(col,haze,1.-exp(-range*range*density*density));
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }
@@ -289,9 +313,10 @@ export function pacific(T,scene,day,range){
   land.renderOrder=1;ocean.renderOrder=2;sky.renderOrder=3
   scene.add(sky,ocean,land)
   return {
-    tile,time:uniforms.time,island:!range,
+    tile,time:uniforms.time,island:!range,climate,
     update(camera,t,vehicles){
       sky.position.copy(camera.position);uniforms.time.value=t
+      uniforms.density.value=scene.fog.density
       if(!range){
         ocean.position.x=Math.round(camera.position.x/spacing)*spacing
         ocean.position.z=Math.round(camera.position.z/spacing)*spacing

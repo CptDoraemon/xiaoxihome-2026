@@ -35,7 +35,8 @@ const renderer=new T.WebGLRenderer({antialias:false})
 renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
 const api={T,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)')}
-let arena,flyover
+let arena,flyover,demo
+const skies={cloudy:154,storm:228,lightning:219.39,dusk:431}
 const resize=()=>renderer.setSize(innerWidth,innerHeight)
 resize();addEventListener('resize',resize)
 // Posed, render-only fixtures. No clock or camera hooks in the shipping game.
@@ -91,6 +92,14 @@ const views={
   grass:[-349,-209,1.25,-329,-215,1.5],
   surf:[-672,-196,5.3,-626,-164,1.64],
   island:[-248,-430,94,-26,-324,1],
+  breach:[154,594,4.73,146.3,607,1.59],
+  tracks:[-333,-205,5.7,-325,-213,.44],
+  damage:[182,-336,4.3,174,-343,1.73],
+  tumble:[355,-394,1.32,361,-395,1.1],
+  cloudy:[165,595,5.8,149,615,4.3],
+  storm:[148,591,3.66,152,616,4.31],
+  lightning:[148,591,3.66,152,616,4.31],
+  dusk:[-674,-281,5.6,-701,-264,6.2],
   jet:[-107,-246,94,100,-355,52],
   jetgear:[220,-361,1.93,214,-350,1.68],
   hills:[-342,-162,11,-189,-275,3],
@@ -120,7 +129,7 @@ for(const o of buildings)if(o.landmark){
 const scenic=document.createElement('select')
 scenic.setAttribute('aria-label','Wake Island scenery')
 scenic.add(new Option('Wake scenery…',''))
-for(const id of [...sites,'room','roof','hangar','lift','rail','grass','surf','island']){
+for(const id of [...sites,'room','roof','hangar','lift','rail','grass','surf','island','breach','tracks','damage','tumble',...Object.keys(skies)]){
   scenic.add(new Option(id[0].toUpperCase()+id.slice(1),id))
 }
 scenic.onchange=()=>{if(scenic.value)location.hash=scenic.value}
@@ -231,6 +240,7 @@ function seaTrial(t){
 }
 fly.onclick=()=>{
   cancelAnimationFrame(animation)
+  if(scenic.value)view(true)
   let start,last,calls=0
   const times=[]
   function frame(now){
@@ -248,7 +258,7 @@ fly.onclick=()=>{
       eye.z=94-ground(eye.x,eye.y)-1.58
       eye.yaw=1.12;eye.pitch=-.51
       draw(1/60,t)
-    }else if(!scenic.hidden&&scenic.value)draw(1/60,elapsed/1000)
+    }else if(scenic.value)draw(1/60,elapsed/1000)
     else if(location.hash==='#squad'||location.hash==='#crowd')drill(elapsed/1000)
     else seaTrial(elapsed/1000)
     calls=Math.max(calls,renderer.info.render.calls)
@@ -273,7 +283,7 @@ for(const label of ['F-35B','J-10'])airframe.add(new Option(label))
 airframe.onchange=()=>view()
 document.querySelector('nav').lastElementChild.before(equipment,use,gun,swap,load,aim,flight,fly,cycle,airframe,clearance,speed)
 let aiming,animation,previous
-function view(){
+function view(replay=false){
   cancelAnimationFrame(animation)
   const key=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):'landing'
   if(!arena||!!flyover!==(key==='range')){
@@ -305,6 +315,7 @@ function view(){
   aim.hidden=!['scope','reflex','rifle','burst','cannon','hmg'].includes(key)
   equipment.hidden=use.hidden=key!=='gear'
   m.t=.74;m.traces=[];m.fx=feedback()
+  demo=null
   for(const [i,crew] of landing.seats.entries())if(crew){
     crew.yaw=landing.yaw+(i===1?.17:i===5?.75:1.1);crew.pitch=i===1?.14:.054;crew.fired=-10
     if(key==='salvo'&&[1,5].includes(i)){
@@ -323,6 +334,19 @@ function view(){
   }
   if(key==='splash')m.fx.blast({x:-669,y:-298,z:0},6,.19)
   if(key==='wreck')m.fx.wreck(staged('tank',{x:tx,y:ty,z:0,yaw:-.384}),-5.3,'combat')
+  if(key==='damage'||key==='tracks'){
+    demo=staged('tank',{x:tx,y:ty,z:0,yaw:2.02,travel:0,hp:100})
+    m.vehicles.push(demo)
+    if(key==='tracks')m.fx.blast({x:-330,y:-211,z:ground(-330,-211)},4.34,-4.13)
+  }
+  if(key==='tumble'){
+    demo={...patrol[0],role:0,slot:0,x:359,y:-395,z:0,yaw:-1.34,human:false,hp:0,dead:12,down:0}
+  }
+  if(key==='breach'){
+    m.fx.blast({x:144,y:606,z:8.18},6.4,.4)
+    m.traces.push({start:{x:155.05,y:602,z:9.69},point:{x:155.05,y:616,z:9.69},
+      length:14,time:.14,duration:.12,drop:.01,source:patrol[0]})
+  }
   if(key==='downwash')m.vehicles.push(staged('gunship',{x:tx,y:ty,z:4.7,yaw:.19,pitch:-.06,roll:.14}))
   if(key==='sam'){
     const v=staged('aa',{x:tx,y:ty,z:0,yaw:0,model:1,hp:100})
@@ -376,17 +400,28 @@ function view(){
     traceShot(m,m.me,lineOfFire(m,gunPath(m.me,m.me.ammo[m.me.slot].name,m.me.yaw,m.me.pitch)))
   }
   for(const link of document.links)link.toggleAttribute('aria-current',link.hash==='#'+key)
-  draw(1,key==='squad'?.05:.74)
+  if(replay===true){draw(1,0);return}
+  if(key==='tracks')for(let j=0;j<14;j++)draw(1/6,j/6)
+  draw(1,key==='squad'?.05:key==='tracks'||key==='damage'?2.31:key==='breach'?3.75:.74)
 }
 function draw(dt=1,time=.74){
   renderer.info.reset()
-  m.t=time
+  const key=location.hash.slice(1)
+  m.t=(skies[key]||0)+time
+  if(key==='tumble'&&time>=.3&&!m.fx.bodies.has(demo))m.fx.fall(demo,.3,{x:356,y:-396})
+  if(key==='damage'){
+    demo.hp=Math.max(0,76-time*27)
+    if(!demo.hp&&!m.fx.wrecks.length)m.fx.wreck(demo,time,'combat')
+  }
+  if(key==='tracks'){
+    demo.x=-337+time*6;demo.y=-209-time*2.89;demo.speed=6.66;demo.travel=time*6.66
+  }
   m.fx.advance(m)
   if(flyover){
     const a=flyover.me
     for(const o of [a,a.v])Object.assign(o,{x:training.terrain.site.x+52,y:-685+Number(flight.value),z:335,yaw:0,pitch:-.485})
   }
-  const scene=location.hash==='#crowd'?{...m,units:crowd}:flyover||m
+  const scene=key==='tumble'?{...m,units:time<.3?[{...demo,hp:100,dead:0}]:[demo]}:key==='crowd'?{...m,units:crowd}:flyover||m
   const {zoom,fov}=arena.draw(scene,!!flyover,aiming,dt)
   const lens=document.querySelector('#lens')
   if(lens.width!==innerWidth||lens.height!==innerHeight){lens.width=innerWidth;lens.height=innerHeight}

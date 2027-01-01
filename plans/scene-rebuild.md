@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Published 430801d and verified the live chain. Local maritime, infantry P0 and Wake Island P1 ready for review. Built game-Cf7hp2pz.js and training-XVaY7At6.js. Conquest, training, 963 views, 237 disposals, 80 muzzle checks and Hankou passed. IAB verified carrier deployment and four 1280 × 720 5 s fixtures at 4× MSAA with 17.3–17.6 ms p95. No second push. Preserve independent Bot research.
+Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Published f301ec1 with maritime, P0 and P1. Verified all six live files byte-for-byte including game-Cf7hp2pz.js and training-XVaY7At6.js. P2 stays local. Built game-fGOT26Gq.js and training-Cq3Gtj-9.js. Conquest, training, 976 views, 243 disposals, 80 muzzle checks, weather, sound routing and Hankou passed. All 240 snapshots for seed 4866 matched with feedback on/off. IAB verified Wake deployment and seven 1280 × 720 fixtures at 4× MSAA with p95 17.0–17.2 ms. No P2 push. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1500,3 +1500,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Preserved the local maritime and infantry work. Added playable interiors and rooftop access, six sector landmarks, a hangar, flight deck activity, ground cover, wind, shallow water and near-field waves. The game owns its draw batches and disposes them when leaving. No publication or balance tuning.
 - IAB verified the shoreline, houses, stairs, runway, deck and carrier deployment. Four five-second 1280 × 720 tests at 4× MSAA averaged 16.7 ms. See plans/global-action.md for p95, draw counts and the limits of those tests.
 - Local production build, both dynamic import boundaries, conquest, 180 simulated seconds with 64 units, training, 963 views, 237 disposals, 80 muzzle tests and Hankou passed. The existing Wuhan chunk size warning remains.
+
+## Global Action · f301ec1 release and local battlefield P2
+
+- Published maritime, infantry and island work on main. Verified the public homepage and five linked assets byte for byte against f301ec1. Independent Bot research stayed local.
+- P2 adds damageable scenery, tracks and impact scars, progressive vehicle damage and residual explosions, joint constraints for fallen soldiers, weather and spatial sound. Only presentation changed. The first 240 simulated seconds matched with and without effects at all 240 checkpoints for seed 4866.
+- IAB checked Wake deployment, weather, damage, terrain marks, a broken fence after pivot correction and a jointed fall. The seven five-second fixtures averaged 16.7 ms. Audio routing and generated waveforms passed automated checks. No listening test or phone benchmark.
+- Built local game-fGOT26Gq.js and training-Cq3Gtj-9.js. Both dynamic imports, conquest, training, 976 view checks, 243 resource disposals, 80 muzzle checks and Hankou passed. Details in plans/global-action.md. No P2 push.

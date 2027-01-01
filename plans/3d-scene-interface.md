@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action battlefield P2 · The lazy game owns breakable scenery, temporary ground marks, a bounded set of jointed falls, vehicle debris, weather and local Web Audio effects. All use match time and existing geometry or generated data. The reduced-motion preference suppresses falling debris animation for scenery, lightning, rain streaks and ragdolls. No new host calls, startup requests or dependencies. Eight development views on global-art.html exercise the new effects.
+
 Global Action Wake Island P1 · The game owns a near-field wave grid, wind, grass batches and distance-based detail. The existing reduced-motion preference freezes the environmental clock. The training range retains a flat water plane. Shared building panels define doors, windows, stairs, roofs and projectile contacts. The development art page adds a scenery selector and a timed low pass. No new host API, dependencies, asset downloads or page startup requests.
 
 Global Action infantry P0 · The map owns infantry pose interpolation, patterned uniforms, firearm variants, terrain occlusion, reflective window panes and pressure cues. Held aim returns after a magazine change. Near-miss cues use the actual seat and eye height and respect the host's reduced-motion preference. The local art page adds firearm selection, reload scrubbing, two timed infantry drills and a near-miss view. No new host settings, dependencies or initial page requests.
