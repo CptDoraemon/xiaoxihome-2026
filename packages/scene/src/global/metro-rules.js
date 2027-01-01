@@ -107,17 +107,19 @@ export function configure(m,size=32){
     }
   }
   const canRefill=a=>!inside(a,hall)||a.lastGrenade==null||m.t-a.lastGrenade>=spec.restock
-  function breakPanel(o){
+  function breakPanel(o,explosion=false){
     if(o.gone)return
     o.gone=true
     event('PanelBroken',{kind:o.kind,id:o.i})
     if(o.kind==='breach')field.open=true
-    m.fx?.tool(o,m.t,'glass',false)
+    // A bullet already scheduled its own sound and debris at arrival.
+    if(explosion)m.fx?.impact({x:o.x,y:o.y,z:o.z+o.h*.5,nx:0,ny:0,nz:0,
+      type:o.kind==='breach'?'metal':o.kind==='booth'?'glass':o.kind,panel:o},m.t,false)
     field.refresh?.()
   }
   function blast(p,r){
     for(const o of field.boxes)if(o.breakable&&!o.gone&&(o.kind!=='breach'||field.armed)&&
-      Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.y-o.y)-o.d/2),Math.abs(p.z-o.z-1))<=r)breakPanel(o)
+      Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.y-o.y)-o.d/2),Math.abs(p.z-o.z-1))<=r)breakPanel(o,true)
   }
   function hit(o){
     if(o.breakable&&o.kind!=='breach'&&(o.hits=(o.hits||0)+1)>=(o.kind==='glass'?1:o.kind==='wood'?6:24))breakPanel(o)

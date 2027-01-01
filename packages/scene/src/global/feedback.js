@@ -64,6 +64,7 @@ function wallFace(origin,point,o){
 
 export function feedback(){
   const events=[],sounds=[],wrecks=[],condition=new WeakMap()
+  const marks={local:[],remote:[]}
   const pressure={time:-1,strength:0,bearing:0}
   const {bodies,fall,update}=casualties()
   let load
@@ -109,12 +110,28 @@ export function feedback(){
     if(!o.sea&&!v.targetDrone)o.cookoff=(o.land||time)+1.62+.13*(v.id%5||0)
     push(wrecks,o,10)
   }
-  function trace(s,hit,contact){
+  function impact(p,time,own){
+    const e={...p,kind:'impact',time,own,end:time+(p.mark?6:.48)}
+    push(events,e,208)
+    sound(p.type,p,time)
+    return e
+  }
+  function trace(s,hit,contact,surface){
     const {point,start,time,duration,player}=s
     if(!s.impact||contact.kind==='smoke')return
     if(hit&&!hit.seats&&!hit.v&&!hit.plate){
       const at=time+duration
       push(events,{...point,kind:'fabric',time:at,end:at+.19},208)
+      return
+    }
+    if(!hit&&surface){
+      const e=impact(surface(point,contact.o),time+duration,player)
+      if(e.mark){
+        // Leave the fast event queue after the chips settle. Bot fire
+        // cannot evict the player's own marks during a crowded firefight.
+        e.end=e.time+.48
+        push(player?marks.local:marks.remote,e,player?24:72)
+      }
       return
     }
     let type='soil',face=null
@@ -129,8 +146,7 @@ export function feedback(){
     const at=time+duration,p=face||(hit?.seats?hullFace(start,point,hit):point)
     const mark=!!face||(!hit&&!contact.o&&type!=='water'&&Math.abs(ground(p.x,p.y)-p.z)<.16)
     const z=mark&&!face?floorMark(p):p.z
-    push(events,{...p,z,kind:'impact',type,time:at,mark,end:at+(mark?6:.48),own:player},208)
-    sound(type,p,at)
+    impact({...p,z,type,mark},at,player)
   }
   function advance(m){
     const t=m.t
@@ -200,6 +216,6 @@ export function feedback(){
     }
     return Math.min(1,force)
   }
-  return {events,sounds,wrecks,bodies,fall,pressure,shot,blast,wreck,trace,advance,shake,reload,
+  return {events,sounds,marks,wrecks,bodies,fall,pressure,shot,blast,wreck,impact,trace,advance,shake,reload,
     tool(a,time,name,own=true){sound(name,a,time,own)}}
 }

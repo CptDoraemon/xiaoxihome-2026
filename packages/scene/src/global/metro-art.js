@@ -393,12 +393,22 @@ function build(p,field,lights,viewer){
   for(const [l,r,a,b] of spec.ramps){
     const x=(l+r)/2,span=b-a
     p.boxGroup=20+Math.floor(a/42)
+    // Match each landing to the colour of the destination on the sign.
+    for(const dir of [-1,1]){
+      const edge=dir===1?a:b,paint=a>0?(dir>0?teal:amber):(dir>0?amber:0xe98445)
+      const z=level(x,edge)+.052
+      for(const side of [-1,1]){
+        box(X+x+side*1.28,edge-dir*1.78,z,.145,3.56,.022,paint)
+        for(const gap of [.94,1.74,2.54])
+          box(X+x+side*.3,edge-dir*gap,z,.78,.202,.021,paint,side*dir*.61)
+      }
+    }
     const steps=40,depth=span/steps
     for(let i=0;i<steps;i++){
       const y=a+(i+.5)*depth,z=level(x,y)
       box(X+x,y,z-.054,r-l-.54,depth+.006,.166,i%2?0x485966:0x566774)
       box(X+x,y+depth*.5-.041,z+.031,r-l-.57,.082,.022,i%10?0x9eafb2:amber)
-      for(const s of [-1,1])box(X+x+s*((r-l)/2-.51),y,z+.039,.104,depth,.022,amber)
+      for(const s of [-1,1])box(X+x+s*((r-l)/2-.51),y,z+.039,.104,depth,.022,tint(y))
     }
     for(const k of [l+.22,r-.22]){
       const pitch=Math.atan2(-6,span)
@@ -424,7 +434,8 @@ function build(p,field,lights,viewer){
 export const signs=[
     ['A','Café Street',0,-43,18.94,0],['B','Ticket Hall',0,-45,19.42,1],
     ['B','West Entry',-16,-45,19.42,1],['B','East Entry',16,-45,19.42,1],
-    ['A','Street Exit',0,-17,13.6,0],['C','Platforms',0,17,13.6,1],
+    ...[-16,0,16].map(x=>['A','Street Exit',x,-17,13.6,0]),
+    ...[-20,-7,7].map(x=>['C','Platforms',x,17,13.6,1]),
     ['B','Ticket Hall',-7,47,8,0],['B','Ticket Hall',7,47,8,0],
     ['B','West Stairs',-20,47,8,0],['C','Northbound',0,92,8,1],['C','Platform',0,92.2,8,0],
     ['C','Platform',8,144,8,0],['A','Café Street',8,-145,20,1],
@@ -476,9 +487,14 @@ function lightPools(T,group,lights){
     material.uniforms.strength.value=dark?.079:.108
   },dispose(){geometry.dispose();material.dispose()}}
 }
-function station(T,scene,ambient,sun,field,lights){
+function station(T,scene,ambient,sun,reduced,field,lights){
   const group=new T.Group()
   scene.add(group)
+  // Keep the light count constant. Share a single short-range bounce between
+  // visible muzzles instead of changing the lighting shader for each shot.
+  const bounce=new T.PointLight(0xffb160,0,5.8,2)
+  bounce.name='Metro muzzle light'
+  group.add(bounce)
   scene.fog.color.setHex(0x91a8b3)
   scene.fog.density=.0102
   const print=stationPrint(T,group,field,signs,typeof document!=='undefined'&&document.createElement('canvas'))
@@ -488,6 +504,7 @@ function station(T,scene,ambient,sun,field,lights){
   const gates=[-144,-113,-42,-22,22,42,113,144].map(y=>({
     y,gaps:rooms.filter(([,,s,n])=>y>s&&y<n)
   }))
+  const viewer={x:0,y:0,z:0}
   let cx,cy,above
   return {hidden(a){
     if(above||Math.abs(a.y-cy)<5)return false
@@ -499,8 +516,22 @@ function station(T,scene,ambient,sun,field,lights){
       if(!gate.gaps.some(([l,r])=>x>=l-margin&&x<=r+margin))return true
     }
     return false
+  },flash(muzzles,time){
+    bounce.intensity=0
+    if(reduced?.matches)return
+    let best=0
+    for(const [a,tip] of muzzles){
+      const dx=tip.x-X-cx,dy=tip.y-cy,d2=dx*dx+dy*dy
+      if(d2>28*28)continue
+      const k=Math.max(0,1-(time-a.fired)/.083)**2,score=k/(1+d2*.09)
+      if(score<=best||field.clip(viewer,tip,viewer.z,tip.z)<1)continue
+      best=score
+      bounce.position.set(tip.x,tip.z,-tip.y)
+      bounce.intensity=13*k
+    }
   },update(camera){
     cx=camera.position.x-X;cy=-camera.position.z;above=camera.position.y>22
+    viewer.x=camera.position.x;viewer.y=cy;viewer.z=camera.position.y
     const outside=camera.position.z>45&&camera.position.z<145&&Math.abs(camera.position.x-X)<26
     const dark=field.dark&&!outside
     print?.update(dark)

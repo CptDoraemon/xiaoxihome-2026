@@ -58,7 +58,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   }
   setAntialias(antialias)
   geo.fixed(range?range.build:island)
-  const stationScene=range?.station?.(T,scene,ambient,sun)
+  const stationScene=range?.station?.(T,scene,ambient,sun,reduced)
   const marks=range?null:residue(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
   const sky=range?null:weather(T,scene,sun,ambient,sea.climate)
@@ -278,6 +278,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
     trails(parts,m,geo.muzzles,camera.position)
+    stationScene?.flash(geo.muzzles,t)
     geo.end()
     day?.render(camera,m)
     mirrors.render()

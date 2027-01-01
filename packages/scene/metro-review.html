@@ -10,13 +10,15 @@ nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;
 button,a{font:inherit;background:#163645;border:1px solid #54808b;color:#def6ff;padding:6px 9px;cursor:pointer;text-decoration:none}
 button[aria-pressed=true]{background:#f6be67;color:#081a28}
 </style>
-<nav aria-label="Metro views"><button id="power">Emergency lights</button><button id="damage">Damage</button><a href="global-review.html">Play ↗</a></nav>
+<canvas id="chart" hidden></canvas>
+<nav aria-label="Metro views"><button id="power">Emergency lights</button><button id="damage">Damage</button><button id="map">Map</button><button id="shot">Impact</button><button id="blast">Blast</button><a href="global-review.html">Play ↗</a></nav>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 import {start} from './src/global/metro.js'
 import {X} from './src/global/metro-layout.js'
 import {world} from './src/global/world.js'
 import {feedback} from './src/global/feedback.js'
+import {lineOfFire,traceShot} from './src/global/ballistics.js'
 
 const renderer=new T.WebGLRenderer({antialias:false})
 document.body.prepend(renderer.domElement)
@@ -24,15 +26,19 @@ const m=start(),field=m.metro
 m.fx=feedback();m.traces=[]
 const arena=world({T,renderer,antialias:true},field.terrain)
 const nav=document.querySelector('nav'),power=document.querySelector('#power'),damage=document.querySelector('#damage')
+const chart=document.querySelector('#chart'),map=document.querySelector('#map')
+const shot=document.querySelector('#shot'),blast=document.querySelector('#blast')
+chart.style='position:fixed;inset:0;display:none'
 const views={
   Street:[-8,-86,19.6,0,-63,17.2],Café:[7,-81,16.73,15,-74,17.2],
   Hall:[8,13,13.6,0,0,10.8],Tickets:[-4,-10,10.65,-1,0,11],
   Platform:[-2,60,7.6,0,73,4.4],Train:[6,68,4.67,16,73,4.82],
   Carriage:[16,66,4.66,16,75,4.76],Stairs:[6,47,4.68,6,22,10.24],
-  Service:[33,-2,10.61,33,16,10.97]
+  Service:[33,-2,10.61,33,16,10.97],Landing:[7,8,10.61,7,23,10.96],
+  Column:[7,3,10.57,10,5,10.52],Gate:[16,14,10.57,18,21,10.56]
 }
 const angles=new Map()
-let active
+let active,effect=''
 function show(){
   renderer.setSize(innerWidth,innerHeight)
   const name=decodeURIComponent(location.hash.slice(1))
@@ -41,6 +47,27 @@ function show(){
   power.setAttribute('aria-pressed',field.dark)
   damage.setAttribute('aria-pressed',field.open)
   const [x,y,z,u,v,h]=views[active]
+  shot.setAttribute('aria-pressed',effect==='shot')
+  blast.setAttribute('aria-pressed',effect==='blast')
+  const from={x:X+x,y,z},end={x:X+2*u-x,y:2*v-y,z:2*h-z}
+  const distance=Math.hypot(end.x-from.x,end.y-from.y)
+  m.fx=feedback();m.traces=[];m.t=0
+  Object.assign(m.me,{x:from.x+(x-u)*.6,y:y+(y-v)*.6})
+  if(effect==='shot'){
+    for(const j of [-1,1,0]){
+      const line=lineOfFire(m,{from,end:{...end,x:end.x+j*.42,y:end.y-j*.53,z:end.z+j*.32},
+        distance,duration:distance/540,drop:0})
+      traceShot(m,m.me,line)
+      m.t+=j?.6:.108
+    }
+  }else if(effect==='blast'){
+    m.fx.blast({x:X+u,y:v,z:h},6,0)
+    m.t=.31
+  }
+  if(!chart.hidden){
+    chart.width=innerWidth;chart.height=innerHeight-74
+    field.plan(chart.getContext('2d'),m,m.team,null,chart.width,chart.height,false)
+  }
   arena.draw(m,true,false,1/60,{x:X+x,y,z,yaw:Math.atan2(u-x,v-y),pitch:Math.atan2(h-z,Math.hypot(v-y,u-x)),roll:0,fov:74})
 }
 for(const key of Object.keys(views)){
@@ -49,8 +76,16 @@ for(const key of Object.keys(views)){
   nav.insertBefore(b,power);angles.set(key,b)
 }
 power.onclick=()=>{field.dark=!field.dark;show()}
+map.onclick=()=>{
+  chart.hidden=!chart.hidden
+  chart.style.display=chart.hidden?'none':'block'
+  map.setAttribute('aria-pressed',!chart.hidden);show()
+}
+shot.onclick=()=>{effect=effect==='shot'?'':'shot';show()}
+blast.onclick=()=>{effect=effect==='blast'?'':'blast';show()}
 damage.onclick=()=>{
   field.open=!field.open
+  field.armed=field.open
   for(const b of field.boxes)if(b.breakable)b.gone=field.open
   show()
 }

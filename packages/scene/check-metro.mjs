@@ -6,7 +6,10 @@ import {inside,layout,point,validate,X} from './src/global/metro-layout.js'
 import {available,hurt,kill,revive} from './src/global/rules.js'
 import {act,effects} from './src/global/combat.js'
 import {walk} from './src/global/terrain.js'
-import {waveform} from './src/global/soundscape.js'
+import {waveform,soundscape} from './src/global/soundscape.js'
+import {feedback} from './src/global/feedback.js'
+import {gunPath,lineOfFire,traceShot} from './src/global/ballistics.js'
+import {battlefield} from './src/global/battle-art.js'
 const dt=1/60
 const at=(a,x,y)=>Object.assign(a,point([x,y]),{z:0})
 function own(p,team){p.bar=team*2-1;p.owner=team}
@@ -24,6 +27,137 @@ for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down
   steps.add(samples.slice(0,32).join(','))
 }
 assert.equal(steps.size,9)
+{
+  // Fire real ballistic paths at armour, windows, tile, the floor and roof.
+  const m=start(),q=m.metro,a=m.me
+  m.traces=[];m.fx=feedback()
+  const bank=new Set()
+  const draws=[]
+  const mock=new Proxy({},{get:(_,kind)=>(...values)=>{
+    assert(values.every(Number.isFinite),kind+' has a non-finite transform')
+    draws.push(kind)
+  }})
+  for(const [kind,type,x,y,yaw,pitch=0] of [
+    ['wall','stone',19,4,Math.PI/2],['column','ceramic',7,5,Math.PI/2],
+    ['train','metal',10,73,Math.PI/2,-.14],['train','glass',10,73,Math.PI/2,.12],
+    ['turnstile','metal',8,0,-Math.PI/2,-.29],['glass','glass',9,-10,Math.PI],
+    ['wood','wood',-19,8,0],['booth','metal',-1,-7,0,-.17],['booth','glass',-1,-7,0,.12],
+    [null,'ceramic',7,5,0,-.64],[null,'stone',7,5,0,1.1]
+  ]){
+    m.t+=25;m.fx.advance(m);m.fx.sounds.length=0
+    at(a,x,y)
+    const line=lineOfFire(m,gunPath(a,'M4A1',yaw,pitch))
+    assert.equal(line.contact.o?.kind??null,kind,kind+' at '+x+','+y)
+    traceShot(m,a,line)
+    if(line.contact.o)q.hit(line.contact.o)
+    const e=m.fx.events.at(-1)
+    assert.equal(e.type,type,kind+' visual')
+    assert.equal(Math.hypot(e.nx,e.ny,e.nz),1)
+    assert.deepEqual(m.fx.sounds.map(s=>s.kind),[type])
+    assert.equal(m.fx.sounds[0].time,e.time)
+    const data=waveform(type)
+    assert(data.every(n=>Number.isFinite(n)&&Math.abs(n)<=1))
+    bank.add(data.slice(0,200).join(','))
+    m.t=e.time+.06;draws.length=0;battlefield(mock,m)
+    assert(draws.includes(type==='metal'?'streak':'box'))
+    m.t=e.time+15;m.fx.advance(m);draws.length=0;battlefield(mock,m)
+    assert.equal(draws.includes('oval'),kind!=='glass')
+    if(kind==='wood'){
+      for(let j=0;j<5;j++)q.hit(line.contact.o)
+      draws.length=0;battlefield(mock,m)
+      assert(line.contact.o.gone&&!draws.length)
+    }
+  }
+  assert.equal(bank.size,5)
+  const atHall={x:X+7,y:5,z:9.1}
+  m.fx.blast(atHall,8,m.t)
+  m.t+=.18;draws.length=0;battlefield(mock,m)
+  assert(draws.includes('puff')&&draws.includes('box')&&!draws.includes('ripple'))
+  assert(!q.indoorBlast(mock,{...atHall,y:-70,z:15},.1,2))
+  const path=lineOfFire(m,gunPath(a,'M4A1',Math.PI/2,0))
+  for(let i=0;i<300;i++)traceShot(m,i<25?a:m.units[1],path)
+  assert.equal(m.fx.marks.local.length,24)
+  assert.equal(m.fx.marks.remote.length,72)
+  assert(m.fx.events.length<=208&&m.fx.sounds.length<=96)
+  assert.equal(q.levelArrow(a,m.flags[0]),'↑')
+  assert.equal(q.levelArrow(a,m.flags[1]),'')
+  assert.equal(q.levelArrow(a,m.flags[2]),'↓')
+  assert.equal(q.levelArrow(a,{...a,z:3}),'')
+}
+{
+  const m=start(),q=m.metro,a=at(m.me,18,16)
+  const ear={...a,z:10.58},behind={x:X+18,y:26,z:9.4}
+  const clear={x:X+16,y:10,z:10.5}
+  const above={x:X+7,y:-65,z:16.5},below={x:X+6,y:72,z:4.5}
+  assert.equal(q.roomMix(above).tail,0)
+  assert(q.roomMix(below).tail>q.roomMix(ear).tail)
+  assert(q.roomMix({...above,x:X+40}).tail>0)
+  assert.equal(q.transmission(ear,clear,false).gain,1)
+  const path=step=>q.transmission(ear,behind,step)
+  const blocked=path(false)
+  assert(blocked.gain<.5&&path(true).gain<blocked.gain)
+  const words=[],canvas=new Proxy({},{get:(_,k)=>k==='fillText'?s=>words.push(s):()=>{}})
+  const draw=()=>{words.length=0;return q.plan(canvas,m,0,null,700,600,false)}
+  const sites=draw()
+  assert(!words.includes('BREACH HERE'))
+  q.armed=true;draw();assert(words.includes('BREACH HERE'))
+  q.blast({...ear,y:21},3)
+  assert.deepEqual(draw(),sites)
+  assert(words.includes('NORTH  ·  OPEN')&&path(false).cutoff>blocked.cutoff&&path(false).gain>blocked.gain)
+  assert(q.transmission(ear,below,false).gain<1)
+  m.fx=feedback();m.traces=[]
+  at(a,7,5);step(m,dt,{r:1})
+  assert(m.fx.sounds.some(e=>e.own&&e.kind==='tile'))
+  m.fx.sounds.length=0;a.stepAt=0;step(m,dt,{jump:true,f:1})
+  assert(!m.fx.sounds.some(e=>e.own&&e.kind==='tile'))
+}
+{
+  const m=start(),a=at(m.me,5,-3.1)
+  a.prone=true;a.yaw=0
+  step(m,dt,{crouch:true,jump:true,f:1})
+  assert(a.vault&&!a.low&&!a.prone,'Jump from prone over the turnstile')
+  for(let i=0;i<70;i++)step(m,dt,{crouch:true})
+  assert(!a.low&&!a.prone&&!a.vault&&a.y>2)
+  m.fx=feedback()
+  at(a,21.58,4);a.yaw=Math.PI/2
+  step(m,dt,{f:1})
+  assert(!m.fx.sounds.some(e=>e.own&&e.kind==='tile'),'No footsteps when pushing against a wall')
+}
+{
+  // Verify the actual Web Audio routing, including a newly opened gate
+  // and outdoor transition. Never require an audio device in CI.
+  const gains=[],filters=[],nodes=[]
+  const param=()=>({value:0,setTargetAtTime(v){this.value=v},cancelScheduledValues(){}})
+  function node(props){
+    const n={...props,connect(dest){return dest},disconnect(){this.closed=true}}
+    nodes.push(n);return n
+  }
+  const ctx={state:'running',currentTime:0,destination:{},resume:async()=>{},suspend:async()=>{},close:async()=>{},
+    createBuffer:()=>({copyToChannel(data){assert(data.every(Number.isFinite))}}),
+    createBufferSource:()=>node({playbackRate:param(),start(){},stop(){this.onended()}}),
+    createGain(){const gain=param();gains.push(gain);return node({gain})},
+    createDelay:()=>node({delayTime:param()}),createStereoPanner:()=>node({pan:param()}),
+    createBiquadFilter(){const frequency=param();filters.push(frequency);return node({frequency})},
+    createDynamicsCompressor:()=>node({threshold:param(),ratio:param()})}
+  const audio=soundscape(ctx),m=start(),q=m.metro
+  m.fx=feedback();m.t=1;at(m.me,18,16)
+  audio.resume();audio.tick(m)
+  const tail=gains.at(-1),hall=tail.value
+  function hear(){
+    m.fx.tool({x:X+18,y:26,z:9.4},m.t,'M4A1',false)
+    m.t+=.1;audio.tick(m)
+    return {gain:gains.at(-1).value,cut:filters.at(-1).value}
+  }
+  const blocked=hear()
+  q.armed=true;q.blast({x:X+18,y:21,z:10},3)
+  m.fx.sounds.length=0
+  const open=hear()
+  assert(open.gain>blocked.gain*2&&open.cut>blocked.cut*3)
+  at(m.me,7,75);m.t+=.1;audio.tick(m);assert(tail.value>hall)
+  at(m.me,7,-72);m.t+=.1;audio.tick(m);assert.equal(tail.value,0)
+  audio.dispose();assert(nodes.every(n=>n.closed))
+}
+console.log('Metro · surface impacts, persistent marks, occlusion, reverb, wayfinding and jump stances passed')
 validate(spec,field)
 for(const [key,value] of [['version',2],['near',null],['flags',[]],['routes',null],['rooms',null],['ramps',[]],['squads',{}]])
   assert.throws(()=>validate({...spec,[key]:value},field),new RegExp(key))

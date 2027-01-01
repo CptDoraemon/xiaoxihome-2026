@@ -45,6 +45,8 @@ export function coast(p){
 }
 export const deck=p=>p.x>5000?practiceDeck(p.x,p.y):Math.abs(p.x-carrier.x)<145&&Math.abs(p.y-carrier.y)<33
 export const classes=['Assault','Engineer','Support','Recon']
+// Player sidearms are tap-fired. The weapon table keeps the Bot cadence.
+export const pistolCycle=1/15
 // The tube swap occupies the existing one-second interval between shots.
 // Store it on the slot so changing weapons cannot restart it or add ammo.
 export const launcherSeconds=1

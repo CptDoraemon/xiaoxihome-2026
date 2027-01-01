@@ -133,15 +133,23 @@ function vault(a,dt){
   if(u===1)a.vault=null
 }
 export function walk(a,input,dt,range){
-  const {f=0,r=0,jump,run,crouch}=input
+  const {f=0,r=0,jump,run}=input
   const x=a.x,y=a.y,start=surface(a)
   const previous=start+a.z
   const grounded=!a.z||(!range&&!a.vz&&Math.abs(floorBelow(a)-previous)<.01)
   a.swim=!start&&!a.z&&!deck(a)&&coast(a)>78
-  a.low=crouch
+  const takeoff=jump&&!a.jumpHeld&&grounded&&!a.vault
+  // A held crouch belongs to the old stance until the player releases it.
+  // Resolve this before vaulting, movement speed and eye height are evaluated.
+  if(a.human&&takeoff){
+    a.prone=false
+    a.ignoreCrouch=!!input.crouch
+  }
+  if(!input.crouch)a.ignoreCrouch=false
+  const crouch=a.low=!!input.crouch&&!a.ignoreCrouch
   if(a.human){
     const stand=!a.swim&&!a.prone&&!crouch
-    if(!a.vault&&stand&&grounded&&jump&&!a.jumpHeld&&f>.5&&!a.reload)a.vault=vaultPath(a,range)
+    if(takeoff&&stand&&f>.5&&!a.reload)a.vault=vaultPath(a,range)
     if(a.vault){
       a.jumpHeld=!!jump;a.lean=0;a.burst=false
       return vault(a,dt)
@@ -161,7 +169,7 @@ export function walk(a,input,dt,range){
   if(change<-.65-a.z){a.x=x;a.y=y}
   // Keep a roughly 1.15 m step-over height with a shorter, firmer landing.
   // Flight, projectiles and parachutes have separate vertical motion.
-  if(jump&&!a.jumpHeld&&grounded)a.vz=7.3
+  if(takeoff)a.vz=7.3
   a.jumpHeld=!!jump
   a.vz-=22*dt
   const offset=change>=-a.z-.65&&(a.z||change>.65)?change:0

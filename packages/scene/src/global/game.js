@@ -115,6 +115,7 @@ export function openGame(api){
   let touchFire=null,pendingFlare=false
   function releaseWeapons(){
     keys.delete('Space')
+    if(m?.me)m.me.pistolAt=0
     controls.fire=controls.tap=controls.zoom=pendingFlare=false
     touchFire=null;bank=tilt=0
   }

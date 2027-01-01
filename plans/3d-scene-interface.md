@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Metro now owns its impact rendering, directional station graphics, acoustic queries and one pooled muzzle light. Reduced motion suppresses the light. Shared infantry movement clears crouch and prone on takeoff or vault. Player pistols fire once per click with a four-tick slide reset. The picker still imports Metro separately. No new host API, network request, asset dependency or multiplayer protocol change.
+
 Global Action · The shared Conquest deployment screen queues a respawn when the player picks an available site during the countdown. Metro generates a single station sign atlas, batches floor lighting and releases the new geometry, materials and texture when the world closes. The nine-view review page is dev-only. No additional host API, page asset or network request.
 
 Global Action · Alliance (0) and Horde (1) use a shared local perspective for deployment, maps, infantry, vehicle identification, radar and replay. The HUD shows the player's team in blue on the left. This is internal to the lazy game with no changes to the host, multiplayer protocol or first load.

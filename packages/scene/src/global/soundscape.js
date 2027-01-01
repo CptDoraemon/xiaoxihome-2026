@@ -100,6 +100,12 @@ export function waveform(kind){
       s=crack*.54+sweep*Math.exp(-((t-.079)**2)*365)
     }else if(kind==='metal'){
       s=(.19*Math.sin(tau*t*1917)+.16*Math.sin(tau*t*3021))*Math.exp(-18*t)+noise*Math.exp(-120*t)
+    }else if(kind==='wood'){
+      const split=Math.exp(-88*Math.abs(t-.032))
+      s=(.37*Math.sin(tau*t*224)+mid+low*1.2)*Math.exp(-32*t)+(noise-mid)*split*.42
+    }else if(kind==='ceramic'){
+      const chips=Math.exp(-94*Math.abs(t-.067))+.5*Math.exp(-78*Math.abs(t-.135))
+      s=(noise*.91+mid)*Math.exp(-62*t)+(.23*Math.sin(tau*t*3326)+noise*.19)*chips
     }else if(kind==='reload'){
       const pulse=Math.exp(-t*59)+.76*Math.exp(-Math.abs(t-.047)*73)
       s=pulse*(mid+noise*.32+Math.sin(tau*438*t)*.15)
@@ -128,13 +134,31 @@ export function soundscape(ctx){
   master.connect(dry).connect(limiter).connect(ctx.destination)
   // Short early reflections. Delays share a single input and are silent outdoors.
   const echoes=[]
+  let lastReflection
   for(const [lag,level] of [[.027,.33],[.061,.23],[.109,.154],[.177,.091]]){
     const delay=ctx.createDelay(.2),gain=ctx.createGain()
     delay.delayTime.value=lag;gain.gain.value=level
     master.connect(delay).connect(gain).connect(room)
+    lastReflection=delay
     echoes.push(delay,gain)
   }
   room.connect(dry)
+  // Extend only the station's last reflection. One damped feedback path
+  // serves the whole room, regardless of the number of soldiers firing.
+  let tail
+  function stationTail(amount){
+    if(!tail&&!amount)return
+    if(!tail){
+      const filter=ctx.createBiquadFilter()
+      filter.type='lowpass';filter.frequency.value=2850
+      tail=ctx.createGain()
+      tail.gain.value=0
+      lastReflection.connect(filter).connect(tail).connect(lastReflection)
+      tail.connect(room)
+      echoes.push(filter,tail)
+    }
+    tail.gain.setTargetAtTime(amount,ctx.currentTime,.065)
+  }
   let active=false,next=0,prev=0,serial=0,rain,thunder=-1,ring=-10
   function buffer(kind){
     if(!bank.has(kind)){
@@ -156,17 +180,19 @@ export function soundscape(ctx){
     }
     return v
   }
-  function play(e,d,pan){
+  function play(e,d,pan,field,listener){
     const name=e.kind
     let kind=variants[name]||(name.startsWith('Suppressed')?'side':name)
     const boom=['cannon','blast','splash'].includes(kind)
     if((kind==='cannon'||kind==='blast')&&d>193)kind='far'
     const near=kind==='whizz'||e.own
-    const impact=['water','soil','stone','sand','metal'].includes(kind)
+    const impact=['water','soil','stone','sand','metal','wood','ceramic'].includes(kind)||field&&kind==='glass'
     if(!impact&&!rounds[kind]&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
     const step=/^(grate|tile|stair)/.test(kind)
     if(step&&!near&&voices.size>=12)return
+    const path=field&&!near&&(rounds[kind]||impact||step)&&field.transmission(listener,e,step)
+    if(path&&step&&path.gain/(1+d/8)<.055)return
     const voice=source(kind)
     voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
@@ -178,6 +204,10 @@ export function soundscape(ctx){
     if(kind==='boom')voice.gain.value=.49/(1+d/96)
     if(kind==='thunder')voice.gain.value=.45
     voice.cut.value=kind==='far'?584:kind==='thunder'?813:near?10400:Math.max(750,10500/(1+d*.032))
+    if(path){
+      voice.gain.value*=path.gain
+      voice.cut.value=Math.min(voice.cut.value,path.cutoff)
+    }
     voice.src.playbackRate.value=(name==='QBZ-97'?.9:1)+.041*Math.sin(++serial*75)
     voice.src.start()
     voices.add(voice)
@@ -243,8 +273,10 @@ export function soundscape(ctx){
     }
     level=alert?.level||0
     if(m.t>=next){
-      const inside=m.metro?listener.y> -44||listener.y< -145:indoors(listener.x,listener.y,listener.z)
-      room.gain.setTargetAtTime(inside?.81:0,ctx.currentTime,.048)
+      const mix=m.metro?.roomMix(listener)
+      const inside=mix?!!mix.early:indoors(listener.x,listener.y,listener.z)
+      room.gain.setTargetAtTime(mix?.early??(inside?.81:0),ctx.currentTime,.048)
+      stationTail(mix?.tail??0)
       const w=!m.metro&&!m.range&&weatherAt(m.t)
       if(w&&w.rain>.008){
         if(!rain){
@@ -267,7 +299,7 @@ export function soundscape(ctx){
       if(e.time+delay>m.t)continue
       sounds.splice(i,1)
       if(m.t-e.time-delay>=.26)continue
-      play(e,d,pan)
+      play(e,d,pan,m.metro,listener)
       if(e.kind==='blast'&&d<10&&m.t-ring>2.1){
         ring=m.t
         const now=ctx.currentTime
@@ -285,6 +317,7 @@ export function soundscape(ctx){
     dry.frequency.value=15000
     room.gain.cancelScheduledValues(ctx.currentTime)
     room.gain.value=0
+    if(tail){tail.gain.cancelScheduledValues(ctx.currentTime);tail.gain.value=0}
     for(const v of [...motors.values(),...voices])v.src.stop()
     motors.clear();voices.clear()
     if(ctx.state==='running')ctx.suspend().catch(()=>{})

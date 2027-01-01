@@ -493,6 +493,18 @@ for(const side of [0,1]){
   assert.equal(pauses,1)
 }
 {
+  const m=start(),a=m.me,bot=m.units.find(b=>!b.human)
+  a.slot=bot.slot=1
+  for(let i=0;i<12;i++){
+    m.t+=1/60
+    act(m,a,{fire:i%4===0},1/60)
+    act(m,bot,{fire:true},1/60)
+    if(i===10)assert.equal(bot.ammo[1].left,14)
+  }
+  assert.equal(a.ammo[1].left,12)
+  assert.equal(bot.ammo[1].left,13,'Bot pistol cadence stays at the original rate')
+}
+{
   // Chorded buttons only produce a single pointerdown. Exercise the same
   // per-button listeners used by the game, including a tap between ticks.
   for(const seat of ['foot','ride'])for(const role of [0,3]){
@@ -551,6 +563,19 @@ for(const side of [0,1]){
   assert.ok(peak>1.1&&peak<1.22&&landing>=38&&landing<=41)
   walk(jumper,{},1/60);walk(jumper,{jump:true},1/60)
   assert.ok(jumper.z>0)
+  for(const [prone,crouch] of [[true,false],[false,true],[true,true]]){
+    const a={...carrier,human:true,z:0,vz:0,yaw:0,prone}
+    walk(a,{crouch},1/60)
+    assert.ok(a.prone||a.low)
+    for(let i=0;i<60;i++){
+      walk(a,{jump:i===0,crouch},1/60)
+      if(!i)assert(a.z>0)
+      assert(!a.prone&&!a.low,'Jump should cancel both stances through landing')
+    }
+    assert.equal(a.z,0)
+    walk(a,{},1/60);walk(a,{crouch:true},1/60)
+    assert(a.low,'A new crouch press still works')
+  }
   for(const x of gangways){
     const a={x,y:carrier.y-32,z:0,vz:0,yaw:Math.PI}
     for(const f of [1,-1]){

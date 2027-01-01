@@ -5,14 +5,18 @@ import {walk} from './terrain.js'
 import {configure} from './metro-rules.js'
 import {navigation,infantry,strategy} from './metro-nav.js'
 import {X,floor} from './metro-layout.js'
-import {plan,status,cameras,metroScale} from './metro-chart.js'
+import {plan,status,cameras,metroScale,levelArrow} from './metro-chart.js'
 import {terrain} from './metro-art.js'
+import {surface,impact,markings,indoorBlast} from './metro-effects.js'
+import {roomMix,transmission} from './metro-audio.js'
 
 export function start(team=0,role=0,aa=false,level=1,base,random=Math.random,size=32){
   const m=match(team,role,false,level,random)
   m.units=m.units.filter(a=>a.i<size)
   const field=configure(m,size)
-  Object.assign(field,{plan,status,cameras,scale:metroScale,x:X,terrain:terrain(field,team),flank:size/4-2})
+  Object.assign(field,{plan,status,cameras,levelArrow,surface,impact,markings,indoorBlast,roomMix,
+    transmission:(listener,source,step)=>transmission(field,listener,source,step),
+    scale:metroScale,x:X,terrain:terrain(field,team),flank:size/4-2})
   field.nav=navigation(field)
   m.orders=[0,1].map(()=>Array.from({length:size/4},()=>({})))
   for(const a of m.units)field.deploy(a,field.bases[a.team])
@@ -49,15 +53,16 @@ export function step(m,dt,input={}){
       a.think=m.t+.132
       a.input=infantry(m,a)
     }
+    const x=a.x,y=a.y
     walk(a,a.input,dt,field)
     field.enter(a,dt)
     if(!a.hp)continue
     act(m,a,a.input,dt)
-    if(m.fx&&a.input.f&&!(a.stepAt>m.t)&&dist(a,m.me)<30){
-      a.stepAt=m.t+(a.input.run?.28:.4)
+    if(m.fx&&!a.z&&!(a.stepAt>m.t)&&dist(a,m.me)<30&&Math.hypot(a.x-x,a.y-y)>dt*.5){
+      a.stepAt=m.t+(a.prone||a.low?.56:a.input.run?.28:.4)
       const level=floor(a.x,a.y)-floor(m.me.x,m.me.y)
       const sound=a.x-X>28?'grate':Math.abs(a.y)>20&&Math.abs(a.y)<46?'stair':'tile'
-      m.fx.tool({...a,z:floor(a.x,a.y)},m.t,sound+(level>1.5?'Up':level< -1.5?'Down':''),a.human)
+      m.fx.tool({x:a.x,y:a.y,z:floor(a.x,a.y)},m.t,sound+(level>1.5?'Up':level< -1.5?'Down':''),a.human)
     }
   }
   effects(m,dt)

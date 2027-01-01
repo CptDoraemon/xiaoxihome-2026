@@ -1,6 +1,7 @@
 // Original transit graphics. All lettering and illustrations live on one
 // sheet generated when the Metro world opens. No image requests or text meshes.
 import {X,roofAt} from './metro-layout.js'
+import {levels} from './metro-chart.js'
 
 const navy='#0b212d',cream='#fff3d9',jade='#46d8c3',gold='#ffbd53',coral='#ff8952'
 const lineColors={A:coral,B:gold,C:jade}
@@ -38,14 +39,26 @@ export function stationPrint(T,group,field,signs,canvas){
       data.push(x-ny*s,z+(v-.5)*h,-y-nx*s,tile[0]+u*tile[1],tile[2]+v*tile[3])
     }
   }
-  for(const [id,name,x,y,z,side] of signs){
-    const tile=panel(96,navy,()=>{
+  const signTiles=new Map()
+  function signTile(id,name,down){
+    const key=id+name+down
+    if(!signTiles.has(key))signTiles.set(key,panel(96,navy,()=>{
       fill(10,10,76,76,lineColors[id])
       text(id,48,69,57,navy,72,'center')
-      text(name,108,63,43,cream,322)
-      text('↑',469,64,53,cream,52,'center')
-    })
-    face(tile,X+x,y,z,5.7,1.07,0,side?-1:1)
+      text(name,105,63,43,cream,269)
+      fill(390,17,2,62,'#42707b')
+      text(levels[id],442,61,36,lineColors[id],78,'center')
+      text(down?'↓':'↑',488,64,47,cream,34,'center')
+    }))
+    return signTiles.get(key)
+  }
+  for(const [id,name,x,y,z,side] of signs){
+    const normal=side?-1:1
+    face(signTile(id,name,Math.abs(y)<50&&!!side),X+x,y,z,5.7,1.07,0,normal)
+    if(Math.abs(y)===17||y===47){
+      const reverse=y===47?signTile('C','Platforms',false):signTile('B','Ticket Hall',!side)
+      face(reverse,X+x,y-normal*.15,z,5.7,1.07,0,-normal)
+    }
   }
 
   const coast=panel(224,'#116d81',()=>{

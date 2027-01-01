@@ -190,7 +190,7 @@ let renders=0,cleared=0,armed=false
 const peaks={},counts={}
 let target=null,passes=0,resolves=0,multisample=false,lastBuffer
 let cannon,water,grid,grassCount,grassDrawn,checkOrigin=false,originChecks=0,worstError=0
-let rain,marks,windows
+let rain,marks,windows,muzzleLight
 function track(o){
   if(!o||resources.has(o))return
   resources.add(o)
@@ -245,6 +245,7 @@ const renderer={
     const tips=[],starts=[]
     grassDrawn=grassCount=0
     scene.updateMatrixWorld()
+    muzzleLight=scene.getObjectByName('Metro muzzle light')
     scene.traverse(o=>{
       if(!o.isMesh)return
       track(o.geometry);track(o.material);track(o.material.uniforms?.tile?.value)
@@ -971,7 +972,15 @@ assert.ok(resolves>=100&&!target)
   kiosk.gone=false;print.update(false)
   assert(booth.visible)
   print.dispose()
-  arena=world({T,renderer},m.metro.terrain)
+  const reduced={matches:false}
+  arena=world({T,renderer,reduced},m.metro.terrain)
+  Object.assign(m.me,{x:m.metro.x+7,y:5,yaw:0,pitch:0,fired:0,firedSlot:0})
+  m.t=.01
+  draw(m,false,false)
+  assert(muzzleLight?.isPointLight&&muzzleLight.intensity>0&&muzzleLight.distance<6)
+  assert(muzzleLight.position.distanceTo(arena.camera.position)<2)
+  reduced.matches=true;draw(m,false,false);assert.equal(muzzleLight.intensity,0)
+  reduced.matches=false;m.t=.1;draw(m,false,false);assert.equal(muzzleLight.intensity,0)
   for(const p of [...m.metro.bases,...m.flags]){
     Object.assign(m.me,{x:p.x+(p.id==='B'?5:0),y:p.y})
     for(const dark of [false,true]){

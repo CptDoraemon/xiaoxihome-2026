@@ -20,7 +20,8 @@ export function match(team=0,role=0,aa=false,level=1,random=Math.random){
 export function spawn(m,a,p){
   a.landing=a.gesture=null
   a.lean=0;a.burst=false;a.stamina=1;a.vault=null;a.killer=null;a.lethalRange=null
-  a.fired=-10;a.firedSlot=null
+  a.fired=-10;a.firedSlot=null;a.pistolAt=0
+  a.low=a.ignoreCrouch=false
   if(a.human){a.role=m.role;a.aa=m.aa}
   // Spread the whole garrison around the barracks, clear of the motor pool.
   const garrison=p.id===defenderBase&&a.team&&m.t===0

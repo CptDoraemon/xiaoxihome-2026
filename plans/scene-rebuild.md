@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Station details and auto deployment release following 7c8d4a0. Built game-BQ0N6BIp.js and metro-Doer2y1R.js. IAB verified both conquest respawn flows and Metro lighting. All checks pass, including 1120 views and 379 disposals. See plans/global-action.md and packages/scene/metro-review.html. Preserve independent Bot research.
+Global Action · Metro P0/P1, jump stances and player pistols verified locally after published 647174c. Built game-C_dOHqHp.js, metro-D1RypCTp.js and training-BwwdVx-K.js. All checks passed, including 36 pistol cases. See plans/global-action.md and /packages/scene/metro-review.html. Keep independent Bot research separate. No publication requested.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1555,3 +1555,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Added station lighting, one generated print sheet, train fittings, storefronts and stair detail. Preview at /packages/scene/metro-review.html. No routing or capture changes. The shared Conquest screen queues a respawn on an explicit valid choice during the countdown.
 - IAB verified HQ selection, cancel, class change, teammate spawning, map and list clicks and both automatic deployments with zero scroll and Space leaks. Inspected station views, emergency lighting and detached booth signs. No full-round GPU measurement or physical phone test.
 - New local build passed lazy imports, Metro route and rules tests, operations, Wake, training, 70 crew checks, 1120 views, 379 releases, 80 muzzle checks and Hankou. Includes atlas UV and booth visibility checks.
+
+## Global Action · Metro combat and wayfinding, local after 647174c
+
+- Published station details and respawn selection as 647174c. The homepage and seven live scripts matched that build.
+- Added five surface effects, bounded persistent decals, a short-range muzzle light, indoor blast dust, occlusion, tunnel echoes, double-sided signage, level arrows and a dynamic gate route. Shared jump and vault controls clear prone and held crouch until the player presses crouch again.
+- Verified IAB station and match views, posture changes, closed and open gate audio routes with a mock Web Audio graph, 1123 views, 379 disposals, 80 muzzle checks, 70 crew checks, training, both Conquest modes, operations, Hankou and built lazy imports. One minute at 60 Hz with 64 soldiers gave 935 material impacts and 20 blasts. No sand impacts. No listening test, full-round GPU test or phone test.
+- Player pistols and the slide animation now have an independent 1/15 s cycle. One click in the final tick can wait for reset. The original Bot cadence is unchanged. Both factions and suppressor options passed at 8, 12 and 15 clicks per second with 30, 60 and 144 Hz input sampling. Tested held fire, switching and reloading. Rebuilt the multiplayer handoff and Vite production output directly with Node because npm was unavailable.

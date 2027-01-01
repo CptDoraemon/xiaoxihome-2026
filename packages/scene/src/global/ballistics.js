@@ -123,7 +123,7 @@ export function traceShot(m,a,line){
   const trace={start,point,time:m.t,duration:Math.max(.055,duration),length,drop,impact,
     heavy:!!a.v&&a.seat<2,player:a.human,source:a}
   m.traces.push(trace)
-  m.fx?.trace(trace,hit?.b,contact)
+  m.fx?.trace(trace,hit?.b,contact,m.metro?.surface)
 }
 function streak(p,from,to,r,color,viewer){
   const x=to.x-from.x,y=to.y-from.y,z=to.z-from.z,d=Math.hypot(x,y,z)

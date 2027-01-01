@@ -1,4 +1,4 @@
-import {dist,clamp,angle,bearing,nearest,launcherSeconds} from './config.js'
+import {dist,clamp,angle,bearing,nearest,launcherSeconds,pistolCycle} from './config.js'
 import {hurt,revive} from './rules.js'
 import {guns,destroy,crew,mountState,mountWait,reloadPods} from './vehicles.js'
 import {blocked,buildings} from './terrain.js'
@@ -103,6 +103,9 @@ export function reload(m,a){
 }
 export function act(m,a,input,dt){
   const w=a.ammo[a.slot],mounted=guns(a),name=weapon(a)
+  const pistol=a.human&&!mounted&&a.slot===1
+  const queued=pistol&&a.pistolAt>0&&m.t<=a.pistolAt+1e-8
+  if(a.pistolAt)a.pistolAt=0
   if(a.reload&&m.t>=a.reload){
     const n=Math.min(w.reserve,w.max-w.left)
     w.left+=n;w.reserve-=n;a.reload=0
@@ -126,12 +129,20 @@ export function act(m,a,input,dt){
     }
     if(!lock||m.t<a.lock)return
   }
-  if(!input.fire||!name||a.reload||a.vault)return
+  if(!(input.fire||queued)||!name||a.reload||a.vault)return
   // drive() finishes loading after the crew acts on this tick. Never
   // consume a leftover rocket on the same tick that fills both pods.
   if(name==='Rockets'&&a.v.rocketReady)return
   const ciws=name==='CIWS',timer=mounted?mountState(a):a
-  if(mounted?mountWait(a,m.t)>1e-8:m.t+1e-8<Math.max(a.next,w.ready))return
+  if(pistol){
+    // A click sampled a tick before reset may fire on the next tick.
+    // Never build a backlog or borrow the primary weapon's cooldown.
+    const wait=w.ready-m.t
+    if(wait>1e-8){
+      if(wait<=dt+1e-8&&w.left)a.pistolAt=w.ready
+      return
+    }
+  }else if(mounted?mountWait(a,m.t)>1e-8:m.t+1e-8<Math.max(a.next,w.ready))return
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
   if(mounted&&!ciws&&!(name in a.v.ammo)){
     // Compute passive cooling on demand, including time spent unselected.
@@ -213,7 +224,8 @@ export function act(m,a,input,dt){
     return
   }
   const g=mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
-  timer.next=m.t+60/g[5]
+  if(pistol)w.ready=m.t+pistolCycle
+  else timer.next=m.t+60/g[5]
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
   const yaw=a.yaw+(m.random()-.5)*spread,pitch=a.pitch+(m.random()-.5)*spread
   const line=resolveBullet(m,a,name,yaw,pitch)

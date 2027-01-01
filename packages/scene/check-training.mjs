@@ -13,6 +13,7 @@ import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
 import {selectMount,board,fleet,guns,mountState,mountWait,resetVehicle} from './src/global/vehicles.js'
 import {cannonCycle} from './src/global/running-gear.js'
 import {playerInput,chooseWeapon} from './src/global/controls.js'
+import {mouseButtons} from './src/global/mouse.js'
 import {zoomLens} from './src/global/optics.js'
 import {leave} from './src/global/rules.js'
 import {feedback} from './src/global/feedback.js'
@@ -25,6 +26,66 @@ function session(station='foot',team=0,role=0,aa=false){
   return m
 }
 const run=(m,n,input={})=>{for(let i=0;i<n;i++)step(m,dt,input)}
+// Drive actual button edges through the render-frame / fixed-step boundary.
+// With aim held, every fast tap must survive even if released between ticks.
+for(const team of [0,1])for(const role of [0,3])for(const hz of [30,60,144])for(const cps of [8,12,15]){
+  const m=session('foot',team,role),a=m.me,keys=new Set()
+  chooseWeapon(a,1)
+  const screen=new EventTarget(),doc=screen.ownerDocument=new EventTarget()
+  const buttons=mouseButtons(screen,(el,k,fn)=>el.addEventListener(k,fn),()=>true)
+  const press=button=>screen.dispatchEvent(Object.assign(new Event('mousedown'),{button}))
+  const release=button=>doc.dispatchEvent(Object.assign(new Event('mouseup'),{button}))
+  press(2)
+  let clicks=0,ticks=0,last=-4
+  for(let frame=1;frame<=hz;frame++){
+    while(clicks*hz<frame*cps){press(0);release(0);clicks++}
+    const input=playerInput(a,keys,buttons)
+    assert(input.zoom&&!input.sustain)
+    while((ticks+1)*hz<=frame*60){
+      const before=m.range.shots
+      step(m,dt,input)
+      if(m.range.shots>before){
+        assert(ticks-last>=4)
+        last=ticks
+      }
+      ticks++;buttons.tap=false;input.fire=input.sustain
+    }
+  }
+  assert.equal(m.range.shots,cps,weapon(a)+' at '+hz+' Hz and '+cps+' clicks/s')
+  assert.equal(a.ammo[1].left,15-cps)
+}
+{
+  const m=session('foot',0,3),a=m.me,keys=new Set(),buttons={fire:true,tap:true}
+  const frame=()=>{step(m,dt,playerInput(a,keys,buttons));buttons.tap=false}
+  frame()
+  const rifleReady=a.next
+  chooseWeapon(a,1);buttons.tap=true
+  for(let i=0;i<12;i++)frame()
+  assert.equal(a.ammo[1].left,14,'A held trigger fires once after switching to pistol')
+  assert.equal(a.next,rifleReady)
+  buttons.tap=true;frame()
+  buttons.tap=true;frame();frame()
+  assert.equal(a.ammo[1].left,13,'A tap during initial recoil cannot bypass reset')
+  buttons.tap=true;frame();frame()
+  assert.equal(a.ammo[1].left,12,'A tap one tick early fires exactly at reset')
+  frame();frame();buttons.tap=true;frame()
+  chooseWeapon(a,0);chooseWeapon(a,1);frame()
+  assert.equal(a.ammo[1].left,12,'Switching cancels a buffered tap')
+  reload(m,a);buttons.tap=true;frame()
+  for(let i=0;i<105;i++)frame()
+  assert.equal(a.ammo[1].left,15,'No buffered shot after reloading')
+}
+console.log('M9 and QSZ-92 with and without suppressor · 8, 12 and 15 clicks/s at 30, 60 and 144 Hz passed')
+{
+  const m=session(),a=m.me,keys=new Set(['ControlLeft'])
+  const move=n=>run(m,n,playerInput(a,keys,{}))
+  move(1);assert(a.low)
+  a.prone=true;keys.add('Space');move(1)
+  assert(a.z>0&&!a.low&&!a.prone)
+  keys.delete('Space');move(60)
+  assert(!a.z&&!a.low&&!a.prone)
+  keys.clear();move(1);keys.add('ControlRight');move(1);assert(a.low)
+}
 for(const team of [0,1]){
   const m=session('gunship',team),a=m.me,v=a.v
   v.z=a.z=90

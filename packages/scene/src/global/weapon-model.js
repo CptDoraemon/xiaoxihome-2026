@@ -1,7 +1,7 @@
 import {friendly} from './factions.js'
 import {handheld,magnified} from './optics.js'
 import {flash} from './flash.js'
-import {angle,clamp,launcherPhase} from './config.js'
+import {angle,clamp,launcherPhase,pistolCycle} from './config.js'
 import {equipped} from './equipment.js'
 import {feed,mechanism,opticBase} from './firearms.js'
 function ease(t,start,end){
@@ -32,7 +32,7 @@ export function weaponModel(T,camera,geometry,reduced){
     const exchange=ease(cycle,.225,.47)-ease(cycle,.495,.745)
     const seat=ease(cycle,.675,.762)-ease(cycle,.762,.84)
     const age=a.firedSlot!=null&&a.firedSlot!==a.slot?Infinity:t-(a.fired??-10)
-    const kick=Math.max(0,1-age*9)*(reduced?.25:1)
+    const kick=Math.max(0,1-(side?age/pistolCycle:age*9))*(reduced?.25:1)
     const duration=a.ammo[a.slot]?.gun?.[7]
     const phase=duration&&a.reload?clamp(1-(a.reload-t)/duration,0,1):0
     const load=ease(phase,0,.2)-ease(phase,.82,1)

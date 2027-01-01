@@ -258,6 +258,8 @@ function conquestPanel(c,m,x){
   for(const p of m.flags){
     const cx=x+((p.hudIndex??p.i)-(m.flags.length-1)/2)*spacing
     label(c,p.id,cx,50,teamColor(p.owner,viewer),14)
+    const level=m.metro?.levelArrow(m.me,p)
+    if(level)label(c,level,cx+10,49,white,11)
     fill(c,cx-spacing*.41,63,spacing*.82,3,'#526670')
     const bar=captureBar(p.bar,viewer)
     fill(c,cx,63,bar*spacing*.41,3,bar<0?blue:red)
@@ -347,7 +349,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     label(c,e.victim,w-96,y,teamColor(e.target,m.team),12,'left')
   })
   const occupied=[]
-  function marker(p,text,color,z){
+  function marker(p,text,color,z,level=''){
     vec.set(p.x,z+groundLevel(p),-p.y).project(camera)
     if(vec.z>1||vec.z<0||Math.abs(vec.x)>.97)return
     const px=x*(1+vec.x),py=y*(1-vec.y)
@@ -361,16 +363,17 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
       occupied.push({x:px,y:py})
       fill(c,px-34,py-9,68,18,'#071d29ba')
     }
-    label(c,text,px,py,color,12)
+    label(c,text,px-(level&&text.length>1?6:0),py,color,12)
+    if(level)label(c,level,px+(text.length>1?24:10),py,white,13)
   }
   if(!m.range)for(const p of m.metro?m.flags:[carrier,...m.flags]){
     const d=dist(p,a)
-    if(d>20&&(!m.metro||d<95))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),m.metro?3.8:16)
+    if(d>20&&(!m.metro||d<95))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),m.metro?3.8:16,m.metro?.levelArrow(a,p))
   }
   for(const p of [m.command,m.ping])if(p?.until>t)marker(p,p.label+' '+Math.round(dist(p,a))+'m',p===m.ping?red:blue,3)
   for(const b of m.units)if(b!==a&&!b.dead&&(!b.v||b.v!==v&&b.v.seats.find(Boolean)===b)&&(b.team===a.team||b.mark>t)){
     const range=!m.metro?400:b.down?a.role===0&&b.team===a.team?24:0:46
-    if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4)
+    if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4,b.team===a.team&&m.metro?.levelArrow(a,b))
   }
   for(const b of m.vehicles)if(b.hp&&!b.targetDrone&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],teamColor(vehicleTeam(b),m.team),b.z+5)
   const p=m.flags.find(p=>m.metro?m.metro.inside(a,p):dist(a,p)<p.r)

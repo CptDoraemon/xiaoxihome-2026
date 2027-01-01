@@ -99,9 +99,16 @@ The floor heights are 3, 9 and 15 m, with a raised gallery on Café Street.
 The match owns its navigation cache, panels, event log and statistics.
 All decisions run locally. The map makes no network calls.
 
-Use `/packages/scene/metro-review.html` to inspect the nine static views
-in the local dev server. Emergency lights and Damage toggle alternate states
-without starting a match. The station shares one generated print atlas.
+Route signs label Café Street as L0, Ticket Hall as L−1 and Platform as L−2.
+HUD arrows compare floor heights. The map marks the breach point and then the
+open shortcut. Nearby shots and footsteps use the current cover and height
+difference. The station shares a single muzzle light and one damped echo bus.
+Reduced motion disables the light. Bullet marks last up to 24 seconds with
+separate limits of 24 local and 72 remote hits. Removed panels lose their marks.
+
+Use `/packages/scene/metro-review.html` to inspect the twelve static views
+in the local dev server. Emergency lights, Damage, Map, Impact and Blast toggle
+test states without starting a match. The station shares one generated print atlas.
 
 ### Training Range
 
@@ -190,6 +197,10 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
 
 - WASD moves at 5 m/s. Either Shift sprints at 8 m/s, the same speed as running
   bots. Ctrl crouches, Z toggles prone and Space jumps once per press.
+  Jumping or vaulting clears both stances. Release and press Ctrl again to crouch.
+  M9 and QSZ-92 fire once per tap, including suppressed variants and passenger
+  use. The slide resets in four 60 Hz ticks. A tap in the final tick is held
+  until reset. Changing weapons cancels it. Bots retain their previous cadence.
 - Use the mouse to aim, left click to fire or use equipment, hold right click to zoom,
   R to reload and 1–7 to select gear. Q spots a target. X detonates C4.
   You can fire while holding aim. On the RIB, F1 drives, F2 fires the mounted
