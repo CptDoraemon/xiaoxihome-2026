@@ -144,6 +144,7 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
   const style=teamStyle(a.team,p.viewerTeam)
   const {box,tube,oval}=p,slot=a.slot,launcher=slot===2&&a.role===1
   const pistol=slot===1,tool=slot>2,long=slot===0&&a.role===3
+  const paddles=slot===5&&a.role===0
   const age=a.firedSlot!=null&&a.firedSlot!==slot?Infinity:t-a.fired
   const recoil=sat(1-age/.124)
   const duration=a.ammo[slot]?.gun?.[7]
@@ -152,15 +153,15 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
   const pull=ease((phase-.21)*5)-ease((phase-.5)*5)
   const sprint=q.sprint*(1-flat)*sat((age-.15)*6)*(1-load)
   const yaw=-.84*sprint-.37*load-.89*fall
-  const pitch=blend((a.pitch||0)+.073*recoil-.23*sprint-.23*hit,.25,load)*(1-fall)
-  const gx=.132+.165*fall,gy=sy+.113-.067*recoil+.102*sprint,gz=sz+.021+.101*flat-.082*load-.122*sprint-.179*fall+(launcher?.099:0)
+  const pitch=blend((a.rescuing?-.77:a.pitch||0)+.073*recoil-.23*sprint-.23*hit,.25,load)*(1-fall)
+  const gx=(paddles?0:.132)+.165*fall,gy=sy+.113-.067*recoil+.102*sprint,gz=sz+.021+.101*flat-.082*load-.122*sprint-.179*fall+(launcher?.099:0)
   const c=Math.cos(pitch),s=Math.sin(pitch),cs=Math.cos(yaw),sn=Math.sin(yaw)
   const grip=pistol?.395:.161,well=pistol?grip:.282
   for(const k of sides){
     const support=k<0
-    const f=support?blend(pistol?.445:.48,well,load):grip
-    const dz=(support?-.046-.11*load-.18*pull:-.103)*(1-.9*fall)
-    const forward=f*c-dz*s,across=support?-.05-.082*pull:.027
+    const f=paddles?.405:support?blend(pistol?.445:.48,well,load):grip
+    const dz=paddles?-.075:(support?-.046-.11*load-.18*pull:-.103)*(1-.9*fall)
+    const forward=f*c-dz*s,across=paddles?k*.139:support?-.05-.082*pull:.027
     const wx=gx+forward*sn+across*cs,wy=gy+forward*cs-across*sn,wz=gz+f*s+dz*c
     const ex=k*(.299+.079*flat)+wx*.25,ey=blend(sy,wy,support?.55:.19)-.071*(1-flat)
     const ez=Math.max(.097,(sz+wz)*.5-.235-.047*flat)
@@ -176,6 +177,13 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
   p.joint(gx,gy,gz,yaw,pitch,0,()=>{
     if(tool){
       if(slot===6)box(0,.52,0,.029,.338,.047,steel)
+      else if(paddles)for(const k of sides){
+        box(k*.139,.474,-.075,.138,.078,.149,0xcabf95)
+        if(near){
+          box(k*.139,.518,-.075,.127,.017,.14,steel)
+          box(k*.139,.452,.006,.076,.042,.019,k<0?0xd13f2d:0x217ea8)
+        }
+      }
       else if(slot===5&&a.role===3)for(const k of sides)tube(k*.069,.36,.035,.106,.106,.225,boot,0,half)
       else box(0,.339,-.067,.218,.274,.155,style.vest)
       return
@@ -252,7 +260,7 @@ export function infantry(parts){
     legs(parts,a,q,near,hipY,hipZ,flat,fall)
     parts.joint(0,hipY,hipZ,0,lean,.38*fall,()=>jacket(parts,a,near,0,0,0))
     const headZ=sz+.223-.115*flat-.167*fall
-    parts.joint(.034-.165*fall,sy+.068+.124*flat,headZ,0,(a.pitch||0)*.62-.38*fall,.36*fall,
+    parts.joint(.034-.165*fall,sy+.068+.124*flat,headZ,0,(a.rescuing?-.77:a.pitch||0)*.62-.38*fall,.36*fall,
       ()=>helmet(parts,a,near,0,0,0))
     carry(parts,a,q,t,near,sy,sz,flat,fall,hit)
     parts.pose(null)

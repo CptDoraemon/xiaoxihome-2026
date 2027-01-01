@@ -3,6 +3,7 @@ import {blocked,cover} from './terrain.js'
 import {leave} from './rules.js'
 import {board,canBoard,crew,guns} from './vehicles.js'
 import {eye,reload} from './combat.js'
+import {needsMedic} from './rescue.js'
 import {altitude} from './elevation.js'
 import {availablePassenger,defending,mustHold,station} from './airfield.js'
 
@@ -211,10 +212,11 @@ function equip(a,slot){
 function support(m,a,input,perimeter){
   const local=b=>!perimeter||dist(b,perimeter)<perimeter.r-5
   if(a.role===0){
-    const b=nearest(a,m.units,b=>b.team===a.team&&b.down&&local(b),20)
+    const b=nearest(a,m.units,b=>b.team===a.team&&b.down&&local(b)&&needsMedic(m,b,Math.max(0,dist(a,b)-2.8)/8),20)
     if(b&&a.ammo[5].left&&(!a.target||dist(a,a.target)>20)){
+      input.patient=b
       if(dist(a,b)>2.8)Object.assign(input,steer(a,b))
-      else {equip(a,5);input.fire=true}
+      else {equip(a,5);input.fire=true;input.crouch=true}
       return true
     }
   }

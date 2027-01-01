@@ -211,6 +211,6 @@ export function configure(m,size=32){
   Object.assign(field,{inside,log,stats,bases,mates,death,available,choose,deploy,enter,control,safe,blast,hit,
     outageAt,lightRevision:0,
     canRefill,dark:false,armed:false,open:false,tickets,front:spec.front,grace:spec.grace,limit:spec.limit})
-  m.metro=field
+  m.field=m.metro=field
   return field
 }

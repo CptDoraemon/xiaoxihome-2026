@@ -22,7 +22,7 @@ export function spawn(m,a,p){
   a.lean=0;a.burst=false;a.stamina=1;a.vault=null;a.killer=null;a.lethalRange=null
   a.fired=-10;a.firedSlot=null;a.pistolAt=0
   a.low=a.ignoreCrouch=false
-  a.fellAt=a.recovery=a.deathReason=null
+  a.fellAt=a.recovery=a.deathReason=a.rescuing=null
   a.fallSide=1
   if(a.human){a.role=m.role;a.aa=m.aa}
   // Spread the whole garrison around the barracks, clear of the motor pool.
@@ -58,6 +58,7 @@ export function kill(m,a,killer,reason){
   a.dead=m.t+rules.respawn
   a.drop=null
   a.hp=a.down=0
+  a.rescuing=null
   a.deaths++
   if(m.metro)m.metro.death(a,killer)
   else m.tickets[a.team]--
@@ -87,7 +88,7 @@ export function hurt(m,a,k,dmg,fatal=false,blast){
   if(a.hp)return
   a.lethalRange=dist(k,a)
   a.lean=0;a.burst=false;a.vault=null
-  a.fellAt=m.t;a.recovery=null
+  a.fellAt=m.t;a.recovery=a.rescuing=null
   a.fallSide=Math.sin(a.from-a.yaw)>0?1:-1
   m.fx?.fall?.(a,m.t,blast)
   leave(a)

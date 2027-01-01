@@ -54,10 +54,10 @@ export function stationPrint(T,group,field,signs,canvas){
   }
   for(const [id,name,x,y,z,side] of signs){
     const normal=side?-1:1
-    face(signTile(id,name,Math.abs(y)<50&&!!side),X+x,y,z,5.7,1.07,0,normal)
+    face(signTile(id,name,Math.abs(y)<50&&!!side),X+x,y+normal*.018,z,5.7,1.07,0,normal)
     if(Math.abs(y)===17||y===47){
       const reverse=y===47?signTile('C','Platforms',false):signTile('B','Ticket Hall',!side)
-      face(reverse,X+x,y-normal*.15,z,5.7,1.07,0,-normal)
+      face(reverse,X+x,y-normal*.168,z,5.7,1.07,0,-normal)
     }
   }
 
@@ -192,7 +192,7 @@ export function stationPrint(T,group,field,signs,canvas){
     const {x,y,z,w,d,kind}=b
     if(kind==='ad'){
       ads.push(b)
-      for(const s of [-1,1])face(posters[boardIndex++%3],x,y+s*(d/2+.049),z+1.19,w-.29,1.73,0,s,2)
+      for(const s of [-1,1])face(posters[boardIndex++%3],x,y+s*(d/2+.063),z+1.19,w-.29,1.73,0,s,2)
     }
     if(kind==='column')for(const s of [-1,1])
       face(y>40?stationName:route,x,y+s*(d/2+.018),z+1.93,w-.09,y>40?.32:.56,0,s)
@@ -200,13 +200,13 @@ export function stationPrint(T,group,field,signs,canvas){
       const s=Math.sign(X-x),index=(Math.round((-y-61)/12)+(s<0?1:0))%3
       face(shops[index],x+s*(w/2+.037),y,z+4.59,5.74,.98,s,0)
       for(const j of [-1,1])
-        face(shopWindows[Number(index===1)],x+s*(w/2+.058),y+j*1.31,z+2,2.6,2.54,s,0)
-      face(index===1?book:menu,x+s*(w/2+.077),y+.88,z+1.82,1.14,.84,s,0)
+        face(shopWindows[Number(index===1)],x+s*(w/2+.077),y+j*1.31,z+2,2.6,2.54,s,0)
+      face(index===1?book:menu,x+s*(w/2+.106),y+.88,z+1.82,1.14,.84,s,0)
     }
     if(kind==='train'&&d>6)for(const s of [-1,1]){
-      face(rail,x+s*(w/2+.049),y,z+3.085,2.62,.402,s,0)
+      face(rail,x+s*(w/2+.063),y,z+3.085,2.62,.402,s,0)
       for(const k of [-1.5,-.5,.5,1.5])
-        face(windows,x+s*(w/2+.031),y+1.86*k,z+2.17,1.72,1.21,s,0)
+        face(windows,x+s*(w/2+.048),y+1.86*k,z+2.17,1.72,1.21,s,0)
     }
     if(kind==='screen'||kind==='locker')for(const s of [-1,1])
       face(metal,x,y+s*(d/2+.017),z+1.84,Math.min(w-.23,3.2),.6,0,s)
@@ -219,7 +219,7 @@ export function stationPrint(T,group,field,signs,canvas){
   }
   face(terminal,X,-44.12,24.14,16.7,4.18,0,-1)
   for(const [x,y,z] of displays){
-    for(const tile of [board,alert])for(const s of [-1,1])face(tile,X+x,y+s*.145,z,5.07,1.62,0,s,2)
+    for(const tile of [board,alert])for(const s of [-1,1])face(tile,X+x,y+s*.154,z,5.07,1.62,0,s,2)
   }
   for(const y of [54,72,90])for(const s of [-1,1])face(stationName,X+s*12.86,y,8.16,5.55,1.29,-s,0)
   for(const [x,y] of service)for(const s of [-1,1])

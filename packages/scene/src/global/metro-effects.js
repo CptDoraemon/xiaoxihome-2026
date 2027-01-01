@@ -1,4 +1,4 @@
-import {floor,roofAt,X} from './metro-layout.js'
+import {floor,roofAt,X,treadAt} from './metro-layout.js'
 import {clamp} from './config.js'
 
 const half=Math.PI/2
@@ -23,9 +23,9 @@ export function surface(point,o){
     if(Math.abs(z-base)<.15){
       const ramp=Math.atan2(floor(x,y+.1)-floor(x,y-.1),.2)
       const train=Math.abs(Math.abs(x-X)-16)<2.13&&[55,73,91].some(v=>Math.abs(v-y)<7.89)
-      const stair=ramp!==0&&x-X<24&&Math.abs(y)<53
-      return {x,y,z:base+(train?.124:stair?.08:.024),pitch:ramp,nx:0,ny:0,nz:1,
-        type:train||stair?'metal':roof?'ceramic':'stone',mark:true}
+      const tread=treadAt(x,y)
+      return {x,y,z:tread==null?base+(train?.124:.024):tread+.017,pitch:tread==null?ramp:0,nx:0,ny:0,nz:1,
+        type:train||tread!=null?'metal':roof?'ceramic':'stone',mark:true}
     }
     // The HQ safety plane and vertical roof transitions are not flat ceilings.
     return {...point,z:z-.014,nx:0,ny:0,nz:-1,type:'stone',mark:Math.abs(z-roof)<.025}

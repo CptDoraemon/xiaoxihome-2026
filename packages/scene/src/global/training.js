@@ -142,7 +142,7 @@ export function start(selection=defaultKit(),record={}){
     hit,intersection,explosion,plates:layouts.map(([dx,d,r,moving])=>({
       x:X-100+dx,home:X-100+dx,y:-245+Math.sqrt(d*d-dx*dx),r,moving,d,plate:true,height:H+Math.max(1.58,r+.39),lit:0,group:[]
     }))}
-  const m={range,team,role,aa,me:a,units:[a],t:0,random:Math.random,flags:[],traces:[],
+  const m={range,field:range,team,role,aa,me:a,units:[a],t:0,random:Math.random,flags:[],traces:[],
     vehicles:[],shots:[],items:[],events:[],takeoffs:[0,0],tickets:[0,0]}
   const base={x:X,y:0,owner:team},enemy={...base,owner:1-team}
   spawn(m,a,base)

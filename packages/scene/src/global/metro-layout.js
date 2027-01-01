@@ -13,6 +13,16 @@ export function floor(x,y){
   return 9+6*ease(-y-(Math.abs(l)<6?20:19),Math.abs(l)<6?27:33)
 }
 registerStationFloor(floor)
+// The collision ramp is smooth. Anchor visual decals to the horizontal
+// tread above the hit instead of cutting through its leading edge.
+export const treadCount=40,treadRise=3/treadCount+.012
+export function treadAt(x,y){
+  for(const [l,r,a,b] of spec.ramps){
+    if(x-X<l+.27||x-X>=r-.27||y<a||y>=b)continue
+    const depth=(b-a)/treadCount
+    return floor(x,a+(Math.floor((y-a)/depth)+.5)*depth)+treadRise
+  }
+}
 export function inside(a,p){
   if(Math.abs(a.x-p.x)>p.width/2||Math.abs(a.y-p.y)>p.length/2)return false
   const z=floor(a.x,a.y)+a.z-p.floor

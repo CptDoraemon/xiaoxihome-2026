@@ -290,6 +290,9 @@ for(const [y,objective,deaths] of [[51,1,2],[-52,1,0],[12,2,1],[-12,0,0]]){
   fog.end=m.t+10
   assert(t.rescue(medic)?.ready)
   act(m,medic,input,dt)
+  assert(patient.down&&medic.rescuing)
+  assert.equal(medic.ammo[5].left,charges)
+  m.t+=.5;act(m,medic,input,dt)
   assert.equal(patient.hp,50);assert.equal(medic.ammo[5].left,charges-1)
   assert.equal(t.stats.coveredRevives,1)
   at(patient,10.9,5);patient.down=m.t+10;patient.hp=0

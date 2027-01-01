@@ -1034,7 +1034,17 @@ assert.ok(resolves>=100&&!target)
   assert(Math.abs(low-9.405)<.001&&Math.abs(arena.camera.rotation.z)>.2)
   assert.match(readHud(m,false,1280,720),/Hold Space to skip/)
   const medic=m.units.find(a=>a.hp&&a.team===m.team&&a.role===0)
-  assert(revive(m.me,medic,m.t)&&revive(friend,medic,m.t))
+  Object.assign(medic,{x:m.me.x+1.5,y:m.me.y,slot:5,z:0,input:{patient:m.me,crouch:true,fire:true}})
+  assert.match(readHud(m,false,390,844),/Medic en route/)
+  act(m,medic,medic.input,1/60)
+  m.t+=.25;draw(m,false,false)
+  assert.match(readHud(m,false,390,844),/is reviving you/)
+  const patient=m.me
+  m.me=medic
+  assert.match(readHud(m,false,1280,720),/Reviving /)
+  m.me=patient
+  m.t+=.25;act(m,medic,medic.input,1/60)
+  assert(m.me.hp===50&&revive(friend,medic,m.t))
   m.t+=.23;m.fx.advance(m);draw(m,false,false)
   assert(m.fx.bodies.has(friend)&&arena.camera.position.y>low)
   assert.match(readHud(m,false,390,844),/Revived by/)

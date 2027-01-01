@@ -1,5 +1,6 @@
 import {dist,clamp,angle,bearing,nearest,launcherSeconds,pistolCycle} from './config.js'
 import {hurt,revive} from './rules.js'
+import {defibrillate} from './rescue.js'
 import {guns,destroy,crew,mountState,mountWait,reloadPods} from './vehicles.js'
 import {blocked,buildings} from './terrain.js'
 import {throughShell} from './structures.js'
@@ -76,7 +77,7 @@ export function aim(m,a,onlyAir=false,range=450,path,lead=false){
     const along=dx*sx+dy*sy
     if(along<0||along>range||Math.abs(dx*sy-dy*sx)>r)return
     const end=start+along*(rise-fall*along),z=end-altitude(b)
-    if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.range||m.metro))return
+    if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.field))return
     range=along;target={b,z,d:along}
   }
   if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
@@ -103,6 +104,7 @@ export function reload(m,a){
 }
 export function act(m,a,input,dt){
   const w=a.ammo[a.slot],mounted=guns(a),name=weapon(a)
+  if(a.rescuing&&(name!=='Defibrillator'||a.v||a.drop||a.vault||a.reload))a.rescuing=null
   const pistol=a.human&&!mounted&&a.slot===1
   const queued=pistol&&a.pistolAt>0&&m.t<=a.pistolAt+1e-8
   if(a.pistolAt)a.pistolAt=0
@@ -129,7 +131,7 @@ export function act(m,a,input,dt){
     }
     if(!lock||m.t<a.lock)return
   }
-  if(!(input.fire||queued)||!name||a.reload||a.vault)return
+  if(!(input.fire||queued||a.rescuing)||!name||a.reload||a.vault)return
   // drive() finishes loading after the crew acts on this tick. Never
   // consume a leftover rocket on the same tick that fills both pods.
   if(name==='Rockets'&&a.v.rocketReady)return
@@ -153,10 +155,10 @@ export function act(m,a,input,dt){
   const slot=mounted?-1:a.slot
   if(slot===4||slot===5){
     if(name==='Defibrillator'){
-      const b=input.patient??nearest(a,m.units,b=>b.team===a.team&&b.down,3.5)
-      if(input.patient&&!m.metro.tactics.canReach(a,b))return
+      const b=defibrillate(m,a,input.patient)
       if(!b||!revive(b,a,m.t))return
-      if(input.patient)m.metro.tactics.revived(a)
+      if(!a.human)m.field?.tactics?.revived?.(a)
+      if(b.human)m.fx?.tool(b,m.t,'shock')
       if(a.human&&m.report)m.report.revives++
       if(w.left===3)a.charge=m.t+20
     }else if(name==='Repair tool'){

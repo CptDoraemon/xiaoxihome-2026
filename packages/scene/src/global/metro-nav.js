@@ -157,7 +157,7 @@ export function infantry(m,a){
       select(a,4);return {fire:true}
     }
   }
-  const input={}
+  const input=rescue?{rescueTarget:rescue.patient}:{}
   // Rescue positions are short, clear approaches. Do not evict cached
   // objective routes with a new flood for each moving patient.
   const p=rescue?goal:field.nav.next(a,goal)

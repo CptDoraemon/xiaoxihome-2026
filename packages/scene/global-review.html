@@ -24,7 +24,7 @@ async function inspectPhoto(blob){
 }
 function reviewDeployment(m){match=m;deployments++}
 if(params.has('casualty')){
-  const {hurt,revive}=await import('./src/global/rules.js')
+  const {hurt}=await import('./src/global/rules.js')
   document.body.style.height='300vh'
   const button=document.createElement('button')
   button.style='position:fixed;bottom:0;right:0'
@@ -43,14 +43,26 @@ if(params.has('casualty')){
     return !!a.down
   }
   button.onclick=()=>{button.blur();held=wound()}
-  for(const [i,name] of ['Wound','Revive','Fatal hit'].entries()){
+  function aidDrill(playerMedic){
+    const a=match?.me
+    if(!a||a.dead||a.v||!!a.hp!==playerMedic||playerMedic&&a.role!==0)return
+    const helper=match.units.find(u=>u!==a&&u.team===a.team&&u.hp&&!u.role&&!u.v&&u.ammo[5].left)
+    if(!helper)return
+    Object.assign(helper,{x:a.x+1.6*Math.sin(a.yaw),y:a.y+1.6*Math.cos(a.yaw),z:0,inv:0,
+      think:match.t+1,next:0,reload:0,slot:5,input:{}})
+    if(playerMedic){
+      a.slot=5
+      hurt(match,helper,match.units.find(u=>u.team!==a.team),200)
+    }else helper.input={fire:true,crouch:true,patient:a}
+  }
+  for(const [i,name] of ['Wound','Revive','Fatal hit','Patient'].entries()){
     const b=document.createElement('button')
     b.style='position:fixed;bottom:0;right:'+(210+88*i)+'px'
     b.textContent=name
     b.onclick=()=>{
       b.blur()
-      if(i===1&&match?.me.down)revive(match.me,match.units.find(a=>a!==match.me&&a.team===match.team),match.t)
-      else if(i!==1)wound(i===2)
+      if(i===1||i===3)aidDrill(i===3)
+      else wound(i===2)
     }
     document.body.append(b)
   }

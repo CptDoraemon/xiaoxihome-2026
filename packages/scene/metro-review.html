@@ -15,7 +15,7 @@ button[aria-pressed=true]{background:#f6be67;color:#081a28}
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 import {start} from './src/global/metro.js'
-import {X} from './src/global/metro-layout.js'
+import {X,floor} from './src/global/metro-layout.js'
 import {world} from './src/global/world.js'
 import {feedback} from './src/global/feedback.js'
 import {lineOfFire,traceShot} from './src/global/ballistics.js'
@@ -38,21 +38,61 @@ const views={
   Column:[7,3,10.57,10,5,10.52],Gate:[16,14,10.57,18,21,10.56],
   Board:[0,14,11.7,0,8,13.94],Poster:[0,44,5.18,0,51,4.4]
 }
+// Follow routes at eye height. Use the slider to repeat a suspect frame.
+const routes={
+  'West alley':[[-36.5,-104],[-36.5,-74],[-36.5,-48],[-36.5,-11]],
+  'Street walk':[[3,-104],[5,-87],[6,-78],[2,-62],[0,-52]],
+  'Ticket walk':[[6,-14],[7,-6],[8,2],[7,14],[7,26]],
+  'East service':[[33,-22],[32,-9],[33,6],[33,18],[37,25]],
+  'Escalators':[[7,18],[7,32],[7,46],[7,54]],
+  'Platform walk':[[11,47],[10,64],[10,78],[11,93]],
+  'Tunnel walk':[[8,150],[9,163],[8,180],[8,195]]
+}
+const slider=document.createElement('input'),play=document.createElement('button')
+slider.type='range';slider.max=1000;slider.value=0;slider.ariaLabel='Route position'
+let moving=false,last=0
+function viewAt(path){
+  const u=Number(slider.value)/1000*(path.length-1),i=Math.min(path.length-2,Math.floor(u))
+  const [x,y]=path[i],[a,b]=path[i+1],px=x+(a-x)*(u-i),py=y+(b-y)*(u-i)
+  const pan=6*Math.sin(u*3)
+  return [px,py,floor(X+px,py)+1.62,px+pan,py+10,floor(X+px,py+10)+.47]
+}
+function travel(now){
+  if(!moving)return
+  if(last)slider.value=Math.min(1000,+slider.value+Math.round((now-last)*.14))
+  last=now;show()
+  if(+slider.value===1000){moving=false;play.textContent='Walk'}
+  else requestAnimationFrame(travel)
+}
+if(new URLSearchParams(location.search).has('walk')){
+  for(const key in routes)views[key]=routes[key]
+  nav.prepend(slider,play)
+  play.textContent='Walk'
+  play.onclick=()=>{
+    if(!routes[active])location.hash='Street walk'
+    moving=!moving;last=0
+    if(+slider.value===1000)slider.value=0
+    if(moving)requestAnimationFrame(travel)
+    play.textContent=moving?'Pause':'Walk'
+  }
+  slider.oninput=show
+}
 const angles=new Map()
 let active,effect=''
 function show(){
-  renderer.setSize(innerWidth,innerHeight)
+  if(renderer.domElement.width!==innerWidth||renderer.domElement.height!==innerHeight)
+    renderer.setSize(innerWidth,innerHeight)
   const name=decodeURIComponent(location.hash.slice(1))
   active=angles.has(name)?name:'Street'
   for(const [key,b] of angles)b.setAttribute('aria-pressed',key===active)
   power.setAttribute('aria-pressed',field.dark)
   damage.setAttribute('aria-pressed',field.open)
-  const [x,y,z,u,v,h]=views[active]
+  const [x,y,z,u,v,h]=routes[active]?viewAt(routes[active]):views[active]
   shot.setAttribute('aria-pressed',effect==='shot')
   blast.setAttribute('aria-pressed',effect==='blast')
   const from={x:X+x,y,z},end={x:X+2*u-x,y:2*v-y,z:2*h-z}
   const distance=Math.hypot(end.x-from.x,end.y-from.y)
-  m.fx=feedback();m.traces=[];m.t=0
+  if(effect||m.t){m.fx=feedback();m.traces=[];m.t=0}
   Object.assign(m.me,{x:from.x+(x-u)*.6,y:y+(y-v)*.6})
   if(effect==='shot'){
     for(const j of [-1,1,0]){
@@ -73,7 +113,7 @@ function show(){
 }
 for(const key of Object.keys(views)){
   const b=document.createElement('button')
-  b.textContent=key;b.onclick=()=>{location.hash=key}
+  b.textContent=key;b.onclick=()=>{slider.value=0;location.hash=key;show()}
   nav.insertBefore(b,power);angles.set(key,b)
 }
 power.onclick=()=>{field.dark=!field.dark;show()}

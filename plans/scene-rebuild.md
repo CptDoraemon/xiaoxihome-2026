@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Global Action · e97e6c2 published and verified. P5 local on this base. Rescue HUD and medic posing, shared field queries, and Metro geometry with seven review paths. Production build and 1128 art views passed. See plans/global-action.md for coverage. Preserve parallel Wake work and rebuild from the combined source before the next release.
+
 Global Action picker · Training Range follows every Conquest map on its own row. Release includes Metro P4 and published Wake Island changes, with Grey Ridge kept separate. Verified desktop and phone layouts and opened Station.
 
 Wake Island · Published 6ff1364. The live homepage and seven changed scripts matched Git byte for byte. Local main also contains Metro P4 (d7c4a9c) with rebuilt docs. No second push. Keep Grey Ridge separate.
@@ -1602,3 +1604,5 @@ Append implementation results, browser observations, test coverage and the next 
 - Single-runway revision reduced the deck from 66 to 46 m wide. Both jets use one centreline. Checked aft launch over a parked forward jet at full throttle, deck edges, four gangways, training and 1127 art views. High Carrier and Hull reviewed without console errors. Isolated Vite output in .handoff-tmp/wake-single-review. Publication remains paused.
 - Release requested after the single-runway review. Built multiplayer and Vite on ca9f885 in isolation. Conquest with built imports, training, operations, Metro, Hankou, 1127 views, 382 disposals and 80 muzzle checks passed. Game bundle game-BYDLn7y1.js. The pre-existing Wuhan chunk size warning remains.
 - Published 6ff1364 to main. The homepage and seven scripts on xiaoxihome.com matched the commit byte for byte. Integrated local Metro P4 separately and rebuilt docs with game-gHpxJAmh.js. Conquest with lazy imports, Metro, 1127 views and 80 muzzle checks passed on the combined local source.
+- Published e97e6c2 with Metro P4 and Training Range last. Matched the live homepage and seven scripts to the commit.
+- Verified shared rescues on both sides of Wake and Metro. In IAB checked both rescue views and seven Metro routes, including damaged emergency lighting. Separated trim, steps, train parts and decals. Checked 63,042 intact and 62,106 damaged axis-aligned faces plus all 240 steps. Seed 1234 at 60 Hz, 64 Bots, 356 charges and 291 completed rescues. Full build, dynamic imports, training, Conquest, operations, Metro, Hankou, 1128 views and 80 muzzle checks passed on e97e6c2 plus P5. Existing Wuhan chunk warning. No P5 publication.

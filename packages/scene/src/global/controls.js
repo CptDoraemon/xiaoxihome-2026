@@ -31,6 +31,7 @@ export function gameKeys(target,signal,playing,press,release,prefs){
 export function chooseWeapon(a,index){
   if(guns(a))return selectMount(a,index)
   if(!a.ammo[index])return false
+  if(index!==a.slot)a.rescuing=null
   a.slot=index;a.reload=0;a.tracking=null;a.pistolAt=0
   return true
 }

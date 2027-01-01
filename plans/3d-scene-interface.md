@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Shared rescue status and progress run inside the lazy game. Maps can provide collision, floor and Bot rescue checks through `m.field`. Metro geometry separates overlapping finishes and tread decals. Route controls are development-only. No new page requests, host API or multiplayer changes.
+
 Global Action · Conquest maps appear first in the picker. Training Range is the last button and has its own full row. Map imports and the launcher API are unchanged.
 
 Global Action · Wake Island uses a tropical daylight palette and a 160 × 46 m carrier with one runway, an accessible cabin and two SAM/CIWS mounts. Aircraft show amber lock and red missile warnings with a steady reduced-motion option. These changes remain in the lazy game. No change to the host API, initial page assets or multiplayer contract.

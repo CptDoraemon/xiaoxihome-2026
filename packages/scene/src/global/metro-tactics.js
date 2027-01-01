@@ -1,5 +1,6 @@
 import {bearing,dist} from './config.js'
 import {eye,launch} from './ballistics.js'
+import {needsMedic} from './rescue.js'
 import {blocked} from './terrain.js'
 import {X,point,floor} from './metro-layout.js'
 
@@ -130,7 +131,7 @@ export function tactics(m){
       const claim=claims.get(b)
       if(claim?.until>m.t&&claim.medic!==a&&claim.medic.hp)continue
       const d=dist(a,b)
-      if(d>=range||b.down-m.t<Math.max(0,d-3)/8)continue
+      if(d>=range||!needsMedic(m,b,Math.max(0,d-2.8)/8))continue
       if(field.clip(a,b,floor(a.x,a.y)+1,floor(b.x,b.y)+.55)<1||exposed(b))continue
       patient=b;range=d
     }

@@ -62,7 +62,7 @@ export function launch(a,kind,lock,start){
 export function collision(m,p,from,to){
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
   const length2=dx*dx+dy*dy+dz*dz
-  let f=obstruction(from,to,from.z,to.z,[],0,{},m.range||m.metro),vehicle
+  let f=obstruction(from,to,from.z,to.z,[],0,{},m.field),vehicle
   if(f===1&&to.z<=surface(to)){
     let lo=0
     for(let i=0;i<10;i++){
@@ -110,7 +110,7 @@ export function lineOfFire(m,path,hit){
   const limit=hit?hit.d/distance:1
   const to={x:from.x+(end.x-from.x)*limit,y:from.y+(end.y-from.y)*limit,z:from.z+(end.z-from.z)*limit}
   const contact={}
-  const fraction=obstruction(from,to,from.z,to.z,m.items,drop*limit*limit,contact,m.range||m.metro)
+  const fraction=obstruction(from,to,from.z,to.z,m.items,drop*limit*limit,contact,m.field)
   const u=limit*fraction
   const point={x:from.x+(end.x-from.x)*u,y:from.y+(end.y-from.y)*u,z:from.z+(end.z-from.z)*u-drop*u*u}
   return {start:from,point,contact,hit:fraction<1?null:hit,impact:!!hit||fraction<1,
@@ -123,7 +123,7 @@ export function traceShot(m,a,line){
   const trace={start,point,time:m.t,duration:Math.max(.055,duration),length,drop,impact,
     heavy:!!a.v&&a.seat<2,player:a.human,source:a}
   m.traces.push(trace)
-  m.fx?.trace(trace,hit?.b,contact,m.metro?.surface)
+  m.fx?.trace(trace,hit?.b,contact,m.field?.surface)
 }
 function streak(p,from,to,r,color,viewer){
   const x=to.x-from.x,y=to.y-from.y,z=to.z-from.z,d=Math.hypot(x,y,z)

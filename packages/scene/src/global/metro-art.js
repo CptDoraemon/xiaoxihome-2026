@@ -1,4 +1,4 @@
-import {X,floor,rooms,roofAt,baseAt,wallHeight} from './metro-layout.js'
+import {X,floor,rooms,roofAt,baseAt,wallHeight,treadCount,treadRise} from './metro-layout.js'
 import {visibility} from './metro-visibility.js'
 import {teamStyle} from './factions.js'
 import {spec} from './metro-data.js'
@@ -30,23 +30,23 @@ function surfaces(p,tint){
         const slope=Math.atan2(high-low,b-a)
         const h=roofAt(x,y),street=!h
         const paint=street?Math.abs(x)<6?0x575b61:0xa39584:y>46?0x61737e:0x758587
-        box(X+x,y,z-.18/Math.cos(slope),w,Math.hypot(b-a,high-low)+.01,.36,paint,0,slope)
+        box(X+x,y,z-.18/Math.cos(slope),w,Math.hypot(b-a,high-low),.36,paint,0,slope)
         if(h)box(X+x,y,h+.23,w,b-a,.45,0x364e5e)
       }
     }
   }
   // Wall below the elevated café gallery.
-  box(X-15.18,-75,16.75,.36,26,3.5,0x955b45)
+  box(X-15.23,-75,16.72,.37,25.9,3.55,0x955b45)
   for(const [y,z] of [[46,10],[-20,16]]){
     box(X,y,z+3.16,88,.36,6.32,steel)
-    box(X,y,z+.22,88,.44,.28,tint(y))
+    box(X,y,z+.22,87.92,.44,.28,tint(y))
   }
   // Three recessed portals connect the open street and the upper hall.
   for(const s of [1,-1]){
     const y=s>0?-43:-145
-    box(X,y,24.7,51,1.88,7.8,0x174554)
+    box(X,y,24.7,50.93,1.88,7.8,0x174554)
     for(const z of [21,27.9])box(X,y,z,51.4,2.11,.34,0xd08b56)
-    for(let x=-24;x<=24;x+=2)box(X+x,y,24.7,.18,2,6.4,steel)
+    for(let x=-24;x<=24;x+=2)box(X+x,y,24.7,.154,2,6.4,steel)
   }
   for(const x of [-16,0,16]){
     box(X+x,-44,20.76,10,3.47,.31,graphite)
@@ -59,25 +59,28 @@ function architecture(p,o,tint){
   const exterior=y< -43&&y> -145
   if(kind==='wall'){
     const tall=wallHeight(y)
-    box(x,y,tall/2,w,d,tall,exterior?0xa48671:0x71808a)
     const along=w>d,span=Math.max(w,d),segments=Math.ceil(span/4)
+    // Stagger perpendicular end caps where a wall turns a corner.
+    const seam=along?.048:.032
+    box(x,y,(tall-seam)/2,along?w+seam:w+.014,along?d+.014:d+seam,tall+seam,exterior?0xa48671:0x71808a)
     for(let i=0;i<segments;i++){
       const k=(i+.5-segments/2)*span/segments,px=x+(along?k:0),py=y+(along?0:k)
       const run=span/segments
       const start=floor(px,along?py:py-run/2),end=floor(px,along?py:py+run/2)
       const base=(start+end)/2,slope=Math.atan2(end-start,run)
-      const beam=(width,height,size,color)=>box(px,py,base+height,along?width:w+.086,along?d+.086:width/Math.cos(slope),size,color,0,width>.5?slope:0)
-      beam(span/segments-.02,.47,.94,steel)
-      beam(span/segments-.02,2.31,.23,tint(py))
-      beam(.13,2.65,5.32,graphite)
+      // Distinct trim depths keep uprights clear of wall stripes.
+      const beam=(width,height,size,color,trim=.08)=>box(px,py,base+height,along?width:w+trim,along?d+trim:width/Math.cos(slope),size,color,0,width>.5?slope:0)
+      beam(run-.02,.46,.96,steel)
+      beam(run-.02,2.31,.23,tint(py),.11)
+      beam(.13,2.65,5.32,graphite,.17)
       if(exterior){
-        beam(span/segments*.72,5.5,2.24,0x334c5b)
-        beam(span/segments*.72,9.15,2.24,0x405764)
+        beam(run*.72,5.5,2.24,0x334c5b)
+        beam(run*.72,9.15,2.24,0x405764)
         for(const h of [5.5,9.15]){
-          box(px,py,base+h,along?.106:w+.17,along?d+.17:.106,2.26,graphite)
-          box(px,py,base+h+.33,along?run*.72:w+.18,along?d+.18:run*.72,.1,graphite)
+          box(px,py,base+h,along?.106:w+.145,along?d+.145:.106,2.26,graphite)
+          box(px,py,base+h+.33,along?run*.74:w+.125,along?d+.125:run*.74,.1,graphite)
         }
-        beam(span/segments*.84,4.25,.19,paper)
+        beam(run*.84,4.25,.19,paper)
       }
     }
     return
@@ -87,22 +90,22 @@ function architecture(p,o,tint){
   box(x,y,z+h/2,w,d,h,paint||steel)
   if(kind==='train'){
     box(x,y,z+2.17,w+.047,d*.87,1.29,0x184058)
-    box(x,y,z+.95,w+.055,d,.44,teal)
+    box(x,y,z+.95,w+.055,d-.05,.44,teal)
     for(let i=-1;i<=1;i++)box(x,y+d*.24*i,z+2.17,w+.071,.073,1.34,ink)
-    box(x,y,z+.22,w+.035,d,.44,graphite)
-    box(x,y,z+3.38,w+.084,d,.12,teal)
+    box(x,y,z+.23,w+.035,d-.07,.42,graphite)
+    box(x,y,z+3.38,w+.084,d-.075,.12,teal)
     if(d>6)for(const s of [-1,1]){
       box(x,y+s*2.8,z+.4,w+.15,1.35,.21,ink)
-      box(x,y+s*3.93,z+1.94,w+.09,.14,3.28,steel)
+      box(x,y+s*3.95,z+1.94,w+.105,.16,3.28,steel)
     }
   }else if(kind==='facade'){
     box(x,y,z+2.03,w+.1,d-.35,2.64,0x304959)
     for(const s of [-1,0,1])box(x,y+s*1.71,z+2.03,w+.14,.115,2.66,0xebe8d4)
     for(let i=-5;i<=5;i++)box(x,y+i*.53,z+3.71,2.83,.52,.18,i%2?0x9b3d32:paper,0,0,x>X?-.19:.19)
   }else if(kind==='column'||kind==='locker'||kind==='screen'){
-    box(x,y,z+.44,w+.08,d+.08,.88,graphite)
+    box(x,y,z+.45,w+.08,d+.08,.86,graphite)
     box(x,y,z+2.62,w+.11,d+.11,.47,tint(y))
-    box(x,y,z+h-.21,w+.23,d+.23,.42,steel)
+    box(x,y,z+h-.19,w+.23,d+.23,.42,steel)
   }else if(kind==='ad'){
     box(x,y,z+1.19,w-.23,d+.07,1.79,steel)
     box(x,y,z+.13,w+.08,d+.07,.23,graphite)
@@ -147,10 +150,10 @@ function furniture(p,field){
     if(Math.abs(y)<18||Math.abs(y)>53&&!(x<X-15&&y<0))
       shade(x,y,z+.024,w*1.5+1.2,d*1.54+1.12,1,0)
     if(kind==='column'){
-      box(x,y,z+.18,w+.27,d+.27,.36,ink)
+      box(x,y,z+.19,w+.27,d+.27,.35,ink)
       box(x,y,z+.58,w+.1,d+.1,.044,silver)
       for(const j of [2.31,2.94])box(x,y,z+j,w+.13,d+.13,.06,brass)
-      for(const i of [-1,1])for(const j of [-1,1])box(x+i*w/2,y+j*d/2,z+3.48,.086,.086,6.08,steel)
+      for(const i of [-1,1])for(const j of [-1,1])box(x+i*(w/2+.019),y+j*(d/2+.019),z+3.48,.086,.086,6.08,steel)
       box(x,y,z+h-.68,w+.18,d+.18,.24,graphite)
       box(x,y,z+h-.38,w+.48,d+.48,.35,slate)
     }else if(kind==='turnstile'){
@@ -161,7 +164,7 @@ function furniture(p,field){
         streak(x,y+s*1.48,z+1.318,.39,.27,.019,0x87ffc9,0,-s*.23)
         for(const k of [-1,1])streak(x+k*.063,y+s*2.11,z+.77,.04,.026,.19,0x7cffb3,0,0,.69*k)
         box(x+s*.61,y,z+.59,.05,2.89,.8,0x466b7d)
-        box(x+s*.647,y,z+.68,.025,2.89,.071,paper)
+        box(x+s*.647,y,z+.68,.025,2.83,.071,paper)
       }
     }else if(kind==='seat'&&y>40){
       for(let i=-3;i<=3;i++){
@@ -174,7 +177,7 @@ function furniture(p,field){
       for(const s of [-1,1])box(x+s*w*.448,y,z+h/2,.086,d+.09,h+.12,graphite)
     }else if(kind==='crate'){
       for(const j of [-1,1]){
-        box(x+j*w*.36,y,z+h+.02,.085,d,.052,ink)
+        box(x+j*w*.36,y,z+h+.02,.085,d+.04,.052,ink)
         box(x,y+j*(d/2+.026),z+h*.63,w*.38,.03,.31,0xd8c196)
         for(let i=-2;i<=2;i++)box(x+i*.092,y+j*(d/2+.049),z+h*.645,.053,.023,.18,steel)
       }
@@ -185,20 +188,22 @@ function furniture(p,field){
       }
     }else if(kind==='locker'){
       for(const s of [-1,1])for(let j=-2;j<=2;j++){
-        box(x+s*1.012,y+j*1.9,z+1.43,.06,1.81,1.91,0x4b6c7f)
-        box(x+s*1.071,y+j*1.9+.69,z+1.25,.067,.11,.33,silver)
-        for(let i=0;i<4;i++)box(x+s*1.046,y+j*1.9,z+1.93+i*.086,.039,1.03,.037,slate)
+        box(x+s*1.035,y+j*1.9,z+1.43,.06,1.81,1.91,0x4b6c7f)
+        box(x+s*1.098,y+j*1.9+.69,z+1.25,.067,.11,.33,silver)
+        for(let i=0;i<4;i++)box(x+s*1.08,y+j*1.9,z+1.93+i*.086,.039,1.03,.037,slate)
       }
     }
   }
   p.boxGroup=40
+  for(const y of [-10,0,10]){
+    box(X,y,15.41,19.2,.53,.72,steel)
+    box(X,y,15.04,19.12,.41,.054,brass)
+  }
   // The ticket hall has a coffered ceiling, brass rails and tiled skirting.
   for(const s of [-1,1]){
     box(X+s*10,0,15.35,1.58,41,.77,graphite)
-    for(const k of [-1,1])box(X+s*10+k*.79,0,15.09,.09,41,.15,brass)
+    for(const k of [-1,1])box(X+s*10+k*.79,0,15.09,.09,40.92,.15,brass)
     for(const y of [-10,0,10]){
-      box(X,y,15.41,19.2,.53,.72,steel)
-      box(X,y,15.04,19.2,.41,.054,brass)
       const x=X+s*21.91
       if(s<0&&y===-10)continue
       for(let j=-3;j<=3;j++)box(x,y+j*1.27,10.24,.22,1.21,.42,j%2?0x36535f:0x234754)
@@ -209,7 +214,7 @@ function furniture(p,field){
   p.boxGroup=41
   for(const s of [-1,1])for(const y of [55,73,91]){
     const x=X+s*16
-    box(x,y,3.07,4.26,15.78,.08,0x445866)
+    box(x,y,3.07,4.26,15.44,.08,0x445866)
     box(x,y,6.42,.11,15.77,.18,graphite)
     for(const j of [-1,1]){
       box(x+j*.52,y,6.445,.36,15.67,.11,ice)
@@ -233,7 +238,7 @@ function furniture(p,field){
         }
         box(x+k*2.1,y+j*5,6.22,.392,1.86,.12,graphite)
         streak(x+k*2.1,y+j*5,6.219,.41,1.52,.056,0x89ffbb)
-        box(x+k*2.1,y+j*7.52,4.13,.33,.079,2.01,silver)
+        box(x+k*2.1,y+j*7.52,4.13,.406,.079,2.01,silver)
       }
       for(const dx of [-.165,.165])box(x+j*1.17+dx,y,3.126,.069,15.7,.022,paper)
     }
@@ -321,7 +326,7 @@ function build(p,field,lights,viewer){
   p.detail=92
   for(const b of lights){
     p.boxGroup=20+Math.floor(b.y/42)
-    box(b.x,b.y,b.z+.13,1.26,3.38,.18,steel)
+    box(b.x,b.y,b.z+.13,1.26,3.38,.154,steel)
   }
   // Station floor joints, edge warnings, ceiling baffles and luminous rails.
   for(let j=-98;j<=98;j++){
@@ -329,7 +334,7 @@ function build(p,field,lights,viewer){
     p.boxGroup=20+Math.floor(y/42)
     if(street){
       if(j%3===0)box(X,y,15.024,.16,3,.027,0xedcf92)
-      for(const s of [-1,1])box(X+5.55*s,y,15.026,.106,2,.043,0xf5d690)
+      for(const s of [-1,1])box(X+5.55*s,y,15.026,.106,1.996,.043,0xf5d690)
       if(y===-100||y===-56)for(let i=-5;i<=5;i++)if(i)box(X+i,y,15.045,.5,3.62,.036,paper)
     }
     for(const [l,r,a,b] of rooms){
@@ -337,12 +342,12 @@ function build(p,field,lights,viewer){
       const x=(l+r)/2,z=level(x,y),length=r-l,cap=roofAt(x,y)
       if(!cap)continue
       if(j%3===0)box(X+x,y,cap-.14,length,.27,.25,graphite)
-      if(Math.abs(y)<19||Math.abs(y)>49)box(X+x,y,z+.012,length,.024,.016,0x495b63)
+      if(Math.abs(y)<19||Math.abs(y)>49)box(X+x,y,z+.009,length,.024,.014,0x495b63)
     }
   }
   for(const [y,len,width,z] of [[0,40,42,9],[73,49,24,3],[173,50,42,3],[-173,50,42,15]]){
     p.boxGroup=20+Math.floor(y/42)
-    for(let x=-width/2;x<=width/2;x+=3)box(X+x,y,z+.011,.024,len,.014,0x516069)
+    for(let x=-width/2;x<=width/2;x+=3)box(X+x,y,z+.016,.024,len-.04,.019,0x516069)
     for(const s of [-1,1]){
       box(X+s*3,y,z+.026,.15,len,.029,tint(y))
       box(X+s*3.22,y,z+.025,.055,len,.027,paper)
@@ -353,7 +358,7 @@ function build(p,field,lights,viewer){
     const py=y+(side?1:-1)*.075
     box(X+x,py,z,5.81,.14,1.18,ink)
     const top=roofAt(x,y)||20.72
-    if(top>z)for(const s of [-1,1])box(X+x+s*2.04,py,(z+top)/2,.08,.08,top-z,steel)
+    if(top>z)for(const s of [-1,1])box(X+x+s*2.02,py,(z+top)/2,.08,.08,top-z,steel)
   }
   for(const s of [-1,1]){
     p.boxGroup=21
@@ -366,8 +371,8 @@ function build(p,field,lights,viewer){
       for(const j of [-1,1])tube(X+s*16,y+j*4.4,4.74,.09,.09,3.43,amber)
       for(const j of [-1,1]){
         const x=X+s*16
-        box(x,y+7.86*j,6.25,4.57,.25,.63,ink)
-        box(x,y+7.86*j,3.12,4.57,.25,.18,steel)
+        box(x,y+7.86*j,6.25,4.64,.25,.63,ink)
+        box(x,y+7.86*j,3.12,4.64,.25,.18,steel)
         for(const k of [-1,1]){
           p.streak(x+k*1.7,y+7.99*j,6.25,.48,.04,.22,j<0?0xff6438:paper)
           box(x+k*2.1,y+5*j,6.4,.46,2.18,.27,teal)
@@ -377,8 +382,9 @@ function build(p,field,lights,viewer){
     }
     // Office blocks, glazed storefronts and roofline.
     p.boxGroup=18
+    // Recess the shell behind the street wall at x = ±25.
+    box(X+26.7*s,-93.5,26,3,96.89,22,0x936350)
     for(const y of [-135,-121,-107,-94,-80,-66,-52]){
-      box(X+26.5*s,y,26,3,13.89,22,0x936350)
       for(let j=0;j<4;j++)for(let k=-2;k<=2;k++)
         box(X+24.86*s,y+k*2.6,25+j*3.1,.3,1.82,2.02,(j+k)%3?0x315268:0xe7b976)
     }
@@ -402,12 +408,13 @@ function build(p,field,lights,viewer){
           box(X+x+side*.3,edge-dir*gap,z,.78,.202,.021,paint,side*dir*.61)
       }
     }
-    const steps=40,depth=span/steps
+    const steps=treadCount,depth=span/steps
     for(let i=0;i<steps;i++){
       const y=a+(i+.5)*depth,z=level(x,y)
-      box(X+x,y,z-.054,r-l-.54,depth+.006,.166,i%2?0x485966:0x566774)
-      box(X+x,y+depth*.5-.041,z+.031,r-l-.57,.082,.022,i%10?0x9eafb2:amber)
-      for(const s of [-1,1])box(X+x+s*((r-l)/2-.51),y,z+.039,.104,depth,.022,tint(y))
+      // Treads cover the high edge of the sloped collision plane.
+      box(X+x,y,z+treadRise-.101,r-l-.54,depth,.202,i%2?0x485966:0x566774)
+      box(X+x,y+depth*.5-.046,z+treadRise+.01,r-l-.57,.082,.022,i%10?0x9eafb2:amber)
+      for(const s of [-1,1])box(X+x+s*((r-l)/2-.51),y-.046,z+treadRise+.011,.104,depth-.092,.022,tint(y))
     }
     for(const k of [l+.22,r-.22]){
       const pitch=Math.atan2(-6,span)
@@ -615,7 +622,7 @@ function draw(p,m,camera,view,field,lights,reduced){
     if(kind==='ad'||kind==='crate'){
       architecture(p,o)
       if(kind==='crate')for(const s of [-1,1]){
-        p.box(x+s*w*.36,y,z+h+.02,.085,d,.052,ink)
+        p.box(x+s*w*.36,y,z+h+.02,.085,d+.04,.052,ink)
         p.box(x,y+s*(d/2+.026),z+h*.63,w*.38,.03,.31,0xd8c196)
       }
     }else if(kind==='glass'){
@@ -628,11 +635,11 @@ function draw(p,m,camera,view,field,lights,reduced){
           i===0?0x548d9b:0x47859a,0,along?0:.23,along?-.23:0)
       }
       for(const t of [.07,.54,.57,.94])p.box(x,y,z+t*h,w+.037,d+.037,.076,t===.54?paper:steel)
-      for(const s of [-1,0,1])p.box(x+s*(w-.19)/2,y+s*(d-.19)/2,z+h/2,.3,.3,h,ink)
+      for(const s of [-1,0,1])p.box(x+s*(w-.19)/2,y+s*(d-.19)/2,z+h/2,.3,.3,h+.05,ink)
     }else if(kind==='booth'){
       p.shade(x,y,z+.024,9.3,9.3,1,0)
       p.box(x,y,z+.69,w,d,1.38,steel)
-      p.box(x,y,z+.2,w+.08,d+.08,.4,ink)
+      p.box(x,y,z+.21,w+.08,d+.08,.39,ink)
       p.box(x,y,z+1.03,w+.04,d+.04,.079,amber)
       p.box(x,y,z+2.29,w-.14,d-.14,1.8,0x264963)
       p.box(x,y,z+1.41,w+.4,d+.4,.11,0xd3a071)

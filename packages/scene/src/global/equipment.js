@@ -168,7 +168,8 @@ export function equipped(p,mount,a,t,zoom,reduced){
   const age=a.gesture?.slot===a.slot?t-a.gesture.time:Infinity
   const span=kind==='knife'?.37:kind==='wrench'?.21:.55
   const u=age<span?Math.sin(Math.PI*age/span):0
-  const use=u*(reduced?.25:1),cast=a.slot===3,slash=kind==='knife'
+  const press=kind==='defib'&&a.rescuing?.patient?.down?Math.min(1,(t-a.rescuing.start)*4):0
+  const use=Math.max(u,press)*(reduced?.25:1),cast=a.slot===3,slash=kind==='knife'
   const dip=cast?-.19*use:slash?-.042*use:.111*use
   mount.scale.setScalar(.43)
   mount.position.set(.43*((two?.072:.199)*(1-zoom)-use*(slash?.34:.081)),

@@ -10,6 +10,7 @@ import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
 import {flarePanel} from './flares.js'
 import {skipFrame,fatalDuration} from './casualty.js'
+import {rescueInfo} from './rescue.js'
 const red=hostile.hud,blue=friendly.hud,gold='#ffce60',white='#f3faf7'
 export const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(Math.max(n,0)).padStart(2,'0')).join(':')
 function surface(canvas){
@@ -18,6 +19,17 @@ function surface(canvas){
   const c=canvas.getContext('2d')
   c.clearRect(0,0,w,h)
   return {c,w,h}
+}
+function rescuePanel(c,aid,x,y,width){
+  if(!aid)return
+  const w=Math.min(width-12,280),active=aid.progress!=null
+  const color=active||aid.inbound?'#8cfed3':'#d2e0e6'
+  fill(c,x-w/2,y-15,w,30,'#051921f0')
+  label(c,aid.text,x,y-1,color,width<360?11:13)
+  if(active){
+    fill(c,x-w/2,y+12,w,3,'#34525c')
+    fill(c,x-w/2,y+12,w*aid.progress,3,color)
+  }
 }
 function label(c,text,x,y,color=white,size=13,align='center'){
   c.fillStyle=color;c.font='bold '+size+'px Arial, sans-serif';c.textAlign=align;c.textBaseline='middle'
@@ -451,6 +463,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const seeker=['FIM-92','QW-2','SAM'].includes(weapon(a))
   const cycle=handheld(a)?launcherPhase(a,t):null
   if(seeker&&cycle===null&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
+  const aid=a.down||a.slot===5&&!a.v?rescueInfo(m,a):null
   if(a.down){
     const top=Math.min(h-94,y+Math.min(107,h*.14)),width=210
     const pulse=reduced?0:Math.max(0,Math.sin(t*4.8))**6
@@ -463,9 +476,11 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     fill(c,x-width/2,top,width,36,'#051421f0')
     label(c,'Hold '+key('Space')+' to skip',x,top+18,white,14)
     skipFrame(c,x-width/2,top,width,36,held)
+    rescuePanel(c,aid,x,top+60,w)
     return
   }
-  if(a.recovery&&t-a.recovery.at<2.1){
+  if(aid)rescuePanel(c,aid,x,y+59,w)
+  if(!aid&&a.recovery&&t-a.recovery.at<2.1){
     const age=t-a.recovery.at
     c.save()
     if(!reduced)c.globalAlpha=clamp((2.1-age)*2,0,1)
