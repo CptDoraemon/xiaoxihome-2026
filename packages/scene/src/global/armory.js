@@ -1,20 +1,16 @@
 // First-person surfaces only. Right, forward and up use thousandths of a
-// view-model unit. Fixed fittings share one indexed mesh, even the markings.
-import {weapons} from './config.js'
+// view-model unit. Fixed fittings share one indexed mesh.
 
 export const rubber=0,polymer=1,metal=2,polished=3,glass=4
-const stampRows=20
 export function casting(T){
-  const positions=[],colors=[],faces=[],surface=[],tex=[],paint=new T.Color()
-  function panel(points,finish,wear=0,uv){
+  const positions=[],colors=[],faces=[],surface=[],paint=new T.Color()
+  function panel(points,finish,wear=0){
     const start=positions.length/3
     for(let i=0;i<points.length;i++){
       const [x,y,z]=points[i]
       positions.push(x*.001,z*.001,-y*.001)
       colors.push(paint.r,paint.g,paint.b)
       surface.push(finish,wear)
-      if(uv)tex.push(...uv[i])
-      else tex.push(-1,-1)
       if(i>1)faces.push(start,start+i-1,start+i)
     }
   }
@@ -71,60 +67,33 @@ export function casting(T){
     skin([loop(-4,r),loop(1,r),loop(2,r*.75),loop(2,r*.43),loop(1,r*.41)],0x839097,metal)
     block(x+2*sign,y,z,1,r*.96,r*.22,0x10171b,rubber)
   }
-  function stamp(row,points){
-    paint.set(0xffffff)
-    const top=1-row/stampRows,bottom=top-1/stampRows
-    panel(points,polymer,0,[[0,bottom],[1,bottom],[1,top],[0,top]])
-  }
   function build(){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     g.setAttribute('stockFinish',new T.Float32BufferAttribute(surface,2))
-    g.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
     g.setIndex(faces)
     g.computeVertexNormals()
     g.computeBoundingSphere()
     return g
   }
-  return {profile,block,turn,aperture,pin,stamp,build}
-}
-
-function engravings(T){
-  if(typeof document==='undefined')return
-  const c=document.createElement('canvas')
-  c.width=320;c.height=stampRows*40
-  const ctx=c.getContext('2d')
-  ctx.fillStyle='#fff'
-  ctx.textBaseline='middle'
-  ctx.font='bold 28px monospace'
-  for(const [i,text] of [...weapons.map(([name],j)=>name.toUpperCase()+'   /   '+(84016+j*197)),
-    'S    1    A','30   /   5.56','L     •     R','UP   +   1/4','7.62    MATCH','50    /    5.8',
-    'SRAW    /   AT','PF-98   /   AT','FIM-92  /   AA','QW-2    /   AA'].entries())
-    ctx.fillText(text,10,20+i*40)
-  const map=new T.CanvasTexture(c)
-  map.anisotropy=4
-  return map
+  return {profile,block,turn,aperture,pin,build}
 }
 
 // Use the map's ordinary lights and existing noise tile. Grain is locked to
 // the part and filtered by its pixel footprint as the firearm moves.
 export function gunFinish(T,tile){
-  const labels=engravings(T)
   const finish=new T.MeshPhongMaterial({vertexColors:true,specular:0x737f89,shininess:44})
   finish.onBeforeCompile=shader=>{
     shader.uniforms.grainTile={value:tile}
-    shader.uniforms.stamps={value:labels}
     const fields=`varying vec2 surfaceType;
-      varying vec3 gunPosition;
-      varying vec2 engraving;\n`
+      varying vec3 gunPosition;\n`
     shader.vertexShader=fields+'attribute vec2 stockFinish;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       surfaceType=stockFinish;
       gunPosition=position;
-      engraving=uv;
     `)
-    shader.fragmentShader=fields+'uniform sampler2D grainTile,stamps;\n'+shader.fragmentShader
+    shader.fragmentShader=fields+'uniform sampler2D grainTile;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         float alloy=step(1.5,surfaceType.x),lens=step(3.5,surfaceType.x);
@@ -134,10 +103,6 @@ export function gunFinish(T,tile){
         float wear=surfaceType.y*(.48+.39*grit)+alloy*.26*smoothstep(.79,.98,scratch);
         diffuseColor.rgb*=1.+grit*mix(.45,.19,alloy);
         diffuseColor.rgb+=mix(vec3(.014),vec3(.10,.115,.12),alloy)*wear;
-        if(engraving.x>=0.){
-          float ink=texture2D(stamps,engraving).a;
-          diffuseColor.rgb=mix(vec3(.014,.022,.031),vec3(.52,.57,.56),ink);
-        }
       `)
       .replace('#include <lights_phong_fragment>',`
         #include <lights_phong_fragment>
@@ -162,6 +127,5 @@ export function gunFinish(T,tile){
         #include <opaque_fragment>
       `)
   }
-  finish.addEventListener('dispose',()=>labels?.dispose())
   return finish
 }

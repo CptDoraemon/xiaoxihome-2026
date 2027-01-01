@@ -49,7 +49,7 @@ export function feed(p,a,s,well){
     box(0,curve*length,-length,w+.009,l+.012,.018,ink,0,-2*curve)
   }
   if(pull>.1){
-    box(0,0,.002,.064,.083,.018,ink)
+    box(0,0,.002,.068,.083,.018,ink)
     if(fresh||!s.empty){
       tube(0,-.006,.014,.022,.022,.066,brass,0,half)
       p.cone(0,.033,.014,.021,.021,.026,0xba693e,0,half)
@@ -88,7 +88,7 @@ export function mechanism(p,a,grip,s){
   if(bolt>.009&&(!s.empty||s.fresh&&s.pull<.08)&&s.cover<.1){
     const feed=.205-.27*Math.min(.08,bolt)
     tube(-port-.004,feed,.008,.014,.014,.039,brass,0,half)
-    tube(-port-.004,feed-.018,.008,.017,.017,.003,0xf2cb7e,0,half)
+    tube(-port-.004,feed-.020,.008,.017,.017,.003,0xf2cb7e,0,half)
   }
   if(long){
     if(!a.team){
@@ -109,7 +109,7 @@ export function mechanism(p,a,grip,s){
       box(0,-.151,0,.138,.305,.033,plate)
       for(let j=0;j<4;j++)box(0,-.265+j*.039,.02,.115,.022,.015,steel)
       box(0,-.156,-.019,.099,.242,.009,ink)
-      box(0,-.115,-.029,.039,.174,.017,steel)
+      box(0,-.112,-.03,.039,.163,.018,steel)
       box(0,-.212,-.029,.104,.034,.017,plate)
       tube(0,0,0,.043,.043,.167,steel,0,0,half)
       for(const k of sides){
@@ -121,7 +121,7 @@ export function mechanism(p,a,grip,s){
   }else if(smg&&!a.team){
     box(-.068,.371-bolt,.043+.043*lift,.071,.027,.028,steel,0,0,-lift*.56)
   }else if(!a.team){
-    box(-.065,.165-bolt,.019,.044,.027,.019,steel)
+    box(-.065,.165-bolt,.021,.044,.027,.019,steel)
     box(-.049,.282,-.024,.027,.043,.06,plate)
   }
 }

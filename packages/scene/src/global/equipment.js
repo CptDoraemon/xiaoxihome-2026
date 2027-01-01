@@ -13,7 +13,7 @@ export function gearKind(a){
 function grenade(p,smoke,fine,pull=0){
   const {tube,oval,box}=p
   if(smoke){
-    tube(0,0,0,.118,.118,.188,0x939d92)
+    tube(0,0,0,.118,.118,.174,0x939d92)
     for(const s of sides)tube(0,0,s*.087,.129,.129,.014,steel)
     tube(0,0,.051,.121,.121,.021,white)
     box(0,-.059,-.012,.074,.008,.078,web)

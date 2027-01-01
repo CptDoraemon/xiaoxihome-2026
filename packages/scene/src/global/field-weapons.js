@@ -101,7 +101,7 @@ export function fieldWeapon(p,spec,level,motion,pull=0,actor,age){
         }
         if(id===3)for(const y of [.671,.717])tube(0,y,0,.086,.086,.016,iron,0,half)
         if(heavy||long)for(const s of [-1,1])box(s*.059,.563,-.069,.021,.239,.025,black,0,.06)
-        box(-.05,.206-bolt,.014,.017,.078,.027,steel)
+        box(heavy?-.055:-.05,.206-bolt,.014,.017,.078,.027,steel)
         for(let i=0;i<3;i++)box(0,.445+i*.044,.042,.089,.021,.019,iron)
       }
     }

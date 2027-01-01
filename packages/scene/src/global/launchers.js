@@ -77,9 +77,6 @@ export function launchTube(p,spec){
     p.block(s*r,204,0,18,265,43,iron,metal,4)
     for(const y of [84,293])p.pin(s*(r+10),y,0)
   }
-  p.block(-r-10,192,0,3,161,32,black)
-  const x=-r-12
-  p.stamp(16+spec.id-12,[[x,266,-11],[x,118,-11],[x,118,11],[x,266,11]])
   p.block(0,-84,r,73,68,8,black)
   for(let i=0;i<5;i++)p.block(-24+12*i,-85,r+5,6,48-i*4,3,i===4?band:0xe7e5cb)
 }
@@ -112,9 +109,9 @@ export function underbarrel(p,a,q){
   const {tube,box}=p,{open,age,travel,loaded}=q
   const slide=.139*open
   const color=a.team?0x596656:0x394d59
-  box(0,.292,-.053,.112,.088,.084,black)
+  box(0,.292,-.053,.109,.088,.084,black)
   tube(0,.269,-.076,.074,.074,.108,iron,0,half)
-  for(const s of [-1,1])box(.05*s,.412,-.046,.013,.276,.033,edge)
+  for(const s of [-1,1])box(.049*s,.412,-.046,.013,.276,.033,edge)
   tube(0,.488+slide,-.074,.093,.093,.317,color,0,half)
   for(let j=0;j<9;j++)tube(0,.36+.022*j+slide,-.075,.114,.114,.012,black,0,half)
   for(const y of [.589,.646])tube(0,y+slide,-.071,.119,.119,.023,iron,0,half)

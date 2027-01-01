@@ -17,10 +17,6 @@ export function fittings(a){
   return patterns[(a.slot===1?a.role===3?10:8:2*a.role)+a.team]
 }
 
-function sideLabel(p,i,x,y,z,length=136,h=17){
-  const a=y+length/2,b=y-length/2
-  p.stamp(i,[[x,a,z],[x,b,z],[x,b,z+h],[x,a,z+h]])
-}
 function spine(p,start,count,z=54){
   p.block(0,start+(count-1)*11,z-6,61,count*22,13,ink,metal,2)
   for(let j=0;j<count;j++){
@@ -70,8 +66,6 @@ function bullpup(p,id,color){
     p.pin(s*54,71,-18)
     p.block(s*48,230,-15,9,73,10,dark)
   }
-  sideLabel(p,id,-w*.5-2,-46,-59,144,18)
-  if(id===1||id===3)sideLabel(p,id===1?11:15,-w*.5-2,-46,-74,96,12)
   if(id!==7)handle(p,8,id===3?301:339,color)
 }
 const well=id=>Math.round(wells[id]*1000)
@@ -90,9 +84,6 @@ function m4(p){
     p.pin(s*54,244,-42,9)
     p.block(s*51,174,5,16,165,32,ink,metal,3)
   }
-  sideLabel(p,0,-55,153,-35)
-  sideLabel(p,11,-55,192,-60,91,12)
-  sideLabel(p,10,-55,57,-57,78,11)
   p.turn(0,0,[[272,47],[304,54],[316,54],[331,49],[570,46],[588,42]],ink)
   for(let j=0;j<4;j++)p.turn(0,0,[[281+j*9,55],[286+j*9,55]],graphite,metal,12)
   spine(p,5,26,56)
@@ -131,7 +122,6 @@ function mp5(p){
     p.pin(s*48,168,-51)
   }
   p.block(0,-191,-44,93,31,133,ink,rubber,6)
-  sideLabel(p,2,-48,87,-55,113)
   p.turn(0,24,[[236,22],[531,22],[558,25]],steel)
   p.turn(0,-11,[[281,48],[317,63],[475,56],[515,48],[526,40]],dark,polymer,18)
   for(let i=0;i<4;i++)p.turn(0,-11,[[304+i*12,63],[309+i*12,63]],ink,rubber)
@@ -165,7 +155,6 @@ function support(p,id){
       p.block(s*73,134,-45,9,334,20,graphite,metal,2)
       for(let i=0;i<4;i++)p.pin(s*74,8+80*i,-12,9)
     }
-    sideLabel(p,4,-74,132,-75)
     p.turn(0,12,[[284,44],[522,41],[584,34]],graphite)
     p.block(0,412,-41,131,222,79,moss,polymer,11)
     for(let i=0;i<7;i++)p.block(0,332+i*27,-41,138,12,77,0x474f34,polymer,2)
@@ -194,8 +183,6 @@ function marksman(p,id){
     p.block(0,-117,24,107,143,32,moss,rubber,6)
     p.turn(0,14,[[-28,36],[231,35],[245,41],[315,41],[345,28],[597,24]],graphite)
     p.turn(0,14,[[209,38],[262,38]],steel,polished)
-    sideLabel(p,6,-57,218,-52)
-    sideLabel(p,14,-57,218,-68,106,13)
     for(const s of sides)for(let i=0;i<3;i++)p.pin(s*55,175+i*56,-25)
     p.block(0,well(6),-72,92,128,41,moss,metal,6)
   }else{
@@ -235,7 +222,6 @@ function marksman(p,id){
     p.block(0,y,86,131,32,39,graphite,metal,5)
     p.pin(-66,y,84,9)
   }
-  p.stamp(13,[[-26,181,201],[26,181,201],[26,208,201],[-26,208,201]])
 }
 function sidearm(p,id,suppressed){
   const open=id===8
@@ -245,7 +231,6 @@ function sidearm(p,id,suppressed){
     for(let j=0;j<8;j++)p.block(s*37,91,-59-14*j,6,64,6,graphite,rubber)
     p.pin(s*43,61,-29,8)
   }
-  sideLabel(p,id,-44,115,-25,92,13)
   p.turn(0,27,[[79,20],[127,23],[141,19],[302,19],[316,22],[317,12],[287,11]],open?steel:graphite,polished,18)
   p.turn(0,-3,[[164,13],[276,13]],ink)
   if(suppressed){
@@ -305,14 +290,13 @@ function reflex(p,id){
     p.block(x,145,101,16,55,hood?68:50,ink,rubber,3)
     p.block(x,147,102,19,39,hood?59:39,housing,metal,3)
     p.pin(x+s*11,148,106,13)
-    p.turn(x,93,[[112,7],[125,7]],steel,metal,10)
-    p.block(x,111,93,9,2,3,ink)
+    p.turn(x,93,[[110,7],[125,7]],steel,metal,10)
+    p.block(x,109,93,9,2,3,ink)
     p.turn(s*34,78,[[39,8],[51,8]],ink)
     p.block(s*34,38,78,9,2,2,steel)
-    p.block(s*28,79,91,18,33,6,dark,rubber,1)
-    p.block(s*28,77,95,10,2,1,0xd2d5c2)
+    p.block(s*32,79,96,10,2,1,0xd2d5c2)
   }
-  p.block(28,77,95,2,10,1,0xd2d5c2)
+  for(const y of [76,82])p.block(32,y,96,2,4,1,0xd2d5c2)
   p.block(0,44,78,49,7,15,ink,polymer,1)
   p.block(0,39,78,20,4,4,accent)
   // Recess the rear brightness buttons into the housing, with a ribbed
@@ -323,10 +307,6 @@ function reflex(p,id){
   }
   for(let j=0;j<6;j++)p.block(-62,129+6*j,105,9,3,19,j%2?steel:graphite)
   p.block(0,rear+14,hood?169:compact?166:163,compact?23:59,11,3,steel)
-  const z=id%2?74:67
-  p.stamp(id,[[-38,12,z],[38,12,z],[38,40,z],[-38,40,z]])
-  p.block(0,26,z-4,82,36,7,housing,metal,1)
-  p.stamp(12,[[-21,84,91],[21,84,91],[21,103,91],[-21,103,91]])
 }
 
 export function receivers(T,mount,tile,window){

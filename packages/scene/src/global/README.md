@@ -34,6 +34,8 @@ Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` indepen
 
 ## Local review
 
+Run `node packages/scene/check-weapon-depth.mjs <path-to-three-r160.mjs>` to check for visible, differently colored coplanar faces on weapons and gear. It samples first-person actions and side views of shared carried and dropped models. Check movement in both review pages as well. Keep model names in the loadout and HUD, off the meshes.
+
 Use `kit-review.html` to compare Kit and Use, scrub Phase, trigger the C4 remote with Detonate or compare Squad and Drop. The latter views use the same third-person models as live soldiers and casualties. Run `node packages/scene/check-kit.mjs <path-to-three-r160.mjs>` for capacity, weapon identity, placement, handling, detail transitions and disposal.
 
 Open `armory-review.html?high` to scrub Shoulder through the scope transition or Burst through firing and cooling. The normal page uses the direct render path. Run `node packages/scene/check-optics.mjs <path-to-three-r160.mjs>` to check both orientations, the two launcher sights, heat, impact sounds, interrupted bolt cycles and flash occlusion. Use the same sight radius for the HUD and first-person geometry. Keep heat and brass in presentation state, independent of combat RNG and ammo counts.

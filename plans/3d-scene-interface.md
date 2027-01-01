@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Shared weapon models omit lettering and separate overlapping surfaces on firearms and equipment. Loadout and HUD names remain visible. The host API is unchanged.
+
 Global Action · P17 and P18 add first-person equipment actions and distance-based held and dropped weapon models in the lazy game. The Intel performance benchmark is a local development tool. Host controls, GPU selection in the live game and multiplayer interfaces remain unchanged.
 
 Global Action · Lemon Bay V5 refreshes the caldera, sea, chapel, gardens, paving and market with map-local rendering. The fountain uses the existing reduced-motion environment clock. No changes to the public scene API, shared game rules or multiplayer protocol.
