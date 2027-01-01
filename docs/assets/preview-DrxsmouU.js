@@ -1,0 +1,1 @@
+import{init as e}from"./standard-8dStUr_y.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

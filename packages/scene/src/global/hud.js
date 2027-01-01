@@ -1,4 +1,4 @@
-import {road,carrier,dist,rules,classes,launcherPhase} from './config.js'
+import {road,carrier,dist,rules,classes,launcherPhase,clamp} from './config.js'
 import {fleet,guns,crew,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
 import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
@@ -9,6 +9,7 @@ import {seatedView,machineGun,seatFov} from './stations.js'
 import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
 import {flarePanel} from './flares.js'
+import {skipFrame,fatalDuration} from './casualty.js'
 const red=hostile.hud,blue=friendly.hud,gold='#ffce60',white='#f3faf7'
 export const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(Math.max(n,0)).padStart(2,'0')).join(':')
 function surface(canvas){
@@ -265,8 +266,15 @@ function conquestPanel(c,m,x){
     fill(c,cx,63,bar*spacing*.41,3,bar<0?blue:red)
   }
 }
-export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.replace(/^Key/,'')){
+export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.replace(/^Key/,''),held=0){
   const {c,w,h}=surface(canvas),a=m.me,t=m.t,v=a.v,x=w/2,y=h/2
+  if(a.dead){
+    const k=Math.min(1,(t-a.fellAt)/fatalDuration)
+    fill(c,0,0,w,h,'rgba(7,14,21,'+(.18+.64*k)+')')
+    label(c,'KILLED IN ACTION',x,y-12,white,19)
+    label(c,a.deathReason,x,y+16,gold,14)
+    return
+  }
   if(big){
     if(m.range)m.range.map(c,m,w,h,false)
     else map(c,m,a.team,null,w,h,false)
@@ -420,10 +428,32 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const seeker=['FIM-92','QW-2','SAM'].includes(weapon(a))
   const cycle=handheld(a)?launcherPhase(a,t):null
   if(seeker&&cycle===null&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
-  const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold '+key('Space')+' to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! '+key('KeyX')+' Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · '+key('KeyE')+' to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
-  if(warn&&(!alert||a.outside||a.down)){
+  if(a.down){
+    const top=Math.min(h-94,y+Math.min(107,h*.14)),width=210
+    const pulse=reduced?0:Math.max(0,Math.sin(t*4.8))**6
+    const vignette=c.createRadialGradient(x,y,0,x,y,Math.hypot(x,y))
+    vignette.addColorStop(.24,'#20090500')
+    vignette.addColorStop(1,'rgba(70,9,7,'+(.55+.17*pulse)+')')
+    c.fillStyle=vignette;c.fillRect(0,0,w,h)
+    fill(c,x-width/2,top-32,width,30,'#200e13e6')
+    label(c,'DOWNED   ·   '+Math.ceil(a.down-t)+'s',x,top-17,'#ffab90',14)
+    fill(c,x-width/2,top,width,36,'#051421f0')
+    label(c,'Hold '+key('Space')+' to skip',x,top+18,white,14)
+    skipFrame(c,x-width/2,top,width,36,held)
+    return
+  }
+  if(a.recovery&&t-a.recovery.at<2.1){
+    const age=t-a.recovery.at
+    c.save()
+    if(!reduced)c.globalAlpha=clamp((2.1-age)*2,0,1)
+    fill(c,x-108,y+69,216,28,'#061f25e8')
+    label(c,'Revived by '+a.recovery.medic,x,y+83,'#8cfed3',13)
+    c.restore()
+  }
+  const warn=a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! '+key('KeyX')+' Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · '+key('KeyE')+' to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
+  if(warn&&(!alert||a.outside)){
     fill(c,x-120,y-68,240,28)
-    label(c,m.metro&&a.outside&&!a.down?'Leave enemy HQ   '+Math.ceil(m.metro.grace-a.outside)+'s':warn,x,y-54,gold)
+    label(c,m.metro&&a.outside?'Leave enemy HQ   '+Math.ceil(m.metro.grace-a.outside)+'s':warn,x,y-54,gold)
   }
   if(!v&&!a.drop&&a.stamina<.999){
     fill(c,x-46,y+52,92,4)

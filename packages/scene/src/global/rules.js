@@ -22,6 +22,8 @@ export function spawn(m,a,p){
   a.lean=0;a.burst=false;a.stamina=1;a.vault=null;a.killer=null;a.lethalRange=null
   a.fired=-10;a.firedSlot=null;a.pistolAt=0
   a.low=a.ignoreCrouch=false
+  a.fellAt=a.recovery=a.deathReason=null
+  a.fallSide=1
   if(a.human){a.role=m.role;a.aa=m.aa}
   // Spread the whole garrison around the barracks, clear of the motor pool.
   const garrison=p.id===defenderBase&&a.team&&m.t===0
@@ -45,9 +47,13 @@ export function leave(a){
     a.lock=0
   }
 }
-export function kill(m,a,killer){
+export function kill(m,a,killer,reason){
   if(a.dead)return
-  if(a.human)a.killer=killer
+  if(a.human){
+    a.killer=killer
+    a.deathReason=reason||(a.down?'Bled out':a.v?'Vehicle destroyed':killer?'Run over':'Out of bounds')
+    if(a.down)a.fellAt=null
+  }
   leave(a)
   a.dead=m.t+rules.respawn
   a.drop=null
@@ -81,13 +87,17 @@ export function hurt(m,a,k,dmg,fatal=false,blast){
   if(a.hp)return
   a.lethalRange=dist(k,a)
   a.lean=0;a.burst=false;a.vault=null
+  a.fellAt=m.t;a.recovery=null
+  a.fallSide=Math.sin(a.from-a.yaw)>0?1:-1
   m.fx?.fall?.(a,m.t,blast)
   leave(a)
-  if(fatal)kill(m,a,k)
+  if(fatal)kill(m,a,k,blast?'Explosion':'Headshot')
   else {a.down=m.t+rules.down;a.killer=k}
 }
-export function revive(a,k){
+export function revive(a,k,t){
   if(!a.down||a.team!==k.team)return false
+  if(t!=null)a.recovery={at:t,fellAt:a.fellAt??a.down-rules.down,medic:k.name}
+  a.fellAt=null
   a.hp=50;a.down=0;a.killer=null;a.lethalRange=null;a.assists.clear();k.score+=100
   return true
 }

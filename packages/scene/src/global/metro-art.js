@@ -312,12 +312,15 @@ function build(p,field,lights,viewer){
     if(owner!=null)return teamStyle(owner,viewer).paint
     return y>36?teal:y< -38?0xe98445:amber
   }
-  lights.length=0
   surfaces(p,tint)
   for(const b of field.boxes)if(!b.breakable)architecture(p,b,tint)
   furniture(p,field)
   const {box,tube}=p
   p.detail=92
+  for(const b of lights){
+    p.boxGroup=20+Math.floor(b.y/42)
+    box(b.x,b.y,b.z+.13,1.26,3.38,.18,steel)
+  }
   // Station floor joints, edge warnings, ceiling baffles and luminous rails.
   for(let j=-98;j<=98;j++){
     const y=j*2,street=y< -44&&y> -145
@@ -331,13 +334,7 @@ function build(p,field,lights,viewer){
       if(y<=a||y>=b||street&&l<27&&r> -26)continue
       const x=(l+r)/2,z=level(x,y),length=r-l,cap=roofAt(x,y)
       if(!cap)continue
-      if(j%3===0){
-        box(X+x,y,cap-.14,length,.27,.25,graphite)
-        for(let dx=l+2.6;dx<r-1.2;dx+=6){
-          box(X+dx,y,cap-.36,1.26,3.38,.18,steel)
-          lights.push({x:X+dx,y,z:cap-.49})
-        }
-      }
+      if(j%3===0)box(X+x,y,cap-.14,length,.27,.25,graphite)
       if(Math.abs(y)<19||Math.abs(y)>49)box(X+x,y,z+.012,length,.024,.016,0x495b63)
     }
   }
@@ -447,10 +444,12 @@ export const signs=[
 // Static vertices follow the floor on both grades. Emergency power changes
 // two uniforms without recompiling materials or creating point lights.
 function lightPools(T,group,lights){
-  const xyz=[],uv=[]
-  for(const {x,y} of lights){
+  const xyz=[],uv=[],lamps=[]
+  for(const lamp of lights){
+    const {x,y}=lamp
     const start=level(x-X,y-3),end=level(x-X,y+3)
     if(Math.abs(start+end-2*level(x-X,y))>.06)continue
+    lamps.push(lamp)
     for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
       xyz.push(x+u*3.6,(start+end+v*(end-start))*.5+.048,-y-3*v)
       uv.push(u,v)
@@ -459,6 +458,8 @@ function lightPools(T,group,lights){
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  const index=new T.BufferAttribute(new Uint16Array(lamps.length*6),1)
+  geometry.setIndex(index)
   const material=new T.ShaderMaterial({
     uniforms:{tint:{value:new T.Color()},strength:{value:0}},
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -482,7 +483,16 @@ function lightPools(T,group,lights){
   const mesh=new T.Mesh(geometry,material)
   mesh.name='Metro floor lighting'
   group.add(mesh)
-  return {update(dark){
+  let revision
+  return {update(dark,version){
+    if(version!==revision){
+      revision=version
+      let n=0
+      for(let i=0;i<lamps.length;i++)if(!lamps[i].gone&&!lamps[i].off)
+        for(let j=0;j<6;j++)index.array[n++]=6*i+j
+      index.needsUpdate=true
+      geometry.setDrawRange(0,n)
+    }
     material.uniforms.tint.value.setHex(dark?0xff7135:0xcceeff)
     material.uniforms.strength.value=dark?.079:.108
   },dispose(){geometry.dispose();material.dispose()}}
@@ -533,29 +543,58 @@ function station(T,scene,ambient,sun,reduced,field,lights){
     cx=camera.position.x-X;cy=-camera.position.z;above=camera.position.y>22
     viewer.x=camera.position.x;viewer.y=cy;viewer.z=camera.position.y
     const outside=camera.position.z>45&&camera.position.z<145&&Math.abs(camera.position.x-X)<26
-    const dark=field.dark&&!outside
-    print?.update(dark)
-    pools.update(field.dark)
+    const dark=(field.dark||field.outageAt(viewer.x,cy))&&!outside
+    print?.update(field.dark)
+    pools.update(field.dark,field.lightRevision)
     ambient.intensity=dark?1.04:outside?1.85:2.34
     ambient.color.setHex(dark?0xffac77:outside?0xfff6e1:0xd9f4ff)
     sun.intensity=dark?.44:outside?2.45:1.1
     scene.fog.density=outside?.008:.011
   },dispose(){scene.remove(group);print?.dispose();pools.dispose()}}
 }
-function draw(p,m,camera,field,lights){
-  if(!field.dark)for(const b of lights)if(Math.abs(camera.position.z+b.y)<65)
-    p.streak(b.x,b.y,b.z,.98,3.23,.074,0xdffaff)
+function draw(p,m,camera,field,lights,reduced){
+  for(const b of lights)if(Math.abs(camera.position.z+b.y)<65){
+    if(!field.dark&&!b.off&&!b.gone)p.streak(b.x,b.y,b.z,.98,3.23,.074,0xdffaff)
+    if(b.off&&!field.dark){
+      p.streak(b.x,b.y,b.z-.02,.14,1.76,.054,0xff802f)
+      p.glow(b.x,b.y,level(b.x-X,b.y)+.075,.45,1.62,.09,0xff7927)
+    }
+    if(b.gone){
+      for(const s of [-1,1])p.box(b.x+.24*s,b.y+.81*s,b.z-.14,.04,.83,.044,ink,0,.39*s)
+    }
+  }
+  for(const [u,y,z] of displays){
+    if(Math.abs(camera.position.z+y)>60)continue
+    const emergency=field.dark||field.outageAt(X+u,y)
+    const phase=reduced?.matches?1:.5+.5*Math.cos(3*m.t+y)
+    const amberPulse=0xff5022+(Math.round(86*phase)<<8)
+    for(const s of [-1,1]){
+      p.streak(X+u,y+s*.16,z-.844,4.97,.035,.038,emergency?amberPulse:teal)
+      if(!emergency)p.streak(X+u-2.41+4.82*phase,y+s*.166,z-.844,.19,.038,.045,paper)
+    }
+  }
   for(const o of field.boxes){
     if(!o.breakable)continue
     const {x,y,z,h,d,w,kind}=o
     if(o.gone){
+      if(kind==='ad'||kind==='crate'||kind==='glass'){
+        if(kind==='ad')p.box(x,y,z+.048,w,d,.095,graphite)
+        for(let i=0;i<8;i++)p.box(x+w*.47*Math.sin(i*17),y+(d+.5)*.48*Math.cos(i*7),
+          z+(kind==='ad'?.12:.042),.18+i*.042,.14,.036,kind==='crate'?0x866342:i%2?ice:steel,i*7)
+      }
       if(kind==='booth'){
         p.box(x,y,z+.038,w,d,.076,graphite)
         for(let i=0;i<12;i++)p.box(x+Math.sin(4*i)*2,y+Math.cos(i)*2,z+.13,.83,.23,.09,i%4?steel:amber,i)
       }
       continue
     }
-    if(kind==='glass'){
+    if(kind==='ad'||kind==='crate'){
+      architecture(p,o)
+      if(kind==='crate')for(const s of [-1,1]){
+        p.box(x+s*w*.36,y,z+h+.02,.085,d,.052,ink)
+        p.box(x,y+s*(d/2+.026),z+h*.63,w*.38,.03,.31,0xd8c196)
+      }
+    }else if(kind==='glass'){
       p.box(x,y,z+h/2,w,d,h,0x31728a)
       // Reflect the street lights across each pane without using a second camera.
       const along=w>d
@@ -622,7 +661,12 @@ function draw(p,m,camera,field,lights){
   }
 }
 export function terrain(field,viewer){
-  const lights=[]
+  const lights=field.lights
+  let reduced
   return {site:{x:X,y:0,w:45,l:200,height:3},field:'',bank:'0.',markings:'',
-    build:p=>build(p,field,lights,viewer),station:(...args)=>station(...args,field,lights),draw:(...args)=>draw(...args,field,lights)}
+    build:p=>build(p,field,lights,viewer),
+    station:(T,scene,ambient,sun,motion)=>{
+      reduced=motion
+      return station(T,scene,ambient,sun,motion,field,lights)
+    },draw:(...args)=>draw(...args,field,lights,reduced)}
 }

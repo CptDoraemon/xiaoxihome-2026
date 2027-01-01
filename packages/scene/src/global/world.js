@@ -24,6 +24,7 @@ import {rearView} from './jeep.js'
 import {airstream} from './airstream.js'
 import {drawFlares} from './flares.js'
 import {flotation} from './flotation.js'
+import {casualtyPose,rescueHand} from './casualty.js'
 
 const steel=0x667e84,gold=0xffbd41
 function boatArm(p){
@@ -68,6 +69,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   const weapon=weaponModel(T,camera,geo,reduced?.matches)
   const instruments=cockpit(T,camera,geo)
   const station=stationModel(T,camera,geo,reduced?.matches)
+  const hand=rescueHand(T,camera,geo)
   const mirrors=rearView(T,renderer,scene,camera,station.root)
   const distant=new WeakSet()
   const lens=zoomLens(reduced?.matches)
@@ -92,10 +94,16 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     const bank=v?.air&&!me.seat?(third?v.chaseRoll:v.roll):0
     camera.rotation.set(me.pitch,-me.yaw,-bank,'YXZ')
     const origin=seatPosition(me)
+    const pose=!observer&&casualtyPose(me,t,reduced?.matches)
     camera.position.set(origin.x,eye(me),-origin.y)
     if(observer){
       camera.position.set(observer.x,observer.z,-observer.y)
       camera.rotation.z=observer.roll
+    }else if(pose){
+      const base=floorBelow(me)
+      camera.position.y+=(base+.405-camera.position.y)*pose.weight
+      camera.rotation.x+=pose.pitch
+      camera.rotation.z+=pose.roll
     }else if(me.drop&&third){
       camera.rotation.x=Math.max(-1.21,Math.min(.15,me.pitch))
       camera.translateZ(11+3*me.drop.inflation)
@@ -207,7 +215,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       }
       if(a===me||a.v)continue
       if(stationScene&&(!visible(a,2.5)||stationScene.hidden(a)))continue
-      const body=!reduced?.matches&&!a.hp&&m.fx?.bodies?.get(a)
+      const body=!reduced?.matches&&m.fx?.bodies?.get(a)
       if(body&&dist(a,me)<185){
         ragdoll(parts,a,body,t,dist(a,me)<54)
         continue
@@ -274,7 +282,8 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       }else placed(parts,p,dist(me,p)<56)
     }
     if(m.fx)battlefield(parts,m)
-    weapon(me,t,zoom,third,dt)
+    weapon(me,t,zoom,third,dt,pose)
+    hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
     trails(parts,m,geo.muzzles,camera.position)

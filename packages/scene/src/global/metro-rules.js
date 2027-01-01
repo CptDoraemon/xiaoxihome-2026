@@ -93,7 +93,7 @@ export function configure(m,size=32){
   function enter(a,dt){
     const enemy=baseAt(a)===1-a.team
     a.outside=enemy?a.outside+dt:0
-    if(a.outside>=spec.grace-1e-7){kill(m,a);return}
+    if(a.outside>=spec.grace-1e-7){kill(m,a,null,'Enemy headquarters');return}
     if(a.x-X>29&&Math.abs(a.y)<8)a.usedEast=true
     if(inside(a,hall))a.passedHall=true
     const end=a.y>0?m.flags[2]:m.flags[0]
@@ -107,24 +107,53 @@ export function configure(m,size=32){
     }
   }
   const canRefill=a=>!inside(a,hall)||a.lastGrenade==null||m.t-a.lastGrenade>=spec.restock
+  // A blown fitting stays broken. Only its immediate neighbours trip,
+  // then reset on the match clock, independently of the scheduled blackout.
+  const outages=new Set()
+  const outageAt=(x,y)=>{
+    for(const b of outages)if((b.x-x)**2+(b.y-y)**2<12**2)return true
+    return false
+  }
+  function switchLights(){
+    for(const b of field.lights)b.off=outageAt(b.x,b.y)
+    field.lightRevision++
+  }
+  let lastNotice=-30
+  function station(text,local){
+    if(local&&(m.t-lastNotice<15||(m.me.x-local.x)**2+(m.me.y-local.y)**2>36**2))return
+    field.notice={text,until:m.t+6}
+    lastNotice=m.t
+  }
+  const resistance={light:1,ad:4,glass:1,wood:6,crate:10,booth:24}
   function breakPanel(o,explosion=false){
     if(o.gone)return
     o.gone=true
     event('PanelBroken',{kind:o.kind,id:o.i})
-    if(o.kind==='breach')field.open=true
+    if(o.kind==='breach'){
+      field.open=true
+      station('Service gate open. Keep clear of the passage.')
+    }
+    if(o.kind==='light'){
+      o.until=m.t+8
+      outages.add(o);switchLights()
+      station('Local power failure. Follow the amber lights.',o)
+    }
     // A bullet already scheduled its own sound and debris at arrival.
-    if(explosion)m.fx?.impact({x:o.x,y:o.y,z:o.z+o.h*.5,nx:0,ny:0,nz:0,
-      type:o.kind==='breach'?'metal':o.kind==='booth'?'glass':o.kind,panel:o},m.t,false)
-    field.refresh?.()
+    if(explosion)m.fx?.impact({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,nx:0,ny:0,nz:o.kind==='light'?-1:0,
+      type:o.kind==='breach'?'metal':o.kind==='wood'||o.kind==='crate'?'wood':'glass',panel:o},m.t,false)
+    if(o.kind!=='light')field.refresh?.()
   }
   function blast(p,r){
+    for(const b of field.lights)if(!b.gone&&Math.abs(b.y-p.y)<=r&&
+      (p.x-b.x)**2+(p.y-b.y)**2+(p.z-b.z)**2<=r*r)breakPanel(b,true)
     for(const o of field.boxes)if(o.breakable&&!o.gone&&(o.kind!=='breach'||field.armed)&&
       Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.y-o.y)-o.d/2),Math.abs(p.z-o.z-1))<=r)breakPanel(o,true)
   }
   function hit(o){
-    if(o.breakable&&o.kind!=='breach'&&(o.hits=(o.hits||0)+1)>=(o.kind==='glass'?1:o.kind==='wood'?6:24))breakPanel(o)
+    if(!o.gone&&resistance[o.kind]&&o.breakable&&(o.hits=(o.hits||0)+1)>=resistance[o.kind])breakPanel(o)
   }
   function control(dt){
+    if(m.t>=4&&m.t-dt<4&&lastNotice<0)station('For your safety, stay clear of the tracks.')
     const n=[0,0]
     for(const p of m.flags){
       const c=p.count
@@ -159,7 +188,13 @@ export function configure(m,size=32){
       }
     }
     const dark=m.t>=spec.blackout&&m.t<spec.blackout+spec.duration
-    if(field.dark!==dark){field.dark=dark;event('LightingChanged',{dark})}
+    if(field.dark!==dark){
+      field.dark=dark;event('LightingChanged',{dark})
+      station(dark?'Emergency power active. Follow the amber lights.':'Station power restored.')
+    }
+    let expired=false
+    for(const b of outages)if(m.t>=b.until){outages.delete(b);expired=true}
+    if(expired)switchLights()
     if(n.includes(3))stats.sweep+=dt
     for(let i=0;i<2;i++){
       const rate=spec.bleed[n[1-i]]
@@ -174,6 +209,7 @@ export function configure(m,size=32){
     }
   }
   Object.assign(field,{inside,log,stats,bases,mates,death,available,choose,deploy,enter,control,safe,blast,hit,
+    outageAt,lightRevision:0,
     canRefill,dark:false,armed:false,open:false,tickets,front:spec.front,grace:spec.grace,limit:spec.limit})
   m.metro=field
   return field

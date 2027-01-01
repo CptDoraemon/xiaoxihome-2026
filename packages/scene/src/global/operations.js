@@ -108,8 +108,8 @@ export function commandPost($,on,prefs,close){
     drag=null;draw()
   })
   on(canvas,'pointercancel',()=>drag=null)
-  function announce(match,text){
-    match.call={text,until:match.t+4}
+  function announce(match,text,source='SQUAD'){
+    match.call={text,source,until:match.t+4}
     const synth=window.speechSynthesis
     if(prefs.radio!=='Local voice'||!synth||!window.SpeechSynthesisUtterance||synth.speaking||synth.pending)return
     const voice=synth.getVoices().find(v=>v.localService&&/^en[-_]/i.test(v.lang))
@@ -131,9 +131,16 @@ export function commandPost($,on,prefs,close){
     close()
   })
   function tick(match){
+    const station=match.metro
+    if(station?.notice?.until>match.t&&match.me.hp&&!(match.call?.until>match.t)){
+      announce(match,station.notice.text,'STATION')
+      match.fx?.tool(match.me,match.t,'stationAlert')
+      station.notice=null
+    }
     if(match.call?.until>match.t){
-      if(status.hidden||status.dataset.call!==match.call.text){
-        status.hidden=false;status.dataset.call=match.call.text;status.textContent='SQUAD   /   '+match.call.text
+      const caption=(match.call.source||'SQUAD')+'   /   '+match.call.text
+      if(status.hidden||status.dataset.call!==caption){
+        status.hidden=false;status.dataset.call=caption;status.textContent=caption
       }
     }else status.hidden=true
   }

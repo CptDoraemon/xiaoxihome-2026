@@ -61,7 +61,7 @@ export function reticlePoint(m,a){
 function resolveBullet(m,a,name,yaw,pitch,predict=false){
   const path=gunPath(a,name,yaw,pitch)
   const hit=aim(m,a,false,path.distance,path,a.human&&name==='Gatling')
-  if(hit||predict||m.traces)return lineOfFire(m,path,hit)
+  if(hit||predict||m.traces||m.metro)return lineOfFire(m,path,hit)
 }
 // Spotting, knife reach and missile seekers use line of sight. Only gunfire
 // samples target heights along the arc, with one final test for cover.
@@ -155,7 +155,7 @@ export function act(m,a,input,dt){
     if(name==='Defibrillator'){
       const b=input.patient??nearest(a,m.units,b=>b.team===a.team&&b.down,3.5)
       if(input.patient&&!m.metro.tactics.canReach(a,b))return
-      if(!b||!revive(b,a))return
+      if(!b||!revive(b,a,m.t))return
       if(input.patient)m.metro.tactics.revived(a)
       if(a.human&&m.report)m.report.revives++
       if(w.left===3)a.charge=m.t+20

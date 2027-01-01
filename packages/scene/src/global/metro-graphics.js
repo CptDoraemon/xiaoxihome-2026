@@ -30,10 +30,10 @@ export function stationPrint(T,group,field,signs,canvas){
     // Inset the UV rectangle so signs never sample a neighbouring row.
     return [(x+4)/width,(512-8)/width,1-(y+h-4)/height,(h-8)/height]
   }
-  const groups=[[],[]]
+  const groups=[[],[],[]],ads=[]
   // Surface normals use the same east / north convention as gameplay.
-  function face(tile,x,y,z,w,h,nx,ny,booth=false){
-    const data=groups[Number(booth)]
+  function face(tile,x,y,z,w,h,nx,ny,batch=0){
+    const data=groups[Number(batch)]
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
       const s=(u-.5)*w
       data.push(x-ny*s,z+(v-.5)*h,-y-nx*s,tile[0]+u*tile[1],tile[2]+v*tile[3])
@@ -122,6 +122,12 @@ export function stationPrint(T,group,field,signs,canvas){
       fill(20,y+11,470,2,'#2c4247')
     }
   })
+  const alert=panel(168,'#241b18',()=>{
+    fill(10,9,492,35,'#8e381a')
+    text('EMERGENCY POWER',24,35,23)
+    text('SERVICE SUSPENDED',22,94,41,gold,468,'left','monospace')
+    text('Follow the amber lights',23,141,29)
+  })
   const ticket=panel(84,'#152c3c',()=>{
     text('TICKETS',254,61,53,gold,469,'center')
   })
@@ -184,8 +190,10 @@ export function stationPrint(T,group,field,signs,canvas){
   let boardIndex=0
   for(const b of field.boxes){
     const {x,y,z,w,d,kind}=b
-    if(kind==='ad')for(const s of [-1,1])
-      face(posters[boardIndex++%3],x,y+s*(d/2+.049),z+1.19,w-.29,1.73,0,s)
+    if(kind==='ad'){
+      ads.push(b)
+      for(const s of [-1,1])face(posters[boardIndex++%3],x,y+s*(d/2+.049),z+1.19,w-.29,1.73,0,s,2)
+    }
     if(kind==='column')for(const s of [-1,1])
       face(y>40?stationName:route,x,y+s*(d/2+.018),z+1.93,w-.09,y>40?.32:.56,0,s)
     if(kind==='facade'&&b.h>5){
@@ -211,7 +219,7 @@ export function stationPrint(T,group,field,signs,canvas){
   }
   face(terminal,X,-44.12,24.14,16.7,4.18,0,-1)
   for(const [x,y,z] of displays){
-    for(const s of [-1,1])face(board,X+x,y+s*.145,z,5.07,1.62,0,s)
+    for(const tile of [board,alert])for(const s of [-1,1])face(tile,X+x,y+s*.145,z,5.07,1.62,0,s,2)
   }
   for(const y of [54,72,90])for(const s of [-1,1])face(stationName,X+s*12.86,y,8.16,5.55,1.29,-s,0)
   for(const [x,y] of service)for(const s of [-1,1])
@@ -231,7 +239,30 @@ export function stationPrint(T,group,field,signs,canvas){
     return mesh
   })
   const booth=field.boxes.find(b=>b.kind==='booth')
+  // Two faces per sign, six vertices each. Switch just the indices when
+  // power changes or the supporting cover is destroyed. Reuse the atlas.
+  const variable=meshes[2].geometry
+  const index=new T.BufferAttribute(new Uint16Array(12*(ads.length+displays.length)),1)
+  variable.setIndex(index)
+  let count
+  function include(i){
+    for(let j=0;j<12;j++)index.array[count++]=i*12+j
+  }
+  let previous=-1
   return {update(dark){
+    let mask=0
+    for(let i=0;i<ads.length;i++)if(ads[i].gone)mask|=1<<i
+    for(let i=0;i<displays.length;i++){
+      const [x,y]=displays[i]
+      if(dark||field.outageAt(X+x,y))mask|=1<<(ads.length+i)
+    }
+    if(mask!==previous){
+      count=0
+      for(let i=0;i<ads.length;i++)if(!ads[i].gone)include(i)
+      for(let i=0;i<displays.length;i++)include(ads.length+2*i+((mask>>>(ads.length+i))&1))
+      variable.setDrawRange(0,count);index.needsUpdate=true
+      previous=mask
+    }
     meshes[1].visible=!booth.gone
     material.color.setScalar(dark?.5:1)
   },dispose(){

@@ -3,6 +3,7 @@ import {clamp,launcherPhase,rules} from './config.js'
 import {altitude,ground} from './elevation.js'
 
 import {teamStyle} from './factions.js'
+import {braceDuration,riseDuration} from './casualty.js'
 const boot=0x202c30,gun=0x29343c,steel=0x62747a,strap=0x393e35,khaki=0xa79c79
 const sides=[-1,1],half=Math.PI/2
 const blend=(a,b,u)=>a+(b-a)*u
@@ -233,6 +234,12 @@ export function infantry(parts){
       q.fall=blend(q.fall,Number(down),1-Math.exp(-dt*8))
       q.phase+=dt*(9+4*q.sprint-3*q.prone)
     }
+    const rising=a.recovery&&t-a.recovery.at
+    if(!reduced&&!down&&a.recovery&&rising<riseDuration){
+      const lift=ease((rising-braceDuration)/(riseDuration-braceDuration))
+      q.low=blend(1,low,lift);q.prone=prone*lift;q.fall=0
+      q.f*=lift;q.r*=lift;q.sprint*=lift
+    }
     q.time=t;q.floor=ground(a.x,a.y);q.c=Math.cos(a.yaw);q.s=Math.sin(a.yaw)
     q.contact=foot-q.floor-a.z
     const flat=q.prone,fall=q.fall,move=Math.min(1,Math.hypot(q.f,q.r))
@@ -260,15 +267,20 @@ export function ragdoll(p,a,r,t,near){
   p.pose({...head,yaw},pitch)
   helmet(p,a,near,0,0,0)
   p.pose(null)
+  // A living casualty briefly raises the free hand. Keep the physics
+  // nodes untouched so the gesture does not pull the body along the floor.
+  const wave=a.down&&near&&t-r.start>.75?Math.max(0,Math.sin((t-r.start-.75)*1.87))**2:0
+  const hand=r.nodes[5],elbow=r.nodes[4]
+  const wrist=wave?{x:blend(hand.x,elbow.x,wave),y:blend(hand.y,elbow.y,wave),z:blend(hand.z,elbow.z+.31,wave)}:hand
   function segment(k,w,color){
-    const u=r.nodes[k],v=r.nodes[k+1]
+    const u=r.nodes[k],v=k===4?wrist:r.nodes[k+1]
     limb(p.fabric,u.x,u.y,u.z,v.x,v.y,v.z,w,color)
   }
   for(const i of [3,9]){
     segment(i,.169,style.cloth);segment(i+1,.137,style.cloth)
     segment(i+3,.205,style.cloth);segment(i+4,.164,style.cloth)
     for(const k of [i+2,i+5]){
-      const j=r.nodes[k],foot=k===i+5
+      const j=k===5?wrist:r.nodes[k],foot=k===i+5
       p.hull(j.x,j.y,j.z,foot?.18:.118,foot?.296:.16,foot?.162:.107,boot,a.yaw)
     }
   }

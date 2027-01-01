@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Downed players can hold Space for 0.6 s. A border reflects the current hold. Recovery and fatal hits use the shared camera and soldier rigs. The lazy Metro module owns damaged lamps, local outages, emergency signs and debris. Station calls use the local speech preference and captions. No host API, asset request or startup change.
+
 Global Action · The lazy Metro module owns Bot route changes, smoke use, spacing and medic decisions. The shared game synthesizes four pistol samples on demand, one per faction and suppressor option. No new assets, third-party requests, boot work or host calls.
 
 Global Action · Metro now owns its impact rendering, directional station graphics, acoustic queries and one pooled muzzle light. Reduced motion suppresses the light. Shared infantry movement clears crouch and prone on takeoff or vault. Player pistols fire once per click with a four-tick slide reset. The picker still imports Metro separately. No new host API, network request, asset dependency or multiplayer protocol change.

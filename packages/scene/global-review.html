@@ -24,7 +24,7 @@ async function inspectPhoto(blob){
 }
 function reviewDeployment(m){match=m;deployments++}
 if(params.has('casualty')){
-  const {hurt}=await import('./src/global/rules.js')
+  const {hurt,revive}=await import('./src/global/rules.js')
   document.body.style.height='300vh'
   const button=document.createElement('button')
   button.style='position:fixed;bottom:0;right:0'
@@ -35,13 +35,24 @@ if(params.has('casualty')){
   finish.textContent='End round'
   document.body.append(finish)
   finish.onclick=()=>{if(match&&!match.range)match.winner=match.team}
-  button.onclick=()=>{
+  function wound(fatal=false){
     if(!match?.me.hp)return
     const a=match.me
     a.inv=0
-    hurt(match,a,match.units.find(b=>a.team!==b.team),200)
-    button.blur()
-    held=true
+    hurt(match,a,match.units.find(b=>a.team!==b.team),200,fatal)
+    return !!a.down
+  }
+  button.onclick=()=>{button.blur();held=wound()}
+  for(const [i,name] of ['Wound','Revive','Fatal hit'].entries()){
+    const b=document.createElement('button')
+    b.style='position:fixed;bottom:0;right:'+(210+88*i)+'px'
+    b.textContent=name
+    b.onclick=()=>{
+      b.blur()
+      if(i===1&&match?.me.down)revive(match.me,match.units.find(a=>a!==match.me&&a.team===match.team),match.t)
+      else if(i!==1)wound(i===2)
+    }
+    document.body.append(b)
   }
   const key=(type,repeat=false)=>{
     const ev=new KeyboardEvent(type,{code:'Space',key:' ',repeat,bubbles:true,cancelable:true,composed:true})

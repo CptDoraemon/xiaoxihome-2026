@@ -23,7 +23,7 @@ import {exitVehicle,deployChute,descend} from './src/global/flight.js'
 import {board,drive,selectMount} from './src/global/vehicles.js'
 import {stationDisplay} from './src/global/station-displays.js'
 import {recorder,photoCamera} from './src/global/replay.js'
-import {hurt} from './src/global/rules.js'
+import {hurt,revive} from './src/global/rules.js'
 import {steer,rearView} from './src/global/jeep.js'
 import {airstream,jetPower} from './src/global/airstream.js'
 import {flotation,swell} from './src/global/flotation.js'
@@ -971,6 +971,14 @@ assert.ok(resolves>=100&&!target)
   assert(fixed.visible&&!booth.visible)
   kiosk.gone=false;print.update(false)
   assert(booth.visible)
+  const signsBatch=group.children[2].geometry,all=signsBatch.drawRange.count
+  const ad=m.metro.boxes.find(b=>b.kind==='ad')
+  const oldBoard=signsBatch.index.array[all-48]
+  ad.gone=true;print.update(true)
+  assert.equal(signsBatch.drawRange.count,all-12)
+  assert.equal(signsBatch.index.array[all-60],oldBoard+12)
+  ad.gone=false;print.update(false)
+  assert.equal(signsBatch.drawRange.count,all)
   print.dispose()
   const reduced={matches:false}
   arena=world({T,renderer,reduced},m.metro.terrain)
@@ -981,6 +989,23 @@ assert.ok(resolves>=100&&!target)
   assert(muzzleLight.position.distanceTo(arena.camera.position)<2)
   reduced.matches=true;draw(m,false,false);assert.equal(muzzleLight.intensity,0)
   reduced.matches=false;m.t=.1;draw(m,false,false);assert.equal(muzzleLight.intensity,0)
+  const foe=m.units.find(a=>a.team!==m.team),friend=m.units.find(a=>a!==m.me&&a.team===m.team)
+  m.t=4;m.me.inv=friend.inv=0
+  hurt(m,m.me,foe,100)
+  hurt(m,friend,foe,100)
+  m.t+=.66;m.fx.advance(m);draw(m,false,false)
+  const low=arena.camera.position.y
+  assert(Math.abs(low-9.405)<.001&&Math.abs(arena.camera.rotation.z)>.2)
+  assert.match(readHud(m,false,1280,720),/Hold Space to skip/)
+  const medic=m.units.find(a=>a.hp&&a.team===m.team&&a.role===0)
+  assert(revive(m.me,medic,m.t)&&revive(friend,medic,m.t))
+  m.t+=.23;m.fx.advance(m);draw(m,false,false)
+  assert(m.fx.bodies.has(friend)&&arena.camera.position.y>low)
+  assert.match(readHud(m,false,390,844),/Revived by/)
+  m.t+=.66;m.fx.advance(m);draw(m,false,false)
+  assert(!m.fx.bodies.has(friend)&&arena.camera.position.y>low+.9)
+  const bulb=m.metro.lights.find(b=>b.y===6&&Math.abs(b.x-m.me.x)<5)
+  m.metro.hit(bulb);draw(m,false,false)
   for(const p of [...m.metro.bases,...m.flags]){
     Object.assign(m.me,{x:p.x+(p.id==='B'?5:0),y:p.y})
     for(const dark of [false,true]){

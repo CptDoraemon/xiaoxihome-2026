@@ -120,10 +120,25 @@ export const roofAt=(x,y)=>ceilings.find(([l,r,s,n])=>x>=l&&x<r&&y>=s&&y<n)?.[4]
 // Spatial hash shared by body collision, gunfire, bot perception and spawning.
 const cell=8
 const key=(x,y)=>Math.floor((x-X)/cell)+32*Math.floor(y/cell)
-const destructible=new Set(['wood','glass','booth','breach'])
+const destructible=new Set(['wood','glass','booth','breach','ad'])
 export function layout(){
   const bins=new Map(),boxes=obstacles.map((o,i)=>({...o,i,l:o.x-o.w/2,r:o.x+o.w/2,s:o.y-o.d/2,n:o.y+o.d/2,
-    top:o.z+o.h,breakable:destructible.has(o.kind),gone:false}))
+    top:o.z+o.h,breakable:destructible.has(o.kind)||o.kind==='crate'&&o.h<2,gone:false}))
+  // The underside of each fitting is a shot target, never a navigation obstacle.
+  const lights=[],rows=new Map()
+  for(let y=-192;y<=192;y+=6)for(const [l,r,s,n] of rooms){
+    if(y<=s||y>=n||y< -44&&y> -145&&l<27&&r> -26)continue
+    const cap=roofAt((l+r)/2,y)
+    if(!cap)continue
+    const z=cap-.49
+    if(!rows.has(z))rows.set(z,new Map())
+    const level=rows.get(z)
+    if(!level.has(y))level.set(y,[])
+    for(let dx=l+2.6;dx<r-1.2;dx+=6){
+      const b={x:X+dx,y,z,i:lights.length,kind:'light',breakable:true,gone:false,off:false}
+      lights.push(b);level.get(y).push(b)
+    }
+  }
   for(const o of boxes)for(let i=Math.floor((o.l-X-.8)/cell);i<=Math.floor((o.r-X+.8)/cell);i++)
     for(let j=Math.floor((o.s-.8)/cell);j<=Math.floor((o.n+.8)/cell);j++){
       const k=i+32*j
@@ -136,8 +151,7 @@ export function layout(){
     for(const b of bins.get(key(x,y))||empty)if(!b.gone&&x>b.l-r&&x<b.r+r&&y>b.s-r&&y<b.n+r)return false
     return true
   }
-  function slide(a,r){
-    const z=floor(a.x,a.y)+a.z
+  function slide(a,r,z=floor(a.x,a.y)+a.z){
     for(const b of bins.get(key(a.x,a.y))||empty){
       if(b.gone||z>=b.top||a.x<=b.l-r||a.x>=b.r+r||a.y<=b.s-r||a.y>=b.n+r)continue
       const dx=a.x-b.x,dy=a.y-b.y
@@ -170,6 +184,17 @@ export function layout(){
         if(t>=lo&&t<=hi)hit=t
       }
     }
+    if(contact&&dz>0&&end>9.47)for(const [height,level] of rows){
+      const rise=height-.037-z
+      if(rise<=0||rise>=dz*hit)continue
+      const t=2*rise/(dz+Math.sqrt(dz*dz-4*drop*rise))
+      if(!(t<hit))continue
+      const y=a.y+dy*t,row=Math.round(y/6)*6
+      if(Math.abs(y-row)>1.615)continue
+      for(const b of level.get(row)||empty)if(!b.gone&&Math.abs(a.x+dx*t-b.x)<.49){
+        hit=t;object=b;break
+      }
+    }
     for(let step=0;step<80;step++){
       for(const o of bins.get(i+32*j)||empty){
         if(o.gone||o.test===id)continue
@@ -193,7 +218,7 @@ export function layout(){
     if(contact&&object){contact.kind=object.kind;contact.o=object}
     return hit
   }
-  return {boxes,slide,clear,clip}
+  return {boxes,lights,slide,clear,clip}
 }
 
 export function validate(data,field){

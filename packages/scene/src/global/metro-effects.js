@@ -6,7 +6,7 @@ const sample=i=>.5+.5*Math.sin(81.37*i+1.2)
 const materials={
   wall:'stone',column:'ceramic',barrier:'stone',facade:'stone',
   wood:'wood',crate:'wood',seat:'wood',glass:'glass',train:'metal',
-  turnstile:'metal',screen:'metal',locker:'metal',breach:'metal',ad:'metal',booth:'metal'
+  turnstile:'metal',screen:'metal',locker:'metal',breach:'metal',ad:'glass',booth:'metal'
 }
 const colors={
   stone:[0xa1a7a8,0xd7dad7],ceramic:[0xc2d7dd,0xf5f6ed],metal:[0x869ba7,0xfde197],
@@ -17,6 +17,7 @@ const colors={
 // recessed ticket windows and the raised train floors.
 export function surface(point,o){
   const {x,y,z}=point
+  if(o?.kind==='light')return {x,y,z,nx:0,ny:0,nz:-1,type:'glass',mark:false,panel:o}
   if(!o){
     const base=floor(x,y),roof=roofAt(x-X,y)
     if(Math.abs(z-base)<.15){
@@ -110,6 +111,19 @@ export function indoorBlast(p,e,t,distance){
   if(distance>92||t>2.7)return true
   const r=Math.min(5,e.r*.64),base=floor(x,y),h=clamp(z,base+.16,roof-.36)
   const near=distance<42
+  // A pressure wave knocks loose ceiling grit a fraction after detonation.
+  if(near&&t>.08&&t<1.8)for(let i=0;i<18;i++){
+    const a=i*2.4,l=r*(.27+.67*sample(i)),u=t-.08-.28*sample(i+8)
+    if(u<=0)continue
+    const px=x+l*Math.cos(a),py=y+l*Math.sin(a)
+    if(roofAt(px-X,py)!==roof)continue
+    const bottom=floor(px,py),height=roof-.13-u*(.7+6*u)
+    if(height>bottom+.08)p.box(px,py,height,.045+.08*sample(i),.09,.025,0xb1b0a3,a,u*9,a-u*12)
+    if(i%3===0&&u<1.3){
+      const w=.34+1.68*u
+      p.puff(px,py,Math.max(bottom+.51,roof-.33-w*.5-u*u*2.3),w,.57*(1-u/1.3),w*1.27,0xc9c5b9)
+    }
+  }
   if(t<.36){
     const k=1-t/.36,size=r*(.53+Math.sqrt(t)*1.48)*k
     p.puff(x,y,h+.44,size*2.8,6+.85*k,size*2.3,0xff882a)

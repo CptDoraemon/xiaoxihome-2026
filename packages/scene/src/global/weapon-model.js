@@ -17,8 +17,9 @@ export function weaponModel(T,camera,geometry,reduced){
   const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097,glove=0x3a423b
   const half=Math.PI/2
   let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,previous,casings=[]
-  return (a,t,zoom,third,dt)=>{
+  return (a,t,zoom,third,dt,pose)=>{
     mount.visible=handheld(a)&&(!a.v||!third)&&!a.drop&&!a.down&&!(zoom>.82&&magnified(a))&&!!a.ammo[a.slot]
+    if(a.down||a.dead)mount.visible=!!(pose&&pose.lower<1&&!reduced&&a.slot<3&&a.fellAt!=null)
     if(!mount.visible){last=null;return}
     if(a.slot>=3){
       last=null
@@ -66,6 +67,11 @@ export function weaponModel(T,camera,geometry,reduced){
       .104*low+.189*load+.49*dip+.34*lagX*sway,.012*low+.108*swing-.76*load-.29*dip,'YXZ')
     if(!reduced&&a.burst){mount.rotation.x+=.71*dip;mount.rotation.z-=.33*dip}
     if(a.vault)mount.position.y-=.19*Math.min(1,a.z)
+    if(pose?.lower){
+      mount.position.y-=.37*pose.lower
+      mount.rotation.x-=.55*pose.lower
+      mount.rotation.z-=.41*pose.lower
+    }
     if(swap){
       const motion=reduced?.24:1
       mount.position.x+=k*.085*swap*motion

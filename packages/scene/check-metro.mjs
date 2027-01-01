@@ -30,6 +30,41 @@ for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down
 }
 assert.equal(steps.size,9)
 {
+  const m=start(),q=m.metro
+  m.t=9
+  const bulb=q.lights.find(o=>o.y===6&&Math.abs(o.x-X)<4)
+  const p=at(m.me,bulb.x-X,bulb.y)
+  const from={x:p.x,y:p.y,z:10.55},end={...from,z:19}
+  const shot=()=>lineOfFire(m,{from,end,distance:8.45,duration:.1,drop:.1})
+  const line=shot()
+  assert.equal(line.contact.o,bulb)
+  assert(Math.abs(line.point.z-bulb.z+.037)<.001)
+  assert.equal(q.surface(line.point,bulb).type,'glass')
+  q.hit(bulb)
+  assert(bulb.gone&&q.outageAt(X,8)&&!q.outageAt(X,73)&&!q.dark)
+  assert.match(q.notice.text,/power failure/)
+  assert(Math.abs(shot().point.z-16)<1e-6)
+  const nearby=q.lights.find(b=>b!==bulb&&b.off)
+  assert(nearby&&!nearby.gone)
+  m.t+=8;q.control(dt)
+  assert(!nearby.off&&!q.outageAt(X,8)&&bulb.gone)
+  const crate=q.boxes.find(b=>b.kind==='crate'&&b.h<2)
+  const ad=q.boxes.find(b=>b.kind==='ad')
+  for(const [o,hits] of [[crate,10],[ad,4]]){
+    for(let i=1;i<hits;i++)q.hit(o)
+    assert(!o.gone&&!q.clear(o.x,o.y))
+    q.hit(o)
+    assert(o.gone&&q.clear(o.x,o.y))
+  }
+  m.fx=feedback()
+  q.blast(nearby,1)
+  assert(nearby.gone&&m.fx.sounds.some(s=>s.kind==='glass'))
+  const chips=[]
+  q.indoorBlast({box:(x,y,z)=>chips.push(z),puff(){}},{x:X+6,y:6,z:9.1,r:6},.81,10)
+  assert(chips.length>6&&chips.every(h=>h>9&&h<16))
+  console.log('Metro · ceiling shot, local power, permanent damage and falling debris passed')
+}
+{
   // Fire real ballistic paths at armour, windows, tile, the floor and roof.
   const m=start(),q=m.metro,a=m.me
   m.traces=[];m.fx=feedback()
@@ -156,6 +191,14 @@ assert.equal(steps.size,9)
   const open=hear()
   assert(open.gain>blocked.gain*2&&open.cut>blocked.cut*3)
   at(m.me,7,75);m.t+=.1;audio.tick(m);assert(tail.value>hall)
+  const distant=()=>{
+    m.fx.tool({x:X+7,y:130,z:4.6},m.t,'M4A1',false)
+    m.t+=.18;audio.tick(m)
+  }
+  distant();distant()
+  assert.equal(nodes.filter(n=>n.delayTime?.value===.274).length,1)
+  const alert=waveform('stationAlert')
+  assert(alert.some(v=>v>.1)&&alert.every(Number.isFinite))
   at(m.me,7,-72);m.t+=.1;audio.tick(m);assert.equal(tail.value,0)
   audio.dispose();assert(nodes.every(n=>n.closed))
 }

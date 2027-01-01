@@ -38,7 +38,7 @@ function pistolSound(g,t,noise,low,mid){
 }
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
-  lockTone:.13,launchTone:.14,urgentTone:.108}
+  lockTone:.13,launchTone:.14,urgentTone:.108,stationAlert:.49}
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
   'MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
@@ -65,6 +65,10 @@ export function waveform(kind){
         s=.11*Math.sin(u)+.116*Math.sin(u*2)+.055*Math.sin(u*4)+low*.43+blade*mid*.15+tread
         if(kind==='boat')s+=(noise*.09+mid*.2)*(.73+.23*Math.sin(tau*t*3))
       }
+    }else if(kind==='stationAlert'){
+      const u=t<.18?t:t-.18
+      const gate=Math.min(1,u*180)*Math.exp(-u*24)
+      s=gate*(.21*Math.sin(tau*815*u)+.059*Math.sin(tau*1645*u)+.11*mid)
     }else if(pistol){
       s=pistolSound(pistol,t,noise,low,mid)
     }else if(spec){
@@ -169,7 +173,20 @@ export function soundscape(ctx){
   room.connect(dry)
   // Extend only the station's last reflection. One damped feedback path
   // serves the whole room, regardless of the number of soldiers firing.
-  let tail
+  let tail,farReflection
+  // Tap the already attenuated and panned shot. One return serves every
+  // distant rifle in the station and follows the existing indoor mix.
+  function distantReturn(){
+    if(!farReflection){
+      farReflection=ctx.createDelay(.5)
+      farReflection.delayTime.value=.274
+      const filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+      filter.type='lowpass';filter.frequency.value=1150;gain.gain.value=.37
+      farReflection.connect(filter).connect(gain).connect(room)
+      echoes.push(farReflection,filter,gain)
+    }
+    return farReflection
+  }
   function stationTail(amount){
     if(!tail&&!amount)return
     if(!tail){
@@ -192,11 +209,12 @@ export function soundscape(ctx){
     }
     return bank.get(kind)
   }
-  function source(kind,loop=false){
+  function source(kind,loop=false,reflect=false){
     const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner(),filter=ctx.createBiquadFilter()
     src.buffer=buffer(kind);src.loop=loop
     filter.type='lowpass'
     src.connect(filter).connect(gain).connect(pan).connect(master)
+    if(reflect)pan.connect(distantReturn())
     const v={src,gain:gain.gain,pan:pan.pan,cut:filter.frequency}
     src.onended=()=>{
       voices.delete(v)
@@ -218,7 +236,7 @@ export function soundscape(ctx){
     if(step&&!near&&voices.size>=12)return
     const path=field&&!near&&(shot||impact||step)&&field.transmission(listener,e,step)
     if(path&&step&&path.gain/(1+d/8)<.055)return
-    const voice=source(kind)
+    const voice=source(kind,false,field&&shot&&!near&&!boom&&d>40)
     voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
     voice.gain.value=near?.61:drop*(boom?.93:impact?.24:.34)

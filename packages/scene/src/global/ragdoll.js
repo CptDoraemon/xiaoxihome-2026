@@ -1,6 +1,7 @@
 import {altitude,ground} from './elevation.js'
 import {floorBelow,slide} from './terrain.js'
 import {clamp} from './config.js'
+import {braceDuration} from './casualty.js'
 
 // Verlet particles and distance constraints live entirely in the local
 // effects object. Neither the revive position nor the hit volume moves.
@@ -40,7 +41,7 @@ function body(a,t,blast){
   return {nodes,links,start:t,clock:t,base,gun:a.slot,yaw:a.yaw+n*.76}
 }
 
-function integrate(r){
+function integrate(r,field){
   for(const p of r.nodes){
     const x=p.x,y=p.y,z=p.z
     p.x+=(x-p.px)*.994;p.y+=(y-p.py)*.994;p.z+=(z-p.pz)*.994-15*dt*dt
@@ -64,9 +65,37 @@ function integrate(r){
   }
   for(const k of [0,1,2,15]){
     const p=r.nodes[k],x=p.x,y=p.y
-    slide(p,p.r,p.z-p.r)
+    if(field)field.slide(p,p.r,p.z-p.r)
+    else slide(p,p.r,p.z-p.r)
     p.px+=p.x-x;p.py+=p.y-y
   }
+}
+
+// Bring the resting body onto one knee before handing it back to the
+// infantry rig. The palms push away from the ground before the hips lift.
+function brace(a,r,t){
+  const u=clamp((t-a.recovery.at)/braceDuration,0,1)
+  const s=Math.sin(a.yaw),c=Math.cos(a.yaw),base=altitude(a)
+  const from=r.from??=r.nodes.map(p=>({x:p.x,y:p.y,z:p.z}))
+  function joint(i,x,y,z,phase=u){
+    const p=r.nodes[i],q=from[i],f=phase*phase*(3-2*phase)
+    p.x=q.x+(a.x+c*x+s*y-q.x)*f
+    p.y=q.y+(a.y-s*x+c*y-q.y)*f
+    p.z=Math.max(ground(p.x,p.y)+p.r,q.z+(base+z-q.z)*f)
+  }
+  joint(0,0,-.08,.47,u*u)
+  joint(1,0,.07,.95)
+  joint(2,0,.13,1.18)
+  for(const k of [3,9]){
+    const side=k===3?-1:1
+    joint(k,side*.214,.07,.93)
+    joint(k+1,side*.31,.21,.64)
+    joint(k+2,side*.24,.43,.55,Math.max(0,(u-.22)/.78))
+    joint(k+3,side*.13,-.08,.47,u*u)
+    joint(k+4,side*.195,.26,side<0?.16:.31)
+    joint(k+5,side*.205,-side*.1,.107)
+  }
+  joint(15,.19,.42,.58,u*u)
 }
 
 export function casualties(){
@@ -76,12 +105,16 @@ export function casualties(){
     if(bodies.size>=9)bodies.delete(bodies.keys().next().value)
     bodies.set(a,body(a,t,blast))
   }
-  function update(t){
+  function update(t,field){
     for(const [a,r] of bodies){
+      if(a.hp&&a.recovery&&t-a.recovery.at<braceDuration&&!a.v){
+        brace(a,r,t)
+        continue
+      }
       if(a.hp||t<r.start||t-r.start>7&&!a.down){bodies.delete(a);continue}
       // Once at rest, the pose stays available without further simulation.
       const end=Math.min(t,r.start+2.45)
-      while(r.clock+dt<=end+1e-7){integrate(r);r.clock+=dt}
+      while(r.clock+dt<=end+1e-7){integrate(r,field);r.clock+=dt}
     }
   }
   return {bodies,fall,update}

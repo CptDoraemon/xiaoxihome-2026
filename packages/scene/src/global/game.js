@@ -6,6 +6,7 @@ import {carrier,rules,kit,classes,clamp,nearest} from './config.js'
 import {available,spawn,kill} from './rules.js'
 import {exitVehicle,deployChute} from './flight.js'
 import {gameKeys,chooseWeapon,playerInput} from './controls.js'
+import {advanceSkip,skipDuration,fatalDuration} from './casualty.js'
 import {start,step,deployments} from './simulation.js'
 import {board,canBoard,guns} from './vehicles.js'
 import {reload} from './combat.js'
@@ -120,6 +121,7 @@ export function openGame(api){
     touchFire=null;bank=tilt=0
   }
   function clear(){
+    give=0
     observer=-1;$('#observer').hidden=true
     flightReview.hidden=true;flightReview.replaceChildren();review=null
     film=photo=orbit=null
@@ -324,6 +326,8 @@ export function openGame(api){
       button.removeAttribute('aria-pressed')
       button.textContent=!base?'Awaiting spawn point':dead?'Redeploy':'Deploy　/　'+wait+'s'
     }
+    if(dead&&m.me.deathReason&&!autoDeploy)$('#brief').textContent=m.me.deathReason+'  ·  '+
+      (!base?'Choose a spawn point':wait?'Click to queue deployment':'Ready to deploy')
   }
   function reset(){
     clear();mode='menu';autoDeploy=false;remaining=rules.deploy;acc=0
@@ -578,6 +582,7 @@ export function openGame(api){
   }
   gameKeys(window,life.signal,()=>mode==='play'||mode==='photo',key,code=>{
     keys.delete(code)
+    if(code==='Space')give=0
     if(code==='KeyV')mouse.free(false)
     if(code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}
   },prefs)
@@ -682,7 +687,8 @@ export function openGame(api){
       const action=$('#touch [data-key="shoot"]'),caption=a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
     }
-    if(a.down&&keys.has('Space')){give+=dt;if(give>1.2)kill(m,a,a.killer)}else give=0
+    give=advanceSkip(give,a.down&&keys.has('Space'),dt)
+    if(give===skipDuration)kill(m,a,a.killer,'Skipped revive')
     const shot=a.fired
     // Integrate scope drift as a difference so the result is frame-rate independent.
     if(!api.reduced?.matches&&zoom&&!a.v&&a.role===3&&!a.slot){
@@ -715,6 +721,13 @@ export function openGame(api){
       mode='result';remaining=rules.result;clear();$('#menu').hidden=true;boardView(true);return
     }
     if(a.dead){
+      // Fatal hits have no rescue window. Show the fall during the already
+      // running respawn countdown. Giving up and bleeding out go straight in.
+      if(mode==='play'&&a.fellAt!=null&&!api.reduced?.matches&&m.t-a.fellAt<fatalDuration){
+        arena.draw(m,false,false,dt)
+        hud($('#hud'),m,false,false,arena.camera,T,0,false,prefs.label)
+        return
+      }
       if(mode!=='dead'){mode='dead';autoDeploy=false;clear();menu()}
       if(autoDeploy&&(metro?!m.metro.choose(base,team,m.me.i):!available(m,team).includes(base))){
         autoDeploy=false;if(film===null&&observer<0)menu()
@@ -735,7 +748,7 @@ export function openGame(api){
     post.tick(m)
     const view=arena.draw(m,third,zoom,dt)
     if(!hint.hidden)hint.classList.toggle('pilot',!!air&&!a.seat)
-    hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom,api.reduced?.matches,prefs.label)
+    hud($('#hud'),m,big&&!a.down,view.third,arena.camera,T,view.zoom,api.reduced?.matches,prefs.label,give)
     if(keys.has('Tab')&&elapsed>.5){boardView(false);elapsed=0}
   }
   maps()

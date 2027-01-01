@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Published 747b9c5, all eight live files matched. Metro P2 and pistol sounds verified locally only. Built game-CjZghfCy.js and metro-BPhqLhuN.js. See plans/global-action.md for deterministic comparisons, full-match check, IAB and audio results. Keep independent Bot research separate. Wait for a new release request before pushing.
+Global Action · Published 48dd5f3. Homepage and seven live scripts matched. Metro P3 and shared casualty animations verified locally, including 0.6 s Space skip and release reset. Isolated production build on 48dd5f3 without parallel Wake Island changes. Rebuild before any combined release. Keep Bot research separate. No new push.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1569,3 +1569,11 @@ Append implementation results, browser observations, test coverage and the next 
 - Metro recon uses carried smoke, squads divert from hot approaches and soldiers steer apart. Medics reserve patients, seek cover and retest exposure just before reviving. Same three seeds for 180 seconds each at 60 Hz reduced near-overlap from 14.29% to 0.88%. Reran one full match of seed 1234 in 26m25s of game time. No balance study.
 - Auditioned four procedural pistol samples dry. Tested actual audio routing, gains, buffer reuse and tap timing. IAB showed M9 ammo 11/15 after four clicks and 60 fps with P95 17 ms in a brief B sample, then zero geometries and textures on exit. No hardware listening comparison or full-match GPU measurement.
 - Built production output and checked lazy imports, Metro scenarios, Conquest, training, operations, 1123 views, 379 releases, 80 muzzle checks, 70 crew controls and Hankou.
+
+## Global Action · Metro P3 and casualty controls, local after 48dd5f3
+
+- Published P2 and pistol sounds first. Verified eight files byte for byte. P3 stays local.
+- Added the fall and recovery poses, first-person glove and weapon movement, fatal reason and a clockwise hold border. Tested 0.6 s at 30, 60 and 144 Hz, key release and direct hits. IAB showed a half-filled border, no leaked keys or page scroll, a named revive and a headshot followed by deployment.
+- Metro lamp shots and blasts trip nearby lighting for eight seconds. Ads and low crates break. Departure boards change with power. Indoor blasts shed ceiling debris. Station calls use captions and optional local speech. Distant gunfire shares one filtered return.
+- Checked both board states, poster damage and radio captions in IAB. Tested the audio graph without a listening test. At 60 Hz the 64-Bot seed 1234 finished in 23m04s with 13 changes of B ownership including captures after neutralization. No balance claim or full-match GPU measurement.
+- Built separately from parallel Wake edits and checked lazy imports, Conquest, training, operations, Hankou, 1127 views and 80 muzzle alignments. Use the combined source for the next build.

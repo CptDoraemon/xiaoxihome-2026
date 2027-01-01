@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {match,spawn,control,available,hurt,revive,kill,leave} from './src/global/rules.js'
+import {advanceSkip,skipDuration,skipFrame,casualtyPose} from './src/global/casualty.js'
 import {carrier,classes,kit,points,rules,dist} from './src/global/config.js'
 import {start as battle,embark,step,deployments} from './src/global/simulation.js'
 import {board,canBoard,drive,destroy,trackFlight,selectMount,guns} from './src/global/vehicles.js'
@@ -82,6 +83,42 @@ for(const o of buildings){
   m.t=3.51
   effects(m,1/60)
   assert.equal(m.items.filter(p=>p.kind==='smoke').length,2)
+}
+{
+  assert.equal(skipDuration,.6)
+  for(const hz of [30,60,144]){
+    let held=0
+    for(let i=1;i<Math.ceil(.6*hz);i++){
+      held=advanceSkip(held,true,1/hz)
+      assert(held<skipDuration)
+    }
+    assert.equal(advanceSkip(held,false,1/hz),0)
+    assert.equal(advanceSkip(held,true,1/hz),skipDuration)
+  }
+  const paths=[],ctx=new Proxy({setLineDash:d=>paths.push(d)},{get:(o,k)=>o[k]||(()=>{})})
+  for(const t of [0,.15,.3,.6])skipFrame(ctx,10,10,180,40,t)
+  assert.deepEqual(paths,[[110,440],[220,440],[440,440]])
+  const m=start(),a=m.me,k=m.units[32]
+  m.t=4;hurt(m,a,k,100)
+  assert.equal(a.down,19)
+  assert.equal(casualtyPose(a,4,false).weight,0)
+  assert.equal(casualtyPose(a,4.5,false).weight,1)
+  assert.equal(casualtyPose(a,4.5,true).roll,0)
+  assert(revive(a,m.units[4],5))
+  assert.equal(casualtyPose(a,5,false).weight,1)
+  assert.equal(casualtyPose(a,5.8,false),undefined)
+  m.t=6;hurt(m,a,k,100,true)
+  assert(!a.down&&a.dead&&a.deathReason==='Headshot')
+  spawn(m,a,m.flags[0])
+  assert(!a.recovery&&!a.deathReason)
+  m.t=16;hurt(m,a,k,100,true,{x:a.x,y:a.y})
+  assert(!a.down&&a.dead&&a.deathReason==='Explosion')
+  spawn(m,a,m.flags[0])
+  m.t=26;hurt(m,a,k,100)
+  m.t+=skipDuration;kill(m,a,k,'Skipped revive')
+  assert(!a.down&&a.dead&&a.fellAt===null&&a.deathReason==='Skipped revive')
+  assert.equal(a.dead,m.t+rules.respawn)
+  console.log('Down, revive, fatal hits and 0.6 s skip progress at 30, 60 and 144 Hz passed')
 }
 // Presentation may move the model and its dropped weapon, never the live
 // soldier or the revive point. End the simulation after the joints settle.
