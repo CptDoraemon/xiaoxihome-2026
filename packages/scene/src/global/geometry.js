@@ -416,6 +416,6 @@ export function frame(parts,o,yaw=o.yaw,base=o.z){
     return (x,y,z,w,l,h,color,turn=0,pitch=0,roll=0)=>
       fn(o.x+x*c+y*s,o.y+y*c-x*s,base+z,w,l,h,color,yaw+turn,pitch,roll)
   }
-  return {box:local(parts.box),hull:local(parts.hull),tube:local(parts.tube),fabric:local(parts.fabric),
+  return {viewerTeam:parts.viewerTeam,box:local(parts.box),hull:local(parts.hull),tube:local(parts.tube),fabric:local(parts.fabric),
     cone:local(parts.cone),oval:local(parts.oval),glow:local(parts.glow),flame:local(parts.flame)}
 }

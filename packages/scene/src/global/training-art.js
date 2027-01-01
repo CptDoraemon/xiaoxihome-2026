@@ -4,6 +4,8 @@ import {altitude,deckHeight} from './elevation.js'
 import {eye} from './ballistics.js'
 import {walls} from './training-cover.js'
 import {overFlightGauges} from './hud.js'
+import {vehicleTeam} from './vehicles.js'
+import {teamColor,friendly,hostile} from './factions.js'
 import {raceTime} from './flight-course.js'
 const {x:X,height:H}=rangeSite
 const steel=0x425563,ink=0x192e39,red=0xc14227,orange=0xff9f36,sand=0xd5ba85,ivory=0xffefce
@@ -225,13 +227,13 @@ export function rangeMap(c,m,w,h,mini){
   if(!mini&&!circuit)text(c,'CARRIER',x(rangeCarrier.x),y(rangeCarrier.y+190),gold,11)
   const q=m.range.sortie
   if(q?.goal)rect(c,x(q.goal.x)-4,y(q.goal.y)-4,8,8,gold)
-  if(q?.sites)for(const s of q.sites)rect(c,x(s.x)-4,y(s.y)-4,8,8,'#ff7755')
+  if(q?.sites)for(const s of q.sites)rect(c,x(s.x)-4,y(s.y)-4,8,8,hostile.hud)
   for(const [dx,dy,width,len] of [[224,405,48,810],[55,308,16,618],[-100,80,140,340]]){
     rect(c,x(X+dx-width/2),y(dy),k*width,k*len,'#344a4c')
   }
-  for(const b of m.range.plates)rect(c,x(b.x)-2,y(b.y)-2,4,4,'#f48351')
+  for(const b of m.range.plates)rect(c,x(b.x)-2,y(b.y)-2,4,4,hostile.hud)
   for(const b of m.vehicles)if(b.hp){
-    rect(c,x(b.x)-3,y(b.y)-3,6,6,b.targetDrone?'#ff6947':mint)
+    rect(c,x(b.x)-3,y(b.y)-3,6,6,teamColor(vehicleTeam(b),m.team))
   }
   if(circuit){
     c.save()
@@ -266,13 +268,13 @@ export function rangeMap(c,m,w,h,mini){
     text(c,'N ↑',w-32,32)
     text(c,'B  Change station       T  Reset',w/2,h-21)
     if(w>720){
-      text(c,circuit?'●   Next gate':'■   Targets',24,72,circuit?gold:'#ff896c',13,'left')
-      text(c,circuit?'●   Cleared':'■   Vehicles',24,94,mint,13,'left')
+      text(c,circuit?'●   Next gate':'■   Targets',24,72,circuit?gold:hostile.hud,13,'left')
+      text(c,circuit?'●   Cleared':'■   Vehicles',24,94,circuit?mint:friendly.hud,13,'left')
     }
   }
   c.save();c.translate(Math.max(7,Math.min(w-7,x(a.x))),Math.max(7,Math.min(h-7,y(a.y))));c.rotate(a.yaw)
   if(mini&&circuit)c.scale(.68,.68)
-  c.beginPath();c.moveTo(0,-9);c.lineTo(-6,6);c.lineTo(6,6);c.fillStyle=gold;c.fill()
+  c.beginPath();c.moveTo(0,-9);c.lineTo(-6,6);c.lineTo(6,6);c.closePath();c.fillStyle=friendly.hud;c.fill();c.strokeStyle='white';c.lineWidth=1.5;c.stroke()
   c.restore()
 }
 function shotGroup(c,report,w,h){
@@ -436,7 +438,7 @@ export function rangeHud(c,m,w,h,camera,T,mini,tracked){
     labels.push({x,y,width})
     if(top-y>24)rect(c,x,y+10,1,top-y-13,'#eef3d994')
     rect(c,x-width*.5,y-10,width,19)
-    text(c,label,x,y,b.lit>m.t?mint:b.plate?ivoryText:gold,12)
+    text(c,label,x,y,b.lit>m.t?mint:b.plate?ivoryText:teamColor(vehicleTeam(b),m.team),12)
   }
   if(lane&&!airOnly&&r.group?.end>m.t)shotGroup(c,r.group,w,h)
 }

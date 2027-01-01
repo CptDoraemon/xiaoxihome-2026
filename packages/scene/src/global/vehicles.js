@@ -4,7 +4,7 @@ import {slide} from './terrain.js'
 import {flyJet,flyHelicopter} from './flight.js'
 import {ground,surface} from './elevation.js'
 import {dispense} from './flares.js'
-// red / blue, crew, respawn, speed, seat weapons
+// Alliance / Horde models, crew, respawn, speed, seat weapons
 export const fleet={
   tank:['M1A2','Type 98',2,60,15,[['Cannon','Coax'],['HMG']]],
   jeep:['HMMWV','NJ2046',4,30,26,[[],['HMG']]],
@@ -49,6 +49,8 @@ export function pads(m){
   }
 }
 export const crew=v=>v.seats.find(Boolean)?.team
+// Occupied vehicles follow their crew, even when captured from another faction.
+export const vehicleTeam=v=>crew(v)??v.model
 export function canBoard(a,v){
   return !a.drop&&v.hp>0&&(!v.air||a.team===v.model)&&(crew(v)??a.team)===a.team
 }

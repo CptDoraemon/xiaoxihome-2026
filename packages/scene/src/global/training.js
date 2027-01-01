@@ -1,5 +1,6 @@
 import {rangeSite as site,dist,bearing,kit,classes} from './config.js'
 import {spawn} from './rules.js'
+import {factions} from './factions.js'
 import {addVehicle,resetVehicle,drive,board} from './vehicles.js'
 import {walk} from './terrain.js'
 import {descend} from './flight.js'
@@ -35,7 +36,7 @@ export function setup(root,selection,deploy,cancel,maps){
     <div id="pads">${stations.map(([id,name,detail])=>`<button data-pad="${id}"><b>${name}</b><span>${detail}</span></button>`).join('')}</div>
     <h3>02　LOADOUT</h3>
     <div class="row" id="loadout">
-      <select aria-label="Equipment side"><option>Red equipment</option><option>Blue equipment</option></select>
+      <select aria-label="Equipment side">${factions.map(name=>'<option>'+name+' equipment</option>').join('')}</select>
       <select aria-label="Training class">${classes.map(c=>'<option>'+c+'</option>').join('')}</select>
       <select aria-label="Engineer launcher"><option>Anti-tank</option><option>Anti-air</option></select>
     </div>

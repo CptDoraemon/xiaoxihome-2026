@@ -1,8 +1,9 @@
 # Global Action
 
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is
-`/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate
-and the renderer's live geometry and texture counts during launch and teardown.
+`/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate,
+the 95th percentile of the most recent 300 animation frame intervals, and the
+renderer’s live geometry and texture counts during launch and teardown.
 Use `?touch` on this page to exercise the touch buttons with a desktop pointer.
 Use `?casualty&touch` on Wake Island and click Down player to simulate a
 held Space press across the downed and respawn screens. The status line
@@ -34,7 +35,7 @@ Reduced motion hides lightning and falling rain and skips the physical fall.
 These fixtures are silent. Play a match for spatial audio.
 
 For a local art review open `/packages/scene/global-art.html`. The review
-cameras use posed troops and vehicles, including a controlled blue airfield to
+cameras use posed troops and vehicles, including a Horde airfield to
 show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and
 Burst for the carrier waterline, elevations, optics and muzzle effects.
 Inspect Type 98, M1A2, Tank sight, HMG, Gunship, Transport, Cockpit, Door gun and Air defense
@@ -64,9 +65,41 @@ devices and AA Off draw directly. Returning to Maps disposes the target.
 
 ## Map selection
 
-Launch Global Action and pick Wake Island for 32 vs 32 Conquest or Training Range
-for solo practice. The picker has no countdown. Escape → Maps releases the current
-world and returns to the picker. Only Training Range loads the practice module.
+The shared faction module assigns ID 0 to Alliance and ID 1 to Horde.
+Keep equipment, spawn points, tickets, AI orders and objective ownership
+indexed by those IDs. Use the selected faction for preview colours and the
+local player's faction during play, spectating and replay. Friendlies appear
+in blue on the left of the HUD, enemies in red on the right. Neutral flags
+are white. Vehicle stripes follow the crew, falling back to the original
+model when empty. The Wake test runner retains its historical JSON keys.
+
+Pick Wake Island for combined arms, Operation Metro for infantry Conquest or
+Training Range for solo practice. The picker has no countdown. Escape → Maps
+releases the current world. Metro and the range each load on selection.
+
+### Operation Metro
+
+One player joins 63 bots on the existing 60 Hz simulation. Alliance starts at
+Offices, Horde at Tunnel. All three flags start neutral. Use the west stairs
+or either escalator between C (Platform) and B (Ticket Hall). Three entrances
+link B and A (Café Street). East Service connects C and A directly. West Alley
+leads from Offices to B. After one team holds B for four minutes, explosives
+can open the striped wall on its north side. At minute nine the station
+switches to emergency lighting for 30 seconds.
+
+Each team starts with 1,200 tickets. Holding two or three flags drains the
+opponent by 10 or 30 tickets per minute. Redeploying costs one ticket. A
+revive is free. At 30 minutes the higher remaining ticket count wins.
+Select HQ, a safe friendly flag or a teammate. Auto Deploy rechecks the site.
+While dead, Spectate opens six fixed views. Press C to cycle and Esc to return.
+
+`metro-data.js` defines the layout, spawn pads and tuning parameters.
+Northing is (150 − s) × 4/3 to preserve the reference sprint times at 8 m/s.
+The floor heights are 3, 9 and 15 m, with a raised gallery on Café Street.
+The match owns its navigation cache, panels, event log and statistics.
+All decisions run locally. The map makes no network calls.
+
+### Training Range
 
 The range opens at the firing line with six plates from 25 to 300 m. The 75 m
 plate moves. Press B to select a class, equipment side, launcher and station.
@@ -99,7 +132,7 @@ a drill, Deploy and choose Start flight when ready.
   A lock alone does no damage. Check the flare cooldown before the second wave.
 - **Dogfight** has a moving enemy fighter with a repeatable flight path and
   return fire. Bring the crosshair onto the small mint lead circle with the
-  cannon, or keep the amber box centred to lock with air-to-air missiles.
+  cannon, or keep the red tracking box centred to lock with air-to-air missiles.
 - **Precision bombing** starts with slot 3 selected. Hold level and release
   on RELEASE NOW. Only the first bomb counts. Land within 20 m to pass.
 - **Carrier landing** starts 660 m from the wires. This exercise uses finer
@@ -140,15 +173,15 @@ for distant shots. Training plates remember the last strike. HIGH and LOW
 show vertical distance from centre. In a vehicle, a small hollow circle shows
 an off-axis cannon or rocket impact in the first-person sight.
 
-Red starts on the northwest carrier. Two RIBs head east to A Village and
+Alliance starts on the northwest carrier. Two RIBs head east to A Village and
 two head south to F Beach. The yellow route on the chart shows your selection.
 Ride with a bot driver (F by default), drive either route or start on deck.
 Press E near the beach to disembark. The four gangways face south.
-Blue starts at D Barracks. Go on foot, ride or drive a jeep to B or C, or take
+Horde starts at D Barracks. Go on foot, ride or drive a jeep to B or C, or take
 the driver's or gunner's seat in the tank going to C. The route appears on the map
 and the player boards before the bot crew. No extra vehicles are spawned.
 A, B, C, E and F start neutral. Capturing a flag starts its 30-second vehicle timer.
-Only blue can activate aircraft at C Airfield. Above the minimap, check the squad
+Only Horde can activate aircraft at C Airfield. Above the minimap, check the squad
 or convoy objective, distance, soldiers inside the circle and pending vehicles.
 
 - WASD moves at 5 m/s. Either Shift sprints at 8 m/s, the same speed as running
@@ -258,6 +291,13 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
 
 Run from the repository root.
 
+- `node packages/scene/check-metro.mjs` checks data, path traversal, capture,
+  tickets, spawn screening, an engineer breaching the wall, resupply, a grenade
+  hitting the roof, emergency power, generated footstep sounds and cameras.
+- `node packages/scene/metro-rounds.mjs 20 60 32 5` simulates 20 matches at
+  60 Hz with 32 bots per team in five workers. Optional arguments five and six
+  specify a JSON output path and first seed (default 1234). The test runner
+  also accepts 16 or 24 per team. The playable mode always uses 32.
 - `node packages/scene/check-training.mjs` checks both sides, every station,
   plate hits, obstruction, resets, aircraft locks, live missiles, reloading,
   cannon heat, weapon switching, the two gate courses, all four air drills,
@@ -280,8 +320,8 @@ Run from the repository root.
 ### Reproducing a round
 
 Positional arguments are seed count, offset from 1234 and Hz. Even offsets use
-an idle red passenger and odd offsets an idle blue defender. The idle soldier
-respawns at the first available site, preferring C. Team 0 is red and 1 is blue.
+an idle Alliance passenger and odd offsets an idle Horde defender. The idle soldier
+respawns at the first available site, preferring C. Team 0 is Alliance and team 1 is Horde.
 `--swap` reverses the assignment. `--paired` runs each seed twice with opposite
 idle slots. `--holdout` uses an independent sequence starting at 827301.
 Each worker runs a complete seeded game. The saved results sort by seed and team.
@@ -293,7 +333,7 @@ node packages/scene/global-rounds.mjs 2 0 60 --holdout --paired --jobs=2
 
 `--out` saves summaries and per-match diagnostics, including losses, peak capture
 counts, ownership changes, squad arrivals and time spent in each phase before
-the first blue sortie. `--trace` also saves one event log per seed, idle side and
+the first Horde sortie. `--trace` also saves one event log per seed, idle side and
 rate. Divide event ticks by Hz for seconds. The trace includes position samples
 every five seconds, orders, arrivals, flag occupancy, crew and pad waits, flight
 events, and causes of vehicle loss. An arrival is the first eligible member of

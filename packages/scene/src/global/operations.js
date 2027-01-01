@@ -13,13 +13,13 @@ export function summary(m){
   ].filter(([ok])=>ok).map(([,name])=>name)
   const stats=[['Longest kill',a.kills?Math.round(r.longest)+' m':'—'],['Kill streak',r.streak],['Assists',r.assists],
     ['Infantry damage',Math.round(r.damage)],['Rounds fired',r.rounds],['Gun accuracy',r.rounds?Math.round(r.hits*100/r.rounds)+'%':'—'],
-    ['Captures',r.captures],['Revives',r.revives],['Vehicles destroyed',r.destroyed]]
+    ['Captures',r.captures],['Revives',r.revives],m.metro?['B longest hold',Math.round(m.metro.stats.longest)+' s']:['Vehicles destroyed',r.destroyed]]
   return '<small>AFTER ACTION REPORT</small><div class="stats">'+stats.map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('')+
     '</div><div class="awards">'+(awards.length?awards.map(n=>'<span>★ '+n+'</span>').join(''):'No medals earned')+'</div>'
 }
 
 export function locate(view,w,h,x,y){
-  const s=mapScale(w,h,view.zoom)
+  const s=(view.scale||mapScale)(w,h,view.zoom)
   return {x:view.x+(x-w/2)/s,y:view.y-(y-h/2+9)/s}
 }
 export function magnify(view,w,h,x,y,ratio){
@@ -62,16 +62,21 @@ export function commandPost($,on,prefs,close){
     m=match
     if(prefs.radio==='Local voice')window.speechSynthesis?.getVoices()
     view={x:center?m.me.x:-125,y:center?m.me.y:98,zoom:center?3:1,pin:{x:m.me.x,y:m.me.y}}
+    if(m.metro){
+      view.scale=m.metro.scale
+      if(!center){view.x=m.metro.x;view.y=0}
+    }
     panel.hidden=false
     draw()
   }
   function hide(){panel.hidden=status.hidden=true;drag=m=null}
   function draw(){
     if(!m||panel.hidden)return
-    view.x=clamp(view.x,-1200,1200);view.y=clamp(view.y,-1200,1200)
+    const cx=m.metro?.x??0,w=m.metro?45:1200,h=m.metro?200:1200
+    view.x=clamp(view.x,cx-w,cx+w);view.y=clamp(view.y,-h,h)
     chart(canvas,m,m.team,null,null,view)
     $('#scale').textContent=view.zoom.toFixed(1)+'×'
-    $('#coords').textContent='E '+Math.round(view.pin.x)+'   N '+Math.round(view.pin.y)+'   /   '+Math.round(dist(m.me,view.pin))+' m'
+    $('#coords').textContent='E '+Math.round(view.pin.x-cx)+'   N '+Math.round(view.pin.y)+'   /   '+Math.round(dist(m.me,view.pin))+' m'
   }
   function zoom(k,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
     magnify(view,canvas.clientWidth,canvas.clientHeight,x,y,k);draw()
@@ -90,14 +95,15 @@ export function commandPost($,on,prefs,close){
     if(e.pointerId!==drag?.id)return
     const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y
     if(Math.hypot(dx,dy)<5&&!drag.moved)return
-    const s=mapScale(canvas.clientWidth,canvas.clientHeight,view.zoom)
+    const s=(view.scale||mapScale)(canvas.clientWidth,canvas.clientHeight,view.zoom)
     drag.moved=true;view.x=drag.cx-dx/s;view.y=drag.cy+dy/s
   })
   on(canvas,'pointerup',e=>{
     if(e.pointerId!==drag?.id)return
     if(!drag.moved){
       const p=locate(view,canvas.clientWidth,canvas.clientHeight,e.offsetX,e.offsetY)
-      view.pin={x:clamp(p.x,-1200,1200),y:clamp(p.y,-1200,1200)}
+      const cx=m.metro?.x??0,w=m.metro?45:1200,h=m.metro?200:1200
+      view.pin={x:clamp(p.x,cx-w,cx+w),y:clamp(p.y,-h,h)}
     }
     drag=null;draw()
   })

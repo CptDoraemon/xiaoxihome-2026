@@ -9,7 +9,8 @@ import {gameKeys,chooseWeapon,playerInput} from './controls.js'
 import {start,step,deployments} from './simulation.js'
 import {board,canBoard,guns} from './vehicles.js'
 import {reload} from './combat.js'
-import {chart,hud,side} from './hud.js'
+import {chart,hud} from './hud.js'
+import {factions,teamColor,friendly} from './factions.js'
 import {world} from './world.js'
 import {altitude} from './elevation.js'
 import {mouseLook,mouseButtons} from './mouse.js'
@@ -19,6 +20,7 @@ import {commandPost,report,summary} from './operations.js'
 
 const help='WASD Move / drive · Mouse Aim · LMB Fire / use · Hold RMB Aim / zoom · 1–7 Gear / weapons · R Reload · Shift Sprint · Space Jump / vehicle fire · Ctrl Crouch · Z Prone · E Enter / exit · F1–F6 Seat · C Camera · X Flares / C4 · Q Spot · M Map · Tab Scores · Esc Pause'
 const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · LMB / Space Fire · Hold RMB Zoom · X Flares · R Reload rockets · N Cockpit display · C View · E Bail out · Space Open parachute · WASD Steer'
+const infantryHelp='WASD Move · Mouse Aim · LMB Fire / use · Hold RMB Aim · 1–7 Gear · R Reload · Shift Sprint · Space Jump · Ctrl Crouch · Z Prone · X C4 · Q Spot · M Map · Y Squad radio · Tab Scores · Esc Pause'
 export function openGame(api){
   const {shadow,T,quit}=api
   const life=new AbortController()
@@ -35,9 +37,10 @@ export function openGame(api){
       <div id="layout">
         <div id="chart"><canvas></canvas><div id="caption"><small>PACIFIC　/　01</small><b>Wake Island</b>Conquest　·　32 vs 32</div></div>
         <aside>
-          <div><h3>01　FACTION</h3><div class="row" id="teams"><button>RED / Attack</button><button>BLUE / Defend</button></div></div>
+          <div><h3>01　FACTION</h3><div class="row" id="teams"><button></button><button></button></div></div>
           <div><h3>02　SPAWN POINT</h3><div id="sites"></div>
             <select id="ride" aria-label="Deployment vehicle"></select>
+            <select id="mate" aria-label="Deploy on teammate" hidden></select>
           </div>
           <div><h3>03　CLASS</h3><div id="roles"></div><div id="aa" class="row"><button>Anti-tank</button><button>Anti-air</button></div><div id="kit"></div></div>
           <div id="launch"><h3 id="brief"></h3><button class="primary" id="deploy">Deploy</button></div>
@@ -46,6 +49,7 @@ export function openGame(api){
       <footer><span>${help}</span></footer>
       <button id="watch" hidden>Watch killcam</button>
     </section>
+    <section id="observer" hidden><strong></strong><button id="nextCam">Next camera</button><button id="exitCam">Back</button></section>
     <section id="setup" hidden></section>
     <section id="modal" role="dialog" aria-labelledby="paused" hidden>
       <header><div><small id="pauseMap"></small><h2 id="paused">Paused</h2></div><button class="primary" id="resume">Resume</button></header>
@@ -82,11 +86,15 @@ export function openGame(api){
     <section id="photo" hidden><small>PHOTO MODE</small><span></span><button id="resetCam">Reset</button><button id="snapshot">Save PNG</button><button id="stopPhoto">Resume</button></section>
   </main>`
   const $=q=>shadow.querySelector(q),screen=$('#screen'),touch=api.touch||matchMedia('(pointer:coarse)').matches
+  $('main').style.setProperty('--friendly',friendly.hud)
   const prefs=preferences($,api.renderer,api.antialias,touch)
   let team=0,role=0,aa=false,level=1,base=carrier,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0,autoDeploy=false
-  let training,selection,review
+  let training,selection,review,metro,observer=-1
+  const observe=document.createElement('button')
+  observe.id='observe';observe.textContent='Spectate';observe.hidden=true
+  $('#chart').append(observe)
   const flightReview=$('#flightReview')
   let history,film=null,photo,orbit
   const post=commandPost($,on,prefs.prefs,closeMap)
@@ -111,6 +119,7 @@ export function openGame(api){
     touchFire=null;bank=tilt=0
   }
   function clear(){
+    observer=-1;$('#observer').hidden=true
     flightReview.hidden=true;flightReview.replaceChildren();review=null
     film=photo=orbit=null
     $('#film').hidden=$('#photo').hidden=true
@@ -139,7 +148,7 @@ export function openGame(api){
     mode='maps';autoDeploy=false;clear()
     history=null
     arena?.dispose();arena=null
-    m=training=selection=null
+    m=training=selection=metro=null
     $('#setup').replaceChildren()
     $('#menu').hidden=$('#modal').hidden=$('#setup').hidden=true
     $('#maps').hidden=false
@@ -195,6 +204,20 @@ export function openGame(api){
     $('#maps').hidden=true
     reset()
   }
+  $('#metro').onclick=async()=>{
+    if(mode!=='maps')return
+    mode='loading';$('#mapStatus').textContent='Loading Operation Metro…'
+    try{
+      const module=await import('./metro.js')
+      if(life.signal.aborted||mode!=='loading')return
+      metro=module
+      $('#maps').hidden=true;reset()
+    }catch(error){
+      if(life.signal.aborted)return
+      console.warn('Operation Metro',error)
+      maps();$('#mapStatus').textContent='Could not load Operation Metro. Select a map to retry.'
+    }
+  }
   $('#range').onclick=async()=>{
     if(mode!=='maps')return
     mode='loading';$('#mapStatus').textContent='Loading training range…'
@@ -222,36 +245,54 @@ export function openGame(api){
   $('#roles').innerHTML=classes.map(name=>'<button>'+name+'</button>').join('')
   function menu(){
     const dead=mode==='dead'
+    observe.hidden=!dead||!metro
     $('#watch').hidden=!dead||!history?.duration()
     $('#menu').hidden=false
     $('#menu select').disabled=dead
     buttons('#teams',team,i=>{
       team=i;base=available(m,team)[0]
     })
-    for(const b of $('#teams').children)b.disabled=dead
+    for(const [i,b] of Array.from($('#teams').children).entries()){
+      b.disabled=dead
+      b.setAttribute('aria-pressed',String(i===team))
+      b.style.setProperty('--faction',teamColor(i,team))
+    }
     buttons('#roles',role,i=>role=i)
-    $('#aa').hidden=role!==1
+    $('#aa').hidden=!!metro||role!==1
     buttons('#aa',Number(aa),i=>aa=!!i)
     $('#kit').textContent=kit(team,role,aa).map((w,i)=>w?(i+1)+' '+w.name.replaceAll(' ',' '):'').filter(Boolean).join('　')
     const options=available(m,team)
-    if(!options.includes(base)){autoDeploy=false;base=options[0]}
+    if(!options.includes(base)){autoDeploy=false;base=metro&&dead?null:options[0]}
     const rideMenu=$('#ride')
-    rideMenu.hidden=dead
+    rideMenu.hidden=dead||!!metro
+    const mates=$('#mate')
+    mates.hidden=!metro||!dead
+    if(!mates.hidden){
+      const units=options.filter(p=>p.unit)
+      const stamp=units.map(p=>p.unit.i).join(',')
+      if(mates.dataset.stamp!==stamp){
+        mates.dataset.stamp=stamp
+        mates.replaceChildren(new Option(units.length?'Deploy on teammate…':'No safe teammates',''),
+          ...units.map(p=>new Option(p.name+'  ·  '+classes[p.unit.role],p.unit.i)))
+      }
+      mates.value=base?.unit?.i??''
+      mates.onchange=()=>{base=units.find(p=>String(p.unit.i)===mates.value)||options[0];menu()}
+    }
     if(rideMenu.dataset.team!==String(team)){
       rideMenu.dataset.team=team
       rideMenu.replaceChildren(...deployments[team].map(o=>new Option(o.label,o.id)))
     }
-    const all=[carrier,...m.flags]
-    const markup=all.map(p=>'<button '+(options.includes(p)?'':'disabled')+' class="'+(p===base?'active':'')+'">'+p.id+' '+p.name+(options.includes(p)?'':p.owner===null?' · Neutral':p.owner!==team?' · Locked':' · Contested')+'</button>').join('')
+    const all=[metro?m.metro.bases[team]:carrier,...m.flags]
+    const markup=all.map(p=>'<button style="--faction:'+teamColor(p.hq?p.team:p.owner,team)+'" '+(options.includes(p)?'':'disabled')+' class="'+(p===base?'active':'')+'">'+p.id+' '+p.name+(options.includes(p)?'':p.owner===null?' · Neutral':p.owner!==team?' · Locked':' · Contested')+'</button>').join('')
     if($('#sites').dataset.stamp!==markup){
       $('#sites').dataset.stamp=markup;$('#sites').innerHTML=markup
       Array.from($('#sites').children).forEach((b,i)=>b.onclick=()=>{base=all[i];menu()})
     }
-    const choice=dead?null:deployments[team].find(o=>o.id===rideMenu.value)
+    const choice=dead||metro?null:deployments[team].find(o=>o.id===rideMenu.value)
     hits=chart($('#chart canvas'),m,team,base,choice?.route)
     const wait=dead?Math.max(0,Math.ceil(m.me.dead-m.t)):Math.ceil(remaining)
     const ride=choice?.id
-    $('#menu footer span').textContent=['jet','gunship','lift'].includes(ride)?flightHelp:help
+    $('#menu footer span').textContent=metro?infantryHelp:['jet','gunship','lift'].includes(ride)?flightHelp:help
     $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · LMB / Space fire · RMB zoom':
       ['lift','gunship'].includes(ride)?'W / S climb / descend · ↑ Forward · ↓ Reverse · ← / → Strafe':
       choice?.seat===0?'WASD to drive · E to exit':
@@ -259,6 +300,11 @@ export function openGame(api){
       choice?.type?'Your seat is reserved · E to exit':
       team?(m.flags[2].owner===1?'Hold the airfield. Defend the island.':'Capture C to launch aircraft.'):'Land on the island. Capture the flags.'
     const button=$('#deploy')
+    if(metro){
+      $('#brief').textContent=!base?'Spawn unsafe. Choose another position.':
+        dead?'Deploy at '+base.name:'Hold two flags. Use East Service to bypass B.'
+      for(const [i,b] of Array.from($('#sites').children).entries())if(all[i].owner===team&&b.disabled&&!all[i].count[1-team])b.textContent=all[i].id+' · Unsafe'
+    }
     button.disabled=!base
     if(dead&&wait&&base){
       button.setAttribute('aria-pressed',String(autoDeploy))
@@ -271,7 +317,16 @@ export function openGame(api){
   }
   function reset(){
     clear();mode='menu';autoDeploy=false;remaining=rules.deploy;acc=0
-    m=start(team,role,aa,level)
+    arena?.dispose();arena=null
+    if(metro)aa=false
+    $('#menu').classList.toggle('urban',!!metro)
+    $('#menu h2 span').textContent=metro?'CONQUEST　/　02':'CONQUEST　/　01'
+    $('#caption').innerHTML=metro?'<small>TRANSIT　/　02</small><b>Operation Metro</b>Infantry　·　32 vs 32':'<small>PACIFIC　/　01</small><b>Wake Island</b>Conquest　·　32 vs 32'
+    $('#sites').dataset.stamp='';delete $('#mate').dataset.stamp
+    m=(metro?.start||start)(team,role,aa,level)
+    Array.from($('#teams').children).forEach((b,i)=>{
+      b.textContent=factions[i]+' / '+(m.metro?.bases[i].name??(i?'Defend':'Attack'))
+    })
     base=available(m,team)[0]
     $('main').classList.remove('live');menu()
   }
@@ -284,22 +339,31 @@ export function openGame(api){
     if(!base||!['menu','dead'].includes(mode))return
     if(mode==='menu'){
       level=$('#menu select').selectedIndex
-      m=start(team,role,aa,level,base,Math.random,$('#ride').value)
+      m=metro?metro.start(team,role,false,level):start(team,role,aa,level,base,Math.random,$('#ride').value)
+      if(metro){
+        // The preview and the live match each own their own spawn objects.
+        base=m.metro.bases[team]
+        $('#sites').dataset.stamp=''
+      }
       m.report=report()
       history=recorder(m)
     }else{
-      if(!available(m,team).includes(base)||m.me.dead>m.t)return
-      m.role=role;m.aa=aa;spawn(m,m.me,base)
+      if(!available(m,team).includes(base)||m.me.dead>m.t){menu();return}
+      m.role=role;m.aa=aa
+      if(metro){if(!m.metro.deploy(m.me,base)){menu();return}}
+      else spawn(m,m.me,base)
       history?.reset()
     }
     begin(manual)
   }
   function begin(manual){
+    observer=-1;$('#observer').hidden=true
     film=null;$('#film').hidden=true
     history?.record()
-    arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},training?.terrain)
+    arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},training?.terrain||m.metro?.terrain)
     arena.setAntialias(prefs.antialias())
     $('#touch [data-key="KeyB"]').hidden=!training
+    $('#touch [data-key="KeyE"]').hidden=!!metro
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
@@ -328,8 +392,9 @@ export function openGame(api){
     if(!['menu','play','dead'].includes(mode))return
     $('#takePhoto').hidden=mode!=='play'||!m.me.hp
     prefs.show()
-    $('#pauseMap').textContent=training?'TRAINING RANGE':'WAKE ISLAND'
-    $('#pauseHelp').textContent=training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
+    $('#pauseMap').textContent=training?'TRAINING RANGE':metro?'OPERATION METRO':'WAKE ISLAND'
+    $('#pauseHelp').textContent=metro?infantryHelp:training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
+    $('#pauseHelp').nextElementSibling.hidden=!!metro
     previous=mode;mode='pause';clear();$('#modal').hidden=false
     $('#resume').focus({preventScroll:true})
   }
@@ -385,6 +450,13 @@ export function openGame(api){
     film=0;$('#menu').hidden=true;$('#film').hidden=false
     $('#stopFilm').focus({preventScroll:true})
   }
+  observe.onclick=()=>{
+    if(!metro||mode!=='dead')return
+    observer=0;$('#menu').hidden=true;$('#observer').hidden=false
+    $('#nextCam').focus({preventScroll:true})
+  }
+  $('#nextCam').onclick=()=>observer=(observer+1)%m.metro.cameras.length
+  $('#exitCam').onclick=()=>{observer=-1;$('#observer').hidden=true;menu()}
   function endFilm(){film=null;$('#film').hidden=true;menu()}
   $('#stopFilm').onclick=endFilm
   function replay(dt){
@@ -392,6 +464,7 @@ export function openGame(api){
     if(!clip||film>duration+.68){endFilm();return}
     arena.draw(clip.match,true,false,dt,clip.camera)
     $('#film strong').textContent=clip.name+'  /  '+clip.range+' m'
+    $('#film strong').style.color=teamColor(clip.team,m.team)
     const wait=Math.max(0,Math.ceil(m.me.dead-m.t))
     $('#film span').textContent=wait?(autoDeploy?'Auto Deploy · ':'Respawn · ')+wait+'s':'Ready'
     $('#film progress').value=Math.min(1,film/duration)
@@ -400,15 +473,20 @@ export function openGame(api){
   function boardView(end){
     if(m.range){big=true;return}
     $('#board').hidden=false
-    $('#board h2').textContent=end?(m.winner===team?'Victory':'Defeat'):'Scoreboard'
+    $('#board h2').textContent=end?(m.winner===2?'Draw':m.winner===team?'Victory':'Defeat'):'Scoreboard'
     $('#board p').textContent='Score '+m.me.score+'　Kills '+m.me.kills+'　Deaths '+m.me.deaths
     $('#report').hidden=!end
     if(end){$('#report').innerHTML=summary(m);$('#board').scrollTop=0}
-    $('#lists').innerHTML=[0,1].map(t=>'<section><h3 style="color:'+side(t)+'">'+(t?'BLUE':'RED')+'　Kills / Deaths　Score</h3>'+
+    $('#lists').innerHTML=[team,1-team].map(t=>'<section><h3 style="color:'+teamColor(t,team)+'">'+factions[t]+'　Kills / Deaths　Score</h3>'+
       m.units.filter(b=>b.team===t).sort((a,b)=>b.score-a.score).map(b=>'<div><span>'+(b.human?'<b>You</b>':b.name)+'</span><span>'+b.kills+' / '+b.deaths+'</span><span>'+b.score+'</span></div>').join('')+'</section>').join('')
     $('#restart').hidden=$('#back').hidden=$('#endMaps').hidden=!end
   }
   function key(k){
+    if(observer>=0){
+      if(k==='Escape')$('#exitCam').click()
+      if(k==='KeyC')$('#nextCam').click()
+      return
+    }
     if(mode==='review'||mode==='briefing'){
       if(k==='Escape'||k==='KeyB')stations()
       else if(mode==='review'&&k==='KeyT')refill()
@@ -605,7 +683,8 @@ export function openGame(api){
     while(acc>=tickSeconds){
       if(training)training.step(m,tickSeconds,input)
       else{
-        step(m,tickSeconds,input)
+        if(metro)metro.step(m,tickSeconds,input)
+        else step(m,tickSeconds,input)
         history?.record()
       }
       if(m.range?.reset){refill();return}
@@ -625,9 +704,15 @@ export function openGame(api){
     }
     if(a.dead){
       if(mode!=='dead'){mode='dead';autoDeploy=false;clear();menu()}
-      if(autoDeploy&&!available(m,team).includes(base)){autoDeploy=false;if(film===null)menu()}
+      if(autoDeploy&&(metro?!m.metro.choose(base,team,m.me.i):!available(m,team).includes(base))){
+        autoDeploy=false;if(film===null&&observer<0)menu()
+      }
       else if(autoDeploy&&m.t>=a.dead)deploy(false)
-      else if(film!==null)replay(dt)
+      else if(observer>=0){
+        const cam=m.metro.cameras[observer]
+        arena.draw(m,true,false,dt,cam)
+        $('#observer strong').textContent=cam.name
+      }else if(film!==null)replay(dt)
       else if(elapsed>.2){elapsed=0;menu()}
       return
     }

@@ -14,7 +14,10 @@ export function gameKeys(target,signal,playing,press,release,prefs){
     const code=prefs?.logical(e.code)??e.code
     if(!e.repeat)owned.delete(code)
     if(playing()&&/^(Key|Digit|Arrow|Tab|Space|Control|Shift|F[1-6]$)/.test(code))owned.add(code)
-    if(owned.has(code)||e.code==='Space'&&!/^(BUTTON|SELECT|INPUT|SUMMARY)$/.test(e.composedPath()[0]?.tagName))consume(e)
+    // A skip can start or repeat while focus is between two menu controls.
+    // Keep the corresponding release even if a spectator button takes focus.
+    if(e.code==='Space'&&!/^(BUTTON|SELECT|INPUT|SUMMARY)$/.test(e.composedPath()[0]?.tagName))owned.add(code)
+    if(owned.has(code))consume(e)
     if(!e.repeat)press(code)
   },opts)
   target.addEventListener('keyup',e=>{

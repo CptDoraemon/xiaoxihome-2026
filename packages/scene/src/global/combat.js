@@ -35,9 +35,10 @@ function blast(m,p,contact=p){
   if(kind==='smoke'){m.items.push({...p,h:9,r:7,end:m.t+12});return}
   const [damage,lethal,r]=blasts[kind]||[0,0,4]
   m.range?.explosion(m,contact,r)
+  if(m.metro&&damage)m.metro.blast(p,r)
   for(const b of m.units)if(b.hp&&!b.v){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
-    if(d<r&&damage)hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
+    if(d<r&&damage&&(!m.metro||m.metro.clip(p,b,p.z+.15,eye(b))===1))hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
   }
   for(const v of m.vehicles)if(v.hp&&Math.hypot(dist(p,v),p.z-altitude(v))<Math.max(4,r*.65))armor(m,v,a,kind)
   m.items.push({kind:'flash',x:p.x,y:p.y,z:p.z,r,end:m.t+.32})
@@ -75,7 +76,7 @@ export function aim(m,a,onlyAir=false,range=450,path,lead=false){
     const along=dx*sx+dy*sy
     if(along<0||along>range||Math.abs(dx*sy-dy*sx)>r)return
     const end=start+along*(rise-fall*along),z=end-altitude(b)
-    if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.range))return
+    if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.range||m.metro))return
     range=along;target={b,z,d:along}
   }
   if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
@@ -222,6 +223,7 @@ export function act(m,a,input,dt){
   }
   if(!line)return
   traceShot(m,a,line)
+  if(m.metro&&line.contact.o?.breakable)m.metro.hit(line.contact.o)
   const hit=line.hit
   if(!hit)return
   const {b,d,z:h}=hit
@@ -259,7 +261,13 @@ export function effects(m,dt){
     p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*(p.vz-.5*dt*p.g);p.vz-=dt*p.g
     // Thrown grenades keep their fuse. Drop at a wall or rest on the
     // first horizontal surface, including a roof or a window sill.
-    if(p.thrown&&!m.range&&(p.vx||p.vy||p.vz)){
+    if(p.thrown&&m.metro){
+      const u=m.metro.clip(old,p,old.z,p.z)
+      if(u<1){
+        p.x=old.x+(p.x-old.x)*u*.96;p.y=old.y+(p.y-old.y)*u*.96;p.z=old.z+(p.z-old.z)*u*.96
+        p.vx=p.vy=0;p.vz=Math.min(p.vz,0)
+      }
+    }else if(p.thrown&&!m.range&&(p.vx||p.vy||p.vz)){
       const dx=p.x-old.x,dy=p.y-old.y,dz=p.z-old.z
       let end=1
       for(const o of buildings){
@@ -301,7 +309,13 @@ export function effects(m,dt){
         if(m.t>=p.mag)for(const w of b.ammo.slice(0,2))if(w.reserve<w.max*(w.gun[8]-1)){
           w.reserve+=w.max;if(a!==b)a.score+=20;break
         }
-        if(m.t>=p.extra)for(const w of b.ammo.slice(2,5))if(w&&w.left<w.max){w.left++;break}
+        if(m.t>=p.extra)for(const w of b.ammo.slice(2,5))if(w&&w.left<w.max){
+          if(m.metro&&w===b.ammo[3]){
+            if(!m.metro.canRefill(b))continue
+            b.lastGrenade=m.t
+          }
+          w.left++;break
+        }
       }
     }
     if(m.t>=p.mag)p.mag=m.t+3

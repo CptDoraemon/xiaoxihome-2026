@@ -2,9 +2,8 @@ import {flash} from './flash.js'
 import {clamp,launcherPhase,rules} from './config.js'
 import {altitude,ground} from './elevation.js'
 
-export const teams=[0xff5c42,0x328efe]
+import {teamStyle} from './factions.js'
 const boot=0x202c30,gun=0x29343c,steel=0x62747a,strap=0x393e35,khaki=0xa79c79
-const cloth=[0xbf9c6c,0x557f98],armor=[0x746645,0x394f61],trim=[0xa79365,0x658292]
 const sides=[-1,1],half=Math.PI/2
 const blend=(a,b,u)=>a+(b-a)*u
 const sat=x=>clamp(x,0,1)
@@ -13,8 +12,9 @@ const ease=x=>sat(x)**2*(3-2*sat(x))
 // Shared by the landing crew, parachutists and troops on foot. Coordinates
 // are relative to the pelvis, so packs and webbing turn with the torso.
 function jacket(p,a,near,x,y,z){
+  const style=teamStyle(a.team,p.viewerTeam)
   const {box,hull,fabric}=p
-  const uniform=cloth[a.team],vest=armor[a.team],edge=trim[a.team]
+  const uniform=style.cloth,vest=style.vest,edge=style.trim
   fabric(x,y,z+.25,.472,.346,.523,uniform)
   hull(x,y,z+.274,.471,.367,.411,vest)
   fabric(x,y+.023,z+.532,.226,.221,.207,vest)
@@ -23,7 +23,7 @@ function jacket(p,a,near,x,y,z){
   const pack=a.role===2?.219:a.role===3?.105:.16
   hull(x,y-.187-pack*.36,z+.267,.369,pack,.407,vest)
   box(x,y-.187-pack*.83,z+.323,.317,.062,.205,edge)
-  box(x,y-.2-pack*.94,z+.327,.207,.041,.055,teams[a.team])
+  box(x,y-.2-pack*.94,z+.327,.207,.041,.055,style.paint)
   for(const s of sides){
     box(x+s*.139,y-.2-pack*.81,z+.239,.031,.068,.349,strap)
     box(x+s*.139,y-.2-pack*.88,z+.208,.046,.067,.046,khaki)
@@ -38,7 +38,7 @@ function jacket(p,a,near,x,y,z){
     box(x+j*.113,y+.26,z+.236,.094,.015,.03,vest)
   }
   box(x,y+.177,z+.379,.192,.042,.066,gun)
-  box(x,y+.203,z+.379,.129,.017,.026,teams[a.team])
+  box(x,y+.203,z+.379,.129,.017,.026,style.paint)
   if(a.role===0){
     box(x,y-.23-pack,z+.165,.119,.026,.034,0xffefdc)
     box(x,y-.23-pack,z+.165,.034,.026,.117,0xffefdc)
@@ -55,7 +55,8 @@ function jacket(p,a,near,x,y,z){
   }
 }
 function helmet(p,a,near,x,y,z){
-  const {box,oval}=p,vest=armor[a.team],edge=trim[a.team]
+  const style=teamStyle(a.team,p.viewerTeam)
+  const {box,oval}=p,vest=style.vest,edge=style.trim
   oval(x,y,z,.272,.292,.329,a.i%3?0xb98055:0x915e42)
   oval(x,y-.006,z+.12,.359,.389,.239,vest)
   box(x,y+.134,z+.043,.289,.078,.089,boot)
@@ -79,6 +80,7 @@ function helmet(p,a,near,x,y,z){
 
 // Vehicle seats and the harness supply their own lower body and weapon.
 export function soldier(p,a,near,x,y,z,weapon){
+  const style=teamStyle(a.team,p.viewerTeam)
   const hip=z+.52
   jacket(p,a,near,x,y,hip)
   helmet(p,a,near,x,y+.047,hip+.716)
@@ -89,9 +91,9 @@ export function soldier(p,a,near,x,y,z,weapon){
     const wy=weapon?y+reach*Math.cos(weapon.pitch):y+.527
     const wz=weapon?weapon.height+reach*Math.sin(weapon.pitch)-.073:hip+.221
     const ex=x+s*.29,ey=y+.125,ez=hip+.306
-    limb(p.fabric,x+s*.208,y,hip+.472,ex,ey,ez,.17,cloth[a.team])
-    p.box(x+s*.248,y+.061,hip+.388,.174,.192,.058,teams[a.team],0,.53)
-    limb(p.fabric,ex,ey,ez,wx,wy,wz,.132,cloth[a.team])
+    limb(p.fabric,x+s*.208,y,hip+.472,ex,ey,ez,.17,style.cloth)
+    p.box(x+s*.248,y+.061,hip+.388,.174,.192,.058,style.paint,0,.53)
+    limb(p.fabric,ex,ey,ez,wx,wy,wz,.132,style.cloth)
     if(near)p.oval(wx,wy,wz,.125,.154,.118,boot)
   }
 }
@@ -105,6 +107,7 @@ function limb(draw,x,y,z,u,v,h,width,color,depth=width){
 }
 
 function legs(p,a,q,near,hipY,hipZ,flat,fall){
+  const style=teamStyle(a.team,p.viewerTeam)
   const {fabric,box,hull}=p
   const {f,r,phase,low,sprint}=q
   const moving=Math.min(1,Math.hypot(f,r)),air=sat(-q.contact*4)*(1-flat)
@@ -123,20 +126,21 @@ function legs(p,a,q,near,hipY,hipZ,flat,fall){
     const kneeX=blend((s*.126+footX)*.5+s*low*.054,s*(.23+.18*raise*moving),flat)
     const kneeY=(hipY+footY)*.5+lift*(1-flat)
     const kneeZ=blend((hipZ+ankle)*.51+air*.118,.125+slope*.47,flat)
-    limb(fabric,s*.111,hipY,hipZ,kneeX,kneeY,kneeZ,.202,cloth[a.team],.223)
-    limb(fabric,kneeX,kneeY,kneeZ,footX,footY,ankle,.157,cloth[a.team],.177)
+    limb(fabric,s*.111,hipY,hipZ,kneeX,kneeY,kneeZ,.202,style.cloth,.223)
+    limb(fabric,kneeX,kneeY,kneeZ,footX,footY,ankle,.157,style.cloth,.177)
     const pitch=-.55*moving*raise-.67*flat
     hull(footX,footY+.042,ankle-.012,.16,.286,.162,boot,s*.07,pitch)
     if(!near)continue
     box(footX,footY+.043,ankle-.081,.165,.295,.048,0x141e24,s*.07,pitch)
     box(footX,footY,ankle+.048,.163,.178,.085,strap)
-    hull(kneeX,kneeY+.076*(1-flat),kneeZ-.031*flat,.152,.123,.174,armor[a.team],0,-flat)
+    hull(kneeX,kneeY+.076*(1-flat),kneeZ-.031*flat,.152,.123,.174,style.vest,0,-flat)
     box(kneeX,kneeY+.139*(1-flat),kneeZ-.076*flat,.096,.039,.088,strap,0,-flat)
-    box((s*.111+kneeX)/2+s*.091,(hipY+kneeY)/2,(hipZ+kneeZ)/2,.065,.127,.16,trim[a.team],0,-flat)
+    box((s*.111+kneeX)/2+s*.091,(hipY+kneeY)/2,(hipZ+kneeZ)/2,.065,.127,.16,style.trim,0,-flat)
   }
 }
 
 function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
+  const style=teamStyle(a.team,p.viewerTeam)
   const {box,tube,oval}=p,slot=a.slot,launcher=slot===2&&a.role===1
   const pistol=slot===1,tool=slot>2,long=slot===0&&a.role===3
   const age=a.firedSlot!=null&&a.firedSlot!==slot?Infinity:t-a.fired
@@ -159,11 +163,11 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
     const wx=gx+forward*sn+across*cs,wy=gy+forward*cs-across*sn,wz=gz+f*s+dz*c
     const ex=k*(.299+.079*flat)+wx*.25,ey=blend(sy,wy,support?.55:.19)-.071*(1-flat)
     const ez=Math.max(.097,(sz+wz)*.5-.235-.047*flat)
-    limb(p.fabric,k*.204,sy,sz,ex,ey,ez,.168,cloth[a.team])
-    limb(p.fabric,ex,ey,ez,wx,wy,wz,.135,cloth[a.team])
-    box((k*.204+ex)/2,(sy+ey)/2,(sz+ez)/2,.181,.177,.064,teams[a.team],0,.26)
+    limb(p.fabric,k*.204,sy,sz,ex,ey,ez,.168,style.cloth)
+    limb(p.fabric,ex,ey,ez,wx,wy,wz,.135,style.cloth)
+    box((k*.204+ex)/2,(sy+ey)/2,(sz+ez)/2,.181,.177,.064,style.paint,0,.26)
     if(near){
-      oval(ex,ey,ez,.151,.162,.156,armor[a.team])
+      oval(ex,ey,ez,.151,.162,.156,style.vest)
       oval(wx,wy,wz,.122,.153,.135,boot,yaw,pitch)
       for(let j=-1;j<=1;j++)box(wx-.032,wy+j*.033,wz-.017,.091,.027,.061,strap,yaw,pitch)
     }
@@ -172,7 +176,7 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
     if(tool){
       if(slot===6)box(0,.52,0,.029,.338,.047,steel)
       else if(slot===5&&a.role===3)for(const k of sides)tube(k*.069,.36,.035,.106,.106,.225,boot,0,half)
-      else box(0,.339,-.067,.218,.274,.155,armor[a.team])
+      else box(0,.339,-.067,.218,.274,.155,style.vest)
       return
     }
     if(launcher){
@@ -248,6 +252,7 @@ export function infantry(parts){
   }
 }
 export function ragdoll(p,a,r,t,near){
+  const style=teamStyle(a.team,p.viewerTeam)
   const [hip,chest,head]=r.nodes,dx=chest.x-hip.x,dy=chest.y-hip.y
   const yaw=Math.atan2(-dx,-dy),pitch=Math.atan2(Math.hypot(dx,dy),chest.z-hip.z)
   p.pose({...hip,yaw},pitch)
@@ -260,8 +265,8 @@ export function ragdoll(p,a,r,t,near){
     limb(p.fabric,u.x,u.y,u.z,v.x,v.y,v.z,w,color)
   }
   for(const i of [3,9]){
-    segment(i,.169,cloth[a.team]);segment(i+1,.137,cloth[a.team])
-    segment(i+3,.205,cloth[a.team]);segment(i+4,.164,cloth[a.team])
+    segment(i,.169,style.cloth);segment(i+1,.137,style.cloth)
+    segment(i+3,.205,style.cloth);segment(i+4,.164,style.cloth)
     for(const k of [i+2,i+5]){
       const j=r.nodes[k],foot=k===i+5
       p.hull(j.x,j.y,j.z,foot?.18:.118,foot?.296:.16,foot?.162:.107,boot,a.yaw)

@@ -927,6 +927,11 @@ for(const type of ['gunship','lift']){
   assert.ok(send('keydown')&&send('keyup'),'fresh Space may activate a menu button')
   target.tagName='BODY'
   assert.equal(send('keydown'),false)
+  target.tagName='BUTTON'
+  assert.equal(send('keydown',true),false)
+  assert.equal(send('keyup'),false)
+  assert.ok(send('keydown')&&send('keyup'))
+  target.tagName='BODY'
   life.abort()
   assert.ok(send('keydown'),'page controls return after leaving the game')
 }
@@ -1015,7 +1020,14 @@ if(process.argv.includes('--built')){
   assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
   // The optional range imports shared combat functions back from the
   // game chunk. No other scene or page may request either module.
-  const hosts=scripts.filter(b=>b!==range&&b.code.includes(game.name))
+  const metros=scripts.filter(b=>b.name.startsWith('metro-'))
+  assert.equal(metros.length,1)
+  const metro=metros[0]
+  assert.deepEqual(scripts.filter(b=>b.code.includes(metro.name)).map(b=>b.name),[game.name])
+  assert.ok(['"',"'","`"].some(q=>game.code.includes('import('+q+'./'+metro.name+q+')')))
+  assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(metro.name))
+  console.log('Only the map picker dynamically loads',metro.name)
+  const hosts=scripts.filter(b=>b!==range&&b!==metro&&b.code.includes(game.name))
   assert.equal(hosts.length,1)
   assert.match(hosts[0].name,/^wuhan-/)
   assert.ok(['"',"'","`"].some(q=>hosts[0].code.includes('import('+q+'./'+game.name+q+')')))

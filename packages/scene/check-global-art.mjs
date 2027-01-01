@@ -8,8 +8,12 @@ import {dispense} from './src/global/flares.js'
 import {feedback} from './src/global/feedback.js'
 import {rotorDrive} from './src/global/rotorcraft.js'
 import {deflection,gearExtension,jetPanel} from './src/global/jet.js'
-import {hud} from './src/global/hud.js'
+import {chart,hud} from './src/global/hud.js'
+import {factions,friendly,hostile,teamColor,captureBar} from './src/global/factions.js'
+import {distantVehicle} from './src/global/fleet-models.js'
+import {soldier} from './src/global/troops.js'
 import * as training from './src/global/training.js'
+import * as metro from './src/global/metro.js'
 import {ground} from './src/global/elevation.js'
 import {buildings} from './src/global/terrain.js'
 import {start,step,deployments} from './src/global/simulation.js'
@@ -308,12 +312,17 @@ let arena=world({T,renderer})
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
   get(obj,key){
-    if(key==='fillText')return (label,x,y)=>{assert.ok(Number.isFinite(x+y));captions.push(label)}
+    if(key==='fillText')return (label,x,y)=>{
+      assert.ok(Number.isFinite(x+y));captions.push(label)
+      if(paintLog)paintLog.push({label:String(label),x,y,color:obj.fillStyle})
+    }
+    if(key==='fillRect'&&paintLog)return (x,y,w,h)=>paintLog.push({x,y,w,h,color:obj.fillStyle})
     if(key==='createRadialGradient'||key==='createLinearGradient')return ()=>({addColorStop(){}})
     return (...args)=>assert.ok(args.every(n=>typeof n!=='number'||Number.isFinite(n)),String(key))
   }
 })
 const captions=[]
+let paintLog
 function readHud(m,third,width,height){
   captions.length=0
   hud({clientWidth:width,clientHeight:height,getContext:()=>gauge},m,false,third,arena.camera,T,arena.zoom)
@@ -334,6 +343,58 @@ function draw(m,third,zoom,held=zoom){
   }else if(!zoom)assert.equal(arena.camera.fov,72)
   assert.equal(randomCalls,calls,'Renderer consumed the match RNG')
 }
+// Inspect real canvas operations for both factions, including switching
+// teams on the deployment screen before replacing the preview match.
+assert.deepEqual(factions,['Alliance','Horde'])
+for(const team of [0,1]){
+  const enemy=1-team
+  assert.equal(teamColor(team,team),'#64bafa')
+  assert.equal(teamColor(enemy,team),'#ff7764')
+  assert.equal(teamColor(null,team),'#f3faf7')
+  assert.equal(captureBar(team*2-1,team),-1)
+  for(const battle of [start,metro.start]){
+    const m=battle(team,0,false,1,undefined,rng)
+    assert(m.units.every(b=>b.human||b.name.startsWith(factions[b.team])))
+    m.tickets[team]=413;m.tickets[enemy]=397
+    m.flags.forEach((p,i)=>{p.owner=i?null:team;p.bar=i?0:team*2-1})
+    paintLog=[]
+    readHud(m,true,1280,720)
+    for(const [id,tickets,color,left] of [[team,413,friendly.hud,true],[enemy,397,hostile.hud,false]]){
+      for(const label of [factions[id].toUpperCase(),String(tickets)]){
+        const draw=paintLog.find(op=>op.label===label&&op.y<55)
+        assert.equal(draw.color,color)
+        assert.equal(draw.x<640,left)
+      }
+    }
+    assert(paintLog.some(op=>op.label==='A'&&op.y===50&&op.color===friendly.hud))
+    assert(paintLog.some(op=>op.y===63&&op.w<0&&op.color===friendly.hud))
+    for(const viewer of [team,enemy]){
+      paintLog=[]
+      chart({clientWidth:760,clientHeight:540,getContext:()=>gauge},m,viewer,null)
+      const i=paintLog.findIndex(op=>op.label==='A')
+      assert.equal(paintLog[i-2].color,teamColor(team,viewer))
+    }
+    paintLog=null
+    if(m.metro){
+      const bands=[]
+      m.metro.terrain.build({box:(x,y,z,w,d,h,color)=>{
+        if(Math.abs(y)===165&&w>15&&h===.47)bands.push([Math.sign(y),color])
+      },tube(){},streak(){}})
+      assert.deepEqual(bands,[[-1,team===0?friendly.paint:hostile.paint],[1,team===1?friendly.paint:hostile.paint]])
+    }
+  }
+  const paints=new Set()
+  const p=new Proxy({viewerTeam:team},{get:(obj,key)=>obj[key]??((...args)=>paints.add(args[6]))})
+  for(const [id,style] of [[team,friendly],[enemy,hostile]]){
+    paints.clear()
+    soldier(p,{team:id,i:1,role:0,drop:true},true,0,0,0)
+    assert(paints.has(style.cloth)&&paints.has(style.paint))
+    paints.clear()
+    distantVehicle(p,{type:'jeep',model:1-id,seats:[null,{team:id}],x:0,y:0,z:0},0,true)
+    assert(paints.has(style.paint))
+  }
+}
+console.log('Alliance and Horde · perspective, previews, tickets, flags, uniforms and captured vehicles passed')
 for(const team of [0,1]){
   for(const option of deployments[team]){
     const m=start(team,0,false,1,undefined,rng,option.id)
@@ -885,6 +946,24 @@ assert.equal(cleared,2)
 assert.equal(grassCount,0)
 assert.equal(grid.geometry.attributes.position.count,4)
 assert.ok(resolves>=100&&!target)
+{
+  const m=metro.start(1,0,false,1,undefined,rng)
+  m.fx=feedback();m.traces=[]
+  arena=world({T,renderer},m.metro.terrain)
+  for(const p of [...m.metro.bases,...m.flags]){
+    Object.assign(m.me,{x:p.x+(p.id==='B'?5:0),y:p.y})
+    for(const dark of [false,true]){
+      m.metro.dark=dark
+      draw(m,false,false)
+      for(const [w,h] of [[1280,720],[390,844]])assert.match(readHud(m,false,w,h),/1200/)
+    }
+  }
+  for(const camera of m.metro.cameras){
+    armed=inCockpit=inStation=false
+    arena.draw(m,true,false,1/60,camera)
+  }
+  arena.dispose()
+}
 console.log(resolves,'multisample resolves, flight depth, launcher swaps and AA fallback passed')
 assert.equal(released.size,resources.size,'Game-owned GPU resources must be disposed')
 console.log('Global Action ·',renders,'view checks and',released.size,'resource disposals passed')

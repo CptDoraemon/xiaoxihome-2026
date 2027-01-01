@@ -1,4 +1,5 @@
 // Hull details live in the same moving frame as the crew and gun mounts.
+import {teamStyle} from './factions.js'
 import {steer} from './jeep.js'
 import {flotation} from './flotation.js'
 const ink=0x14222b,rubber=0x29383c,iron=0x475e67,steel=0x8b9c9f,trim=0xd4ddcf,
@@ -82,7 +83,7 @@ function helm(p,v,color,near,driver,turn){
     const grip=s*1.27+angle,h=.204*Math.cos(grip)
     const wx=.204*Math.sin(grip),wy=-1.579+Math.sin(.58)*h,wz=1.224+Math.cos(.58)*h
     const ex=s*.286+wx*.18,ey=-1.942+h*.32,ez=1.16+h*.35
-    const sleeve=v.seats[0].team?0x557f98:0xbf9c6c
+    const sleeve=teamStyle(v.seats[0].team,p.viewerTeam).cloth
     arm(p,s*.208,-2.15,1.408,ex,ey,ez,.164,sleeve)
     arm(p,ex,ey,ez,wx,wy-.028,wz,.139,sleeve)
   }

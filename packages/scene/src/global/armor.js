@@ -95,19 +95,19 @@ function commander(p,v,t,bodyYaw,color,near){
 }
 
 function turret(p,v,t,near,paint,trim,accent,stripe,slope){
-  const {box,tube,hull}=p,driver=v.seats[0],blue=v.model===1
+  const {box,tube,hull}=p,driver=v.seats[0],type98=v.model===1
   const yaw=driver?.yaw??v.yaw
   const fired=driver?.firedWeapon,age=t-driver?.fired
   const recoil=cannonCycle(driver,t,v).kick
   const pitch=(driver?.pitch||0)-slope
   tube(0,0,1.529,2.91,2.91,.281,iron)
-  p.armour(0,-.115,2.075,blue?3.61:3.79,blue?4.36:4.81,blue?1.018:1.13,paint)
+  p.armour(0,-.115,2.075,type98?3.61:3.79,type98?4.36:4.81,type98?1.018:1.13,paint)
   box(0,-1.896,2.145,2.92,.852,.735,trim)
   box(0,-2.352,2.178,2.637,.067,.517,iron)
   box(0,-2.412,2.204,.714,.079,.154,stripe)
   for(const s of sides){
     // Segmented explosive-reactive skirts on the Type 98, broad cheeks on the M1.
-    if(blue){
+    if(type98){
       for(let j=0;j<3;j++){
         const y=.553+j*.456
         box(s*(1.503-j*.218),y,2.134-j*.071,.827,.481,.635, j===1?trim:paint,-s*.46,-.26,s*.19)
@@ -167,14 +167,14 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
 }
 
 export function armor(p,v,t,near,stripe,pitch,roll,ride){
-  const blue=v.model===1
-  for(const s of sides)tracks(p,v,s,near,blue?0x637963:0xb6a178,blue?0x43554d:0x887755,pitch,roll)
+  const type98=v.model===1
+  for(const s of sides)tracks(p,v,s,near,type98?0x637963:0xb6a178,type98?0x43554d:0x887755,pitch,roll)
   if(!ride)return body(p,v,t,near,stripe,pitch,roll)
   p.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>body(p,v,t,near,stripe,pitch+ride.pitch,roll-ride.bank))
 }
 function body(p,v,t,near,stripe,pitch,roll){
-  const {box,tube}=p,blue=v.model===1
-  const paint=blue?0x637963:0xb6a178,trim=blue?0x43554d:0x887755,accent=blue?0x859077:0xc7b287
+  const {box,tube}=p,type98=v.model===1
+  const paint=type98?0x637963:0xb6a178,trim=type98?0x43554d:0x887755,accent=type98?0x859077:0xc7b287
   box(0,-.287,.872,2.92,5.932,.995,trim)
   p.armour(0,-.11,1.138,3.83,7.251,.932,paint)
   box(0,2.927,1.182,2.64,1.038,.42,paint,0,-.315)

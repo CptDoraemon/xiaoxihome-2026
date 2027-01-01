@@ -1,5 +1,9 @@
 # 3D scene interface
 
+Global Action · Alliance (0) and Horde (1) use a shared local perspective for deployment, maps, infantry, vehicle identification, radar and replay. The HUD shows the player's team in blue on the left. This is internal to the lazy game with no changes to the host, multiplayer protocol or first load.
+
+Global Action · Operation Metro adds a third English map card. Choosing it dynamically imports the indoor terrain, bots, rules, map and station graphics. The game reuses its local 60 Hz match, renderer, audio and controls. Leaving the world disposes the sign atlas and instanced scenery. Wake Island and Training Range keep their vehicle systems. No new host API, external assets, dependency or startup request.
+
 Global Action P6 · The lazy game owns aircraft alerts, generated stereo tones, pilot telemetry, the radar and the attack helicopter's five-second pod reload. Only the training import adds the four fighter exercises, practice ship model, briefing and interactive overhead flight review. Reduced motion suppresses G shading, wing vibration, the vapour cone and automatic replay. No new dependencies, host calls or startup requests.
 
 Global Action P5 · Only the lazy game allocates the optional HDR, temporal AA, bloom and volumetric render targets. Preset changes and teardown dispose of them. The shared renderer keeps its existing canvas size. Dynamic resolution scales the map buffers independently of the HUD. The game uses existing WebGL2 capabilities, falls back to standard lighting and retains the host's reduced-motion preference for aircraft flares. No new host API, dependencies or startup requests.

@@ -11,7 +11,7 @@ export const practiceDeck=(x,y)=>Math.abs(x-rangeCarrier.x)<33&&Math.abs(y-range
 export function rangeEdge(x,y){
   return Math.max(Math.abs(x-rangeSite.x)-rangeSite.w,Math.abs(y-rangeSite.y)-rangeSite.l)
 }
-export const blueBase='D'
+export const defenderBase='D'
 export const points=[
   [120,600,25,'Village'],[265,200,30,'North Base'],[100,-335,40,'Airfield'],
   [500,-430,30,'Barracks'],[-250,-230,30,'South Base'],[-650,-115,25,'Beach']

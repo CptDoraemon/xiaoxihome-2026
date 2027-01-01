@@ -8,7 +8,9 @@ import {wheelOffset} from './running-gear.js'
 import {burner} from './airstream.js'
 import {flotation} from './flotation.js'
 import {frame} from './geometry.js'
-import {soldier,teams} from './troops.js'
+import {vehicleTeam} from './vehicles.js'
+import {teamStyle} from './factions.js'
+import {soldier} from './troops.js'
 import {altitude,groundPitch} from './elevation.js'
 import {boatSeat,boatEye} from './ballistics.js'
 import {flash} from './flash.js'
@@ -90,8 +92,8 @@ function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
 function aircraft(p,v,t,color,stripe,near,reduced){
   if(v.type!=='jet')return helicopter(p,v,t,stripe,near,reduced)
   const {box,hull,tube,oval,cone}=p
-  const blue=v.model===1
-  const canopy=blue?0x234d6e:0x235264
+  const j10=v.model===1
+  const canopy=j10?0x234d6e:0x235264
   const servo=near?deflection(v,t):null
   {
     // Forward is +Y. The fighter variants have different tail and foreplane layouts.
@@ -121,7 +123,7 @@ function aircraft(p,v,t,color,stripe,near,reduced){
     }
     for(const s of sides){
       box(s*5.69,-3.41,1.64+flex,.44,1.92,.21,stripe)
-      if(blue){
+      if(j10){
         if(s===1){
           hull(0,.665,.955,1.532,3.454,.849,color,0,.063)
           box(0,2.374,1.02,1.193,.091,.536,ink,0,.06)
@@ -130,13 +132,13 @@ function aircraft(p,v,t,color,stripe,near,reduced){
         hull(s*1.15,.7,1.31,.872,3.12,.862,color,s*.08)
         box(s*1.245,2.225,1.26,.658,.076,.553,ink,s*.08,0,-s*.17)
       }
-      const elevator=servo?(blue?servo.pitch:-servo.pitch)-s*servo.roll*.35:0
-      hull(s*1.5,blue?2.37:-5.59,1.82,2.86,1.55,.16,color,s*.45,elevator)
-      if(!blue||s===1){
-        const x=blue?0:s*1.2
-        box(x,-4.78,2.75,.22,2.35,2.94,color,-.04*s,.38,blue?0:-s*.31)
-        box(blue?0:x+s*.43,-5.25,4.02,.24,2.38,.34,stripe,-.04*s,.38,blue?0:-s*.31)
-        if(near)p.joint(blue?0:x+s*.245,-5.94,3.13,servo.yaw,.38,blue?0:-s*.31,()=>{
+      const elevator=servo?(j10?servo.pitch:-servo.pitch)-s*servo.roll*.35:0
+      hull(s*1.5,j10?2.37:-5.59,1.82,2.86,1.55,.16,color,s*.45,elevator)
+      if(!j10||s===1){
+        const x=j10?0:s*1.2
+        box(x,-4.78,2.75,.22,2.35,2.94,color,-.04*s,.38,j10?0:-s*.31)
+        box(j10?0:x+s*.43,-5.25,4.02,.24,2.38,.34,stripe,-.04*s,.38,j10?0:-s*.31)
+        if(near)p.joint(j10?0:x+s*.245,-5.94,3.13,servo.yaw,.38,j10?0:-s*.31,()=>{
           box(0,-.17,0,.152,.51,1.68,steel)
           box(0,-.39,.24,.157,.065,.72,stripe)
         })
@@ -160,7 +162,7 @@ function aircraft(p,v,t,color,stripe,near,reduced){
         box(s*.94,-1.82,2.13,.115,3.41,.14,iron,s*.04)
         box(s*1.51,-.31,1.43,.214,3.57,.54,color,s*.091)
         for(let n=0;n<4;n++)box(s*1.63,.05+n*.22,1.55,.081,.104,.27,ink,0,.24)
-        if(!blue)box(s*1.52,-4.94,3.49,.239,.91,.119,white,-.04*s,.38,-s*.31)
+        if(!j10)box(s*1.52,-4.94,3.49,.239,.91,.119,white,-.04*s,.38,-s*.31)
         for(const k of [2.69,4.37]){
           if(v.ammo.AAM<=(k>3?2:0)+(s>0?1:0))continue
           box(k*s,-2,1.22,.15,1.03,.56,iron)
@@ -329,7 +331,7 @@ function wheels(p,v,near,pitch,roll,t){
 export function distantVehicle(p,v,t,reduced){
   const type=v.type,jet=type==='jet',tank=type==='tank',boat=type==='boat'
   const paint=v.air?0x85979b:v.model?0x597271:0xbda478
-  const stripe=teams[v.seats.find(Boolean)?.team??v.model]
+  const stripe=teamStyle(vehicleTeam(v),p.viewerTeam).paint
   p.pose(v,v.pitch||0,v.roll||0,v.air?1.6:0,altitude(v))
   if(jet){
     p.wing(0,0,0,1,1,1,paint)
@@ -359,7 +361,7 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
   const base=rideOnSea?rideOnSea.heave:altitude(v)+vibration
   const p=frame(parts,v,v.yaw,base)
   const color=v.air?(v.model?0x748f9f:0x9ba6a6):(v.model?0x57767a:0xbca276)
-  const stripe=teams[v.seats.find(Boolean)?.team??v.model]
+  const stripe=teamStyle(vehicleTeam(v),parts.viewerTeam).paint
   if(v.type==='boat'){
     parts.pose(v,rideOnSea.pitch,rideOnSea.bank,.52,base)
     boat(parts,v,t,color,stripe,near,base,viewer,reduced)

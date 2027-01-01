@@ -3,6 +3,8 @@ import {pendingPad} from './src/global/vehicles.js'
 
 // Node-only observer. Do not consume the game RNG, issue orders or retain
 // references in a trace. Per-step changes are stamped with simulation ticks.
+// Keep historical JSON keys compatible with saved Wake Island reports.
+// Red denotes ID 0 (Alliance) and blue ID 1 (Horde), independent of the viewer.
 const seconds=n=>Math.round(n*100)/100
 const sides=()=>[0,0]
 export function observe(m,hz,log){

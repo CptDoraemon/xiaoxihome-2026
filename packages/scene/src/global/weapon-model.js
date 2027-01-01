@@ -1,3 +1,4 @@
+import {friendly} from './factions.js'
 import {handheld,magnified} from './optics.js'
 import {flash} from './flash.js'
 import {angle,clamp,launcherPhase} from './config.js'
@@ -74,7 +75,7 @@ export function weaponModel(T,camera,geometry,reduced){
       mount.rotation.x+=.185*swap*motion
       mount.rotation.z-=.46*swap*motion
     }
-    const sleeve=a.team?0x537280:0x998057
+    const sleeve=friendly.cloth
     const end=side?a.role===3?.493:.317:long?.96:heavy?.89:a.role===1?(a.team?.747:.674):a.team?.765:.792
     const grip=side?.198:.371
     const well=side?.089:heavy?.205:.187

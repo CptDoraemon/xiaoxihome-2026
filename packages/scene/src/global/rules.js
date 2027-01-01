@@ -1,7 +1,8 @@
-import {carrier,blueBase,points,rules,dist,kit,roster} from './config.js'
+import {carrier,defenderBase,points,rules,dist,kit,roster} from './config.js'
+import {factions} from './factions.js'
 export function match(team=0,role=0,aa=false,level=1,random=Math.random){
   const m={team,role,aa,level,random,t:0,tickets:[rules.tickets,rules.tickets],loss:[0,0],events:[],units:[],vehicles:[],items:[],shots:[],
-    flags:points.map(p=>({...p,owner:p.id===blueBase?1:null,bar:p.id===blueBase?1:0,count:[0,0]}))}
+    flags:points.map(p=>({...p,owner:p.id===defenderBase?1:null,bar:p.id===defenderBase?1:0,count:[0,0]}))}
   for(const side of [0,1]){
     const roles=roster.slice()
     if(team===side){roles[roles.indexOf(role)]=0;roles[0]=role}
@@ -9,7 +10,7 @@ export function match(team=0,role=0,aa=false,level=1,random=Math.random){
     for(let i=0;i<32;i++){
       const human=team===side&&!i
       const a={team:side,i,human,squad:i>>2,role:roles[i],aa:human?aa:roles[i]===1&&++engineers> (team===side&&role===1&&!aa?4:5),
-        name:human?'You':(side?'Blue':'Red')+String(i+1).padStart(2,'0'),score:0,kills:0,deaths:0}
+        name:human?'You':factions[side]+String(i+1).padStart(2,'0'),score:0,kills:0,deaths:0}
       m.units.push(a)
       if(human)m.me=a
     }
@@ -22,7 +23,7 @@ export function spawn(m,a,p){
   a.fired=-10;a.firedSlot=null
   if(a.human){a.role=m.role;a.aa=m.aa}
   // Spread the whole garrison around the barracks, clear of the motor pool.
-  const garrison=p.id===blueBase&&a.team&&m.t===0
+  const garrison=p.id===defenderBase&&a.team&&m.t===0
   const theta=garrison?a.i*Math.PI/16-Math.PI/2:a.i*Math.PI/2+Math.PI/4
   const radius=garrison?22:12
   Object.assign(a,{x:p.x+Math.sin(theta)*radius,y:p.y+Math.cos(theta)*radius,z:0,vz:0,hp:100,down:0,dead:0,
@@ -30,6 +31,7 @@ export function spawn(m,a,p){
     assists:new Map(),outside:0,target:null,think:m.t+(a.i%6)/60,input:{},order:null,prone:false,jumpHeld:false,drop:null,lock:0,tracking:null,heal:0,repair:0,noise:0})
 }
 export function available(m,team){
+  if(m.metro)return m.metro.available(team)
   const list=m.flags.filter(p=>p.owner===team&&!p.count[1-team])
   return team?list:[carrier,...list]
 }
@@ -50,7 +52,8 @@ export function kill(m,a,killer){
   a.drop=null
   a.hp=a.down=0
   a.deaths++
-  m.tickets[a.team]--
+  if(m.metro)m.metro.death(a,killer)
+  else m.tickets[a.team]--
   if(killer&&killer.team!==a.team){
     killer.kills++;killer.score+=100
     if(killer.human&&m.report){
@@ -64,7 +67,7 @@ export function kill(m,a,killer){
     other.score+=50
     if(other.human&&m.report)m.report.assists++
   }
-  m.events.unshift({t:m.t,msg:(killer?.name||'Out of bounds')+'  ×  '+a.name})
+  m.events.unshift({t:m.t,killer:killer?.name||'Out of bounds',source:killer?.team,victim:a.name,target:a.team})
   m.events.length=Math.min(5,m.events.length)
 }
 export function hurt(m,a,k,dmg,fatal=false,blast){

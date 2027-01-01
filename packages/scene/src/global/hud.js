@@ -1,5 +1,6 @@
 import {road,carrier,dist,rules,classes,launcherPhase} from './config.js'
-import {fleet,guns,crew,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
+import {fleet,guns,crew,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
+import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
 import {airOverlay,bore,strain} from './flight-hud.js'
 import {weapon,reticlePoint} from './combat.js'
@@ -8,8 +9,7 @@ import {seatedView,machineGun,seatFov} from './stations.js'
 import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
 import {flarePanel} from './flares.js'
-export const red='#ff7764',blue='#64bafa',gold='#ffce60',white='#f3faf7'
-export const side=t=>[red,blue][t]||white
+const red=hostile.hud,blue=friendly.hud,gold='#ffce60',white='#f3faf7'
 export const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(Math.max(n,0)).padStart(2,'0')).join(':')
 function surface(canvas){
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -31,6 +31,7 @@ export function chart(canvas,m,team,selected,route,view){
   return map(c,m,team,selected,w,h,false,route,view)
 }
 function map(c,m,team,selected,w,h,mini,route,view){
+  if(m.metro)return m.metro.plan(c,m,team,selected,w,h,mini,view)
   const a=m.me,s=mini?.32:mapScale(w,h,view?.zoom)
   const X=x=>w/2+(x-(mini?a.x:view?.x??-125))*s,Y=y=>h/2-(y-(mini?a.y:view?.y??98))*s-(mini?0:9)
   fill(c,0,0,w,h,'#0c303e')
@@ -48,7 +49,7 @@ function map(c,m,team,selected,w,h,mini,route,view){
   const routes=selected===carrier&&!m.t?['F','A']:selected&&route?[route]:[]
   for(const id of routes){
     const dest=m.flags.find(p=>p.id===id)
-    c.save();c.strokeStyle=id===route?gold:'#e6a596';c.lineWidth=id===route?2.5:1.5;c.setLineDash([5,6])
+    c.save();c.strokeStyle=id===route?gold:blue;c.lineWidth=id===route?2.5:1.5;c.setLineDash([5,6])
     c.beginPath();c.moveTo(X(selected.x),Y(selected.y));c.lineTo(X(dest.x),Y(dest.y));c.stroke()
     if(id===route){
       c.setLineDash([]);c.beginPath();c.arc(X(dest.x),Y(dest.y),21,0,Math.PI*2);c.stroke()
@@ -60,14 +61,17 @@ function map(c,m,team,selected,w,h,mini,route,view){
     label(c,'LAGOON',X(-220),Y(160),'#6babb3',15)
     fill(c,w-200*s-20,h-25,200*s,2,white);label(c,'200 m',w-100*s-20,h-38)
   }
-  for(const v of m.vehicles)if(v.hp&&(crew(v)==null||crew(v)===team||v.mark>m.t))fill(c,X(v.x)-3,Y(v.y)-3,6,6,crew(v)==null?white:side(crew(v)))
-  for(const b of m.units)if((b.hp||b.down)&&(b.team===team||b.mark>m.t))fill(c,X(b.x)-2,Y(b.y)-2,4,4,b===a?gold:side(b.team))
+  for(const v of m.vehicles)if(v.hp){
+    const occupants=crew(v)
+    if(occupants==null||occupants===team||v.mark>m.t)fill(c,X(v.x)-3,Y(v.y)-3,6,6,teamColor(occupants??v.model,team))
+  }
+  for(const b of m.units)if((b.hp||b.down)&&(b.team===team||b.mark>m.t))fill(c,X(b.x)-2,Y(b.y)-2,4,4,teamColor(b.team,team))
   const hits=[]
   for(const p of [carrier,...m.flags]){
     const x=X(p.x),y=Y(p.y),r=mini?9:14
     hits.push({x,y,p})
     c.save();c.translate(x,y);c.rotate(.785)
-    fill(c,-r,-r,2*r,2*r,side(p.owner));fill(c,2-r,2-r,2*r-4,2*r-4,'#0b2330')
+    fill(c,-r,-r,2*r,2*r,teamColor(p.owner,team));fill(c,2-r,2-r,2*r-4,2*r-4,'#0b2330')
     if(selected?.id===p.id){c.lineWidth=2;c.strokeStyle=gold;c.strokeRect(-r-4,-r-4,2*r+8,2*r+8)}
     c.restore()
     label(c,p.id,x,y,white,mini?10:14)
@@ -77,10 +81,11 @@ function map(c,m,team,selected,w,h,mini,route,view){
   }
   if(a.hp&&(mini||m.t>0)){
     c.save();c.translate(X(a.x),Y(a.y));c.rotate(a.yaw)
-    c.fillStyle=gold;c.beginPath();c.moveTo(0,-10);c.lineTo(6,7);c.lineTo(-6,7);c.fill();c.restore()
+    c.fillStyle=blue;c.strokeStyle=white;c.lineWidth=1.5
+    c.beginPath();c.moveTo(0,-10);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.closePath();c.fill();c.stroke();c.restore()
   }
   for(const p of [m.command,m.ping,view?.pin])if(p&&(p===view?.pin||p.until>m.t)){
-    const x=X(p.x),y=Y(p.y),color=p===m.ping?red:p===m.command?'#91f3d3':gold
+    const x=X(p.x),y=Y(p.y),color=p===m.ping?red:p===m.command?blue:gold
     c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.arc(x,y,mini?6:11,0,Math.PI*2);c.stroke()
     if(!mini)label(c,p.label||'PIN',x,y-20,color,12)
   }
@@ -112,11 +117,11 @@ function orderPanel(c,m,p,r,h,compact){
   const action=p.owner===m.team?'HOLD':'TAKE',timer=nextVehicle(m,p)
   const top=y-(timer?68:47)
   fill(c,x,top,width,y-top)
-  fill(c,x,top,3,22,side(p.owner))
+  fill(c,x,top,3,22,teamColor(p.owner,m.team))
   label(c,action+' '+p.id+'  '+p.name,x+9,top+12,gold,compact?11:13,'left')
   label(c,Math.round(dist(m.me,p))+' m',x+width-7,top+12,white,11,'right')
-  label(c,'RED  '+p.count[0],x+9,top+34,red,11,'left')
-  label(c,'BLUE  '+p.count[1],x+width-7,top+34,blue,11,'right')
+  label(c,factions[m.team]+'  '+p.count[m.team],x+9,top+34,blue,11,'left')
+  label(c,factions[1-m.team]+'  '+p.count[1-m.team],x+width-7,top+34,red,11,'right')
   if(timer){
     fill(c,x+6,top+45,width-12,1,'#345058')
     label(c,timer,x+9,top+56,white,11,'left')
@@ -237,6 +242,27 @@ export function incoming(c,w,h,a,t,pressure,reduced){
   fill(c,0,0,w,h,g)
   c.restore()
 }
+function conquestPanel(c,m,x){
+  const viewer=m.team,total=m.metro?.tickets??rules.tickets,limit=m.metro?.limit??rules.time
+  fill(c,x-147,10,294,64)
+  for(const team of [viewer,1-viewer]){
+    const dx=team===viewer?-1:1,tint=teamColor(team,viewer),cx=x+dx*105
+    label(c,factions[team].toUpperCase(),cx,21,tint,10)
+    label(c,Math.max(0,Math.ceil(m.tickets[team])),cx,39,tint,19)
+    fill(c,x+dx*72,51,dx*65,3,'#385563')
+    fill(c,x+dx*72,51,dx*65*Math.max(0,m.tickets[team])/total,3,tint)
+    if(m.loss[team])label(c,'−'+m.loss[team]+' / min',cx,64,tint,10)
+  }
+  label(c,clock(Math.ceil(limit-m.t)),x,28,white,17)
+  const spacing=Math.min(32,134/m.flags.length)
+  for(const p of m.flags){
+    const cx=x+((p.hudIndex??p.i)-(m.flags.length-1)/2)*spacing
+    label(c,p.id,cx,50,teamColor(p.owner,viewer),14)
+    fill(c,cx-spacing*.41,63,spacing*.82,3,'#526670')
+    const bar=captureBar(p.bar,viewer)
+    fill(c,cx,63,bar*spacing*.41,3,bar<0?blue:red)
+  }
+}
 export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.replace(/^Key/,'')){
   const {c,w,h}=surface(canvas),a=m.me,t=m.t,v=a.v,x=w/2,y=h/2
   if(big){
@@ -311,17 +337,15 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     label(c,factor.toFixed(1)+'×',crossX+86,crossY+32,'#94f8cf',11)
     c.restore()
   }
-  if(!m.range){
-    fill(c,x-147,10,294,61)
-    for(const team of [0,1]){
-      const dx=team?1:-1
-      label(c,Math.max(0,Math.ceil(m.tickets[team])),x+dx*103,29,m.loss[team]&&t%1<.45?white:side(team),21)
-      fill(c,x+dx*45,42,dx*m.tickets[team]*.19,3,side(team))
-    }
-    label(c,clock(rules.time-t),x,29,white,17)
-    for(const p of m.flags)label(c,p.id,x+(p.i-2.5)*30,57,side(p.owner),15)
-  }
-  if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{fill(c,w-162,18+i*23,150,22);label(c,e.msg,w-88,29+i*23)})
+  if(!m.range)conquestPanel(c,m,x)
+  m.metro?.status(c,m,w,h)
+  if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{
+    const y=29+i*23
+    fill(c,w-216,y-11,204,22)
+    label(c,e.killer,w-120,y,teamColor(e.source,m.team),12,'right')
+    label(c,'×',w-108,y,white,12)
+    label(c,e.victim,w-96,y,teamColor(e.target,m.team),12,'left')
+  })
   const occupied=[]
   function marker(p,text,color,z){
     vec.set(p.x,z+groundLevel(p),-p.y).project(camera)
@@ -339,14 +363,27 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     }
     label(c,text,px,py,color,12)
   }
-  if(!m.range)for(const p of [carrier,...m.flags])if(dist(p,a)>20)marker(p,p.id+'  '+Math.round(dist(p,a))+'m',side(p.owner),16)
-  for(const p of [m.command,m.ping])if(p?.until>t)marker(p,p.label+' '+Math.round(dist(p,a))+'m',p===m.ping?red:gold,3)
-  for(const b of m.units)if(b!==a&&!b.dead&&(!b.v||b.v!==v&&b.v.seats.find(Boolean)===b)&&(b.team===a.team||b.mark>t)&&dist(a,b)<400)marker(b,b.down?'✚':'◆',side(b.team),b.z+2.4)
-  for(const b of m.vehicles)if(b.hp&&!b.targetDrone&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],side(b.model),b.z+5)
-  const p=m.flags.find(p=>dist(a,p)<p.r)
+  if(!m.range)for(const p of m.metro?m.flags:[carrier,...m.flags]){
+    const d=dist(p,a)
+    if(d>20&&(!m.metro||d<95))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),m.metro?3.8:16)
+  }
+  for(const p of [m.command,m.ping])if(p?.until>t)marker(p,p.label+' '+Math.round(dist(p,a))+'m',p===m.ping?red:blue,3)
+  for(const b of m.units)if(b!==a&&!b.dead&&(!b.v||b.v!==v&&b.v.seats.find(Boolean)===b)&&(b.team===a.team||b.mark>t)){
+    const range=!m.metro?400:b.down?a.role===0&&b.team===a.team?24:0:46
+    if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4)
+  }
+  for(const b of m.vehicles)if(b.hp&&!b.targetDrone&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],teamColor(vehicleTeam(b),m.team),b.z+5)
+  const p=m.flags.find(p=>m.metro?m.metro.inside(a,p):dist(a,p)<p.r)
   if(p&&!v?.air&&!a.drop){
-    fill(c,x-85,80,170,38);label(c,p.id+' '+p.name+'   '+p.count.join(' / '),x,95)
-    fill(c,x,109,78*p.bar,4,side(Number(p.bar>0)))
+    const bar=captureBar(p.bar,m.team)
+    const action=p.count[0]===p.count[1]?'CONTESTED':p.owner===m.team?'DEFEND':'CAPTURE'
+    fill(c,x-101,81,202,42)
+    label(c,p.id+'  '+(m.metro?action:p.name),x,95,teamColor(p.owner,m.team))
+    label(c,p.count[m.team],x-82,95,blue)
+    label(c,p.count[1-m.team],x+82,95,red)
+    fill(c,x-86,110,172,5,'#435963')
+    fill(c,x,110,bar*86,5,bar<0?blue:red)
+    fill(c,x-1,107,2,11,white)
   }
   if(a.hit>t){
     c.save();c.translate(x,y);c.rotate(a.from-a.yaw)
@@ -381,7 +418,10 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const cycle=handheld(a)?launcherPhase(a,t):null
   if(seeker&&cycle===null&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
   const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold '+key('Space')+' to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! '+key('KeyX')+' Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · '+key('KeyE')+' to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
-  if(warn&&(!alert||a.outside||a.down)){fill(c,x-120,y-68,240,28);label(c,warn,x,y-54,gold)}
+  if(warn&&(!alert||a.outside||a.down)){
+    fill(c,x-120,y-68,240,28)
+    label(c,m.metro&&a.outside&&!a.down?'Leave enemy HQ   '+Math.ceil(m.metro.grace-a.outside)+'s':warn,x,y-54,gold)
+  }
   if(!v&&!a.drop&&a.stamina<.999){
     fill(c,x-46,y+52,92,4)
     fill(c,x-46,y+52,92*a.stamina,4,a.stamina<.35?gold:'#8df5d5')

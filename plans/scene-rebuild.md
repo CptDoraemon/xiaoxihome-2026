@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action P6 release · Following 8fbab88, built game-CExEJG80.js and training-CYGTw0O_.js. Confirmed both lazy imports, four training drills, rocket reloading, warning and lead logic, 1104 views, 263 disposals and Hankou. IAB exercised pilot controls, 2/2 evasion, replay and teardown. See plans/global-action.md for controls and limits. Preserve independent Bot research.
+Global Action · Metro and shared factions release following 516405b. Blue allies, red enemies. See plans/global-action.md for test coverage and limits. Built game-CNr2VXPE.js, metro-Ax3Pp-QT.js and training-zlOw1Zhs.js. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1535,3 +1535,16 @@ Append implementation results, browser observations, test coverage and the next 
 - Added radar, directional warning tones, a predictive fighter gun cue, cockpit lighting, wing flex, airframe load effects and a five-second gunship rocket reload. The training module adds four scored exercises with a practice ship and interactive overhead flight review.
 - IAB checked the four exercises, both gunship reload controls, radar, incoming missile indications and replay seeking. Both missiles were defeated in 15.07 seconds. Geometries and textures reached zero after exit. No listening, phone or full-match GPU test.
 - Both equipment sides passed the 60 Hz drills. Built game-CExEJG80.js and training-CYGTw0O_.js. Verified both lazy imports, operations, conquest, training, 70 crew controls, 1104 views, 263 disposals, 80 muzzle checks and Hankou.
+
+## Global Action · Operation Metro, release following 516405b
+
+- Confirmed P6 on the live site. Added a lazy 32 vs 32 infantry map with three neutral objectives, a street gallery, ticket hall, platform, service routes, a breach, emergency lighting, protected deployment and six views. No other map loses vehicles.
+- Route, safety, scoring, revive, grenade, real launcher breach and lighting checks passed. Two sets of 20 full matches at 60 Hz gave 16 red and 24 blue wins. The median of the longest B holds was 146.5 seconds. The 24 vs 24 comparison gave a 21m11s–23m02s P10–P90. See plans/global-action.md.
+- IAB checked both spawns, fixed cameras, the tactical map, hold to skip, auto deployment during spectating, deployment at C, map switching, zero retained geometries and textures, and a 390 × 844 touch layout. B combat showed about 60 fps and P95 around 18 ms. Full-round performance, real phones, listening and the 200-round gate remain unverified.
+- Local build generated game-CejizBGG.js, metro-diboIy3h.js and training-JAmNm2sU.js. Verified lazy loading, operations, conquest, training, all 70 crew checks, 1120 views, 358 resource releases, 80 muzzle checks and Hankou.
+
+## Global Action · Shared factions, release following 516405b
+
+- Alliance keeps ID 0 and Horde keeps ID 1. The viewer sees blue allies on the left and red opponents on the right. Selection previews use the selected team. Playback keeps the local team's perspective. Crew affiliation overrides the vehicle model.
+- IAB checked side changes on Wake, deployed as Horde and then as Alliance on Metro, checked both reports and the Horde training equipment map. Follow-up tests checked both HQ bands. No changes to simulation balance or the existing Wake report keys.
+- Built game-CNr2VXPE.js, metro-Ax3Pp-QT.js and training-zlOw1Zhs.js. Passed perspective tests for both teams, replay, lazy loading, conquest, training, 70 crew controls, 1120 views, 358 disposals and Hankou.

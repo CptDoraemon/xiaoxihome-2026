@@ -22,6 +22,8 @@ const match=()=>start(0,0,false,1,undefined,()=>.53)
   assert(length>3.8&&length<=4.001)
   const at=cam.sample(length)
   assert.equal(at.name,b.name)
+  assert.equal(at.team,b.team)
+  assert.equal(at.match.team,m.team)
   assert.equal(at.match.me.hp,0)
   assert.deepEqual([at.match.me.x,at.match.me.y],[x,y])
   a.x+=100;b.y+=500

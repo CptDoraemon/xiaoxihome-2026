@@ -17,6 +17,7 @@ const rounds={
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
   lockTone:.13,launchTone:.14,urgentTone:.108}
+for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
   'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
@@ -50,6 +51,11 @@ export function waveform(kind){
       const rumble=(low*2.13+mid*.43)*Math.exp(-fall*t)
       const echo=.43*mid*(Math.exp(-Math.abs(t-.097)*36)+.52*Math.exp(-Math.abs(t-.172)*28))
       s=kind==='splash'?rumble+(noise*.17+mid*.28)*Math.exp(-3*t):thump+crack+rumble+echo
+    }else if(/^(grate|tile|stair)/.test(kind)){
+      const hz=kind.startsWith('grate')?610:kind.startsWith('stair')?356:174
+      const scale=kind.endsWith('Up')?.62:kind.endsWith('Down')?1.67:1
+      const u=t%.112
+      s=(Math.sin(tau*hz*scale*u)*.12+low*.92+mid*.19)*Math.exp(-u*37)*(t<.112?1:.48)
     }else if(kind.endsWith('Tone')){
       const urgent=kind==='urgentTone',hz=urgent?1370:kind==='lockTone'?611:912
       const u=kind==='lockTone'?t:t%(seconds/2)
@@ -159,10 +165,13 @@ export function soundscape(ctx){
     const impact=['water','soil','stone','sand','metal'].includes(kind)
     if(!impact&&!rounds[kind]&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
+    const step=/^(grate|tile|stair)/.test(kind)
+    if(step&&!near&&voices.size>=12)return
     const voice=source(kind)
     voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
     voice.gain.value=(near?.61:drop*(boom?.93:impact?.24:.34))*(name.startsWith('Suppressed')?.23:1)
+    if(step)voice.gain.value=(near?.19:.16)/(1+d/8)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     if(kind==='ring')voice.gain.value=.34
     if(kind==='pass')voice.gain.value=.42/(1+d/81)
@@ -234,9 +243,9 @@ export function soundscape(ctx){
     }
     level=alert?.level||0
     if(m.t>=next){
-      const inside=indoors(listener.x,listener.y,listener.z)
+      const inside=m.metro?listener.y> -44||listener.y< -145:indoors(listener.x,listener.y,listener.z)
       room.gain.setTargetAtTime(inside?.81:0,ctx.currentTime,.048)
-      const w=!m.range&&weatherAt(m.t)
+      const w=!m.metro&&!m.range&&weatherAt(m.t)
       if(w&&w.rain>.008){
         if(!rain){
           rain=source('rain',true);rain.gain.value=0

@@ -10,7 +10,7 @@ function frame(m){
   const units=m.units.map(a=>({name:a.name,team:a.team,i:a.i,human:a.human,input:{}}))
   const vehicles=m.vehicles.map(v=>({id:v.id,type:v.type,air:v.air,seats:Array(v.seats.length),ammo:{},
     mounts:v.type==='tank'?[[{fired:null}]]:null}))
-  return {t:0,units,vehicles,ids:new Map(units.map((a,i)=>[a,i])),
+  return {t:0,team:m.team,units,vehicles,ids:new Map(units.map((a,i)=>[a,i])),
     flags:m.flags.map(p=>({...p})),shots:[],items:[],traces:[]}
 }
 function position(b,a){
@@ -87,7 +87,7 @@ export function recorder(m){
     const y=actor.y-Math.cos(yaw)*back-Math.sin(yaw)*.72
     const z=Math.max(ground(x,y)+.7,eye(target)+(target.v?2.15:.73))
     const d=Math.max(.5,Math.hypot(victim.x-x,victim.y-y))
-    return {match:view,name:target.name,range:Math.round(dist(victim,target)),
+    return {match:view,name:target.name,team:target.team,range:Math.round(dist(victim,target)),
       camera:{x,y,z,yaw:Math.atan2(victim.x-x,victim.y-y),pitch:Math.atan2(altitude(victim)+.98-z,d),fov:62,roll:0,replay:true}}
   }
   return {record,duration,sample,reset}

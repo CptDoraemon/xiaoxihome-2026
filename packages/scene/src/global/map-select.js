@@ -46,14 +46,34 @@ function poster(range){
     <path fill="url(#${id}grid)" d="M0 0H620V330H0z"/>
   </svg>`
 }
+function underground(){
+  return `<svg viewBox="0 0 620 330" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="tunnel" x2="0" y2="1"><stop stop-color="#060f21"/><stop offset=".53" stop-color="#527e88"/><stop offset="1" stop-color="#142337"/></linearGradient></defs>
+    <path fill="url(#tunnel)" d="M0 0h620v330H0z"/>
+    <path fill="#1d374a" d="M0 0H620L383 121H267Z"/><path fill="#091828" d="M0 277L329 164l291 80v86H0"/>
+    <path fill="#49707c" d="M70 330L312 164h46l212 166Z"/>
+    <path fill="none" stroke="#ffd07c" stroke-width="5" d="M114 330L313 167M518 330L355 167"/>
+    <path fill="#d3ffed" d="M96 0h52l149 122h-12zM479 0h53L365 122h-11z"/>
+    <path fill="#e6a153" d="M0 93l242 51 51 4v43L0 280Z"/>
+    <path fill="#426175" d="M0 74l242 58 51 16-44 4L0 112Z"/>
+    <path fill="#142638" d="M0 123l247 29v35L0 226ZM255 154h32v19l-32 6Z"/>
+    <path stroke="#e7ab62" stroke-width="10" d="M45 115v113M112 125v88m48-80v80m43-76v65"/>
+    <path fill="#f4fddd" d="M256 185l9-2v5l-9 3zm21-5 9-2v5l-9 2z"/>
+    ${[390,425,487,584].map((x,i)=>`<path stroke="#102938" stroke-width="${12+9*i}" d="M${x} ${103-i*i*10}V${209+i*i*13}"/><path stroke="#ec7444" stroke-width="${13+9*i}" d="M${x} 141v10"/>`).join('')}
+    <rect fill="#0d1e2c" x="277" y="70" width="140" height="39" rx="3"/><rect fill="#eb8141" x="285" y="77" width="25" height="25"/>
+    <text x="290" y="96" font-size="19" font-weight="bold" fill="#071629">B</text>
+    <text x="317" y="94" fill="white" font-weight="bold" font-size="14">Ticket Hall ↑</text>
+  </svg>`
+}
 export function mapSelect(){
   const cards=[['wake','Wake Island','Conquest','32 vs 32','Capture six flags by land, sea and air.'],
+    ['metro','Operation Metro','Conquest','32 vs 32','Fight on foot through three levels of a transit hub.'],
     ['range','Training Range','Free practice','Solo','Try every vehicle and shoot at marked targets.']]
   return `<section id="maps" aria-label="Select map">
     <header><h2>GLOBAL ACTION</h2><button id="mapDesktop">Desktop</button></header>
     <div class="mapPicker"><h3>SELECT MAP</h3><div class="mapGrid">${cards.map(([id,name,mode,players,detail],i)=>`
       <button class="mapOption" id="${id}" aria-label="${name}">
-        <span class="mapArt">${poster(i)}<small>0${i+1}　/　${players.toUpperCase()}</small></span>
+        <span class="mapArt">${id==='metro'?underground():poster(id==='range')}<small>0${i+1}　/　${players.toUpperCase()}</small></span>
         <span class="mapCopy"><small>${mode.toUpperCase()}</small><strong>${name}</strong><span>${detail}</span><b aria-hidden="true">→</b></span>
       </button>`).join('')}</div></div>
     <footer><span id="mapStatus" role="status">Select a map to begin.</span><span>ESC　/　DESKTOP</span></footer>

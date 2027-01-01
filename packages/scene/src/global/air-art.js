@@ -1,4 +1,5 @@
-import {soldier,teams} from './troops.js'
+import {teamStyle} from './factions.js'
+import {soldier} from './troops.js'
 import {frame} from './geometry.js'
 import {altitude} from './elevation.js'
 import {jetPanel} from './jet.js'
@@ -12,8 +13,8 @@ function line(p,x,y,z,tx,ty,tz,size,color){
 }
 export function airborne(parts,a,t){
   const {inflation:k}=a.drop
-  const p=frame(parts,a,a.yaw,altitude(a)),stripe=teams[a.team]
-  const suit=a.team?0x54798b:0xbca073
+  const p=frame(parts,a,a.yaw,altitude(a)),style=teamStyle(a.team,parts.viewerTeam)
+  const suit=style.cloth,stripe=style.paint
   soldier(p,a,true,0,0,.22)
   for(const s of [-1,1]){
     const knee=.27+.24*k,side=s*(.32-.14*k)

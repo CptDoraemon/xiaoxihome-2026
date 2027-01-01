@@ -1,4 +1,4 @@
-import {rules,carrier,blueBase,road,bearing,angle,dist,nearest,clamp,deck,coast} from './config.js'
+import {rules,carrier,defenderBase,road,bearing,angle,dist,nearest,clamp,deck,coast} from './config.js'
 import {blocked,cover} from './terrain.js'
 import {leave} from './rules.js'
 import {board,canBoard,crew,guns} from './vehicles.js'
@@ -7,7 +7,7 @@ import {altitude} from './elevation.js'
 import {availablePassenger,defending,mustHold,station} from './airfield.js'
 
 // Destinations, never spawn points. Send one jeep down each arm from D.
-const blueStart=[2,2,4,1,3,1,0,2],redStart=[5,5,0,0,2,2,5,0]
+const defenderStart=[2,2,4,1,3,1,0,2],attackerStart=[5,5,0,0,2,2,5,0]
 const airfield=road.find(p=>p.id==='C')
 const airportCover=cover.filter(o=>o.x>airfield.x&&dist(airfield,o)<70)
 function needsRelief(m){
@@ -17,8 +17,8 @@ function needsRelief(m){
   return c.count[0]>c.count[1]||losses>=2||c.owner===0||
     (m.t>=35&&c.owner!==1&&!c.count[1])
 }
-export function assign(m,blueOnly=false){
-  for(const team of blueOnly?[1]:[0,1]){
+export function assign(m,defendersOnly=false){
+  for(const team of defendersOnly?[1]:[0,1]){
     const count=Array(6).fill(0),owned=m.flags.filter(p=>team===p.owner).length
     const squads=m.orders[team]
     const duty=team&&m.airfield
@@ -62,10 +62,10 @@ function seat(m,a,v){
   board(a,v)
 }
 export function opening(m){
-  m.orders=[redStart,blueStart].map((list,team)=>list.map((i,squad)=>({
+  m.orders=[attackerStart,defenderStart].map((list,team)=>list.map((i,squad)=>({
     p:m.flags[i],owner:m.flags[i].owner,until:55,members:m.units.filter(a=>a.team===team&&a.squad===squad)
   })))
-  const pool=m.vehicles.filter(v=>v.base.id===blueBase)
+  const pool=m.vehicles.filter(v=>v.base.id===defenderBase)
   const jeep=route=>pool.find(v=>v.type==='jeep'&&v.route===route)
   const tank=pool.find(v=>v.type==='tank')
   if(m.me.v!==tank)m.orders[1][7].until=20
@@ -112,7 +112,7 @@ function route(a,p){
   const yaw=bearing(n,next),lane=(a.squad%3-1)*43
   return {x:waypoint.x+Math.cos(yaw)*lane,y:waypoint.y-Math.sin(yaw)*lane}
 }
-function perceive(m,a){
+export function perceive(m,a){
   const [min,max,accuracy,sight]=rules.difficulty[m.level]
   const range=a.v?.air||a.v?.type==='aa'?550:sight+(a.role===3?150:0)
   let target,score=Infinity
@@ -123,7 +123,7 @@ function perceive(m,a){
     if(d>range&&b.mark<m.t&&!(b.v?.mark>m.t))continue
     if(a.v?.type==='aa'&&!b.v?.air)continue
     const value=d*(b.v&&(a.role===1||a.v?.type==='gunship')?.45:1)
-    if(value>=score||blocked(a,b,m.items))continue
+    if(value>=score||m.metro&&d>86||blocked(a,b,m.items,undefined,undefined,m.metro))continue
     target=b;score=value
   }
   if(target!==a.target){
@@ -302,6 +302,9 @@ export function think(m,a){
     if(!b){equip(a,0);if(a.ammo[0].left<10)reload(m,a);return input}
   }
   if(!b)return input
+  return engage(m,a,b,input)
+}
+export function engage(m,a,b,input){
   const d=dist(a,b),mounted=guns(a)
   let lock=false
   if(mounted){
@@ -318,7 +321,7 @@ export function think(m,a){
     if(input.f){
       const heading=a.yaw-bearing(a,b)
       input.f=Math.cos(heading);input.r=Math.sin(heading)
-      if(!a.team&&d<85&&a.role===2){
+      if(!m.metro&&!a.team&&d<85&&a.role===2){
         input.f=input.r=0;a.prone=true
       }
     }

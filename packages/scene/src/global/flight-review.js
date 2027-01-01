@@ -1,7 +1,8 @@
 import {missions} from './sorties.js'
+import {friendly,hostile} from './factions.js'
 import {rangeSite,rangeCarrier,clamp} from './config.js'
 
-const colors={gold:'#ffca65',mint:'#8cf4ce',red:'#ff8767',blue:'#85cfff'}
+const colors={gold:'#ffca65',mint:'#8cf4ce',red:hostile.hud,blue:'#aadfff'}
 const time=t=>t.toFixed(2)+' s'
 export function briefing(root,q,key,fly,change){
   root.hidden=false
@@ -31,7 +32,7 @@ export function debrief(root,q,key,reduced,retry,change){
   const $=s=>root.querySelector(s)
   const slider=$('input'),toggle=$('[data-play]'),canvas=$('canvas'),ctx=canvas.getContext('2d')
   const log=[...root.querySelectorAll('[data-event]')]
-  const paths=[[q.flight,colors.mint],[q.opponent,colors.red]]
+  const paths=[[q.flight,friendly.hud],[q.opponent,colors.red]]
   for(const [p,line] of q.weapons)paths.push([line,p.a.human?colors.blue:colors.red])
   const all=paths.flatMap(([line])=>line)
   if(q.goal)all.push(q.goal)
@@ -87,7 +88,7 @@ export function debrief(root,q,key,reduced,retry,change){
       ctx.strokeStyle=colors.gold;ctx.beginPath();ctx.arc(x(p.x),y(p.y),6,0,Math.PI*2);ctx.stroke()
     }
     label('N ↑',14,20,colors.mint)
-    label('YOU',14,h-11,colors.mint);label('THREAT',58,h-11,colors.red)
+    label('YOU',14,h-11,friendly.hud);label('THREAT',58,h-11,colors.red)
     label('FLARES',122,h-11,colors.gold);label('STORES',188,h-11,colors.blue)
     const active=q.events.findLastIndex(e=>e.t<=now)
     log.forEach((button,i)=>button.classList.toggle('active',active===i))

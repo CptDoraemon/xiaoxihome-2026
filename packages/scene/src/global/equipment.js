@@ -1,3 +1,4 @@
+import {friendly} from './factions.js'
 // All hand props use the same right / forward / up axes as the guns.
 // The versions in flight and on the ground reuse the same silhouettes.
 const black=0x19242a,steel=0x667680,edge=0xbccacf,olive=0x5b673f,dark=0x394632
@@ -173,7 +174,7 @@ export function equipped(p,mount,a,t,zoom,reduced){
   mount.position.set(.43*((two?.072:.199)*(1-zoom)-use*(slash?.34:.081)),
     .43*(-.195+zoom*.149-dip),-.43*((two?.586:.498)+use*(slash?.34:.146)))
   mount.rotation.set((two?-.29:.043)*(1-zoom)-.42*use, .19*(1-zoom),slash?.19+use*1.46:two?.043:-.151-use*.41,'YXZ')
-  const glove=0x303c37,sleeve=a.team?0x537280:0x998057
+  const glove=0x303c37,sleeve=friendly.cloth
   const held=!cast||age<.073||age>.466
   if(held)prop(p,kind,true,use)
   for(const s of two?sides:[1]){

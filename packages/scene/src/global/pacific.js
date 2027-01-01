@@ -312,7 +312,8 @@ export function pacific(T,scene,day,range){
   }
   // Render the expensive background only where opaque models left depth open.
   land.renderOrder=1;ocean.renderOrder=2;sky.renderOrder=3
-  scene.add(sky,ocean,land)
+  scene.add(sky)
+  if(!range?.station)scene.add(ocean,land)
   return {
     tile,time:uniforms.time,island:!range,climate,volumeSky:uniforms.volumeSky,
     update(camera,t,vehicles){

@@ -56,22 +56,30 @@ if(params.has('casualty')){
         key('keyup');held=false;started=repeats=0
       }
     }
-    monitor.value='Deployments '+deployments+' · Space leaks '+leaks+' · Scroll '+scrollY+imageStatus
+    monitor.value='Deployments '+deployments+' · Space leaks '+leaks+' · Scroll '+scrollY+imageStatus+' '+metricsLine
   },60)
 }
 const session=computer(document.querySelector('#overlay'),{T,studio,renderer,inspectPhoto:params.has('casualty')?inspectPhoto:null,reviewDeployment:params.has('casualty')?reviewDeployment:null,touch:params.has('touch'),reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
 const monitor=document.querySelector('output')
 const metrics=params.has('metrics')
+const samples=[]
+let metricsLine=''
 let last=performance.now(),time=last,frames=0
 renderer.setAnimationLoop(now=>{
   session.tick((now-last)/1000)
+  if(metrics){
+    samples.push(now-last)
+    if(samples.length>300)samples.shift()
+  }
   last=now
   if(!metrics)return
   frames++
   if(now-time<1000)return
   const loaded=performance.getEntriesByType('resource').some(r=>r.name.includes('/src/global/'))
   const {geometries,textures}=renderer.info.memory
-  monitor.value='Global modules '+(loaded?'loaded':'not requested')+' | '+Math.round(frames*1000/(now-time))+' fps | '+geometries+' geometries | '+textures+' textures'
+  const p95=samples.slice().sort((a,b)=>a-b)[Math.ceil(.95*samples.length)-1]
+  metricsLine='Global modules '+(loaded?'loaded':'not requested')+' | '+Math.round(frames*1000/(now-time))+' fps | P95 '+p95.toFixed(2)+' ms | '+geometries+' geometries | '+textures+' textures'
+  if(!params.has('casualty'))monitor.value=metricsLine
   frames=0;time=now
 })
 </script>

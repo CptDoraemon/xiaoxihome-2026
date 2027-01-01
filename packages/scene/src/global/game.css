@@ -4,7 +4,7 @@ main.live{background:transparent}
 #maps{position:absolute;inset:0;display:flex;flex-direction:column;gap:20px;padding:4vh 5vw;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at 30% 35%,#163c47,#061620 75%)}
 .mapPicker{margin:auto;width:min(100%,1140px)}
 .mapPicker h3{font:700 14px Consolas,monospace;letter-spacing:.18em;margin:0 0 16px;color:#a6d6d4}
-.mapGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,28px)}
+.mapGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px)}
 button.mapOption{text-align:left;padding:0;background:#0b2531;border:1px solid #416472;display:flex;flex-direction:column;touch-action:pan-y}
 .mapOption:hover,.mapOption:focus-visible{background:#163844;outline-color:#f6cd66}
 .mapArt{display:block;width:100%;position:relative;overflow:hidden;aspect-ratio:1.88;max-height:42vh}
@@ -59,7 +59,7 @@ button.mapOption{text-align:left;padding:0;background:#0b2531;border:1px solid #
  #maps{gap:12px;padding:2vh 4vw}
 }
 @media(max-height:500px) and (orientation:landscape){
- .mapGrid{grid-template-columns:1fr 1fr}
+ .mapGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .mapCopy{padding:10px}
  .mapArt{max-height:25vh}
  .mapCopy span,#maps footer{display:none}
@@ -89,11 +89,16 @@ aside .row>*{flex:1}
 h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #sites{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
 #sites button{padding:5px 6px;text-align:left;font-size:11px;white-space:nowrap}
-#ride{width:100%;margin-top:6px;font-size:13px}
+#ride,#mate{width:100%;margin-top:6px;font-size:13px}
+#observe{position:absolute;top:12px;right:12px;font-size:12px}
+#observer{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#071c2dec;padding:8px;white-space:nowrap}
+#menu.urban #brief{color:#ffcd71}
 #brief{letter-spacing:.03em}
 #launch{position:sticky;bottom:0;background:#0b222e;padding-top:6px}
-#teams .active:first-child{border-color:#ff8877;box-shadow:inset 4px 0 #ff8877}
-#teams .active:last-child{border-color:#70bfff;box-shadow:inset 4px 0 #70bfff}
+#teams button{color:var(--faction);font-weight:700;font-size:13px;padding-inline:4px}
+#teams button.active{background:#143751;color:var(--faction)}
+#teams button.active,#sites button.active{border-color:var(--faction);box-shadow:inset 4px 0 var(--faction)}
+#sites button:not(.active){border-left:3px solid var(--faction)}
 #roles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 #roles button{padding:8px 1px;font-size:13px}
 #kit,footer{font-size:12px;color:#abc5cb;line-height:1.9}
@@ -149,7 +154,7 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #board{width:min(96%,840px);padding:16px}
 #lists{display:grid;grid-template-columns:1fr 1fr;gap:20px;font:13px/1.65 monospace}
 #lists div{display:flex;justify-content:space-between;padding:0 6px;border-bottom:1px solid #223d49}
-#lists b{color:#ffcf6e}
+#lists b{color:var(--friendly)}
 #bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:225px;overflow:auto}
 #bindings button{display:flex;justify-content:space-between;gap:5px;align-items:center;text-align:left;font-size:12px;padding:6px}
 #bindings kbd{color:#a2edd8;font-weight:bold}
@@ -163,8 +168,8 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #snapshot,#return{background:#f5cc73;border-color:#f5cc73;color:#0b2633;font-weight:700}
 #film progress{accent-color:#84e2cf;width:clamp(50px,24vw,310px)}
 #film span{font-weight:600;color:#ffda87}
-#victim{position:absolute;left:50%;top:50%;transform:translate(-50%,-56px);padding:3px 7px;pointer-events:none;background:#061c29dd;color:#9bffe1;font:700 12px monospace;letter-spacing:.12em;border-top:2px solid #81ebd3}
-#victim:after{content:"";position:absolute;top:calc(100% + 5px);left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#93ffdf;filter:drop-shadow(0 2px 3px #001b22)}
+#victim{position:absolute;left:50%;top:50%;transform:translate(-50%,-56px);padding:3px 7px;pointer-events:none;background:#061c29dd;color:var(--friendly);font:700 12px monospace;letter-spacing:.12em;border-top:2px solid currentColor}
+#victim:after{content:"";position:absolute;top:calc(100% + 5px);left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:currentColor;filter:drop-shadow(0 2px 3px #001b22)}
 #film[hidden]+#victim{display:none}
 #radioLine{top:17%;pointer-events:none;color:#a5efdd;font:600 13px monospace}
 #report{background:#102f3c;padding:14px;margin:12px 0}

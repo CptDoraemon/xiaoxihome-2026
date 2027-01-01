@@ -1,5 +1,7 @@
 import {clamp,dist,bearing} from './config.js'
 import {weatherAt} from './weather.js'
+import {vehicleTeam} from './vehicles.js'
+import {teamColor,hostile,friendly} from './factions.js'
 import {jetPanel} from './jet.js'
 
 const cyan='#91f6dd',amber='#ffce70',coral='#ff8664'
@@ -46,13 +48,13 @@ function radarPage(c,m,w,h,alert,key,third){
     c.strokeStyle='#306564';c.lineWidth=1
     circle(c,left,y,r);circle(c,left,y,r*.5)
     line(c,left-r,y,left+r,y);line(c,left,y-r,left,y+r)
-    c.strokeStyle=cyan;line(c,left-4,y+3,left,y-4);line(c,left+4,y+3,left,y-4)
+    c.strokeStyle=friendly.hud;line(c,left-4,y+3,left,y-4);line(c,left+4,y+3,left,y-4)
     for(const b of m.vehicles){
       if(!b.hp||!b.air||b===v||!b.targetDrone&&!b.seats.some(Boolean))continue
       const d=dist(v,b)/850
       if(d>1)continue
       const az=bearing(v,b)-v.yaw
-      c.fillStyle=b.model===a.team?cyan:coral
+      c.fillStyle=teamColor(vehicleTeam(b),m.team)
       c.fillRect(left+r*d*Math.sin(az)-2,y-r*d*Math.cos(az)-2,4,4)
     }
     if(alert){
@@ -88,7 +90,7 @@ export function airOverlay(c,w,h,m,camera,T,third,alert,track,key){
     const current=project(b.x,b.y,z)
     if(current&&(third||current[1]<h*.69)){
       const [x,y]=current
-      c.strokeStyle=amber
+      c.strokeStyle=hostile.hud
       for(const i of [-1,1])for(const j of [-1,1]){
         line(c,x+i*15,y+j*15,x+i*7,y+j*15)
         line(c,x+i*15,y+j*15,x+i*15,y+j*7)
@@ -96,7 +98,7 @@ export function airOverlay(c,w,h,m,camera,T,third,alert,track,key){
       // Keep identification above the aircraft, away from ground target labels.
       const lineY=y+(y>164?-31:31),lineX=clamp(x,68,w-68)
       c.fillStyle='#071d29cf';c.fillRect(lineX-59,lineY-10,118,20)
-      text(c,Math.round(d)+'m  '+(closing>=0?'+':'')+Math.round(closing)+'m/s',lineX,lineY,amber)
+      text(c,Math.round(d)+'m  '+(closing>=0?'+':'')+Math.round(closing)+'m/s',lineX,lineY,hostile.hud)
       if(lead){
         const p=project(lead.x,lead.y,lead.z)
         if(p){

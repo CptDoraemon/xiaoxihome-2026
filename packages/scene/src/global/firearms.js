@@ -1,3 +1,4 @@
+import {friendly} from './factions.js'
 // Local coordinates of the view model only. Do not use these to set weapon
 // range, rate of fire or shot timing.
 const ink=0x141d24,steel=0x65757b,plate=0x394851,brass=0xd5a456,edge=0x93a2a3,
@@ -60,7 +61,7 @@ export function mechanism(p,a,end,kick,rack,cycle,load){
   box(0,grip+.119,-.057,.027,.013,.086,ink,0,.18)
   box(0,grip+.077,-.096,.034,.094,.014,ink)
   p.oval(.061,grip-.033,-.133,.113,.158,.162,glove)
-  p.fabric(.141,grip-.142,-.212,.151,.151,.299,a.team?0x52758b:0xb49866,-.53,1.12)
+  p.fabric(.141,grip-.142,-.212,.151,.151,.299,friendly.cloth,-.53,1.12)
   for(let i=0;i<3;i++)p.oval(.011,grip+.044,-.121-i*.031,.115,.065,.037,ink)
   p.oval(.014,grip+.08,-.073,.092,.038,.037,glove)
   if(side){

@@ -5,7 +5,8 @@ import {pacific} from './pacific.js'
 import {island,scanner,radar} from './island.js'
 import {flightLine} from './flightline.js'
 import {floorBelow} from './terrain.js'
-import {infantry,fallen,teams,ragdoll} from './troops.js'
+import {teamStyle} from './factions.js'
+import {infantry,fallen,ragdoll} from './troops.js'
 import {vehicle,distantVehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
 import {airborne,cockpit} from './air-art.js'
@@ -24,7 +25,7 @@ import {airstream} from './airstream.js'
 import {drawFlares} from './flares.js'
 import {flotation} from './flotation.js'
 
-const steel=0x667e84,white=0xfff9dd,gold=0xffbd41
+const steel=0x667e84,gold=0xffbd41
 function boatArm(p){
   const dx=Math.max(0,Math.abs(p.x-carrier.x)-145)
   const dy=Math.max(0,Math.abs(p.y-carrier.y)-33)
@@ -57,6 +58,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   }
   setAntialias(antialias)
   geo.fixed(range?range.build:island)
+  const stationScene=range?.station?.(T,scene,ambient,sun)
   const marks=range?null:residue(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
   const sky=range?null:weather(T,scene,sun,ambient,sea.climate)
@@ -146,16 +148,19 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky?.update(camera,t,reduced?.matches)
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
+    stationScene?.update(camera)
     geo.cull(camera,settings?.quality)
+    parts.viewerTeam=m.team
     geo.begin()
     if(!range&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
     vapor.update(m,camera,reduced?.matches)
     m.range?.draw(parts,m)
+    if(stationScene)range.draw(parts,m,camera)
     if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
     if(!range)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
-    for(const p of m.flags){
-      const color=p.owner==null?white:teams[p.owner]
+    if(!stationScene)for(const p of m.flags){
+      const color=teamStyle(p.owner,m.team).paint
       const z=surface(p)
       tube(p.x,p.y,z+6,.17,.17,12,steel)
       oval(p.x,p.y,z+12,.29,.29,.29,gold)
@@ -201,6 +206,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
         continue
       }
       if(a===me||a.v)continue
+      if(stationScene&&(!visible(a,2.5)||stationScene.hidden(a)))continue
       const body=!reduced?.matches&&!a.hp&&m.fx?.bodies?.get(a)
       if(body&&dist(a,me)<185){
         ragdoll(parts,a,body,t,dist(a,me)<54)
@@ -208,7 +214,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       }
       if(a.dead&&!fallen(a,t))continue
       const d=dist(a,me)
-      if(d>600||(!day||d>53)&&!visible(a,2.5))continue
+      if(stationScene?d>116:d>600||(!day||d>53)&&!visible(a,2.5))continue
       const foot=a.z?floorBelow(a)+.04:groundAt(a)
       if(d<detail*1.6&&!a.swim){
         const flat=a.down||a.dead||a.prone,yaw=flat?a.yaw:1.075
@@ -282,6 +288,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},
     get graphics(){return {scale:output?.scale??1,temporal:!!output?.temporal,high:!!output?.high}},
     get zoom(){return zoom},resetZoom(){lens.reset();zoom=0;output?.invalidate?.()},dispose(){
+    stationScene?.dispose()
     mirrors.dispose();vapor.dispose();sky?.dispose();marks?.dispose()
     output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}
