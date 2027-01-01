@@ -685,6 +685,31 @@ assert.equal(samplesFor(renderer,4,true),4)
 assert.equal(samplesFor({...renderer,capabilities:{maxSamples:2,isWebGL2:true}},4),2)
 multisample=4
 arena=world({T,renderer},training.terrain)
+for(const [course,title] of [['evasion','EVADE'],['strike','STRIKE'],['carrier','RECOVERY'],['dogfight','INTERCEPT']]){
+  const m=training.start({...training.defaultKit(),station:'jet',course})
+  const v=m.me.v
+  for(let i=0;i<200;i++)training.step(m,1/60,{})
+  v.radar=true
+  v.gLoad=8
+  for(const third of [true,false])for(const [w,h] of [[1280,720],[390,844],[667,375]]){
+    renderer.domElement={width:w,height:h}
+    draw(m,third,false)
+    const display=readHud(m,third,w,h)
+    assert.ok(display.includes(title)&&display.includes('850 M'),display)
+    if(course==='evasion')assert.match(display,/MISSILE.*O’CLOCK/)
+    if(course==='strike')assert.match(display,/RELEASE IN/)
+    if(course==='carrier')assert.match(display,/ALIGNED/)
+    if(course==='dogfight')assert.match(display,/BANDIT/)
+  }
+}
+renderer.domElement={width:1280,height:720}
+{
+  const m=training.start({...training.defaultKit(),station:'gunship'})
+  m.me.v.ammo.Rockets=1
+  training.step(m,1/60,{fire:true})
+  draw(m,true,false)
+  assert.match(readHud(m,true,1280,720),/Reload +5.0s/)
+}
 for(const team of [0,1]){
   const m=training.start({...training.defaultKit(),station:'jet',course:'circuit',team})
   const a=m.me

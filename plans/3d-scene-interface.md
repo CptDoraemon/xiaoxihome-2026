@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action P6 · The lazy game owns aircraft alerts, generated stereo tones, pilot telemetry, the radar and the attack helicopter's five-second pod reload. Only the training import adds the four fighter exercises, practice ship model, briefing and interactive overhead flight review. Reduced motion suppresses G shading, wing vibration, the vapour cone and automatic replay. No new dependencies, host calls or startup requests.
+
 Global Action P5 · Only the lazy game allocates the optional HDR, temporal AA, bloom and volumetric render targets. Preset changes and teardown dispose of them. The shared renderer keeps its existing canvas size. Dynamic resolution scales the map buffers independently of the HUD. The game uses existing WebGL2 capabilities, falls back to standard lighting and retains the host's reduced-motion preference for aircraft flares. No new host API, dependencies or startup requests.
 
 Global Action P4 · The lazy game owns the pose buffer for the killcam, squad orders and support requests, traversal, tactical map, after-action report and photo mode. The camera can render a paused match to a PNG using the existing renderer. Only the game reads its extended local settings and uses an installed English speech voice for radio replies when available. Captions remain available. Weapon recovery and heat are tracked per vehicle, seat and mount. No changes to the production host API, dependencies or homepage requests.

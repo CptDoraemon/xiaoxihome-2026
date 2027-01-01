@@ -181,7 +181,8 @@ function gunship(p,v,t,near,paint,trim,stripe){
       const x=s*2.454+(i<0?0:.228*Math.cos(i*Math.PI/3))
       const z=.953+(i<0?0:.228*Math.sin(i*Math.PI/3))
       tube(x,1.445,z,.19,.19,.077,iron,0,half)
-      tube(x,1.488,z,.133,.133,.031,black,0,half)
+      const loaded=v.ammo.Rockets>2*(i+1)+(s>0?1:0)
+      tube(x,1.488,z,.133,.133,.031,loaded?alloy:black,0,half)
     }
     box(s*3.544,-.29,1.482,.115,.58,.142,s<0?red:0x49d1a7)
     box(s*.984,1.149,1.988,.082,.551,.074,black)

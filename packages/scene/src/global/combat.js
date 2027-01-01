@@ -1,12 +1,13 @@
 import {dist,clamp,angle,bearing,nearest,launcherSeconds} from './config.js'
 import {hurt,revive} from './rules.js'
-import {guns,destroy,crew,mountState,mountWait} from './vehicles.js'
+import {guns,destroy,crew,mountState,mountWait,reloadPods} from './vehicles.js'
 import {blocked,buildings} from './terrain.js'
 import {throughShell} from './structures.js'
 import {altitude,surface} from './elevation.js'
 import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
 import {intercepted} from './flares.js'
+import {gunContact} from './air-systems.js'
 
 export {eye}
 export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
@@ -58,12 +59,12 @@ export function reticlePoint(m,a){
 }
 function resolveBullet(m,a,name,yaw,pitch,predict=false){
   const path=gunPath(a,name,yaw,pitch)
-  const hit=aim(m,a,false,path.distance,path)
+  const hit=aim(m,a,false,path.distance,path,a.human&&name==='Gatling')
   if(hit||predict||m.traces)return lineOfFire(m,path,hit)
 }
 // Spotting, knife reach and missile seekers use line of sight. Only gunfire
 // samples target heights along the arc, with one final test for cover.
-export function aim(m,a,onlyAir=false,range=450,path){
+export function aim(m,a,onlyAir=false,range=450,path,lead=false){
   const origin=path?.from??seatPosition(a),start=path?.from.z??eye(a)
   const sx=path?.dx??Math.sin(a.yaw),sy=path?.dy??Math.cos(a.yaw)
   const rise=path?(path.end.z-start)/path.distance:Math.tan(a.pitch)
@@ -78,7 +79,12 @@ export function aim(m,a,onlyAir=false,range=450,path){
     range=along;target={b,z,d:along}
   }
   if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
-  for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null))check(v,onlyAir?10:v.air?4:1.9,onlyAir?10:v.air?5:2.3)
+  for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null)){
+    if(lead&&v.air&&v.z>0){
+      const d=gunContact(path,v)
+      if(d<range){range=d;target={b:v,d,z:2}}
+    }else check(v,onlyAir?10:v.air?4:1.9,onlyAir?10:v.air?5:2.3)
+  }
   if(m.range&&onlyAir)for(const v of m.vehicles)if(v.hp&&v.air&&v.targetDrone)check(v,10,10)
   if(m.range&&path){
     const p=m.range.intersection(path.from,path.end,range/path.distance,path.drop)
@@ -87,6 +93,7 @@ export function aim(m,a,onlyAir=false,range=450,path){
   return target
 }
 export function reload(m,a){
+  if(a.v?.type==='gunship'&&!a.seat)return reloadPods(a.v,m.t)
   const w=a.ammo[a.slot]
   if(!guns(a)&&!a.reload&&w.gun&&w.left<w.max&&w.reserve){
     a.reload=m.t+w.gun[7]
@@ -114,11 +121,14 @@ export function act(m,a,input,dt){
     else{
       lock=aim(m,a,true,name==='AAM'?800:400)?.b
       if(lock!==a.tracking){a.tracking=lock;a.lock=m.t+(name==='AAM'?1.5:2)}
-      if(lock)lock.lock=m.t+.35
+      if(lock){lock.lock=m.t+.35;lock.emitter=a}
     }
     if(!lock||m.t<a.lock)return
   }
   if(!input.fire||!name||a.reload||a.vault)return
+  // drive() finishes loading after the crew acts on this tick. Never
+  // consume a leftover rocket on the same tick that fills both pods.
+  if(name==='Rockets'&&a.v.rocketReady)return
   const ciws=name==='CIWS',timer=mounted?mountState(a):a
   if(mounted?mountWait(a,m.t)>1e-8:m.t+1e-8<Math.max(a.next,w.ready))return
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
@@ -180,6 +190,7 @@ export function act(m,a,input,dt){
       if(v.ciwsHeat>=1)v.vent=m.t+1.65
     }else if(name in a.v.ammo){
       a.v.ammo[name]--
+      if(name==='Rockets'&&!a.v.ammo.Rockets)reloadPods(a.v,m.t)
       if(name==='SAM')a.v.refill=m.t+6
     }
   }else w.left--

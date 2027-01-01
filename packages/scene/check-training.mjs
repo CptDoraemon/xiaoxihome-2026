@@ -4,7 +4,10 @@ import {crossGate,flightCourse,raceTime} from './src/global/flight-course.js'
 import {flightInput} from './src/global/flight.js'
 import {bearing,dist,carrier,rangeSite,launcherPhase} from './src/global/config.js'
 import {surface,altitude,deckHeight} from './src/global/elevation.js'
-import {weapon,act,eye,effects} from './src/global/combat.js'
+import {weapon,act,eye,effects,reload} from './src/global/combat.js'
+import {airTrack,warning,gunContact} from './src/global/air-systems.js'
+import {sortieInfo} from './src/global/sorties.js'
+import {waveform} from './src/global/soundscape.js'
 import {dispense,drawFlares,flarePanel} from './src/global/flares.js'
 import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
 import {selectMount,board,fleet,guns,mountState,mountWait,resetVehicle} from './src/global/vehicles.js'
@@ -22,6 +25,99 @@ function session(station='foot',team=0,role=0,aa=false){
   return m
 }
 const run=(m,n,input={})=>{for(let i=0;i<n;i++)step(m,dt,input)}
+for(const team of [0,1]){
+  const m=session('gunship',team),a=m.me,v=a.v
+  v.z=a.z=90
+  reload(m,a)
+  assert.equal(v.rocketReady,0)
+  run(m,1,{fire:true})
+  assert.equal(v.ammo.Rockets,13)
+  reload(m,a)
+  const deadline=v.rocketReady
+  assert.equal(deadline,m.t+5)
+  run(m,25,{fire:true});reload(m,a)
+  assert.equal(v.rocketReady,deadline)
+  assert.equal(v.ammo.Rockets,13)
+  assert.ok(board(a,v,1))
+  assert.equal(mountWait(a,m.t),0)
+  run(m,1,{fire:true})
+  selectMount(a,1);run(m,1,{fire:true})
+  assert.equal(v.ammo.TOW,3)
+  assert.equal(m.range.shots,3)
+  assert.ok(board(a,v,0))
+  run(m,272)
+  assert.equal(v.ammo.Rockets,13)
+  run(m,1,{fire:true})
+  assert.equal(m.range.shots,3)
+  assert.equal(v.ammo.Rockets,14)
+  assert.equal(v.rocketReady,0)
+  run(m,144,{fire:true})
+  assert.equal(v.ammo.Rockets,0)
+  assert.ok(Math.abs(mountWait(a,m.t)-5)<1e-6)
+  run(m,299,{fire:true})
+  assert.equal(v.ammo.Rockets,0)
+  run(m,1);assert.equal(v.ammo.Rockets,14)
+  run(m,1,{fire:true});assert.equal(v.ammo.Rockets,13)
+  reload(m,a);resetVehicle(v);assert.equal(v.rocketReady,0)
+  const j=session('jet',team)
+  selectMount(j.me,3);j.me.v.ammo.Rockets=1
+  run(j,1,{fire:true});reload(j,j.me);run(j,310)
+  assert.equal(j.me.v.ammo.Rockets,0)
+  const drill=course=>start({...defaultKit(),station:'jet',course,team})
+  const evade=drill('evasion'),e=evade.range.sortie
+  run(evade,120)
+  const lock=warning(evade,e.jet)
+  assert.equal(lock.level,1);assert.equal(lock.clock,1)
+  run(evade,80)
+  const incoming=warning(evade,e.jet)
+  assert.equal(incoming.level,2);assert.ok(incoming.period<lock.period)
+  run(evade,66)
+  const near=warning(evade,e.jet)
+  assert.equal(near.level,3);assert.ok(near.period<incoming.period)
+  run(evade,1,{flare:true});assert.equal(e.countered,1)
+  run(evade,612);run(evade,1,{flare:true})
+  assert.equal(e.result?.label,'Clean escape')
+  assert.equal(e.countered,2)
+  assert.equal(e.weapons.size,2)
+  assert.ok([...e.weapons.values()].every(p=>p.length>4&&p.done))
+  assert.equal(e.events.filter(i=>i.label==='Missile defeated').length,2)
+  const count=e.flight.length,end=evade.t
+  run(evade,50);assert.equal(e.flight.length,count);assert.equal(evade.t,end)
+  const loss=drill('evasion')
+  run(loss,1200);assert.equal(loss.range.sortie.result.label,'Aircraft lost')
+  const recovery=drill('carrier')
+  run(recovery,40);run(recovery,10,{pitch:-1});run(recovery,920)
+  assert.equal(recovery.range.sortie.result.label,'Wire caught')
+  const miss=drill('carrier')
+  run(miss,960);assert.equal(miss.range.sortie.result.label,'Wave off')
+  const strike=drill('strike')
+  run(strike,395)
+  assert.equal(sortieInfo(strike),'RELEASE NOW')
+  run(strike,360,{fire:true})
+  assert.ok(strike.range.sortie.result.pass)
+  assert.equal(strike.range.shots,1)
+  const duel=drill('dogfight'),b=duel.range.sortie.enemy
+  const pilot=duel.me,track=airTrack(duel,pilot)
+  assert.equal(track.b,b)
+  assert.ok(track.lead.x>b.x)
+  assert.ok(!gunContact(gunPath(pilot,'Gatling',0,0),b))
+  const lead=track.lead
+  const pitch=Math.atan2(lead.z-eye(pilot)+.06,dist(pilot,lead))
+  assert.ok(gunContact(gunPath(pilot,'Gatling',bearing(pilot,lead),pitch),b)>0)
+  // Track the moving fighter with the actual pilot axes and hold AAM fire.
+  selectMount(pilot,1)
+  const clamp=n=>Math.min(1,Math.max(-1,n))
+  for(let i=0;i<500&&!duel.range.sortie.result;i++){
+    const up=Math.atan2(altitude(b)+2-eye(pilot),dist(b,pilot))
+    step(duel,dt,{r:clamp((bearing(pilot,b)-pilot.yaw)/dt/.91),
+      pitch:clamp((up-pilot.pitch)/dt/1.12),fire:true})
+  }
+  assert.equal(duel.range.sortie.result?.label,'Bandit down')
+}
+const alerts=['lockTone','launchTone','urgentTone'].map(waveform)
+assert.ok(alerts.every(a=>a.every(Number.isFinite)&&a.some(n=>Math.abs(n)>.1)))
+assert.equal(new Set(alerts.map(a=>a.length)).size,3)
+console.log('Both factions · gunship pod reload, 4 flight exercises, lead, alarms and review timeline passed')
 for(const type of ['jet','gunship','lift'])for(const team of [0,1]){
   const m=session(type,team),a=m.me,v=a.v
   a.z=v.z=73

@@ -63,6 +63,10 @@ export function flyJet(v,input,dt,max){
   v.throttle=clamp(v.throttle+f*dt,0,1)
   v.speed+=clamp(max*v.throttle-v.speed,-max*dt,max*.7*dt)
   const airborne=v.z>0||v.speed>34
+  // Apparent normal acceleration in the pilot's seat, in g. A bank
+  // rotates the gravity vector. The pitch command acts about local right.
+  const load=airborne?Math.cos(v.pitch)*Math.cos(v.roll)+v.speed*pitch*1.12/9.81:1
+  v.gLoad=load+((v.gLoad??1)-load)*Math.exp(-dt*5)
   if(airborne){
     rotate(v,pitch*1.12*dt,r*.91*dt,roll*2.28*dt)
     // Automatic rotation on the runway. Once airborne, the pilot can

@@ -299,8 +299,13 @@ export function geometry(T,scene,sea,day){
       depth--
     }
     for(const [key,n] of Object.entries(capacities)){
-      const material=materials[key]||(metal&&key!=='oval'?finish:dynamic?lit:fixedLit)
+      const material=key==='wing'&&!dynamic?fixedLit:materials[key]||(metal&&key!=='oval'?finish:dynamic?lit:fixedLit)
       const mesh=new T.InstancedMesh(shapes[key],material,n)
+      if(key==='wing'&&dynamic){
+        const flex=new T.InstancedBufferAttribute(new Float32Array(n),1)
+        shapes.wing.setAttribute('wingFlex',flex.setUsage(T.DynamicDrawUsage))
+        if(day)mesh.layers.enable(1)
+      }
       if(day&&parent===scene&&(material===lit||material===fixedLit||material===cloth||material===foliage||material===glazing))
         mesh.layers.enable(1)
       mesh.count=0;mesh.name=key
@@ -310,8 +315,9 @@ export function geometry(T,scene,sea,day){
         mesh.frustumCulled=false
         moving.push(mesh)
       }
-      parts[key]=(x,y,z,w,l,h,color,yaw=0,pitch=0,roll=0)=>{
+      parts[key]=(x,y,z,w,l,h,color,yaw=0,pitch=0,roll=0,flex=0)=>{
         if(mesh.count>=n)return
+        if(key==='wing'&&dynamic)shapes.wing.attributes.wingFlex.setX(mesh.count,flex)
         temp.position.set(x,z,-y)
         temp.rotation.set(pitch,-yaw,roll,'YXZ')
         temp.scale.set(w,h,l)
@@ -369,7 +375,12 @@ export function geometry(T,scene,sea,day){
       }
     }
   }
-  const materials={shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,
+  const wing=lit.clone()
+  wing.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float wingFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n transformed.y+=wingFlex*smoothstep(1.62,5.84,abs(position.x));')
+  }
+  const materials={wing,shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,
     window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,
@@ -386,6 +397,7 @@ export function geometry(T,scene,sea,day){
       for(const m of moving){
         m.visible=m.count>0
         upload(m.instanceMatrix,m.count);upload(m.instanceColor,m.count)
+        if(m.name==='wing')upload(shapes.wing.attributes.wingFlex,m.count)
       }
     },
     dispose(){

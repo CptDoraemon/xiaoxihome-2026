@@ -36,6 +36,6 @@ export function trackAircraft(m,a,dt){
   }
   if(!best)return
   a.graceUntil=m.t+.28
-  best.lock=m.t+.35
+  best.lock=m.t+.35;best.emitter=a
   return best
 }

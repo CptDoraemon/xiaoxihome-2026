@@ -6,6 +6,8 @@ export const slips=[-90,-30,30,90]
 // Disjoint map coordinates keep terrain, shadow and projectile queries
 // independent of a global active-map switch.
 export const rangeSite={x:8192,y:0,w:310,l:440,height:3}
+export const rangeCarrier={x:rangeSite.x+655,y:100}
+export const practiceDeck=(x,y)=>Math.abs(x-rangeCarrier.x)<33&&Math.abs(y-rangeCarrier.y)<145
 export function rangeEdge(x,y){
   return Math.max(Math.abs(x-rangeSite.x)-rangeSite.w,Math.abs(y-rangeSite.y)-rangeSite.l)
 }
@@ -41,7 +43,7 @@ export function coast(p){
   }
   return Math.sqrt(best)
 }
-export const deck=p=>Math.abs(p.x-carrier.x)<145&&Math.abs(p.y-carrier.y)<33
+export const deck=p=>p.x>5000?practiceDeck(p.x,p.y):Math.abs(p.x-carrier.x)<145&&Math.abs(p.y-carrier.y)<33
 export const classes=['Assault','Engineer','Support','Recon']
 // The tube swap occupies the existing one-second interval between shots.
 // Store it on the slot so changing weapons cannot restart it or add ammo.

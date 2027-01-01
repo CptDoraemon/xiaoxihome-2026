@@ -9,6 +9,8 @@ import {altitude} from './elevation.js'
 import {build,draw,rangeHud,rangeMap,field,markings} from './training-art.js'
 import {slide,clip} from './training-cover.js'
 import {flightCourse,crossGate} from './flight-course.js'
+import {missions,startSortie,beforeFlight,logShots,afterFlight} from './sorties.js'
+export {briefing,debrief} from './flight-review.js'
 
 const X=site.x,H=site.height
 export const stations=[
@@ -16,8 +18,8 @@ export const stations=[
   ['tank','Tank','Main gun & coax',55,-245],
   ['jeep','Jeep','Drive · F2 for HMG',92,-254],
   ['aa','Air defense','1 SAM · 2 CIWS',18,-237],
-  ['jet','Fighter','Runway 36',224,-342],
-  ['gunship','Attack helicopter','Rockets · F2 for TOW',131,-289],
+  ['jet','Fighter','2 courses · 4 drills',224,-342],
+  ['gunship','Attack helicopter','R reload · F2 for TOW',131,-289],
   ['lift','Transport helicopter','Flight · Door guns',131,-341],
   ['boat','Patrol boat','Drive · F2 for GPMG',-348,-267]
 ]
@@ -40,7 +42,9 @@ export function setup(root,selection,deploy,cancel,maps){
     <p id="inventory"></p>
     <section id="flightCourse" hidden>
       <h3>03　FLIGHT COURSE</h3>
-      <select aria-label="Flight course"><option value="straight">Runway 36 · 5 gates</option><option value="circuit">Island Circuit · 9 gates</option></select>
+      <select aria-label="Flight course"><option value="straight">Runway 36 · 5 gates</option><option value="circuit">Island Circuit · 9 gates</option>
+        ${Object.entries(missions).map(([id,[title]])=>`<option value="${id}">${title}</option>`).join('')}
+      </select>
       <p id="routeHelp"></p>
     </section>
     <button class="primary" id="applyStation">Deploy</button>
@@ -55,9 +59,9 @@ export function setup(root,selection,deploy,cancel,maps){
     const s=current()
     aa.hidden=s.role!==1
     root.querySelector('#flightCourse').hidden=station!=='jet'
-    root.querySelector('#routeHelp').textContent=s.course==='circuit'?
+    root.querySelector('#routeHelp').textContent=missions[s.course]?.[1]||(s.course==='circuit'?
       'Pass the gold gates in order. Turn left around the island. Timing starts at the first gate. T to retry.':
-      'Fly straight ahead to practise takeoff. The five rings can be cleared in either direction.'
+      'Fly straight ahead to practise takeoff. The five rings can be cleared in either direction.')
     root.querySelector('#inventory').textContent=kit(s.team,s.role,s.aa).map((w,i)=>w?(i+1)+' '+w.name:'').filter(Boolean).join('    ·    ')
     for(const b of root.querySelectorAll('[data-pad]')){
       const active=b.dataset.pad===station
@@ -155,12 +159,24 @@ export function start(selection=defaultKit(),record={}){
       a.yaw=bearing(a,v);a.pitch=Math.atan2(altitude(v)+1.55-eye(a),dist(a,v))
     }
   }
+  if(station==='jet'){
+    startSortie(m,selection.course)
+    if(range.sortie){
+      m.vehicles=m.vehicles.filter(v=>!v.targetDrone||!v.air||v===range.sortie.enemy)
+      m.vehicles.forEach((v,id)=>v.id=id)
+    }
+  }
   return m
 }
 export function step(m,dt,input){
+  if(m.range.sortie?.result)return
   m.t+=dt
   const a=m.me,r=m.range
+  // Use smaller increments for the final degrees of approach trim.
+  if(r.sortie?.id==='carrier')input={...input,pitch:(input.pitch||0)*.12,r:(input.r||0)*.22,roll:(input.roll||0)*.24}
+  if(r.sortie?.id==='strike'&&a.mount===2&&a.v?.ammo.Bomb<2)input={...input,fire:false}
   a.input=input
+  if(r.sortie)beforeFlight(m)
   for(const b of r.plates)if(b.moving)b.x=b.home+4.3*Math.sin(m.t*1.08)
   if(a.hp){
     if(a.drop)descend(a,input,dt)
@@ -171,10 +187,14 @@ export function step(m,dt,input){
   }
   for(const v of m.vehicles){
     if(v.targetDrone){
+      if(v===r.sortie?.enemy)continue
       if(!v.hp){
         v.refresh??=m.t+5
         if(m.t>=v.refresh){resetVehicle(v);place(v);v.refresh=null}
-      }else if(v.air)v.x=v.pad.x+19*Math.sin(m.t*.26)
+      }else if(v.air){
+        v.x=v.pad.x+19*Math.sin(m.t*.26)
+        v.vector={x:4.94*Math.cos(m.t*.26),y:0,z:0}
+      }
     }else{
       const previous=v.air&&v.seats[0]===a?{x:v.x,y:v.y,z:altitude(v)+1.6}:null
       drive(m,v,v.seats[0]?.input,dt)
@@ -183,7 +203,9 @@ export function step(m,dt,input){
       }
     }
   }
+  if(r.sortie)logShots(m)
   effects(m,dt)
+  if(r.sortie)return afterFlight(m)
   // Leave enough room for a full fighter turn on either end of the runway.
   if(!a.hp||Math.abs(a.x-X)>1850||Math.abs(a.y)>2100)r.reset=true
 }

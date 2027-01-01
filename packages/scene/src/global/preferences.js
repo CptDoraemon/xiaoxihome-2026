@@ -8,7 +8,7 @@ const actions={
   Space:'Jump / fire / skip',KeyZ:'Prone',KeyF:'Tactical sprint',KeyG:'Lean left',KeyH:'Lean right',
   KeyR:'Reload',KeyE:'Enter / exit',KeyC:'Camera',KeyX:'Flares / C4',KeyQ:'Spot',
   KeyM:'Tactical map',KeyY:'Squad radio',KeyP:'Photo mode',KeyI:'Photo controls',KeyT:'Reset range',KeyB:'Change station',
-  KeyL:'Lock mouse',KeyV:'Free cursor',ArrowUp:'Pitch down',ArrowDown:'Pitch up',ArrowLeft:'Roll left',ArrowRight:'Roll right',
+  KeyL:'Lock mouse',KeyV:'Free cursor',KeyN:'Cockpit display',ArrowUp:'Pitch down',ArrowDown:'Pitch up',ArrowLeft:'Roll left',ArrowRight:'Roll right',
   ...Object.fromEntries(Array.from({length:7},(_,i)=>['Digit'+(i+1),'Weapon '+(i+1)])),
   ...Object.fromEntries(Array.from({length:6},(_,i)=>['F'+(i+1),'Seat '+(i+1)]))
 }

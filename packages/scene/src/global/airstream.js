@@ -26,9 +26,11 @@ export function burner(p,v,t,near,reduced){
   }
   // A short vapour collar appears as the aircraft crosses the high-speed band.
   const wave=v.z>10?sat(1-Math.abs(v.speed-fastPass)/3.3):0
-  if(wave>.02)for(let j=0;j<18;j++){
-    const a=j*Math.PI/9,r=2.85+.45*Math.cos(a*2)
-    p.puff(Math.sin(a)*r,-1.33-r*.73,z+Math.cos(a)*r*.676,3.72,wave*.21,2.87,0xc4e2e9)
+  if(wave>.02&&!reduced)for(let i=0;i<3;i++)for(let j=0;j<14;j++){
+    const a=(j+i*.5)*Math.PI/7,r=(1.67+i*1.74)*(1-.18*Math.cos(a*2))
+    const noise=.19*Math.sin(5*a+13*t+i)
+    p.puff(Math.sin(a)*r,.96-r*1.17+noise,z+Math.cos(a)*r*.69,
+      2.54+i*.96,wave*(.32-.064*i),2.38+i*.78,0xd2eef4)
   }
 }
 

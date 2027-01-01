@@ -74,7 +74,7 @@ Choose the firing line, tank, jeep, air defense, fighter, attack helicopter,
 transport helicopter or patrol boat. Deploy starts a fresh session. T resets
 the same station, targets, stats and ammunition. M or Tab shows the range map.
 There are no squads, ticket costs or match timer. Destroyed targets return after
-five seconds. Death or flying out of the practice area restarts the station.
+five seconds. In free practice, death or leaving the area restarts the station.
 
 After a direct hit, the firing line shows a shot group for six seconds.
 Each plate stores its last ten impact positions. Gold marks the latest hit.
@@ -91,6 +91,25 @@ The blue ring shows the next leg. Follow the chevron and the height difference
 in the top bar. M shows the numbered route with crossing directions.
 The clock runs from the first crossing to the ninth and stops while paused.
 T retries the course and keeps your best time until you return to Maps.
+
+Four additional Fighter drills start in the air. Under Flight course, select
+a drill, Deploy and choose Start flight when ready.
+
+- **Missile evasion** launches two SAMs. Wait for MISSILE before using X.
+  A lock alone does no damage. Check the flare cooldown before the second wave.
+- **Dogfight** has a moving enemy fighter with a repeatable flight path and
+  return fire. Bring the crosshair onto the small mint lead circle with the
+  cannon, or keep the amber box centred to lock with air-to-air missiles.
+- **Precision bombing** starts with slot 3 selected. Hold level and release
+  on RELEASE NOW. Only the first bomb counts. Land within 20 m to pass.
+- **Carrier landing** starts 660 m from the wires. This exercise uses finer
+  steering. Tap Up for a little more descent, Down to ease off. Follow the
+  mint path, keep wings level and cross the deck at 126–234 km/h.
+
+The flight review shows an overhead replay. Drag the time slider or click
+an event to inspect your position and altitude at launch, release or impact.
+T retries, B changes stations. The recording lives only for this attempt.
+With reduced motion, the review opens paused at the final frame.
 
 ## Controls
 
@@ -111,8 +130,10 @@ blocking a projectile shows LINE BLOCKED. Bombs have an IMPACT cue. The
 estimate uses current positions and does not lead moving targets. Gun spread,
 moving cover and changes to guidance can still change the hit.
 
-Gunfire resolves against the curved trajectory at trigger time. Tracer travel,
-whizz and impact effects use the same arc. The first visible segment follows
+Gunfire resolves against the curved trajectory at trigger time. The player's
+fighter cannon tests airborne targets using their current velocity over the
+round's estimated time of flight. The lead cue uses the same prediction.
+Tracer travel, whizz and impact effects use the same arc. The first visible segment follows
 the animated muzzle. Sight zeros are 25 m for pistols, 35 m for SMGs, 75 m
 for assault rifles and support guns, and 100 m for recon rifles. Aim higher
 for distant shots. Training plates remember the last strike. HIGH and LOW
@@ -178,6 +199,12 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   during freefall.
 - Press 1 for the cannon, 2 for air-to-air missiles, 3 for bombs, 4 for rockets
   or 5 for guided missiles. Air-to-air missiles need a lock.
+- In a fighter, N switches the central cockpit screen between stores and an
+  850 m heading-up radar. It toggles a smaller scope in chase and compact
+  views. Positive relative speed means closing. LOCK, MISSILE and BREAK
+  show the relative clock direction and range. A faster tone means less
+  distance to the incoming missile. Reduced motion disables high-G shading,
+  wing vibration and the high-speed vapour cone.
 - In the pilot seat of any fighter or helicopter, press X or tap Flares.
   Each aircraft carries two salvos with a ten-second cooldown. FLARES OUT
   shows the two-second protection window. MISSILE DEFEATED counts incoming
@@ -191,6 +218,9 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
 - In both helicopters W/S climbs or descends, A/D yaws and Up/Down tilts
   forward/back. Left/Right banks and strafes. Release to level and hover.
   Space fires the current seat's weapon. The attack pilot fires rockets.
+  The two seven-round pods automatically reload together in five seconds
+  when empty. R or the touch Reload button starts an early reload. Changing
+  seats preserves the timer and the gunner can continue firing throughout.
   F2 selects its gunner seat with 1 for the cannon and 2 for TOW.
   Transport pilots fly and release flares. F2 and F3 operate the miniguns.
   F4–F6 are unarmed passenger seats.
@@ -230,7 +260,8 @@ Run from the repository root.
 
 - `node packages/scene/check-training.mjs` checks both sides, every station,
   plate hits, obstruction, resets, aircraft locks, live missiles, reloading,
-  cannon heat, weapon switching and the five flight gates at 60 Hz.
+  cannon heat, weapon switching, the two gate courses, all four air drills,
+  warning cues, review events and gunship rocket reloads at 60 Hz.
 - `node packages/scene/check-global.mjs` checks rules, teams, shared ground heights,
   gangways, jump timing, scoped fire, tracer lifetime, reversible zoom at
   30, 60 and 144 Hz, mounted weapons, rotor and jet controls,

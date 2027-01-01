@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action P5 release · Following e47fca3, rebuilt game-Dne5v-An.js and training-C8NiAOrl.js for publication. Operations, conquest, training, flare interception, both lazy imports, GPU fallback, disposal, 1079 views and Hankou passed. Confirmed High temporal AA and HDR in IAB at 1280×720, X key and touch launches, canopy lighting and preset changes. No 64-player GPU or physical phone benchmark. See plans/global-action.md. Preserve independent Bot research.
+Global Action P6 release · Following 8fbab88, built game-CExEJG80.js and training-CYGTw0O_.js. Confirmed both lazy imports, four training drills, rocket reloading, warning and lead logic, 1104 views, 263 disposals and Hankou. IAB exercised pilot controls, 2/2 evasion, replay and teardown. See plans/global-action.md for controls and limits. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1528,3 +1528,10 @@ Append implementation results, browser observations, test coverage and the next 
 - High uses HDR, bloom, screen-space ambient occlusion, cloud volumes, light shafts and temporal AA on supported devices. Balanced remains the default. The map owns adaptive render resolution, detail selection and fog culling.
 - Fixed missed short flare taps. The two-second defence and ten-second cooldown are unchanged. Pilots see the actual number of missiles defeated, a canopy reflection and four paired ejections in chase view. Training checks cover all three aircraft on both teams against four lock-on weapons and unguided rockets.
 - IAB verified the pilot button, X, preset changes and three 1280 × 720 High temporal AA previews. Each averaged 16.7 ms per frame over five seconds. See plans/global-action.md for limits. Built game-Dne5v-An.js and training-C8NiAOrl.js. Both lazy imports, GPU fallback, resource release, operations, conquest, training, 1079 view checks, 80 muzzle checks and Hankou passed.
+
+## Global Action · P6 flight and training, release following 8fbab88
+
+- Published P5. Verified the live homepage and five scripts byte for byte against 8fbab88. Rebuilt P6 for publication.
+- Added radar, directional warning tones, a predictive fighter gun cue, cockpit lighting, wing flex, airframe load effects and a five-second gunship rocket reload. The training module adds four scored exercises with a practice ship and interactive overhead flight review.
+- IAB checked the four exercises, both gunship reload controls, radar, incoming missile indications and replay seeking. Both missiles were defeated in 15.07 seconds. Geometries and textures reached zero after exit. No listening, phone or full-match GPU test.
+- Both equipment sides passed the 60 Hz drills. Built game-CExEJG80.js and training-CYGTw0O_.js. Verified both lazy imports, operations, conquest, training, 70 crew controls, 1104 views, 263 disposals, 80 muzzle checks and Hankou.

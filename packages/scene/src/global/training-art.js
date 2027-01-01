@@ -1,5 +1,6 @@
-import {rangeSite,dist} from './config.js'
-import {altitude} from './elevation.js'
+import {rangeSite,rangeCarrier,dist} from './config.js'
+import {sortieInfo} from './sorties.js'
+import {altitude,deckHeight} from './elevation.js'
 import {eye} from './ballistics.js'
 import {walls} from './training-cover.js'
 import {overFlightGauges} from './hud.js'
@@ -63,7 +64,40 @@ export const field=`
   along=min(along,min(abs(line.y-200.),abs(line.y-300.)));
   float ticks=band(repeatDist(line.x,10.),.084,footprint.x)*band(along,.875,footprint.y);
   col=mix(col,whitePaint,max(ticks,band(along,.119,footprint.y))*band(line.x,52.5,footprint.x));`
+function recoveryShip(p){
+  const {x,y}=rangeCarrier
+  const box=(a,b,z,...args)=>p.box(x+a,y+b,deckHeight+z,...args)
+  const tube=(a,b,z,...args)=>p.tube(x+a,y+b,deckHeight+z,...args)
+  p.boxGroup=9
+  box(0,0,-8,52,272,14,steel)
+  box(0,0,-12.4,53,273,1.8,red)
+  box(0,0,-1.12,66,290,2.24,0x364653)
+  for(const s of [-1,1]){
+    box(-6+12*s,0,.038,.45,283,.064,ivory)
+    for(let j=-13;j<=13;j++){
+      box(31*s,j*10,.03,.62,6,.06,orange)
+      box(-6+13*s,j*10,.18,.76,1.4,.35,0x90ffbc)
+      box(28*s,j*10,-3.6,8,1.7,2,steel)
+    }
+    for(let j=0;j<9;j++)box(-6+s*9,-139+j*2,.067,4,1,.09,ivory)
+  }
+  for(let i=-12;i<=12;i++)box(-6,i*11,.08,.56,6,.084,orange)
+  for(let i=0;i<4;i++){
+    box(-6,-96+i*19,.165,31,.54,.15,ink)
+    for(const s of [-1,1])box(-6+s*15,-96+i*19,.29,1.21,1.34,.55,orange)
+  }
+  for(let i=0;i<3;i++){
+    box(21,17+i*2,3+6*i,14-i,38-5*i,6,0x7e959d)
+    box(21,17+i*2,4+6*i,14.5-i,38.5-5*i,1.7,ink)
+    box(21,17+i*2,5.7+6*i,15-i,39-5*i,.52,ivory)
+  }
+  tube(20,23,25,1.2,1.2,17,steel)
+  for(let j=0;j<4;j++)box(20,23,21+j*3,13-j*2,.84,.68,steel)
+  p.oval(x+21,y+11,deckHeight+21,6,6,6,ivory)
+  p.boxGroup=0
+}
 export function build(p){
+  recoveryShip(p)
   const box=(x,y,z,...args)=>p.box(X+x,y,H+z,...args)
   const tube=(x,y,z,...args)=>p.tube(X+x,y,H+z,...args)
   for(let i=-19;i<=19;i++){
@@ -122,6 +156,20 @@ export function build(p){
   }
 }
 export function draw(p,m){
+  const q=m.range.sortie
+  if(q?.sites)for(const site of q.sites){
+    const {x,y}=site
+    const z=x>X+310?0:H
+    p.tube(x,y,z+1.8,9,9,4,steel)
+    p.box(x,y,z+4,5,4,1.6,red)
+    for(const s of [-1,1])p.tube(x+s*1.33,y,z+5.4,1.2,1.2,5,ink,0,.49)
+    p.glow(x,y,z+7,2,2,2,orange)
+  }
+  if(q?.id==='strike'){
+    const {x,y,z}=q.goal
+    for(let i=0;i<5;i++)p.tube(x,y,z+.085+i*.033,40-8*i,40-8*i,.035,i%2?ivory:red)
+    for(const i of [-1,1])for(const j of [-1,1])p.glow(x+i*19,y+j*19,z+1,2,2,2,orange)
+  }
   const {gates,circuit}=m.range
   for(const g of gates){
     // Do not put the finish hoop directly in front of the starting hoop.
@@ -169,10 +217,15 @@ function rect(c,x,y,w,h,color='#071d29e6'){
 }
 export function rangeMap(c,m,w,h,mini){
   const {circuit,gates}=m.range
-  const a=m.me,local=mini&&!circuit,k=local?.38:Math.min(w/1070,h/1080)
-  const x=n=>w/2+(n-(local?a.x:X-28))*k,y=n=>h/2-(n-(local?a.y:0))*k
+  const a=m.me,local=mini&&!circuit,k=local?.38:Math.min(w/(circuit?1070:1540),h/(circuit?1080:1940))
+  const x=n=>w/2+(n-(local?a.x:circuit?X-28:X+140))*k,y=n=>h/2-(n-(local?a.y:0))*k
   rect(c,0,0,w,h,'#124052')
   rect(c,x(X-310),y(440),620*k,880*k,'#836d4e')
+  rect(c,x(rangeCarrier.x-33),y(rangeCarrier.y+145),66*k,290*k,'#596b6e')
+  if(!mini&&!circuit)text(c,'CARRIER',x(rangeCarrier.x),y(rangeCarrier.y+190),gold,11)
+  const q=m.range.sortie
+  if(q?.goal)rect(c,x(q.goal.x)-4,y(q.goal.y)-4,8,8,gold)
+  if(q?.sites)for(const s of q.sites)rect(c,x(s.x)-4,y(s.y)-4,8,8,'#ff7755')
   for(const [dx,dy,width,len] of [[224,405,48,810],[55,308,16,618],[-100,80,140,340]]){
     rect(c,x(X+dx-width/2),y(dy),k*width,k*len,'#344a4c')
   }
@@ -309,11 +362,34 @@ function circuitHud(c,m,w,h,camera,T){
   c.lineWidth=4;c.strokeStyle=gold;c.stroke()
   c.restore()
 }
-export function rangeHud(c,m,w,h,camera,T,mini){
+export function rangeHud(c,m,w,h,camera,T,mini,tracked){
   const r=m.range,a=m.me
   const compact=w<720
   const panel=compact?258:370,offset=(w-panel)/2
   rect(c,offset,11,panel,51)
+  if(r.sortie){
+    const q=r.sortie
+    text(c,q.tag+'    /    '+Math.ceil(q.deadline-m.t)+' s',w/2,25,gold,12)
+    text(c,sortieInfo(m),w/2,46,mint,compact?10:13)
+    if(q.goal){
+      const g=q.goal,p=new T.Vector3(g.x,g.z+.6,-g.y).project(camera)
+      if(p.z<1&&Math.abs(p.x)<.96&&Math.abs(p.y)<.94){
+        const x=w*(1+p.x)/2,y=h*(1-p.y)/2
+        c.save();c.translate(x,y);c.rotate(Math.PI*.25);c.strokeStyle=gold;c.lineWidth=2;c.strokeRect(-9,-9,18,18);c.restore()
+      }
+      if(q.id==='carrier'){
+        const d=g.y-a.y
+        for(let i=1;i<7;i++){
+          const gap=i*88
+          if(d<gap+10)continue
+          const v=new T.Vector3(g.x,g.z+2+gap*46/660,-g.y+gap).project(camera)
+          if(v.z>=1)continue
+          for(const sign of [-1,1])rect(c,w*(1+v.x)/2+sign*8,h*(1-v.y)/2,sign*11,2,mint)
+        }
+      }
+    }
+    return
+  }
   if(r.circuit&&a.v?.type==='jet'&&!a.seat){
     circuitHud(c,m,w,h,camera,T)
     return
@@ -341,7 +417,7 @@ export function rangeHud(c,m,w,h,camera,T,mini){
   const lane=Math.abs(a.x-X+100)<60&&a.y<85&&!a.v
   const airOnly=a.v?.type==='aa'||!a.v&&a.role===1&&a.aa&&a.slot===2
   for(const b of [...r.plates,...m.vehicles]){
-    if(!b.plate&&(!b.hp||!b.targetDrone||b===a.tracking))continue
+    if(!b.plate&&(!b.hp||!b.targetDrone||b===a.tracking||b===tracked))continue
     if(airOnly?!b.air:lane?!b.plate:b.plate&&a.v)continue
     const d=Math.hypot(dist(a,b),eye(a)-(b.height??altitude(b)+1))
     if(d>(b.plate?415:870))continue

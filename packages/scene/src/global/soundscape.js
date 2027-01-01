@@ -3,6 +3,7 @@ import {eye,seatPosition} from './ballistics.js'
 import {clamp} from './config.js'
 import {indoors,weatherAt} from './weather.js'
 import {fastPass} from './airstream.js'
+import {warning} from './air-systems.js'
 
 // Short, seeded mono samples. A shared bank keeps the cost of automatic
 // weapons independent of the number of rounds in the match.
@@ -14,7 +15,8 @@ const rounds={
   splash:[1.27,59,3.9,.31]
 }
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
-const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09}
+const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
+  lockTone:.13,launchTone:.14,urgentTone:.108}
 const variants={
   'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
@@ -48,6 +50,11 @@ export function waveform(kind){
       const rumble=(low*2.13+mid*.43)*Math.exp(-fall*t)
       const echo=.43*mid*(Math.exp(-Math.abs(t-.097)*36)+.52*Math.exp(-Math.abs(t-.172)*28))
       s=kind==='splash'?rumble+(noise*.17+mid*.28)*Math.exp(-3*t):thump+crack+rumble+echo
+    }else if(kind.endsWith('Tone')){
+      const urgent=kind==='urgentTone',hz=urgent?1370:kind==='lockTone'?611:912
+      const u=kind==='lockTone'?t:t%(seconds/2)
+      const envelope=Math.min(1,u*350)*Math.max(0,1-u/(kind==='lockTone'?.12:seconds*.39))
+      s=.38*envelope*(Math.sin(tau*t*hz)+.23*Math.sin(tau*t*hz*2))
     }else if(kind==='flares'){
       const u=t%.115
       s=(noise*.23+mid*.32)*Math.exp(-3.5*t)
@@ -153,7 +160,7 @@ export function soundscape(ctx){
     if(!impact&&!rounds[kind]&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
     const voice=source(kind)
-    voice.pan.value=e.own?0:pan*.91
+    voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
     voice.gain.value=(near?.61:drop*(boom?.93:impact?.24:.34))*(name.startsWith('Suppressed')?.23:1)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
@@ -214,11 +221,18 @@ export function soundscape(ctx){
       voice.d=d
     }
   }
+  let alarm=0,level=0
   function tick(m){
     const sounds=m.fx.sounds,a=m.me
     if(!active||ctx.state!=='running'||a.dead){sounds.length=0;return}
     const seat=seatPosition(a)
     const listener={x:seat.x,y:seat.y,z:eye(a),yaw:a.yaw}
+    const alert=a.v?.air&&!a.seat&&warning(m,a.v)
+    if(alert&&(level!==alert.level||m.t>=alarm)){
+      play({kind:['','lockTone','launchTone','urgentTone'][alert.level],own:true},0,Math.sin(alert.az)*.68)
+      alarm=m.t+alert.period
+    }
+    level=alert?.level||0
     if(m.t>=next){
       const inside=indoors(listener.x,listener.y,listener.z)
       room.gain.setTargetAtTime(inside?.81:0,ctx.currentTime,.048)
@@ -256,7 +270,7 @@ export function soundscape(ctx){
     }
   }
   function silence(){
-    active=false
+    active=false;alarm=level=0
     rain?.src.stop();rain=null;ring=-10;thunder=-1
     dry.frequency.cancelScheduledValues(ctx.currentTime)
     dry.frequency.value=15000

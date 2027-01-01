@@ -28,6 +28,27 @@ button.mapOption{text-align:left;padding:0;background:#0b2531;border:1px solid #
 #setup select{min-width:135px;flex:1}
 #setup .row,#modal .row{flex-wrap:wrap}
 #setup .primary{margin:20px 0 10px}
+#flightReview{position:absolute;inset:0;background:#021523bc;display:grid;place-items:center;padding:3vh 4vw;overflow:auto;touch-action:pan-y}
+#flightReview article{width:min(940px,92vw);background:#0a2130;border:1px solid #416572;padding:clamp(12px,2.3vw,26px);box-shadow:0 15px 66px #0006}
+#flightReview .mission{max-width:480px}
+#flightReview p{line-height:1.65;color:#c8dcdf;margin:14px 0 22px}
+#flightReview h2{margin:6px 0 0;font-size:clamp(19px,3.3vw,30px);letter-spacing:-.02em}
+#flightReview small{color:#9dbfc8;letter-spacing:.13em;font-weight:700}
+#flightReview strong{color:#ffce70;font:700 13px monospace}
+#flightReview .positive{color:#93f3d0}
+#flightReview .negative{color:#ff9575}
+#flightReview footer{margin-top:18px}
+#flightReview .primary{width:auto;letter-spacing:.02em;padding:10px 20px;font-size:15px}
+.flightData{display:grid;grid-template-columns:1fr 255px;gap:14px;margin:14px 0}
+.flightData canvas{width:100%;min-width:0;height:clamp(168px,44vh,470px);border:1px solid #305063}
+.flightData .events{max-height:clamp(168px,44vh,470px);overflow:auto;touch-action:pan-y}
+.events button{display:flex;gap:12px;width:100%;border:0;border-bottom:1px solid #2d4551;background:#112b38;font-size:13px;text-align:left;padding:10px 9px}
+.events time{font:12px monospace;color:#b7d3d6;min-width:53px}
+.events small{display:block;padding-bottom:8px}
+.timeline{display:flex;align-items:center;gap:12px;font:12px monospace}
+.timeline input{flex:1;min-width:0;accent-color:#84eecc}
+.timeline button{width:76px}
+@media(max-width:660px){.flightData{grid-template-columns:minmax(0,1fr)}.flightData .events{max-height:115px}.flightData canvas{height:32vh}#flightReview header{flex-wrap:wrap}}
 @media(max-width:710px){
  .mapGrid{grid-template-columns:1fr}
  .mapArt{max-height:24vh}

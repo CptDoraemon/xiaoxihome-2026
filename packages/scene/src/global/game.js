@@ -18,7 +18,7 @@ import {recorder,photoCamera,flyCamera} from './replay.js'
 import {commandPost,report,summary} from './operations.js'
 
 const help='WASD Move / drive · Mouse Aim · LMB Fire / use · Hold RMB Aim / zoom · 1–7 Gear / weapons · R Reload · Shift Sprint · Space Jump / vehicle fire · Ctrl Crouch · Z Prone · E Enter / exit · F1–F6 Seat · C Camera · X Flares / C4 · Q Spot · M Map · Tab Scores · Esc Pause'
-const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · LMB / Space Fire · Hold RMB Zoom · X Flares · C View · E Bail out · Space Open parachute · WASD Steer'
+const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · LMB / Space Fire · Hold RMB Zoom · X Flares · R Reload rockets · N Cockpit display · C View · E Bail out · Space Open parachute · WASD Steer'
 export function openGame(api){
   const {shadow,T,quit}=api
   const life=new AbortController()
@@ -27,8 +27,9 @@ export function openGame(api){
     ${mapSelect()}
     <div id="screen" tabindex="0"></div><canvas id="hud"></canvas>
     <div id="mouseHint" role="status" hidden></div>
-    <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyB" hidden>Station</button><button data-key="KeyE">Enter / exit</button><button data-key="seat" hidden>Seat</button><button data-key="KeyC" hidden>View</button><button data-key="KeyR">Reload</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
+    <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyB" hidden>Station</button><button data-key="KeyE">Enter / exit</button><button data-key="seat" hidden>Seat</button><button data-key="KeyC" hidden>View</button><button data-key="KeyR">Reload</button><button data-key="pods" hidden>Reload</button><button data-key="KeyN" hidden>Display</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
     <button id="pause" hidden>Ⅱ</button>
+    <section id="flightReview" hidden></section>
     <section id="menu" hidden>
       <header><h2>GLOBAL ACTION <span>CONQUEST　/　01</span></h2><div class="row"><select aria-label="Difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option></select><button id="deployMaps">Maps</button><button id="quit">Desktop</button></div></header>
       <div id="layout">
@@ -85,7 +86,8 @@ export function openGame(api){
   let team=0,role=0,aa=false,level=1,base=carrier,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0,autoDeploy=false
-  let training,selection
+  let training,selection,review
+  const flightReview=$('#flightReview')
   let history,film=null,photo,orbit
   const post=commandPost($,on,prefs.prefs,closeMap)
   const keys=new Set()
@@ -109,6 +111,7 @@ export function openGame(api){
     touchFire=null;bank=tilt=0
   }
   function clear(){
+    flightReview.hidden=true;flightReview.replaceChildren();review=null
     film=photo=orbit=null
     $('#film').hidden=$('#photo').hidden=true
     post.hide();post.silence()
@@ -151,14 +154,34 @@ export function openGame(api){
     $('#setup').hidden=$('#modal').hidden=$('#maps').hidden=true
     $('#refill').hidden=$('#stations').hidden=false
     third=true;acc=0
+    if(m.range.sortie){
+      clear()
+      mode='briefing'
+      arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},training.terrain)
+      arena.draw(m,true,false,0)
+      training.briefing(flightReview,m.range.sortie,prefs.label,()=>{
+        flightReview.hidden=true;flightReview.replaceChildren()
+        begin(true)
+      },stations)
+      return
+    }
     begin(true)
   }
   function stations(){
+    const returnMode=mode
     mode='setup';clear()
     $('#modal').hidden=true;$('#setup').hidden=false
     training.setup($('#setup'),selection,practice,()=>{
-      $('#setup').hidden=true;previous='play';resume()
+      $('#setup').hidden=true
+      if(returnMode==='review'){reviewFlight();return}
+      if(returnMode==='briefing'){practice(selection);return}
+      previous='play';resume()
     },maps)
+  }
+  function reviewFlight(){
+    mode='review';clear()
+    review=training.debrief(flightReview,m.range.sortie,prefs.label,api.reduced?.matches,refill,stations)
+    review(0)
   }
   function refill(){
     releaseWeapons()
@@ -386,6 +409,11 @@ export function openGame(api){
     $('#restart').hidden=$('#back').hidden=$('#endMaps').hidden=!end
   }
   function key(k){
+    if(mode==='review'||mode==='briefing'){
+      if(k==='Escape'||k==='KeyB')stations()
+      else if(mode==='review'&&k==='KeyT')refill()
+      return
+    }
     if(mode==='maps'||mode==='loading'){
       if(k==='Escape')quit()
       return
@@ -424,6 +452,7 @@ export function openGame(api){
     if(k==='KeyM'&&training)big=!big
     if(!a.hp)return
     if(k==='KeyC'&&(a.v||a.drop))third=!third
+    if(k==='KeyN'&&a.v?.type==='jet'&&!a.seat)a.v.radar=!a.v.radar
     if(a.drop){
       if(k==='Space')deployChute(a)
       keys.delete('Space')
@@ -509,12 +538,15 @@ export function openGame(api){
     if(!audio)enableAudio()
     const k=e.target.dataset.key
     if(touchBar.classList.contains('pilot')&&k==='KeyR'){pendingFlare=true;return}
+    if(k==='pods'){reload(m,m.me);return}
     if(k==='shoot'&&m.me.drop)deployChute(m.me)
     else if(k==='shoot'){touchFire=e.pointerId;controls.tap=controls.fire=true}
     else if(k==='aim')controls.zoom=!controls.zoom
     else if(k)key(k)
   })
   function tick(delta){
+    if(mode==='review'){review(Math.min(.1,delta));return}
+    if(mode==='briefing')return
     if(mode==='pause'||mode==='maps'||mode==='loading'||mode==='setup')return
     const dt=Math.min(.2,delta)
     if(mode==='photo'){
@@ -553,6 +585,8 @@ export function openGame(api){
         touchBar.querySelector('[data-key="aim"]').textContent=a.v?'Zoom':'Aim'
         touchBar.querySelector('[data-key="KeyR"]').hidden=!!slots&&!pilot
         touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':'Reload'
+        touchBar.querySelector('[data-key="pods"]').hidden=!pilot||a.v.type!=='gunship'
+        touchBar.querySelector('[data-key="KeyN"]').hidden=!pilot||a.v.type!=='jet'
         touchBar.querySelector('[data-key="KeyE"]').textContent=pilot?'Bail out':'Enter / exit'
       }
       const action=$('#touch [data-key="shoot"]'),caption=a.drop?'Parachute':'Fire'
@@ -575,6 +609,7 @@ export function openGame(api){
         history?.record()
       }
       if(m.range?.reset){refill();return}
+      if(m.range?.sortie?.result){reviewFlight();return}
       acc-=tickSeconds;controls.tap=pendingFlare=false
       input.fire=input.sustain
     }

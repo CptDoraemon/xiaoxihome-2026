@@ -1,5 +1,7 @@
 import {road,carrier,dist,rules,classes,launcherPhase} from './config.js'
-import {fleet,guns,crew,pendingPad,mountWait} from './vehicles.js'
+import {fleet,guns,crew,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
+import {airTrack,warning} from './air-systems.js'
+import {airOverlay,bore,strain} from './flight-hud.js'
 import {weapon,reticlePoint} from './combat.js'
 import {surface as groundLevel,altitude} from './elevation.js'
 import {seatedView,machineGun,seatFov} from './stations.js'
@@ -243,6 +245,9 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     return
   }
   const compact=w<720,r=compact?104:Math.min(194,h*.29)
+  const pilot=v?.air&&!a.seat,alert=pilot&&warning(m,v)
+  const track=pilot&&v.type!=='lift'&&(!a.mount||v.type==='jet'&&a.mount===1)&&airTrack(m,a)
+  strain(c,w,h,v,reduced)
   incoming(c,w,h,a,t,m.fx?.pressure,reduced)
   const lens=a.slot<3||a.slot===5&&a.role===3
   const sight=handheld(a)&&zoom>.6&&lens&&!a.down&&!a.drop
@@ -254,7 +259,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   if(m.range)m.range.map(c,m,r,r,true)
   else map(c,m,a.team,null,r,r,true)
   c.restore()
-  if(m.range)m.range.hud(c,m,w,h,camera,T,r)
+  if(m.range)m.range.hud(c,m,w,h,camera,T,r,track?.b)
   else orderPanel(c,m,objective(m),r,h,compact)
   const jet=v?.type==='jet'
   let crossX=x,crossY=y
@@ -262,7 +267,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const name=weapon(a),bomb=jet&&name==='Bomb'
   const dropCue=!third&&(name==='Cannon'||name==='Rockets')
   if(v&&(third&&!sight||bomb||dropCue)&&name){
-    const point=reticlePoint(m,a)
+    const point=track?.lead?bore(a,track.lead):reticlePoint(m,a)
     vec.set(point.x,point.z,-point.y).project(camera)
     if(vec.z<=1&&Number.isFinite(vec.x+vec.y)){
       crossX=x*(1+vec.x)
@@ -352,6 +357,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   c.shadowBlur=0
   if(v?.air&&!a.seat){
     instruments(c,w,h,a,third,t)
+    airOverlay(c,w,h,m,camera,T,third,alert,track,key)
     flarePanel(c,v,t,w,h,third,reduced,key)
   }
   if(a.drop)descentPanel(c,w,h,a)
@@ -375,7 +381,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const cycle=handheld(a)?launcherPhase(a,t):null
   if(seeker&&cycle===null&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
   const warn=a.down?'Down '+Math.ceil(a.down-t)+'s · Hold '+key('Space')+' to skip':a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! '+key('KeyX')+' Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · '+key('KeyE')+' to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
-  if(warn){fill(c,x-120,y-68,240,28);label(c,warn,x,y-54,gold)}
+  if(warn&&(!alert||a.outside||a.down)){fill(c,x-120,y-68,240,28);label(c,warn,x,y-54,gold)}
   if(!v&&!a.drop&&a.stamina<.999){
     fill(c,x-46,y+52,92,4)
     fill(c,x-46,y+52,92*a.stamina,4,a.stamina<.35?gold:'#8df5d5')
@@ -413,7 +419,15 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   fill(c,bx,h-106,w-bx-12,94)
   label(c,v?fleet[v.type][v.model]+'   '+v.seats.map((b,i)=>b===a?'◆':b?'●':'○').join(' '):classes[a.role]+'  /  '+(a.slot+1),bx+14,h-86,white,13,'left')
   const station=a.seat?'Passenger':v?.air?'Pilot':'Driver'
-  label(c,a.reload||cycle!==null?'Reloading':weapon(a)||station+' · Unarmed',bx+14,h-60,gold,15,'left')
+  const pods=v?.type==='gunship'&&!a.seat
+  const podLabel=pods&&(v.rocketReady>t?'Reload  '+(v.rocketReady-t).toFixed(1)+'s':v.ammo.Rockets<14?'Rockets  ['+key('KeyR')+']':'')
+  label(c,podLabel||(a.reload||cycle!==null?'Reloading':weapon(a)||station+' · Unarmed'),bx+14,h-60,gold,15,'left')
+  if(pods){
+    const progress=v.rocketReady>t?14*(1-(v.rocketReady-t)/rocketSeconds):v.ammo.Rockets
+    const pitch=(w-bx-43)/14
+    for(let i=0;i<14;i++)fill(c,bx+14+i*pitch+(i>=7?4:0),h-46,pitch-2,4,
+      i<progress?v.rocketReady>t?gold:'#92e6d4':'#38515b')
+  }
   if(cycle!==null){
     fill(c,bx+14,h-46,w-bx-40,3,'#435963')
     fill(c,bx+14,h-46,(w-bx-40)*cycle,3,gold)

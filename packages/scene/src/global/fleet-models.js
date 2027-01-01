@@ -95,7 +95,9 @@ function aircraft(p,v,t,color,stripe,near,reduced){
   const servo=near?deflection(v,t):null
   {
     // Forward is +Y. The fighter variants have different tail and foreplane layouts.
-    p.wing(0,0,0,1,1,1,color)
+    const flex=reduced||!near||!v.z?0:Math.min(1,v.speed/90)*(.014*Math.sin(t*62)+
+      ((v.gLoad??1)-1)*(.013+.004*Math.sin(t*41)))
+    p.wing(0,0,0,1,1,1,color,0,0,0,flex)
     hull(0,2.61,2.23,1.56,3.81,.31,iron,0,-.113)
     p.glazing(0,2.71,2.344,1.424,3.56,1.36,canopy,0,-.114)
     tube(0,-5.63,1.46,1.46,1.46,2.44,iron,0,half)
@@ -118,7 +120,7 @@ function aircraft(p,v,t,color,stripe,near,reduced){
       if(pilot?.mount===0)flash(p,-.61,6.81,1.62,2.2,t-pilot.fired,pilot)
     }
     for(const s of sides){
-      box(s*5.69,-3.41,1.64,.44,1.92,.21,stripe)
+      box(s*5.69,-3.41,1.64+flex,.44,1.92,.21,stripe)
       if(blue){
         if(s===1){
           hull(0,.665,.955,1.532,3.454,.849,color,0,.063)
@@ -146,7 +148,7 @@ function aircraft(p,v,t,color,stripe,near,reduced){
         box(s*.872,3.12,1.869,.05,.231,.06,white,-s*.106)
         for(let i=0;i<3;i++)box(s*(.764-.033*i),4.076+i*.186,1.611,.049,.093,.131,iron,-s*.17)
         // Hinged flaperons follow the sweep of the trailing edge.
-        p.joint(s*3.78,-3.88,1.614,s*.21,-s*servo.roll-servo.pitch*.44,0,()=>{
+        p.joint(s*3.78,-3.88,1.614+flex*.52,s*.21,-s*servo.roll-servo.pitch*.44,s*flex*.32,()=>{
           box(0,-.201,0,2.83,.485,.139,steel)
           box(0,-.407,.013,2.83,.07,.15,iron)
           for(const k of [-1,1])box(k*1.01,.04,0,.15,.39,.192,color)
@@ -167,8 +169,8 @@ function aircraft(p,v,t,color,stripe,near,reduced){
           box(k*s,-3.28,.92,.76,.55,.12,white)
         }
         const lamp=s>0?0x55d9af:red
-        oval(s*5.84,-2.47,1.72,.21,.37,.14,lamp)
-        p.glow(s*5.84,-2.47,1.72,.64,.99,.64,lamp)
+        oval(s*5.84,-2.47,1.72+flex,.21,.37,.14,lamp)
+        p.glow(s*5.84,-2.47,1.72+flex,.64,.99,.64,lamp)
         if(v.ammo.Bomb>(s>0?1:0))oval(s*1.85,-1.09,.92,.53,2.71,.53,0x586545)
       }
     }
