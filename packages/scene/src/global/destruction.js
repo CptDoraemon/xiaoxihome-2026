@@ -52,7 +52,14 @@ export function destruction(m,field,{targets,types,onBreak}){
       if(o.gone)continue
       const rule=types[o.kind]
       if(rule.blast===false||rule.enabled&&!rule.enabled(o))continue
-      if(overlaps(p,Math.min(r,rule.blastRadius??r),o,rule))destroy(o,rule,true)
+      if(!overlaps(p,Math.min(r,rule.blastRadius??r),o,rule))continue
+      if(rule.shielded){
+        // A nearby surface on another floor is still behind the slab.
+        const face={}
+        const end=field.clip(p,o,p.z+.055,o.z+(rule.height??o.h*.5),0,face)
+        if(end<1&&face.o!==o)continue
+      }
+      destroy(o,rule,true)
     }
   }
   return {hit,blast}

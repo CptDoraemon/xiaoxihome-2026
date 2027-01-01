@@ -22,7 +22,7 @@ function render(match,time=0){
   f.terrain.draw(parts,match,{position:{x:p.x,z:-p.y},fov:72},null,()=>true,time)
   return drawn.length
 }
-assert.equal(f.panels.length,4)
+assert.equal(f.panels.filter(o=>!o.raised).length,4)
 for(const r of rooms){
   const {x,y,z}=r
   const north={x:x-(r.side?0:1.85),y:y+3.85},south={x:x+(r.side?0:1.85),y:y-3.85}
@@ -31,7 +31,7 @@ for(const r of rooms){
   assert.equal(f.ceiling(x,y),z+roof)
   assert(f.clip(r,r,z+1.6,z+5)<1)
   assert(f.clip(r,r,z+5,z+1.6)<1)
-  assert.equal(f.clip(north,south,z+6,z+6),1)
+  assert.equal(f.clip(north,south,z+8,z+8),1)
   assert.equal(f.clip(north,south,z+1.58,z+1.58),1)
   for(const panel of f.panels.filter(b=>b.room===r.id)){
     const s=Math.sign(panel.x-x)
@@ -50,7 +50,7 @@ for(const r of rooms){
     for(let n=5;n<14;n++)f.hit(panel)
     assert(panel.gone&&f.clear(panel.x,y)&&ray(.65)===1)
     assert(ray(2.8)<1,'lintel survives')
-    assert.equal(ray(4.5),1,'shots clear roof')
+    assert.equal(ray(8),1,'shots clear roof')
     assert.equal(f.nav.next({x:Math.round(a.x),y},r).y,y)
     cross(a,b);cross(b,a)
     assert(f.clip({...a,y:y+1.64},{...b,y:y+1.64},z+1.5,z+1.5)<1)

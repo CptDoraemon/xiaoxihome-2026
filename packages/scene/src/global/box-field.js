@@ -1,6 +1,6 @@
 // A shared broad phase for axis-aligned walls and optional overhead fixtures.
 // Input boxes are match-local and carry their material and damage state.
-export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,rows,halfWidth=100,halfLength=200}){
+export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,rows,halfWidth=100,halfLength=200,levels=false}){
   const bins=new Map(),cell=8,stride=Math.ceil(halfWidth*2/cell)+6
   const key=(x,y)=>Math.floor((x-X)/cell)+stride*Math.floor(y/cell)
   const limit=stride+Math.ceil(halfLength*2/cell)+6
@@ -12,14 +12,50 @@ export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,r
       bins.get(k).push(o)
     }
   const empty=[]
-  function clear(x,y,r=.5){
+  // The ordinary navigation grid is at street level. A raised walkway
+  // shares the spatial bins, but never seals the path underneath.
+  function clear(x,y,r=.5,feet){
     if(area&&!area(x-X,y))return false
-    for(const b of bins.get(key(x,y))||empty)if(!b.gone&&x>b.l-r&&x<b.r+r&&y>b.s-r&&y<b.n+r)return false
+    for(const b of bins.get(key(x,y))||empty){
+      if(b.gone||x<=b.l-r||x>=b.r+r||y<=b.s-r||y>=b.n+r)continue
+      if(levels&&(feet==null?b.raised:feet>=b.top-.001||feet+1.78<=b.z))continue
+      return false
+    }
     return true
   }
-  function slide(a,r,z=floor(a.x,a.y)+a.z){
+  // A smooth walking plane through the tread centres prevents the
+  // viewpoint bouncing on every riser. Shots still use the solid steps.
+  function heightAt(b,x,y){
+    const slope=b.incline
+    return slope?b.top-slope.rise*.5+(x-b.x)*slope.x+(y-b.y)*slope.y:b.top
+  }
+  function deckAt(x,y,level){
+    let deck
+    for(const b of bins.get(key(x,y))||empty){
+      if(!b.deck||b.gone||x<b.l||x>b.r||y<b.s||y>b.n)continue
+      if(heightAt(b,x,y)>level+.32||deck&&deck.top>=b.top)continue
+      deck=b
+    }
+    return deck
+  }
+  function support(x,y,level){
+    const deck=deckAt(x,y,level),base=floor(x,y)
+    return deck?Math.max(base,heightAt(deck,x,y)):base
+  }
+  function headroom(x,y,feet){
+    let h=Infinity
+    for(const b of bins.get(key(x,y))||empty){
+      if(!b.raised||b.gone||b.z<=feet||x<b.l||x>b.r||y<b.s||y>b.n)continue
+      h=Math.min(h,b.z)
+    }
+    if(ceilings)for(const [l,r,s,n,height] of ceilings)
+      if(height>feet&&x-X>=l&&x-X<=r&&y>=s&&y<=n)h=Math.min(h,height)
+    return h
+  }
+  function slide(a,r,z=floor(a.x,a.y)+a.z,height=1.78){
     for(const b of bins.get(key(a.x,a.y))||empty){
       if(b.gone||z>=b.top||a.x<=b.l-r||a.x>=b.r+r||a.y<=b.s-r||a.y>=b.n+r)continue
+      if(levels&&(z+height<=b.z||b.tread&&z>=b.top-.82||b.deck&&z>=b.top-.32))continue
       const dx=a.x-b.x,dy=a.y-b.y
       if(b.w/2-Math.abs(dx)<b.d/2-Math.abs(dy))a.x=dx>0?b.r+r:b.l-r
       else a.y=dy>0?b.n+r:b.s-r
@@ -79,7 +115,19 @@ export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,r
         if(h>o.top){
           if(z+high*(dz-drop*high)>o.top)continue
           low=drop?(dz+Math.sqrt(dz*dz+4*drop*(z-o.top)))/(2*drop):(o.top-z)/dz
-        }else if(h<o.z&&z+high*(dz-drop*high)<o.z)continue
+        }else if(h<o.z){
+          if(!levels){
+            if(z+high*(dz-drop*high)<o.z)continue
+          }else{
+            // The first upward contact may be the underside of a balcony
+            // even when both endpoints of the parabola are below it.
+            const rise=o.z-z
+            if(dz<=0)continue
+            const t=2*rise/(dz+Math.sqrt(dz*dz-4*drop*rise))
+            if(!(t>=low&&t<=high))continue
+            low=t
+          }
+        }
         hit=low;object=o
       }
       if(Math.min(tx,ty)>=hit)break
@@ -88,5 +136,5 @@ export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,r
     if(contact&&object){contact.kind=object.kind;contact.o=object}
     return hit
   }
-  return {boxes,clear,slide,clip}
+  return levels?{boxes,clear,slide,clip,support,headroom,deckAt}:{boxes,clear,slide,clip}
 }

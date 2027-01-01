@@ -87,23 +87,34 @@ export function slide(p,r,level=altitude(p)){
 // the upper path and a full landing footprint on the far side are clear.
 export function vaultPath(a,range){
   const sx=Math.sin(a.yaw),sy=Math.cos(a.yaw),base=altitude(a)
-  let edge=0,clear=0
+  let edge=0,clear=0,low=!!range?.support
   for(let i=1;i<=36;i++){
     const d=i*.16,x=a.x+d*sx,y=a.y+d*sy
     const floor=ground(x,y)
     if(Math.abs(floor-base)>.63)return
     const touches=h=>{
       const p={x,y,z:h}
-      if(range)range.slide(p,.42)
+      if(range)range.slide(p,.42,undefined,range.support?.08:undefined)
       else slide(p,.42,floor+h)
       return Math.hypot(x-p.x,y-p.y)>.0001
     }
     if(touches(0)){
       if(touches(1.8))return
+      if(low&&touches(1.045))low=false
       edge||=d
       clear=0
     }else if(edge){
-      if(++clear>=2)return {x:a.x,y:a.y,dx:d*sx,dy:d*sy,time:0,duration:.39+d*.078}
+      if(++clear>=2){
+        const path={x:a.x,y:a.y,dx:d*sx,dy:d*sy,time:0,duration:.39+d*.078}
+        if(range?.support){
+          // Stay low through a missing shutter. The upper probe is a point,
+          // not another standing soldier on top of the sill.
+          path.lift=low?1.05:1.85
+          const h=base+path.lift+1.6
+          if(range.clip(a,{x,y},h,h)<1)return
+        }
+        return path
+      }
     }else if(d>1.12)return
   }
 }
@@ -112,14 +123,15 @@ function vault(a,dt){
   const s=Math.max(0,Math.min(1,(u-.23)/.54))
   const h=Math.min(1,u/.24,(1-u)/.24)
   a.x=v.x+v.dx*s;a.y=v.y+v.dy*s
-  a.vz=0;a.z=1.85*h*h*(3-2*h)
+  a.vz=0;a.z=(v.lift??1.85)*h*h*(3-2*h)
   if(u===1)a.vault=null
 }
 export function walk(a,input,dt,range){
   const {f=0,r=0,jump,run}=input
   const x=a.x,y=a.y,start=surface(a)
   const previous=start+a.z
-  const grounded=!a.z||(!range&&!a.vz&&Math.abs(floorBelow(a)-previous)<.01)
+  const grounded=!a.z||!a.vz&&(!range&&Math.abs(floorBelow(a)-previous)<.01||
+    range?.support&&Math.abs(range.support(x,y,previous)-previous)<.01)
   a.swim=!start&&!a.z&&!deck(a)&&coast(a)>78
   const takeoff=jump&&!a.jumpHeld&&grounded&&!a.vault
   // A held crouch belongs to the old stance until the player releases it.
@@ -158,8 +170,21 @@ export function walk(a,input,dt,range){
   const offset=change>=-a.z-.65&&(a.z||change>.65)?change:0
   a.z=Math.max(0,a.z+offset+a.vz*dt)
   if(!a.z)a.vz=0
-  if(range)range.slide(a,.42)
-  else{
+  if(range){
+    range.slide(a,.42)
+    if(range.support){
+      // z stays terrain-relative for aiming, bodies and camera playback.
+      // Snap short descents too, so descending a flight is not free fall.
+      const ground=surface(a),level=range.support(a.x,a.y,previous)
+      if(a.vz<=0&&(ground+a.z<=level||grounded&&previous-level<.34)){
+        a.z=level-ground;a.vz=0
+      }
+      if(a.vz>0){
+        const limit=range.headroom(a.x,a.y,previous)-ground-1.78
+        if(a.z>limit){a.z=Math.max(0,limit);a.vz=0}
+      }
+    }
+  }else{
     slide(a,.42,previous)
     const floor=surface(a),level=floorBelow(a,previous)
     if(level>floor&&a.vz<=0&&(floor+a.z<=level||grounded&&previous-level<.33)){

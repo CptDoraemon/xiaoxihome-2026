@@ -6,10 +6,11 @@ import {findPatient} from './bot-support.js'
 // Match-local reservations and visibility checks for maps with hard cover.
 export function coveredRescues(m,{floor,range=12,vision=m.field.ai?.vision??Infinity},stats={coveredRevives:0}){
   const field=m.field,claims=new WeakMap()
+  const feet=a=>floor(a.x,a.y)+(field.support?a.z||0:0)
   // Test at standing eye height. A safe crouching medic alone is not
   // enough if the patient would immediately stand in an open firing lane.
   function exposed(b){
-    const z=floor(b.x,b.y)+1.58
+    const z=feet(b)+1.58
     // Use the same sight distance as perception. A screen that is
     // about to dissipate won't protect the patient during recovery.
     const screens=m.items.filter(o=>o.kind==='smoke'&&o.end>m.t+2)
@@ -22,12 +23,12 @@ export function coveredRescues(m,{floor,range=12,vision=m.field.ai?.vision??Infi
     const b=findPatient(m,a,range,b=>{
       const claim=claims.get(b)
       if(claim?.until>m.t&&claim.medic!==a&&claim.medic.hp)return false
-      return field.clip(a,b,floor(a.x,a.y)+1,floor(b.x,b.y)+.55)===1&&!exposed(b)
+      return field.clip(a,b,feet(a)+1,feet(b)+.55)===1&&!exposed(b)
     })
     if(!b)return
-    const patient=b,base=floor(b.x,b.y),d=dist(a,b)
+    const patient=b,base=feet(b),d=dist(a,b)
     const threat=a.target||(a.memory?.end>m.t?a.memory:null)
-    const protectedAt=p=>!threat||blocked(threat,p,m.items,floor(threat.x,threat.y)+1.5,floor(p.x,p.y)+.97,field)
+    const protectedAt=p=>!threat||blocked(threat,p,m.items,feet(threat)+1.5,feet(p)+.97,field)
     let goal=b
     if(threat&&!(d<2.8&&protectedAt(a))){
       let best=Infinity
@@ -36,8 +37,9 @@ export function coveredRescues(m,{floor,range=12,vision=m.field.ai?.vision??Infi
       for(let i=0;i<8;i++){
         const angle=i*Math.PI/4
         const q={x:b.x+2.1*Math.cos(angle),y:b.y+2.1*Math.sin(angle)}
-        const h=floor(q.x,q.y)
-        if(Math.abs(h-base)>1||!field.clear(q.x,q.y,.56))continue
+        const h=field.support?.(q.x,q.y,base)??floor(q.x,q.y)
+        if(field.support)q.z=h-floor(q.x,q.y)
+        if(Math.abs(h-base)>1||!field.clear(q.x,q.y,.56,field.support?h:undefined))continue
         const cost=dist(a,q)
         if(cost>=best||!protectedAt(q)||field.clip(q,b,h+.97,base+.55)<1||
           field.clip(a,q,eye(a),h+1)<1)continue
@@ -50,11 +52,11 @@ export function coveredRescues(m,{floor,range=12,vision=m.field.ai?.vision??Infi
     return {patient:b,goal,ready}
   }
   function canReach(a,b){
-    return b.down&&dist(a,b)<3.5&&field.clip(a,b,eye(a),floor(b.x,b.y)+.55)===1&&!exposed(b)
+    return b.down&&dist(a,b)<3.5&&field.clip(a,b,eye(a),feet(b)+.55)===1&&!exposed(b)
   }
   function revived(a){
     const threat=a.target||(a.memory?.end>m.t?a.memory:null)
-    if(threat&&blocked(threat,a,m.items,floor(threat.x,threat.y)+1.5,eye(a),field))stats.coveredRevives++
+    if(threat&&blocked(threat,a,m.items,feet(threat)+1.5,eye(a),field))stats.coveredRevives++
   }
   return {rescue,canReach,revived}
 }

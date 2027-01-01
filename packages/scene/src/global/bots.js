@@ -33,7 +33,8 @@ export function chooseTarget(m,a,range){
     if(a.v?.type==='aa'&&!b.v?.air||ai?.allowTarget&&!ai.allowTarget(m,a,b))continue
     if(mount&&(!covers(a,b,mount)||b.v&&!mount.splash))continue
     const value=d*(b.v&&(a.role===1||a.v?.type==='gunship'||mount?.splash)?.45:1)
-    if(value>=score||d>(ai?.vision??Infinity)||blocked(origin,b,m.items,mount?eye(a):undefined,undefined,m.field))continue
+    if(value>=score||d>(ai?.vision??Infinity)||blocked(origin,b,m.items,
+      mount||ai?.stanceSight?eye(a):undefined,ai?.stanceSight?eye(b):undefined,m.field))continue
     target=b;score=value
   }
   return target

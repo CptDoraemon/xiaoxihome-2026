@@ -6,7 +6,8 @@
 <style>
 body{margin:0;background:#142639;color:white;font:13px system-ui}canvas{display:block}
 body[data-demo] nav{top:8px;bottom:auto;justify-content:flex-end}
-body[data-demo] nav a:not([aria-current]):not([href="#Bakery"]){display:none}
+body[data-demo] nav a:not([aria-current]):not([href="#Arcade"]){display:none}
+a[data-demo]{background:#174e5d}a[data-demo][aria-current]{background:#ffdc91}
 nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 @media(max-height:500px){nav{justify-content:start;overflow:auto;flex-wrap:nowrap;white-space:nowrap}a{font-size:12px}}
 a{background:#102035ea;padding:7px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
@@ -14,7 +15,9 @@ a{background:#102035ea;padding:7px;color:white;text-decoration:none}a[aria-curre
 <nav><a href="global-review.html">Play ↗</a></nav>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
-import {create} from './src/global/lemon-bay.js'
+import {create,step} from './src/global/lemon-bay.js'
+import {upper} from './src/global/lemon-upper.js'
+import {dist,bearing} from './src/global/config.js'
 import {X,summit} from './src/global/lemon-data.js'
 import {world} from './src/global/world.js'
 import {hud} from './src/global/hud.js'
@@ -33,6 +36,15 @@ document.body.insertBefore(overlay,document.querySelector('nav'))
 const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
 const facade={x:X-10.8,y:11.12,z:11.65,yaw:-1.955,pitch:.018,roll:0,fov:56}
 const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
+  {name:'Arcade',x:X-6.8,y:11.4,z:13.28,yaw:-1.797,pitch:.035,roll:0,fov:48},
+  {name:'Climb',demo:true},
+  {name:'Skirmish',demo:true,z:17.43,x:X-6.6,y:13.84,yaw:-1.982,pitch:-.399,roll:0,fov:66},
+  {name:'Stairs',x:X-7.5,y:11.42,z:11.75,yaw:-1.324,pitch:.171,roll:0,fov:64},
+  {name:'Balcony',x:X-15.57,y:9,z:15.36,yaw:2.11,pitch:-.196,roll:0,fov:72},
+  {name:'Loft view',x:X+18.53,y:-10.79,z:15.36,yaw:-.927,pitch:-.1,roll:0,fov:76},
+  {name:'Roof',x:X+4.32,y:-70.92,z:7.36,yaw:.586,pitch:-.129,roll:0,fov:74},
+  {name:'Splintered',x:X+4.32,y:-70.92,z:7.36,yaw:.586,pitch:-.129,roll:0,fov:74,hits:5},
+  {name:'Rubble',x:X-6.8,y:11.4,z:13.28,yaw:-1.797,pitch:.035,roll:0,fov:48,hits:14},
   {name:'Bakery',...facade},
   {name:'Drill',demo:true},
   {name:'Window',...facade,hits:5},
@@ -47,8 +59,11 @@ const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summ
   {name:'Turret',x:X+125,y:13,z:12.9,yaw:.86,pitch:-.31,roll:0,fov:39}]
 const links=views.map(cam=>{
   const a=document.createElement('a')
-  a.href='#'+cam.name;a.textContent=cam.demo?'▶ Drill':cam.name
-  if(cam.demo)a.onclick=()=>{if(location.hash==='#Drill')draw()}
+  a.href='#'+cam.name;a.textContent=(cam.demo?'▶ ':'')+cam.name
+  if(cam.demo){
+    a.toggleAttribute('data-demo',true)
+    a.onclick=()=>{if(location.hash===a.hash)draw()}
+  }
   document.querySelector('nav').append(a)
   return a
 })
@@ -86,6 +101,74 @@ function drill(){
   animation=requestAnimationFrame(run)
 }
 
+// A reproducible, unmodified Conquest opening. The observer is outside
+// the simulation. No scripted targets, teleporting or forced damage.
+function skirmish(camera){
+  let n=1234
+  match=create({random:()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)})
+  match.me.human=false
+  for(let i=0;i<60*15;i++)step(match,1/60)
+  match.fx=feedback();match.traces=[]
+  let prev,lag=0
+  function run(now){
+    const dt=Math.min(.1,(now-(prev??now))/1000)
+    prev=now;lag+=dt
+    while(lag>=1/60){
+      step(match,1/60);match.fx.sounds.length=0;lag-=1/60
+    }
+    arena.draw(match,false,false,dt,camera)
+    if(match.t<41)animation=requestAnimationFrame(run)
+  }
+  animation=requestAnimationFrame(run)
+}
+
+function climb(){
+  match=create()
+  match.fx=feedback();match.traces=[]
+  const a=match.me,{route}=upper[1]
+  Object.assign(a,route[0],{yaw:bearing(route[0],route[1]),pitch:.258})
+  const board=match.field.panels.find(o=>o.raised&&o.x>X+12)
+  const inputs=[]
+  function turn(yaw,pitch,frames=49){
+    const from=inputs.at(-1)??a
+    for(let i=1;i<=frames;i++){
+      const t=i/frames,k=t*t*(3-2*t)
+      inputs.push({yaw:from.yaw+(yaw-from.yaw)*k,pitch:from.pitch+(pitch-from.pitch)*k})
+    }
+  }
+  for(let i=1;i<route.length;i++){
+    const prev=route[i-1],to=route[i],yaw=bearing(prev,to),pitch=i===1?.258:-.086
+    turn(yaw,pitch)
+    const frames=12*dist(prev,to)
+    for(let j=0;j<frames;j++)inputs.push({yaw,pitch,f:Math.min(1,frames-j)})
+  }
+  const at=route.at(-1),yaw=bearing(at,board)
+  for(const [h,hits] of [[1,4],[.34,9]]){
+    const pitch=Math.atan2(h-1.58,dist(at,board))
+    turn(yaw,pitch,36)
+    for(let j=0;j<54;j++)inputs.push({yaw,pitch,hits})
+  }
+  turn(bearing(at,match.flags[2]),-.225,65)
+  let prev,elapsed=0,frame=0
+  function run(now){
+    const dt=Math.min(.1,(now-(prev??now))/1000)
+    prev=now;elapsed+=dt
+    while(frame<inputs.length&&frame/60<elapsed){
+      const input=inputs[frame++]
+      match.t=frame/60
+      input.fire=(board.hits||0)<input.hits
+      a.yaw=input.yaw;a.pitch=input.pitch
+      walk(a,input,1/60,match.field)
+      act(match,a,input,1/60)
+      effects(match,1/60)
+    }
+    const view=arena.draw(match,false,false,dt)
+    hud(overlay,match,false,false,arena.camera,T,view.zoom)
+    if(frame<inputs.length)animation=requestAnimationFrame(run)
+  }
+  animation=requestAnimationFrame(run)
+}
+
 function draw(){
   cancelAnimationFrame(animation)
   const i=Math.max(0,views.findIndex(camera=>camera.name===decodeURIComponent(location.hash.slice(1))))
@@ -94,6 +177,8 @@ function draw(){
   const camera=views[i],foot=camera.z==null
   document.body.toggleAttribute('data-demo',!!camera.demo)
   overlay.style.display=foot?'block':'none'
+  if(camera.name==='Skirmish')return skirmish(camera)
+  if(camera.name==='Climb')return climb()
   if(camera.demo)return drill()
   if(camera.hits||match.fx||match.field.panels.some(b=>b.hits)){
     match=create()

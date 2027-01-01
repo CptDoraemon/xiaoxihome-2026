@@ -8,7 +8,6 @@ export const rooms=[
   {id:'ferry',x:X+7,y:-69,z:2,side:0,w:8.4,color:0x184c8c,trim:0x468bc0}
 ]
 export const opening=2.48,wall=.4,roof=3.08,depth=6
-export const ceilings=rooms.map(({x,y,z,w})=>[x-X-w/2,x-X+w/2,y-depth/2,y+depth/2,z+roof,z+3.78])
 export const lintels=[]
 for(const {x,y,z,w,side} of rooms)for(const s of [-1,1]){
   const u=x-X+(side?0:-1.85*s),gap=side?1.02:1.25,v=y+s*(depth-wall)/2

@@ -1,6 +1,7 @@
 import {townMatch} from './town-conquest.js'
 import {rideOptions} from './motor-pool.js'
 import {sites,roads,cameras,X} from './lemon-data.js'
+import {sectors} from './lemon-upper.js'
 import {layout,floor,baseAt,walls} from './lemon-layout.js'
 import {ambience,backdrop,terrain} from './lemon-art.js'
 
@@ -24,9 +25,10 @@ const spec={
   homes:[0,4],center:2,opening:[[0,1,1,2,2,2,3,3],[4,1,1,2,2,2,3,3]],
   view:{x:X,y:0,halfWidth:160,halfLength:100,scale:(w,h,k=1)=>Math.min((w-44)/320,(h-54)/200)*k,miniScale:w=>w/115},
   tickets:1200,limit:1800,bleed:[0,0,0,10,20,30],
-  brief:'Hold three flags. Breach the shutters at C and D. Sunset steps above B.',
-  damage:{shutters:{material:'stone',hits:14,heavyHits:14,blastRadius:2.8,
-    sill:{hits:5,height:.96,material:'stone'}}},
+  sectors,brief:'Use the outside stairs at C and D. Breach shutters below. Hold three flags.',
+  damage:{shutters:{material:'stone',hits:14,heavyHits:14,blastRadius:2.8,shielded:true,
+    sill:{hits:5,height:.96,material:'stone'}},
+    barricade:{material:'wood',hits:9,heavyHits:9,blastRadius:2.25,shielded:true,sill:{hits:4,height:.64,material:'wood'}}},
   vehicles:{lines,options,width:8,drop:4,release:10,limit:v=>(v.x-X)*(v.model?-1:1)>walls-5}
 }
 export function create(settings={}){

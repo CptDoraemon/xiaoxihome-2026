@@ -3,6 +3,7 @@ import {north,south,land,floor,parcels} from './lemon-layout.js'
 import {build,cupolas} from './lemon-village.js'
 import {bays} from './lemon-shops.js'
 import {rooms} from './lemon-rooms.js'
+import {upper} from './lemon-upper.js'
 import {sunsetSea} from './sunset-sea.js'
 import {coastalGround} from './coastal-ground.js'
 import {occlusion} from './visibility.js'
@@ -202,6 +203,11 @@ export function backdrop(c,m,selected,route,w,h,{x,y,k,mini},{label,fill,white,g
   // disappears here at the same time as it does on the street.
   for(const b of m.field.boxes)if(b.room&&!b.gone&&b.h>1.25)
     fill(c,x(b.l),y(b.n),Math.max(1.4,b.w*k),Math.max(1.4,b.d*k),b.breakable?gold:'#fff5dc')
+  for(const {step} of upper){
+    const u=x(step.x),v=y(step.y),d=Math.sign(step.dx)
+    for(let j=0;j<5;j++)fill(c,u+j*step.dx*k/5-1,v-k,Math.max(1,k*.38),2*k,'#3c657c')
+    if(!mini)label(c,d>0?'↗':'↖',u,v-5,white,clamp(3*k,11,17))
+  }
   if(!mini)label(c,'☀ SUNSET',x(summit.x),y(summit.y)-9,white,clamp(k*6,10,14))
   c.restore()
 }

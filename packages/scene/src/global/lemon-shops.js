@@ -1,4 +1,5 @@
 import {rooms,roomParts,opening,roof,depth} from './lemon-rooms.js'
+import {terraces,timber} from './lemon-terraces.js'
 import {fragment} from './material-effects.js'
 
 const white=0xfff3dc,chalk=0xfffcf3,plaster=0xe7d6bd,oak=0x955039,dark=0x482d2b,
@@ -22,8 +23,6 @@ export function storefronts(p,flowers,rand){
     box(x,y,z+3.49,w+.24,6.24,.105,color)
     box(x,y,z+3.61,w+.38,6.36,.167,chalk)
     for(const s of sides){
-      box(x+s*(w/2-.1),y,z+3.77,.2,6,.29,white)
-      box(x,y+s*2.9,z+3.77,w-.4,.2,.29,white)
       const center=side?0:-1.85*s,gap=side?1.02:1.25
       // Open ends, with thick reveals and a continuous ceiling beam.
       box(x+center,y+s*2.8,z+2.895,2*gap,.4,.37,white)
@@ -70,14 +69,15 @@ export function storefronts(p,flowers,rand){
       // Trailing bougainvillea catches the last light above the canopy.
       for(const t of sides){
         const v=y+t*2.14
-        flowers(p,edge-s*.34,v,z+3.67,rand,1.04)
+        flowers(p,edge+s*.28,v,z+3.67,rand,.94)
+        box(edge+s*.212,v,z+3.596,.725,.66,.162,white)
         const length=t===s?1.58:2.7
         // A pair of stems return over the parapet into the pot.
         for(const strand of sides){
           let prev
           for(let i=0;i<=24;i++){
             const k=i/24,h=z+4.48-(1-k)*length
-            const u=edge+s*(.15-.5*k**6),d=v+strand*(.072+.18*k+.046*Math.sin(i*.72))
+            const u=edge+s*(.21+.21*k**6),d=v+strand*(.072+.18*k+.046*Math.sin(i*.72))
             if(prev){
               const dx=u-prev.u,dy=d-prev.d,dz=h-prev.h
               tube((u+prev.u)/2,(d+prev.d)/2,(h+prev.h)/2,.041,.041,Math.hypot(dx,dy,dz)+.021,
@@ -88,7 +88,7 @@ export function storefronts(p,flowers,rand){
         }
         for(let j=0;j<52;j++){
           const a=j*2.4,k=j/52
-          const u=edge+s*(.166+Math.sin(a)*.056-.5*k**6)
+          const u=edge+s*(.226+Math.sin(a)*.056+.21*k**6)
           const h=z+4.52-(1-k)*length
           const d=v+(j%2?1:-1)*(.077+.178*k+.046*Math.sin(k*17.28))+Math.cos(a)*.049
           oval(u,d,h,.139,.199,.119,j%2?0x3d6c3c:0x659145,a,.61,a)
@@ -129,6 +129,7 @@ export function storefronts(p,flowers,rand){
     if(side)shop(p,r)
     else ticketHall(p,r)
   }
+  terraces(p,flowers,rand)
 }
 
 function shop({box,tube,oval,shade},r){
@@ -266,14 +267,23 @@ function ticketHall({box,tube,shade},r){
 export function bays(p,m,camera,culling,visible,time){
   for(const b of m.field.panels){
     const {x,y,z,gone,open}=b
-    if(!visible({x,y},3.4))continue
-    const {color,trim}=rooms.find(r=>r.id===b.room)
+    if(!visible({x,y,z:b.raised?3.78:0},3.4))continue
     const near=Math.hypot(x-camera.position.x,y+camera.position.z)<2400/camera.fov
+    if(b.kind==='barricade'){timber(p,b,time,near);continue}
+    const {color,trim}=rooms.find(r=>r.id===b.room)
     if(!gone){
       p.box(x,y,z+.456,.4,opening,.912,white)
       p.box(x,y,z+.17,.44,opening,.34,color)
       p.box(x,y,z+.38,.446,opening,.038,trim)
       p.box(x,y,z+.914,.59,opening+.05,.092,plaster)
+      if(near&&b.hits>1)for(const s of sides){
+        // Branching cracks and exposed brick follow the remaining sill.
+        for(let j=0;j<Math.min(11,b.hits);j++){
+          const t=j%2?1:-1,v=j%3===0?.07:-.076
+          p.box(x+s*.213,y+t*j*.065,z+.795-j*.047,.019,.188,.022,0x623c32,0,t*(.483+v*j))
+          if(j>=5)p.box(x+s*.219,y+t*j*.074,z+.725-j*.045,.034,.11,.072,clay,0,.33*t)
+        }
+      }
     }
     if(!gone&&!open){
       p.box(x,y,z+1.81,.3,opening,1.706,dark)
@@ -290,6 +300,8 @@ export function bays(p,m,camera,culling,visible,time){
           p.box(x+s*.299,y+t*1.194,z+h,.033,.044,.084,brass)
         }
         p.box(x+s*.269,y,z+1.77,.06,.36,.085,brass)
+        for(let j=0;j<b.hits;j++)p.box(x+s*.25,y+.46*Math.cos(j*4),z+1.711+.21*Math.sin(j*4),
+          .019,.435,.056,ink,0,j*1.01)
       }
       continue
     }

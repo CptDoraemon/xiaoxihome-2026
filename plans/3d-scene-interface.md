@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Lemon Bay V4. The engine can opt into layered movement, covered blast checks and squad positions connected to street navigation. Only Lemon Bay supplies these new map options. No changes to the homepage, scene handle or multiplayer protocol.
+
 Global Action · Ammo packs replenish up to one magazine every 2 seconds and one equipment item every 4 seconds. Both grants respect capacity and run before the pack expires at 20 seconds. The shared simulation owns these rules. The host interface and multiplayer protocol are unchanged.
 
 Global Action · P15 and P16 add camera-local optics, muzzle lighting, heat and shell effects to the shared game renderer. High quality reuses the existing post-processing pass. The lazy entry point, host interface, player input and multiplayer protocol are unchanged.

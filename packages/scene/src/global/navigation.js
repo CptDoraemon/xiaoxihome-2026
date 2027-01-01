@@ -33,13 +33,13 @@ export function spread(m,a,p){
 export function advanceOnFoot(m,a,input,goal,stop,direct=false){
   const field=m.field
   const p=direct||!field.nav?goal:field.nav.next(a,goal)
-  if(!p||dist(a,p)<=.38||dist(a,goal)<=stop){
+  if(!p||dist(a,p)<=.38||!p.precise&&!goal.storey&&dist(a,goal)<=stop){
     a.stuckAt=null
     return false
   }
-  a.yaw=direct?bearing(a,p):spread(m,a,p)
-  input.f=1
+  a.yaw=direct||p.precise?bearing(a,p):spread(m,a,p)
   input.run=!field.tactics?.waiting?.(a)&&(!a.target||dist(a,a.target)>22)
+  input.f=p.precise?Math.min(1,dist(a,p)/(input.run?1.08:.675)):1
   if(!a.stuckAt||dist(a,a.stuckAt)>1)a.stuckAt={x:a.x,y:a.y,t:m.t}
   else if(m.t-a.stuckAt.t>1.6)a.stalled=m.t+2.1
   return true

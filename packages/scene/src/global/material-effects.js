@@ -8,8 +8,8 @@ const colors={
   wood:[0x77503a,0xe9b26b],glass:[0x76bfcf,0xe2ffff]
 }
 
-export function materialEffects({floor,ceiling=()=>null}){
-  return {markings,impact:impact.bind(null,floor),indoorBlast:indoorBlast.bind(null,floor,ceiling)}
+export function materialEffects({floor,ceiling=()=>null,support}){
+  return {markings,impact:impact.bind(null,support??floor),indoorBlast:indoorBlast.bind(null,support??floor,ceiling)}
 }
 
 // Deterministic, gravity-driven fragments. Each piece settles at the
@@ -73,7 +73,7 @@ function impact(floor,p,e,t,close,detail=1){
     const vx=nx?nx*out:Math.cos(a)*speed,vy=ny?ny*out:Math.sin(a)*speed
     const vz=nz?nz*out:Math.sin(a+.62)*speed+1.42
     const px=x+t*vx,py=y+t*vy,h=z+t*(vz-7.6*t)
-    if(h<floor(px,py))continue
+    if(h<floor(px,py,z))continue
     const w=(.028+.041*u)*k*(broken?1.8:1)
     if(metal)p.streak(px,py,h,.021*k,(.19+.31*u)*k,.02*k,i%3?0xff982e:bright,
       Math.atan2(vx,vy),Math.atan2(vz-15.2*t,Math.hypot(vx,vy)))
@@ -85,9 +85,9 @@ function impact(floor,p,e,t,close,detail=1){
 // A low flash and a lateral dust wave fit the rooms. Keep the open-air
 // explosion on the street, and never emit smoke through the level above.
 function indoorBlast(floor,ceiling,p,e,t,distance,simple=false){
-  const {x,y,z}=e,roof=ceiling(x,y)
+  const {x,y,z}=e,roof=ceiling(x,y,z)
   if(roof==null)return false
-  const base=floor(x,y)
+  const base=floor(x,y,z)
   if(roof<=base)return false
   if(distance>92||t>2.7)return true
   const r=Math.min(5,e.r*.64),h=clamp(z,base+.16,roof-.36)
@@ -97,8 +97,8 @@ function indoorBlast(floor,ceiling,p,e,t,distance,simple=false){
     const a=i*2.4,l=r*(.27+.67*sample(i)),u=t-.08-.28*sample(i+8)
     if(u<=0)continue
     const px=x+l*Math.cos(a),py=y+l*Math.sin(a)
-    if(ceiling(px,py)!==roof)continue
-    const bottom=floor(px,py),height=roof-.13-u*(.7+6*u)
+      if(ceiling(px,py,z)!==roof)continue
+      const bottom=floor(px,py,z),height=roof-.13-u*(.7+6*u)
     if(height>bottom+.08)p.box(px,py,height,.045+.08*sample(i),.09,.025,0xb1b0a3,a,u*9,a-u*12)
     if(i%3===0&&u<1.3){
       const w=.34+1.68*u
@@ -120,7 +120,7 @@ function indoorBlast(floor,ceiling,p,e,t,distance,simple=false){
     const l=r*(.41+u)*(1-Math.exp(-t*(low?4:1.1)))
     const px=x+l*Math.cos(a),py=y+l*Math.sin(a)
     const size=r*(.46+.31*u+.76*t/s)
-    const height=low?floor(px,py)+.14+.49*t:h+.47+u+1.35*t
+    const height=low?floor(px,py,z)+.14+.49*t:h+.47+u+1.35*t
     p.puff(px,py,Math.min(roof-size*.4,height),size,k*(low?.64:.53),size*(low?.49:.94),low?0xc6c0b4:0x515254)
     if(near&&t<.72){
       const vz=2+8*u,d=t*(1+sample(i)*6)

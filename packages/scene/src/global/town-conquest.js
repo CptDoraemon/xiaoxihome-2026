@@ -13,6 +13,7 @@ import {boxNormal} from './surfaces.js'
 import {materialEffects} from './material-effects.js'
 import {acousticPath} from './acoustics.js'
 import {destruction} from './destruction.js'
+import {urbanTactics} from './urban-tactics.js'
 
 // Data-driven Conquest for rectangular ground objectives and two fixed HQs.
 // Module state is immutable. Actor reserves, navigation and orders are per match.
@@ -31,10 +32,12 @@ export function townMatch({team=0,role=0,level=1,random=Math.random,ride},spec){
     if(respawned){stats.respawns++;m.tickets[a.team]=Math.max(0,m.tickets[a.team]-1)}
     a.aa=false
     spawn(m,a,p)
+    field.urban?.reset(a)
     Object.assign(a,{yaw:bases[a.team].yaw,born:m.t,respawned,memory:null,stuckAt:null,stalled:0,divert:null})
     return true
   }
   function death(a){
+    field.urban?.release(a)
     stats.deaths++
     if(a.respawned&&m.t-a.born<=5)stats.early++
     const s=m.orders[a.team][a.squad]
@@ -62,15 +65,17 @@ export function townMatch({team=0,role=0,level=1,random=Math.random,ride},spec){
     field.panels=field.boxes.filter(o=>o.breakable)
     Object.assign(field,destruction(m,field,{targets:field.panels,types:spec.damage}))
   }
-  Object.assign(field,pads,materialEffects({floor,ceiling:field.ceiling}),{floor,view,bases,tickets,limit,inside,deploy,death,enter,stats,
+  const surfaces=materialEffects({floor,ceiling:field.ceiling,support:field.support})
+  Object.assign(field,pads,surfaces,{floor,view,bases,tickets,limit,inside,deploy,death,enter,stats,
     grace:spec.grace,boundaryWarning:'Leave enemy HQ',atBase:a=>spec.baseAt(a)===a.team,
     brief:()=>spec.brief,teamLabel:i=>bases[i].name,spawnSites:i=>[bases[i]],objectives:[...bases,...m.flags],
     markers:{distance:98,height:4.2,unit:48,medic:24,showAction:true},
-    levelArrow:(a,p)=>{const h=floor(p.x,p.y)-floor(a.x,a.y);return Math.abs(h)<3?'':h>0?'↑':'↓'},
+    levelArrow:(a,p)=>{const h=floor(p.x,p.y)-floor(a.x,a.y)-(a.z||0);return Math.abs(h)<3?'':h>0?'↑':'↓'},
     surface,transmission:acousticPath(field,{floor}),traceAll:true,clipThrows:true,shieldBlast:true,
-    ai:{vision:92,plan,reloadBelow:9},nav:gridNavigation({...view,floor,clear:field.clear}),
+    ai:{vision:92,plan,reloadBelow:9,stanceSight:!!spec.sectors},nav:gridNavigation({...view,floor,clear:field.clear}),
     control:dt=>conquest(m,dt,policy),homes,center:spec.center,reportStat:()=>['Flag changes',stats.changes.length]})
   field.tactics=coveredRescues(m,{floor},stats)
+  if(spec.sectors)field.urban=urbanTactics(m,spec.sectors,spec.damage)
   for(const p of m.flags){
     p.floor=floor(p.x,p.y);p.since=0
     p.pads=p.offsets.map(([x,y])=>({x:p.x+x,y:p.y+y}))
@@ -114,6 +119,8 @@ function strategy(m){
 }
 function plan(m,a,flag,order,input){
   const field=m.field
+  const task=field.urban?.plan(a,flag,order,input)
+  if(task)return task
   if(a.v)return field.motor.plan(a,input)
   let goal=order||flag
   if(!order){
@@ -151,7 +158,7 @@ const policy={
   },
   control:(m,dt)=>m.field.control(dt),
   footstep(m,a){
-    const z=m.field.floor(a.x,a.y)
+    const z=m.field.floor(a.x,a.y)+a.z
     m.fx.tool({x:a.x,y:a.y,z},m.t,'tile',a.human)
   }
 }

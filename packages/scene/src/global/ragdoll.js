@@ -48,7 +48,7 @@ function integrate(r,field){
     p.px=x;p.py=y;p.pz=z
     // A single height query per joint per step, reused in the solver.
     const floor=ground(x,y)
-    p.floor=(r.base-floor>.28?floorBelow(p,z):floor)+p.r
+    p.floor=(field?.support?.(x,y,z)??(r.base-floor>.28?floorBelow(p,z):floor))+p.r
   }
   for(let i=0;i<5;i++){
     for(const {a,b,min,max} of r.links){

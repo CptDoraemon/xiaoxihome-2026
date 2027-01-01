@@ -28,6 +28,12 @@
 
 柠檬湾室内测试使用 `node packages/scene/check-lemon-buildings.mjs`。地图的 `lemon-rooms.js` 和 `lemon-shops.js` 描述建筑与美术。`townMatch` 读取地图提供的 `damage` 规则，调用共享的 `destruction`。可选的 `sill` 先降低遮挡高度，彻底打穿后再让导航网格失效。`boxField` 的顶面可选第六个高度值，供室外有限厚度的屋顶和门楣使用。旧的五元组仍表示向上封闭的空间。回放保存受损面板的状态和破坏时刻。
 
+### 可选楼层与室内小队战术
+
+- `boxField({levels:true})` 支持多层地面。`raised` 标记悬空构件，`deck` 标记可站立楼面及其路线 ID。`support(x,y,level)` 返回可落脚的绝对高度，`headroom` 返回上方最近的阻挡高度。步兵的 `z` 仍为相对地形高度。`stairFlight` 输出阶梯碰撞体及平台，行走高度沿踏步平滑变化，弹道仍与实体台阶相交。
+- `townMatch` 在地图提供 `sectors` 时启用 `urbanTactics`。每个位置声明所属旗、楼梯入口到射击位的折线、上层目标及破墙前后的站位。引擎的 `storeyNavigation` 将折线接到地面网格。`urban-tactics.js` 维护每局分工、破墙、侧翼掩护和岗位释放。地图不写 AI 循环。遮挡爆破可在损毁类型中设置 `shielded:true`。
+- 柠檬湾的 `lemon-upper.js` 提供建筑和路线，`lemon-terraces.js` 实例化结构与破损效果。运行 `node packages/scene/check-urban.mjs` 验证多层战斗。与 5691f80 对照时，威克岛、地铁的双方各模拟 300 秒，共 72,000 次更新一致。
+
 ### 接入征服地图
 
 1. 在 `maps.js` 注册唯一的 `id`、英文名称、地区、模式、人数、封面、简介和 `vehicles`。用 `load:()=>import('./example.js')` 延迟加载。练习模式声明 `practice:true`，菜单自动排在征服地图之后。选图界面不初始化场景或对局。

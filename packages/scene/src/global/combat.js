@@ -345,6 +345,7 @@ export function effects(m,dt){
     const mag=supplyTime>=p.mag,extra=supplyTime>=p.extra
     if(p.kind==='ammo'&&!mag&&!extra)continue
     for(const b of m.units)if(b.team===a.team&&b.hp&&!b.v&&dist(p,b)<3){
+      if(m.field?.support&&m.field.clip(p,b,p.z+.18,altitude(b)+.55)<1)continue
       if(p.kind==='med'){
         const n=Math.min(10*dt,100-b.hp)
         b.hp+=n

@@ -41,7 +41,7 @@ export function roundStep(m,dt,input,policy){
     m.field?.enter?.(a,dt)
     if(!a.hp)continue
     act(m,a,a.input,dt)
-    if(policy.footstep&&m.fx&&!a.z&&!(a.stepAt>m.t)&&dist(a,m.me)<30&&Math.hypot(a.x-x,a.y-y)>dt*.5){
+    if(policy.footstep&&m.fx&&(!a.z||m.field?.support&&!a.vz)&&!(a.stepAt>m.t)&&dist(a,m.me)<30&&Math.hypot(a.x-x,a.y-y)>dt*.5){
       a.stepAt=m.t+(a.prone||a.low?.56:a.input.run?.28:.4)
       policy.footstep(m,a)
     }

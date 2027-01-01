@@ -101,7 +101,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       camera.position.set(observer.x,observer.z,-observer.y)
       camera.rotation.z=observer.roll
     }else if(pose){
-      const base=floorBelow(me)
+      const base=m.field?.support?.(me.x,me.y,altitude(me))??floorBelow(me)
       camera.position.y+=(base+.405-camera.position.y)*pose.weight
       camera.rotation.x+=pose.pitch
       camera.rotation.z+=pose.roll
@@ -228,7 +228,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       if(a.dead&&!fallen(a,t))continue
       const d=dist(a,me)
       if(d>(terrain.actorRange??600)||!culling&&(!day||d>53)&&!visible(a,2.5))continue
-      const foot=a.z?floorBelow(a)+.04:groundAt(a)
+      const foot=a.z?(m.field?.support?.(a.x,a.y,altitude(a))??floorBelow(a))+.04:groundAt(a)
       if(d<detail*1.6&&!a.swim){
         const flat=a.down||a.dead||a.prone,yaw=flat?a.yaw:1.075
         parts.shade(a.x+(flat?0:.24),a.y+(flat?0:.13),foot,flat?1.31:.92,flat?2.66:1.65,1,0,yaw,
