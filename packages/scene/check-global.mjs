@@ -14,13 +14,72 @@ import {flightInput,exitVehicle,deployChute,descend} from './src/global/flight.j
 import {altitude,surface,deckHeight,ground,gangways} from './src/global/elevation.js'
 import {mouseLook,mouseButtons} from './src/global/mouse.js'
 import {loadSettings,speed} from './src/global/preferences.js'
-import {walk,blocked} from './src/global/terrain.js'
+import {walk,blocked,buildings,obstruction} from './src/global/terrain.js'
 import {feedback} from './src/global/feedback.js'
+import {trails} from './src/global/ballistics.js'
 import {waveform,location} from './src/global/soundscape.js'
 function start(){
   const m=match(0,2)
   for(const a of m.units)spawn(m,a,a.team?m.flags[3]:carrier)
   return m
+}
+// Check the physical apertures and walk the actual steps in both directions.
+assert.equal(buildings.length,19)
+for(const o of buildings){
+  const {x,y,shell,top}=o,eye=shell.base+1.55
+  const landing={x:x+1,y:y-2,z:o.h+8,vz:-3,yaw:0,drop:{vx:0,vy:0,open:false,inflation:0}}
+  for(let i=0;i<120&&landing.drop;i++)descend(landing,{},1/60)
+  assert(!landing.drop)
+  if(o.hangar||o.site===0)assert(altitude(landing)>top+.8)
+  else assert(Math.abs(altitude(landing)-top)<.01)
+  const landed=altitude(landing)
+  walk(landing,{},1/60)
+  assert(Math.abs(altitude(landing)-landed)<.01)
+  const ray=(u,h=eye,end=0)=>blocked({x:x+u,y:y-shell.l-1},{x:x+u,y:y+end},[],h,h)
+  if(o.hangar){
+    assert(!ray(6))
+    assert(ray(11)&&ray(0))
+    continue
+  }
+  assert(!ray(0,eye,6)&&ray(1.26))
+  assert(!ray(-2.55)&&ray(-2.55,eye-1))
+  const hit={}
+  const roof={x:x+3,y:y-2}
+  const t=obstruction(roof,roof,top+4,top+4,[],16,hit)
+  assert(Math.abs(t-.5)<1e-6&&hit.o.part==='roof')
+  const a={x,y:y-6,z:0,vz:0,yaw:0}
+  function steps(count,input={f:1}){
+    for(let i=0;i<count;i++)walk(a,input,1/60)
+  }
+  steps(144)
+  assert(a.y>y+5.8)
+  Object.assign(a,{x:x+5.43,y:y-5})
+  steps(101)
+  a.yaw=-Math.PI/2
+  steps(35)
+  assert(a.x<x+3&&Math.abs(altitude(a)-top)<.01)
+  steps(3,{jump:true})
+  assert(altitude(a)>top+.1)
+  steps(50,{})
+  assert(Math.abs(altitude(a)-top)<.01)
+  a.yaw=Math.PI/2
+  steps(35)
+  a.yaw=Math.PI
+  steps(113)
+  assert(!a.z&&a.y<y-5)
+}
+{
+  const m=start(),o=buildings.find(b=>b.site===1)
+  const grenade={x:o.x+1.25,y:o.y-5,z:o.shell.base+1.27,vx:0,vy:20,vz:0,g:10,thrown:true,kind:'smoke',end:3.5}
+  const above={...grenade,x:o.x+3,y:o.y-1,z:o.top+2,vy:0}
+  m.shots=[grenade,above]
+  for(let i=0;i<90;i++){m.t+=1/60;effects(m,1/60)}
+  assert(grenade.y<=o.y-4.5&&grenade.z===o.shell.base)
+  assert(Math.abs(above.z-o.top)<.001)
+  assert.equal(m.shots.length,2)
+  m.t=3.51
+  effects(m,1/60)
+  assert.equal(m.items.filter(p=>p.kind==='smoke').length,2)
 }
 // A flat, open patch of water makes the expected impact independent of
 // the prediction code. Test the real act/effects path at simulation rate.
@@ -91,6 +150,27 @@ for(const [type,seat,mount,height,range] of [
   fx.sounds.length=0
   for(let i=0;i<8;i++)fx.advance({me:{...p,z:0},t:30.08+i/60,traces:[s]})
   assert.deepEqual(fx.sounds.map(e=>e.kind),['whizz'])
+  const earshot={...p,z:0,team:0,hp:100,prone:true}
+  const pass={...s,passed:false,source:{team:0},start:{...s.start,y:-349.5},point:{...s.point,y:-349.5}}
+  fx.advance({me:earshot,t:30.08,traces:[pass]})
+  assert.equal(fx.pressure.strength,0,'friendly tracers must not add pressure')
+  fx.advance({me:earshot,t:30.08,traces:[{...pass,passed:false,source:{team:1}}]})
+  assert.ok(fx.pressure.strength>0&&fx.pressure.strength<=1)
+  assert.equal(fx.pressure.bearing,0)
+  assert.equal(earshot.suppressed,undefined)
+  assert.equal(earshot.hp,100)
+  const strokes=[]
+  const parts={streak:(x,y,z,width,length)=>strokes.push({x,y,z,width,length}),glow(){}}
+  const example={t:30.06,traces:[{...pass,length:40}],shots:[]}
+  trails(parts,example,new Map(),{x:180,y:5.5,z:350})
+  trails(parts,example,new Map(),{x:180,y:5.5,z:370})
+  const [near,far]=strokes
+  assert.ok(near.width<far.width*.2)
+  assert.deepEqual({...near,width:far.width},far,'Thinning must not move the streak')
+  fx.trace({...pass,impact:true},{hp:90},{})
+  assert.equal(fx.events.at(-1).kind,'fabric')
+  fx.advance({me:earshot,t:31})
+  assert.equal(fx.events.length,0)
 }
 {
   // Same opening and human inputs with and without the presentation layer.

@@ -38,12 +38,23 @@ export function daylight(T,renderer,scene,sun){
       float shade=mix(mix(blocked.x,blocked.y,a.x),mix(blocked.z,blocked.w,a.x),a.y);
       return 1.-.49*shade*(1.-smoothstep(.76,1.,border));
     }\n`
-  function receive(shader){
+  function receive(shader,sea){
     Object.assign(shader.uniforms,uniforms)
-    shader.vertexShader=vertex+shader.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\n inSun=sunMatrix*modelMatrix*instanceMatrix*vec4(transformed,1.);')
-    shader.fragmentShader=fragment+shader.fragmentShader.replace('#include <opaque_fragment>',
-      'outgoingLight*=sunVisibility();\n#include <opaque_fragment>')
+    shader.uniforms.coverTime=sea.time
+    shader.uniforms.coverTile={value:sea.tile}
+    const varying='varying vec2 cloudPosition;\n'
+    shader.vertexShader=vertex+varying+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      vec4 site=modelMatrix*instanceMatrix*vec4(transformed,1.);
+      inSun=sunMatrix*site;
+      cloudPosition=vec2(site.x,-site.z)*.005;
+    `)
+    shader.fragmentShader=fragment+varying+'uniform sampler2D coverTile; uniform float coverTime;\n'+
+      shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float cover=texture2D(coverTile,(cloudPosition+vec2(coverTime*.011,67.))/256.).r;
+        outgoingLight*=sunVisibility()*(1.-.19*smoothstep(.48,.93,cover));
+        #include <opaque_fragment>
+      `)
   }
   let last=-1,previous
   const stats={calls:0,triangles:0}

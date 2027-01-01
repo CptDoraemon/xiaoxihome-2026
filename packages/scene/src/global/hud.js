@@ -210,7 +210,23 @@ function seekerDisplay(c,a,t,camera,T,w,h){
   label(c,status,cx,y-2,tone,12)
   fill(c,cx-99,y+10,198*progress,3,tone)
 }
-export function hud(canvas,m,big,third,camera,T,zoom){
+// Keep incoming fire at the edges, behind the sights and all text.
+export function incoming(c,w,h,a,t,pressure,reduced){
+  if(reduced||!a.hp)return
+  const damage=Math.min(1,Math.max(0,((a.hit||0)-t)/.4))
+  const miss=pressure?pressure.strength*Math.max(0,1-(t-pressure.time)/.42):0
+  if(!damage&&!miss)return
+  const hit=damage>=miss*.62,angle=(hit?a.from:pressure.bearing)-a.yaw
+  const x=w*(.5+.54*Math.sin(angle)),y=h*(.5-.54*Math.cos(angle))
+  const g=c.createRadialGradient(x,y,0,x,y,Math.min(w,h)*.55)
+  g.addColorStop(0,hit?'#ec4229':'#18232b')
+  g.addColorStop(1,hit?'#cb321000':'#192b3800')
+  c.save()
+  c.globalAlpha=hit?.55*damage:.48*miss
+  fill(c,0,0,w,h,g)
+  c.restore()
+}
+export function hud(canvas,m,big,third,camera,T,zoom,reduced=false){
   const {c,w,h}=surface(canvas),a=m.me,t=m.t,v=a.v,x=w/2,y=h/2
   if(big){
     if(m.range)m.range.map(c,m,w,h,false)
@@ -218,6 +234,7 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     return
   }
   const compact=w<720,r=compact?104:Math.min(194,h*.29)
+  incoming(c,w,h,a,t,m.fx?.pressure,reduced)
   const lens=a.slot<3||a.slot===5&&a.role===3
   const sight=handheld(a)&&zoom>.6&&lens&&!a.down&&!a.drop
   const interior=!third&&seatedView(a)
@@ -317,7 +334,10 @@ export function hud(canvas,m,big,third,camera,T,zoom){
     fill(c,x,109,78*p.bar,4,side(Number(p.bar>0)))
   }
   if(a.hit>t){
-    c.save();c.translate(x,y);c.rotate(a.from-a.yaw);fill(c,-23,-76,46,7,red);c.restore()
+    c.save();c.translate(x,y);c.rotate(a.from-a.yaw)
+    c.strokeStyle=red;c.lineWidth=5
+    c.beginPath();c.arc(0,0,76,-1.94,-1.2);c.stroke()
+    fill(c,-2,-86,4,8,red);c.restore()
   }
   c.shadowBlur=0
   if(v?.air&&!a.seat)instruments(c,w,h,a,third)
@@ -328,10 +348,12 @@ export function hud(canvas,m,big,third,camera,T,zoom){
   if(a.hp&&!a.drop&&(hit||!sight&&!optic&&!bomb)){
     c.save()
     c.translate(Math.round(crossX),Math.round(crossY))
+    const pulse=hit&&!reduced?Math.min(1,(a.confirm-t)/.18):0
     if(hit)c.rotate(Math.PI/4)
     c.shadowColor='#071129';c.shadowBlur=2
     for(let arm=0;arm<4;arm++){
-      fill(c,3,-1,7,2,hit?'#ff693f':'#78ffd6')
+      fill(c,hit?5+4*pulse:3,-1,hit?8:7,2,hit?'#ff693f':'#78ffd6')
+      if(hit)fill(c,5+4*pulse,-1,3,2,white)
       c.rotate(Math.PI/2)
     }
     c.restore()

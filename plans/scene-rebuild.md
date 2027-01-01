@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Global Action release after 6fb50c3 requested. Rebuilt game-C9-zJy62.js and training-X2Z2inND.js with fighter and settings work, 678 views and 162 disposals passed. Verify deployment, then work on visuals locally. Preserve independent Bot research.
+Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Published 430801d and verified the live chain. Local maritime, infantry P0 and Wake Island P1 ready for review. Built game-Cf7hp2pz.js and training-XVaY7At6.js. Conquest, training, 963 views, 237 disposals, 80 muzzle checks and Hankou passed. IAB verified carrier deployment and four 1280 × 720 5 s fixtures at 4× MSAA with 17.3–17.6 ms p95. No second push. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1482,3 +1482,21 @@ Append implementation results, browser observations, test coverage and the next 
 
 - Kept the earlier local changes. Added the new airframe, animated gear, flight controls, cockpit and pilot touch controls. The optional circuit is local to the training chunk. Two scripted 60 Hz keyboard laps completed all nine gates in about 24 seconds each.
 - Checked the live cockpit, gear and stores, a Wake Island launch and camera switch, 667 × 375 and 390 × 844 layouts, touch controls and map cleanup in IAB. The two five-second range flyovers at 4× MSAA averaged 16.7 ms, p95 17.3 ms. Production build, game and training lazy import checks, 678 view checks, 162 disposals and Hankou passed. No balance retuning or publication.
+
+## Global Action · 430801d release and local maritime detail
+
+- Published the fighter and training changes to main at 430801d. Verified the live chain from the homepage through game-C9-zJy62.js and training-X2Z2inND.js. Kept the independent Bot research local.
+- Subsequent local work adds Pacific surface lighting, wakes, hull contact, RIB helm and crew details, carrier fittings and radar. IAB covered a live launch, camera changes, turns and map cleanup. The timed sea trials averaged 16.7 ms with p95 of 17.3 and 17.6 ms. Range flyovers averaged 16.7 ms with p95 of 17.3 and 17.5 ms. See plans/global-action.md for the fixtures.
+- Rebuilt docs locally. Both lazy imports, conquest, training, 685 views, 163 resource releases, 56 muzzle checks and Hankou passed. No second publication or balance changes.
+
+## Global Action · infantry and weapon detail P0
+
+- Preserved the local maritime pass. Added articulated infantry, uniforms, class gear, firearm and feed detail, reload transitions, near misses, material impacts, contact shading and window reflections. Development fixtures and measurements are in plans/global-action.md. No balance or publication changes.
+- IAB checked both maps, three bullseyes at 25 m, reload, seat visibility, near misses and map cleanup. Two five-second 63-soldier drills at 1280 × 720 with 4× MSAA averaged 16.7 ms with p95 of 17.7 ms. They are animation fixtures, not a full AI match. The all-vehicle and 63-soldier stress test found and resolved a box capacity issue.
+- Production build, both game import checks, conquest, training, 923 views, 174 disposals, both teams' sight clearance and reload tests, 80 muzzle checks and Hankou passed. The largest measured flash-to-tracer error was 0.383 mm.
+
+## Global Action · Wake Island P1
+
+- Preserved the local maritime and infantry work. Added playable interiors and rooftop access, six sector landmarks, a hangar, flight deck activity, ground cover, wind, shallow water and near-field waves. The game owns its draw batches and disposes them when leaving. No publication or balance tuning.
+- IAB verified the shoreline, houses, stairs, runway, deck and carrier deployment. Four five-second 1280 × 720 tests at 4× MSAA averaged 16.7 ms. See plans/global-action.md for p95, draw counts and the limits of those tests.
+- Local production build, both dynamic import boundaries, conquest, 180 simulated seconds with 64 units, training, 963 views, 237 disposals, 80 muzzle tests and Hankou passed. The existing Wuhan chunk size warning remains.

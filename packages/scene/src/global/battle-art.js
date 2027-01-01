@@ -25,6 +25,11 @@ function burst(p,e,age,close){
   if(low&&age<(sea?2.23:.71)){
     const t=age/(sea?2.23:.71),size=r*(.69+3.4*t)
     p.ripple(x,y,base+.146,size,size,.72*(1-t),sea?mist:0xffd18e,0,groundPitch(x,y,0,size),groundPitch(x,y,half,size))
+    if(!sea&&close&&age<.45){
+      const wave=r*(.48+6.7*Math.sqrt(age/.45))
+      p.ripple(x,y,base+.185,wave,wave,.46*(1-age/.45),0xffeac2,0,
+        groundPitch(x,y,0,wave),groundPitch(x,y,half,wave))
+    }
     for(let j=0;j<(close?13:6);j++){
       const a=j*2.4,rad=size*.45,d=r*(.41+.44*hash(j+1))
       p.puff(x+rad*Math.sin(a),y+rad*Math.cos(a),base+.14+r*t*.32,d,.79*(1-t),d*.7,sea?mist:dust)
@@ -62,10 +67,18 @@ function impact(p,e,t,close){
   if(close&&e.mark){
     const wall=e.yaw!=null,h=z
     const r=wall?.124:type==='sand'?.21:.157
-    const yaw=e.yaw||0,angle=wall?half:groundPitch(x,y,0,.23)
-    const roll=wall?0:groundPitch(x,y,half,.23)
-    p.oval(x,y,h,r,r,.019,metal?0x989a93:0x65594a,yaw,angle,roll)
-    p.oval(x,y,h,r*.65,r*.65,.029,ash,yaw,angle,roll)
+    const yaw=e.yaw||0,angle=wall?half:e.flat?0:groundPitch(x,y,0,.23)
+    const roll=wall||e.flat?0:groundPitch(x,y,half,.23)
+    const rim=metal?0xa3a9a3:type==='stone'?0x827e73:type==='sand'?0xb99867:0x685037
+    p.oval(x,y,h,r,r*.9,.019,rim,yaw,angle,roll)
+    p.oval(x,y,h,r*(metal?.49:.72),r*.59,.029,metal?0x1a2225:ash,yaw,angle,roll)
+    if(type==='stone'&&e.own){
+      for(let j=0;j<3;j++){
+        const u=j*2.09+e.time,dx=Math.cos(u)*r*.51,dy=Math.sin(u)*r*.51
+        p.oval(x+dx*Math.cos(yaw),y-dx*Math.sin(yaw)+(wall?0:dy),h+(wall?dy:0),
+          .038,.047,.018,rim,yaw,angle,roll)
+      }
+    }
   }
   if(t>.46)return
   const k=1-t/.46
@@ -144,6 +157,10 @@ export function battlefield(p,m){
       if((e.mark&&d<83||age<.46)&&budget>0){
         budget--;impact(p,e,age,d<87)
       }
+    }else if(e.kind==='fabric'&&d<65&&budget>0){
+      budget--
+      const u=age/.19
+      p.puff(e.x,e.y,e.z+.13*u,.23+.32*u,.51*(1-u),.26+.47*u,0xd7caab)
     }else if(e.kind==='case'&&!e.own&&d<27){
       const x=e.x+Math.cos(e.yaw)*(.34+age*2.1),y=e.y-Math.sin(e.yaw)*(.34+age*2.1)
       p.box(x,y,e.z+age*(1.8-8*age),.035,.071,.029,0xe6ac49,age*17,age*11)

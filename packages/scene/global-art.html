@@ -24,7 +24,9 @@ import {start} from './src/global/simulation.js'
 import {drive} from './src/global/vehicles.js'
 import {bearing,dist,carrier as cv,kit,launcherSeconds} from './src/global/config.js'
 import {feedback} from './src/global/feedback.js'
+import {incoming} from './src/global/hud.js'
 import {ground,surface,deckHeight} from './src/global/elevation.js'
+import {buildings} from './src/global/terrain.js'
 import {optics} from './src/global/optics.js'
 import {traceShot,gunPath,lineOfFire} from './src/global/ballistics.js'
 import {stationDisplay,fighterDisplay} from './src/global/station-displays.js'
@@ -42,18 +44,31 @@ const c=m.flags[2]
 c.owner=1
 for(const v of m.vehicles)if(v.base===c){v.ready=0;drive(m,v,null,1/60)}
 const landing=m.me.v
-Object.assign(landing,{x:-674,y:-303,yaw:.23,speed:23})
+const mooring={x:-674,y:-303,yaw:.23}
+Object.assign(landing,mooring,{speed:23})
 const tank=m.vehicles.find(v=>v.type==='tank'&&v.base.id==='D')
 tank.seats[0].yaw=-1.74
 tank.yaw=-1
 const patrol=m.units.filter(a=>a.team&&!a.v).slice(0,4)
-patrol.forEach((a,i)=>Object.assign(a,{x:361+i*1.65,y:-396+(i%2)*2.18,yaw:-1.29+i*.26,input:{f:1}}))
+const crowd=m.units.slice(1).map((a,i)=>({...a,v:null,slot:0,x:365+Math.floor(i/9)*2.36,
+  y:-395+(i%9-4)*1.8,yaw:-1.34,pitch:0,input:{f:1}}))
+function formation(drill){
+  patrol.forEach((a,i)=>Object.assign(a,{role:i,ammo:kit(1,i,false),slot:0,reload:0,hit:0,down:0,fired:-10,
+    x:drill?363+(i%2)*.47:361+i*1.65,y:drill?-396.1+i*1.39:-396+(i%2)*2.18,
+    yaw:drill?-1.05:-1.29+i*.26,prone:drill&&i===2,low:drill&&i===1,input:drill?{}:{f:1}}))
+}
 const fighter=m.vehicles[0],parked={...fighter}
 const jumper={...m.units[0],x:190,y:-380,z:58,v:null,yaw:1.8,drop:{open:true,inflation:1}}
 const views={
   landing:[-667,-312,4.2,-674,-303,1.1],
+  wake:[-678.2,-313.5,4.6,-674,-303,.68],
+  helm:[-674,-303,1.79,-673,-298,1.28],
+  bridge:[cv.x-87,cv.y-11,19+deckHeight,cv.x-50,cv.y+21,13],
   barracks:[479,-421,4.5,492,-428,1.45],
   patrol:[356,-391,1.68,363,-395,1.06],
+  squad:[360,-394,1.28,363,-394,1.04],
+  crowd:[353,-395,3.14,365,-395,1.14],
+  incoming:[349,-395,1.58,362,-395,1.24],
   airfield:[85,-375,9,114,-353,2.94],
   carrier:[cv.x-114,cv.y-34,11+deckHeight,cv.x-82,cv.y-12,1.92],
   coast:[-186,-531,201,95,-340,0],
@@ -68,6 +83,14 @@ const views={
   reload:[359,-394,1.58,369,-395,1.03],
   gear:[349,-395,1.58,362,-395,1.24],
   range:[0,0,0,0,0,0],
+  room:[149,618.8,1.59,150.34,612,1.34],
+  roof:[157.9,617.2,6.61,152.5,618,6.36],
+  hangar:[-31,-346,4.41,-26,-324,3.56],
+  lift:[cv.x-79,cv.y+8,2.76,cv.x-88,cv.y+16,1.27],
+  rail:[cv.x+6,cv.y-4,1.75,cv.x-4,cv.y-1.16,.61],
+  grass:[-349,-209,1.25,-329,-215,1.5],
+  surf:[-672,-196,5.3,-626,-164,1.64],
+  island:[-248,-430,94,-26,-324,1],
   jet:[-107,-246,94,100,-355,52],
   jetgear:[220,-361,1.93,214,-350,1.68],
   hills:[-342,-162,11,-189,-275,3],
@@ -87,7 +110,21 @@ const views={
 }
 const additions={armour:'Type 98',abrams:'M1A2',cannon:'Tank sight',hmg:'HMG',attack:'Gunship',transport:'Transport',cockpit:'Cockpit',door:'Door gun'}
 Object.assign(additions,{sam:'Air defense',blast:'Blast',wreck:'Wreck',splash:'Splash',downwash:'Downwash',reload:'Reload',gear:'Equipment',range:'Range flyover'})
-Object.assign(additions,{jet:'Jet cockpit',jetgear:'Landing gear'})
+Object.assign(additions,{jet:'Jet cockpit',jetgear:'Landing gear',wake:'Wake',helm:'Helm',bridge:'Bridge',squad:'Squad'})
+Object.assign(additions,{crowd:'63 soldiers',incoming:'Near miss'})
+const sites=['village','north','terminal','aid','fuel','beach']
+for(const o of buildings)if(o.landmark){
+  const {x,y,h,site}=o
+  views[sites[site]]=[x+13,y-19,h+.1,x,y,h*.84]
+}
+const scenic=document.createElement('select')
+scenic.setAttribute('aria-label','Wake Island scenery')
+scenic.add(new Option('Wake scenery…',''))
+for(const id of [...sites,'room','roof','hangar','lift','rail','grass','surf','island']){
+  scenic.add(new Option(id[0].toUpperCase()+id.slice(1),id))
+}
+scenic.onchange=()=>{if(scenic.value)location.hash=scenic.value}
+document.querySelector('nav').lastElementChild.before(scenic)
 for(const [id,title] of Object.entries(additions)){
   const link=document.createElement('a')
   link.href='#'+id;link.textContent=title
@@ -105,6 +142,10 @@ function staged(type,options){
 const count=m.vehicles.length,aim=document.querySelector('#aim')
 const equipment=document.createElement('select'),use=document.createElement('button')
 const flight=document.createElement('input')
+const speed=document.createElement('input')
+speed.type='range';speed.min=-24;speed.max=24;speed.value=23
+speed.setAttribute('aria-label','Boat speed')
+speed.oninput=()=>view()
 const cycle=document.createElement('input')
 cycle.type='range';cycle.min='0';cycle.max='100';cycle.value='0'
 cycle.setAttribute('aria-label','Launcher reload')
@@ -118,7 +159,76 @@ flight.type='range';flight.min='0';flight.max='1000';flight.value='130'
 flight.setAttribute('aria-label','Flyover position')
 flight.oninput=()=>{cancelAnimationFrame(animation);draw()}
 const fly=document.createElement('button')
-fly.textContent='Run flyover'
+const gun=document.createElement('select'),load=document.createElement('input'),swap=document.createElement('button')
+gun.setAttribute('aria-label','Firearm')
+const arms=[]
+for(let i=0;i<12;i++){
+  const team=i%2,role=i<8||i>=10?Math.min(3,i>>1):0,slot=Number(i>=8)
+  const ammo=kit(team,role,false)
+  arms.push({team,role,slot,ammo})
+  gun.add(new Option(ammo[slot].name))
+}
+gun.onchange=()=>view()
+load.type='range';load.min=0;load.max=100;load.value=32
+load.setAttribute('aria-label','Reload progress')
+load.oninput=()=>view()
+swap.textContent='Reload weapon'
+swap.onclick=()=>{
+  cancelAnimationFrame(animation)
+  const start=performance.now(),a=m.me,duration=a.ammo[a.slot].gun[7]
+  a.reload=.74+duration;a.fired=-10;aiming=false;m.traces=[]
+  function animateLoad(now){
+    const u=Math.min(duration,Math.max(0,now-start)/1000)
+    load.value=100*u/duration
+    draw(1/60,.74+u)
+    if(u<duration)animation=requestAnimationFrame(animateLoad)
+    else a.reload=0
+  }
+  animation=requestAnimationFrame(animateLoad)
+}
+function drill(t){
+  if(location.hash==='#crowd'){
+    for(const [i,a] of crowd.entries()){
+      const u=t-.06*(i%8)
+      a.x=365+Math.floor(i/9)*2.36+4*Math.max(0,1-u)
+      a.input.f=u<1?1:0
+      a.low=u>=1&&u<2.2
+      a.prone=u>=2.2&&u<3.5
+      a.reload=u>1&&i%4===1?1.1+a.ammo[0].gun[7]:0
+    }
+    draw(1/60,t)
+    return
+  }
+  for(const [i,a] of patrol.entries()){
+    const u=t-i*.13
+    a.x=363+(i%2)*.47+Math.max(0,1-u)*4
+    a.input={f:u<1?1:0,run:true}
+    a.low=u>=1&&u<2.25
+    a.prone=u>=2.25&&u<3.48
+    a.reload=i===1&&u>1?1.13+a.ammo[0].gun[7]:0
+    a.fired=u>1.25&&u<2.2&&i!==1?1.25+i*.13+Math.floor((u-1.25)*6)/6:-10
+    a.hit=i===3&&u>=3.78?4.18+i*.13:0
+    a.down=i===3&&u>=3.83?19:0
+  }
+  draw(1/60,t)
+}
+// Five seconds at the selected speed. The driver and chase camera follow
+// the same S-turn, with the boat starting far enough out to clear the reef.
+function seaTrial(t){
+  const phase=t*Math.PI*.4,turn=landing.speed?Math.atan(.46*Math.PI*.4*Math.sin(phase)):0
+  const yaw=mooring.yaw+turn,driver=landing.seats[0]
+  const forward=landing.speed*t,lateral=landing.speed*.46*(1-Math.cos(phase))
+  const c=Math.cos(mooring.yaw),s=Math.sin(mooring.yaw)
+  const x=mooring.x+forward*s+lateral*c,y=mooring.y-40+forward*c-lateral*s
+  for(const a of landing.seats)if(a)a.yaw+=yaw-landing.yaw
+  Object.assign(landing,{x,y,yaw})
+  Object.assign(driver,{x,y,yaw,input:{r:landing.speed?.43*Math.cos(phase):0}})
+  if(m.me!==driver){
+    const angle=yaw+.155
+    Object.assign(m.me,{x:x-11.25*Math.sin(angle),y:y-11.25*Math.cos(angle),yaw:angle})
+  }
+  draw(1/60,.74+t)
+}
 fly.onclick=()=>{
   cancelAnimationFrame(animation)
   let start,last,calls=0
@@ -128,9 +238,19 @@ fly.onclick=()=>{
     if(last!=null)times.push(now-last)
     last=now
     const elapsed=Math.min(5000,now-start)
-    flight.value=130+elapsed*.08
-    flyover.t=elapsed/1000
-    draw()
+    if(flyover){
+      flight.value=130+elapsed*.08
+      flyover.t=elapsed/1000
+      draw()
+    }else if(location.hash==='#island'){
+      const t=elapsed/1000,eye=m.me
+      eye.x=-248+77*t;eye.y=-430+t*18
+      eye.z=94-ground(eye.x,eye.y)-1.58
+      eye.yaw=1.12;eye.pitch=-.51
+      draw(1/60,t)
+    }else if(!scenic.hidden&&scenic.value)draw(1/60,elapsed/1000)
+    else if(location.hash==='#squad'||location.hash==='#crowd')drill(elapsed/1000)
+    else seaTrial(elapsed/1000)
     calls=Math.max(calls,renderer.info.render.calls)
     if(elapsed<5000){animation=requestAnimationFrame(frame);return}
     times.sort((a,b)=>a-b)
@@ -151,7 +271,7 @@ clearance.oninput=()=>view()
 airframe.setAttribute('aria-label','Fighter model')
 for(const label of ['F-35B','J-10'])airframe.add(new Option(label))
 airframe.onchange=()=>view()
-document.querySelector('nav').lastElementChild.before(equipment,use,aim,flight,fly,cycle,airframe,clearance)
+document.querySelector('nav').lastElementChild.before(equipment,use,gun,swap,load,aim,flight,fly,cycle,airframe,clearance,speed)
 let aiming,animation,previous
 function view(){
   cancelAnimationFrame(animation)
@@ -161,7 +281,18 @@ function view(){
     flyover=key==='range'?training.start({...training.defaultKit(),station:'jet'}):null
     arena=world(api,flyover?training.terrain:null)
   }
-  flight.hidden=fly.hidden=!flyover
+  flight.hidden=!flyover
+  scenic.value=key
+  if(scenic.selectedIndex<0)scenic.selectedIndex=0
+  formation(key==='squad')
+  const foot=key==='squad'||key==='crowd'
+  fly.hidden=!flyover&&!foot&&!scenic.value&&!['wake','helm'].includes(key)
+  fly.textContent=flyover||key==='island'?'Run flyover':foot?'Run drill':scenic.value?'Animate scenery':'Run sea trial'
+  gun.hidden=swap.hidden=!['rifle','burst','reload'].includes(key)
+  load.hidden=key!=='reload'
+  speed.hidden=!['landing','wake','helm','salvo'].includes(key)
+  Object.assign(landing,mooring,{speed:speed.hidden?23:speed.valueAsNumber})
+  landing.seats[0].input={}
   clearance.hidden=key!=='jetgear'
   airframe.hidden=key!=='jetgear'
   cycle.hidden=true;cycle.value='0'
@@ -184,6 +315,12 @@ function view(){
   m.me={...m.units[0],x,y,z:z-1.58,v:null,input:{zoom:aiming},slot:aiming||key==='rifle'||key==='burst'?0:7,
     role:key==='scope'?3:0,fired:key==='burst'?.718:-10,yaw:bearing(a,b),pitch:Math.atan2(tz+surface(b)-z-ground(x,y),dist(a,b))}
   if(key==='blast')m.fx.blast({x:tx,y:ty,z:ground(tx,ty)},6,.54)
+  if(key==='incoming'){
+    m.me.slot=0
+    const z=ground(x,y)+1.58
+    m.traces.push({start:{x:x+15,y:y-.56,z},point:{x:x-12,y:y-.56,z},
+      length:27,drop:.02,duration:.093,time:.682,source:patrol[0]})
+  }
   if(key==='splash')m.fx.blast({x:-669,y:-298,z:0},6,.19)
   if(key==='wreck')m.fx.wreck(staged('tank',{x:tx,y:ty,z:0,yaw:-.384}),-5.3,'combat')
   if(key==='downwash')m.vehicles.push(staged('gunship',{x:tx,y:ty,z:4.7,yaw:.19,pitch:-.06,roll:.14}))
@@ -192,7 +329,8 @@ function view(){
     Object.assign(v.seats[0],{pitch:.28,yaw:.35,mount:1,firedWeapon:'CIWS',fired:.724})
     m.vehicles.push(v)
   }
-  if(key==='reload')Object.assign(m.me,{slot:0,reload:m.t+.68*m.me.ammo[0].gun[7]})
+  if(!gun.hidden)Object.assign(m.me,arms[gun.selectedIndex])
+  if(key==='reload')m.me.reload=m.t+(1-load.valueAsNumber/100)*m.me.ammo[m.me.slot].gun[7]
   if(key==='gear'){
     const [role,slot,aa,team=0]=choices[equipment.selectedIndex]
     Object.assign(m.me,{slot,role,aa,team,ammo:kit(team,role,aa)})
@@ -221,6 +359,10 @@ function view(){
     m.me=v.seats[0]
     m.me.mount=3
   }
+  if(key==='helm'){
+    m.me=landing.seats[0]
+    Object.assign(m.me,{x:landing.x,y:landing.y,z:0,yaw:landing.yaw,pitch:0})
+  }
   if(['cannon','hmg','cockpit','door'].includes(key)){
     const type=key==='cockpit'?'gunship':key==='door'?'lift':'tank'
     const v=staged(type,{x,y,z:z-2,yaw:m.me.yaw+.343,speed:type==='tank'?9:33,roll:.192,climb:5.3})
@@ -231,10 +373,10 @@ function view(){
   }
   if(key==='burst'){
     m.t=m.me.fired
-    traceShot(m,m.me,lineOfFire(m,gunPath(m.me,m.me.ammo[0].name,m.me.yaw,m.me.pitch)))
+    traceShot(m,m.me,lineOfFire(m,gunPath(m.me,m.me.ammo[m.me.slot].name,m.me.yaw,m.me.pitch)))
   }
   for(const link of document.links)link.toggleAttribute('aria-current',link.hash==='#'+key)
-  draw()
+  draw(1,key==='squad'?.05:.74)
 }
 function draw(dt=1,time=.74){
   renderer.info.reset()
@@ -244,13 +386,15 @@ function draw(dt=1,time=.74){
     const a=flyover.me
     for(const o of [a,a.v])Object.assign(o,{x:training.terrain.site.x+52,y:-685+Number(flight.value),z:335,yaw:0,pitch:-.485})
   }
-  const {zoom,fov}=arena.draw(flyover||m,!!flyover,aiming,dt)
+  const scene=location.hash==='#crowd'?{...m,units:crowd}:flyover||m
+  const {zoom,fov}=arena.draw(scene,!!flyover,aiming,dt)
   const lens=document.querySelector('#lens')
   if(lens.width!==innerWidth||lens.height!==innerHeight){lens.width=innerWidth;lens.height=innerHeight}
   else lens.getContext('2d').clearRect(0,0,innerWidth,innerHeight)
+  incoming(lens.getContext('2d'),innerWidth,innerHeight,m.me,m.t,m.fx.pressure,api.reduced.matches)
   if(!m.me.v&&zoom>0)optics(lens.getContext('2d'),m.me,innerWidth,innerHeight,zoom)
   if(m.me.v?.type==='jet')fighterDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight)
-  else if(m.me.v)stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
+  else if(m.me.v&&m.me.v.type!=='boat')stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
   aim.textContent=aiming?'Zoom out':'Zoom in'
   const {render,memory}=renderer.info
   const shadows=arena.shadowStats

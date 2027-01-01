@@ -2,6 +2,7 @@ import {helicopter} from './rotorcraft.js'
 import {landingGear,deflection} from './jet.js'
 import {launcherPhase} from './config.js'
 import {armor} from './armor.js'
+import {rib} from './rib.js'
 import {frame} from './geometry.js'
 import {soldier,teams} from './troops.js'
 import {altitude,groundPitch} from './elevation.js'
@@ -11,42 +12,9 @@ import {gearKind,prop} from './equipment.js'
 
 const yellow=0xffcb57,ink=0x19262e,rubber=0x243035,iron=0x41515a,steel=0x82969a,glass=0x164453,
   light=0xffe7a6,red=0xef5530,white=0xe5e9dc,half=Math.PI/2,sides=[-1,1]
-function boat(parts,p,v,t,color,stripe,near,base,viewer){
-  const {box,tube,oval,hull}=p
-  hull(0,0,.21,3.53,6.71,.66,iron)
-  box(0,0,.52,2.89,5.94,.18,0x4e5c59)
-  for(const s of sides){
-    tube(1.54*s,-.38,.51,.71,.71,6.68,rubber,0,half)
-    oval(1.54*s,-3.71,.51,.7,.61,.7,rubber)
-    oval(.89*s,3.25,.51,1.07,2.65,.79,rubber,-s*.81)
-    tube(1.54*s,-1.66,.51,.74,.74,.61,stripe,0,half)
-    if(near){
-      box(1.55*s,-.31,.87,.18,6.47,.061,steel)
-      for(let j=-3;j<=2;j++){
-        tube(1.54*s,j+.02,.51,.76,.76,.12,iron,0,half)
-        box(1.53*s,j+.2,.97,.05,.48,.04,ink)
-        for(const k of sides)box(1.53*s,j+.2+k*.23,.91,.05,.046,.11,ink)
-      }
-    }
-    // Independent outboards, prop guards and transom.
-    hull(s*.59,-3.51,.74,.95,1.19,1.03,ink)
-    box(s*.59,-3.57,.67,.96,1.21,.17,iron)
-    box(s*.59,-4.19,.71,.59,.034,.074,stripe)
-    box(s*.59,-3.74,.056,.49,.58,.73,rubber)
-    box(s*1.21,-2.46,1.3,.083,.083,1.56,steel)
-    oval(s*1.21,-2.46,2.1,.17,.17,.14,s===1?0x7ad9b2:red)
-    if(near&&v.speed>3)for(let i=0;i<19;i++){
-      const phase=(i*.618+t*1.74)%1,spread=.4+.33*Math.sin(i*7.61)
-      const x=s*(1.69+phase*(1.56+spread)),y=1.16-phase*7+Math.cos(i*5.3)
-      const h=4*phase*(1-phase)*spread*Math.min(1,v.speed/21)
-      oval(x,y,h-base,.075+spread*.09,.23,.072,0xd6f6ef,-s*.22)
-    }
-  }
-  box(0,-2.46,2.04,2.49,.1,.095,steel)
-  box(0,-2.46,2.14,.51,.31,.15,ink)
-  tube(-.61,-2.46,2.64,.04,.04,1.28,ink)
-  hull(0,-1.28,.94,1.17,.69,.75,color)
-  box(0,-1.21,1.4,1.02,.13,.48,glass,0,.13)
+function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
+  const {box,tube}=parts
+  rib(parts,v,reduced?0:t,color,stripe,near,base,viewer)
   tube(0,2.35,1.05,.17,.17,1.1,iron)
   tube(0,2.35,1.53,.41,.41,.16,steel)
   if(!v.seats[1]){
@@ -56,7 +24,7 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
   v.seats.forEach((a,i)=>{
     if(!a)return
     const {x,y}=boatSeat(i)
-    if(!i){if(a!==viewer)soldier(p,a,t,near,x,y,.36,true);return}
+    if(!i){if(a!==viewer)soldier(parts,a,near,x,y,.52);return}
     const gunner=i===1
     const age=t-a.fired,kick=Math.max(0,1-age/.15)||0
     const reload=a.reload?Math.sin(Math.PI*(a.reload-t)/(a.ammo[a.slot]?.gun?.[7]||2)):gunner?0:Math.sin(Math.PI*(launcherPhase(a,t)??0))
@@ -71,7 +39,8 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
         box(x+s*.14,y+.51,.689,.202,.317,.163,ink)
       }
     }
-    if(a!==viewer)soldier(frame(parts,pose),a,t,near,0,-kick*.086,.36+lift-kick*.046,true)
+    const height=gunner?1.71:boatEye(i)-.15,side=gunner?0:.15,pitch=a.pitch+kick*.064-reload*.48
+    if(a!==viewer)soldier(frame(parts,pose),a,near,0,-kick*.086,.36+lift-kick*.046,{height,side,pitch})
     if(!gunner&&a===viewer)return
     if(!gunner&&a.slot>2){
       if(near&&a.slot!==6)parts.joint(x,y,boatEye(i)-.293,pose.yaw,0,0,()=>{
@@ -80,8 +49,7 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
       return
     }
     // Seat, shoulder and barrel follow the same aim used for hit tests.
-    const height=gunner?1.71:boatEye(i)-.15,side=gunner?0:.15
-    parts.joint(x,y,height,pose.yaw,a.pitch+kick*.064-reload*.48,-reload*.42,()=>{
+    parts.joint(x,y,height,pose.yaw,pitch,-reload*.42,()=>{
       const recoil=kick*.085,end=(gunner?1.52:.95)-recoil
       if(!gunner&&a.slot===2&&a.role===1){
         parts.tube(side,.373,0,.166,.166,1.061,0x636e46,0,half)
@@ -99,7 +67,14 @@ function boat(parts,p,v,t,color,stripe,near,base,viewer){
           parts.box(side+s*.108,.352-recoil,0-.078,.107,.28,.11,rubber,0,.19)
           if(gunner)parts.box(s*.071,.762,.052,.036,.045,.16,iron)
         }
-        if(gunner)parts.box(-.167,.456-recoil,0-.066,.215,.32,.248,0x77734e)
+        if(gunner){
+          parts.box(-.167,.456-recoil,-.066,.215,.32,.248,0x77734e)
+          parts.box(-.17,.456-recoil,.063,.226,.338,.037,iron)
+          for(let j=0;j<6;j++){
+            parts.box(-.076-j*.032,.448-recoil,.113-j*.005,.027,.146,.032,0xd3a456)
+            parts.box(0,.813+j*.081-recoil,.044,.075,.034,.037,rubber)
+          }
+        }
       }
       const gl=!gunner&&a.slot===2
       if(gl)parts.tube(side,.521,-.09,.106,.106,.412,iron,0,half)
@@ -328,7 +303,7 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
   if(v.type==='boat'){
     const wave=reduced?0:1+Math.abs(v.speed)*.018
     parts.pose(v,Math.cos(phase)*.026*wave,Math.sin(phase*.68)*.046*wave,.52,base)
-    boat(parts,parts,v,t,color,stripe,near,base,viewer)
+    boat(parts,v,t,color,stripe,near,base,viewer,reduced)
     parts.pose(null)
   }else{
     const size=v.air?9:v.type==='tank'?5.4:4.1

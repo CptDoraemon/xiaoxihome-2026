@@ -1,7 +1,8 @@
 import {dist,clamp,angle,bearing,nearest,launcherSeconds} from './config.js'
 import {hurt,revive} from './rules.js'
 import {guns,destroy,crew} from './vehicles.js'
-import {blocked} from './terrain.js'
+import {blocked,buildings} from './terrain.js'
+import {throughShell} from './structures.js'
 import {altitude,surface} from './elevation.js'
 import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
@@ -233,6 +234,21 @@ export function effects(m,dt){
       if(p.trail.length>6)p.trail.shift()
     }
     p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*(p.vz-.5*dt*p.g);p.vz-=dt*p.g
+    // Thrown grenades keep their fuse. Drop at a wall or rest on the
+    // first horizontal surface, including a roof or a window sill.
+    if(p.thrown&&!m.range&&(p.vx||p.vy||p.vz)){
+      const dx=p.x-old.x,dy=p.y-old.y,dz=p.z-old.z
+      let end=1
+      for(const o of buildings){
+        if(Math.abs(o.x-old.x)>o.r+2+Math.abs(dx)||Math.abs(o.y-old.y)>o.r+Math.abs(dy))continue
+        end=throughShell(o,old,dx,dy,old.z,dz,0,end)
+      }
+      if(end<1){
+        const t=Math.max(0,end-.001)
+        p.x=old.x+t*dx;p.y=old.y+t*dy;p.z=old.z+t*dz
+        p.vx=p.vy=p.vz=0
+      }
+    }
     const floor=surface(p)
     if(p.thrown&&p.z<=floor){p.z=floor;p.vz=p.vx=p.vy=0}
     if(p.thrown&&m.t<p.end)return true

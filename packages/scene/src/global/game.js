@@ -449,7 +449,7 @@ export function openGame(api){
     }
     const view=arena.draw(m,third,zoom,dt)
     if(!hint.hidden)hint.classList.toggle('pilot',!!air&&!a.seat)
-    hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom)
+    hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom,api.reduced?.matches)
     if(keys.has('Tab')&&elapsed>.5){boardView(false);elapsed=0}
   }
   maps()

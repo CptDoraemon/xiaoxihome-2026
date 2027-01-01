@@ -14,7 +14,7 @@ export function airborne(parts,a,t){
   const {inflation:k}=a.drop
   const p=frame(parts,a,a.yaw,altitude(a)),stripe=teams[a.team]
   const suit=a.team?0x54798b:0xbca073
-  soldier(p,a,t,true,0,0,.22,true)
+  soldier(p,a,true,0,0,.22)
   for(const s of [-1,1]){
     const knee=.27+.24*k,side=s*(.32-.14*k)
     line(p,s*.13,0,.81,side,knee,.47,.235,suit)

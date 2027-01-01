@@ -1,101 +1,250 @@
 import {flash} from './flash.js'
-import {launcherPhase} from './config.js'
+import {clamp,launcherPhase,rules} from './config.js'
+import {altitude,ground} from './elevation.js'
 
 export const teams=[0xff5c42,0x328efe]
-const boot=0x202c30,rifle=0x29343c,strap=0x393e35,cloth=[0xbca073,0x54798b],armor=[0x716444,0x384f59]
-export function soldier(p,a,time,near,x=0,y=0,z=0,seated=false){
-  const {box,oval,hull,tube}=p
-  const uniform=cloth[a.team],vest=armor[a.team],stripe=teams[a.team]
-  if(!seated&&(a.prone||a.down||a.swim)){
-    const h=a.swim?.03:.27
-    oval(0,0,h,.56,1.42,.38,uniform)
-    hull(0,-.18,h+.14,.52,.77,.29,vest)
-    oval(0,.56,h+.17,.37,.43,.42,vest)
-    for(const s of [-1,1]){
-      box(s*.156,-.6,h-.03,.235,.72,.25,vest)
-      box(s*.31,.36,h,.15,.59,.19,uniform,.27*s)
-    }
-    if(!a.down)box(.25,.76,h+.03,.11,.96,.13,rifle)
-    return
+const boot=0x202c30,gun=0x29343c,steel=0x62747a,strap=0x393e35,khaki=0xa79c79
+const cloth=[0xbf9c6c,0x557f98],armor=[0x746645,0x394f61],trim=[0xa79365,0x658292]
+const sides=[-1,1],half=Math.PI/2
+const blend=(a,b,u)=>a+(b-a)*u
+const sat=x=>clamp(x,0,1)
+const ease=x=>sat(x)**2*(3-2*sat(x))
+
+// Shared by the landing crew, parachutists and troops on foot. Coordinates
+// are relative to the pelvis, so packs and webbing turn with the torso.
+function jacket(p,a,near,x,y,z){
+  const {box,hull,fabric}=p
+  const uniform=cloth[a.team],vest=armor[a.team],edge=trim[a.team]
+  fabric(x,y,z+.25,.472,.346,.523,uniform)
+  hull(x,y,z+.274,.471,.367,.411,vest)
+  fabric(x,y+.023,z+.532,.226,.221,.207,vest)
+  box(x,y,z+.041,.418,.302,.084,strap)
+  if(!near)return
+  const pack=a.role===2?.219:a.role===3?.105:.16
+  hull(x,y-.187-pack*.36,z+.267,.369,pack,.407,vest)
+  box(x,y-.187-pack*.83,z+.323,.317,.062,.205,edge)
+  box(x,y-.2-pack*.94,z+.327,.207,.041,.055,teams[a.team])
+  for(const s of sides){
+    box(x+s*.139,y-.2-pack*.81,z+.239,.031,.068,.349,strap)
+    box(x+s*.139,y-.2-pack*.88,z+.208,.046,.067,.046,khaki)
+    box(x+s*.158,y+.154,z+.382,.063,.064,.32,strap,0,.146,s*.09)
+    box(x+s*.16,y+.189,z+.344,.066,.029,.056,edge)
+    box(x+s*.216,y-.029,z+.062,.079,.127,.146,vest)
+    box(x+s*.216,y-.029,z+.107,.094,.138,.037,edge)
   }
-  const moving=!seated&&(a.input?.f||a.input?.r)
-  const phase=time*(a.input?.run?13:9)+a.i
-  const stride=moving?Math.sin(phase):0
-  const low=seated?.36:a.low?.39:0
-  const h=z-low+Math.abs(stride)*.044
-  if(!seated)for(const s of [-1,1]){
-    // Use the same knee for both sections so the stride cannot separate them.
-    const lift=moving?Math.max(0,s*Math.cos(phase))*.151:0,xLeg=s*.134
-    const foot=s*stride*(a.low?.19:.32),ankle=z+.11+lift
-    const knee=foot*.49+lift*.81+low*.7+.038,kneeZ=z+.459-low*.18+lift*.36
-    const hip=h+.875
-    box(xLeg,knee*.5,(hip+kneeZ)/2,.22,.25,Math.hypot(knee,hip-kneeZ)+.06,uniform,0,Math.atan2(knee,hip-kneeZ))
-    box(xLeg,(knee+foot)/2,(kneeZ+ankle)/2,.19,.226,Math.hypot(foot-knee,kneeZ-ankle)+.06,vest,0,Math.atan2(foot-knee,kneeZ-ankle))
-    if(near){
-      box(xLeg,foot+.059,ankle-.01,.212,.349,.19,boot)
-      hull(xLeg,knee+.111,kneeZ,.2,.13,.2,strap)
-    }
+  for(let j=-1;j<=1;j++){
+    box(x+j*.113,y+.193,z+.19,.104,.101,.165,strap)
+    box(x+j*.113,y+.21,z+.214,.099,.093,.115,edge)
+    box(x+j*.113,y+.26,z+.236,.094,.015,.03,vest)
   }
-  hull(x,y,h+1.15,.59,.4,.65,uniform)
-  box(x,y,h+1.2,.498,.414,.486,vest)
-  box(x,y-.257,h+1.17,.445,.228,.537,vest)
-  box(x,y-.376,h+1.24,.27,.023,.078,stripe)
-  oval(x,y+.034,h+1.578,.331,.345,.386,a.i%3?0xb98055:0x915e42)
-  oval(x,y+.006,h+1.727,.423,.473,.294,vest)
-  for(const s of [-1,1]){
-    box(x+s*.286,y+.051,h+1.259,.183,.25,.312,uniform,0,.37)
-    box(x+s*.291,y+.05,h+1.27,.195,.25,.081,stripe,0,.37)
-    if(!seated&&s<0)box(x-.073,y+.34,h+1.184,.155,.57,.17,vest,.73,.32)
-    else box(x+s*.239,y+.247,h+1.19,.15,.39,.164,vest,-s*.32,.29)
+  box(x,y+.177,z+.379,.192,.042,.066,gun)
+  box(x,y+.203,z+.379,.129,.017,.026,teams[a.team])
+  if(a.role===0){
+    box(x,y-.23-pack,z+.165,.119,.026,.034,0xffefdc)
+    box(x,y-.23-pack,z+.165,.034,.026,.117,0xffefdc)
+  }else if(a.role===1){
+    p.tube(x-.18,y-.267,z+.318,.087,.087,.741,0x4f5a3b)
+    for(const k of sides)p.tube(x-.18,y-.267,z+.318+k*.316,.102,.102,.058,boot)
+  }else if(a.role===2){
+    box(x,y-.229-pack,z+.114,.277,.096,.112,0x5d6441)
+    for(const s of sides)box(x+s*.084,y-.281-pack,z+.114,.036,.013,.111,khaki)
+  }else{
+    box(x-.158,y-.253,z+.356,.093,.094,.2,gun)
+    box(x-.158,y-.251,z+.601,.013,.014,.379,boot,0,.096)
+    fabric(x,y,z+.49,.48,.381,.117,vest)
   }
-  if(near){
-    box(x,y,h+.914,.531,.447,.097,strap)
-    box(x,y+.185,h+1.59,.352,.066,.116,boot)
-    box(x,y+.223,h+1.61,.286,.012,.036,0x86afb0)
-    box(x,y+.177,h+1.493,.236,.071,.098,vest)
-    box(x,y+.159,h+1.717,.32,.143,.04,vest)
-    box(x,y-.381,h+1.073,.37,.047,.138,strap)
-    for(const s of [-1,1]){
-      box(x+s*.168,y-.367,h+1.213,.046,.058,.399,strap)
-      box(x+s*.19,y-.379,h+1.15,.051,.075,.071,0xa29b73)
-      box(x+s*.192,y,h+1.575,.075,.147,.206,boot)
-      box(x+s*.156,y+.215,h+1.269,.067,.076,.366,strap)
-      box(x+s*.117,y+.246,h+1.059,.199,.12,.209,vest)
-      if(!seated&&s<0)oval(x+.127,y+.55,h+1.258,.167,.201,.169,boot)
-      else oval(x+s*.169,y+.415,h+1.253,.144,.21,.159,boot)
-    }
-    if(a.role===0){
-      box(x,y-.406,h+1.078,.112,.016,.034,0xffefdc)
-      box(x,y-.406,h+1.078,.034,.016,.11,0xffefdc)
-    }
-    if(a.role===1)tube(x-.19,y-.25,h+1.3,.028,.028,.99,boot)
-    if(a.role===2)box(x+.223,y-.27,h+1.03,.131,.201,.236,0x777954)
-  }
-  if(seated)return
-  if(a.slot>=3){
-    if(a.slot===3)oval(.13,.529,h+1.296,.145,.142,.186,0x69734f)
-    else if(a.slot===6)box(.132,.592,h+1.339,.053,.271,.028,0xcfdbda,0,.49)
-    else if(a.slot===5&&a.role===3){
-      for(const s of [-1,1])tube(s*.096,.37,h+1.616,.14,.14,.29,boot,0,Math.PI/2)
-    }else box(.06,.52,h+1.294,.41,.213,.229,vest)
-    return
-  }
-  if(a.slot===2&&a.role===1){
-    const angle=(a.pitch||0)-.61*Math.sin(Math.PI*(launcherPhase(a,time)??0))
-    tube(.218,.264,h+1.453,.163,.163,1.19,0x606945,0,angle+Math.PI/2)
-    for(const d of [-.52,.51]){
-      tube(.218,.264+d*Math.cos(angle),h+1.453+d*Math.sin(angle),.194,.194,.076,boot,0,angle+Math.PI/2)
-    }
-    flash(p,.218,.264+.61*Math.cos(angle),h+1.453+.61*Math.sin(angle),1.52,time-a.fired,a)
-    return
-  }
-  const length=a.role===3?1.22:.96
-  box(.15,.49,h+1.307,.113,length*.67,.149,rifle)
-  if(near){
-    tube(.15,.3,h+1.423,.08,.08,.207,boot,0,Math.PI/2)
-    box(.15,.52,h+1.175,.089,.127,.226,boot,0,.2)
-  }
-  tube(.15,.46+length*.46,h+1.32,.057,.057,length*.42,boot,0,Math.PI/2)
-  if(a.slot===2)tube(.15,.697,h+1.224,.104,.104,.413,boot,0,Math.PI/2)
-  flash(p,.15,a.slot===2?.923:.46+length*.67,h+(a.slot===2?1.224:1.32),.82,time-a.fired,a)
 }
+function helmet(p,a,near,x,y,z){
+  const {box,oval}=p,vest=armor[a.team],edge=trim[a.team]
+  oval(x,y,z,.272,.292,.329,a.i%3?0xb98055:0x915e42)
+  oval(x,y-.006,z+.12,.359,.389,.239,vest)
+  box(x,y+.134,z+.043,.289,.078,.089,boot)
+  if(!near)return
+  p.fabric(x,y-.007,z+.113,.358,.391,.081,edge)
+  box(x,y-.193,z+.1,.168,.047,.077,gun)
+  box(x,y-.219,z+.099,.085,.012,.019,khaki)
+  box(x,y+.157,z+.107,.319,.104,.033,vest)
+  box(x,y+.191,z+.152,.092,.036,.081,gun)
+  oval(x,y+.093,z-.061,.275,.189,.167,strap)
+  for(const s of sides){
+    box(x+s*.071,y+.174,z+.045,.127,.023,.063,0x246073,s*.117)
+    box(x+s*.071,y+.188,z+.059,.093,.009,.012,0x96d3d8,s*.117)
+    box(x+s*.156,y,z+.077,.041,.222,.053,boot)
+    oval(x+s*.153,y,z-.004,.093,.14,.163,gun)
+    box(x+s*.197,y,z-.004,.024,.082,.081,vest)
+  }
+  box(x-.144,y+.097,z-.053,.018,.232,.019,gun,-.28,-.34)
+  box(x-.103,y+.198,z-.084,.059,.039,.039,boot)
+}
+
+// Vehicle seats and the harness supply their own lower body and weapon.
+export function soldier(p,a,near,x,y,z,weapon){
+  const hip=z+.52
+  jacket(p,a,near,x,y,hip)
+  helmet(p,a,near,x,y+.047,hip+.716)
+  if(a.drop)return
+  for(const s of sides){
+    const reach=s===1?.246:.483
+    const wx=weapon?weapon.side+s*.061:x+s*.18
+    const wy=weapon?y+reach*Math.cos(weapon.pitch):y+.527
+    const wz=weapon?weapon.height+reach*Math.sin(weapon.pitch)-.073:hip+.221
+    const ex=x+s*.29,ey=y+.125,ez=hip+.306
+    limb(p.fabric,x+s*.208,y,hip+.472,ex,ey,ez,.17,cloth[a.team])
+    p.box(x+s*.248,y+.061,hip+.388,.174,.192,.058,teams[a.team],0,.53)
+    limb(p.fabric,ex,ey,ez,wx,wy,wz,.132,cloth[a.team])
+    if(near)p.oval(wx,wy,wz,.125,.154,.118,boot)
+  }
+}
+
+// Each segment starts and ends at a shared joint. The cylinder's local +Z
+// (up) points at the proximal joint. Its narrower end meets the wrist/ankle.
+function limb(draw,x,y,z,u,v,h,width,color,depth=width){
+  const dx=x-u,dy=y-v,dz=z-h,r=Math.hypot(dx,dy)
+  draw((x+u)/2,(y+v)/2,(z+h)/2,width,depth,Math.hypot(r,dz)+.057,color,
+    Math.atan2(dx,dy),-Math.atan2(r,dz))
+}
+
+function legs(p,a,q,near,hipY,hipZ,flat,fall){
+  const {fabric,box,hull}=p
+  const {f,r,phase,low,sprint}=q
+  const moving=Math.min(1,Math.hypot(f,r)),air=sat(-q.contact*4)*(1-flat)
+  const step=(.352+.1*sprint-.152*low)*(1-.55*flat)
+  for(const s of sides){
+    const swing=Math.sin(phase)*s,raise=Math.max(0,Math.cos(phase)*s)
+    const footX=s*(.154+.077*low+.112*flat)+r*swing*step
+    const footY=blend(-s*.108*(1-moving)+f*swing*step-air*(.245+s*.163),
+      -.983+fall*s*.086+.125*s*flat*moving*Math.sin(phase),flat)
+    const px=a.x+footX*q.c+footY*q.s,py=a.y+footY*q.c-footX*q.s
+    const slope=near&&!a.z?clamp(ground(px,py)-q.floor,-.23,.23):0
+    const ankle=.107+slope+(.185+sprint*.14)*raise*moving*(1-.75*flat)+air*(.157+s*.092)
+    if(near&&!a.z&&!a.swim&&ankle-slope<.195)
+      p.shade(footX,footY,q.contact+slope,.427,.509,1,0)
+    const lift=Math.sqrt(Math.max(.003,.41**2-((hipZ-ankle)**2+(hipY-footY)**2)*.25))
+    const kneeX=blend((s*.126+footX)*.5+s*low*.054,s*(.23+.18*raise*moving),flat)
+    const kneeY=(hipY+footY)*.5+lift*(1-flat)
+    const kneeZ=blend((hipZ+ankle)*.51+air*.118,.125+slope*.47,flat)
+    limb(fabric,s*.111,hipY,hipZ,kneeX,kneeY,kneeZ,.202,cloth[a.team],.223)
+    limb(fabric,kneeX,kneeY,kneeZ,footX,footY,ankle,.157,cloth[a.team],.177)
+    const pitch=-.55*moving*raise-.67*flat
+    hull(footX,footY+.042,ankle-.012,.16,.286,.162,boot,s*.07,pitch)
+    if(!near)continue
+    box(footX,footY+.043,ankle-.081,.165,.295,.048,0x141e24,s*.07,pitch)
+    box(footX,footY,ankle+.048,.163,.178,.085,strap)
+    hull(kneeX,kneeY+.076*(1-flat),kneeZ-.031*flat,.152,.123,.174,armor[a.team],0,-flat)
+    box(kneeX,kneeY+.139*(1-flat),kneeZ-.076*flat,.096,.039,.088,strap,0,-flat)
+    box((s*.111+kneeX)/2+s*.091,(hipY+kneeY)/2,(hipZ+kneeZ)/2,.065,.127,.16,trim[a.team],0,-flat)
+  }
+}
+
+function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
+  const {box,tube,oval}=p,slot=a.slot,launcher=slot===2&&a.role===1
+  const pistol=slot===1,tool=slot>2,long=slot===0&&a.role===3
+  const age=a.firedSlot!=null&&a.firedSlot!==slot?Infinity:t-a.fired
+  const recoil=sat(1-age/.124)
+  const duration=a.ammo[slot]?.gun?.[7]
+  const phase=a.reload&&duration?1-(a.reload-t)/duration:launcherPhase(a,t)??0
+  const load=ease(phase*5)-ease((phase-.79)*4.76)
+  const pull=ease((phase-.21)*5)-ease((phase-.5)*5)
+  const sprint=q.sprint*(1-flat)*sat((age-.15)*6)*(1-load)
+  const yaw=-.84*sprint-.37*load-.89*fall
+  const pitch=blend((a.pitch||0)+.073*recoil-.23*sprint-.23*hit,.25,load)*(1-fall)
+  const gx=.132+.165*fall,gy=sy+.113-.067*recoil+.102*sprint,gz=sz+.021+.101*flat-.082*load-.122*sprint-.179*fall+(launcher?.099:0)
+  const c=Math.cos(pitch),s=Math.sin(pitch),cs=Math.cos(yaw),sn=Math.sin(yaw)
+  const grip=pistol?.395:.161,well=pistol?grip:.282
+  for(const k of sides){
+    const support=k<0
+    const f=support?blend(pistol?.445:.48,well,load):grip
+    const dz=(support?-.046-.11*load-.18*pull:-.103)*(1-.9*fall)
+    const forward=f*c-dz*s,across=support?-.05-.082*pull:.027
+    const wx=gx+forward*sn+across*cs,wy=gy+forward*cs-across*sn,wz=gz+f*s+dz*c
+    const ex=k*(.299+.079*flat)+wx*.25,ey=blend(sy,wy,support?.55:.19)-.071*(1-flat)
+    const ez=Math.max(.097,(sz+wz)*.5-.235-.047*flat)
+    limb(p.fabric,k*.204,sy,sz,ex,ey,ez,.168,cloth[a.team])
+    limb(p.fabric,ex,ey,ez,wx,wy,wz,.135,cloth[a.team])
+    box((k*.204+ex)/2,(sy+ey)/2,(sz+ez)/2,.181,.177,.064,teams[a.team],0,.26)
+    if(near){
+      oval(ex,ey,ez,.151,.162,.156,armor[a.team])
+      oval(wx,wy,wz,.122,.153,.135,boot,yaw,pitch)
+      for(let j=-1;j<=1;j++)box(wx-.032,wy+j*.033,wz-.017,.091,.027,.061,strap,yaw,pitch)
+    }
+  }
+  p.joint(gx,gy,gz,yaw,pitch,0,()=>{
+    if(tool){
+      if(slot===6)box(0,.52,0,.029,.338,.047,steel)
+      else if(slot===5&&a.role===3)for(const k of sides)tube(k*.069,.36,.035,.106,.106,.225,boot,0,half)
+      else box(0,.339,-.067,.218,.274,.155,armor[a.team])
+      return
+    }
+    if(launcher){
+      tube(-pull*.083,.275,-pull*.25,.153,.153,1.21,0x636e46,0,half)
+      for(const d of [-.244,.84])tube(-pull*.083,d,-pull*.25,.178,.178,.076,boot,0,half)
+      flash(p,0,.88,0,1.52,age,a)
+      return
+    }
+    const end=pistol?(a.role===3?.791:.603):long?1.093:a.role===1?.764:.917
+    box(0,pistol?.465:.258,0,pistol?.064:.091,pistol?.225:.361,pistol?.078:.116,gun)
+    box(0,grip,-.099,.068,.098,.143,boot,0,-.17)
+    if(!pistol){
+      p.hull(0,.027,-.021,.091,.206,.112,boot)
+      tube(0,.513,0,.091,.091,.241,gun,0,half)
+      const feed=a.role===2
+      box(-.082*pull,well,-.137-.18*pull,feed?.151:.063,feed?.173:.104,.185,feed?0x626043:gun,0,.12)
+    }
+    const start=pistol?.542:.61
+    tube(0,(start+end)/2,0,.04,.04,end-start,boot,0,half)
+    if(slot===2)tube(0,.504,-.079,.092,.092,.367,boot,0,half)
+    if(near){
+      tube(0,end-.047,0,.061,.061,.1,gun,0,half)
+      if(!pistol){
+        box(0,.204,.056,.071,.293,.039,boot)
+        tube(0,.212,.097,.084,.084,long?.358:.127,gun,0,half)
+        tube(0,.212+(long?.182:.068),.097,.065,.065,.012,0x1e6176,0,half)
+        for(let j=0;j<4;j++)box(0,.449+j*.053,.04,.077,.019,.021,steel)
+      }
+    }
+    flash(p,0,slot===2?.698:end,slot===2?-.079:0,pistol?.48:.86,age,a)
+  })
+}
+
+// Visual state belongs to a map. Never write render interpolation back to
+// the simulation. A distant actor returning to view starts in its new stance.
+export function infantry(parts){
+  const poses=new WeakMap()
+  return (a,t,near,reduced,foot)=>{
+    let q=poses.get(a)
+    const down=!!(a.down||a.dead),still=down||reduced
+    const input=a.input||{},f=still?0:input.f||0,r=still?0:input.r||0
+    const scale=1/Math.max(1,Math.hypot(f,r))
+    const prone=Number(!!(a.prone||a.swim||down)),low=Number(!!a.low&&!prone)
+    const sprint=Number(!!(input.run&&(f||r)&&!low&&!prone))
+    const dt=q?t-q.time:1
+    if(!q||dt<0||dt>.35||reduced){
+      q={phase:a.i*1.71+9*t,low,prone,fall:Number(down),f:f*scale,r:r*scale,sprint}
+      poses.set(a,q)
+    }else{
+      const k=1-Math.exp(-dt*15)
+      q.f=blend(q.f,f*scale,k);q.r=blend(q.r,r*scale,k)
+      q.sprint=blend(q.sprint,sprint,k);q.low=blend(q.low,low,k)
+      q.prone=blend(q.prone,prone,1-Math.exp(-dt*(down?6:11)))
+      q.fall=blend(q.fall,Number(down),1-Math.exp(-dt*8))
+      q.phase+=dt*(9+4*q.sprint-3*q.prone)
+    }
+    q.time=t;q.floor=ground(a.x,a.y);q.c=Math.cos(a.yaw);q.s=Math.sin(a.yaw)
+    q.contact=foot-q.floor-a.z
+    const flat=q.prone,fall=q.fall,move=Math.min(1,Math.hypot(q.f,q.r))
+    const hit=!reduced&&a.hit>t?Math.sin(Math.PI*sat((a.hit-t)/.4))**3:0
+    const lean=-.123-.119*q.sprint-.192*q.low-1.166*flat+.217*hit
+    const hipY=-.086*q.low-.49*flat-.09*hit
+    const hipZ=blend(.861-.395*q.low+.051*move*Math.cos(q.phase*2),a.swim?.074:.227,flat)
+    const sy=hipY-.466*Math.sin(lean),sz=hipZ+.466*Math.cos(lean)
+    parts.pose(a,0,0,0,altitude(a))
+    legs(parts,a,q,near,hipY,hipZ,flat,fall)
+    parts.joint(0,hipY,hipZ,0,lean,.38*fall,()=>jacket(parts,a,near,0,0,0))
+    const headZ=sz+.223-.115*flat-.167*fall
+    parts.joint(.034-.165*fall,sy+.068+.124*flat,headZ,0,(a.pitch||0)*.62-.38*fall,.36*fall,
+      ()=>helmet(parts,a,near,0,0,0))
+    carry(parts,a,q,t,near,sy,sz,flat,fall,hit)
+    parts.pose(null)
+  }
+}
+export const fallen=(a,t)=>a.dead&&a.hit>a.dead-rules.respawn&&t<a.dead-rules.respawn+1.2&&a.z<.5

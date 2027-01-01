@@ -51,11 +51,21 @@ export function groundPitch(x,y,yaw,span){
   return Math.atan2(ground(x+dx,y+dy)-ground(x-dx,y-dy),span)
 }
 export function landGeometry(T){
-  const ids=new Int32Array(heights.length).fill(-1),pos=[],faces=[]
+  const ids=new Int32Array(heights.length).fill(-1),pos=[],faces=[],occlusion=[]
+  // Bake a coarse horizon at the existing terrain vertices. Valleys and
+  // the feet of slopes receive less skylight than the open ridge.
+  const directions=[1,-1,nx,-nx,nx+1,nx-1,1-nx,-nx-1]
   function vertex(k){
     if(ids[k]===-1){
       ids[k]=pos.length/3
       pos.push(x0+(k%nx)*step,heights[k]-.035,-y0-Math.floor(k/nx)*step)
+      let horizon=0
+      for(const offset of directions){
+        const close=(heights[k+offset]??0)-heights[k]
+        const far=(heights[k+offset*3]??0)-heights[k]
+        horizon+=clamp(Math.max(close,far/3)/step,0,1)
+      }
+      occlusion.push(Math.min(.21,horizon*.071))
     }
     return ids[k]
   }
@@ -66,6 +76,7 @@ export function landGeometry(T){
     faces.push(a,b,c,b,d,c)
   }
   const g=new T.BufferGeometry()
+  g.setAttribute('occlusion',new T.Float32BufferAttribute(occlusion,1))
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setIndex(faces);g.computeVertexNormals()
   return g

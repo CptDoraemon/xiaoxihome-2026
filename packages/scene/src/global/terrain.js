@@ -1,5 +1,6 @@
 import {points,road,dist,segment,bearing,coast,deck} from './config.js'
 import {altitude,ground,surface} from './elevation.js'
+import {buildShell,ceilingAt,slideShell,support,throughShell} from './structures.js'
 // The simulation and the renderer use the same footprints.
 export const cover=[]
 for(let i=1;i<road.length;i++){
@@ -15,7 +16,26 @@ for(const p of points)for(let j=0;j<8;j++){
   if(coast({x,y})<7||p.i===2&&y<p.y)continue
   cover.push({x,y,r:j%2?5:2,h:j%2?[5,7,9,8,4,3][p.i]:1.6,site:p.i})
 }
-for(const o of cover)o.top=surface(o)+o.h
+cover.push({x:-26,y:-324,r:15,h:9,site:2,hangar:true})
+for(const x of [-61,-54,-47])cover.push({x,y:-324,r:2.95,h:4.8,site:2,fuel:true,kind:'metal'})
+export const buildings=cover.filter(o=>o.r>=5)
+for(const o of cover){
+  o.top=surface(o)+o.h
+  if(o.r>=5){
+    o.landmark=buildings.find(b=>b.site===o.site)===o
+    o.shell=buildShell(o)
+  }
+}
+export function floorBelow(p,level=altitude(p)){
+  let z=surface(p)
+  if(p.x>5000)return z
+  for(const o of buildings){
+    if(Math.abs(o.x-p.x)>o.r+2||Math.abs(o.y-p.y)>o.r+1)continue
+    const h=support(o,p,level)
+    if(h<=level+.31)z=Math.max(z,h)
+  }
+  return z
+}
 // Endpoints are in world metres. Also used to stop visible tracer streaks
 // at the first ridge, ship side, or piece of cover.
 export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
@@ -25,7 +45,12 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
   let end=1
   const height=t=>from+(to-from)*t-drop*t*t
   function test(o){
-    if(o.x<minX||o.x>maxX||o.y<minY||o.y>maxY)return
+    const extra=o.hangar?7:0
+    if(o.x<minX-extra||o.x>maxX+extra||o.y<minY-extra||o.y>maxY+extra)return
+    if(o.shell){
+      if(Math.min(from,to-drop)<=o.shell.high)end=throughShell(o,a,dx,dy,from,to-from,drop,end,contact)
+      return
+    }
     const t=segment(a,b,o)
     if(height(t)>(o.top??o.z+o.h))return
     const x=a.x+dx*t-o.x,y=a.y+dy*t-o.y
@@ -64,9 +89,10 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
 export function blocked(a,b,smoke=[],from=altitude(a)+1.4,to=altitude(b)+1.4,range){
   return obstruction(a,b,from,to,smoke,0,null,range)<1
 }
-export function slide(p,r){
+export function slide(p,r,level=altitude(p)){
   for(const o of cover){
-    if(Math.abs(o.x-p.x)>o.r+r||Math.abs(o.y-p.y)>o.r+r||altitude(p)>o.top)continue
+    if(Math.abs(o.x-p.x)>o.r+r+1.5||Math.abs(o.y-p.y)>o.r+r||level>(o.shell?.high??o.top))continue
+    if(o.shell){slideShell(o,p,r,level);continue}
     const d=dist(p,o)||.01
     if(d<o.r+r){
       p.x=o.x+(p.x-o.x)*(o.r+r)/d
@@ -77,6 +103,8 @@ export function slide(p,r){
 export function walk(a,input,dt,range){
   const {f=0,r=0,jump,run,crouch}=input
   const x=a.x,y=a.y,start=surface(a)
+  const previous=start+a.z
+  const grounded=!a.z||(!range&&!a.vz&&Math.abs(floorBelow(a)-previous)<.01)
   a.swim=!start&&!a.z&&!deck(a)&&coast(a)>78
   a.low=crouch
   const speed=a.swim?3:a.prone?1.7:crouch?3:run?8:5
@@ -87,12 +115,22 @@ export function walk(a,input,dt,range){
   if(change<-.65-a.z){a.x=x;a.y=y}
   // Keep a roughly 1.15 m step-over height with a shorter, firmer landing.
   // Flight, projectiles and parachutes have separate vertical motion.
-  if(jump&&!a.jumpHeld&&!a.z)a.vz=7.3
+  if(jump&&!a.jumpHeld&&grounded)a.vz=7.3
   a.jumpHeld=!!jump
   a.vz-=22*dt
   const offset=change>=-a.z-.65&&(a.z||change>.65)?change:0
   a.z=Math.max(0,a.z+offset+a.vz*dt)
   if(!a.z)a.vz=0
   if(range)range.slide(a,.42)
-  else slide(a,.42)
+  else{
+    slide(a,.42,previous)
+    const floor=surface(a),level=floorBelow(a,previous)
+    if(level>floor&&a.vz<=0&&(floor+a.z<=level||grounded&&previous-level<.33)){
+      a.z=level-floor;a.vz=0
+    }
+    if(a.vz>0)for(const o of buildings){
+      const ceiling=ceilingAt(o,a,previous)-1.8-floor
+      if(a.z>ceiling){a.z=Math.max(0,ceiling);a.vz=0}
+    }
+  }
 }

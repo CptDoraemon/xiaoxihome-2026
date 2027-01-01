@@ -1,4 +1,5 @@
 import {altitude} from './elevation.js'
+import {eye,seatPosition} from './ballistics.js'
 import {clamp} from './config.js'
 
 // Short, seeded mono samples. A shared bank keeps the cost of automatic
@@ -51,8 +52,9 @@ export function waveform(kind){
     }else if(kind==='shock'){
       s=(noise*.46+Math.sin(tau*120*t)*.24)*Math.exp(-17*t)*(.7+.3*Math.cos(tau*83*t))
     }else if(kind==='whizz'){
-      s=Math.sin(tau*(1740*t-1830*t*t))*.18+mid*.28+(noise-mid)*.11
-      s*=Math.exp(-((t-.083)**2)*352)
+      const crack=(noise-mid)*Math.exp(-Math.abs(t-.021)*420)
+      const sweep=Math.sin(tau*(1950*t-2450*t*t))*.17+mid*.32+(noise-mid)*.13
+      s=crack*.54+sweep*Math.exp(-((t-.079)**2)*365)
     }else if(kind==='metal'){
       s=(.19*Math.sin(tau*t*1917)+.16*Math.sin(tau*t*3021))*Math.exp(-18*t)+noise*Math.exp(-120*t)
     }else if(kind==='reload'){
@@ -111,6 +113,7 @@ export function soundscape(ctx){
     voice.pan.value=e.own?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
     voice.gain.value=(near?.61:drop*(boom?.93:impact?.24:.34))*(name.startsWith('Suppressed')?.23:1)
+    if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     voice.cut.value=near?10400:Math.max(750,10500/(1+d*.032))
     voice.src.playbackRate.value=(name==='QBZ-97'?.9:1)+.041*Math.sin(++serial*75)
     voice.src.start()
@@ -156,7 +159,8 @@ export function soundscape(ctx){
   function tick(m){
     const sounds=m.fx.sounds,a=m.me
     if(!active||ctx.state!=='running'||a.dead){sounds.length=0;return}
-    const listener={x:a.x,y:a.y,z:altitude(a)+1.5,yaw:a.yaw}
+    const seat=seatPosition(a)
+    const listener={x:seat.x,y:seat.y,z:eye(a),yaw:a.yaw}
     if(m.t>=next){engines(m,listener);next=m.t+.074}
     // Propagation is in simulation time, so pausing never queues a salvo.
     for(let i=sounds.length-1;i>=0;i--){

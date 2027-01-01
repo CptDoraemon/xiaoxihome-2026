@@ -5,7 +5,16 @@ Launch 全球行动 on the Wuhan internet cafe desktop. The standalone developme
 and the renderer's live geometry and texture counts during launch and teardown.
 Use `?touch` on this page to exercise the touch buttons with a desktop pointer.
 
-For a local art review open `/packages/scene/global-art.html`. The 33 review
+The **Wake Island scenery** selector in `global-art.html` includes all six landmarks
+(`#village`, `#north`, `#terminal`, `#aid`, `#fuel`, `#beach`), a furnished room
+(`#room`), stair landing (`#roof`), hangar (`#hangar`), elevator and deck crew
+(`#lift`), catapult (`#rail`), roadside (`#grass`) and shoreline (`#surf`).
+Use Animate scenery to watch a five-second sample or select Island (`#island`)
+and Run flyover for a repeatable low pass. These controls are development-only.
+The parked aircraft and tow tractor are scenery. The deck elevator stays flush.
+Wake waves displace the water mesh visually and leave boat handling unchanged.
+
+For a local art review open `/packages/scene/global-art.html`. The review
 cameras use posed troops and vehicles, including a controlled blue airfield to
 show both helicopter models. Use Hull, Hills, Reflex, Scope, Boat fire and
 Burst for the carrier waterline, elevations, optics and muzzle effects.
@@ -20,7 +29,11 @@ to inspect the runway and helicopter pads. Run flyover repeats a five-second,
 400 m pass and reports mean and p95 frame intervals and peak draw calls.
 Jet cockpit (`#jet`) shows the instruments in a banked turn. Landing gear
 (`#jetgear`) lets you switch aircraft and scrub takeoff clearance from 0 to
-30 metres. The preview does not run a match or change starting ownership.
+30 metres. Bridge shows the carrier island. Wake and Helm run a five-second
+sea trial at the selected speed. Rifle, Burst and Reload allow firearm selection.
+Scrub Reload progress or play the entire cycle with Reload weapon. Squad and
+63 soldiers run five-second pose and frame-time checks. Near miss shows the
+peripheral cue from a passing round. The preview does not run a match or change starting ownership.
 The live desktop and homepage never import it.
 
 The game owns its Three scene, UI and simulation. Only the desktop may import its entry,

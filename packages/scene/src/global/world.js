@@ -1,9 +1,11 @@
 import {dist,deck,carrier,launcherPhase} from './config.js'
 import {eye} from './combat.js'
-import {geometry,frame} from './geometry.js'
+import {geometry} from './geometry.js'
 import {pacific} from './pacific.js'
-import {island} from './island.js'
-import {soldier,teams} from './troops.js'
+import {island,scanner,radar} from './island.js'
+import {flightLine} from './flightline.js'
+import {floorBelow} from './terrain.js'
+import {infantry,fallen,teams} from './troops.js'
 import {vehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
 import {airborne,cockpit} from './air-art.js'
@@ -42,9 +44,10 @@ export function world({T,renderer,reduced,antialias,touch},range){
     antialias=value
     output=presentation(T,renderer,antialias,touch)
   }
-  const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea.tile,day)
+  const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea,day)
   geo.fixed(range?range.build:island)
-  const parts=geo.batch(scene,{box:6500,tube:1550,oval:1500,hull:640,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:144,puff:580,ripple:64},true)
+  const parts=geo.batch(scene,{box:8960,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64},true)
+  const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches)
   const instruments=cockpit(T,camera,geo)
@@ -58,7 +61,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
   }
   function draw(m,chase,held,dt=1){
     const me=m.me,v=me.v,t=m.t
-    const cycling=handheld(me)&&launcherPhase(me,t)!==null
+    const cycling=handheld(me)&&(me.reload>t||launcherPhase(me,t)!==null)
     const view=lens.update(me,chase,held,dt,cycling)
     const {third}=view
     zoom=view.zoom
@@ -100,6 +103,11 @@ export function world({T,renderer,reduced,antialias,touch},range){
       camera.translateZ(v.air?20:13)
       camera.position.y=Math.max(1,camera.position.y+(v.air?5:3.8))
       camera.rotation.x-=.15-.116*zoom
+    }else if(v?.type==='boat'&&!me.seat){
+      // Look over a full crew from the raised helm. Keep all firing seats
+      // on their original optical axes, including during zoom transitions.
+      camera.position.y+=.38
+      camera.rotation.x-=.186*(1-zoom)
     }
     if(!reduced?.matches&&m.fx){
       const force=m.fx.shake({x:me.x,y:me.y,z:eye(me)},t)*(1-.8*zoom)
@@ -111,8 +119,11 @@ export function world({T,renderer,reduced,antialias,touch},range){
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
+    geo.cull(camera)
     geo.begin()
     m.range?.draw(parts,m)
+    if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
+    if(!range)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
     for(const p of m.flags){
       const color=p.owner==null?white:teams[p.owner]
       const z=surface(p)
@@ -126,7 +137,9 @@ export function world({T,renderer,reduced,antialias,touch},range){
       for(let i=0;i<48;i++){
         const angle=i*Math.PI/24
         const x=p.x+p.r*Math.sin(angle),y=p.y+p.r*Math.cos(angle)
-        box(x,y,ground(x,y)+.175,1.88,.244,.076,color,angle)
+        const runway=Math.abs(x-100)<163&&Math.abs(y+350)<12.6
+        box(x,y,ground(x,y)+(runway?.137:.027),1.81,.214,.029,color,angle,
+          groundPitch(x,y,angle,.214),groundPitch(x,y,angle+Math.PI/2,1.81))
       }
     }
     const detail=98+182*zoom
@@ -144,11 +157,16 @@ export function world({T,renderer,reduced,antialias,touch},range){
         if(a!==me||third)airborne(parts,a,t)
         continue
       }
-      if(a===me||a.v||a.dead)continue
+      if(a===me||a.v||a.dead&&!fallen(a,t))continue
       const d=dist(a,me)
       if(d>600||(!day||d>53)&&!visible(a,2.5))continue
-      if(d<detail*1.6)parts.shade(a.x+.29,a.y+.16,groundAt(a),.99,2.08,1,0,1.075,groundPitch(a.x,a.y,1.075,2))
-      soldier(frame(parts,a,a.yaw,altitude(a)),a,t,d<detail)
+      const foot=a.z?floorBelow(a)+.04:groundAt(a)
+      if(d<detail*1.6&&!a.swim){
+        const flat=a.down||a.dead||a.prone,yaw=flat?a.yaw:1.075
+        parts.shade(a.x+(flat?0:.24),a.y+(flat?0:.13),foot,flat?1.31:.92,flat?2.66:1.65,1,0,yaw,
+          groundPitch(a.x,a.y,yaw,2),groundPitch(a.x,a.y,yaw+Math.PI/2,1))
+      }
+      drawInfantry(a,t,d<detail*.63,reduced?.matches,foot)
     }
     for(const p of m.shots){
       const yaw=Math.atan2(p.vx,p.vy)
@@ -204,7 +222,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
     weapon(me,t,zoom,third,dt)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
-    trails(parts,m,geo.muzzles)
+    trails(parts,m,geo.muzzles,camera.position)
     geo.end()
     day?.render(camera,m)
     if(output)output.draw(scene,camera)

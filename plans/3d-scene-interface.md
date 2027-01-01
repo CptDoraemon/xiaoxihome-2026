@@ -1,5 +1,11 @@
 # 3D scene interface
 
+Global Action Wake Island P1 · The game owns a near-field wave grid, wind, grass batches and distance-based detail. The existing reduced-motion preference freezes the environmental clock. The training range retains a flat water plane. Shared building panels define doors, windows, stairs, roofs and projectile contacts. The development art page adds a scenery selector and a timed low pass. No new host API, dependencies, asset downloads or page startup requests.
+
+Global Action infantry P0 · The map owns infantry pose interpolation, patterned uniforms, firearm variants, terrain occlusion, reflective window panes and pressure cues. Held aim returns after a magazine change. Near-miss cues use the actual seat and eye height and respect the host's reduced-motion preference. The local art page adds firearm selection, reload scrubbing, two timed infantry drills and a near-miss view. No new host settings, dependencies or initial page requests.
+
+Global Action maritime rendering · The lazily loaded game packs water slopes into the shared noise texture. Its map owns the boat wake history, carrier radar, helm and crew details. The driver camera sits higher. All firing seats retain their original aim origins. The boat speed slider, three additional cameras and timed sea trial belong to the local art page only. No new host API, startup requests or dependencies.
+
 Global Action fighter update · The game uses the existing aircraft batch, canopy material and HUD canvas for articulated jets and their instruments. The pilot touch layout is game-local. The optional Island Circuit and its session record belong to Training Range. No host options, new dependencies or page assets. The two additional model views and simulated touch controls are development tools.
 
 Global Action preferences and telemetry · A game-only pause panel saves AA, look sensitivity and zoom sensitivity under `xiaoxihome.global-action.settings.v1` when storage is available. Auto follows the existing host AA value. The map owns replacement buffers. The range stores recent plate impacts in memory. Aircraft instruments, rotor animation and track detail remain in the game module. Flyover measurements run on the local art page only. No change to the page contract.

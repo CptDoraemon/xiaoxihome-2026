@@ -1,5 +1,6 @@
 import {altitude,ground} from './elevation.js'
 import {clamp,deck,segment,coast,carrier} from './config.js'
+import {eye,seatPosition} from './ballistics.js'
 
 // Presentation events are optional. No engine objects or match random numbers
 // are used here. Positions are snapshots in map metres above sea level.
@@ -32,6 +33,13 @@ function floorMark(point){
 // Intersect visible box faces for bullet marks. Combat still uses the original
 // round cover volumes. A miss at the corner produces chips but no floating decal.
 function wallFace(origin,point,o){
+  if(o.part){
+    const dx=Math.abs(Math.abs(point.x-o.x)-o.w/2),dy=Math.abs(Math.abs(point.y-o.y)-o.l/2)
+    const dz=Math.abs(Math.abs(point.z-o.z-o.h/2)-o.h/2)
+    if(dz<=Math.min(dx,dy))return {...point,z:point.z+(point.z>o.z+o.h/2?.012:-.012),flat:true}
+    return dx<dy?{...point,x:point.x+Math.sign(point.x-o.x)*.012,yaw:Math.PI/2}:
+      {...point,y:point.y+Math.sign(point.y-o.y)*.012,yaw:0}
+  }
   const dx=point.x-origin.x,dy=point.y-origin.y
   const w=.9*o.r,h=o.top-point.z
   let best=Infinity,face
@@ -55,6 +63,7 @@ function wallFace(origin,point,o){
 
 export function feedback(){
   const events=[],sounds=[],wrecks=[]
+  const pressure={time:-1,strength:0,bearing:0}
   let load
   function reload(a,cycle){
     const w=a.ammo[a.slot]
@@ -93,11 +102,16 @@ export function feedback(){
   }
   function trace(s,hit,contact){
     const {point,start,time,duration,player}=s
-    if(!s.impact||contact.kind==='smoke'||hit&&!hit.seats&&!hit.v&&!hit.plate)return
+    if(!s.impact||contact.kind==='smoke')return
+    if(hit&&!hit.seats&&!hit.v&&!hit.plate){
+      const at=time+duration
+      push(events,{...point,kind:'fabric',time:at,end:at+.19},208)
+      return
+    }
     let type='soil',face=null
     if(hit||contact.kind==='metal')type='metal'
     else if(contact.o){
-      type=contact.o.site===undefined?'sand':contact.o.r<3?'metal':'stone'
+      type=contact.o.part?'stone':contact.o.site===undefined?'sand':contact.o.r<3?'metal':'stone'
       if(type!=='sand')face=wallFace(start,point,contact.o)
     }else if(water(point.x,point.y))type='water'
     else if(deck(point))type='metal'
@@ -129,15 +143,24 @@ export function feedback(){
         if(++load.index===3)load=null
       }
     }
+    const ear=seatPosition(listener)
     for(const s of m.traces||[]){
       if(s.player||s.passed)continue
-      const f=segment(s.start,s.point,listener)
+      const f=segment(s.start,s.point,ear)
       if(f<=0||f>=1||t<s.time+f*s.duration)continue
       s.passed=true
       const x=s.start.x+(s.point.x-s.start.x)*f,y=s.start.y+(s.point.y-s.start.y)*f
       const z=s.start.z+(s.point.z-s.start.z)*f+s.drop*f*(1-f)
-      if(Math.hypot(listener.x-x,listener.y-y,altitude(listener)+1.5-z)<4)
-        sound('whizz',{x,y,z},t)
+      const d=Math.hypot(ear.x-x,ear.y-y,eye(listener)-z)
+      if(d>=4)continue
+      sound('whizz',{x,y,z},t)
+      // A transient peripheral cue only. Never change accuracy, camera
+      // orientation, or the combat suppression timer for a near miss.
+      if(d>=2.8||!listener.hp||s.source?.team===listener.team)continue
+      const force=(1-d/2.8)*(s.heavy?1:.78)
+      const residual=pressure.strength*clamp(1-(t-pressure.time)/.42,0,1)
+      if(force>=residual*.55)pressure.bearing=Math.atan2(x-ear.x,y-ear.y)
+      pressure.time=t;pressure.strength=Math.min(1,residual+force)
     }
   }
   function shake(p,t){
@@ -150,6 +173,6 @@ export function feedback(){
     }
     return Math.min(1,force)
   }
-  return {events,sounds,wrecks,shot,blast,wreck,trace,advance,shake,reload,
+  return {events,sounds,wrecks,pressure,shot,blast,wreck,trace,advance,shake,reload,
     tool(a,time,name){sound(name,a,time,true)}}
 }

@@ -1,5 +1,6 @@
 import {flashMaterial} from './flash.js'
 import {particles} from './particles.js'
+import {tuft,wind} from './undergrowth.js'
 
 // Local model axes are right, forward, up. Each dimension is a full extent,
 // including diameters. All scene resources belong to this game session.
@@ -143,21 +144,44 @@ function sections(T,stations){
   g.computeVertexNormals()
   return g
 }
-export function geometry(T,scene,tile,day){
+export function geometry(T,scene,sea,day){
+  const {tile}=sea
   const shapes={
     box:new T.BoxGeometry(),hull:slope(T),blade:blade(T),tube:new T.CylinderGeometry(.5,.5,1,10),
     armour:sections(T,[[-.5,.35,-.4,.32,.93],[-.31,.48,-.5,.5,.84],[.17,.5,-.5,.48,.77],[.39,.43,-.44,.19,.64],[.5,.18,-.29,-.055,.88]]),
     cabin:sections(T,[[-.5,.25,-.19,.26,.62],[-.31,.47,-.46,.48,.75],[.16,.5,-.5,.5,.79],[.34,.46,-.44,.39,.73],[.46,.33,-.35,.06,.71],[.5,.19,-.2,-.06,.87]]),
     cone:new T.CylinderGeometry(.19,.5,1,9),oval:new T.IcosahedronGeometry(.5,1),
+    fabric:new T.CylinderGeometry(.5,.415,1,8),
     keel:keel(T),wing:airframe(T),glow:new T.SphereGeometry(.5,10,6),streak:new T.BoxGeometry(),flame:new T.PlaneGeometry(),
     rock:new T.IcosahedronGeometry(.5),leaf:frond(T),shade:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   }
   const lit=new T.MeshLambertMaterial({vertexColors:true})
+  if(sea.island)shapes.tuft=tuft(T)
+  const finish=new T.MeshPhongMaterial({vertexColors:true,shininess:32,specular:0x515962})
   const fixedLit=day?lit.clone():lit
-  if(day)fixedLit.onBeforeCompile=day.receive
+  if(day)fixedLit.onBeforeCompile=shader=>day.receive(shader,sea)
+  // The pattern follows the cloth through every joint rotation. Fade the
+  // fine print before it shrinks to a pixel, keeping the team colour clear.
+  const cloth=lit.clone()
+  cloth.onBeforeCompile=shader=>{
+    shader.uniforms.weave={value:tile}
+    shader.vertexShader='varying vec3 clothPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n clothPoint=position;')
+    shader.fragmentShader='uniform sampler2D weave; varying vec3 clothPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 q=vec2(clothPoint.x+.69*clothPoint.z,clothPoint.y-.36*clothPoint.x)*vec2(6.,9.);
+      float fade=1.-smoothstep(.19,1.16,length(fwidth(q)));
+      q=floor(q*3.)/3.;
+      float n=texture2D(weave,(q+13.)/256.).r*.7+texture2D(weave,(q*2.15+41.)/256.).r*.3;
+      vec3 dye=mix(vec3(.39,.46,.46),vec3(1.),smoothstep(.34,.43,n));
+      dye+=vec3(.42,.34,.23)*smoothstep(.6,.69,n);
+      diffuseColor.rgb*=mix(vec3(1.),dye,fade);
+    `)
+  }
   // Reflect an analytic horizon in the cockpit panes. No environment maps
   // or extra camera renders are needed for the glints at grazing angles.
   const glazing=new T.ShaderMaterial({
+    uniforms:{cloudTile:{value:tile},skyTime:sea.time},
     vertexShader:`varying vec3 pane;
       varying vec3 tint;
       varying vec3 eye;
@@ -170,13 +194,18 @@ export function geometry(T,scene,tile,day){
         tint=instanceColor;
         gl_Position=projectionMatrix*viewMatrix*pos;
       }`,
-    fragmentShader:`varying vec3 pane;
+    fragmentShader:`uniform sampler2D cloudTile;
+      uniform float skyTime;
+      varying vec3 pane;
       varying vec3 tint;
       varying vec3 eye;
       void main(){
         vec3 view=normalize(eye),r=reflect(-view,pane);
         float rim=pow(1.-max(0.,dot(view,pane)),3.);
         vec3 sky=mix(vec3(.013,.047,.066),vec3(.17,.42,.57),smoothstep(-.08,.23,r.y));
+        vec2 q=r.xz*2.55/(max(0.,r.y)+.065)+vec2(skyTime*.011,67.);
+        float cloud=texture2D(cloudTile,q/256.).r*.68+texture2D(cloudTile,q*2.34/256.).r*.32;
+        sky=mix(sky,vec3(.66,.79,.86),.62*smoothstep(.53,.75,cloud)*smoothstep(.0,.16,r.y));
         float band=1.-smoothstep(.03,.15,abs(r.y-.29));
         vec3 col=tint*.48+sky*(.31+rim*.56)+vec3(.096,.154,.19)*band;
         col+=vec3(.85,.75,.55)*pow(max(0.,dot(r,normalize(vec3(-.62,.69,.37)))),45.);
@@ -187,6 +216,9 @@ export function geometry(T,scene,tile,day){
   const streak=new T.MeshBasicMaterial({toneMapped:false})
   const flame=flashMaterial(T)
   const foliage=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  const grass=foliage.clone()
+  wind(foliage,sea.time,false)
+  wind(grass,sea.time,true)
   const glow=new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`varying vec3 tint;
@@ -216,6 +248,7 @@ export function geometry(T,scene,tile,day){
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   }
   shapes.glazing=shapes.cabin
+  shapes.pane=shapes.box
   shapes.puff=shapes.flame
   shapes.ripple=shapes.shade
   const shadow=new T.ShaderMaterial({
@@ -231,11 +264,11 @@ export function geometry(T,scene,tile,day){
         #include <colorspace_fragment>
       }`
   })
-  const temp=new T.Object3D(),tint=new T.Color(),meshes=[],moving=[]
+  const temp=new T.Object3D(),tint=new T.Color(),meshes=[],moving=[],details=[]
   // Resolve the exact same transform as the flash, after the gun's pose,
   // turret joints, recoil and any camera-local scaling have been applied.
   const muzzles=new Map(),tip=new T.Vector3()
-  function batch(parent,capacities,dynamic){
+  function batch(parent,capacities,dynamic,metal=false){
     const parts={}
     const pose=new T.Matrix4(),origin=new T.Matrix4(),angles=new T.Euler()
     const stack=[]
@@ -260,9 +293,9 @@ export function geometry(T,scene,tile,day){
       depth--
     }
     for(const [key,n] of Object.entries(capacities)){
-      const material=materials[key]||(dynamic?lit:fixedLit)
+      const material=materials[key]||(metal&&key!=='oval'?finish:dynamic?lit:fixedLit)
       const mesh=new T.InstancedMesh(shapes[key],material,n)
-      if(day&&parent===scene&&(material===lit||material===fixedLit||material===foliage||material===glazing))
+      if(day&&parent===scene&&(material===lit||material===fixedLit||material===cloth||material===foliage||material===glazing))
         mesh.layers.enable(1)
       mesh.count=0;mesh.name=key
       parent.add(mesh);meshes.push(mesh)
@@ -301,25 +334,40 @@ export function geometry(T,scene,tile,day){
     attr.addUpdateRange(0,n*attr.itemSize)
     attr.needsUpdate=true
   }
-  // Size fixed batches from the actual layout. Split foliage by quadrant so
-  // the frustum can discard vegetation behind the camera.
+  // Keep buildings, ship fittings and vegetation in small spatial batches.
   function fixed(build){
     const lists=new Map(),record={}
     for(const key of Object.keys(shapes))record[key]=(...args)=>{
-      const region=key==='rock'||key==='leaf'?Number(args[0]>0)+2*Number(args[1]>0):0
-      const id=key+region
-      if(!lists.has(id))lists.set(id,{key,items:[]})
+      let region=0
+      if(key==='box')region=record.boxGroup||0
+      if(key==='rock'||key==='leaf')region=Number(args[0]>0)+2*Number(args[1]>0)
+      if(key==='tuft')region=Math.floor(args[0]/108)+','+Math.floor(args[1]/108)
+      const reach=record.detail||0
+      const id=key+region+'/'+reach
+      if(!lists.has(id))lists.set(id,{key,reach,items:[]})
       lists.get(id).items.push(args)
     }
     build(record)
-    for(const {key,items} of lists.values()){
+    for(const {key,items,reach} of lists.values()){
       const emit=batch(scene,{[key]:items.length},false)[key]
       for(const args of items)emit(...args)
+      if(reach){
+        const mesh=meshes.at(-1)
+        mesh.computeBoundingBox()
+        details.push({mesh,reach})
+      }
     }
   }
-  const materials={shade:shadow,leaf:foliage,glow,streak,flame,glazing,...particles(T,tile)}
+  const materials={shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,...particles(T,tile)}
   return {
     batch,fixed,muzzles,
+    cull(camera){
+      for(const {mesh,reach} of details){
+        // Grass blades have already shrunk away at 57 m, even through a scope.
+        const scale=mesh.name==='tuft'?1:Math.max(1,72/camera.fov)
+        mesh.visible=mesh.boundingBox.distanceToPoint(camera.position)<reach*scale
+      }
+    },
     begin(){muzzles.clear();for(const m of moving)m.count=0},
     end(){
       for(const m of moving){
@@ -330,8 +378,8 @@ export function geometry(T,scene,tile,day){
     dispose(){
       for(const mesh of meshes)mesh.dispose()
       for(const g of new Set(Object.values(shapes)))g.dispose()
-      for(const material of Object.values(materials))material.dispose()
-      lit.dispose()
+      for(const material of new Set(Object.values(materials)))material.dispose()
+      lit.dispose();finish.dispose()
       if(day)fixedLit.dispose()
     }
   }
@@ -343,6 +391,6 @@ export function frame(parts,o,yaw=o.yaw,base=o.z){
     return (x,y,z,w,l,h,color,turn=0,pitch=0,roll=0)=>
       fn(o.x+x*c+y*s,o.y+y*c-x*s,base+z,w,l,h,color,yaw+turn,pitch,roll)
   }
-  return {box:local(parts.box),hull:local(parts.hull),tube:local(parts.tube),
+  return {box:local(parts.box),hull:local(parts.hull),tube:local(parts.tube),fabric:local(parts.fabric),
     cone:local(parts.cone),oval:local(parts.oval),glow:local(parts.glow),flame:local(parts.flame)}
 }

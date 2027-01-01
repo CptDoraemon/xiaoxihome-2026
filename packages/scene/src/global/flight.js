@@ -1,6 +1,6 @@
 import {angle,clamp,coast,deck} from './config.js'
 import {leave} from './rules.js'
-import {slide} from './terrain.js'
+import {slide,floorBelow} from './terrain.js'
 import {surface} from './elevation.js'
 
 // Only the human pilot uses these controls. The bot navigation still issues
@@ -115,12 +115,14 @@ export function descend(a,input,dt){
   const drag=1-Math.exp(-dt*(.72+k*3))
   d.vx+=(s*forward+c*side-d.vx)*drag
   d.vy+=(c*forward-s*side-d.vy)*drag
-  const floor=surface(a)
+  const floor=surface(a),previous=floor+a.z
   a.x+=d.vx*dt;a.y+=d.vy*dt
   a.vz=Math.max(-54,a.vz-9.81*(1-k)*dt)
   a.vz+=(-4.4-a.vz)*(1-Math.exp(-k*7*dt))
   a.z=Math.max(0,a.z+a.vz*dt+floor-surface(a))
-  if(!a.z){
+  const landing=floorBelow(a,previous)-surface(a)
+  if(a.z<=landing){
+    a.z=landing
     a.drop=null;a.vz=0
     a.swim=!surface(a)&&!deck(a)&&coast(a)>78
     slide(a,.42)

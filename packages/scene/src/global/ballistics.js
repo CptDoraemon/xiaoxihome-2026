@@ -124,9 +124,17 @@ export function traceShot(m,a,line){
   m.traces.push(trace)
   m.fx?.trace(trace,hit?.b,contact)
 }
-function streak(p,from,to,r,color){
+function streak(p,from,to,r,color,viewer){
   const x=to.x-from.x,y=to.y-from.y,z=to.z-from.z,d=Math.hypot(x,y,z)
   if(d<.01)return
+  // A remote tracer can cross the near plane. Limit only its visible
+  // thickness, using the closest point along this segment in map axes.
+  if(viewer){
+    const dx=viewer.x-from.x,dy=-viewer.z-from.y,dz=viewer.y-from.z
+    const k=clamp((dx*x+dy*y+dz*z)/(d*d),0,1)
+    const near=Math.hypot(dx-x*k,dy-y*k,dz-z*k)
+    r=Math.min(r,(.09+near)*.006)
+  }
   const yaw=Math.atan2(x,y),pitch=Math.atan2(z,Math.hypot(x,y))
   const cx=from.x+x/2,cy=from.y+y/2,cz=from.z+z/2
   p.streak(cx,cy,cz,r,d,r,color,yaw,pitch)
@@ -136,7 +144,7 @@ function sample(s,t){
   const a=s.start,b=s.point
   return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t+s.drop*t*(1-t)}
 }
-export function trails(p,m,muzzles){
+export function trails(p,m,muzzles,cameraPosition){
   for(const s of m.traces||[]){
     const age=m.t-s.time,f=age/s.duration
     if(f>=1){
@@ -150,17 +158,18 @@ export function trails(p,m,muzzles){
     const tail=Math.max(0,head-(s.heavy?19:9)/s.length)
     const width=(s.heavy?.057:.032)+Math.min(.13,head*s.length*.00035)
     const color=s.player?0xffed98:s.heavy?0xff9e45:0xffcc6f
+    const viewer=s.player?null:cameraPosition
     // Only connect the latest shot to a live muzzle. A turn, recoil or a
     // second shot must never drag an older projectile away from its path.
     const tip=age<.055&&s.source?.fired===s.time&&muzzles.get(s.source)
     if(tip){
       const split=Math.max(tail,Math.min(head,(s.heavy?9:4)/s.length))
       const joint=sample(s,split)
-      streak(p,tip,joint,s.player?.0028:.013,color)
-      if(head>split)streak(p,joint,sample(s,head),width,color)
+      streak(p,tip,joint,s.player?.0028:.013,color,viewer)
+      if(head>split)streak(p,joint,sample(s,head),width,color,viewer)
     }else{
       const start=Math.max(tail,Math.min(head*.8,(s.player?2:.7)/s.length))
-      streak(p,sample(s,start),sample(s,head),width,color)
+      streak(p,sample(s,start),sample(s,head),width,color,viewer)
     }
   }
   for(const shot of m.shots){

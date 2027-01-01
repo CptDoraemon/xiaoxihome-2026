@@ -9,6 +9,7 @@ import {deflection,gearExtension,jetPanel} from './src/global/jet.js'
 import {hud} from './src/global/hud.js'
 import * as training from './src/global/training.js'
 import {ground} from './src/global/elevation.js'
+import {buildings} from './src/global/terrain.js'
 import {start,step,deployments} from './src/global/simulation.js'
 import {exitVehicle,deployChute,descend} from './src/global/flight.js'
 import {board,drive,selectMount} from './src/global/vehicles.js'
@@ -43,7 +44,7 @@ const resources=new Set(),released=new Set()
 let renders=0,cleared=0,armed=false
 const peaks={},counts={}
 let target=null,passes=0,resolves=0,multisample=false,lastBuffer
-let cannon,checkOrigin=false,originChecks=0,worstError=0
+let cannon,water,grid,grassCount,grassDrawn,checkOrigin=false,originChecks=0,worstError=0
 function track(o){
   if(!o||resources.has(o))return
   resources.add(o)
@@ -72,7 +73,7 @@ const renderer={
       track(target);track(scene.overrideMaterial)
       scene.traverse(o=>{
         if(!o.isMesh)return
-        const casts=o.parent===scene&&(o.material.isMeshLambertMaterial||o.name==='glazing')
+        const casts=o.parent===scene&&o.name!=='tuft'&&(o.material.isMeshLambertMaterial||o.name==='glazing'||o.name==='pane')
         assert.equal(camera.layers.test(o.layers),!!casts)
       })
       return
@@ -90,14 +91,28 @@ const renderer={
     assert.equal(camera.children[2].visible,inStation)
     let flames=0,streaks=0
     const tips=[],starts=[]
+    grassDrawn=grassCount=0
     scene.updateMatrixWorld()
     scene.traverse(o=>{
       if(!o.isMesh)return
       track(o.geometry);track(o.material);track(o.material.uniforms?.tile?.value)
+      if(o.material.uniforms?.wakes)water=o.material.uniforms
+      if(o.material.uniforms?.wakes&&o.geometry.type==='PlaneGeometry')grid=o
+      if(o.name==='tuft'){
+        grassCount++
+        if(o.visible)grassDrawn++
+      }
       if(!o.isInstancedMesh)return
       track(o)
       assert.ok(o.count<=o.instanceMatrix.count)
-      if(o.instanceMatrix.usage!==T.DynamicDrawUsage)return
+      if(o.instanceMatrix.usage!==T.DynamicDrawUsage){
+        assert.equal(o.count,o.instanceMatrix.count)
+        if(!staticChecked.has(o)){
+          staticChecked.add(o)
+          assert(o.instanceMatrix.array.every(Number.isFinite),o.name)
+        }
+        return
+      }
       if(o.parent===scene){
         counts[o.name]=o.count
         peaks[o.name]=Math.max(peaks[o.name]||0,o.count)
@@ -138,6 +153,7 @@ const renderer={
 }
 let randomCalls=0,inCockpit=false,inStation=false,firing=false,trackBarrel=false
 const rng=()=>{randomCalls++;return .45}
+const staticChecked=new WeakSet()
 let arena=world({T,renderer})
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
@@ -260,12 +276,46 @@ for(const team of [0,1]){
     for(const [slot,w] of a.ammo.entries())if(w){
       a.slot=slot;a.reload=w.gun?w.gun[7]/2:0
       if(slot>=3)a.gesture={slot,time:m.t-.085}
-      draw(m,false,false);draw(m,false,true)
+      draw(m,false,false);draw(m,false,!a.reload,true)
     }
     a.slot=0;a.down=15
     draw(m,false,false)
   }
   renderer.domElement={width:390,height:844}
+}
+// Validate the uniforms uploaded for the real boat, including idle contact
+// and reverse thrust. The raised camera is only for the unarmed driver.
+{
+  const m=start(0,0,false,1,undefined,rng,'boat'),a=m.me,v=a.v
+  m.vehicles=[v]
+  for(const o of [v,a])Object.assign(o,{x:-674,y:-303,z:0,yaw:0,pitch:0})
+  renderer.domElement={width:1280,height:720}
+  draw(m,false,false)
+  assert.ok(arena.camera.position.y>eye(a)+.25)
+  assert.equal(water.wakeCount.value,1)
+  const course=water.wakes.value[0],trail=water.flow.value[0]
+  assert.equal(trail.x,0)
+  const idle=counts.puff
+  v.speed=24
+  m.t+=1/60;draw(m,true,false)
+  assert.equal(course.w,1)
+  assert.equal(trail.x,1)
+  assert.ok(counts.puff>idle)
+  v.yaw=.02
+  m.t+=1/60;draw(m,true,false)
+  assert.ok(trail.y<0)
+  v.speed=-12
+  m.t+=1/60;draw(m,false,true)
+  assert.ok(course.w<-.99&&trail.x===.5&&trail.y===0)
+  v.speed=0
+  m.t+=1/60;draw(m,true,false)
+  assert.ok(trail.x===0&&trail.y===0&&counts.puff===idle)
+  board(a,v,1)
+  draw(m,false,true)
+  assert.equal(arena.camera.position.y,eye(a))
+  v.hp=0
+  draw(m,true,false)
+  assert.equal(water.wakeCount.value,0)
 }
 // Near/far reticles must follow actual impacts with the camera pulled
 // behind the vehicle. Compare to the actual water contact in both views.
@@ -326,6 +376,25 @@ for(const team of [0,1]){
   draw(m,true,false)
   assert.equal(counts.glazing,6+counts.wing)
   assert.ok(counts.armour>=10)
+  // Keep every vehicle in the frustum and put all 63 other soldiers
+  // close enough for equipment, individual boots, contact and camo.
+  for(const v of m.vehicles)v.seats.fill(null)
+  let n=0
+  for(const a of m.units)if(a!==m.me){
+    Object.assign(a,{x:(n%9-4)*1.6,y:-389+Math.floor(n/9)*2,z:0,yaw:Math.PI,
+      v:null,seat:-1,input:{f:1,r:.3,run:true},slot:0})
+    n++
+  }
+  assert.equal(n,63)
+  for(let i=0;i<38;i++){
+    m.t+=1/30
+    for(const a of m.units)if(a!==m.me){
+      a.low=i>6&&i<15;a.prone=i>=15&&i<25
+      if(i===25){a.hit=m.t+.4;a.down=m.t+15;a.hp=0}
+    }
+    draw(m,false,false)
+    assert.ok(counts.fabric>=63*10)
+  }
 }
 {
   const m=start(0,0,false,1,undefined,rng)
@@ -349,6 +418,29 @@ for(const team of [0,1]){
   assert.equal(passes-before,75)
   assert.ok(peaks.puff>=20&&peaks.ripple>0)
   assert.equal(fx.sounds.filter(e=>e.kind==='reload').length,3)
+}
+{
+  const m=start(1,0,false,1,undefined,rng)
+  for(const o of buildings){
+    for(const z of [0,o.h]){
+      Object.assign(m.me,{x:o.x,y:o.y-2,z,yaw:0,pitch:0})
+      draw(m,false,false)
+      assert(terrainGrid(grid))
+      assert(grassCount>0&&grassDrawn<grassCount)
+    }
+  }
+  Object.assign(m.me,{x:-349,y:-209,z:0})
+  draw(m,false,false)
+  assert(grassDrawn>0)
+  m.me.z=160
+  draw(m,false,false)
+  assert.equal(grassDrawn,0)
+  function terrainGrid(grid){
+    const {occlusion,position}=grid.geometry.attributes
+    return occlusion.count===position.count&&position.count>1000&&
+      Math.abs(arena.camera.position.x-grid.position.x)<=.801&&
+      Math.abs(arena.camera.position.z-grid.position.z)<=.801
+  }
 }
 arena.dispose()
 assert.equal(cleared,1)
@@ -465,14 +557,44 @@ for(const team of [0,1])for(const aa of [false,true]){
   assert.equal(m.fx.sounds.filter(e=>e.kind==='reload').length,3)
 }
 renderer.domElement={width:1280,height:720}
+// Hold aim through a full magazine change on every primary and sidearm.
+// The centre ray must clear the actual rendered sight, even after racking.
+let sights=0
+for(const team of [0,1])for(const role of [0,1,2,3])for(const slot of [0,1]){
+  const m=training.start({...training.defaultKit(),team,role}),a=m.me
+  a.slot=slot
+  const w=a.ammo[slot],duration=w.gun[7]
+  draw(m,false,true)
+  a.reload=1+duration
+  for(const u of [.1,.22,.34,.445,.49,.61,.72,.805,.93]){
+    m.t=1+duration*u
+    draw(m,false,false,true)
+    assert.equal(arena.zoom,0)
+  }
+  a.reload=0;m.t+=.55
+  draw(m,false,true)
+  assert.equal(arena.zoom,1)
+  const root=arena.camera.children[0]
+  if(!root.visible){assert.ok(!slot&&role===3);continue}
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:0,y:0},arena.camera)
+  for(const mesh of root.children){
+    if(!mesh.visible||mesh.material.transparent)continue
+    mesh.computeBoundingSphere()
+    assert.equal(ray.intersectObject(mesh,false).length,0,w.name+' sight blocked by '+mesh.name)
+  }
+  sights++
+}
+console.log(sights,'open-sight clearance tests, plus both magnified scopes')
 // Inspect the uploaded instance transforms, independent of the muzzle map.
 // Exercise the very first segment and the next one after the tail leaves.
-for(const [station,seat,slot,role,mount] of [
-  ['foot',0,0,0],['foot',0,0,1],['foot',0,0,2],['foot',0,0,3],
-  ['foot',0,1,0],['foot',0,1,3],['tank',1],['jeep',1],['boat',1],
+for(const [station,seat,slot,role,mount,team=0] of [
+  ...[0,1].flatMap(team=>[[0,0],[0,1],[0,2],[0,3],[1,0],[1,3]].map(
+    ([slot,role])=>['foot',0,slot,role,0,team])),
+  ['tank',1],['jeep',1],['boat',1],
   ['boat',2,0,0],['lift',1],['aa',0,0,0,1],['tank',0,0,0,1],['gunship',1],['jet',0]
 ]){
-  const m=training.start({...training.defaultKit(),station,role:role||0})
+  const m=training.start({...training.defaultKit(),team,station,role:role||0})
   m.random=()=>.5
   const a=m.me
   if(seat)board(a,a.v,seat)
@@ -487,7 +609,7 @@ for(const [station,seat,slot,role,mount] of [
     checkOrigin=true
     if(!a.v||station==='boat'||seat&&['jeep','tank','lift'].includes(station)){
       draw(m,false,false)
-      if(!a.v&&role!==3||station==='boat'||['jeep','tank'].includes(station))draw(m,false,true)
+      if(!a.v&&(role!==3||slot===1)||station==='boat'||['jeep','tank'].includes(station))draw(m,false,true)
     }
     if(a.v)draw(m,true,false)
     checkOrigin=false
@@ -509,6 +631,8 @@ for(const [station] of training.stations){
 }
 arena.dispose()
 assert.equal(cleared,2)
+assert.equal(grassCount,0)
+assert.equal(grid.geometry.attributes.position.count,4)
 assert.ok(resolves>=100&&!target)
 console.log(resolves,'multisample resolves, flight depth, launcher swaps and AA fallback passed')
 assert.equal(released.size,resources.size,'Game-owned GPU resources must be disposed')
