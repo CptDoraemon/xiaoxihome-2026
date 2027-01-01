@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {terrain as wakeTerrain} from './src/global/wake-scene.js'
 import {world} from './src/global/world.js'
+import {glass} from './src/global/armory.js'
 import {pacific} from './src/global/pacific.js'
 import {occlusion} from './src/global/visibility.js'
 import {presentation,samplesFor} from './src/global/presentation.js'
@@ -935,6 +936,7 @@ renderer.domElement={width:1280,height:720}
 // Hold aim through a full magazine change on every primary and sidearm.
 // The centre ray must clear the actual rendered sight, even after racking.
 let sights=0
+const bodies=new Map()
 for(const team of [0,1])for(const role of [0,1,2,3])for(const slot of [0,1]){
   const m=training.start({...training.defaultKit(),team,role}),a=m.me
   a.slot=slot
@@ -945,6 +947,22 @@ for(const team of [0,1])for(const role of [0,1,2,3])for(const slot of [0,1]){
     m.t=1+duration*u
     draw(m,false,false,true)
     assert.equal(arena.zoom,0)
+    const fixed=arena.camera.children[0].children.filter(mesh=>mesh.visible&&!mesh.isInstancedMesh)
+    assert.equal(fixed.length,slot===1||w.name==='M249'?2:1,w.name+' active receiver assemblies')
+    const body=fixed.find(mesh=>mesh.name.startsWith('Receiver '))
+    assert.ok(body,w.name)
+    if(!bodies.has(w.name)){
+      const g=body.geometry
+      assert(g.index.count/3<6000,w.name+' triangle budget')
+      for(const attr of Object.values(g.attributes))assert(attr.array.every(Number.isFinite),w.name)
+      if(!slot&&role===3){
+        const eye=new T.Raycaster(new T.Vector3(0,.12,.16),new T.Vector3(0,0,-1))
+        const lens=eye.intersectObject(new T.Mesh(g,body.material),false)[0]
+        assert.ok(lens&&g.attributes.stockFinish.getX(lens.face.a)===glass,w.name+' exposed ocular lens')
+      }
+      bodies.set(w.name,g)
+    }
+    assert.equal(body.geometry,bodies.get(w.name),w.name+' reused body')
   }
   a.reload=0;m.t+=.55
   draw(m,false,true)
@@ -955,12 +973,14 @@ for(const team of [0,1])for(const role of [0,1,2,3])for(const slot of [0,1]){
   ray.setFromCamera({x:0,y:0},arena.camera)
   for(const mesh of root.children){
     if(!mesh.visible||mesh.material.transparent)continue
-    mesh.computeBoundingSphere()
+    if(mesh.isInstancedMesh)mesh.computeBoundingSphere()
+    else mesh.geometry.computeBoundingSphere()
     assert.equal(ray.intersectObject(mesh,false).length,0,w.name+' sight blocked by '+mesh.name)
   }
   sights++
 }
-console.log(sights,'open-sight clearance tests, plus both magnified scopes')
+assert.equal(new Set(bodies.values()).size,12)
+console.log(sights,'open-sight clearance tests, both scopes and 12 cached firearm bodies')
 // Inspect the uploaded instance transforms, independent of the muzzle map.
 // Exercise the very first segment and the next one after the tail leaves.
 for(const [station,seat,slot,role,mount,team=0] of [

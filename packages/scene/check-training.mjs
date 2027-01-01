@@ -13,6 +13,8 @@ import {sortieInfo} from './src/global/sorties.js'
 import {waveform} from './src/global/soundscape.js'
 import {dispense,drawFlares,flarePanel} from './src/global/flares.js'
 import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
+import {blocked} from './src/global/terrain.js'
+import {boxField} from './src/global/box-field.js'
 import {selectMount,board,fleet,guns,mountState,mountWait,resetVehicle} from './src/global/vehicles.js'
 import {cannonCycle} from './src/global/running-gear.js'
 import {playerInput,chooseWeapon} from './src/global/controls.js'
@@ -376,8 +378,12 @@ for(const [name,speed,zero,bore] of [
   const m=session(),a=m.me
   a.z=65
   const path=gunPath(a,name,.2,0)
+  const cloud={kind:'smoke',x:a.x+path.dx*12,y:a.y+path.dy*12,z:altitude(a),h:9,r:7,end:12}
   for(const d of [zero,300,500]){
     const line=lineOfFire(m,path,{d})
+    m.items.push(cloud)
+    assert.deepEqual(lineOfFire(m,path,{d}),line,name+' through smoke at '+d)
+    m.items.pop()
     const below=bore*(1-d/zero)+4.905*d*(d-zero)/speed**2
     assert.ok(Math.abs(line.point.z+below-eye(a))<1e-6,name+' elevation at '+d)
     assert.ok(Math.abs(line.duration-d/speed)<1e-6,name+' time of flight')
@@ -388,13 +394,41 @@ for(const [name,speed,zero,bore] of [
   // that would intercept the straight chord to the lowered hit point.
   const m=session(),a=m.me
   const path=gunPath(a,'M4A1',0,0)
-  const cloud={kind:'smoke',x:a.x,y:a.y+150,z:rangeSite.height,h:1.3,r:2,end:5}
-  m.items.push(cloud)
+  const wall={kind:'wall',x:a.x,y:a.y+150,z:rangeSite.height,h:1.3,w:4,d:4}
+  m.field=boxField({x:a.x,boxes:[wall],halfLength:350})
   const hit={d:300}
   assert.equal(lineOfFire(m,path,hit).hit,hit)
-  cloud.h=1.7
-  const blocked=lineOfFire(m,path,hit)
-  assert.ok(!blocked.hit&&blocked.contact.kind==='smoke'&&blocked.point.y<cloud.y)
+  wall.top=wall.z+1.7
+  m.items.push({kind:'smoke',x:a.x,y:a.y+50,z:rangeSite.height,h:9,r:7,end:12})
+  const shot=lineOfFire(m,path,hit)
+  assert.ok(!shot.hit&&shot.contact.o===wall&&shot.point.y<wall.y,'Solid cover behind smoke')
+}
+{
+  // Keep sight, damage, hit feedback and the tracer endpoint independent.
+  const m=session(),a=m.me
+  m.range.plates=[]
+  const b={...a,human:false,team:1,y:a.y+30,hp:250,assists:new Map()}
+  m.units.push(b)
+  a.pitch=Math.atan2(1.1-1.58,30)
+  const obscured=()=>blocked(a,b,m.items,eye(a),eye(b),m.field)
+  function shoot(){
+    const hp=b.hp
+    run(m,1,{fire:true,zoom:true})
+    const trace=m.traces.at(-1)
+    assert.equal(trace.point.y,b.y)
+    assert.ok(trace.impact&&a.confirm>m.t)
+    run(m,10)
+    return hp-b.hp
+  }
+  assert(!obscured())
+  const clear=shoot()
+  assert.equal(clear,25)
+  for(const d of [15,0,30]){
+    m.items.push({kind:'smoke',x:a.x,y:a.y+d,z:rangeSite.height,h:9,r:7,end:12})
+    assert(obscured())
+    assert.equal(shoot(),clear,'Smoke at '+d+' m should only obscure sight')
+    m.items.length=0
+  }
 }
 {
   const m=session(),a=m.me

@@ -61,7 +61,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
-  const weapon=weaponModel(T,camera,geo,reduced?.matches)
+  const weapon=weaponModel(T,camera,geo,reduced?.matches,sea.tile)
   const instruments=cockpit(T,camera,geo)
   const station=stationModel(T,camera,geo,reduced?.matches)
   const hand=rescueHand(T,camera,geo)
@@ -282,7 +282,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }else placed(parts,p,dist(me,p)<56)
     }
     if(m.fx)battlefield(parts,m,culling)
-    weapon(me,t,zoom,third,dt,pose)
+    weapon.draw(me,t,zoom,third,dt,pose)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
@@ -298,6 +298,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},
     get graphics(){return {scale:output?.scale??1,temporal:!!output?.temporal,high:!!output?.high}},
     get zoom(){return zoom},resetZoom(){lens.reset();zoom=0;output?.invalidate?.()},dispose(){
+    weapon.dispose()
     environment?.dispose?.()
     mirrors.dispose();vapor.dispose();sky?.dispose();marks?.dispose()
     output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()

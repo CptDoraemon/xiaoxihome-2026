@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · P11 and P12 add cached first-person firearm models and finishes inside the lazy game. Smoke obscures sight and targeting while gunfire passes through it. The homepage, host scene handle and multiplayer protocol are unchanged.
+
 Global Action · Lemon Bay is a lazy five-flag Conquest map. Its two IFVs per side use the engine's shared vehicle seats, mount cooldowns, repair and motor pool. Metro and Lemon Bay share box collisions and infantry support planning. No changes to the host scene handle or multiplayer protocol.
 
 Global Action · Conquest previews a random faction by default. A manual selection overrides that draw until the next round. The Metro office façade now leaves the East Service passage clear in both directions. No scene handle or multiplayer interface changes.

@@ -28,6 +28,8 @@ Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` indepen
 
 ## Local review
 
+Open `armory-review.html` for a grid of the twelve first-person firearm configurations in the training range. Select a weapon to inspect a full frame, select it again to return to the grid, or scrub Reload to inspect the feed and sight. The shared receiver models use camera-local coordinates. Keep their visual offsets separate from `gunPath` and combat timing. Use `metro-stress.html?high&fullhd` to exercise the player model with 63 other soldiers and fixed resolution.
+
 Conquest draws a team once per round. The default Random option previews the resolved team, spawn sites and vehicles. Switching back to Random restores the same draw. Redeployment keeps the actual team locked. Use the A east and To A views in `metro-review.html` to check the East Service doorway from both sides.
 
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is

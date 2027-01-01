@@ -109,7 +109,8 @@ export function lineOfFire(m,path,hit){
   const limit=hit?hit.d/distance:1
   const to={x:from.x+(end.x-from.x)*limit,y:from.y+(end.y-from.y)*limit,z:from.z+(end.z-from.z)*limit}
   const contact={}
-  const fraction=obstruction(from,to,from.z,to.z,m.items,drop*limit*limit,contact,m.field)
+  // Smoke screens sight and seekers, but rounds and tracers stop only at solids.
+  const fraction=obstruction(from,to,from.z,to.z,[],drop*limit*limit,contact,m.field)
   const u=limit*fraction
   const point={x:from.x+(end.x-from.x)*u,y:from.y+(end.y-from.y)*u,z:from.z+(end.z-from.z)*u-drop*u*u}
   return {start:from,point,contact,hit:fraction<1?null:hit,impact:!!hit||fraction<1,

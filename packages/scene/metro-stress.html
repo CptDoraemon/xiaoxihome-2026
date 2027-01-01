@@ -22,7 +22,9 @@ import {feedback} from './src/global/feedback.js'
 import {hud} from './src/global/hud.js'
 
 const renderer=new T.WebGLRenderer({antialias:false})
-const width=new URLSearchParams(location.search).has('fullhd')?1920:1280
+const options=new URLSearchParams(location.search)
+const width=options.has('fullhd')?1920:1280
+const quality=options.has('high')?'High':'Balanced'
 renderer.setSize(width,width*9/16,false)
 renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
@@ -66,9 +68,9 @@ function simulate(m,tick){
 }
 function run(){
   button.disabled=true
-  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality:'Balanced',dynamic:false}},m.metro.terrain)
+  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},m.metro.terrain)
   const times=[],cpu=[],gpu=renderer.info
-  const config=width+' × '+width*9/16+' · Balanced · '+arena.samples+'× MSAA · fixed scale'
+  const config=width+' × '+width*9/16+' · '+quality+' · '+arena.samples+'× MSAA · fixed scale'
   const overlay=document.createElement('canvas')
   overlay.style='position:fixed;inset:0;width:min(100vw,177.778vh);height:min(100vh,56.25vw);margin:0 auto;pointer-events:none'
   document.body.prepend(overlay)

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Action · Firearm review</title>
+<style>
+body{margin:0;background:#07141b;color:#dce8e8;font:600 14px system-ui}
+nav{display:flex;gap:8px;padding:8px;align-items:center;flex-wrap:wrap}
+button{background:#17313a;border:0;border-radius:3px;color:inherit;font:inherit;padding:7px 12px;cursor:pointer}
+button[aria-pressed=true]{color:#153134;background:#8deacd}
+main{display:grid;gap:3px;grid-template-columns:repeat(4,1fr)}
+main button{position:relative;padding:0;overflow:hidden}
+canvas{width:100%;display:block}
+span{position:absolute;left:0;top:0;font:700 13px monospace;background:#0b1625d9;padding:4px 7px}
+main.single{display:block}
+@media(max-width:750px){main{grid-template-columns:repeat(2,1fr)}}
+</style>
+<nav aria-label="Pose"><button>Hip</button><button>Reload</button><button>Aim</button><button>Fire</button>
+<label>Reload <input type="range" min="1" max="99" value="42"></label>
+<output>Preparing range…</output></nav>
+<main></main>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {world} from './src/global/world.js'
+import {start,terrain} from './src/global/training.js'
+import {optics} from './src/global/optics.js'
+
+const renderer=new T.WebGLRenderer({antialias:true})
+renderer.setSize(1280,720,false)
+const arena=world({T,renderer},terrain)
+const grid=document.querySelector('main'),progress=document.querySelector('input')
+const buttons=[...document.querySelectorAll('nav button')]
+let pose=0,solo
+const guns=Array.from({length:12},(_,i)=>{
+  const m=start({station:'foot',team:i%2,role:i>=10?3:i>=8?0:i>>1,aa:false})
+  const a=m.me
+  a.slot=Number(i>=8)
+  const button=document.createElement('button'),name=document.createElement('span')
+  const canvas=document.createElement('canvas')
+  name.textContent=a.ammo[a.slot].name
+  button.append(canvas,name)
+  grid.append(button)
+  button.onclick=()=>{solo=solo===i?undefined:i;draw()}
+  return {m,button,canvas}
+})
+function draw(){
+  grid.classList.toggle('single',solo!==undefined)
+  for(const [i,b] of buttons.entries())b.setAttribute('aria-pressed',i===pose)
+  for(const [i,{m,button,canvas}] of guns.entries()){
+    button.hidden=solo!==undefined&&solo!==i
+    if(button.hidden)continue
+    const a=m.me
+    m.t=5
+    a.fired=pose===3?4.973:-10
+    a.reload=pose===1?m.t+(1-progress.valueAsNumber/100)*a.ammo[a.slot].gun[7]:0
+    const {zoom}=arena.draw(m,false,pose===2,1)
+    const full=solo!==undefined
+    const x=full?0:pose===2?325:445,y=full?0:pose===2?96:252
+    canvas.width=full?1280:630
+    canvas.height=full?720:468
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(renderer.domElement,-x,-y)
+    ctx.translate(-x,-y)
+    if(zoom)optics(ctx,a,1280,720,zoom)
+  }
+  document.querySelector('output').value=solo===undefined?'Select a weapon for the full frame':'Select again for all weapons'
+}
+buttons.forEach((b,i)=>b.onclick=()=>{pose=i;draw()})
+progress.oninput=()=>{pose=1;draw()}
+draw()
+window.addEventListener('pagehide',()=>{arena.dispose();renderer.dispose()},{once:true})
+</script>
+</html>

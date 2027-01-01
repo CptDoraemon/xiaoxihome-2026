@@ -3,26 +3,29 @@ import {handheld,magnified} from './optics.js'
 import {flash} from './flash.js'
 import {angle,clamp,launcherPhase,pistolCycle} from './config.js'
 import {equipped} from './equipment.js'
-import {feed,mechanism,opticBase} from './firearms.js'
+import {fittings,receivers} from './receivers.js'
+import {feed,mechanism} from './firearms.js'
 function ease(t,start,end){
   const k=clamp((t-start)/(end-start),0,1)
   return k*k*(3-2*k)
 }
 // Camera-local model. The reticle and all hit tests still use the world camera.
-export function weaponModel(T,camera,geometry,reduced){
+export function weaponModel(T,camera,geometry,reduced,tile){
   const mount=new T.Group()
   camera.add(mount)
-  const parts=geometry.batch(mount,{box:144,tube:78,oval:34,hull:8,cone:6,blade:3,flame:2,glow:10,puff:12,fabric:4},true,true)
-  const {box,tube,oval,hull}=parts
+  const models=receivers(T,mount,tile)
+  const parts=geometry.batch(mount,{box:144,tube:78,oval:34,hull:8,cone:10,blade:3,flame:2,glow:10,puff:12,fabric:4},true,true)
+  const {box,tube,oval}=parts
   const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097,glove=0x3a423b
   const half=Math.PI/2
   let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,previous,casings=[]
-  return (a,t,zoom,third,dt,pose)=>{
+  function draw(a,t,zoom,third,dt,pose){
     mount.visible=handheld(a)&&(!a.v||!third)&&!a.drop&&!a.down&&!(zoom>.82&&magnified(a))&&!!a.ammo[a.slot]
     if(a.down||a.dead)mount.visible=!!(pose&&pose.lower<1&&!reduced&&a.slot<3&&a.fellAt!=null)
     if(!mount.visible){last=null;return}
     if(a.slot>=3){
       last=null
+      models.show(null)
       equipped(parts,mount,a,t,zoom,reduced)
       return
     }
@@ -82,12 +85,14 @@ export function weaponModel(T,camera,geometry,reduced){
       mount.rotation.z-=.46*swap*motion
     }
     const sleeve=friendly.cloth
-    const end=side?a.role===3?.493:.317:long?.96:heavy?.89:a.role===1?(a.team?.747:.674):a.team?.765:.792
+    const spec=launcher?null:fittings(a)
+    const end=spec?.end??.755
     const grip=side?.198:.371
-    const well=side?.089:heavy?.205:.187
+    const well=spec?.well??.187
     const dx=-(phase<.46?.11:.184)*pull,dy=.048*pull,dz=-(reduced?.159:.429)*pull
     const bolt=.081*rack+.048*kick
-    if(duration)feed(parts,a,pull,phase,well,dx,dy,dz)
+    models.show(spec,bolt,load)
+    if(!launcher)feed(parts,a,pull,phase,well,dx,dy,dz)
     // Cuff and support hand. Use a wrapped thumb and four padded knuckles.
     // The support hand carries the spent tube down, then lifts and locks
     // a fresh one against the fixed optic and firing unit.
@@ -155,65 +160,19 @@ export function weaponModel(T,camera,geometry,reduced){
       tube(-.068,.078,.132,.068,.068,.01,0x276274,0,half)
       oval(-.083,.069,.142,.027,.008,.013,0x87d3d2)
     }else{
-      const shell=a.team?0x394e53:0x444e50
-      hull(0,.113,-.018,.098,side?.202:.38,.111,shell)
-      box(0,.144-(side?bolt:0),.016,.083,side?.269:.424,.068,gun)
-      mechanism(parts,a,end,kick,rack,action,load)
-      if(!side){
-        tube(0,.439,0,.093,.093,.327,black,0,half)
-        for(let j=0;j<11;j++){
-          tube(0,.306+j*.024,0,.101,.101,.014,gun,0,half)
-          box(0,.303+j*.025,.054,.064,.015,.013,rail)
-        }
-        if(grenade||heavy)tube(0,.444,-.061,.087,.087,.355,gun,0,half)
-        if(grenade){
-          const slide=.076*Math.sin(Math.PI*Math.min(1,age/.78))
-          for(let j=0;j<8;j++)tube(0,.359+.026*j+slide,-.071,.116,.116,.019,black,0,half)
-          for(const y of [.596,.646])tube(0,y+slide,-.071,.122,.122,.023,rail,0,half)
-          box(-.078,.281,.107,.018,.03,.204,gun)
-          for(let i=0;i<5;i++)box(-.078,.261,.056+i*.031,.046,.008,.006,0xecc776)
-          for(const s of [-1,1])box(.059*s,.344,-.026,.018,.189,.076,rail)
-        }
-        tube(0,(end+.549)/2,0,.043,.043,end-.549,rail,0,half)
-        tube(0,end-.024,0,.061,.061,long?.168:.084,black,0,half)
-        for(let j=0;j<4;j++)tube(0,end-.054+j*.017,0,.064,.064,.008,gun,0,half)
-        for(let j=0;j<12;j++)box(0,.019+j*.023,.056,.071,.014,.017,j%3?gun:rail)
-        if(low>.01){
-          box(0,.563,.079-.082*zoom,.027,.025,.062,black)
-          for(const s of [-1,1])box(s*.021,.561,.101-.082*zoom,.009,.018,.052,gun,0,0,-s*.18)
-        }
-      }
-      if(long){
-        box(0,.198,.071,.066,.153,.054,black)
-        tube(0,.222,.12,.092,.092,.301,gun,0,half)
-        for(const j of [.079,.163,.258,.364])tube(0,j,.12,.111,.111,.034,black,0,half)
-        tube(0,.057,.12,.082,.082,.01,0x256275,0,half)
-        oval(-.012,.049,.139,.033,.008,.012,0x68adbb)
-        tube(0,.196,.184,.047,.047,.054,black)
-      }else if(side){
-        tube(0,(.234+end)*.5,0,.039,.039,end-.234,black,0,half)
-        if(a.role===3)tube(0,end-.091,0,.068,.068,.182,gun,0,half)
-        tube(0,end-.01,0,.045,.045,.021,black,0,half)
-      }else{
-        // Open reflex frame with recessed screws and a coated front edge.
-        opticBase(parts,a,load)
-        hull(0,.143,.075,.105,.147,.036,black)
-        for(const s of [-1,1]){
-          box(s*.046,.168,.118,.014,.05,.073,gun,0,0,s*.11)
-          box(s*.039,.144,.117,.004,.005,.059,0x72b1af,0,0,s*.11)
-          tube(s*.036,.066,.073,.014,.014,.019,metal,0,half)
-          box(s*.035,.059,.073,.008,.002,.003,black)
-          box(s*.056,.144,.106,.011,.046,.064,rail,0,0,s*.11)
-          tube(s*.051,.121,.111,.009,.009,.013,metal,0,half)
-          box(s*.051,.113,.111,.006,.002,.002,black)
-        }
-        box(0,.168,.155,.093,.048,.013,gun)
-        box(0,.144,.161,.091,.005,.004,metal)
-        parts.pose(null)
+      mechanism(parts,a,spec.grip,kick,rack,action,load)
+      if(grenade){
+        tube(0,.444,-.061,.087,.087,.355,gun,0,half)
+        const slide=.076*Math.sin(Math.PI*Math.min(1,age/.78))
+        for(let j=0;j<8;j++)tube(0,.359+.026*j+slide,-.071,.116,.116,.019,black,0,half)
+        for(const y of [.596,.646])tube(0,y+slide,-.071,.122,.122,.023,rail,0,half)
+        box(-.078,.281,.107,.018,.03,.204,gun)
+        for(let i=0;i<5;i++)box(-.078,.261,.056+i*.031,.046,.008,.006,0xecc776)
+        for(const s of [-1,1])box(.059*s,.344,-.026,.018,.189,.076,rail)
       }
     }
     const size=side?.33:launcher?.84:heavy?.69:.58
-    const height=grenade?-.071:0,muzzle=grenade?.665:launcher?.755:end
+    const height=grenade?-.071:side?.027:0,muzzle=grenade?.665:launcher?.755:end
     const ejection=(a.fired??-10)+(manual?.394:.016)
     if(!reduced&&duration&&age>=0&&t>=ejection&&t-ejection<.13&&casings.at(-1)!==ejection)casings.push(ejection)
     while(casings.length&&(t-casings[0]>.43||casings.length>6))casings.shift()
@@ -241,7 +200,8 @@ export function weaponModel(T,camera,geometry,reduced){
         parts.puff(d*Math.sin(i*2.4),muzzle+.131+d,height+d*Math.cos(i*2.4)+u*.18,r,(1-u)*.84,r*.81,0xd7cdb6)
       }
     }
-    const lip=side||launcher||grenade?0:long?.06:.018
+    const lip=side||launcher||grenade||spec.id===3?0:long?.06:.018
     flash(parts,0,muzzle+lip,height,size*(reduced?.45:1-.36*zoom),age,a)
   }
+  return {draw,dispose:models.dispose}
 }

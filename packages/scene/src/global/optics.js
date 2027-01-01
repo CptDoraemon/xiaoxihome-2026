@@ -67,7 +67,13 @@ export function optics(c,a,w,h,zoom=1){
       const lens=c.createLinearGradient(0,-r,0,r)
       lens.addColorStop(0,'#7bf4fa32');lens.addColorStop(.45,'#68cdd40b');lens.addColorStop(1,'#24577935')
       c.fillStyle=lens
-      c.beginPath();c.moveTo(-r*1.19,r);c.lineTo(-r,-r);c.lineTo(r,-r);c.lineTo(r*1.19,r);c.fill()
+      c.beginPath()
+      if(a.role===1)c.arc(0,0,r,0,Math.PI*2)
+      else{
+        c.moveTo(-r*1.12,r);c.lineTo(-r,-r*.67);c.lineTo(-r*.78,-r)
+        c.lineTo(r*.78,-r);c.lineTo(r,-r*.67);c.lineTo(r*1.12,r)
+      }
+      c.fill()
       c.shadowColor='#ff4323';c.shadowBlur=6
       c.strokeStyle='#ff665c';c.lineWidth=1.6
       c.beginPath();c.arc(0,0,Math.max(8,h*.012),.22,Math.PI-.22);c.stroke()
