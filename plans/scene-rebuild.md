@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Metro and shared factions release following 516405b. Blue allies, red enemies. See plans/global-action.md for test coverage and limits. Built game-CNr2VXPE.js, metro-Ax3Pp-QT.js and training-zlOw1Zhs.js. Preserve independent Bot research.
+Global Action · Station details and auto deployment release following 7c8d4a0. Built game-BQ0N6BIp.js and metro-Doer2y1R.js. IAB verified both conquest respawn flows and Metro lighting. All checks pass, including 1120 views and 379 disposals. See plans/global-action.md and packages/scene/metro-review.html. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1548,3 +1548,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Alliance keeps ID 0 and Horde keeps ID 1. The viewer sees blue allies on the left and red opponents on the right. Selection previews use the selected team. Playback keeps the local team's perspective. Crew affiliation overrides the vehicle model.
 - IAB checked side changes on Wake, deployed as Horde and then as Alliance on Metro, checked both reports and the Horde training equipment map. Follow-up tests checked both HQ bands. No changes to simulation balance or the existing Wake report keys.
 - Built game-CNr2VXPE.js, metro-Ax3Pp-QT.js and training-zlOw1Zhs.js. Passed perspective tests for both teams, replay, lazy loading, conquest, training, 70 crew controls, 1120 views, 358 disposals and Hankou.
+
+## Global Action · Station details and respawn selection, release following 7c8d4a0
+
+- Pushed Metro and shared factions. The live homepage and six scripts matched commit 7c8d4a0 byte for byte.
+- Added station lighting, one generated print sheet, train fittings, storefronts and stair detail. Preview at /packages/scene/metro-review.html. No routing or capture changes. The shared Conquest screen queues a respawn on an explicit valid choice during the countdown.
+- IAB verified HQ selection, cancel, class change, teammate spawning, map and list clicks and both automatic deployments with zero scroll and Space leaks. Inspected station views, emergency lighting and detached booth signs. No full-round GPU measurement or physical phone test.
+- New local build passed lazy imports, Metro route and rules tests, operations, Wake, training, 70 crew checks, 1120 views, 379 releases, 80 muzzle checks and Hankou. Includes atlas UV and booth visibility checks.

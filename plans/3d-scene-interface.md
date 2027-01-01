@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · The shared Conquest deployment screen queues a respawn when the player picks an available site during the countdown. Metro generates a single station sign atlas, batches floor lighting and releases the new geometry, materials and texture when the world closes. The nine-view review page is dev-only. No additional host API, page asset or network request.
+
 Global Action · Alliance (0) and Horde (1) use a shared local perspective for deployment, maps, infantry, vehicle identification, radar and replay. The HUD shows the player's team in blue on the left. This is internal to the lazy game with no changes to the host, multiplayer protocol or first load.
 
 Global Action · Operation Metro adds a third English map card. Choosing it dynamically imports the indoor terrain, bots, rules, map and station graphics. The game reuses its local 60 Hz match, renderer, audio and controls. Leaving the world disposes the sign atlas and instanced scenery. Wake Island and Training Range keep their vehicle systems. No new host API, external assets, dependency or startup request.

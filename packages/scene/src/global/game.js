@@ -243,6 +243,15 @@ export function openGame(api){
     })
   }
   $('#roles').innerHTML=classes.map(name=>'<button>'+name+'</button>').join('')
+  // Only an explicit site choice queues the next spawn. Menu refreshes,
+  // defaults and kit changes must leave a manual cancellation alone.
+  function selectSpawn(site){
+    const options=available(m,team)
+    if(site&&!options.includes(site)){menu();return}
+    base=site??options[0]
+    autoDeploy=!!site&&mode==='dead'&&m.me.dead>m.t
+    menu()
+  }
   function menu(){
     const dead=mode==='dead'
     observe.hidden=!dead||!metro
@@ -276,7 +285,7 @@ export function openGame(api){
           ...units.map(p=>new Option(p.name+'  ·  '+classes[p.unit.role],p.unit.i)))
       }
       mates.value=base?.unit?.i??''
-      mates.onchange=()=>{base=units.find(p=>String(p.unit.i)===mates.value)||options[0];menu()}
+      mates.onchange=()=>selectSpawn(units.find(p=>String(p.unit.i)===mates.value))
     }
     if(rideMenu.dataset.team!==String(team)){
       rideMenu.dataset.team=team
@@ -286,7 +295,7 @@ export function openGame(api){
     const markup=all.map(p=>'<button style="--faction:'+teamColor(p.hq?p.team:p.owner,team)+'" '+(options.includes(p)?'':'disabled')+' class="'+(p===base?'active':'')+'">'+p.id+' '+p.name+(options.includes(p)?'':p.owner===null?' · Neutral':p.owner!==team?' · Locked':' · Contested')+'</button>').join('')
     if($('#sites').dataset.stamp!==markup){
       $('#sites').dataset.stamp=markup;$('#sites').innerHTML=markup
-      Array.from($('#sites').children).forEach((b,i)=>b.onclick=()=>{base=all[i];menu()})
+      Array.from($('#sites').children).forEach((b,i)=>b.onclick=()=>selectSpawn(all[i]))
     }
     const choice=dead||metro?null:deployments[team].find(o=>o.id===rideMenu.value)
     hits=chart($('#chart canvas'),m,team,base,choice?.route)
@@ -332,19 +341,21 @@ export function openGame(api){
   }
   $('#ride').onchange=menu
   $('#chart canvas').onclick=e=>{
-    const hit=hits.find(b=>Math.hypot(b.x-e.offsetX,b.y-e.offsetY)<28)
-    if(hit&&available(m,team).includes(hit.p)){base=hit.p;menu()}
+    let hit,radius=28
+    for(const b of hits){
+      const d=Math.hypot(b.x-e.offsetX,b.y-e.offsetY)
+      if(d<radius){hit=b;radius=d}
+    }
+    if(hit)selectSpawn(hit.p)
   }
   function deploy(manual){
     if(!base||!['menu','dead'].includes(mode))return
     if(mode==='menu'){
       level=$('#menu select').selectedIndex
       m=metro?metro.start(team,role,false,level):start(team,role,aa,level,base,Math.random,$('#ride').value)
-      if(metro){
-        // The preview and the live match each own their own spawn objects.
-        base=m.metro.bases[team]
-        $('#sites').dataset.stamp=''
-      }
+      // Spawn objects and button callbacks belong to the live match.
+      base=metro?m.metro.bases[team]:m.flags.find(p=>p.id===base.id)??carrier
+      $('#sites').dataset.stamp=''
       m.report=report()
       history=recorder(m)
     }else{

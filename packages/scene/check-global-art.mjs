@@ -14,6 +14,8 @@ import {distantVehicle} from './src/global/fleet-models.js'
 import {soldier} from './src/global/troops.js'
 import * as training from './src/global/training.js'
 import * as metro from './src/global/metro.js'
+import {signs} from './src/global/metro-art.js'
+import {stationPrint} from './src/global/metro-graphics.js'
 import {ground} from './src/global/elevation.js'
 import {buildings} from './src/global/terrain.js'
 import {start,step,deployments} from './src/global/simulation.js'
@@ -379,7 +381,7 @@ for(const team of [0,1]){
       const bands=[]
       m.metro.terrain.build({box:(x,y,z,w,d,h,color)=>{
         if(Math.abs(y)===165&&w>15&&h===.47)bands.push([Math.sign(y),color])
-      },tube(){},streak(){}})
+      },tube(){},streak(){},shade(){}})
       assert.deepEqual(bands,[[-1,team===0?friendly.paint:hostile.paint],[1,team===1?friendly.paint:hostile.paint]])
     }
   }
@@ -949,6 +951,26 @@ assert.ok(resolves>=100&&!target)
 {
   const m=metro.start(1,0,false,1,undefined,rng)
   m.fx=feedback();m.traces=[]
+  // Exercise the browser-only atlas packer offline, including removal of
+  // signage anchored to the destructible ticket booth.
+  const group=new T.Group(),paper={getContext:()=>gauge}
+  const print=stationPrint(T,group,m.metro,signs,paper)
+  const [fixed,booth]=group.children
+  assert.equal(fixed.material,booth.material)
+  track(fixed.material);track(fixed.material.map)
+  for(const mesh of group.children){
+    const {geometry}=mesh,{uv,position}=geometry.attributes
+    track(geometry)
+    assert(position.data.array.every(Number.isFinite))
+    assert(position.count>0&&position.count%6===0)
+    for(let i=0;i<uv.count;i++)assert(uv.getX(i)>0&&uv.getX(i)<1&&uv.getY(i)>0&&uv.getY(i)<1)
+  }
+  const kiosk=m.metro.boxes.find(b=>b.kind==='booth')
+  kiosk.gone=true;print.update(true)
+  assert(fixed.visible&&!booth.visible)
+  kiosk.gone=false;print.update(false)
+  assert(booth.visible)
+  print.dispose()
   arena=world({T,renderer},m.metro.terrain)
   for(const p of [...m.metro.bases,...m.flags]){
     Object.assign(m.me,{x:p.x+(p.id==='B'?5:0),y:p.y})

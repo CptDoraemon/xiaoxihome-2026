@@ -99,6 +99,10 @@ The floor heights are 3, 9 and 15 m, with a raised gallery on Café Street.
 The match owns its navigation cache, panels, event log and statistics.
 All decisions run locally. The map makes no network calls.
 
+Use `/packages/scene/metro-review.html` to inspect the nine static views
+in the local dev server. Emergency lights and Damage toggle alternate states
+without starting a match. The station shares one generated print atlas.
+
 ### Training Range
 
 The range opens at the firing line with six plates from 25 to 300 m. The 75 m
@@ -258,10 +262,11 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   Transport pilots fly and release flares. F2 and F3 operate the miniguns.
   F4–F6 are unarmed passenger seats.
 - M toggles the map and Escape pauses. In Conquest, Tab shows scores and
-  holding Space skips revival. During the respawn countdown, click Auto Deploy
-  to respawn once at the selected site as soon as the timer ends. Click again
-  to cancel. Changing class or selecting a different available site keeps the
-  request active. Losing access to the selected site cancels it.
+  holding Space skips revival. During the countdown, selecting a site on the
+  map, in the list or via the teammate picker turns on Auto Deploy. The
+  default site waits for a click. Click Cancel Auto Deploy to opt out.
+  Changing class keeps your choice. Losing access to a site cancels the
+  request. After the countdown expires, click Redeploy to spawn manually.
 
 ### Additional controls
 
