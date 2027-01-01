@@ -4,7 +4,8 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {islandMatch as match,control} from './src/global/simulation.js'
 import {spawn,available,hurt,revive,kill,leave} from './src/global/rules.js'
 import {advanceSkip,skipDuration,skipFrame,casualtyPose} from './src/global/casualty.js'
-import {carrier,classes,kit,points,rules,dist} from './src/global/config.js'
+import {scoring,carrier,points} from './src/global/wake-data.js'
+import {classes,kit,rules,dist} from './src/global/config.js'
 import {start as battle,embark,step,deployments} from './src/global/simulation.js'
 import {board,canBoard,drive,destroy,trackFlight,selectMount,guns} from './src/global/vehicles.js'
 import {gameKeys,playerInput} from './src/global/controls.js'
@@ -17,10 +18,13 @@ import {nextVehicle,objective} from './src/global/hud.js'
 import {observe,summarize} from './global-metrics.mjs'
 import {act,effects,weapon,reticlePoint,eye} from './src/global/combat.js'
 import {flightInput,exitVehicle,deployChute,descend} from './src/global/flight.js'
-import {altitude,surface,deckHeight,ground,gangways} from './src/global/elevation.js'
+import {altitude,surface,ground} from './src/global/elevation.js'
+import {deckHeight} from './src/global/wake-data.js'
+import {gangways} from './src/global/wake-elevation.js'
 import {mouseLook,mouseButtons} from './src/global/mouse.js'
 import {loadSettings,speed} from './src/global/preferences.js'
-import {walk,blocked,buildings,obstruction} from './src/global/terrain.js'
+import {walk,blocked,obstruction} from './src/global/terrain.js'
+import {buildings} from './src/global/wake-layout.js'
 import {cabin} from './src/global/carrier-cabin.js'
 import {feedback} from './src/global/feedback.js'
 import {trails} from './src/global/ballistics.js'
@@ -388,7 +392,7 @@ for(const diff of [-1,0,1]){
   assert.equal(m.tickets[0],490)
   m.flags[5].owner=0;m.flags[5].bar=-1
   control(m,60)
-  assert.equal(m.tickets[0],490-rules.bleed[1][5])
+  assert.equal(m.tickets[0],490-scoring.bleed[1][5])
   for(const a of m.units)if(a.team)spawn(m,a,m.flags[0])
   for(const p of m.flags.slice(1))Object.assign(p,{bar:-1,owner:0})
   control(m,60)
@@ -1240,6 +1244,9 @@ if(process.argv.includes('--built')){
   // actual importers, including the absence of a static game import.
   const wake=entries.find(b=>b.name.startsWith('simulation-'))
   const station=entries.find(b=>b.name.startsWith('metro-'))
+  for(const [entry,markers] of [[wake,['LAGOON','Hold D Airfield','blendShore']],[station,['Service gate open']]]){
+    for(const marker of markers)assert.deepEqual(scripts.filter(s=>s.code.includes(marker)).map(s=>s.name),[entry.name],marker)
+  }
   const shared=scripts.filter(b=>b!==game&&b.code.includes(game.name)&&
     wake.code.includes(b.name)&&station.code.includes(b.name))
   assert(shared.length,'missing shared Conquest Bot code')

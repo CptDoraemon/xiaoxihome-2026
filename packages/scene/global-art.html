@@ -23,14 +23,16 @@ output{bottom:8px;padding:5px 8px;font:11px monospace;pointer-events:none}
 <button id="aim" hidden>Zoom in</button><output></output>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {terrain as wakeTerrain} from './src/global/wake-scene.js'
 import {world} from './src/global/world.js'
 import {start} from './src/global/simulation.js'
-import {bearing,dist,carrier as cv,kit,launcherSeconds} from './src/global/config.js'
+import {bearing,dist,kit,launcherSeconds} from './src/global/config.js'
+import {carrier as cv} from './src/global/wake-data.js'
 import {feedback} from './src/global/feedback.js'
 import {dispense} from './src/global/flares.js'
 import {incoming,threatFrame} from './src/global/hud.js'
 import {ground,surface,altitude} from './src/global/elevation.js'
-import {buildings} from './src/global/terrain.js'
+import {buildings} from './src/global/wake-layout.js'
 import {optics} from './src/global/optics.js'
 import {traceShot,gunPath,lineOfFire} from './src/global/ballistics.js'
 import {stationDisplay,fighterDisplay} from './src/global/station-displays.js'
@@ -318,7 +320,7 @@ function view(replay=false){
   if(!arena||!!flyover!==(key==='range')){
     arena?.dispose()
     flyover=key==='range'?training.start({...training.defaultKit(),station:'jet'}):null
-    arena=world(api,flyover?training.terrain:null)
+    arena=world(api,flyover?training.terrain:wakeTerrain)
   }
   flight.hidden=!flyover
   scenic.value=key

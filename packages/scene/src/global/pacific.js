@@ -1,9 +1,7 @@
-import {airport,bridges,carrier,road,runway} from './config.js'
-import {landGeometry} from './elevation.js'
-
 // The horizon and the water share a small tile of seeded noise. All colors
 // below are linear. Shore distance follows the same five segments as coast().
-export function pacific(T,scene,day,range){
+export function pacific(T,scene,day,terrain){
+  const flat=!terrain.water
   let seed=163
   // Keep R identical for terrain, particles and sky. Pack a periodic slope
   // field and smoothed height into the other channels, mipmapped together.
@@ -30,7 +28,7 @@ export function pacific(T,scene,day,range){
     uniform sampler2D tile;
     uniform float time;
     const vec3 sun=vec3(-.621,.691,.37);
-    float sunshine(){return ${range?'0.':'(1.-climate.x)*(1.-climate.z)'};}
+    float sunshine(){return ${flat?'0.':'(1.-climate.x)*(1.-climate.z)'};}
     #define haze mist
     float noiseAt(vec2 p){return texture2D(tile,p/256.).r;}
   `
@@ -55,8 +53,8 @@ export function pacific(T,scene,day,range){
       void main(){
         vec3 d=normalize(ray);
         float h=max(.0,d.y);
-        vec3 col=mix(haze,${range?'vec3(.036,.265,.622)':'vec3(.018,.333,.837)'},smoothstep(0.,.6-.18*sunshine(),h));
-        col=mix(col,${range?'vec3(.012,.103,.356)':'vec3(.009,.164,.535)'},smoothstep(.35,1.,h));
+        vec3 col=mix(haze,${flat?'vec3(.036,.265,.622)':'vec3(.018,.333,.837)'},smoothstep(0.,.6-.18*sunshine(),h));
+        col=mix(col,${flat?'vec3(.012,.103,.356)':'vec3(.009,.164,.535)'},smoothstep(.35,1.,h));
         col=mix(col,vec3(.104,.143,.246),climate.z*smoothstep(.03,.48,h));
         col=mix(col,mix(haze,vec3(.066,.108,.183),smoothstep(.015,.53,h)),climate.x);
         vec2 p=d.xz*2.55/(h+.065)+vec2(time*.011,67.);
@@ -87,7 +85,7 @@ export function pacific(T,scene,day,range){
   sky.renderOrder=3
   scene.add(sky)
   const horizon={
-    tile,time:uniforms.time,island:!range,climate,volumeSky:uniforms.volumeSky,
+    tile,time:uniforms.time,grass:terrain.grass,climate,volumeSky:uniforms.volumeSky,
     update(camera,t){
       sky.position.copy(camera.position);uniforms.time.value=t
       uniforms.density.value=scene.fog.density
@@ -97,64 +95,33 @@ export function pacific(T,scene,day,range){
     }
   }
   // A map with its own floor only needs the horizon and noise tile.
-  if(range?.customGround)return horizon
+  if(terrain.customGround)return horizon
+  const water=terrain.water?.(T)??{}
+  const shores=water.shores??''
 
   const wakes=Array.from({length:4},()=>new T.Vector4())
   const flow=wakes.map(()=>new T.Vector2()),courses=new WeakMap()
-  Object.assign(uniforms,{route:{value:road.map(p=>new T.Vector2(p.x,p.y))},
-    wakes:{value:wakes},flow:{value:flow},wakeCount:{value:0},deck:{value:new T.Vector2(carrier.x,carrier.y)}})
+  Object.assign(uniforms,water.uniforms,{wakes:{value:wakes},flow:{value:flow},wakeCount:{value:0}})
   // A world-aligned patch follows the viewer in whole grid steps. The
   // outermost ring spans the horizon and stays flat even as the grid moves.
-  const spacing=1.6,divisions=range?1:112
+  const spacing=1.6,divisions=flat?1:112
   const grid=new T.PlaneGeometry(10000,10000,divisions,divisions)
-  if(!range){
+  if(!flat){
     const attr=grid.attributes.position
     const remap=u=>Math.abs(u)>4999?u:u*divisions*spacing/10000
     for(let i=0;i<attr.count;i++)attr.setXY(i,remap(attr.getX(i)),remap(attr.getY(i)))
     grid.setAttribute('occlusion',new T.Float32BufferAttribute(new Float32Array(attr.count),1))
   }
-  const vec=p=>'vec2('+p.x.toFixed(6)+','+p.y.toFixed(6)+')'
-  const axis=b=>vec({x:b.u,y:b.v})
-  const shores=range?'':`
-    uniform vec2 route[6];
-    float blendShore(float a,float b,float k){
-      float h=max(0.,k-abs(a-b));
-      return min(a,b)-h*h/(4.*k);
-    }
-    float coast(vec2 p,out float roadDist){
-      float d=1.e9;
-      for(int i=0;i<5;i++){
-        vec2 a=route[i],u=route[i+1]-a;
-        vec2 v=p-a-u*clamp(dot(p-a,u)/dot(u,u),0.,1.);
-        d=min(d,dot(v,v));
-      }
-      roadDist=sqrt(d);
-      float margin=clamp(min(min((roadDist-40.)/28.,(145.-roadDist)/30.),min((p.x+550.)/180.,(500.-p.y)/180.)),0.,1.);
-      d=roadDist+margin*(6.*sin(.032*p.x+.027*p.y)+4.*cos(.051*p.y-.022*p.x)+2.*cos(.086*p.x+.043*p.y));
-      vec2 dir=${axis(airport)},r=p-${vec(runway)};
-      float end=max(0.,abs(dot(r,dir))-${(runway.length/2).toFixed(1)});
-      d=blendShore(d,43.+length(vec2(dot(r,vec2(dir.y,-dir.x)),end)),30.);
-      ${bridges.map(b=>`{
-        vec2 off=p-${vec(b)},axis=${axis(b)};
-        float n=abs(dot(off,vec2(axis.y,-axis.x)));
-        d=-blendShore(-d,-min(178.-n,${(78+b.gap/2).toFixed(1)}-abs(dot(off,axis))+.002*n*n),42.);
-      }`).join('')}
-      return d;
-    }
-    vec2 waves(vec2 p,float t){
-      return vec2(dot(p,vec2(.32,.71)),dot(p,vec2(-.69,.48)))+vec2(1.64,1.27)*t;
-    }
-  `
   const ocean=new T.Mesh(grid,new T.ShaderMaterial({
     uniforms:{...uniforms,...day?.uniforms},
     vertexShader:shores+(day?.vertex||'')+`
       varying vec3 ray;
       uniform float time;
       varying vec3 terrainNormal;
-      ${range?'':'attribute float occlusion; varying float horizon;'}
+      ${flat?'':'attribute float occlusion; varying float horizon;'}
       void main(){
         vec4 world=modelMatrix*vec4(position,1.);
-        ${range?'':`
+        ${flat?'':`
           horizon=occlusion;
           // Only the water plane is rotated. Fade before the shared
           // shoreline triangles and before the grid's stretched rim.
@@ -176,8 +143,8 @@ export function pacific(T,scene,day,range){
     `,
     fragmentShader:common+shores+(day?.fragment||'')+`
       varying vec3 terrainNormal;
-      ${range?'':'varying float horizon;'}
-      uniform vec2 deck;
+      ${flat?'':'varying float horizon;'}
+      ${water.uniforms?.deck?'uniform vec2 deck;':''}
       uniform vec4 wakes[4];
       uniform vec2 flow[4];
       uniform int wakeCount;
@@ -209,20 +176,20 @@ export function pacific(T,scene,day,range){
         }
         return vec2(spray,contact);
       }
-      ${range?.markings||''}
+      ${terrain.markings||''}
       void main(){
         vec3 dir=normalize(ray);
         vec2 p=(cameraPosition+ray).xz*vec2(1.,-1.);
         float range=length(ray);
         float roadDist;
-        float d=${range?range.bank:'coast(p,roadDist)'};
-        ${range?`
+        float d=${flat?terrain.bank:'coast(p,roadDist)'};
+        ${flat?`
           vec2 footprint=max(fwidth(p)*.55,vec2(.001));
           if(cameraPosition.y+ray.y<0.&&d<78.)discard;
         `:''}
         float broad=noiseAt(p*.035),grain=noiseAt(p*.19);
         float rough=noiseAt(p*1.65)-.5;
-        ${range?'':`
+        ${flat?'':`
           // Run-up straddles the land and ocean meshes. Use the same
           // shoreline field on both so the foam never reveals their join.
           float surge=1.47+.75*sin(time*1.87+grain*2.7+broad*6.4)
@@ -230,11 +197,11 @@ export function pacific(T,scene,day,range){
           d+=smoothstep(69.,76.,d)*(1.-smoothstep(80.,94.,d))*max(.1,surge);
         `}
         float bank=d+broad*7.+grain*3.-5.;
-        vec3 sand=${range?'vec3(.89,.708,.398)':'vec3(.974,.852,.616)'}*(.94+.09*grain+rough*.11);
+        vec3 sand=${flat?'vec3(.89,.708,.398)':'vec3(.974,.852,.616)'}*(.94+.09*grain+rough*.11);
         vec3 col;
-        ${range?'if(abs(terrainNormal.y)<.5)col=vec3(.375,.274,.134);else':''}
+        ${flat?'if(abs(terrainNormal.y)<.5)col=vec3(.375,.274,.134);else':''}
         if(d<78.){
-          ${range?range.field:`
+          ${flat?terrain.field:`
           float detail=1.-smoothstep(16.,84.,range);
           vec2 small=texture2D(tile,p*12./256.).ra-.5;
           float gravel=smoothstep(.17,.35,small.x+rough*.26);
@@ -270,7 +237,7 @@ export function pacific(T,scene,day,range){
         }else{
           // Wind ripples ride on two broader swells. Rotate the second
           // spectrum so specular highlights don't follow the texel grid.
-          vec2 phase=${range?'vec2(dot(p,vec2(.32,.71)),dot(p,vec2(-.69,.48)))+vec2(1.64,1.27)*time':'waves(p,time)'};
+          vec2 phase=${flat?'vec2(dot(p,vec2(.32,.71)),dot(p,vec2(-.69,.48)))+vec2(1.64,1.27)*time':'waves(p,time)'};
           vec2 swell=sin(phase+vec2(grain*2.6+broad*5.,broad*3.9-grain*2.));
           vec2 wave=p+swell*.24;
           vec3 a=texture2D(tile,(wave*vec2(.74,2.35)+vec2(.46,1.55)*time)/256.).gba;
@@ -278,7 +245,7 @@ export function pacific(T,scene,day,range){
           vec3 b=texture2D(tile,(crossWind*vec2(3.1,6.2)+vec2(-1.27,2.37)*time)/256.).gba;
           float ripple=.46*a.z+.34*b.z+.2*grain;
           float reef=noiseAt(p*.012+grain*.24);
-          ${range?`
+          ${flat?`
           float depth=bank+grain*3.+ripple*2.-1.+(reef-.5)*47.*smoothstep(86.,165.,d);
           col=mix(vec3(.267,.866,.703),vec3(.008,.485,.529),smoothstep(79.,120.,depth));
           col=mix(col,vec3(.003,.096,.217),smoothstep(104.,235.,depth+23.*broad));
@@ -303,7 +270,7 @@ export function pacific(T,scene,day,range){
           vec2 slope=(a.xy-.5)*vec2(.24,.39)+(b.xy-.5)*.27;
           slope+=(vec2(.041,-.046)*swell+.027*swell.yx)*(1.-smoothstep(8.,59.,range));
           slope*=1.-smoothstep(48.,208.,range);
-          ${range?'':`
+          ${flat?'':`
           vec2 grad=cos(phase)*vec2(.118,.064);
           slope-=(grad.x*vec2(.32,.71)+grad.y*vec2(-.69,.48))
             *smoothstep(82.,99.,d)*(1.-smoothstep(49.,86.,range));
@@ -324,7 +291,7 @@ export function pacific(T,scene,day,range){
           float spec=clamp(dot(reflection,sun),0.,1.);
           col=mix(col,sky,.043+.34*fresnel);
           col+=vec3(1.,.92,.74)*(.18*pow(spec,22.)+1.48*pow(spec,235.));
-          ${range?'':`
+          ${flat?'':`
           // Small sun-facing facets glitter even when distant normals flatten.
           float sparkle=smoothstep(.67,.83,ripple+.12*(broad-.5));
           col+=vec3(1.,.95,.76)*sunshine()*sparkle*(.12+1.8*pow(spec,6.));
@@ -334,24 +301,14 @@ export function pacific(T,scene,day,range){
           float froth=smoothstep(.27,.91,bubbles*.56+ripple*.64);
           float foam=smoothstep(.46,.98,crest)*(.34+.81*froth)*(1.-smoothstep(79.,94.,d));
           foam=max(foam,1.-smoothstep(78.,79.3+froth*1.6,d));
-          ${range?'':`
+          ${flat?'':`
             vec3 swash=mix(vec3(.53,.5,.394),vec3(.22,.749,.668),smoothstep(78.,81.8,d));
             col=mix(swash,col,smoothstep(78.,82.8,d));
             foam*=smoothstep(78.,78.46,d)*(.38+.62*froth);
             float breaker=abs(depth-153.+swell.x*2.+4.*sin(time*.82+reef*8.));
             foam=max(foam,(1.-smoothstep(1.,7.,breaker))*smoothstep(.46,.72,shelf)*(.17+.59*froth));
           `}
-          // The flight deck overhangs the narrow hull. Keep the water intact
-          // under that overhang and darken it up to the painted waterline.
-          vec2 local=p-deck;
-          ${range?'':`local*=vec2(${(145/carrier.halfLength).toFixed(6)},${(33/carrier.halfWidth).toFixed(6)});`}
-          if(abs(local.x)<170.&&abs(local.y)<65.){
-            float beam=20.1-.32*max(0.,-120.-local.x)-.19*max(0.,local.x-98.)
-              -.25*max(0.,local.x-117.)-.47*max(0.,local.x-134.);
-            float edge=max(abs(local.y)-beam,abs(local.x)-143.);
-            col*=mix(vec3(.18,.29,.36),vec3(1.),smoothstep(-2.,21.,edge+7.*(ripple-.5)));
-            foam=max(foam,froth*(1.-smoothstep(.38,2.55,abs(edge+1.9*(ripple-.5)))));
-          }
+          ${water.foam??''}
           vec2 wash=wake(p,ripple,bubbles);
           col=mix(col*(1.-.65*wash.y),vec3(.85,1.,.962),min(1.,max(foam,wash.x)));
         }
@@ -363,7 +320,7 @@ export function pacific(T,scene,day,range){
         col+=vec3(.174,.059,.022)*climate.z*pow(max(.0,dot(dir,vec3(-.85,.128,.5))),27.);
         col*=1.+.28*climate.w;
         col=mix(col,haze,1.-exp(-range*range*density*density));
-        ${range?'':`
+        ${flat?'':`
         // Merge into the horizon before the nearest skybox face at 1700 m.
         col=mix(col,haze,smoothstep(1120.,1680.,range));
         `}
@@ -372,11 +329,11 @@ export function pacific(T,scene,day,range){
       }
     `
   }))
-  const land=new T.Mesh(range?new T.BoxGeometry(2*range.site.w,range.site.height+.2,2*range.site.l):landGeometry(T),ocean.material)
+  const land=new T.Mesh(flat?new T.BoxGeometry(2*terrain.site.w,terrain.site.height+.2,2*terrain.site.l):water.landGeometry(T),ocean.material)
   ocean.rotation.x=-Math.PI/2;ocean.position.y=-.055
-  if(range){
-    ocean.position.x=range.site.x
-    land.position.set(range.site.x,(range.site.height-.2)*.5,-range.site.y)
+  if(flat){
+    ocean.position.x=terrain.site.x
+    land.position.set(terrain.site.x,(terrain.site.height-.2)*.5,-terrain.site.y)
   }
   // Render the expensive background only where opaque models left depth open.
   land.renderOrder=1;ocean.renderOrder=2
@@ -385,7 +342,7 @@ export function pacific(T,scene,day,range){
     ...horizon,
     update(camera,t,vehicles){
       horizon.update(camera,t)
-      if(!range){
+      if(!flat){
         ocean.position.x=Math.round(camera.position.x/spacing)*spacing
         ocean.position.z=Math.round(camera.position.z/spacing)*spacing
       }

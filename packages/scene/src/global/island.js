@@ -1,11 +1,14 @@
 import {drawCrossings} from './crossings.js'
-import {airport,bridges,clearOfWorks,runway as strip,bearing,dist,points,road,carrier} from './config.js'
+import {airport,bridges,clearOfWorks,runway as strip,points,road,carrier} from './wake-data.js'
+import {bearing,dist} from './config.js'
 import {cabin} from './carrier-cabin.js'
-import {cover} from './terrain.js'
+import {cover} from './wake-layout.js'
 import {outpost} from './outposts.js'
 import {undergrowth} from './undergrowth.js'
 import {apron,fuelTank} from './flightline.js'
-import {deckHeight,gangways,ground,groundPitch} from './elevation.js'
+import {deckHeight} from './wake-data.js'
+import {gangways} from './wake-elevation.js'
+import {ground,groundPitch} from './elevation.js'
 
 const navy=0x273c49,iron=0x526773,steel=0x819596,glass=0x205264,trim=0xf7edd2,yellow=0xf5b537,red=0xd85a3d
 export function island(parts){

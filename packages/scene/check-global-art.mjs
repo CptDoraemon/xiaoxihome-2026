@@ -1,6 +1,7 @@
 // Offline companion to global-art.html. Use the same pinned Three module as check.mjs.
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
+import {terrain as wakeTerrain} from './src/global/wake-scene.js'
 import {world} from './src/global/world.js'
 import {pacific} from './src/global/pacific.js'
 import {occlusion} from './src/global/visibility.js'
@@ -20,7 +21,7 @@ import {signs} from './src/global/metro-art.js'
 import {stationPrint} from './src/global/metro-graphics.js'
 import {visibility} from './src/global/metro-visibility.js'
 import {ground} from './src/global/elevation.js'
-import {buildings} from './src/global/terrain.js'
+import {buildings} from './src/global/wake-layout.js'
 import {start,step,deployments} from './src/global/simulation.js'
 import {exitVehicle,deployChute,descend} from './src/global/flight.js'
 import {board,drive,selectMount} from './src/global/vehicles.js'
@@ -383,7 +384,7 @@ let randomCalls=0,inCockpit=false,inStation=false,firing=false,trackBarrel=false
 const rng=()=>{randomCalls++;return .45}
 const staticChecked=new Set()
 let mirrorPasses=0
-let arena=world({T,renderer})
+let arena=world({T,renderer},wakeTerrain)
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
   get(obj,key){
@@ -869,7 +870,7 @@ for(const team of [0,1]){
     assert.equal(display.includes('STORES'),panel.wide)
     assert.ok(display.includes('84%')&&display.includes('14'))
     assert.doesNotMatch(display,/NaN|undefined/)
-    m.range.map(gauge,m,width,height,false)
+    m.field.plan(gauge,m,m.team,null,width,height,false)
   }
   renderer.domElement={width:1280,height:720}
 }

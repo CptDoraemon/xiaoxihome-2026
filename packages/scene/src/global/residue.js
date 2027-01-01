@@ -1,4 +1,5 @@
-import {onRunway,deck,dist,carrier,coast} from './config.js'
+import {onRunway,carrier} from './wake-data.js'
+import {deck,dist,coast} from './config.js'
 import {ground} from './elevation.js'
 
 // Two fixed-size rings in a single draw. Stamp geometry only when a wheel

@@ -1,10 +1,16 @@
-// Usage: node packages/scene/compare-conquest.mjs <reference checkout> [seconds] [seed]
+// Usage: node packages/scene/compare-conquest.mjs <reference checkout> [seconds] [seed] [reference-respawn-seconds]
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
 const [base,seconds='90',first='1234']=process.argv.slice(2)
 if(!base||!(+seconds>0)||!Number.isInteger(+first))throw Error('Expected a reference checkout, seconds and seed')
+// Optionally isolate an intentional timer change from the refactor.
+if(process.argv[5]){
+  const reference=await import(pathToFileURL(resolve(base,'packages/scene/src/global/config.js')))
+  reference.rules.respawn=Number(process.argv[5])
+  console.log('Reference respawn override',reference.rules.respawn)
+}
 const dt=1/60
 function game(module,team,seed){
   let state=seed

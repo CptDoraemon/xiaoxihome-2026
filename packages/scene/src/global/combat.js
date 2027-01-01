@@ -2,8 +2,8 @@ import {dist,clamp,angle,bearing,nearest,launcherSeconds,pistolCycle} from './co
 import {hurt,revive} from './rules.js'
 import {defibrillate} from './rescue.js'
 import {guns,destroy,crew,mountState,mountWait,reloadPods} from './vehicles.js'
-import {blocked,buildings} from './terrain.js'
-import {clipSpans} from './crossings.js'
+import {blocked} from './terrain.js'
+import {landscapeAt} from './landscapes.js'
 import {throughShell} from './structures.js'
 import {altitude,surface,terrainHeight} from './elevation.js'
 import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
@@ -36,7 +36,7 @@ function blast(m,p,contact=p){
   const {a,kind}=p
   if(kind==='smoke'){m.items.push({...p,h:9,r:7,end:m.t+12});return}
   const [damage,lethal,r]=blasts[kind]||[0,0,4]
-  m.range?.explosion(m,contact,r)
+  m.field?.explosion?.(m,contact,r)
   if(damage)m.field?.blast?.(p,r)
   for(const b of m.units)if(b.hp&&!b.v){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
@@ -88,9 +88,9 @@ export function aim(m,a,onlyAir=false,range=450,path,lead=false){
       if(d<range){range=d;target={b:v,d,z:2}}
     }else check(v,onlyAir?10:v.air?4:1.9,onlyAir?10:v.air?5:2.3)
   }
-  if(m.range&&onlyAir)for(const v of m.vehicles)if(v.hp&&v.air&&v.targetDrone)check(v,10,10)
-  if(m.range&&path){
-    const p=m.range.intersection(path.from,path.end,range/path.distance,path.drop)
+  if(onlyAir)m.field?.airTargets?.(m,check)
+  if(m.field?.intersection&&path){
+    const p=m.field.intersection(path.from,path.end,range/path.distance,path.drop)
     if(p)return {b:p.b,d:dist(origin,p),offset:p.offset}
   }
   return target
@@ -212,7 +212,7 @@ export function act(m,a,input,dt){
     }
   }else w.left--
   m.fx?.shot(a,name,m.t)
-  if(m.range&&slot!==6)m.range.shots++
+  m.field?.onShot?.(a,slot)
   if(slot===6){
     const b=aim(m,a,false,2)?.b
     if(b&&!b.seats)hurt(m,b,a,100)
@@ -244,10 +244,7 @@ export function act(m,a,input,dt){
   const hit=line.hit
   if(!hit)return
   const {b,d,z:h}=hit
-  if(m.range){
-    if(b.plate){m.range.hit(m,b,hit.offset,line.point);return}
-    if(b.targetDrone)m.range.hit(m,b)
-  }
+  if(m.field?.onHit?.(m,hit,line.point))return
   if(b.seats){armor(m,b,a,name);return}
   const sniper=!mounted&&!slot&&a.role===3
   const head=h>eye(b)-altitude(b)-.12
@@ -284,10 +281,11 @@ export function effects(m,dt){
         p.x=old.x+(p.x-old.x)*u*.96;p.y=old.y+(p.y-old.y)*u*.96;p.z=old.z+(p.z-old.z)*u*.96
         p.vx=p.vy=0;p.vz=Math.min(p.vz,0)
       }
-    }else if(p.thrown&&!m.range&&(p.vx||p.vy||p.vz)){
+    }else if(p.thrown&&(p.vx||p.vy||p.vz)){
       const dx=p.x-old.x,dy=p.y-old.y,dz=p.z-old.z
-      let end=clipSpans(old,p,old.z,dz,0,1)
-      for(const o of buildings){
+      const zone=landscapeAt(old.x)
+      let end=zone?.clipSpans?.(old,p,old.z,dz,0,1)??1
+      for(const o of zone?.buildings??[]){
         if(Math.abs(o.x-old.x)>o.r+2+Math.abs(dx)||Math.abs(o.y-old.y)>o.r+Math.abs(dy))continue
         end=throughShell(o,old,dx,dy,old.z,dz,0,end)
       }

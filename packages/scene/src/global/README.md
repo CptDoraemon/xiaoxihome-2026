@@ -6,6 +6,14 @@ All reusable Global Action behavior belongs in the shared engine, even when the 
 
 See [the map integration guide](../../../../plans/global-action.md) for the contracts and seeded comparison command. Run `node packages/scene/check-engine.mjs` from the repository root to exercise the catalog, deployment and a small synthetic field.
 
+### Map boundaries
+
+Only the catalog links to map entry points. Keep static imports in the direction from maps to engine. Shared modules must work before map selection. Register a unique coordinate band in the lazy map module, including band zero for Wake. Store mutable state on each match.
+
+Supply `m.field.terrain` for rendering. Use `customGround` for a custom floor, `site` for a flat platform or `water(T)` for custom shores. Pads provide direction, route, faction restrictions and priority. Maps can supply `airService`, `backdrop`, `routeGoal`, `plan` and `hud`. Practice entries expose `practiceMode` for setup, briefing and review. See P10 in [the integration guide](../../../../plans/global-action.md).
+
+Run `node packages/scene/check-engine.mjs` for dependency boundaries, lazy initialization, vehicle services and respawn timing. After a build, `node packages/scene/check-global.mjs --built` checks the generated chunks.
+
 ### Bot integration
 
 Use `squads` to build orders and `field.nav.next(actor, goal)` to route infantry. The engine calls `think` for both teams. Maps can supply `field.ai.plan` for special actions. Keep vehicle dispatch, routes and objective weights with the map. Keep reusable perception, combat, steering, cover and support in the engine. See the P8 section in [the integration guide](../../../../plans/global-action.md).
@@ -311,7 +319,9 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   Transport pilots fly and release flares. F2 and F3 operate the miniguns.
   F4–F6 are unarmed passenger seats.
 - M toggles the map and Escape pauses. In Conquest, Tab shows scores and
-  holding Space skips revival. During the countdown, selecting a site on the
+  holding Space skips revival. After death, players and Bots wait five seconds
+  to redeploy. The opening and revive timers remain 15 seconds each.
+  During the respawn countdown, selecting a site on the
   map, in the list or via the teammate picker turns on Auto Deploy. The
   default site waits for a click. Click Cancel Auto Deploy to opt out.
   Changing class keeps your choice. Losing access to a site cancels the

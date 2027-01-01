@@ -1,7 +1,13 @@
-import {carrier,defenderBase,points,rules,dist,nearest} from './config.js'
+import {scoring,carrier,defenderBase,points} from './wake-data.js'
+import {rules,dist,nearest} from './config.js'
+import {backdrop,routeGoal} from './wake-chart.js'
+import {terrain} from './wake-scene.js'
+import {weatherAt} from './weather.js'
+import './wake-layout.js'
 import {conquest} from './conquest.js'
 import {match,spawn,available} from './rules.js'
-import {pads,board,canBoard} from './vehicles.js'
+import {pads,airService} from './wake-vehicles.js'
+import {board,canBoard} from './vehicles.js'
 import {roundStep} from './round.js'
 import {opening,assign,islandAI,islandNavigation} from './wake-bots.js'
 import {coordinate} from './airfield.js'
@@ -40,11 +46,11 @@ function formation(m,a,p){
 }
 
 const islandRules={
-  capture:rules.capture,
+  capture:scoring.capture,
   changed(m,p){
     for(const v of m.vehicles)if(v.base===p&&!v.hp){v.ready=m.t+30;v.blocked=false}
   },
-  loss:(m,i,count)=>!i&&m.t<rules.grace?0:rules.bleed[1-i][count],
+  loss:(m,i,count)=>!i&&m.t<scoring.grace?0:scoring.bleed[1-i][count],
   winner(m,n){
     if(m.tickets[0]<=0)return 1
     if(m.tickets[1]<=0||(!n[1]&&!m.units.some(a=>a.team&&(a.hp||a.down))))return 0
@@ -59,7 +65,7 @@ const sites=points.map(p=>({...p,owner:p.id===defenderBase?1:null}))
 export function islandMatch(team,role,aa,level,random){
   const m=match(team,role,aa,level,random,{sites})
   m.field={
-    ai:islandAI,nav:islandNavigation(),
+    airService,terrain,backdrop,routeGoal,weatherAt,ai:islandAI,nav:islandNavigation(),
     spawnPose:(a,p)=>formation(m,a,p),objectives:[carrier,...m.flags],
     spawnSites:()=>[carrier],teamLabel:i=>i?'Defend':'Attack',
     view:{x:0,y:0,halfWidth:1200,halfLength:1200,homeX:-125,homeY:98},

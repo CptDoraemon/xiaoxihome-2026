@@ -45,11 +45,11 @@ export function airTrack(m,a){
   const v=a.v,f=Math.cos(a.pitch),sx=Math.sin(a.yaw)*f,sy=Math.cos(a.yaw)*f,sz=Math.sin(a.pitch)
   let best,score=.76
   for(const b of m.vehicles){
-    if(b===v||!b.hp||!b.air||!b.targetDrone&&b.seats.find(Boolean)?.team!==1-a.team)continue
+    if(b===v||!b.hp||!b.air||!b.uncrewed&&b.seats.find(Boolean)?.team!==1-a.team)continue
     const z=altitude(b)+2,dx=b.x-a.x,dy=b.y-a.y,dz=z-eye(a),d=Math.hypot(dx,dy,dz)
     if(d<5||d>850)continue
     const dot=(dx*sx+dy*sy+dz*sz)/d
-    if(dot<(a.tracking===b ? .76 : score)||blocked(a,b,m.items,eye(a),z,m.range))continue
+    if(dot<(a.tracking===b ? .76 : score)||blocked(a,b,m.items,eye(a),z,m.field))continue
     score=dot;best={b,d,z,dx,dy,dz}
     if(a.tracking===b)break
   }

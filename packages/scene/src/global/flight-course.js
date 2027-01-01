@@ -1,4 +1,4 @@
-import {rangeSite} from './config.js'
+import {rangeSite} from './training-data.js'
 
 // Clockwise heading measured from north. Each gate has its own forward
 // normal, so a sideways pass through the ring's bounding box cannot score.

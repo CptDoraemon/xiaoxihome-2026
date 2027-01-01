@@ -83,10 +83,8 @@ export function collision(m,p,from,to){
     const u=c<=0?0:(-b-Math.sqrt(disc))/length2
     if(u>=0&&u<=f){f=u;vehicle=v}
   }
-  if(m.range){
-    const plate=m.range.intersection(from,to,f)
-    if(plate)return plate
-  }
+  const contact=m.field?.intersection?.(from,to,f)
+  if(contact)return contact
   if(!vehicle&&f===1&&to.z>terrainHeight(to.x,to.y))return null
   return {x:from.x+dx*f,y:from.y+dy*f,z:from.z+dz*f,vehicle}
 }

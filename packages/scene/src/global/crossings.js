@@ -1,5 +1,6 @@
-import {bridges,clamp} from './config.js'
-import {pier,quayAt,slip,onSlip} from './elevation.js'
+import {bridges} from './wake-data.js'
+import {clamp} from './config.js'
+import {pier,quayAt,slip,onSlip} from './wake-elevation.js'
 import {throughShell} from './structures.js'
 
 // Store the spans in road coordinates. The deck is a solid slab, not a

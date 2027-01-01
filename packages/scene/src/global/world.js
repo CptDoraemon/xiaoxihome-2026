@@ -1,9 +1,8 @@
-import {onRunway,dist,deck,carrier,launcherPhase} from './config.js'
+import {landscapeAt} from './landscapes.js'
+import {dist,deck,launcherPhase} from './config.js'
 import {eye} from './combat.js'
 import {geometry} from './geometry.js'
 import {pacific} from './pacific.js'
-import {island,scanner,radar} from './island.js'
-import {flightLine} from './flightline.js'
 import {floorBelow} from './terrain.js'
 import {teamStyle} from './factions.js'
 import {infantry,fallen,ragdoll} from './troops.js'
@@ -19,8 +18,6 @@ import {battlefield,wash} from './battle-art.js'
 import {daylight} from './shadows.js'
 import {presentation} from './presentation.js'
 import {placed,prop} from './equipment.js'
-import {residue} from './residue.js'
-import {weather} from './weather.js'
 import {rearView} from './jeep.js'
 import {airstream} from './airstream.js'
 import {drawFlares} from './flares.js'
@@ -28,14 +25,9 @@ import {flotation} from './flotation.js'
 import {casualtyPose,rescueHand} from './casualty.js'
 
 const steel=0x667e84,gold=0xffbd41
-function boatArm(p){
-  const dx=Math.max(0,Math.abs(p.x-carrier.x)-carrier.halfLength)
-  const dy=Math.max(0,Math.abs(p.y-carrier.y)-carrier.halfWidth)
-  return Math.max(4.1,Math.min(13,Math.hypot(dx,dy)-2))
-}
 function groundAt(o){
   if(deck(o))return surface(o)+.191
-  if(onRunway(o.x,o.y,3))return surface(o)+.239
+  if(landscapeAt(o.x)?.runway?.(o.x,o.y,3))return surface(o)+.239
   return surface(o)+.058
 }
 export function world({T,renderer,reduced,antialias,touch,settings},terrain){
@@ -59,13 +51,13 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     sea.volumeSky.value=!!output?.high
   }
   setAntialias(antialias)
-  geo.fixed(terrain?terrain.build:island)
-  const environment=terrain?.setup?.(T,scene,ambient,sun,reduced)
-  const culling=terrain?.visibility?.(T,scene)
+  geo.fixed(terrain.build)
+  const environment=terrain.setup?.(T,scene,ambient,sun,reduced)
+  const culling=terrain.visibility?.(T,scene)
   const detailView=renderDetail()
-  const marks=terrain?null:residue(T,scene,sea.tile)
+  const marks=terrain.residue?.(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
-  const sky=terrain?null:weather(T,scene,sun,ambient,sea.climate)
+  const sky=terrain.weather?.(T,scene,sun,ambient,sea.climate)
   const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
@@ -74,6 +66,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const station=stationModel(T,camera,geo,reduced?.matches)
   const hand=rescueHand(T,camera,geo)
   const mirrors=rearView(T,renderer,scene,camera,station.root)
+  const boatArm=terrain.boatArm??(()=>13)
   const lens=zoomLens(reduced?.matches)
   let zoom=0,sprint=0
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
@@ -125,8 +118,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       camera.position.y+=(2.7+length*.085)*pull
       camera.rotation.x-=Math.atan2(2.24,length)*pull
     }else if(v?.type==='boat'&&third){
-      // Shorten the chase arm near the raised carrier, extending smoothly
-      // as the boat leaves its slip.
+      // Maps may limit the chase arm near obstacles.
       const back=boatArm(origin)
       camera.translateZ(back)
       camera.position.y+=2.7+back*.085
@@ -164,14 +156,11 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     geo.cull(camera,settings?.quality)
     parts.viewerTeam=m.team
     geo.begin()
-    if(!terrain&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
+    if(terrain.breakables&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
     vapor.update(m,camera,reduced?.matches)
-    m.range?.draw(parts,m)
-    terrain?.draw?.(parts,m,camera,culling)
-    if(!terrain&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
-    if(!terrain)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
-    if(!terrain?.customFlags)for(const p of m.flags){
+    terrain.draw?.(parts,m,camera,culling,visible,reduced?.matches?0:t)
+    if(!terrain.customFlags)for(const p of m.flags){
       const color=teamStyle(p.owner,m.team).paint
       const z=surface(p)
       tube(p.x,p.y,z+6,.17,.17,12,steel)
@@ -184,7 +173,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       for(let i=0;i<48;i++){
         const angle=i*Math.PI/24
         const x=p.x+p.r*Math.sin(angle),y=p.y+p.r*Math.cos(angle)
-        const runway=onRunway(x,y)
+        const runway=landscapeAt(x)?.runway?.(x,y)
         box(x,y,ground(x,y)+(runway?.137:.027),1.81,.214,.029,color,angle,
           groundPitch(x,y,angle,.214),groundPitch(x,y,angle+Math.PI/2,1.81))
       }
@@ -221,7 +210,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }
       if(a.dead&&!fallen(a,t))continue
       const d=dist(a,me)
-      if(d>(terrain?.actorRange??600)||!culling&&(!day||d>53)&&!visible(a,2.5))continue
+      if(d>(terrain.actorRange??600)||!culling&&(!day||d>53)&&!visible(a,2.5))continue
       const foot=a.z?floorBelow(a)+.04:groundAt(a)
       if(d<detail*1.6&&!a.swim){
         const flat=a.down||a.dead||a.prone,yaw=flat?a.yaw:1.075

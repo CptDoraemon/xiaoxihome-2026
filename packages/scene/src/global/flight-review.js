@@ -1,6 +1,7 @@
 import {missions} from './sorties.js'
 import {friendly,hostile} from './factions.js'
-import {rangeSite,rangeCarrier,clamp} from './config.js'
+import {rangeSite,rangeCarrier} from './training-data.js'
+import {clamp} from './config.js'
 
 const colors={gold:'#ffca65',mint:'#8cf4ce',red:hostile.hud,blue:'#aadfff'}
 const time=t=>t.toFixed(2)+' s'

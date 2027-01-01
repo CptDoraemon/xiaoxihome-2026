@@ -1,6 +1,6 @@
 import {flashMaterial} from './flash.js'
 import {particles} from './particles.js'
-import {tuft,wind} from './undergrowth.js'
+import {tuft,wind} from './foliage.js'
 import {breakables} from './breakables.js'
 import {rotorMaterial} from './rotorcraft.js'
 
@@ -159,7 +159,7 @@ export function geometry(T,scene,sea,day){
     rock:new T.IcosahedronGeometry(.5),leaf:frond(T),shade:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   }
   const lit=new T.MeshLambertMaterial({vertexColors:true})
-  if(sea.island)shapes.tuft=tuft(T)
+  if(sea.grass)shapes.tuft=tuft(T)
   const finish=new T.MeshPhongMaterial({vertexColors:true,shininess:32,specular:0x515962})
   const fixedLit=day?lit.clone():lit
   if(day)fixedLit.onBeforeCompile=shader=>day.receive(shader,sea)

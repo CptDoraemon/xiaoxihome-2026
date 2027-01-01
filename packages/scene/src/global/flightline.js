@@ -1,5 +1,5 @@
-import {airport,runway,carrier} from './config.js'
-import {deckHeight} from './elevation.js'
+import {airport,runway,carrier} from './wake-data.js'
+import {deckHeight} from './wake-data.js'
 
 const sides=[-1,1],navy=0x273b49,rubber=0x17232b,iron=0x53636b,cream=0xf5f0d9,
   yellow=0xfab830,red=0xd54832,silver=0x93a6a7

@@ -1,5 +1,6 @@
 import {altitude,ground,terrainHeight} from './elevation.js'
-import {onRunway,clamp,deck,segment,coast,carrier} from './config.js'
+import {landscapeAt} from './landscapes.js'
+import {clamp,deck,segment,coast} from './config.js'
 import {eye,seatPosition} from './ballistics.js'
 import {boxNormal} from './surfaces.js'
 import {casualties} from './ragdoll.js'
@@ -27,8 +28,7 @@ function hullFace(start,point,v){
 }
 function floorMark(point){
   const {x,y}=point
-  const runway=onRunway(x,y)
-  const height=deck(point)?Math.abs(y-carrier.y-carrier.runwayY)<carrier.runwayWidth/2?.072:.037:runway?.09:-.026
+  const height=landscapeAt(x)?.markOffset?.(point)??-.026
   return ground(x,y)+height
 }
 
@@ -105,8 +105,8 @@ export function feedback(){
       o.floor=ground(o.x+o.dx,o.y+o.dy)
       o.sea=water(o.x+o.dx,o.y+o.dy)
     }
-    o.end=v.targetDrone?time+5:(o.land||time)+(o.sea?4:19)
-    if(!o.sea&&!v.targetDrone)o.cookoff=(o.land||time)+1.62+.13*(v.id%5||0)
+    o.end=v.wreckLife!=null?time+v.wreckLife:(o.land||time)+(o.sea?4:19)
+    if(!o.sea&&v.wreckLife==null)o.cookoff=(o.land||time)+1.62+.13*(v.id%5||0)
     push(wrecks,o,10)
   }
   function impact(p,time,own){
@@ -118,7 +118,7 @@ export function feedback(){
   function trace(s,hit,contact,surface){
     const {point,start,time,duration,player}=s
     if(!s.impact||contact.kind==='smoke')return
-    if(hit&&!hit.seats&&!hit.v&&!hit.plate){
+    if(hit&&!hit.seats&&!hit.v&&!hit.staticTarget){
       const at=time+duration
       push(events,{...point,kind:'fabric',time:at,end:at+.19},208)
       return
@@ -140,7 +140,7 @@ export function feedback(){
       if(type!=='sand')face=wallFace(start,point,contact.o)
     }else if(water(point.x,point.y,point.z))type='water'
     else if(deck(point))type='metal'
-    else if(coast(point)<4.7||onRunway(point.x,point.y,1))type='stone'
+    else if(coast(point)<4.7||landscapeAt(point.x)?.runway?.(point.x,point.y,1))type='stone'
     else if(coast(point)>55)type='sand'
     const at=time+duration,p=face||(hit?.seats?hullFace(start,point,hit):point)
     const mark=!!face||(!hit&&!contact.o&&type!=='water'&&Math.abs(ground(p.x,p.y)-p.z)<.16)
@@ -154,7 +154,7 @@ export function feedback(){
       const before=condition.get(v)??100
       if(before===v.hp)continue
       condition.set(v,v.hp)
-      if(!v.hp||v.targetDrone)continue
+      if(!v.hp||v.uncrewed)continue
       for(const threshold of [48,24])if(before>=threshold&&v.hp<threshold){
         const side=threshold===48?1:-1,c=Math.cos(v.yaw),s=Math.sin(v.yaw)
         const span=v.type==='tank'?2.04:1.33

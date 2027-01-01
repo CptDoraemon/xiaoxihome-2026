@@ -4,7 +4,8 @@ import {parseArgs} from 'node:util'
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 import {start,step} from './src/global/simulation.js'
 import {spawn,available} from './src/global/rules.js'
-import {carrier,rules} from './src/global/config.js'
+import {carrier} from './src/global/wake-data.js'
+import {rules} from './src/global/config.js'
 import {observe,summarize} from './global-metrics.mjs'
 
 function simulate({id,seed,team,hz,trace}){

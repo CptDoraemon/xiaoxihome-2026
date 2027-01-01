@@ -1,4 +1,5 @@
-import {rangeSite,clamp} from './config.js'
+import {rangeSite} from './training-data.js'
+import {clamp} from './config.js'
 import {altitude} from './elevation.js'
 
 // Local dimensions are shared with the range mesh. Collision queries use

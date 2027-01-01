@@ -1,4 +1,5 @@
-import {rangeSite as site,dist,bearing,kit,classes} from './config.js'
+import {rangeSite as site} from './training-data.js'
+import {deck,dist,bearing,kit,classes} from './config.js'
 import {spawn} from './rules.js'
 import {factions} from './factions.js'
 import {addVehicle,resetVehicle,drive,board} from './vehicles.js'
@@ -11,7 +12,8 @@ import {build,draw,rangeHud,rangeMap,field,markings} from './training-art.js'
 import {slide,clip} from './training-cover.js'
 import {flightCourse,crossGate} from './flight-course.js'
 import {missions,startSortie,beforeFlight,logShots,afterFlight} from './sorties.js'
-export {briefing,debrief} from './flight-review.js'
+import {briefing,debrief} from './flight-review.js'
+export {briefing,debrief}
 
 const X=site.x,H=site.height
 export const stations=[
@@ -137,10 +139,20 @@ function place(v){
 export function start(selection=defaultKit(),record={}){
   const {team,role,aa,station}=selection
   const a={human:true,team,role,aa,i:0,name:'You',score:0,kills:0,deaths:0}
-  const range={shots:0,hits:0,bulls:0,selection,draw,hud:rangeHud,map:rangeMap,slide,clip,
+  const range={shots:0,hits:0,bulls:0,selection,stations,terrain,hud:rangeHud,slide,clip,
+    plan:(c,m,team,base,w,h,mini)=>rangeMap(c,m,w,h,mini),
     record,...flightCourse(station==='jet'&&selection.course==='circuit',record),
+    airService:(m,v)=>deck(v),
+    onShot(a,slot){if(slot!==6)this.shots++},
+    onHit(m,{b,offset},point){
+      if(b.plate){this.hit(m,b,offset,point);return true}
+      if(b.targetDrone)this.hit(m,b)
+    },
+    airTargets(m,check){
+      for(const v of m.vehicles)if(v.hp&&v.air&&v.targetDrone)check(v,10,10)
+    },
     hit,intersection,explosion,plates:layouts.map(([dx,d,r,moving])=>({
-      x:X-100+dx,home:X-100+dx,y:-245+Math.sqrt(d*d-dx*dx),r,moving,d,plate:true,height:H+Math.max(1.58,r+.39),lit:0,group:[]
+      x:X-100+dx,home:X-100+dx,y:-245+Math.sqrt(d*d-dx*dx),r,moving,d,plate:true,staticTarget:true,height:H+Math.max(1.58,r+.39),lit:0,group:[]
     }))}
   const m={range,field:range,team,role,aa,me:a,units:[a],t:0,random:Math.random,flags:[],traces:[],
     vehicles:[],shots:[],items:[],events:[],takeoffs:[0,0],tickets:[0,0]}
@@ -154,7 +166,7 @@ export function start(selection=defaultKit(),record={}){
   }
   for(const [type,x,y] of targets){
     const v=addVehicle(m,enemy,type,x,y)
-    v.targetDrone=true;place(v)
+    v.targetDrone=v.uncrewed=true;v.wreckLife=5;place(v)
     if(v.air&&(station==='aa'||station==='foot'&&role===1&&aa)){
       if(!a.v)a.slot=2
       a.yaw=bearing(a,v);a.pitch=Math.atan2(altitude(v)+1.55-eye(a),dist(a,v))
@@ -210,4 +222,14 @@ export function step(m,dt,input){
   // Leave enough room for a full fighter turn on either end of the runway.
   if(!a.hp||Math.abs(a.x-X)>1850||Math.abs(a.y)>2100)r.reset=true
 }
-export const terrain={build,site,field,markings,bank:'78.+max(abs(p.x-'+X+'.)-'+site.w+'.,abs(p.y)-'+site.l+'.)'}
+// The practice UI owns its settings, scoring and exercise progression.
+export const practiceMode={
+  defaultKit,setup,
+  start:(kit,previous)=>start(kit,previous?.range?.record),
+  briefing:(m,root,label,play,back)=>briefing(root,m.range.sortie,label,play,back),
+  debrief:(m,root,label,reduced,again,back)=>debrief(root,m.range.sortie,label,reduced,again,back),
+  hasBriefing:m=>!!m.range.sortie,
+  state:m=>m.range.reset?'reset':m.range.sortie?.result?'review':null
+}
+
+export const terrain={build,draw,site,field,markings,bank:'78.+max(abs(p.x-'+X+'.)-'+site.w+'.,abs(p.y)-'+site.l+'.)'}

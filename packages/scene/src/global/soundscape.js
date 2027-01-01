@@ -1,7 +1,7 @@
 import {altitude} from './elevation.js'
 import {eye,seatPosition} from './ballistics.js'
 import {clamp,pistolCycle} from './config.js'
-import {indoors,weatherAt} from './weather.js'
+import {indoors} from './weather.js'
 import {fastPass} from './airstream.js'
 import {warning} from './air-systems.js'
 
@@ -321,7 +321,7 @@ export function soundscape(ctx){
       const inside=mix?!!mix.early:indoors(listener.x,listener.y,listener.z)
       room.gain.setTargetAtTime(mix?.early??(inside?.81:0),ctx.currentTime,.048)
       stationTail(mix?.tail??0)
-      const w=!m.field?.roomMix&&!m.range&&weatherAt(m.t)
+      const w=m.field?.weatherAt?.(m.t)
       if(w&&w.rain>.008){
         if(!rain){
           rain=source('rain',true);rain.gain.value=0

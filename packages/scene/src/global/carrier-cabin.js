@@ -1,5 +1,5 @@
-import {carrier} from './config.js'
-import {deckHeight} from './elevation.js'
+import {carrier} from './wake-data.js'
+import {deckHeight} from './wake-data.js'
 
 // Two open passages connect the flight line to the sea-facing catwalk.
 // The same steel panels stop feet, sight lines and projectiles.
@@ -38,5 +38,5 @@ for(let i=-2;i<=2;i++){
   panel(-10.53,v,.1,.08,1.56,2.34,steel)
   panel(-10.46,v+.55,1,.08,.09,.42,gold)
 }
-export const cabin={x,y,panels,cabin:true,r:13,h:19.12,top:base+19.12,
-  shell:{panels:panels.filter(b=>b.part!=='paint'),w:12,l:5.5,base,ceiling:base+3.6,high:base+19.12,raised:[]}}
+export const cabin={margin:12,x,y,panels,cabin:true,r:13,h:19.12,top:base+19.12,
+  shell:{material:'metal',panels:panels.filter(b=>b.part!=='paint'),w:12,l:5.5,base,ceiling:base+3.6,high:base+19.12,raised:[]}}

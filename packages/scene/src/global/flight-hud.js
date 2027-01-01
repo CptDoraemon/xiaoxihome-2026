@@ -1,5 +1,4 @@
 import {clamp,dist,bearing} from './config.js'
-import {weatherAt} from './weather.js'
 import {vehicleTeam} from './vehicles.js'
 import {teamColor,hostile,friendly} from './factions.js'
 import {jetPanel} from './jet.js'
@@ -30,7 +29,7 @@ export function strain(c,w,h,v,reduced){
 // Both fit in the physical bezel at the lower edge of the cockpit.
 function radarPage(c,m,w,h,alert,key,third){
   const p=jetPanel(w,h),overlay=third||!p.wide
-  const a=m.me,v=a.v,night=!m.range&&weatherAt(m.t).dusk
+  const a=m.me,v=a.v,night=m.field?.weatherAt?.(m.t)?.dusk??0
   if(overlay&&!v.radar)return
   const centre=overlay?Math.min(w*.4,194):p.centre,height=overlay?Math.min(78,h*.2):p.height
   const cx=overlay?centre/2+10:w/2,y=overlay?(w<660?180:66)+height*.5:p.y
@@ -50,7 +49,7 @@ function radarPage(c,m,w,h,alert,key,third){
     line(c,left-r,y,left+r,y);line(c,left,y-r,left,y+r)
     c.strokeStyle=friendly.hud;line(c,left-4,y+3,left,y-4);line(c,left+4,y+3,left,y-4)
     for(const b of m.vehicles){
-      if(!b.hp||!b.air||b===v||!b.targetDrone&&!b.seats.some(Boolean))continue
+      if(!b.hp||!b.air||b===v||!b.uncrewed&&!b.seats.some(Boolean))continue
       const d=dist(v,b)/850
       if(d>1)continue
       const az=bearing(v,b)-v.yaw

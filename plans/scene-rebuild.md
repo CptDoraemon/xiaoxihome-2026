@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Published 6eb1776. P9 local fb033f5 plus the play guard. See plans/global-action.md. Test Ctrl/Cmd + W with real desktop Chrome in a disposable match after deployment. No further push requested.
+Global Action · Published 8be67ab. P10 local with 5 s respawn for players and Bots. Opening and revive windows remain 15 s. Map registration, rendering, controls, collision, pad and practice hooks are documented in plans/global-action.md. Native Chrome shortcut handling remains unverified. No P10 push requested.
 
 Wake archipelago · Release build on a516269. See [layout and tests](wake-island-layout.md). Four islands, three fixed bridges, C Harbor and capturable Horde D Airfield. Pages, Conquest and lazy imports verified with the published Metro changes. Preserve concurrent engine and map work.
 
@@ -1622,3 +1622,5 @@ Append implementation results, browser observations, test coverage and the next 
 - Published 450e73e and matched xiaoxihome.com against the homepage and nine changed scripts. P8 separates Wake tactics from shared Bot decisions. Grid and road routing, squad priorities and tactical map projection now have map-independent tests. Four 300 s comparisons against 450e73e at 60 Hz with seeds 1234 and 1235 matched the Bot targets, inputs, memory, squad objectives, actors, vehicles, flags, tickets and random streams on all 72,000 ticks.
 - Published 6eb1776, matched xiaoxihome.com against the homepage and nine scripts. P9 passed the 72,000-tick comparison, including damaged props and Metro events. Rechecked lazy imports, map-independent fixtures, 63,042 intact and 62,106 damaged faces, all treads, 1,169 views, custom floor disposal, training, Wake, rescue, operations and Hankou.
 - Added a fullscreen toggle and a KeyW-only lock for Global Action play and photo mode. Scope the beforeunload prompt to the same modes. Tested simulated lock success, denial, races, fallback and teardown. In the built-in browser a Metro reload attempt paused the match, Resume worked and reload was normal from Maps. Fullscreen was declined by the embedded browser, so native Chrome shortcut handling is unverified.
+- Rebuilt and verified the 8be67ab release tree, pushed main, and matched ten public files byte for byte. The Global Action entry still computes Wake Island's 351 × 313 height grid before map selection. P10 scope discussed only.
+- P10 moves Wake elevation, vehicle pads, service zones, chart, landmarks and scene to its lazy entry. Training owns target scoring and practice flow. Rebuilt with 72 shared modules checked, 1,169 views and 373 disposals. At 60 Hz, four 300 s comparisons matched all 72,000 ticks against 8be67ab with the same 5 s respawn timer. In IAB checked Metro 15 s opening, 5 s queued redeploy at Offices, training fighter, Wake boat, tactical chart and return to Maps.

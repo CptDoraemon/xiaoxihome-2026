@@ -1,7 +1,7 @@
 import {friendly,hostile,teamColor} from './factions.js'
 import {crew} from './vehicles.js'
 
-export const defaultView={x:0,y:0,halfWidth:1200,halfLength:1200,homeX:-125,homeY:98}
+export const defaultView={x:0,y:0,halfWidth:1200,halfLength:1200}
 export const mapScale=(w,h,zoom=1)=>Math.max(.015,Math.min(w/1780,(h-75)/1320))*zoom
 export function locate(view,w,h,x,y){
   const s=(view.scale||mapScale)(w,h,view.zoom)

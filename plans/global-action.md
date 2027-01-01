@@ -19,7 +19,7 @@
 
 1. 在 `maps.js` 注册唯一的 `id`、英文名称、地区、模式、人数、封面、简介和 `vehicles`。用 `load:()=>import('./example.js')` 延迟加载。练习模式声明 `practice:true`，菜单自动排在征服地图之后。选图界面不初始化场景或对局。
 2. 地图入口导出 `create({team,role,aa,level,base,ride,random})` 与 `step(m,dt,input)`。菜单预览和实际部署分别创建对局，按稳定 ID 重新找到出生点。使用 `match(...,{size,sites,tickets})` 建立双方名册，据点可用 `owner` 指定初始归属。默认中立。使用 `spawn` 和 `redeploy` 重置玩家状态。允许开局载具时导出分阵营的 `deployments`。
-3. 每局创建独立的 `m.field`。提供 `spawnSites(team)`、`teamLabel(team)`、`brief(team)` 和 `view`。视图提供 `x, y, halfWidth, halfLength` 和可选的 `homeX, homeY, scale`。可选能力包括 `plan`、`terrain`、`markers`、`levelArrow`、`cameras`、`clip`、`slide` 和 `tactics`。采用固定出生位置时参考 `spawnPads` 的用法。地图别名 `m.metro` 仅供地铁内部和历史测试使用。
+3. 每局创建独立的 `m.field`。提供 `spawnSites(team)`、`teamLabel(team)`、`brief(team)` 和 `view`。视图提供 `x, y, halfWidth, halfLength` 和可选的 `homeX, homeY, scale`。绘制场景时需要提供 `terrain`。可选能力包括 `plan`、`markers`、`levelArrow`、`cameras`、`clip`、`slide` 和 `tactics`。采用固定出生位置时参考 `spawnPads` 的用法。地图别名 `m.metro` 和 `m.range` 仅供对应地图内部和测试使用。
 4. 需要独立地形时，选择未占用的 `bandWidth` 整数倍作为横向原点，调用 `registerLandscape(origin,{floor})`。中心区域用于威克岛，地铁和训练场分别占用 −1 和 +1 区域。采样函数只依赖坐标。避免用可变的全局当前地图，防止切图和并行模拟串用地形。
 5. 征服对局调用 `roundStep`，传入 `prepare, nextThink, respawn, control`。在 `control` 中调用 `conquest`，按地图传入 `inside, capture, loss, winner`。占领耗时表和单人耗时加人数上限 `cap` 都可用。威克岛保留登陆、机场与守方全灭规则，地铁保留绕行、停电和破门事件。训练场仍使用独立的练习流程。
 6. 运行 `node packages/scene/check-engine.mjs`，再验证各地图和生产构建的 `node packages/scene/check-global.mjs --built`。测试新增地图与现有地图互相切换、双方重生、载具限制、战术地图和资源释放。
@@ -55,6 +55,26 @@ m.orders=squads(m,(team,i)=>({p:m.flags[i%m.flags.length]}))
 `tactical-map.js` 的 `projection` 提供绘制和点击使用的坐标，`locate` 将指针位置换回世界坐标。新地图可以在 `field.view` 中提供全图缩放函数 `scale` 和小地图比例 `miniScale`。绘制底图后调用 `overlay`，传入据点、颜色和标题绘制方法。友军、标记中的敌人、载具、己方朝向、楼层、指令、图钉和重生点点击区域共用这一层。用 `node packages/scene/check-operations.mjs` 测试手机与桌面尺寸的坐标往返、缩放、出生点命中和敌方标记。
 
 以已发布的 `450e73e` 为对照，威克岛和地铁分别从两方开局，种子 1234、1235，每组 64 Bot，60 Hz 运行 300 秒。四组共 72,000 帧，Bot 目标、反应时间、记忆、操作输入、小队目标、路线、士兵与载具关键状态、旗帜、票数及随机数状态均一致。该验证仅覆盖每局前五分钟。
+
+### P10 · 地图与引擎的依赖边界
+
+共享模块不静态导入地图。选图页只用目录元数据和封面，点击后才调用 `load()`。地图通过以下接口接入。
+
+| 位置 | 接入方式 |
+| --- | --- |
+| 地形与碰撞 | 在地图模块内注册独立坐标带。中心带 0 与其他坐标带规则相同。`floor` 采样地表，`ground` 可另行提供桥面高度。海岸、甲板、跑道、船舶障碍、掩体和室内结构按需提供。可变破坏状态保存在本局 `field`。 |
+| 场景与环境 | 由 `m.field.terrain` 传入 `build`、`draw` 等能力。自绘地面使用 `customGround`，平地可传 `site, bank, field, markings`，复杂海岸使用 `water(T)` 提供地形网格、岸线着色器及参数。可按需提供 `grass, weather, residue, breakables, boatArm`。 |
+| 载具 | 调用 `addVehicle(m,base,type,x,y,{route,yaw,teamLock,priority})`，坐标是相对基地的偏移。重置恢复车位朝向，`teamLock` 可限制基地易手后的刷新。飞行器补给范围由 `field.airService(m,v,side)` 判断。引擎处理乘员、冷却、修理和弹药。 |
+| 地图与战术 | 用 `field.backdrop` 自绘底图并复用标记层，或用 `field.plan` 指定全套绘制。`field.routeGoal` 可覆盖小队默认目标。`field.hud` 可提供特殊模式面板。 |
+| 练习与靶标 | 练习地图导出 `practiceMode`，掌管设置、简报、进度、重置与回顾。通过 `field.intersection, airTargets, onShot, onHit, explosion` 接入额外目标和计分。`onHit` 返回真表示已处理命中，否则继续执行通用伤害判定。 |
+
+**重生规则**　玩家与 Bot 在正式阵亡后统一等待 5 秒，满 5 秒且有安全出生点时可重新部署。开局自动部署倒计时和倒地救援窗口各保留 15 秒。
+
+**回归方法**　运行 `node packages/scene/check-engine.mjs` 检查静态依赖、地形注册、第四张测试地图的载具与补给、重生时限。构建后运行 `node packages/scene/check-global.mjs --built` 检查地图专属代码的产物归属。添加地图时补充专属模块和产物检查。
+
+**本轮结果**　选图前全球行动主脚本从 355,771 字节降至 311,278 字节，相同 gzip 参数下从 147,291 降至 128,334 字节。威克岛的 109,863 个高度样本只在首次选择该图时生成。内置浏览器实测地铁自动部署、训练场换战斗机、威克岛登陆艇和战术地图。
+
+运行 `node packages/scene/compare-conquest.mjs <8be67ab 的项目目录> 300 1234 5`，旧版对照进程临时改用 5 秒重生，省略最后一个参数则沿用旧版计时。两张征服地图双方分别以种子 1234 和 1235 开局，60 Hz 共 72,000 步的对照项均一致。仅验证每局前五分钟，未测整局平衡。
 
 ### 防止作战时误关标签页
 
@@ -210,7 +230,7 @@ P8 已发布为 `6eb1776`。P9 与该版本在威克岛和地铁双方开局各�
 
 - 已推送 main 并核对线上首页、入口、城市、武汉、全球行动及训练场，六个响应均为 HTTP 200 且与 Git 中的文件逐字节一致。
 
-- 征服模式阵亡后的 10 秒内可点 Auto Deploy 预约本次部署，再点 Cancel Auto Deploy 取消。可以改兵种和出生点，部署采用最新选择。选中据点不可用时取消预约。开局倒计时不变。自动部署后第一次点击用于锁定鼠标。
+- 征服模式阵亡后的 5 秒内可点 Auto Deploy 预约本次部署，再点 Cancel Auto Deploy 取消。可以改兵种和出生点，部署采用最新选择。选中据点不可用时取消预约。开局倒计时不变。自动部署后第一次点击用于锁定鼠标。
 - 长按 Space 跳过救援时，按键归游戏处理直到松开。换座、上下载具、跳伞、倒地和复活时清除旧的开火和缩放输入。开发页 `global-review.html?casualty&touch` 可触发倒地并模拟跨菜单长按。内置浏览器实测开启、取消、手动重生、自动重生及下次默认关闭。未拦截按键数和网页滚动距离均为 0。另查了 390 × 844 布局。
 - 7 类载具共 22 个位置，所有位置按住右键缩放。有武器的位置用数字键选择，左键或 Space 开火。吉普车和艇的驾驶位无武器，F2 是机枪位，其余乘员用个人装备。运输直升机的 F2、F3 是机枪位，驾驶位和 F4–F6 无武器。触屏的换座、切武器、视角和缩放各自独立。
 - 训练场 60 Hz 下通过 70 组移动、缩放和射击检查，含移动本身不触发射击、移动中按住射击、锁定前不发射、无武器位禁射、固定防空站不移动。所有座位另测第一与第三人称、开镜前后以及宽窄屏 HUD。征服模式保留原有 Bot 决策和武器参数。

@@ -1,12 +1,11 @@
 import {projection,overlay} from './tactical-map.js'
-import {shoreline} from './shoreline.js'
-import {airport,bridges,runway,road,carrier,dist,rules,classes,launcherPhase,clamp} from './config.js'
+import {dist,rules,classes,launcherPhase,clamp} from './config.js'
 import {fleet,guns,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
 import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
 import {airOverlay,bore,strain} from './flight-hud.js'
 import {weapon,reticlePoint} from './combat.js'
-import {surface as groundLevel,altitude,pier,slip} from './elevation.js'
+import {surface as groundLevel,altitude} from './elevation.js'
 import {seatedView,machineGun,seatFov} from './stations.js'
 import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
@@ -48,53 +47,10 @@ export function chart(canvas,m,team,selected,route,view){
 function map(c,m,team,selected,w,h,mini,route,view){
   if(m.field?.plan)return m.field.plan(c,m,team,selected,w,h,mini,view)
   const mapView=projection(m,w,h,mini,view)
-  const {x:X,y:Y,k:s}=mapView
-  fill(c,0,0,w,h,'#0c303e')
-  for(let i=-2200;i<=2200;i+=200){
-    fill(c,X(i),0,1,h,'#40758255');fill(c,0,Y(i),w,1,'#40758255')
-  }
-  c.lineJoin='round'
-  const line=(a,b,width,color)=>{
-    c.lineWidth=Math.max(1,width*s);c.strokeStyle=color
-    c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(b.x),Y(b.y));c.stroke()
-  }
-  for(const {color,loops} of shoreline()){
-    c.beginPath()
-    for(const loop of loops){
-      c.moveTo(X(loop[0].x),Y(loop[0].y))
-      for(let i=1;i<loop.length;i++)c.lineTo(X(loop[i].x),Y(loop[i].y))
-      c.closePath()
-    }
-    c.fillStyle=color;c.fill()
-  }
-  for(let i=1;i<road.length;i++)line(road[i-1],road[i],5,'#ced2ad')
-  c.lineCap='butt'
-  for(const b of bridges){
-    const a=b.at(0,-b.half),end=b.at(0,b.half)
-    line(a,end,Math.max(b.width,4/s),'#f8bc5e')
-    line(a,end,Math.max(10,1.6/s),'#304654')
-  }
-  for(const p of [...pier,slip])fill(c,X(p.x-p.w/2),Y(p.y+p.l/2),p.w*s,p.l*s,'#acbdbe')
-  fill(c,X(carrier.x-carrier.halfLength),Y(carrier.y+carrier.halfWidth),2*carrier.halfLength*s,2*carrier.halfWidth*s,'#90a5a6')
-  line(airport.at(48,100-runway.length/2),airport.at(48,100+runway.length/2),runway.width,'#163943')
-  c.lineCap='round'
-  const routes=selected===carrier&&!m.t?['F','A']:selected&&route?[route]:[]
-  for(const id of routes){
-    const dest=m.flags.find(p=>p.id===id)
-    c.save();c.strokeStyle=id===route?gold:blue;c.lineWidth=id===route?2.5:1.5;c.setLineDash([5,6])
-    c.beginPath();c.moveTo(X(selected.x),Y(selected.y));c.lineTo(X(dest.x),Y(dest.y));c.stroke()
-    if(id===route){
-      c.setLineDash([]);c.beginPath();c.arc(X(dest.x),Y(dest.y),21,0,Math.PI*2);c.stroke()
-    }
-    c.restore()
-  }
-  if(!mini){
-    label(c,'N',w-25,22);label(c,'↑',w-25,45,white,22)
-    label(c,'LAGOON',X(-220),Y(160),'#6babb3',15)
-    fill(c,w-200*s-20,h-25,200*s,2,white);label(c,'200 m',w-100*s-20,h-38)
-  }
+  if(m.field?.backdrop)m.field.backdrop(c,m,selected,route,w,h,mapView,{label,fill,gold,blue,white})
+  else fill(c,0,0,w,h,'#0c303e')
   return overlay(c,m,team,selected,mapView,{
-    sites:m.field?.objectives??[carrier,...m.flags],text:label,white,gold,inner:'#0b2330',
+    sites:m.field?.objectives??m.flags,text:label,white,gold,inner:'#0b2330',
     radius:14,font:14,previewUnits:true,
     caption(p,x,y){
       fill(c,x-39,y+22,78,20);label(c,p.name,x,y+32,white,12)
@@ -104,8 +60,8 @@ function map(c,m,team,selected,w,h,mini,route,view){
 export function objective(m){
   const a=m.me,v=a.v
   const driver=v?.seats[0]
-  if(v?.route&&(v.type==='boat'||!v.landed&&m.t<55))return m.flags.find(p=>p.id===v.route)
-  if(!v&&a.landing&&m.t<55&&a.landing.owner!==a.team)return a.landing
+  const route=m.field?.routeGoal?.(m,a,v)
+  if(route)return route
   const lead=driver||a
   return m.orders[lead.team][lead.squad].p
 }
@@ -113,7 +69,7 @@ export function nextVehicle(m,goal){
   let next
   for(const v of m.vehicles){
     if(v.base.owner!==m.team||!pendingPad(v))continue
-    const priority=v.base===goal?0:v.base===m.flags[3]&&v.air?1:2
+    const priority=v.base===goal?0:v.pad.priority??2
     if(!next||priority<next.priority||priority===next.priority&&v.ready<next.v.ready)
       next={v,priority}
   }
@@ -307,8 +263,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     return
   }
   if(big){
-    if(m.range)m.range.map(c,m,w,h,false)
-    else map(c,m,a.team,null,w,h,false)
+    map(c,m,a.team,null,w,h,false)
     return
   }
   const compact=w<720,r=compact?104:Math.min(194,h*.29)
@@ -324,10 +279,9 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   if(handheld(a)&&zoom>0&&lens)optics(c,a,w,h,zoom)
   if(v?.air)threatFrame(c,w,h,alert?.level||(v.threat>t?2:v.lock>t?1:0),t,reduced)
   c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip()
-  if(m.range)m.range.map(c,m,r,r,true)
-  else map(c,m,a.team,null,r,r,true)
+  map(c,m,a.team,null,r,r,true)
   c.restore()
-  if(m.range)m.range.hud(c,m,w,h,camera,T,r,track?.b)
+  if(m.field?.hud)m.field.hud(c,m,w,h,camera,T,r,track?.b)
   else orderPanel(c,m,objective(m),r,h,compact)
   const jet=v?.type==='jet'
   let crossX=x,crossY=y
@@ -379,7 +333,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     label(c,factor.toFixed(1)+'×',crossX+86,crossY+32,'#94f8cf',11)
     c.restore()
   }
-  if(!m.range)conquestPanel(c,m,x)
+  if(m.flags.length)conquestPanel(c,m,x)
   m.field?.status?.(c,m,w,h)
   if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{
     const y=29+i*23
@@ -407,7 +361,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     if(level)label(c,level,px+(text.length>1?24:10),py,white,13)
   }
   const markers=m.field?.markers
-  if(!m.range)for(const p of m.field?.objectives??m.flags){
+  if(m.flags.length)for(const p of m.field?.objectives??m.flags){
     const d=dist(p,a)
     if(d>20&&d<(markers?.distance??Infinity))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),markers?.height??16,m.field?.levelArrow?.(a,p))
   }
@@ -416,7 +370,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     const range=b.down&&markers?.medic!=null?a.role===0&&b.team===a.team?markers.medic:0:markers?.unit??400
     if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4,b.team===a.team&&m.field?.levelArrow?.(a,b))
   }
-  for(const b of m.vehicles)if(b.hp&&!b.targetDrone&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],teamColor(vehicleTeam(b),m.team),b.z+5)
+  for(const b of m.vehicles)if(b.hp&&!b.uncrewed&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],teamColor(vehicleTeam(b),m.team),b.z+5)
   const p=m.flags.find(p=>m.field?.inside?.(a,p)??dist(a,p)<p.r)
   if(p&&!v?.air&&!a.drop){
     const bar=captureBar(p.bar,m.team)
@@ -545,10 +499,10 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const hp=Math.ceil(v?v.hp:a.hp)
   fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')
   if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
-    const near=m.vehicles.find(b=>b.hp&&!b.targetDrone&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
+    const near=m.vehicles.find(b=>b.hp&&!b.uncrewed&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
     const hint=v?(guns(a)?.length===0?key('F2')+(v.air?' / '+key('F3'):'')+' Gunner · Hold RMB Zoom · '+key('KeyE')+' Exit':
       'LMB / '+key('Space')+' Fire · Hold RMB Zoom · '+(v.seats.length>1?key('F1')+'–'+key('F'+v.seats.length)+' Seat':key('KeyC')+' View')):
-      near?key('KeyE')+' Enter '+fleet[near.type][near.model]:key('KeyF')+' Sprint · '+key('KeyG')+'/'+key('KeyH')+' Lean · '+key('KeyM')+' Map · '+(m.range?key('KeyB')+' Station':key('KeyY')+' Radio')
+      near?key('KeyE')+' Enter '+fleet[near.type][near.model]:key('KeyF')+' Sprint · '+key('KeyG')+'/'+key('KeyH')+' Lean · '+key('KeyM')+' Map · '+(m.field?.stations?key('KeyB')+' Station':key('KeyY')+' Radio')
     fill(c,x-164,h-46,328,28);label(c,hint,x,h-32,white,12)
   }
 }

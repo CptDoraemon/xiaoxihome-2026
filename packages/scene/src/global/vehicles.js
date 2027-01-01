@@ -1,9 +1,9 @@
-import {boatObstacle} from './crossings.js'
-import {airport,runway,carrier,slips,points,bearing,dist,coast,deck,clamp,angle,nearest} from './config.js'
+import {landscapeAt} from './landscapes.js'
+import {dist,coast,deck,clamp,angle,nearest} from './config.js'
 import {kill,leave} from './rules.js'
 import {slide} from './terrain.js'
 import {flyJet,flyHelicopter} from './flight.js'
-import {crossingAt,ground,onSlip,quayAt,surface} from './elevation.js'
+import {ground,surface} from './elevation.js'
 import {dispense} from './flares.js'
 // Alliance / Horde models, crew, respawn, speed, seat weapons
 export const fleet={
@@ -16,51 +16,26 @@ export const fleet={
   aa:['SAM','SAM',1,30,0,[['SAM','CIWS']]]
 }
 export function resetVehicle(v){
-  Object.assign(v,{x:v.pad.x,y:v.pad.y,z:0,hp:100,model:v.base.owner,yaw:v.air?Math.PI/2:0,speed:0,
+  Object.assign(v,{x:v.pad.x,y:v.pad.y,z:0,hp:100,model:v.base.owner,yaw:v.pad.yaw??(v.air?Math.PI/2:0),speed:0,
     ammo:{Cannon:40,Gatling:500,AAM:4,Bomb:2,Rockets:14,TOW:4,SAM:2},flares:2,flare:0,water:0,idle:0,
     throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,launchHeight:surface(v.pad),travel:0,ride:null,
     landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null,
     ciwsHeat:0,vent:0,decoy:null,rocketReady:0,emitter:null,gLoad:1,radar:false,
     mounts:fleet[v.type][5].map(seat=>seat.map(()=>({next:0,fired:null,heat:0,updated:0})))})
-  if(v.air&&v.base.id==='D')v.yaw=runway.yaw
-  if(v.type==='aa'&&v.base===carrier)v.yaw=Math.sign(v.x-carrier.x)*Math.PI/2
-  if(v.type==='boat'&&v.route)v.yaw=bearing(v,points.find(p=>p.id===v.route))
 }
-export function addVehicle(m,base,type,x,y,route){
-    const v={id:m.vehicles.length,type,base,route,pad:{x:base.x+x,y:base.y+y},seats:Array(fleet[type][2]).fill(null),air:['lift','jet','gunship'].includes(type)}
-    // Changing hands never changes the aircraft supplied here.
-    if(v.air)v.teamLock=base===carrier?0:1
-    if(base.owner===null)Object.assign(v,{...v.pad,z:0,hp:0,ready:Infinity})
-    else resetVehicle(v)
-    m.vehicles.push(v)
-    return v
-}
-export function pads(m){
-  const add=(...args)=>addVehicle(m,...args)
-  for(const offset of [-62,-20])add(carrier,'jet',offset,carrier.runwayY)
-  add(carrier,'gunship',12,12);add(carrier,'lift',45,12)
-  const d=m.flags[3]
-  function stand(type,n,s){
-    const q=airport.at(n,s)
-    add(d,type,q.x-d.x,q.y-d.y)
-  }
-  stand('jet',48,175);stand('jet',48,202)
-  stand('gunship',16,64);stand('lift',16,100)
-  for(const [i,x] of slips.entries())add(carrier,'boat',x,-carrier.halfWidth-13,i<2?'F':'A')
-  for(const p of m.flags){
-    add(p,'jeep',6,0,p.id==='D'?'B':undefined)
-    if(p.id==='D')add(p,'jeep',-6,0,'C')
-    if(p.i&&p.i!==5)add(p,'tank',-11,2,p.id==='D'?'C':undefined)
-    if(p.i===2)add(p,'aa',-16,11)
-    if(p===d)stand('aa',-17,-14)
-  }
-  for(const end of [-1,1])add(carrier,'aa',end*(carrier.halfLength-6),10)
+export function addVehicle(m,base,type,x,y,{route,yaw,teamLock,priority}={}){
+  const v={id:m.vehicles.length,type,base,route,teamLock,pad:{x:base.x+x,y:base.y+y,yaw,priority},
+    seats:Array(fleet[type][2]).fill(null),air:['lift','jet','gunship'].includes(type)}
+  if(base.owner===null)Object.assign(v,{x:v.pad.x,y:v.pad.y,z:0,hp:0,ready:Infinity})
+  else resetVehicle(v)
+  m.vehicles.push(v)
+  return v
 }
 export const crew=v=>v.seats.find(Boolean)?.team
 // Occupied vehicles follow their crew, even when captured from another faction.
 export const vehicleTeam=v=>crew(v)??v.model
 export function canBoard(a,v){
-  return !a.drop&&v.hp>0&&(!v.air||a.team===v.model)&&(crew(v)??a.team)===a.team
+  return !a.drop&&!v.uncrewed&&v.hp>0&&(!v.air||a.team===v.model)&&(crew(v)??a.team)===a.team
 }
 export function board(a,v,i=v.seats.indexOf(null)){
   if(!canBoard(a,v)||!Number.isInteger(i)||i<0||i>=v.seats.length)return false
@@ -128,7 +103,7 @@ export function trackFlight(m,v){
   }
 }
 export function pendingPad(v){
-  return !v.hp&&v.base.owner!==null&&(!v.air||v.base.owner===v.teamLock)
+  return !v.hp&&v.base.owner!==null&&(v.teamLock==null||v.base.owner===v.teamLock)
 }
 export function drive(m,v,input,dt){
   const a=v.seats[0],type=v.type,jet=type==='jet',boat=type==='boat'
@@ -165,15 +140,15 @@ export function drive(m,v,input,dt){
     if(v.z>0)v.z=Math.max(0,v.z+ground(x,y)-surface(v))
     trackFlight(m,v)
   }
-  if(boat&&(coast(v)<78||deck(v)||boatObstacle(v.x,v.y))){v.x=x;v.y=y;v.speed=0;v.landed=true}
+  if(boat&&(coast(v)<78||deck(v)||landscapeAt(v.x)?.boatObstacle?.(v.x,v.y))){v.x=x;v.y=y;v.speed=0;v.landed=true}
   if(!v.air&&!boat){
     if(max){
-      if(m.range)m.range.slide(v,1.8)
+      if(m.field?.slide)m.field.slide(v,1.8)
       else slide(v,1.8,ground(x,y))
       v.travel+=(v.x-x)*s+(v.y-y)*c
       if(m.fx)suspension(v,x,y,oldSpeed,r,dt)
     }
-    v.water=!deck(v)&&coast(v)>78&&!crossingAt(v.x,v.y)&&!quayAt(v.x,v.y)&&!onSlip(v.x,v.y)?v.water+dt:0
+    v.water=!deck(v)&&coast(v)>78&&!landscapeAt(v.x)?.dry?.(v.x,v.y)?v.water+dt:0
     if(v.water>=5)return destroy(m,v,null,'flooded')
     if(Math.abs(v.speed)>8)for(const b of m.units)if(b.hp&&!b.v&&b.team!==a?.team&&dist(b,v)<2&&b.inv<m.t)kill(m,b,a)
   }
@@ -190,7 +165,7 @@ export function drive(m,v,input,dt){
     v.ammo.Rockets=14;v.rocketReady=0
     if(a?.human)m.fx?.tool(a,m.t,'reload')
   }
-  if(v.air&&v.z<30&&((!side||m.range)&&deck(v)||m.flags[3]?.owner===side&&Math.abs(airport.side(v.x,v.y)-27)<41&&Math.abs(airport.along(v.x,v.y)-100)<170)){
+  if(v.air&&v.z<30&&m.field?.airService?.(m,v,side)){
     v.ammo.Gatling=500;v.ammo.AAM=4;v.ammo.Bomb=2;v.ammo.Rockets=14;v.rocketReady=0;v.ammo.TOW=4;v.flares=2
     if(!v.z&&Math.abs(v.speed)<1)v.hp=Math.min(100,v.hp+dt*5)
   }else if(!v.air&&Math.abs(v.speed)<1&&nearest(v,m.flags,p=>p.owner===side&&dist(p,v)<p.r)){

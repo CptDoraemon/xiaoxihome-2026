@@ -1,5 +1,7 @@
-import {rangeSite,rangeCarrier,angle,bearing,dist,clamp,practiceDeck} from './config.js'
-import {ground,altitude,deckHeight} from './elevation.js'
+import {rangeSite,rangeCarrier,practiceDeck} from './training-data.js'
+import {angle,bearing,dist,clamp} from './config.js'
+import {ground,altitude} from './elevation.js'
+import {deckHeight} from './training-data.js'
 import {addVehicle,selectMount} from './vehicles.js'
 import {launch} from './ballistics.js'
 
@@ -54,7 +56,7 @@ export function startSortie(m,id){
     pose(v,X,-780,134,65)
     q.deadline=44
     const b=q.enemy=addVehicle(m,{x:X,y:0,owner:1-a.team},'jet',0,-571)
-    b.targetDrone=true
+    b.targetDrone=b.uncrewed=true;b.wreckLife=5
     moveFighter(b,0)
   }
   Object.assign(a,{x:v.x,y:v.y,z:v.z,pitch:v.pitch,yaw:v.yaw})

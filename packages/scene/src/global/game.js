@@ -99,7 +99,7 @@ export function openGame(api){
   }
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0,autoDeploy=false
-  let training,selection,review,selected,scenario,observer=-1
+  let practiceMode,selection,review,selected,scenario,observer=-1
   const observe=document.createElement('button')
   observe.id='observe';observe.textContent='Spectate';observe.hidden=true
   $('#chart').append(observe)
@@ -158,7 +158,7 @@ export function openGame(api){
     setMode('maps');autoDeploy=false;clear()
     history=null
     arena?.dispose();arena=null
-    m=training=selection=selected=scenario=null
+    m=practiceMode=selection=selected=scenario=null
     $('#setup').replaceChildren()
     $('#menu').hidden=$('#modal').hidden=$('#setup').hidden=true
     $('#maps').hidden=false
@@ -169,16 +169,16 @@ export function openGame(api){
   }
   function practice(next){
     selection=next
-    m=training.start(selection,m?.range?.record)
+    m=practiceMode.start(selection,m)
     $('#setup').hidden=$('#modal').hidden=$('#maps').hidden=true
     $('#refill').hidden=$('#stations').hidden=false
     third=true;acc=0
-    if(m.range.sortie){
+    if(practiceMode.hasBriefing?.(m)){
       clear()
       setMode('briefing')
-      arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},training.terrain)
+      arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},m.field.terrain)
       arena.draw(m,true,false,0)
-      training.briefing(flightReview,m.range.sortie,prefs.label,()=>{
+      practiceMode.briefing(m,flightReview,prefs.label,()=>{
         flightReview.hidden=true;flightReview.replaceChildren()
         begin(true)
       },stations)
@@ -190,16 +190,16 @@ export function openGame(api){
     const returnMode=mode
     setMode('setup');clear()
     $('#modal').hidden=true;$('#setup').hidden=false
-    training.setup($('#setup'),selection,practice,()=>{
+    practiceMode.setup($('#setup'),selection,practice,()=>{
       $('#setup').hidden=true
-      if(returnMode==='review'){reviewFlight();return}
+      if(returnMode==='review'){reviewPractice();return}
       if(returnMode==='briefing'){practice(selection);return}
       previous='play';resume()
     },maps)
   }
-  function reviewFlight(){
+  function reviewPractice(){
     setMode('review');clear()
-    review=training.debrief(flightReview,m.range.sortie,prefs.label,api.reduced?.matches,refill,stations)
+    review=practiceMode.debrief(m,flightReview,prefs.label,api.reduced?.matches,refill,stations)
     review(0)
   }
   function refill(){
@@ -218,8 +218,8 @@ export function openGame(api){
       if(life.signal.aborted||mode!=='loading'||selected!==map)return
       scenario=module
       if(map.practice){
-        training=module
-        practice(training.defaultKit())
+        practiceMode=module.practiceMode
+        practice(practiceMode.defaultKit())
       }else{
         $('#maps').hidden=true
         reset()
@@ -373,9 +373,9 @@ export function openGame(api){
     observer=-1;$('#observer').hidden=true
     film=null;$('#film').hidden=true
     history?.record()
-    arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},scenario.terrain||m.field?.terrain)
+    arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},m.field.terrain)
     arena.setAntialias(prefs.antialias())
-    $('#touch [data-key="KeyB"]').hidden=!training
+    $('#touch [data-key="KeyB"]').hidden=!practiceMode
     $('#touch [data-key="KeyE"]').hidden=!selected.vehicles
     m.traces??=[]
     m.fx??=feedback()
@@ -406,7 +406,7 @@ export function openGame(api){
     $('#takePhoto').hidden=from!=='play'||!m.me.hp
     prefs.show()
     $('#pauseMap').textContent=selected.name.toUpperCase()
-    $('#pauseHelp').textContent=!selected.vehicles?infantryHelp:training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
+    $('#pauseHelp').textContent=!selected.vehicles?infantryHelp:practiceMode?help.replace('Tab Scores','B Change station · T Reset & refill'):help
     $('#pauseHelp').nextElementSibling.hidden=!selected.vehicles
     previous=from;setMode('pause');clear();$('#modal').hidden=false
     $('#resume').focus({preventScroll:true})
@@ -484,7 +484,7 @@ export function openGame(api){
     film+=dt*.88
   }
   function boardView(end){
-    if(m.range){big=true;return}
+    if(practiceMode){big=true;return}
     $('#board').hidden=false
     $('#board h2').textContent=end?(m.winner===2?'Draw':m.winner===team?'Victory':'Defeat'):'Scoreboard'
     $('#board p').textContent='Score '+m.me.score+'　Kills '+m.me.kills+'　Deaths '+m.me.deaths
@@ -528,19 +528,19 @@ export function openGame(api){
     if(k==='Escape'){if(mode==='pause')resume();else pause();return}
     if(mode!=='play')return
     if(k==='KeyP'&&a.hp){enterPhoto();return}
-    if(!training&&a.hp&&(k==='KeyM'||k==='KeyY')){
+    if(!practiceMode&&a.hp&&(k==='KeyM'||k==='KeyY')){
       clear();setMode('tactical');post.open(m,k==='KeyY')
       $('#return').focus({preventScroll:true})
       return
     }
     if(k==='KeyL'){mouse.request(true);return}
     if(k==='KeyV'&&mouse.free(true)){releaseWeapons();return}
-    if(training&&k==='KeyB'){stations();return}
-    if(training&&k==='KeyT'){refill();return}
+    if(practiceMode&&k==='KeyB'){stations();return}
+    if(practiceMode&&k==='KeyT'){refill();return}
     if(!audio)enableAudio()
     keys.add(k)
     if(k==='Tab')boardView(false)
-    if(k==='KeyM'&&training)big=!big
+    if(k==='KeyM'&&practiceMode)big=!big
     if(!a.hp)return
     if(k==='KeyC'&&(a.v||a.drop))third=!third
     if(k==='KeyN'&&a.v?.type==='jet'&&!a.seat)a.v.radar=!a.v.radar
@@ -561,7 +561,7 @@ export function openGame(api){
         releaseWeapons()
       }
       else{
-        const v=nearest(a,m.vehicles,v=>!v.targetDrone&&canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4,12)
+        const v=nearest(a,m.vehicles,v=>canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4,12)
         if(v&&board(a,v,v.seats.includes(null)?v.seats.indexOf(null):0))releaseWeapons()
       }
     }
@@ -581,7 +581,7 @@ export function openGame(api){
     keys.delete(code)
     if(code==='Space')give=0
     if(code==='KeyV')mouse.free(false)
-    if(code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}
+    if(code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(practiceMode)big=false}
   },prefs)
   on(window,'blur',pause)
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
@@ -698,8 +698,9 @@ export function openGame(api){
     while(acc>=tickSeconds){
       scenario.step(m,tickSeconds,input)
       history?.record()
-      if(m.range?.reset){refill();return}
-      if(m.range?.sortie?.result){reviewFlight();return}
+      const state=practiceMode?.state?.(m)
+      if(state==='reset'){refill();return}
+      if(state==='review'){reviewPractice();return}
       acc-=tickSeconds;controls.tap=pendingFlare=false
       input.fire=input.sustain
     }

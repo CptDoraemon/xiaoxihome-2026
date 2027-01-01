@@ -666,5 +666,5 @@ export function terrain(field,viewer){
     setup:(T,scene,ambient,sun,motion)=>{
       reduced=motion
       return station(T,scene,ambient,sun,motion,field,lights)
-    },draw:(...args)=>draw(...args,field,lights,reduced)}
+    },draw:(p,m,camera,view)=>draw(p,m,camera,view,field,lights,reduced)}
 }

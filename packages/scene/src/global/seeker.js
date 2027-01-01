@@ -12,14 +12,14 @@ export function trackAircraft(m,a,dt){
   const fx=Math.sin(a.yaw)*Math.cos(a.pitch),fy=Math.cos(a.yaw)*Math.cos(a.pitch),fz=Math.sin(a.pitch)
   let best,score=-1,keep=false
   for(const v of m.vehicles){
-    if(!v.air||!v.hp||v===a.v||(!v.targetDrone&&(crew(v)==null||crew(v)===a.team)))continue
+    if(!v.air||!v.hp||v===a.v||(!v.uncrewed&&(crew(v)==null||crew(v)===a.team)))continue
     const dx=v.x-pos.x,dy=v.y-pos.y,top=altitude(v)+1.55,dz=top-z
     const d=Math.hypot(dx,dy,dz)
     if(d>(hand?500:550)||!d)continue
     const cos=(fx*dx+fy*dy+fz*dz)/d
     const same=a.tracking===v
     if(same)keep=true
-    if(cos<Math.cos((same?hold:acquire)*Math.PI/180)||blocked(pos,v,m.items,z,top,m.range))continue
+    if(cos<Math.cos((same?hold:acquire)*Math.PI/180)||blocked(pos,v,m.items,z,top,m.field))continue
     if(same){best=v;break}
     if(cos>score){best=v;score=cos}
   }
