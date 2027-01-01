@@ -1,5 +1,6 @@
 import {clamp} from './config.js'
 import {altitude,terrainHeight} from './elevation.js'
+import {mountOf,originOf} from './mounts.js'
 import {obstruction} from './terrain.js'
 
 // Local seat offsets correspond to the six actual places in the RIB.
@@ -9,12 +10,14 @@ export function boatSeat(i){
 export const boatEye=i=>i===1?1.98:i>=4?2.1:1.79
 export function seatPosition(a){
   if(!a.v&&a.lean)return {x:a.x+.5*a.lean*Math.cos(a.yaw),y:a.y-.5*a.lean*Math.sin(a.yaw)}
+  const mount=mountOf(a)
+  if(mount)return originOf(a.v,mount)
   if(a.v?.type!=='boat')return a
   const v=a.v,{x,y}=boatSeat(a.seat),s=Math.sin(v.yaw),c=Math.cos(v.yaw)
   return {x:v.x+x*c+y*s,y:v.y+y*c-x*s}
 }
 export function eye(a){
-  if(a.v?.type==='ifv')return altitude(a)+(a.seat===1?2.49:1.92)
+  if(a.v?.type==='ifv')return altitude(a)+(mountOf(a)?.z??1.92)
   if(a.v?.type==='aa')return altitude(a)+2.42
   if(a.v?.type==='tank')return altitude(a)+(a.seat?3.13:2.138)
   if(a.v?.type==='jeep'&&a.seat===1)return altitude(a)+3.25
@@ -28,7 +31,7 @@ const rounds={
   M4A1:rifle,'QBZ-97':rifle,MP5:smg,'QCW-05':smg,M249:support,'QBB-95':support,
   M24:sniper,'Type 88':sniper,M9:pistol,'QSZ-92':pistol,
   'Suppressed M9':pistol,'Suppressed QSZ-92':pistol,
-  HMG:mounted,GPMG:mounted,Coax:mounted,Minigun:mounted,
+  'Window LMG':mounted,HMG:mounted,GPMG:mounted,Coax:mounted,Minigun:mounted,
   Autocannon:[760,150,.06],Gatling:[850,200,.06],CIWS:[920,200,.06]
 }
 const gravity=9.81,reach=850
@@ -121,7 +124,7 @@ export function traceShot(m,a,line){
   if(m.traces.length>=128)m.traces.shift()
   const {start,point,duration,length,drop,impact,hit,contact}=line
   const trace={start,point,time:m.t,duration:Math.max(.055,duration),length,drop,impact,
-    heavy:!!a.v&&a.seat<2,player:a.human,source:a}
+    heavy:a.v?.type==='ifv'?!a.seat:!!a.v&&a.seat<2,player:a.human,source:a}
   m.traces.push(trace)
   m.fx?.trace(trace,hit?.b,contact,m.field?.surface)
 }

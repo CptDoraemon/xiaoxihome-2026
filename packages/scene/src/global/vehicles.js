@@ -4,10 +4,11 @@ import {kill,leave} from './rules.js'
 import {slide} from './terrain.js'
 import {flyJet,flyHelicopter} from './flight.js'
 import {ground,surface} from './elevation.js'
+import {carrierSeats,mountOf,trainMount} from './mounts.js'
 import {dispense} from './flares.js'
 // Alliance / Horde models, crew, respawn, speed, seat weapons
 export const fleet={
-  ifv:['Lynx IFV','Badger IFV',6,75,12,[[],['Autocannon'],[],[],[],[]]],
+  ifv:['Lynx IFV','Badger IFV',6,75,12,[...carrierSeats.map(s=>[s.weapon]),[],[],[]]],
   tank:['M1A2','Type 98',2,60,15,[['Cannon','Coax'],['HMG']]],
   jeep:['HMMWV','NJ2046',4,30,26,[[],['HMG']]],
   boat:['RIB','RIB',6,30,24,[[],['GPMG']]],
@@ -48,7 +49,9 @@ export function board(a,v,i=v.seats.indexOf(null)){
   v.seats[i]=a
   a.lean=0;a.vault=null;a.burst=false
   Object.assign(a,{v,seat:i,x:v.x,y:v.y,z:v.z,mount:0,firedWeapon:null,reload:0,lock:0,vz:0,tracking:null})
-  if(a.human&&(!i&&(v.type==='jeep'||v.type==='boat')||v.type==='ifv')){a.yaw=v.yaw;a.pitch=0}
+  if(v.type==='ifv'||a.human&&!i&&(v.type==='jeep'||v.type==='boat')){
+    a.yaw=v.yaw+(mountOf(a)?.yaw??0);a.pitch=0
+  }
   if(a.human&&v.air&&!i){
     a.yaw=v.yaw;a.pitch=v.pitch
     v.throttle=clamp(v.speed/fleet[v.type][4],0,1)
@@ -124,7 +127,11 @@ export function drive(m,v,input,dt){
   if(v.air&&a?.human)speed=(jet?flyJet:flyHelicopter)(v,input||{},dt,max)
   else{
     v.yaw+=r*dt*(jet?1:1.7)
-    if(a?.human&&(boat||type==='jeep'||type==='ifv'))a.yaw+=r*dt*1.7
+    if(a?.human&&(boat||type==='jeep'))a.yaw+=r*dt*1.7
+    if(type==='ifv')for(const b of v.seats)if(b?.seat){
+      b.yaw+=r*dt*1.7
+      trainMount(b)
+    }
     v.speed+=clamp(a?max*f-v.speed:-v.speed,-dt*max,dt*max*.7)
     speed=v.speed
     if(v.air){

@@ -10,6 +10,24 @@ const half=Math.PI/2
 
 function burst(p,e,age,close){
   const {x,y,z,r,sea}=e
+  if(e.compact){
+    const fade=1-age/.46
+    if(fade<=0)return
+    if(age<.115){
+      const size=r*(.41+age*3)*(1-age/.115)
+      p.glow(x,y,z+.15,size,size,size,0xffba4c)
+      p.puff(x,y,z+.1,size*1.6,2+fade,size*1.6,fire)
+    }
+    for(let i=0;i<(close?6:3);i++){
+      const phase=i*2.4+e.time,reach=age*(1+hash(i)*4)
+      const a=x+Math.cos(phase)*reach,b=y+Math.sin(phase)*reach
+      const h=z+.09+age*(.72+hash(i+55)*2.9)
+      const radius=(.18+age*1.64)*fade**.4
+      p.puff(a,b,h,radius,.44*fade,radius,sea?mist:dust)
+      if(close&&age<.19)p.glow(a,b,h,.075,.075,.09,amber)
+    }
+    return
+  }
   const base=sea?0:ground(x,y),u=age/(sea?2.3:4.4)
   const low=z-base<r
   if(!sea&&age<.52){

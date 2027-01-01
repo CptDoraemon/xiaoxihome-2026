@@ -52,7 +52,7 @@ export const streets=[
 ].map(path=>path.map(point))
 const upper=[[-132,19],[-112,27],[-93,27],[-77,34],[-60,38],[-48,40],[-23,40],[-8,34],[1,34],[16,40],[48,40],[60,38],[77,34],[93,27],[112,27],[132,19]]
 export const roads=[upper,upper.map(([x,y])=>[-x,-y]).reverse()].map(path=>path.map(point))
-export const summit={name:'Sunset Steps',x:X+12,y:81,z:31.6,yaw:250*Math.PI/180,pitch:-.17,roll:0,fov:47}
+export const summit={name:'Sunset Steps',x:X+12,y:81,z:31.6,yaw:250*Math.PI/180,pitch:-.17,roll:0,fov:47,minHorizontalFov:75}
 export const cameras=[summit,...[
  ['Chapel',12,59,24,-10,70],['Market',-13,10,15,0,0],['Ferry',-1,-58,6.5,14,-76],
  ['Flower Lane',-43,-3,11.58,-43,22],['Court',-75,-12,13,-86,-8],['Loft',96,16,13,86,8],['Hillside',-55,41,18,-20,40]

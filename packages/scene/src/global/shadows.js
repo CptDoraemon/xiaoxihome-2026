@@ -1,6 +1,6 @@
 // A local sun pass uses the existing instanced models. Nothing changes the
 // shared renderer's shadowMap, lights or materials outside the match.
-export function daylight(T,renderer,scene,sun){
+export function daylight(T,renderer,scene,sun,finish){
   if(!renderer.capabilities?.isWebGL2)return null
   const size=renderer.domElement.width<900?1024:1536
   const map=new T.WebGLRenderTarget(size,size,{
@@ -34,7 +34,7 @@ export function daylight(T,renderer,scene,sun){
       vec2 a=fract(texel),k=vec2(1./res,0.);
       vec4 z=vec4(texture2D(sunDepth,base).r,texture2D(sunDepth,base+k.xy).r,
                   texture2D(sunDepth,base+k.yx).r,texture2D(sunDepth,base+k.xx).r);
-      vec4 blocked=step(z,vec4(uv.z-.00026));
+      vec4 blocked=step(z,vec4(uv.z-${finish?.bias??.00026}));
       float shade=mix(mix(blocked.x,blocked.y,a.x),mix(blocked.z,blocked.w,a.x),a.y);
       return 1.-.49*shade*(1.-smoothstep(.76,1.,border));
     }\n`
@@ -42,7 +42,7 @@ export function daylight(T,renderer,scene,sun){
     Object.assign(shader.uniforms,uniforms)
     shader.uniforms.coverTime=sea.time
     shader.uniforms.coverTile={value:sea.tile}
-    const varying='varying vec2 cloudPosition;\n'
+    const varying='varying vec2 cloudPosition;\n'+(finish?.grain?'varying vec3 stonePosition;\n':'')
     shader.vertexShader=vertex+varying+shader.vertexShader.replace('#include <project_vertex>',`
       #include <project_vertex>
       #ifdef USE_INSTANCING
@@ -52,11 +52,22 @@ export function daylight(T,renderer,scene,sun){
       #endif
       inSun=sunMatrix*site;
       cloudPosition=vec2(site.x,-site.z)*.005;
+      ${finish?.grain?'stonePosition=site.xyz;':''}
     `)
     shader.fragmentShader=fragment+varying+'uniform sampler2D coverTile; uniform float coverTime;\n'+
       shader.fragmentShader.replace('#include <opaque_fragment>',`
         float cover=texture2D(coverTile,(cloudPosition+vec2(coverTime*.011,67.))/256.).r;
-        outgoingLight*=sunVisibility()*(1.-.19*smoothstep(.48,.93,cover));
+        float lightFactor=sunVisibility();
+        outgoingLight*=lightFactor*(1.-.19*smoothstep(.48,.93,cover));
+        ${finish?.grain?`
+          // Coarse mineral mottling and fine, mip-filtered plaster grain.
+          vec2 plane=stonePosition.xz+stonePosition.y*vec2(.67,-.78);
+          float grain=texture2D(coverTile,plane*.43).r-.5;
+          float patina=texture2D(coverTile,plane*.026).r-.5;
+          outgoingLight*=1.+${finish.grain}*(grain+.42*patina);
+          outgoingLight*=mix(vec3(.88,.92,1.16),vec3(1.),lightFactor);
+        `:''}
+
         #include <opaque_fragment>
       `)
   }

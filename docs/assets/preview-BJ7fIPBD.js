@@ -1,1 +1,0 @@
-import{init as e}from"./standard-BRMFYUV7.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

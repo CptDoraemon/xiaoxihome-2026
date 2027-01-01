@@ -5,9 +5,9 @@
 <title>Lemon Bay · Field review</title>
 <style>
 body{margin:0;background:#142639;color:white;font:14px system-ui}canvas{display:block}
-nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 @media(max-height:500px){nav{justify-content:start;overflow:auto;flex-wrap:nowrap;white-space:nowrap}a{font-size:12px}}
-a{background:#102035ea;padding:8px 12px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
+a{background:#102035ea;padding:8px 9px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
 </style>
 <nav><a href="global-review.html">Play ↗</a></nav>
 <script type="module">
@@ -27,7 +27,9 @@ document.body.insertBefore(overlay,document.querySelector('nav'))
 const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
 const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
   {name:'West',x:X-145,y:-1,z:9.6,yaw:Math.PI/2,pitch:0,roll:0,fov:72},
-  {name:'IFV',x:X-123,y:13,z:12,yaw:-.95,pitch:-.24,roll:0,fov:62}]
+  {name:'IFV',x:X-123,y:13,z:11.9,yaw:-.9828,pitch:-.21,roll:0,fov:36},
+  {name:'Ramp',x:X-141,y:13,z:12.1,yaw:.9828,pitch:-.238,roll:0,fov:36},
+  {name:'Turret',x:X+125,y:13,z:12.9,yaw:.86,pitch:-.31,roll:0,fov:39}]
 const links=views.map(cam=>{
   const a=document.createElement('a')
   a.href='#'+cam.name;a.textContent=cam.name;document.querySelector('nav').append(a)

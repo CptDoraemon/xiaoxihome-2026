@@ -1,6 +1,7 @@
 import {feedback} from './feedback.js'
 import {soundscape} from './soundscape.js'
 import css from './game.css?raw'
+import {trainMount} from './mounts.js'
 import {mapSelect} from './map-select.js'
 import {rules,kit,classes,clamp,nearest} from './config.js'
 import {available,canDeploy,redeploy,kill} from './rules.js'
@@ -316,6 +317,8 @@ export function openGame(api){
     $('#menu footer span').textContent=!selected.vehicles?infantryHelp:['jet','gunship','lift'].includes(ride)?flightHelp:help
     $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · LMB / Space fire · RMB zoom':
       ['lift','gunship'].includes(ride)?'W / S climb / descend · ↑ Forward · ↓ Reverse · ← / → Strafe':
+      choice?.type==='ifv'&&choice.seat===0?'WASD drive · Mouse aim · LMB cannon · E exit':
+      choice?.type==='ifv'&&choice.seat<3?'Window LMG · Aim within your side arc · E exit':
       choice?.seat===0?'WASD to drive · E to exit':
       ride==='gunner'||choice?.seat===1?'Cover the advance · LMB / Space to fire':
       choice?.type?'Your seat is reserved · E to exit':
@@ -631,6 +634,7 @@ export function openGame(api){
     if(mode!=='play'||m.me.dead||m.me.v?.air&&!m.me.seat)return
     const s=prefs.sensitivity(arena?.zoom||0),a=m.me
     a.yaw+=e.movementX*s;a.pitch=clamp(a.pitch-e.movementY*s,-1.38,1.38)
+    if(a.v)trainMount(a)
   }
   on(screen,'pointermove',e=>{
     if(mode==='photo'&&e.pointerId===orbit?.id){
@@ -692,6 +696,7 @@ export function openGame(api){
         touchBar.dataset.station=station
         touchBar.classList.toggle('pilot',pilot)
         const slots=guns(a)
+        touchBar.classList.toggle('mounted',!!slots?.length&&!pilot)
         touchBar.querySelector('[data-key="seat"]').hidden=!(a.v?.seats.length>1)
         touchBar.querySelector('[data-key="KeyC"]').hidden=!a.v&&!a.drop
         touchBar.querySelector('[data-key="switch"]').hidden=slots?.length<2||!!a.drop

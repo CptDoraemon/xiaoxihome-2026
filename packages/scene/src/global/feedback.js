@@ -85,11 +85,11 @@ export function feedback(){
     if(!a.v&&a.slot<2)push(events,{kind:'case',...p,yaw:a.yaw,time,end:time+.54,own:a.human},208)
     if(name==='Cannon')push(events,{...p,kind:'dust',time,r:3,end:time+.65},208)
   }
-  function blast(p,r,time,secondary=false){
+  function blast(p,r,time,secondary=false,compact=false){
     const sea=p.z<1.5&&water(p.x,p.y,p.z)
     const size=clamp(r,2.5,12)
-    push(events,{kind:'blast',x:p.x,y:p.y,z:p.z,r:size,time,end:time+(sea?2.3:4.4),sea,secondary},208)
-    sound(sea?'splash':'blast',p,time)
+    push(events,{kind:'blast',x:p.x,y:p.y,z:p.z,r:size,time,end:time+(compact?.46:sea?2.3:4.4),sea,secondary,compact},208)
+    sound(compact?'shellPop':sea?'splash':'blast',p,time)
   }
   function wreck(v,time,cause){
     condition.delete(v)

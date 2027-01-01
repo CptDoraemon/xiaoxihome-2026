@@ -109,7 +109,7 @@ function strategy(m){
 }
 function plan(m,a,flag,order,input){
   const field=m.field
-  if(a.v)return field.motor.plan(a)
+  if(a.v)return field.motor.plan(a,input)
   let goal=order||flag
   if(!order){
     const d=dist(a,flag)

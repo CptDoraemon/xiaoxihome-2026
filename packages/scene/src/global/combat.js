@@ -9,6 +9,7 @@ import {altitude,surface,terrainHeight} from './elevation.js'
 import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
 import {intercepted} from './flares.js'
+import {mountOf,trainMount} from './mounts.js'
 import {gunContact} from './air-systems.js'
 
 export {eye}
@@ -32,6 +33,23 @@ function armor(m,v,a,w){
     if(a.human&&m.report&&v!==a.v)m.report.destroyed++
     destroy(m,v,a,w)
   }
+}
+// Burst only on a physical impact. Start on the incoming face of a wall so
+// its collider screens the far side without also screening the near side.
+function burst(m,a,line,{radius,damage}){
+  if(!line.impact||line.contact.kind==='smoke'||m.field?.atBase?.(a))return
+  const {point,start,hit}=line
+  const back=Math.min(1,.05/Math.max(.01,line.length))
+  const p={x:point.x+(start.x-point.x)*back,y:point.y+(start.y-point.y)*back,
+    z:point.z+(start.z-point.z)*back+.06}
+  for(const b of m.units){
+    if(!b.hp||b.v||b===hit?.b||b.team===a.team)continue
+    const distance=Math.hypot(p.x-b.x,p.y-b.y,p.z-altitude(b)-.65)
+    if(distance>=radius||blocked(p,b,[],p.z,eye(b),m.field))continue
+    hurt(m,b,a,damage*(1-distance/radius),false,p)
+  }
+  m.fx?.blast(p,radius,m.t,false,true)
+  if(!m.fx)m.items.push({...p,kind:'flash',r:radius,end:m.t+.16})
 }
 function blast(m,p,contact=p){
   const {a,kind}=p
@@ -105,6 +123,8 @@ export function reload(m,a){
   }
 }
 export function act(m,a,input,dt){
+  const station=mountOf(a)
+  if(station)trainMount(a)
   const w=a.ammo[a.slot],mounted=guns(a),name=weapon(a)
   if(a.rescuing&&(name!=='Defibrillator'||a.v||a.drop||a.vault||a.reload))a.rescuing=null
   const pistol=a.human&&!mounted&&a.slot===1
@@ -150,7 +170,7 @@ export function act(m,a,input,dt){
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
   if(mounted&&!ciws&&!(name in a.v.ammo)){
     // Compute passive cooling on demand, including time spent unselected.
-    timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+(a.v.type==='ifv'?.084:.055)
+    timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+(station?.heat??.055)
     timer.updated=m.t
     if(timer.heat>=1){timer.next=m.t+2.5;return}
   }
@@ -229,7 +249,7 @@ export function act(m,a,input,dt){
     }
     return
   }
-  const g=a.v?.type==='ifv'?[name,30,18,45,140,400]:mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
+  const g=station?.gun??(mounted?[name,35,20,100,350,ciws?1200:700]:w.gun)
   if(pistol)w.ready=m.t+pistolCycle
   else timer.next=m.t+60/g[5]
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
@@ -241,6 +261,7 @@ export function act(m,a,input,dt){
   }
   if(!line)return
   traceShot(m,a,line)
+  if(station?.splash)burst(m,a,line,station.splash)
   if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o)
   const hit=line.hit
   if(!hit)return

@@ -12,7 +12,7 @@ const rounds={
   rifle:[.4,114,13,.87],smg:[.28,161,19,.91],
   support:[.49,94,11,.84],sniper:[.82,74,8,.73],heavy:[.53,87,10,.9],
   cannon:[1.19,53,5.7,.63],launch:[.77,68,6,.4],blast:[1.56,43,3.6,.42],
-  splash:[1.27,59,3.9,.31]
+  splash:[1.27,59,3.9,.31],shellPop:[.28,68,18,.34]
 }
 // The mechanical layer stays close and distinct even with a suppressor.
 // Bake it into each sample so rapid taps still use just one voice per shot.
@@ -43,7 +43,7 @@ for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down
 const variants={
   'MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
-  Gatling:'heavy',HMG:'heavy',Autocannon:'heavy',Minigun:'heavy',GPMG:'heavy',Coax:'heavy',CIWS:'heavy',
+  'Window LMG':'support',Gatling:'heavy',HMG:'heavy',Autocannon:'heavy',Minigun:'heavy',GPMG:'heavy',Coax:'heavy',CIWS:'heavy',
   'M203':'launch','35mm':'launch',SRAW:'launch','PF-98':'launch',AAM:'launch',SAM:'launch',
   'QW-2':'launch','FIM-92':'launch',Rockets:'launch',TOW:'launch'
 }

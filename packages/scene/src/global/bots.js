@@ -3,6 +3,7 @@ import {blocked} from './terrain.js'
 import {guns} from './vehicles.js'
 import {eye,reload} from './combat.js'
 import {altitude} from './elevation.js'
+import {mountOf,covers,originOf} from './mounts.js'
 import {commandFor} from './squads.js'
 import {advanceOnFoot} from './navigation.js'
 
@@ -22,7 +23,7 @@ export function perceive(m,a){
 }
 
 export function chooseTarget(m,a,range){
-  const ai=m.field?.ai
+  const ai=m.field?.ai,mount=mountOf(a),origin=mount?originOf(a.v,mount):a
   let target,score=Infinity
   for(const b of m.units){
     if(!b.hp||b.team===a.team||b.v&&b.v.seats.find(Boolean)!==b)continue
@@ -30,8 +31,9 @@ export function chooseTarget(m,a,range){
     const d=dist(a,b)
     if(d>range&&b.mark<m.t&&!(b.v?.mark>m.t))continue
     if(a.v?.type==='aa'&&!b.v?.air||ai?.allowTarget&&!ai.allowTarget(m,a,b))continue
-    const value=d*(b.v&&(a.role===1||a.v?.type==='gunship'||a.v?.type==='ifv')?.45:1)
-    if(value>=score||d>(ai?.vision??Infinity)||blocked(a,b,m.items,undefined,undefined,m.field))continue
+    if(mount&&(!covers(a,b,mount)||b.v&&!mount.splash))continue
+    const value=d*(b.v&&(a.role===1||a.v?.type==='gunship'||mount?.splash)?.45:1)
+    if(value>=score||d>(ai?.vision??Infinity)||blocked(origin,b,m.items,mount?eye(a):undefined,undefined,m.field))continue
     target=b;score=value
   }
   return target
@@ -70,7 +72,8 @@ export function think(m,a){
 }
 
 export function engage(m,a,b,input){
-  const d=dist(a,b),mounted=guns(a)
+  const station=mountOf(a),origin=station?originOf(a.v,station):a
+  const d=dist(origin,b),mounted=guns(a)
   let lock=false
   if(mounted){
     if(a.v.type==='jet')a.mount=b.v?.air&&a.v.ammo.AAM?1:d<45&&a.v.ammo.Bomb?2:0
@@ -93,8 +96,8 @@ export function engage(m,a,b,input){
   }
   const hit=lock||m.random()<a.chance*clamp(50/d,.5,3)*(a.suppressed>m.t?.6:1)
   const miss=hit?0:(m.random()<.5?-1:1)*(b.v?5:1.2)
-  a.yaw=bearing(a,b)+Math.atan2(miss,d)
+  a.yaw=bearing(origin,b)+Math.atan2(miss,d)
   a.pitch=Math.atan2(altitude(b)+(b.v?1.1:.9)-eye(a),d)
-  input.fire=m.t>=a.react
+  input.fire=m.t>=a.react&&(!station||a.pitch>=station.min&&a.pitch<=station.max)
   return input
 }

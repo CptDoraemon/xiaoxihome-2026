@@ -24,7 +24,7 @@
 
 `lemon-bay.js` 注册地图数据并调用共享的 `townMatch` 与 `townStep`。`lemon-data.js` 和 `lemon-layout.js` 提供布点、路网、地块和地形。`lemon-village.js` 和 `lemon-art.js` 绘制村镇、海岸和战术底图，声明环境声位置。地图不单独实现武器、Bot、计分、车辆控制或重生循环。训练场与其他地图不放置步战车。
 
-运行 `node packages/scene/check-lemon.mjs` 检查部署、步行、装甲与首波下车。运行 `node packages/scene/lemon-rounds.mjs 20` 模拟 40 局，每对交换装备和处理顺序。用 `--details` 查看每局结果。隔离构建时，`check-global.mjs --built` 的 `GLOBAL_BUILD` 可以指定相对于 `packages/scene` 的产物目录。
+运行 `node packages/scene/check-lemon.mjs` 检查部署、步行、装甲与首波下车。`node packages/scene/check-carrier.mjs` 验证 `mounts.js` 中驾驶与炮塔独立、左右窗的射界与弹道原点，以及机炮的近距离溅射、遮挡与友军保护。运行 `node packages/scene/lemon-rounds.mjs 20` 模拟 40 局，每对交换装备和处理顺序。用 `--details` 查看每局结果。隔离构建时，`check-global.mjs --built` 的 `GLOBAL_BUILD` 可以指定相对于 `packages/scene` 的产物目录。
 
 ### 接入征服地图
 

@@ -20,29 +20,63 @@ function paving(T){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=512
   const c=canvas.getContext('2d')
-  c.fillStyle='#fffcf1';c.fillRect(0,0,512,512)
+  c.fillStyle='#eae6de';c.fillRect(0,0,512,512)
   for(let i=0;i<12;i++)for(let j=-1;j<=8;j++){
     const x=j*64+(i%2)*32,y=i*512/12,v=182+Math.round(30*Math.sin(i*8+(j+8)%8))
     c.fillStyle='rgb('+v+','+v+','+v+')'
     c.beginPath();c.roundRect(x+1,y+1,62,40.6,[6,3,5,4]);c.fill()
+    c.lineWidth=1.85;c.strokeStyle='#64564844';c.stroke()
+    c.beginPath();c.moveTo(x+6,y+2.4);c.lineTo(x+56,y+2.4)
+    c.strokeStyle='#fff5db80';c.stroke()
+    for(let k=0;k<21;k++){
+      const q=i*89+((j+8)%8)*821+k*17
+      c.fillStyle=k%3?'#88785e25':'#fff3ec55'
+      c.fillRect(x+30+26*Math.sin(q*.9),y+20+16*Math.cos(q*1.54),1.5+k%3,1.3)
+    }
   }
   const map=new T.CanvasTexture(canvas)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.anisotropy=4
   return map
 }
-function tint(x,y){
+// A single terrain overlay follows the same road survey as vehicle steering.
+function roadPaint(T){
+  if(typeof document==='undefined')return
+  const canvas=document.createElement('canvas')
+  canvas.width=1920;canvas.height=1200
+  const c=canvas.getContext('2d')
+  c.translate(960,600);c.scale(6,-6)
+  c.fillStyle='#ffffff';c.fillRect(-160,-100,320,200)
+  c.lineJoin='round';c.lineCap='round'
   for(const path of roads){
-    if(Math.abs(y-path[0].y)>27)continue
-    for(let i=1;i<path.length;i++){
-      const a=path[i-1],b=path[i]
-      if(x+X<a.x||x+X>b.x)continue
-      const delta=Math.abs(y-a.y-(b.y-a.y)*(x+X-a.x)/(b.x-a.x))
-      if(delta<4.2)return delta>3.85?0xffd38e:0x817986
+    const route=new Path2D()
+    for(const p of path)route.lineTo(p.x-X,p.y)
+    function line(w,color){
+      c.lineWidth=w;c.strokeStyle=color;c.stroke(route)
+    }
+    line(8.78,'#9d918b')
+    line(8.44,'#ffdfa2')
+    line(8,'#908f9f')
+    line(6.6,'#878693')
+    line(5.93,'#908f9f')
+    line(2.37,'#858692')
+    line(1.69,'#908f9f')
+    c.setLineDash([1.56,2.71]);line(.179,'#efdfad');c.setLineDash([])
+    for(const p of [path[4],path.at(-5)]){
+      c.save();c.translate(p.x-X,p.y)
+      for(const s of [-1,1]){
+        c.fillStyle='#ffe6b5'
+        for(let j=-3;j<=3;j++)c.fillRect(j*.68,s*3.05-.63,.37,1.26)
+      }
+      c.restore()
     }
   }
-  return y>75?0xa29ca7:0xe8d2bd
+  const map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  return map
 }
+const tint=(x,y)=>y>75?0xa29ca7:0xe8d2bd
 function setup(T,scene,ambient,sun,reduced,context){
   scene.fog.color.setHex(0xffc7b4);scene.fog.density=.0032
   sun.color.setHex(0xffae79);sun.intensity=2.25
@@ -51,7 +85,7 @@ function setup(T,scene,ambient,sun,reduced,context){
   scene.add(group)
   const disposeDomes=cupolas(T,group)
   const disposeLand=coastalGround(T,scene,context,{view:{x:X,y:0,halfWidth:160,halfLength:100},
-    floor,land,boxes:parcels,tint,texture:paving})
+    floor,land,boxes:parcels,tint,texture:paving,overlay:roadPaint})
   // Painted route signs use one texture atlas and one draw call.
   const disposeSigns=signs(T,group)
   return {dispose(){disposeDomes();disposeLand();disposeSigns?.();scene.remove(group)}}
@@ -87,7 +121,7 @@ function signs(T,group){
   group.add(new T.Mesh(g,mat))
   return ()=>{map.dispose();g.dispose();mat.dispose()}
 }
-export const terrain={build,setup,customGround:true,actorRange:124,flagScale:.5,sun:[-700,438,-266],
+export const terrain={build,setup,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
   skyFragment:sunsetSea(278,3),visibility:(T,scene)=>occlusion(T,scene,parcels,
     o=>o.kind==='house'?[o.z,o.top-.3]:null)}
 

@@ -226,6 +226,8 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
  #coords{text-align:right;font-size:12px}
 }
 #touch{position:absolute;inset:auto 12px 110px auto;max-width:52%;text-align:right}
+#touch.mounted{bottom:162px}
+@media(max-height:510px){#touch.mounted{top:50px;bottom:auto;max-width:25%}#touch.mounted button{padding:7px}}
 #touch button{background:#0d2b3ab8;margin:2px;padding:10px}
 #touch.pilot{display:grid;grid-template-columns:1fr 1fr;gap:4px;top:12px;bottom:auto;width:clamp(132px,22vw,194px)}
 #touch.pilot button{margin:0;font-size:12px;padding:8px 3px;min-height:37px}

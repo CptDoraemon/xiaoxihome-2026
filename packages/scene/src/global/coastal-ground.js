@@ -1,6 +1,6 @@
 // Shared sampled ground with baked contact shade and a single repeating
 // detail texture. Edges close vertically down to sea level.
-export function coastalGround(T,scene,{day,sea},{view,land,floor,boxes,tint,texture}){
+export function coastalGround(T,scene,{day,sea},{view,land,floor,boxes,tint,texture,overlay}){
   const {x,y,halfWidth:w,halfLength:h}=view,nx=2*w+1,ny=2*h+1,n=nx*ny
   const shade=new Float32Array(n).fill(1)
   for(const b of boxes){
@@ -45,9 +45,20 @@ export function coastalGround(T,scene,{day,sea},{view,land,floor,boxes,tint,text
   g.setIndex(faces);g.computeVertexNormals()
   const map=texture?.(T)??null
   const mat=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide})
-  if(day)mat.onBeforeCompile=shader=>day.receive(shader,sea)
+  const markings=overlay?.(T)
+  if(day||markings)mat.onBeforeCompile=shader=>{
+    day?.receive(shader,sea)
+    if(!markings)return
+    shader.uniforms.groundScale={value:new T.Vector2(1/(2*w),-1/(2*h))}
+    shader.uniforms.groundPaint={value:markings}
+    const varying='varying vec2 paintUV;\n'
+    shader.vertexShader=varying+'uniform vec2 groundScale;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n paintUV=position.xz*groundScale+.5;')
+    shader.fragmentShader=varying+'uniform sampler2D groundPaint;\n'+shader.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n diffuseColor.rgb*=texture2D(groundPaint,paintUV).rgb;')
+  }
   const mesh=new T.Mesh(g,mat)
   mesh.position.set(x,0,-y)
   scene.add(mesh)
-  return ()=>{scene.remove(mesh);map?.dispose();mat.dispose();g.dispose()}
+  return ()=>{scene.remove(mesh);map?.dispose();markings?.dispose();mat.dispose();g.dispose()}
 }

@@ -20,6 +20,15 @@ for(const {kind} of f.ambience(summit)){
   const audio=waveform(kind)
   assert(audio.every(Number.isFinite)&&audio.some(s=>Math.abs(s)>.01))
 }
+// Exercise every static mesh including unvisited scenery and ferry fittings.
+const geometryCounts={}
+f.terrain.build(new Proxy({}, {get(o,key){
+  return o[key]??((...args)=>{
+    assert(args.every(Number.isFinite),'Invalid '+key+' transform')
+    geometryCounts[key]=(geometryCounts[key]??0)+1
+  })
+}}))
+assert(geometryCounts.box>0&&geometryCounts.tube>0)
 assert.equal(m.units.length,64)
 assert.equal(m.vehicles.length,4)
 assert.deepEqual(m.flags.map(p=>p.floor),[8,20,10,2,8])
@@ -125,11 +134,11 @@ for(const team of [0,1])for(const role of [0,1,2,3]){
 for(const team of [0,1])for(const option of deployments[team].slice(1)){
   const r=start({team,ride:option.id,role:1}),a=r.me,v=a.v
   assert(v&&v.model===team&&v.line===option.line&&a.seat===option.seat)
-  assert.equal(weapon(a),a.seat===1?'Autocannon':'')
+  assert.equal(weapon(a),['Autocannon','Window LMG','Window LMG'][a.seat]??'')
   assert(v.seats.every(Boolean))
   assert(!r.field.inside({...a,...a.v.pad,x:C.x,y:C.y},C))
   assert(!board(r.units[(1-team)*32],v,0))
-  if(a.seat===1){
+  if(a.seat<3){
     for(let i=0;i<600;i++){
       r.t+=dt;act(r,a,{fire:true},dt)
       if(mountState(a).heat>=1)break
@@ -176,8 +185,8 @@ for(const team of [0,1])for(const option of deployments[team].slice(1)){
 {
   const r=start({ride:'0-0'}),v=r.me.v
   Object.assign(v,v.path[4])
-  for(const a of v.seats.slice(2))r.field.motor.plan(a)
-  assert(v.dropped&&v.seats.slice(2).every(a=>!a))
+  for(const a of v.seats.slice(3))r.field.motor.plan(a)
+  assert(v.dropped&&v.seats.slice(3).every(a=>!a))
   const b=r.vehicles[2]
   const home={...v.path[2]}
   Object.assign(v,home,{yaw:Math.PI/2,y:home.y+1.85})
@@ -201,7 +210,7 @@ for(const team of [0,1])for(const option of deployments[team].slice(1)){
   }
   assert.equal(arrival.filter(Boolean).length,4)
   assert(Math.max(...arrival)-Math.min(...arrival)<=1.5)
-  for(const v of r.vehicles)assert(v.seats.slice(2).every(a=>!a))
+  for(const v of r.vehicles)assert(v.seats.slice(3).every(a=>!a))
   console.log('AI dismount seconds',arrival.map(t=>t.toFixed(2)))
 }
 console.log('Lemon Bay · objectives, kits, IFV seats, repairs, armor, heat, destruction, recovery and respawns passed')

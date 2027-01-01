@@ -387,7 +387,7 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       parts.pose(v,pitch,roll,0,base)
       const ride=reduced?null:v.ride
       if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride)
-      else if(v.type==='ifv')carrierModel(parts,v,color,stripe,near)
+      else if(v.type==='ifv')carrierModel(parts,v,color,stripe,near,pitch,roll,ride,t,reduced)
       else{
         if(v.type==='jeep')wheels(parts,v,near,pitch,roll,t)
         if(ride)parts.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>ground(parts,parts,v,color,stripe,near,t))

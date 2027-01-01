@@ -1,20 +1,23 @@
 import {angle,bearing,clamp,dist,segment} from './config.js'
 import {board,crew,addVehicle,resetVehicle} from './vehicles.js'
 import {leave} from './rules.js'
+import {stations} from './mounts.js'
 import {ground} from './elevation.js'
 
 // Roads are ordered west-to-east centrelines. Reverse the route at the
 // opposite depot, so offsets, arrival checks and bot steering are local.
 export function rideOptions(lines){
   return [{id:'foot',label:'On foot'},...lines.flatMap(({name,type,route},line)=>
-    ['Drive','Gunner','Ride'].map((label,seat)=>({id:line+'-'+seat,label:label+' · '+name,type,line,route,seat})))]
+    [...stations[type].map(s=>s.label),'Ride'].map((label,seat)=>({
+      id:line+'-'+seat,label:label+' · '+name,type,line,route,seat,passenger:seat===stations[type].length
+    })))]
 }
 
 export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
   const field=m.field
   function reset(v){
     v.departAt=m.t?m.t+5:release
-    v.dropped=false;v.stopUntil=0
+    v.dropped=false;v.stopUntil=0;v.parkedAt=null
   }
   for(const side of [0,1])for(const [line,{path,type,route}] of lines.entries()){
     const way=side?path.slice().reverse():path,base=bases[side]
@@ -82,7 +85,7 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
     if(o.line==null)return
     const v=m.vehicles.find(v=>v.model===a.team&&v.line===o.line&&v.hp&&dist(v,v.pad)<3&&!v.dropped)
     if(!v)return
-    const slot=v.seats.findIndex((b,i)=>!b&&(o.seat===i||o.seat>=2&&i>=2))
+    const slot=v.seats.findIndex((b,i)=>!b&&(o.seat===i||o.passenger&&i>=o.seat))
     if(slot>=0)return {v,slot}
   }
   field.redeploymentOptions=site=>site?.hq?options.filter(o=>o.line==null||waiting(m.me,o)):null
@@ -93,7 +96,7 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
   // Keep spare positions available briefly for a respawning player.
   function reinforce(a){
     const v=m.vehicles.find(b=>b.model===a.team&&b.hp&&!b.dropped&&dist(b,b.pad)<3&&
-      (!b.seats[0]||!b.seats[1])&&lines[b.line].squads.includes(a.squad))
+      stations[b.type].some((_,i)=>!b.seats[i])&&lines[b.line].squads.includes(a.squad))
     if(!v||!field.deploy(a,bases[a.team]))return false
     if(!v.seats[0])v.departAt=Math.max(v.departAt,m.t+4)
     return board(a,v)
@@ -101,7 +104,7 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
   function prepare(){
     for(const v of m.vehicles)if(v.hp){
       if(!v.seats[0]){
-        const substitute=v.seats.find(b=>b&&!b.human&&b.seat>1)??(!v.dropped&&!v.seats[1]?.human&&v.seats[1])
+        const substitute=v.seats.find(b=>b&&!b.human&&b.seat>=stations[v.type].length)??v.seats.find(b=>b&&!b.human)
         if(substitute)board(substitute,v,0)
       }
       if(v.dropped||dist(v,v.pad)>3||v.departAt>m.t+1&&m.t>release)continue
@@ -113,10 +116,19 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
       }
     }
   }
-  function plan(a){
+  function plan(a,input={}){
     const v=a.v
-    if(a.seat===1)return a.target?undefined:{}
-    if(a.seat>1){
+    if(a.seat&&a.seat<stations[v.type].length){
+      // At a long AI halt, send one idle gunner to the squad on foot.
+      // Keep the window facing the objective manned and leave player crews alone.
+      if(v.parkedAt!=null&&m.t-v.parkedAt>6&&!v.seats.some(b=>b?.human)&&!a.target&&
+        m.t-a.fired>6&&v.seats[1]&&v.seats[2]){
+        const goal=m.flags.find(p=>p.id===v.route)
+        if(goal&&Math.sin(bearing(v,goal)-v.yaw)*(a.seat===1?-1:1)<0)exit(a)
+      }
+      return a.target?undefined:{}
+    }
+    if(a.seat){
       if(v.seats[0]?.human&&Math.abs(v.speed)<3&&project(v).i>=drop&&dist(v,v.pad)>50)v.dropped=true
       if(v.dropped)exit(a)
       return {}
@@ -125,14 +137,22 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
     if(!v.dropped&&(p.i>drop||dist(v,at)<5||v.stuck>1.4)){
       v.dropped=true;v.stopUntil=m.t+2
     }
-    if(m.t<v.departAt||m.t<v.stopUntil)return {}
+    if(m.t<v.departAt)return {}
+    if(m.t<v.stopUntil)return a.target?undefined:{}
     // Hold near a junction, leaving room for opposing fire and dismounts.
     const stop=drop+3
-    if(p.i>stop||dist(v,v.path[stop])<6||v.stuck>2)return {}
+    if(p.i>stop||dist(v,v.path[stop])<6||v.stuck>2){
+      v.parkedAt??=m.t
+      return a.target?undefined:{}
+    }
+    v.parkedAt=null
     const goal=v.path[Math.min(stop,p.i+Number(dist(v,v.path[p.i])<6))]
     const turn=angle(bearing(v,goal)-v.yaw)
-    a.yaw=v.yaw
-    return {f:Math.abs(turn)>.75?.23:v.dropped?.47:.75,r:clamp(turn*2.7/1.7,-1,1)}
+    if(!a.target){a.yaw=v.yaw;a.pitch=0}
+    input.f=Math.abs(turn)>.75?.23:v.dropped?.47:.75
+    input.r=clamp(turn*2.7/1.7,-1,1)
+    // A target can change the turret aim without replacing the wheel inputs.
+    if(!a.target)return input
   }
   return {reset,constrain,access,exit,plan,recover,padBlocked,prepare,reinforce}
 }

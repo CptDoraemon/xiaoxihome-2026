@@ -38,7 +38,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   sun.position.set(...(terrain.sun??[-620,690,370]))
   const ambient=new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76)
   scene.add(sun,ambient)
-  const day=daylight(T,renderer,scene,sun)
+  const day=daylight(T,renderer,scene,sun,terrain.finish)
   const sea=pacific(T,scene,day,terrain),geo=geometry(T,scene,sea,day)
   let output,profile
   function setAntialias(value){
@@ -83,6 +83,10 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     camera.aspect=renderer.domElement.width/renderer.domElement.height
     sprint=observer||reduced?.matches||v?0:sprint+(Number(!!me.burst)-sprint)*(1-Math.exp(-12*dt))
     camera.fov=view.fov+4*sprint*(1-zoom)
+    if(observer?.minHorizontalFov){
+      const width=Math.tan(observer.minHorizontalFov*Math.PI/360)
+      camera.fov=Math.max(camera.fov,Math.min(105,Math.atan(width/camera.aspect)*360/Math.PI))
+    }
     // A chase camera at altitude can reserve far more precision for terrain.
     camera.near=third&&v?.air?Math.min(1,.055+v.z*.006):.055
     camera.updateProjectionMatrix()
@@ -203,7 +207,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
         distantVehicle(parts,b,t,reduced?.matches)
         continue
       }
-      const fine=b.type==='tank'||b.type==='gunship'||b.type==='lift'
+      const fine=b.type==='tank'||b.type==='ifv'||b.type==='gunship'||b.type==='lift'
       vehicle(parts,b,t,onScreen&&d<detail*(fine?1:1.7),groundAt(b),third?null:me,reduced?.matches)
       if(onScreen&&d<166)wash(parts,b,t)
     }

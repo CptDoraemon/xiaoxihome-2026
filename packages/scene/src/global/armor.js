@@ -5,18 +5,19 @@ import {rail,cannonCycle} from './running-gear.js'
 const dark=0x1c2529,iron=0x384448,rubber=0x242b29,rim=0x767e76,steel=0x909993
 const glass=0x133540,glint=0x67b7bd,brass=0xd39d49,half=Math.PI/2,sides=[-1,1]
 
-function tracks(p,v,s,near,paint,trim,pitch,roll){
-  const {tube,box}=p,x=s*1.51
+export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1){
+  const x=s*1.51
+  const box=width===1?p.box:(u,y,z,w,d,h,c,a,b)=>p.box(u*width,y,z,w*width,d,h,c,a,b)
   // The bottom run moves rearwards in hull space. Each belt travels a
   // different distance in a turn, even when the tank pivots on the spot.
-  const travel=v.travel-x*v.yaw
-  const wheel=(x,y,h,d,depth,c)=>tube(x,y,h,d,d,depth,c,0,0,half)
+  const travel=v.travel-x*width*v.yaw
+  const wheel=(x,y,h,d,depth,c)=>p.tube(x*width,y,h,d,d,depth*width,c,0,0,half)
   if(!near){
     box(x,0,.61,.78,5.48,1.08,rubber)
     for(const j of sides)wheel(x,j*2.74,.61,1.08,.78,rubber)
     return
   }
-  const height=rail(v,x,pitch,roll)
+  const height=rail(v,x*width,pitch,roll)
   for(let i=-4;i<=4;i++){
     const y=i*.61,h=height(y)
     box(x,y,.642+h*.56,.758,.643,.97+h*-.84,rubber,0,Math.atan2(height(y+.3)-height(y-.3),.6))
