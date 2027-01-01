@@ -45,7 +45,7 @@ function map(c,m,team,selected,w,h,mini,route,view){
     for(const p of road)c.lineTo(X(p.x),Y(p.y))
     c.stroke()
   }
-  fill(c,X(carrier.x-145),Y(carrier.y+33),290*s,66*s,'#90a5a6')
+  fill(c,X(carrier.x-carrier.halfLength),Y(carrier.y+carrier.halfWidth),2*carrier.halfLength*s,2*carrier.halfWidth*s,'#90a5a6')
   fill(c,X(-62),Y(-336),325*s,25*s,'#163943')
   const routes=selected===carrier&&!m.t?['F','A']:selected&&route?[route]:[]
   for(const id of routes){
@@ -243,6 +243,28 @@ export function incoming(c,w,h,a,t,pressure,reduced){
   fill(c,0,0,w,h,g)
   c.restore()
 }
+// Leave the centre transparent for attitude, lock bearing and aiming cues.
+export function threatFrame(c,w,h,level,t,reduced){
+  if(!level)return
+  const missile=level>1,tint=missile?'#ff3925':'#ffb322'
+  const pulse=reduced?1:.81+.19*Math.cos(t*(level===3?10:missile?7:4))
+  const size=Math.min(w,h)*(missile?.17:.115)
+  c.save()
+  for(const horizontal of [true,false]){
+    const span=horizontal?w:h
+    const glow=c.createLinearGradient(0,0,horizontal?span:0,horizontal?0:span)
+    glow.addColorStop(0,tint)
+    glow.addColorStop(size/span,tint+'00')
+    glow.addColorStop(1-size/span,tint+'00')
+    glow.addColorStop(1,tint)
+    c.globalAlpha=pulse*(missile?.58:.38)
+    fill(c,0,0,w,h,glow)
+  }
+  c.globalAlpha=pulse
+  c.lineWidth=missile?9:6;c.strokeStyle=tint
+  c.strokeRect(0,0,w,h)
+  c.restore()
+}
 function conquestPanel(c,m,x){
   const viewer=m.team,total=m.metro?.tickets??rules.tickets,limit=m.metro?.limit??rules.time
   fill(c,x-147,10,294,64)
@@ -291,6 +313,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const optic=interior&&(v.type==='tank'||v.type==='gunship'&&a.seat||machineGun(a))
   if(interior)stationDisplay(c,a,w,h,t)
   if(handheld(a)&&zoom>0&&lens)optics(c,a,w,h,zoom)
+  if(v?.air)threatFrame(c,w,h,alert?.level||(v.threat>t?2:v.lock>t?1:0),t,reduced)
   c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip()
   if(m.range)m.range.map(c,m,r,r,true)
   else map(c,m,a.team,null,r,r,true)

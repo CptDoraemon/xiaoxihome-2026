@@ -18,7 +18,7 @@ export function fuelTank(p,o){
 
 export function apron(p){
   // Flush elevator, guides and tie-downs on the aft parking apron.
-  const x=carrier.x-106,y=carrier.y+19
+  const x=carrier.x-55,y=carrier.y+11
   const box=(u,v,h,...args)=>p.box(x+u,y+v,deckHeight+h,...args)
   const tube=(u,v,h,...args)=>p.tube(x+u,y+v,deckHeight+h,...args)
   box(0,0,.05,26.8,19.8,.055,navy)
@@ -35,7 +35,7 @@ export function apron(p){
     box(j*3.6,k*3.33,.146,.27,.084,.043,silver)
   }
   // Tow tractor, low seat behind the drawbar and striped counterweight.
-  const u=19,v=-2.5
+  const u=14,v=-2.5
   box(u,v,.52,4.27,1.86,.69,yellow)
   box(u-.94,v,1.047,2.3,1.81,.421,cream)
   box(u-.94,v,1.307,2.28,1.77,.13,yellow)
@@ -89,19 +89,19 @@ export function flightLine(p,t,camera,vehicles){
   const {x,y}=carrier
   const near=(u,v,h,r)=>Math.hypot(camera.position.x-u,camera.position.z+v,camera.position.y-h)<r
   if(near(x-70,y+12,deckHeight,164)){
-    marshal(p,x-84,y+13,Math.PI+.56,yellow,t*2)
-    marshal(p,x-89,y+14,1.86,0x4a9052,null)
-    marshal(p,x-32,y+9,Math.PI,red,null)
+    marshal(p,x-45,y+5,Math.PI+.56,yellow,t*2)
+    marshal(p,x-50,y+6,1.86,0x4a9052,null)
+    marshal(p,x-32,y+4,Math.PI,red,null)
   }
-  if(near(x,y-11,deckHeight,198)){
-    const active=vehicles.some(v=>v.type==='jet'&&v.hp&&v.speed>7&&v.z<3&&Math.abs(v.x-x)<145&&Math.abs(v.y-y)<33)
+  if(near(x,y+carrier.runwayY,deckHeight,198)){
+    const active=vehicles.some(v=>v.type==='jet'&&v.hp&&v.speed>7&&v.z<3&&Math.abs(v.x-x)<carrier.halfLength&&Math.abs(v.y-y)<carrier.halfWidth)
     for(const s of sides){
       const phase=(t*.323+1+s*.207)%1
       const strength=active?1:Math.max(0,Math.sin(phase*6.28))*.52
       if(strength<.035)continue
       for(let j=0;j<12;j++){
         const u=(t*.64+j*.385)%1,size=.78+2.65*u
-        p.puff(x-4+j*.512+u*2.86,y-11+s*9.84+u*.711,deckHeight+.3+u*1.33,
+        p.puff(x-4+j*.512+u*2.86,y+carrier.runwayY+s*.33+u*.711,deckHeight+.3+u*1.33,
           size,strength*(1-u)*.83,size*1.31,0xf3faff)
       }
     }

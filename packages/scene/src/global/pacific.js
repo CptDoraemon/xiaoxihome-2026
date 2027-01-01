@@ -33,6 +33,7 @@ export function pacific(T,scene,day,range){
     uniform sampler2D tile;
     uniform float time;
     const vec3 sun=vec3(-.621,.691,.37);
+    float sunshine(){return ${range?'0.':'(1.-climate.x)*(1.-climate.z)'};}
     #define haze mist
     float noiseAt(vec2 p){return texture2D(tile,p/256.).r;}
   `
@@ -57,8 +58,8 @@ export function pacific(T,scene,day,range){
       void main(){
         vec3 d=normalize(ray);
         float h=max(.0,d.y);
-        vec3 col=mix(haze,vec3(.036,.265,.622),smoothstep(0.,.6,h));
-        col=mix(col,vec3(.012,.103,.356),smoothstep(.35,1.,h));
+        vec3 col=mix(haze,${range?'vec3(.036,.265,.622)':'vec3(.018,.333,.837)'},smoothstep(0.,.6-.18*sunshine(),h));
+        col=mix(col,${range?'vec3(.012,.103,.356)':'vec3(.009,.164,.535)'},smoothstep(.35,1.,h));
         col=mix(col,vec3(.104,.143,.246),climate.z*smoothstep(.03,.48,h));
         col=mix(col,mix(haze,vec3(.066,.108,.183),smoothstep(.015,.53,h)),climate.x);
         vec2 p=d.xz*2.55/(h+.065)+vec2(time*.011,67.);
@@ -194,7 +195,7 @@ export function pacific(T,scene,day,range){
           d+=smoothstep(69.,76.,d)*(1.-smoothstep(80.,94.,d))*max(.1,surge);
         `}
         float bank=d+broad*7.+grain*3.-5.;
-        vec3 sand=vec3(.89,.708,.398)*(.94+.09*grain+rough*.11);
+        vec3 sand=${range?'vec3(.89,.708,.398)':'vec3(.974,.852,.616)'}*(.94+.09*grain+rough*.11);
         vec3 col;
         ${range?'if(abs(terrainNormal.y)<.5)col=vec3(.375,.274,.134);else':''}
         if(d<78.){
@@ -203,7 +204,7 @@ export function pacific(T,scene,day,range){
           vec2 small=texture2D(tile,p*12./256.).ra-.5;
           float gravel=smoothstep(.17,.35,small.x+rough*.26);
           float field=clamp(.67*broad+.33*grain+rough*.29+small.y*.28,0.,1.);
-          vec3 grass=mix(vec3(.061,.204,.059),vec3(.472,.575,.132),field);
+          vec3 grass=mix(vec3(.026,.186,.073),vec3(.379,.645,.109),field);
           grass*=1.+small.x*.41+rough*.22;
           vec3 n=normalize(terrainNormal);
           float slope=1.-n.y;
@@ -212,7 +213,7 @@ export function pacific(T,scene,day,range){
           mud*=.95+.36*rough+.31*small.x+gravel*.31;
           grass=mix(grass,mud,max(dirt*.75,smoothstep(.057,.194,slope+.057*rough)));
           sand*=1.+.11*small.x+.083*gravel;
-          col=mix(grass,sand,smoothstep(57.,66.,bank+rough));
+          col=mix(grass,sand,smoothstep(54.,63.,bank+rough));
           col=mix(col,mix(mud,sand,.32+gravel*.43),1.-smoothstep(4.5,7.7,d+rough*1.2));
           float rubber=smoothstep(.22,.78,abs(abs(d-2.05)-.86));
           float wear=.72+.24*rubber+.13*grain+.18*rough+.26*small.x;
@@ -225,7 +226,10 @@ export function pacific(T,scene,day,range){
           float wet=smoothstep(70.,74.6,d+1.4*rough+grain*2.3);
           col*=mix(vec3(1.),vec3(.54,.59,.64),wet);
           col+=vec3(.15,.24,.29)*wet*pow(1.-abs(dir.y),4.);
-          col*=clamp(.48+.74*dot(n,sun),.38,1.24)*(1.-horizon);
+          float incidence=dot(n,sun);
+          vec3 diffuse=vec3(clamp(.48+.74*incidence,.38,1.24));
+          vec3 daylight=vec3(.24,.32,.43)+vec3(1.39,1.15,.80)*max(0.,incidence);
+          col*=mix(diffuse,daylight,sunshine())*(1.-horizon);
           `}
         }else{
           // Wind ripples ride on two broader swells. Rotate the second
@@ -238,12 +242,28 @@ export function pacific(T,scene,day,range){
           vec3 b=texture2D(tile,(crossWind*vec2(3.1,6.2)+vec2(-1.27,2.37)*time)/256.).gba;
           float ripple=.46*a.z+.34*b.z+.2*grain;
           float reef=noiseAt(p*.012+grain*.24);
+          ${range?`
           float depth=bank+grain*3.+ripple*2.-1.+(reef-.5)*47.*smoothstep(86.,165.,d);
           col=mix(vec3(.267,.866,.703),vec3(.008,.485,.529),smoothstep(79.,120.,depth));
           col=mix(col,vec3(.003,.096,.217),smoothstep(104.,235.,depth+23.*broad));
           col*=.65+.31*broad+.37*ripple+.048*swell.x+.037*swell.y;
           vec3 coral=mix(vec3(.021,.246,.326),vec3(.13,.689,.589),grain);
           col=mix(col,coral,.46*smoothstep(.53,.72,reef+rough*.19)*smoothstep(99.,134.,d)*(1.-smoothstep(156.,237.,d)));
+          `:`
+          // A wider shelf on the sheltered side of the horseshoe. Break up
+          // the drop-off with fixed channels so it stays put under the waves.
+          float lagoon=1.-smoothstep(160.,470.,length(p-vec2(-130.,92.)));
+          float shelf=noiseAt(p*.006+vec2(reef,broad)*.45);
+          float depth=bank+smoothstep(80.,165.,d)*((shelf-.5)*89.+(reef-.5)*39.);
+          depth=mix(depth,83.+(depth-83.)*.54,lagoon);
+          depth=max(depth,min(bank,105.));
+          vec3 shallows=mix(vec3(.35,.943,.799),vec3(.008,.651,.632),smoothstep(78.,124.,depth));
+          col=mix(shallows,vec3(.002,.32,.523),smoothstep(114.,179.,depth));
+          col=mix(col,vec3(.003,.083,.254),smoothstep(158.,251.,depth));
+          float coralCover=smoothstep(.54,.76,reef+.18*(grain-.5))*smoothstep(87.,112.,d);
+          col=mix(col,vec3(.009,.335,.333),coralCover*.63*(1.-smoothstep(122.,175.,depth)));
+          col*=.69+.29*broad+.31*ripple+(.044*swell.x+.032*swell.y)*(1.-smoothstep(65.,190.,range));
+          `}
           vec2 slope=(a.xy-.5)*vec2(.24,.39)+(b.xy-.5)*.27;
           slope+=(vec2(.041,-.046)*swell+.027*swell.yx)*(1.-smoothstep(8.,59.,range));
           slope*=1.-smoothstep(48.,208.,range);
@@ -256,8 +276,8 @@ export function pacific(T,scene,day,range){
           float pools=noiseAt(bed*.119+grain*.38);
           float coralHead=smoothstep(.58,.78,pools+.27*rough+.16*(reef-.5));
           float beam=abs(noiseAt(bed*.98+time*.093)+a.z*.21-.58);
-          vec3 seabed=mix(vec3(.64,.828,.505),vec3(.035,.218,.183),coralHead);
-          float clearWater=(1.-smoothstep(78.,117.,depth))*smoothstep(.04,.71,-dir.y);
+          vec3 seabed=mix(vec3(.58,.916,.746),vec3(.028,.273,.222),coralHead);
+          float clearWater=(1.-smoothstep(78.,128.,depth))*smoothstep(.04,.71,-dir.y);
           col=mix(col,seabed,clearWater*(.46+.42*coralHead));
           col+=vec3(.21,.26,.18)*(1.-smoothstep(.012,.082,beam))*clearWater;
           `}
@@ -268,19 +288,27 @@ export function pacific(T,scene,day,range){
           float spec=clamp(dot(reflection,sun),0.,1.);
           col=mix(col,sky,.043+.34*fresnel);
           col+=vec3(1.,.92,.74)*(.18*pow(spec,22.)+1.48*pow(spec,235.));
+          ${range?'':`
+          // Small sun-facing facets glitter even when distant normals flatten.
+          float sparkle=smoothstep(.67,.83,ripple+.12*(broad-.5));
+          col+=vec3(1.,.95,.76)*sunshine()*sparkle*(.12+1.8*pow(spec,6.));
+          `}
           float bubbles=noiseAt(5.1*p-time*.84);
           float crest=sin(d*1.28+time*1.87+grain*3.+broad*7.+ripple*2.5);
           float froth=smoothstep(.27,.91,bubbles*.56+ripple*.64);
           float foam=smoothstep(.46,.98,crest)*(.34+.81*froth)*(1.-smoothstep(79.,94.,d));
           foam=max(foam,1.-smoothstep(78.,79.3+froth*1.6,d));
           ${range?'':`
-            vec3 swash=mix(vec3(.48,.412,.259),vec3(.15,.63,.558),smoothstep(78.,81.8,d));
+            vec3 swash=mix(vec3(.53,.5,.394),vec3(.22,.749,.668),smoothstep(78.,81.8,d));
             col=mix(swash,col,smoothstep(78.,82.8,d));
             foam*=smoothstep(78.,78.46,d)*(.38+.62*froth);
+            float breaker=abs(depth-153.+swell.x*2.+4.*sin(time*.82+reef*8.));
+            foam=max(foam,(1.-smoothstep(1.,7.,breaker))*smoothstep(.46,.72,shelf)*(.17+.59*froth));
           `}
           // The flight deck overhangs the narrow hull. Keep the water intact
           // under that overhang and darken it up to the painted waterline.
           vec2 local=p-deck;
+          ${range?'':`local*=vec2(${(145/carrier.halfLength).toFixed(6)},${(33/carrier.halfWidth).toFixed(6)});`}
           if(abs(local.x)<170.&&abs(local.y)<65.){
             float beam=20.1-.32*max(0.,-120.-local.x)-.19*max(0.,local.x-98.)
               -.25*max(0.,local.x-117.)-.47*max(0.,local.x-134.);
@@ -292,13 +320,17 @@ export function pacific(T,scene,day,range){
           col=mix(col*(1.-.65*wash.y),vec3(.85,1.,.962),min(1.,max(foam,wash.x)));
         }
         float cover=noiseAt(p*.005+vec2(time*.011,67.));
-        col*=1.-.19*smoothstep(.48,.93,cover);
+        col*=1.-(.19-.11*sunshine())*smoothstep(.48,.93,cover);
         ${day?'col*=sunVisibility();':''}
         col*=mix(vec3(1.),vec3(.57,.68,.824),climate.x)*(1.-.36*climate.y);
         col*=mix(vec3(1.),vec3(1.08,.625,.447),climate.z);
         col+=vec3(.174,.059,.022)*climate.z*pow(max(.0,dot(dir,vec3(-.85,.128,.5))),27.);
         col*=1.+.28*climate.w;
         col=mix(col,haze,1.-exp(-range*range*density*density));
+        ${range?'':`
+        // Merge into the horizon before the nearest skybox face at 1700 m.
+        col=mix(col,haze,smoothstep(1120.,1680.,range));
+        `}
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
       }

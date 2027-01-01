@@ -53,14 +53,16 @@ export function undergrowth(p){
   }
   function tree(x,y){
     const z=ground(x,y),h=4.7+random()*5.1,a=6.28*random()
-    const conifer=random()<.29
+    const coconut=random()<.29
     p.tube(x,y,z+.213,.49,.49,.551,0x775139)
     p.fragile={kind:'tree',x,y,z:z+.35}
     p.tube(x,y,z+h*.42,.45,.45,h*.94,0x745138)
-    if(conifer){
-      for(let j=0;j<4;j++){
-        const span=h*(.47-.089*j)
-        p.cone(x,y,z+h*(.43+j*.161),span,span,h*.395,j%2?0x33754b:0x225946,a+j)
+    if(coconut){
+      // Derive the crown from the trunk so later placements keep their seed.
+      for(let j=0;j<9;j++){
+        const upper=j%3===0
+        p.leaf(x,y,z+h*.87,1.12,h*(upper?.34:.43),2.25,
+          [0x91c848,0x207353,0x429939][j%3],a+j*2*Math.PI/9,upper?.62:.13*Math.sin(a+j))
       }
     }else{
       for(let j=0;j<5;j++){
@@ -68,7 +70,7 @@ export function undergrowth(p){
         const r=j?h*.224:0
         if(j)p.tube(x+r*dx*.5,y+r*dy*.5,z+h*.559,.21,.21,h*.332,0x7c5437,u,-.789)
         p.rock(x+r*dx,y+r*dy,z+h*(j?.742:.899),w*1.12,w,w*.79,
-          [0x86a739,0x487635,0x60882f,0x396838,0x638c45][j],u)
+          [0x80b941,0x26764a,0x509938,0x186449,0x428d52][j],u)
       }
     }
     p.fragile=null
@@ -82,7 +84,7 @@ export function undergrowth(p){
         const off=side*(5.71+random()**2*49),u=x+c*off,v=y-s*off
         if(!clear(u,v,0))continue
         const height=.215+random()*.253
-        const tint=[0x809f39,0xabbb49,0x76993a,0xb7b855,0x619346][Math.floor(random()*5)]
+        const tint=[0x65ab44,0x9cc854,0x428d40,0xb5c966,0x399358][Math.floor(random()*5)]
         p.detail=59
         for(let k=0;k<6;k++){
           const angle=random()*6.28,l=random()*1.45
@@ -96,7 +98,7 @@ export function undergrowth(p){
             for(let k=0;k<4;k++){
               const px=u+random()*2,py=v+random()*1.5
               p.rock(px,py,ground(px,py)+.26,1.07+random(),1.21+random(),.79+random()*.77,
-                [0x557929,0x476432,0x72902c,0x719f4b][k],random()*6.28)
+                [0x398637,0x216c48,0x75ac38,0x56a85a][k],random()*6.28)
             }
           }
         }

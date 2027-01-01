@@ -37,8 +37,8 @@ export function registerStationFloor(sample){stationFloor=sample}
 export function ground(x,y){
   if(x< -5000&&stationFloor)return stationFloor(x,y)
   if(x>5000)return rangeEdge(x,y)<=0?rangeSite.height:practiceDeck(x,y)?deckHeight:0
-  if(Math.abs(x-carrier.x)<145&&Math.abs(y-carrier.y)<33)return deckHeight
-  const run=carrier.y-y-33
+  if(Math.abs(x-carrier.x)<carrier.halfLength&&Math.abs(y-carrier.y)<carrier.halfWidth)return deckHeight
+  const run=carrier.y-y-carrier.halfWidth
   if(run>=0&&run<7.5&&x>carrier.x-100&&x<carrier.x+100){
     for(const px of gangways)if(Math.abs(x-px)<1.8)return deckHeight*(1-run/7.5)
   }

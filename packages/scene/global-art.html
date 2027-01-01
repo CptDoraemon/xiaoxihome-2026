@@ -29,8 +29,8 @@ import {drive} from './src/global/vehicles.js'
 import {bearing,dist,carrier as cv,kit,launcherSeconds} from './src/global/config.js'
 import {feedback} from './src/global/feedback.js'
 import {dispense} from './src/global/flares.js'
-import {incoming} from './src/global/hud.js'
-import {ground,surface,altitude,deckHeight} from './src/global/elevation.js'
+import {incoming,threatFrame} from './src/global/hud.js'
+import {ground,surface,altitude} from './src/global/elevation.js'
 import {buildings} from './src/global/terrain.js'
 import {optics} from './src/global/optics.js'
 import {traceShot,gunPath,lineOfFire} from './src/global/ballistics.js'
@@ -73,19 +73,22 @@ const views={
   landing:[-667,-312,4.2,-674,-303,1.1],
   wake:[-678.2,-313.5,4.6,-674,-303,.68],
   helm:[-674,-303,1.79,-673,-298,1.28],
-  bridge:[cv.x-87,cv.y-11,19+deckHeight,cv.x-50,cv.y+21,13],
+  bridge:[cv.x-58,cv.y-11,19,cv.x-24,cv.y+13,13],
   barracks:[479,-421,4.5,492,-428,1.45],
   patrol:[356,-391,1.68,363,-395,1.06],
   squad:[360,-394,1.28,363,-394,1.04],
   crowd:[353,-395,3.14,365,-395,1.14],
   incoming:[349,-395,1.58,362,-395,1.24],
   airfield:[85,-375,9,114,-353,2.94],
-  carrier:[cv.x-114,cv.y-34,11+deckHeight,cv.x-82,cv.y-12,1.92],
+  carrier:[cv.x-123,cv.y-93,69,cv.x,cv.y,3],
+  cabin:[cv.x-33,cv.y+13,1.61,cv.x-13,cv.y+13,1.45],
+  bow:[cv.x+65,cv.y+16,4.7,cv.x+74,cv.y+10,1.8],
+  stern:[cv.x-63,cv.y+16,4.7,cv.x-74,cv.y+10,1.8],
   coast:[-186,-531,201,95,-340,0],
   rifle:[359,-394,1.58,369,-395,1.03],
   fighter:[-128,-384,124,-110,-380,120],
   chute:[181,-394,63,190,-380,61],
-  hull:[cv.x+170,cv.y+119,7,cv.x+72,cv.y+1,-1],
+  hull:[cv.x+106,cv.y+87,7,cv.x+40,cv.y+1,-1],
   blast:[185,-337,4.8,174,-350,3.1],
   wreck:[181,-341,3.4,174,-350,2.5],
   splash:[-662,-315,3.9,-671,-300,3],
@@ -96,8 +99,8 @@ const views={
   room:[149,618.8,1.59,150.34,612,1.34],
   roof:[157.9,617.2,6.61,152.5,618,6.36],
   hangar:[-31,-346,4.41,-26,-324,3.56],
-  lift:[cv.x-79,cv.y+8,2.76,cv.x-88,cv.y+16,1.27],
-  rail:[cv.x+6,cv.y-4,1.75,cv.x-4,cv.y-1.16,.61],
+  lift:[cv.x-55,cv.y+4,2.76,cv.x-41,cv.y+8.5,1.27],
+  rail:[cv.x+6,cv.y-4,1.75,cv.x-4,cv.y+cv.runwayY,.61],
   grass:[-349,-209,1.25,-329,-215,1.5],
   surf:[-672,-196,5.3,-626,-164,1.64],
   island:[-248,-430,94,-26,-324,1],
@@ -119,6 +122,8 @@ const views={
   lightning:[148,591,3.66,152,616,4.31],
   dusk:[-674,-281,5.6,-701,-264,6.2],
   jet:[-107,-246,94,100,-355,52],
+  lock:[-107,-246,94,100,-355,52],
+  missile:[-107,-246,94,100,-355,52],
   jetgear:[220,-361,1.93,214,-350,1.68],
   hills:[-342,-162,11,-189,-275,3],
   reflex:[349,-395,1.58,362,-395,1.24],
@@ -148,7 +153,7 @@ const scenic=document.createElement('select')
 scenic.setAttribute('aria-label','Wake Island scenery')
 scenic.add(new Option('Wake scenery…',''))
 const vehicleViews=['driver','suspension','bogies','breech','cyclic','rotor','vortices','flares','decoys']
-for(const id of [...vehicleViews,...sites,'room','roof','hangar','lift','rail','grass','surf','island','breach','tracks','damage','tumble',...Object.keys(skies)]){
+for(const id of [...vehicleViews,...sites,'room','roof','hangar','cabin','bow','stern','lock','missile','lift','rail','grass','surf','island','breach','tracks','damage','tumble',...Object.keys(skies)]){
   scenic.add(new Option(id[0].toUpperCase()+id.slice(1),id))
 }
 scenic.onchange=()=>{if(scenic.value)location.hash=scenic.value}
@@ -399,7 +404,7 @@ function view(replay=false){
     m.me.z+=height
     m.vehicles.push(staged('jet',{x:tx,y:ty,z:height,yaw:Math.PI/2,model:airframe.selectedIndex}))
   }
-  if(key==='jet'){
+  if(['jet','lock','missile'].includes(key)){
     const v=staged('jet',{x,y,z:z-2,yaw:m.me.yaw,pitch:m.me.pitch,roll:.32,speed:88,throttle:.91})
     m.me=v.seats[0]
     m.me.mount=3
@@ -500,6 +505,7 @@ function draw(dt=1,time=.74){
   if(!m.me.v&&zoom>0)optics(lens.getContext('2d'),m.me,innerWidth,innerHeight,zoom)
   if(m.me.v?.type==='jet')fighterDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
   else if(m.me.v&&m.me.v.type!=='boat')stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
+  if(key==='lock'||key==='missile')threatFrame(lens.getContext('2d'),innerWidth,innerHeight,key==='lock'?1:2,m.t,api.reduced.matches)
   aim.textContent=aiming?'Zoom out':'Zoom in'
   const {render,memory}=renderer.info
   const shadows=arena.shadowStats

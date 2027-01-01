@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Wake Island · Published 6ff1364. The live homepage and seven changed scripts matched Git byte for byte. Local main also contains Metro P4 (d7c4a9c) with rebuilt docs. No second push. Keep Grey Ridge separate.
+
 Global Action · Published ca9f885 and matched eight live files. Metro P4 verified locally. See plans/global-action.md for reproducible 64-player B load tests and frame times. Built game-BOirlWoU.js and metro-CGUp43-c.js without concurrent map edits. Preserve parallel work and rebuild from the combined source before the next requested release.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
@@ -1584,3 +1586,17 @@ Append implementation results, browser observations, test coverage and the next 
 - Metro alone supplies conservative occlusion for opaque station geometry, actors and effects. Keep exposed edges and shadow casters. Trim the floor light draw range, use projected soldier detail and filter out hidden marks and debris. No combat or score changes.
 - IAB used three 300-frame runs per version per resolution with the same 64 protected soldiers at B, 1255 shots and 4× MSAA. Both held 60 fps. P4 reduced triangles by 21.3% at 720p and 11.2% at 1080p. No measurable gain in P95 frame time. No mobile GPU or full battle frame capture.
 - Verified the closed and open gate and carriage doors. Checked cover edges, shadow visibility, particles, marks, Conquest, training, 1127 views, 383 disposals, 80 muzzle checks, operations, Hankou and production lazy imports. Exercised a parallel map for 30 frames in the shared working tree. Build and checkpoint contain only P4.
+
+## Global Action · Wake Island tropical palette, local after 48dd5f3
+
+- Replaced conifers with palms while preserving seeded placements. Added lagoon shallows, reef breaks and warmer sand. Training retains its original shader colours.
+- check-global.mjs passed. Reviewed global-art.html Coast, Surf and Beach, then faded distant crossing swells and checked High Coast and Dusk without console errors. No production build or publish in this pass.
+- Sunny follow-up increased direct light and reduced ambient fill and haze. High Surf retained sand detail. High Coast exposed the skybox edge, resolved on reload with far ocean fade. No console errors.
+
+## Global Action · Short carrier and aircraft warnings, local after ca9f885
+
+- Moved launch positions, gangways and boats onto the 160 m layout. Both jets retain the 45 m climb above launch altitude. Both cabin passages, steel cover, deck AA survival and CIWS firing passed. Training deck dimensions unchanged.
+- Reviewed High Carrier, Bow, Stern, Cabin, Lock and Missile. Moved radar domes clear of the steps and marked the passage. Global, training, operations and art checks passed including 1127 views and 382 disposals. Vite built into .handoff-tmp/wake160-review with the existing Wuhan size warning. No publication.
+- Single-runway revision reduced the deck from 66 to 46 m wide. Both jets use one centreline. Checked aft launch over a parked forward jet at full throttle, deck edges, four gangways, training and 1127 art views. High Carrier and Hull reviewed without console errors. Isolated Vite output in .handoff-tmp/wake-single-review. Publication remains paused.
+- Release requested after the single-runway review. Built multiplayer and Vite on ca9f885 in isolation. Conquest with built imports, training, operations, Metro, Hankou, 1127 views, 382 disposals and 80 muzzle checks passed. Game bundle game-BYDLn7y1.js. The pre-existing Wuhan chunk size warning remains.
+- Published 6ff1364 to main. The homepage and seven scripts on xiaoxihome.com matched the commit byte for byte. Integrated local Metro P4 separately and rebuilt docs with game-gHpxJAmh.js. Conquest with lazy imports, Metro, 1127 views and 80 muzzle checks passed on the combined local source.

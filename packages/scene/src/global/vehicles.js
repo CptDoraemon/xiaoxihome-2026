@@ -17,10 +17,11 @@ export const fleet={
 export function resetVehicle(v){
   Object.assign(v,{x:v.pad.x,y:v.pad.y,z:0,hp:100,model:v.base.owner,yaw:v.air?Math.PI/2:0,speed:0,
     ammo:{Cannon:40,Gatling:500,AAM:4,Bomb:2,Rockets:14,TOW:4,SAM:2},flares:2,flare:0,water:0,idle:0,
-    throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,travel:0,ride:null,
+    throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,launchHeight:surface(v.pad),travel:0,ride:null,
     landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null,
     ciwsHeat:0,vent:0,decoy:null,rocketReady:0,emitter:null,gLoad:1,radar:false,
     mounts:fleet[v.type][5].map(seat=>seat.map(()=>({next:0,fired:null,heat:0,updated:0})))})
+  if(v.type==='aa'&&v.base===carrier)v.yaw=Math.sign(v.x-carrier.x)*Math.PI/2
   if(v.type==='boat'&&v.route)v.yaw=bearing(v,points.find(p=>p.id===v.route))
 }
 export function addVehicle(m,base,type,x,y,route){
@@ -36,17 +37,22 @@ export function addVehicle(m,base,type,x,y,route){
 export function pads(m){
   const add=(...args)=>addVehicle(m,...args)
   for(const base of [carrier,m.flags[2]]){
-    add(base,'jet',-96,-16);add(base,'jet',-68,-6)
-    const heli=base===carrier?16:-20
+    if(base===carrier){
+      for(const offset of [-62,-20])add(base,'jet',offset,carrier.runwayY)
+    }else{
+      add(base,'jet',-96,-16);add(base,'jet',-68,-6)
+    }
+    const heli=base===carrier?12:-20
     add(base,'gunship',12,heli);add(base,'lift',45,heli)
   }
-  for(const [i,x] of slips.entries())add(carrier,'boat',x,-46,i<2?'F':'A')
+  for(const [i,x] of slips.entries())add(carrier,'boat',x,-carrier.halfWidth-13,i<2?'F':'A')
   for(const p of m.flags){
     add(p,'jeep',6,0,p.id==='D'?'B':undefined)
     if(p.id==='D')add(p,'jeep',-6,0,'C')
     if(p.i&&p.i!==5)add(p,'tank',-11,2,p.id==='D'?'C':undefined)
     if(p.i===2||p.i===3)add(p,'aa',0,14)
   }
+  for(const end of [-1,1])add(carrier,'aa',end*(carrier.halfLength-6),10)
 }
 export const crew=v=>v.seats.find(Boolean)?.team
 // Occupied vehicles follow their crew, even when captured from another faction.
@@ -165,7 +171,7 @@ export function drive(m,v,input,dt){
       v.travel+=(v.x-x)*s+(v.y-y)*c
       if(m.fx)suspension(v,x,y,oldSpeed,r,dt)
     }
-    v.water=coast(v)>78?v.water+dt:0
+    v.water=!deck(v)&&coast(v)>78?v.water+dt:0
     if(v.water>=5)return destroy(m,v,null,'flooded')
     if(Math.abs(v.speed)>8)for(const b of m.units)if(b.hp&&!b.v&&b.team!==a?.team&&dist(b,v)<2&&b.inv<m.t)kill(m,b,a)
   }

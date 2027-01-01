@@ -71,8 +71,10 @@ export function flyJet(v,input,dt,max){
     rotate(v,pitch*1.12*dt,r*.91*dt,roll*2.28*dt)
     // Automatic rotation on the runway. Once airborne, the pilot can
     // descend below 45 m, including a deliberate approach at low throttle.
-    if(pitch||v.z>=45||v.speed<=34)v.autoClimb=false
-    const lift=v.autoClimb?Math.min(23,(45-v.z)/dt):0
+    // A short deck ends before rotation finishes. Hold the target in world space.
+    const remaining=45+(v.launchHeight??0)-surface(v)-v.z
+    if(pitch||remaining<=0||v.speed<=34)v.autoClimb=false
+    const lift=v.autoClimb?Math.min(23,remaining/dt):0
     const sink=Math.max(0,1-v.speed/34)*13
     v.climb=Math.sin(v.pitch)*v.speed+lift-sink
     v.z=clamp(v.z+v.climb*dt,0,500)
@@ -80,6 +82,7 @@ export function flyJet(v,input,dt,max){
   }else v.yaw+=r*dt
   if(!v.z){
     v.pitch=v.roll=v.climb=0
+    v.launchHeight=surface(v)
     v.autoClimb=v.speed<=34
   }
   // Lag only the pilot's roll command. Crossing vertical flips Euler yaw

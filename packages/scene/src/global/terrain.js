@@ -1,3 +1,4 @@
+import {cabin} from './carrier-cabin.js'
 import {points,road,dist,segment,bearing,coast,deck} from './config.js'
 import {altitude,ground,surface} from './elevation.js'
 import {buildShell,ceilingAt,slideShell,support,throughShell} from './structures.js'
@@ -26,10 +27,11 @@ for(const o of cover){
     o.shell=buildShell(o)
   }
 }
+export const interiors=[...buildings,cabin]
 export function floorBelow(p,level=altitude(p)){
   let z=surface(p)
   if(p.x>5000)return z
-  for(const o of buildings){
+  for(const o of interiors){
     if(Math.abs(o.x-p.x)>o.r+2||Math.abs(o.y-p.y)>o.r+1)continue
     const h=support(o,p,level)
     if(h<=level+.31)z=Math.max(z,h)
@@ -45,7 +47,7 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
   let end=1
   const height=t=>from+(to-from)*t-drop*t*t
   function test(o){
-    const extra=o.hangar?7:0
+    const extra=o===cabin?12:o.hangar?7:0
     if(o.x<minX-extra||o.x>maxX+extra||o.y<minY-extra||o.y>maxY+extra)return
     if(o.shell){
       if(Math.min(from,to-drop)<=o.shell.high)end=throughShell(o,a,dx,dy,from,to-from,drop,end,contact)
@@ -64,7 +66,10 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
     }
   }
   if(range)end=range.clip(a,b,from,to,drop,contact)
-  else for(const o of cover)test(o)
+  else{
+    for(const o of cover)test(o)
+    test(cabin)
+  }
   for(const o of smoke)if(o.kind==='smoke')test(o)
   if(Math.min(from,to-drop)>30)return end
   const n=Math.ceil(Math.sqrt(d2)/3)
@@ -90,6 +95,7 @@ export function blocked(a,b,smoke=[],from=altitude(a)+1.4,to=altitude(b)+1.4,ran
   return obstruction(a,b,from,to,smoke,0,null,range)<1
 }
 export function slide(p,r,level=altitude(p)){
+  if(Math.abs(cabin.x-p.x)<19+r&&Math.abs(cabin.y-p.y)<6+r)slideShell(cabin,p,r,level)
   for(const o of cover){
     if(Math.abs(o.x-p.x)>o.r+r+1.5||Math.abs(o.y-p.y)>o.r+r||level>(o.shell?.high??o.top))continue
     if(o.shell){slideShell(o,p,r,level);continue}
@@ -182,7 +188,7 @@ export function walk(a,input,dt,range){
     if(level>floor&&a.vz<=0&&(floor+a.z<=level||grounded&&previous-level<.33)){
       a.z=level-floor;a.vz=0
     }
-    if(a.vz>0)for(const o of buildings){
+    if(a.vz>0)for(const o of interiors){
       const ceiling=ceilingAt(o,a,previous)-1.8-floor
       if(a.z>ceiling){a.z=Math.max(0,ceiling);a.vz=0}
     }

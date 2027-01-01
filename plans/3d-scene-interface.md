@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Wake Island uses a tropical daylight palette and a 160 × 46 m carrier with one runway, an accessible cabin and two SAM/CIWS mounts. Aircraft show amber lock and red missile warnings with a steady reduced-motion option. These changes remain in the lazy game. No change to the host API, initial page assets or multiplayer contract.
+
 Global Action · The lazy Metro module supplies optional camera culling and projected infantry detail. Other worlds keep the existing render path. The 64-player Metro stress page is a development fixture only. No host API change or new request on the homepage.
 
 Global Action · Downed players can hold Space for 0.6 s. A border reflects the current hold. Recovery and fatal hits use the shared camera and soldier rigs. The lazy Metro module owns damaged lamps, local outages, emergency signs and debris. Station calls use the local speech preference and captions. No host API, asset request or startup change.
