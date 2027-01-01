@@ -56,6 +56,12 @@ m.orders=squads(m,(team,i)=>({p:m.flags[i%m.flags.length]}))
 
 以已发布的 `450e73e` 为对照，威克岛和地铁分别从两方开局，种子 1234、1235，每组 64 Bot，60 Hz 运行 300 秒。四组共 72,000 帧，Bot 目标、反应时间、记忆、操作输入、小队目标、路线、士兵与载具关键状态、旗帜、票数及随机数状态均一致。该验证仅覆盖每局前五分钟。
 
+### 防止作战时误关标签页
+
+- 暂停菜单的 `Full screen` 按钮使用场景根节点进入浏览器全屏。作战和拍照期间，支持 [Keyboard Lock](https://developer.chrome.com/docs/capabilities/web-apis/keyboard-lock) 的浏览器会收到仅针对 `KeyW` 的请求。Esc 仍可退出。浏览器快捷键 F11 不会启用此接口。
+- [beforeunload](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) 保护未保存的对局，关页、刷新或离开网址时可能出现浏览器确认框。取消后可从暂停菜单恢复。暂停、选图、部署、结算和退出时均移除保护。窗口模式下可在 `Key bindings` 修改 `Crouch` 避开 Ctrl + W。
+- `check-global.mjs` 模拟了按键、申请失败、未完成的请求与清理。内置浏览器验证了地铁对局刷新后保留进度及返回选图后正常刷新。该环境拒绝全屏，尚未实测桌面 Chrome 的原生快捷键。
+
 ### P9 · 环境交互与渲染
 
 以下能力均可独立接入。地图负责提供坐标、材质、阈值、美术和事件，共享代码不导入地图。

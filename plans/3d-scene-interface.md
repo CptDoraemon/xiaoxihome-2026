@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · The pause dialog can toggle fullscreen on the existing scene root. During play and photo mode the game requests Keyboard Lock for KeyW in DOM fullscreen and registers a temporary beforeunload warning. Both release on pause, menus or disposal. No new host methods.
+
 Global Action · Maps can opt into shared environment damage, outages, acoustics, impact effects, notices, visibility and model detail. Custom floors skip ocean and land allocation. These are internal map capabilities. The host and multiplayer contracts are unchanged.
 
 Global Action · Conquest shares Bot perception, squad commands, engagement, routing utilities and tactical map projections and markers. Wake Island tactics load with its simulation. The training entry and host page do not import the shared Bot chunk. No host API or multiplayer changes.

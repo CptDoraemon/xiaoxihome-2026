@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Published 6eb1776. P9 local. Shared environment interactions, material feedback, indoor audio, visibility, LOD and depth audit. See plans/global-action.md. No P9 push requested.
+Global Action · Published 6eb1776. P9 local fb033f5 plus the play guard. See plans/global-action.md. Test Ctrl/Cmd + W with real desktop Chrome in a disposable match after deployment. No further push requested.
 
 Wake archipelago · Release build on a516269. See [layout and tests](wake-island-layout.md). Four islands, three fixed bridges, C Harbor and capturable Horde D Airfield. Pages, Conquest and lazy imports verified with the published Metro changes. Preserve concurrent engine and map work.
 
@@ -1621,3 +1621,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Shared map catalog, landscape registration, deployment, Conquest and round updates. Both factions on Wake and Metro matched 8cc610a over 72,000 simulated ticks in total. Checked built imports, atoll, rescue, depth, training, Metro, 1169 views, operations and Hankou. In IAB checked switching, D Airfield, both tactical maps, auto redeploy at Tunnel and training stations. Local refactor only.
 - Published 450e73e and matched xiaoxihome.com against the homepage and nine changed scripts. P8 separates Wake tactics from shared Bot decisions. Grid and road routing, squad priorities and tactical map projection now have map-independent tests. Four 300 s comparisons against 450e73e at 60 Hz with seeds 1234 and 1235 matched the Bot targets, inputs, memory, squad objectives, actors, vehicles, flags, tickets and random streams on all 72,000 ticks.
 - Published 6eb1776, matched xiaoxihome.com against the homepage and nine scripts. P9 passed the 72,000-tick comparison, including damaged props and Metro events. Rechecked lazy imports, map-independent fixtures, 63,042 intact and 62,106 damaged faces, all treads, 1,169 views, custom floor disposal, training, Wake, rescue, operations and Hankou.
+- Added a fullscreen toggle and a KeyW-only lock for Global Action play and photo mode. Scope the beforeunload prompt to the same modes. Tested simulated lock success, denial, races, fallback and teardown. In the built-in browser a Metro reload attempt paused the match, Resume worked and reload was normal from Maps. Fullscreen was declined by the embedded browser, so native Chrome shortcut handling is unverified.

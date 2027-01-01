@@ -7,7 +7,8 @@ import {advanceSkip,skipDuration,skipFrame,casualtyPose} from './src/global/casu
 import {carrier,classes,kit,points,rules,dist} from './src/global/config.js'
 import {start as battle,embark,step,deployments} from './src/global/simulation.js'
 import {board,canBoard,drive,destroy,trackFlight,selectMount,guns} from './src/global/vehicles.js'
-import {gameKeys} from './src/global/controls.js'
+import {gameKeys,playerInput} from './src/global/controls.js'
+import {playGuard} from './src/global/play-guard.js'
 import {zoomLens} from './src/global/optics.js'
 import {think} from './src/global/bots.js'
 import {assign} from './src/global/wake-bots.js'
@@ -1073,6 +1074,74 @@ for(const type of ['gunship','lift']){
   target.tagName='BODY'
   life.abort()
   assert.ok(send('keydown'),'page controls return after leaving the game')
+}
+{
+  const win=new EventTarget(),doc=new EventTarget(),button=new EventTarget()
+  const life=new AbortController(),locks=[],keys=new Set()
+  let active=false,unlocks=0,pauses=0
+  const keyboard={lock:async codes=>{locks.push(codes)},unlock:()=>unlocks++}
+  win.document=doc;win.navigator={keyboard}
+  doc.fullscreenEnabled=true
+  const full=el=>{doc.fullscreenElement=el;doc.dispatchEvent(new Event('fullscreenchange'))}
+  const scene={contains:el=>el===scene,requestFullscreen:async()=>full(scene)}
+  doc.exitFullscreen=async()=>full(null)
+  const guard=playGuard(win,scene,button,life.signal,()=>{pauses++;play(false)})
+  function play(value){active=value;keys.clear();guard(value)}
+  const leave=()=>{
+    const e=new Event('beforeunload',{cancelable:true})
+    Object.defineProperty(e,'returnValue',{writable:true})
+    return win.dispatchEvent(e)
+  }
+  gameKeys(win,life.signal,()=>active,k=>keys.add(k),k=>keys.delete(k))
+  const send=(type,code,modifiers)=>win.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code,...modifiers}))
+  assert(leave())
+  play(true)
+  assert.equal(locks.length,0)
+  assert(!leave()&&pauses===1,'windowed close prompts and pauses')
+  assert(leave(),'the pause menu releases the warning')
+  button.dispatchEvent(new Event('click'))
+  assert.equal(button.textContent,'Exit full screen')
+  assert.equal(locks.length,0,'no keyboard grab while paused')
+  play(true)
+  assert.deepEqual(locks,[['KeyW']])
+  assert(!send('keydown','ControlLeft'))
+  assert(!send('keydown','KeyW',{ctrlKey:true}))
+  const input=playerInput({hp:100},keys,{})
+  assert(input.f===1&&input.crouch,'keep moving while crouched')
+  assert(!send('keyup','KeyW')&&!send('keyup','ControlLeft'))
+  assert(!send('keydown','KeyW',{metaKey:true})&&!send('keyup','KeyW'))
+  full(null)
+  assert.equal(unlocks,1)
+  full(scene)
+  assert.equal(locks.length,2)
+  play(false)
+  assert.equal(unlocks,2)
+  button.dispatchEvent(new Event('click'))
+  assert.equal(doc.fullscreenElement,null)
+  let reject
+  keyboard.lock=()=>new Promise((resolve,no)=>reject=no)
+  full(scene);play(true);play(false)
+  assert.equal(unlocks,3,'cancel a pending lock')
+  keyboard.lock=async codes=>locks.push(codes)
+  play(true);reject(Error('cancelled'));await Promise.resolve()
+  play(false)
+  assert.equal(unlocks,4,'a late rejection must not cancel a new lock')
+  keyboard.lock=async()=>{throw Error('denied')}
+  play(true);await Promise.resolve()
+  assert(!leave()&&pauses===2,'denied locks still have a warning')
+  keyboard.lock=async codes=>locks.push(codes)
+  play(true)
+  life.abort()
+  assert.equal(unlocks,5)
+  assert(leave()&&send('keydown','KeyW',{ctrlKey:true}))
+  const next=new AbortController()
+  win.navigator={}
+  const fallback=playGuard(win,scene,button,next.signal,()=>{})
+  fallback(true)
+  assert(!leave(),'Keyboard Lock is optional')
+  next.abort()
+  assert(leave())
+  console.log('Play guard · Ctrl/Cmd + W, crouch, fullscreen, pending/denied locks, fallback and cleanup passed')
 }
 {
   const m=battle(1,0,false,1,undefined,()=>.43,'tank'),a=m.me

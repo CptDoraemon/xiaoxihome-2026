@@ -5,6 +5,7 @@ import {mapSelect} from './map-select.js'
 import {rules,kit,classes,clamp,nearest} from './config.js'
 import {available,canDeploy,redeploy,kill} from './rules.js'
 import {exitVehicle,deployChute} from './flight.js'
+import {playGuard} from './play-guard.js'
 import {gameKeys,chooseWeapon,playerInput} from './controls.js'
 import {advanceSkip,skipDuration,fatalDuration} from './casualty.js'
 import {maps as catalog,mapNumber} from './maps.js'
@@ -66,10 +67,10 @@ export function openGame(api){
         <label for="fov">Field of view</label><input id="fov" type="range" min="60" max="100"><output for="fov" id="fovValue"></output>
         <label for="radioVoice">Squad radio</label><select id="radioVoice"><option>Local voice</option><option>Captions</option></select>
       </div>
-      <details id="bindPanel"><summary>Key bindings</summary><p>Choose an action, then press a key. Conflicts swap keys. Esc cancels.</p><div id="bindings"></div></details>
+      <details id="bindPanel"><summary>Key bindings</summary><p>Choose an action, then press a key. Conflicts swap keys. Esc cancels.</p><p>Ctrl + W can close a browser tab. Use Full screen in a supported browser or rebind Crouch for windowed play.</p><div id="bindings"></div></details>
       <div class="row"><details><summary>Default controls</summary><p id="pauseHelp"></p><p>${flightHelp}</p><p>Hold F while moving forward for a tactical sprint. Move forward and press Space to vault low cover. G / H lean. M opens the map, Y opens squad radio and P opens photo mode.</p><p>Mouse unlocked · L Retry lock · Hold V to reposition the cursor without turning</p></details>
       <button id="defaults">Restore defaults</button></div>
-      <div class="row actions"><button id="takePhoto">Photo mode</button><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="pauseMaps">Maps</button><button id="exit">Desktop</button></div>
+      <div class="row actions"><button id="fullScreen" hidden>Full screen</button><button id="takePhoto">Photo mode</button><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="pauseMaps">Maps</button><button id="exit">Desktop</button></div>
     </section>
     <section id="board" hidden><h2></h2><p></p><div id="report" hidden></div><button id="restart" hidden>Play again</button><button id="endMaps" hidden>Maps</button><button id="back" hidden>Desktop</button><div id="lists"></div></section>
     <div id="radioLine" role="status" hidden></div>
@@ -90,6 +91,12 @@ export function openGame(api){
   $('main').style.setProperty('--friendly',friendly.hud)
   const prefs=preferences($,api.renderer,api.antialias,touch)
   let team=0,role=0,aa=false,level=1,base,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
+  const playing=()=>mode==='play'||mode==='photo'
+  const guard=playGuard(window,api.renderer.domElement.parentElement,$('#fullScreen'),life.signal,pause)
+  function setMode(next){
+    mode=next
+    guard(playing())
+  }
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0,autoDeploy=false
   let training,selection,review,selected,scenario,observer=-1
@@ -148,7 +155,7 @@ export function openGame(api){
     if(!touch)mouse.request()
   }
   function maps(){
-    mode='maps';autoDeploy=false;clear()
+    setMode('maps');autoDeploy=false;clear()
     history=null
     arena?.dispose();arena=null
     m=training=selection=selected=scenario=null
@@ -168,7 +175,7 @@ export function openGame(api){
     third=true;acc=0
     if(m.range.sortie){
       clear()
-      mode='briefing'
+      setMode('briefing')
       arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},training.terrain)
       arena.draw(m,true,false,0)
       training.briefing(flightReview,m.range.sortie,prefs.label,()=>{
@@ -181,7 +188,7 @@ export function openGame(api){
   }
   function stations(){
     const returnMode=mode
-    mode='setup';clear()
+    setMode('setup');clear()
     $('#modal').hidden=true;$('#setup').hidden=false
     training.setup($('#setup'),selection,practice,()=>{
       $('#setup').hidden=true
@@ -191,7 +198,7 @@ export function openGame(api){
     },maps)
   }
   function reviewFlight(){
-    mode='review';clear()
+    setMode('review');clear()
     review=training.debrief(flightReview,m.range.sortie,prefs.label,api.reduced?.matches,refill,stations)
     review(0)
   }
@@ -205,7 +212,7 @@ export function openGame(api){
   for(const map of catalog)$('#'+map.id).onclick=async()=>{
     if(mode!=='maps')return
     selected=map
-    mode='loading';$('#mapStatus').textContent='Loading '+map.name+'…'
+    setMode('loading');$('#mapStatus').textContent='Loading '+map.name+'…'
     try{
       const module=await map.load()
       if(life.signal.aborted||mode!=='loading'||selected!==map)return
@@ -319,7 +326,7 @@ export function openGame(api){
       (!base?'Choose a spawn point':wait?'Click to queue deployment':'Ready to deploy')
   }
   function reset(){
-    clear();mode='menu';autoDeploy=false;remaining=rules.deploy;acc=0
+    clear();setMode('menu');autoDeploy=false;remaining=rules.deploy;acc=0
     arena?.dispose();arena=null
     if(!selected.vehicles)aa=false
     $('#menu').classList.toggle('urban',!selected.vehicles)
@@ -373,7 +380,7 @@ export function openGame(api){
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
-    mode='play';give=breath=0;autoDeploy=false
+    setMode('play');give=breath=0;autoDeploy=false
     if(import.meta.env.DEV)api.reviewDeployment?.(m)
     $('#menu').hidden=true;$('main').classList.add('live')
     screen.hidden=$('#hud').hidden=false
@@ -393,20 +400,20 @@ export function openGame(api){
   $('#restart').onclick=reset
   $('#quit').onclick=$('#exit').onclick=$('#back').onclick=quit
   function pause(){
-    if(mode==='photo'||mode==='tactical')mode='play'
+    const from=mode==='photo'||mode==='tactical'?'play':mode
     if(film!==null)$('#menu').hidden=false
-    if(!['menu','play','dead'].includes(mode))return
-    $('#takePhoto').hidden=mode!=='play'||!m.me.hp
+    if(!['menu','play','dead'].includes(from))return
+    $('#takePhoto').hidden=from!=='play'||!m.me.hp
     prefs.show()
     $('#pauseMap').textContent=selected.name.toUpperCase()
     $('#pauseHelp').textContent=!selected.vehicles?infantryHelp:training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
     $('#pauseHelp').nextElementSibling.hidden=!selected.vehicles
-    previous=mode;mode='pause';clear();$('#modal').hidden=false
+    previous=from;setMode('pause');clear();$('#modal').hidden=false
     $('#resume').focus({preventScroll:true})
   }
   function resume(){
     arena?.setAntialias(prefs.antialias())
-    mode=previous;$('#modal').hidden=true
+    setMode(previous);$('#modal').hidden=true
     if(mode==='play'){
       screen.hidden=$('#hud').hidden=false
       $('#pause').hidden=$('#touch').hidden=!touch
@@ -421,7 +428,7 @@ export function openGame(api){
   function enterPhoto(){
     if(!arena||!m.me.hp)return
     const start=photoCamera(arena.camera)
-    clear();mode='photo';photo={...start,start}
+    clear();setMode('photo');photo={...start,start}
     $('#photo').hidden=screen.hidden=false
     $('#modal').hidden=true;screen.classList.add('free')
     const keysFor=(...codes)=>codes.map(c=>prefs.label(c)).join('/')
@@ -522,7 +529,7 @@ export function openGame(api){
     if(mode!=='play')return
     if(k==='KeyP'&&a.hp){enterPhoto();return}
     if(!training&&a.hp&&(k==='KeyM'||k==='KeyY')){
-      clear();mode='tactical';post.open(m,k==='KeyY')
+      clear();setMode('tactical');post.open(m,k==='KeyY')
       $('#return').focus({preventScroll:true})
       return
     }
@@ -570,7 +577,7 @@ export function openGame(api){
       chooseWeapon(a,i)
     }
   }
-  gameKeys(window,life.signal,()=>mode==='play'||mode==='photo',key,code=>{
+  gameKeys(window,life.signal,playing,key,code=>{
     keys.delete(code)
     if(code==='Space')give=0
     if(code==='KeyV')mouse.free(false)
@@ -704,7 +711,7 @@ export function openGame(api){
     if(mode==='play')audio?.tick(m)
     else m.fx.sounds.length=0
     if(m.winner!=null){
-      mode='result';remaining=rules.result;clear();$('#menu').hidden=true;boardView(true);return
+      setMode('result');remaining=rules.result;clear();$('#menu').hidden=true;boardView(true);return
     }
     if(a.dead){
       // Fatal hits have no rescue window. Show the fall during the already
@@ -714,7 +721,7 @@ export function openGame(api){
         hud($('#hud'),m,false,false,arena.camera,T,0,false,prefs.label)
         return
       }
-      if(mode!=='dead'){mode='dead';autoDeploy=false;clear();menu()}
+      if(mode!=='dead'){setMode('dead');autoDeploy=false;clear();menu()}
       if(autoDeploy&&!canDeploy(m,base)){
         autoDeploy=false;if(film===null&&observer<0)menu()
       }
@@ -728,7 +735,7 @@ export function openGame(api){
       return
     }
     if(mode==='tactical'){
-      if(a.down){post.hide();mode='play';screen.hidden=$('#hud').hidden=false;$('#pause').hidden=$('#touch').hidden=!touch;if(!touch)mouse.prompt()}
+      if(a.down){post.hide();setMode('play');screen.hidden=$('#hud').hidden=false;$('#pause').hidden=$('#touch').hidden=!touch;if(!touch)mouse.prompt()}
       else{post.draw();return}
     }
     post.tick(m)
