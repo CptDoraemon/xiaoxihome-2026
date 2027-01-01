@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Global Action picker · Training Range follows every Conquest map on its own row. Release includes Metro P4 and published Wake Island changes, with Grey Ridge kept separate. Verified desktop and phone layouts and opened Station.
+
 Wake Island · Published 6ff1364. The live homepage and seven changed scripts matched Git byte for byte. Local main also contains Metro P4 (d7c4a9c) with rebuilt docs. No second push. Keep Grey Ridge separate.
 
 Global Action · Published ca9f885 and matched eight live files. Metro P4 verified locally. See plans/global-action.md for reproducible 64-player B load tests and frame times. Built game-BOirlWoU.js and metro-CGUp43-c.js without concurrent map edits. Preserve parallel work and rebuild from the combined source before the next requested release.

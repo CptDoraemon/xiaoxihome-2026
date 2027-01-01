@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Conquest maps appear first in the picker. Training Range is the last button and has its own full row. Map imports and the launcher API are unchanged.
+
 Global Action · Wake Island uses a tropical daylight palette and a 160 × 46 m carrier with one runway, an accessible cabin and two SAM/CIWS mounts. Aircraft show amber lock and red missile warnings with a steady reduced-motion option. These changes remain in the lazy game. No change to the host API, initial page assets or multiplayer contract.
 
 Global Action · The lazy Metro module supplies optional camera culling and projected infantry detail. Other worlds keep the existing render path. The 64-player Metro stress page is a development fixture only. No host API change or new request on the homepage.

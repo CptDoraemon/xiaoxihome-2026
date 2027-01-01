@@ -4,15 +4,22 @@ main.live{background:transparent}
 #maps{position:absolute;inset:0;display:flex;flex-direction:column;gap:20px;padding:4vh 5vw;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at 30% 35%,#163c47,#061620 75%)}
 .mapPicker{margin:auto;width:min(100%,1140px)}
 .mapPicker h3{font:700 14px Consolas,monospace;letter-spacing:.18em;margin:0 0 16px;color:#a6d6d4}
-.mapGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,28px)}
-button.mapOption{text-align:left;padding:0;background:#0b2531;border:1px solid #416472;display:flex;flex-direction:column;touch-action:pan-y}
+.mapGrid{display:flex;flex-wrap:wrap;gap:clamp(12px,1.4vw,22px)}
+button.mapOption{flex:1 1 28%;min-width:0;text-align:left;padding:0;background:#0b2531;border:1px solid #416472;display:flex;flex-direction:column;touch-action:pan-y}
+#range{flex-basis:100%}
+@media(min-width:711px),(max-height:500px) and (orientation:landscape){
+ #range{flex-direction:row}
+ #range .mapArt{width:25%;aspect-ratio:auto;max-height:none}
+ #range .mapCopy{flex:1;padding-block:clamp(10px,2vh,18px)}
+ #range .mapCopy b{top:50%;transform:translateY(-50%)}
+}
 .mapOption:hover,.mapOption:focus-visible{background:#163844;outline-color:#f6cd66}
-.mapArt{display:block;width:100%;position:relative;overflow:hidden;aspect-ratio:1.88;max-height:42vh}
+.mapArt{display:block;width:100%;position:relative;overflow:hidden;aspect-ratio:1.88;max-height:29vh}
 .mapArt svg{position:absolute;inset:0;width:100%;height:100%}
 .mapArt small{position:absolute;top:13px;left:14px;color:#fff;background:#071c28dc;padding:5px 9px}
 .mapCopy{width:100%;display:grid;gap:3px;position:relative;padding:clamp(14px,2vw,28px)}
 .mapCopy small{color:#fac666}
-.mapCopy strong{font-size:clamp(21px,2.8vw,40px);line-height:1.22;letter-spacing:-.03em;margin-bottom:5px}
+.mapCopy strong{font-size:clamp(18px,1.9vw,26px);line-height:1.22;letter-spacing:-.03em;margin-bottom:5px}
 .mapCopy span{color:#aecad1}
 .mapCopy b{position:absolute;right:4%;top:13%;color:#f6cd66;font-size:26px}
 #maps footer{border-top:1px solid #34525c;padding-top:10px}
@@ -50,7 +57,7 @@ button.mapOption{text-align:left;padding:0;background:#0b2531;border:1px solid #
 .timeline button{width:76px}
 @media(max-width:660px){.flightData{grid-template-columns:minmax(0,1fr)}.flightData .events{max-height:115px}.flightData canvas{height:32vh}#flightReview header{flex-wrap:wrap}}
 @media(max-width:710px){
- .mapGrid{grid-template-columns:1fr}
+ button.mapOption{flex-basis:100%}
  .mapArt{max-height:24vh}
  .mapCopy b{font-size:21px}
  .mapCopy span{font-size:12px}
@@ -59,7 +66,8 @@ button.mapOption{text-align:left;padding:0;background:#0b2531;border:1px solid #
  #maps{gap:12px;padding:2vh 4vw}
 }
 @media(max-height:500px) and (orientation:landscape){
- .mapGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ button.mapOption{flex-basis:28%}
+ .mapGrid .mapCopy b{display:none}
  .mapCopy{padding:10px}
  .mapArt{max-height:25vh}
  .mapCopy span,#maps footer{display:none}
