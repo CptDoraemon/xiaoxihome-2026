@@ -1,4 +1,4 @@
-import {carrier} from './config.js'
+import {airport,runway,carrier} from './config.js'
 import {deckHeight} from './elevation.js'
 
 const sides=[-1,1],navy=0x273b49,rubber=0x17232b,iron=0x53636b,cream=0xf5f0d9,
@@ -106,12 +106,16 @@ export function flightLine(p,t,camera,vehicles){
       }
     }
   }
-  if(near(100,-350,4,440)){
+  if(near(runway.x,runway.y,8,440)){
+    const light=(s,n,w,c)=>{
+      const q=airport.at(48+n,100-s)
+      p.glow(q.x,q.y,8.24,w,w,.45,c)
+    }
     for(const s of sides){
-      for(let i=-10;i<=10;i++)p.glow(100+i*15,-350+s*12.29,4.238,.559,.53,.391,0x81ddff)
-      for(let j=-2;j<=2;j++)p.glow(100+s*159,-350+j*3,4.237,.592,.593,.418,s===1?red:0x5df692)
+      for(let i=-10;i<=10;i++)light(i*15,s*12.29,.55,0x81ddff)
+      for(let j=-2;j<=2;j++)light(s*159,j*3,.59,s===1?red:0x5df692)
     }
     const scan=Math.floor(t*12)%9
-    for(const s of sides)p.glow(100+s*(159-scan*3),-350,4.267,.97,.81,.647,cream)
+    for(const s of sides)light(s*(159-scan*3),0,.9,cream)
   }
 }

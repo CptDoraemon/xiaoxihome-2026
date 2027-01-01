@@ -9,7 +9,7 @@ const seconds=n=>Math.round(n*100)/100
 const sides=()=>[0,0]
 export function observe(m,hz,log){
   const stats={
-    first:null,blueAirfield:null,blueTakeoff:null,
+    first:null,blueAirfield:m.flags[3].owner===1?0:null,blueTakeoff:null,
     blueLaunchWait:{noBase:0,refresh:0,blocked:0,noPilot:0,launching:0},
     lifts:sides(),landings:sides(),aborts:sides(),crashes:sides(),launchCrashes:sides(),
     earlyCombatLosses:sides(),padBlocks:0,losses:{},flags:{}
@@ -60,7 +60,7 @@ export function observe(m,hz,log){
       if(p.owner!==r.owner){
         record.changes.push([seconds(m.t),p.owner])
         if(p.owner===0)stats.first??=seconds(m.t)
-        if(p.id==='C'&&p.owner===1)stats.blueAirfield??=seconds(m.t)
+        if(p.id==='D'&&p.owner===1)stats.blueAirfield??=seconds(m.t)
       }
       r.red=p.count[0];r.blue=p.count[1];r.owner=p.owner
       if(log)emit('flag',{flag:p.id,...r,progress:seconds(p.bar)})
@@ -82,7 +82,7 @@ export function observe(m,hz,log){
     }
     if(stats.blueTakeoff===null){
       phase(planes.some(v=>v.hp&&v.seats[0])?'launching':
-        planes.some(v=>v.hp)?'noPilot':m.flags[2].owner!==1?'noBase':
+        planes.some(v=>v.hp)?'noPilot':m.flags[3].owner!==1?'noBase':
         planes.some(v=>v.blocked)?'blocked':'refresh')
     }else if(lastPhase)phase(null)
     if(!log)return
@@ -137,7 +137,7 @@ export function summarize(rounds){
   })
   return {...group(rounds),idleRed:group(rounds.filter(r=>!r.team)),idleBlue:group(rounds.filter(r=>r.team)),
     firstWithin300:rounds.filter(r=>r.first!==null&&r.first<=300).length,
-    blueCapturedC:rounds.filter(r=>r.blueAirfield!==null).length,
+    blueCapturedC:rounds.filter(r=>r.flags.C.changes.some(([,owner])=>owner===1)).length,
     fiveDeparturesEach:rounds.filter(r=>r.takeoffs.every(n=>n>=5)).length,
     timedOut:rounds.filter(r=>r.duration>=rules.time).length,byTeam}
 }

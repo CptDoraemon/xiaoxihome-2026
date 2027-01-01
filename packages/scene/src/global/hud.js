@@ -1,10 +1,11 @@
-import {road,carrier,dist,rules,classes,launcherPhase,clamp} from './config.js'
+import {shoreline} from './shoreline.js'
+import {airport,bridges,runway,road,carrier,dist,rules,classes,launcherPhase,clamp} from './config.js'
 import {fleet,guns,crew,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
 import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
 import {airOverlay,bore,strain} from './flight-hud.js'
 import {weapon,reticlePoint} from './combat.js'
-import {surface as groundLevel,altitude} from './elevation.js'
+import {surface as groundLevel,altitude,pier,slip} from './elevation.js'
 import {seatedView,machineGun,seatFov} from './stations.js'
 import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
@@ -51,14 +52,31 @@ function map(c,m,team,selected,w,h,mini,route,view){
   for(let i=-2200;i<=2200;i+=200){
     fill(c,X(i),0,1,h,'#40758255');fill(c,0,Y(i),w,1,'#40758255')
   }
-  c.lineCap=c.lineJoin='round'
-  for(const [width,color] of [[202,'#155464'],[172,'#468785'],[150,'#c4bd90'],[126,'#5a8269'],[5,'#ced2ad']]){
-    c.beginPath();c.lineWidth=Math.max(1,width*s);c.strokeStyle=color
-    for(const p of road)c.lineTo(X(p.x),Y(p.y))
-    c.stroke()
+  c.lineJoin='round'
+  const line=(a,b,width,color)=>{
+    c.lineWidth=Math.max(1,width*s);c.strokeStyle=color
+    c.beginPath();c.moveTo(X(a.x),Y(a.y));c.lineTo(X(b.x),Y(b.y));c.stroke()
   }
+  for(const {color,loops} of shoreline()){
+    c.beginPath()
+    for(const loop of loops){
+      c.moveTo(X(loop[0].x),Y(loop[0].y))
+      for(let i=1;i<loop.length;i++)c.lineTo(X(loop[i].x),Y(loop[i].y))
+      c.closePath()
+    }
+    c.fillStyle=color;c.fill()
+  }
+  for(let i=1;i<road.length;i++)line(road[i-1],road[i],5,'#ced2ad')
+  c.lineCap='butt'
+  for(const b of bridges){
+    const a=b.at(0,-b.half),end=b.at(0,b.half)
+    line(a,end,Math.max(b.width,4/s),'#f8bc5e')
+    line(a,end,Math.max(10,1.6/s),'#304654')
+  }
+  for(const p of [...pier,slip])fill(c,X(p.x-p.w/2),Y(p.y+p.l/2),p.w*s,p.l*s,'#acbdbe')
   fill(c,X(carrier.x-carrier.halfLength),Y(carrier.y+carrier.halfWidth),2*carrier.halfLength*s,2*carrier.halfWidth*s,'#90a5a6')
-  fill(c,X(-62),Y(-336),325*s,25*s,'#163943')
+  line(airport.at(48,100-runway.length/2),airport.at(48,100+runway.length/2),runway.width,'#163943')
+  c.lineCap='round'
   const routes=selected===carrier&&!m.t?['F','A']:selected&&route?[route]:[]
   for(const id of routes){
     const dest=m.flags.find(p=>p.id===id)
@@ -116,7 +134,7 @@ export function nextVehicle(m,goal){
   let next
   for(const v of m.vehicles){
     if(v.base.owner!==m.team||!pendingPad(v))continue
-    const priority=v.base===goal?0:v.base===m.flags[2]&&v.air?1:2
+    const priority=v.base===goal?0:v.base===m.flags[3]&&v.air?1:2
     if(!next||priority<next.priority||priority===next.priority&&v.ready<next.v.ready)
       next={v,priority}
   }

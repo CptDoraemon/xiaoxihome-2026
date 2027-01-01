@@ -13,7 +13,7 @@ export function defending(m,a){
   return squad===m.airfield.guard||squad===m.airfield.relief
 }
 export function mustHold(m,a){
-  const c=m.flags[2]
+  const c=m.flags[3]
   return inside(a,c)&&c.count[1]<=c.count[0]+1
 }
 export function station(m,a){
@@ -24,7 +24,7 @@ export function station(m,a){
     const pad=v.hp?v:v.pad
     return {x:pad.x+6,y:pad.y}
   }
-  const c=m.flags[2]
+  const c=m.flags[3]
   if(!v&&(!defending(m,a)||dist(a,c)>100))return
   const [x,y]=posts[a.i%4]
   const sign=m.orders[1][a.squad]===m.airfield.guard?1:-1
@@ -32,7 +32,7 @@ export function station(m,a){
 }
 export function availablePassenger(m,a){
   if(!a.team||!m.airfield)return true
-  return !defending(m,a)&&!m.airfield.pilots.has(a)&&!inside(a,m.flags[2])
+  return !defending(m,a)&&!m.airfield.pilots.has(a)&&!inside(a,m.flags[3])
 }
 function closest(s,c){
   let d=Infinity
@@ -55,7 +55,7 @@ function readySoon(m,v){
 function dispatch(m,c,state){
   const {guard,relief,pilots}=state
   for(const [a,v] of pilots){
-    if(!a.hp||a.v||!readySoon(m,v)||dist(a,v.hp?v:v.pad)>230)pilots.delete(a)
+    if(!a.hp||a.v||!readySoon(m,v)||dist(a,v.hp?v:v.pad)>250)pilots.delete(a)
   }
   // Keep two relief infantry available to reach the circle. Pilots on foot
   // remain combatants and use the same movement and collision as everyone else.
@@ -73,13 +73,12 @@ function dispatch(m,c,state){
       if(!a.team||a.human||!a.hp||a.v||pilots.has(a))continue
       const backup=relief?.members.includes(a),onPost=guard.members.includes(a)
       const local=inside(a,c)
-      // The helicopter pad is inside the flag. A spare defender can wait
-      // there while still holding C. Never send the guard out to the jets.
+      // Keep the guard in D. Only release a spare soldier to the closest pad.
       if(onPost&&(!local||posted<3||v.type!=='gunship'))continue
       if(backup&&spare<=0&&!(v.type==='gunship'&&posted>=2))continue
       if(local&&inCircle<=Math.max(2,c.count[0]+1))continue
       const d=dist(a,pad)
-      if(d>210)continue
+      if(d>240)continue
       const value=d+(local?50:0)+(backup?30:0)+(onPost?45:0)
       if(value<score){score=value;best=a}
     }
@@ -94,7 +93,7 @@ function dispatch(m,c,state){
 // Reconsider personnel once per second, immediately on a flag transition.
 // Squad orders are re-scored only when the duty roster actually changes.
 export function coordinate(m){
-  const c=m.flags[2],squads=m.orders[1]
+  const c=m.flags[3],squads=m.orders[1]
   let state=m.airfield
   if(c.owner!==1){
     if(state){m.airfield=null;return true}
@@ -103,16 +102,16 @@ export function coordinate(m){
   if(state&&m.t<state.next)return
   if(!state){
     const pads=m.vehicles.filter(v=>v.base===c&&v.air)
-    // The attack helicopter is inside the perimeter, the fighters are
-    // farther west on the enemy approach. Staff the protected pad first.
-    const priority=v=>v.type==='jet'?dist(v.pad,c):v.type==='gunship'?0:120
+    // Restore a gunship and a fighter first, then the transport.
+    const priority=v=>v.type==='jet'?dist(v.pad,c):v.type==='gunship'?0:Infinity
     pads.sort((a,b)=>priority(a)-priority(b))
     state=m.airfield={pads,pilots:new Map(),departures:m.takeoffs[1]}
   }
   state.next=m.t+1
   const old=state.guard,backup=state.relief
   if(!old){
-    state.guard=squads.reduce((best,s)=>strength(s,c)>strength(best,c)?s:best,
+    // Preserve both jeep crews and the tank during the initial launch.
+    state.guard=m.t<2?squads[4]:squads.reduce((best,s)=>strength(s,c)>strength(best,c)?s:best,
       reinforcement(m,c)||squads[1])
   }
   const launched=m.takeoffs[1]>state.departures
@@ -125,7 +124,7 @@ export function coordinate(m){
     state.relief=null
     old.until=0
   }
-  if(!launched||under||strength(state.guard,c)<2){
+  if(!launched&&m.t>=5||under||strength(state.guard,c)<2){
     if(!state.relief||closest(state.relief,c)===Infinity){
       state.relief=reinforcement(m,c,state.guard)
     }

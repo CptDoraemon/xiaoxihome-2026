@@ -1,4 +1,5 @@
-import {bearing,dist,points,road,carrier} from './config.js'
+import {drawCrossings} from './crossings.js'
+import {airport,bridges,clearOfWorks,runway as strip,bearing,dist,points,road,carrier} from './config.js'
 import {cabin} from './carrier-cabin.js'
 import {cover} from './terrain.js'
 import {outpost} from './outposts.js'
@@ -41,13 +42,14 @@ export function island(parts){
     const s=Math.sin(angle),c=Math.cos(angle)
     for(let j=4;j<length;j+=10){
       const x=a.x+s*j,y=a.y+c*j
+      if(bridges.some(b=>dist(b,{x,y})<b.half+3))continue
       box(x,y,.052,.18,4,.014,trim,angle,groundPitch(x,y,angle,4))
       for(const side of sides){
         const off=side*(17+random()*44),px=x+off*c,py=y-off*s
-        if(points.some(p=>dist(p,{x:px,y:py})<43)||Math.abs(px-100)<178&&Math.abs(py+335)<38)continue
+        if(points.some(p=>dist(p,{x:px,y:py})<43)||!clearOfWorks(px,py,4))continue
         const bank=side*(7.4+3.8*Math.sin(j*4.21+side))
         const u=x+c*bank,v=y-s*bank
-        if(Math.abs(bank)>6.6&&(Math.abs(u-100)>178||Math.abs(v+350)>36)){
+        if(Math.abs(bank)>6.6&&clearOfWorks(u,v,2)){
           rock(u,v,.025,.73,1.36,.29,0x8eaa44,angle)
           rock(u-.42,v-.33,.02,.41,.61,.31,0x678439,angle+.78)
           rock(u+.52,v+.41,.02,.44,.61,.36,0xa4b955,angle-.35)
@@ -60,17 +62,61 @@ export function island(parts){
         }
         if(random()<.32){
           const u=side*(68+random()*9),sx=x+c*u,sy=y-s*u
+          if(!clearOfWorks(sx,sy,2))continue
           rock(sx,sy,.09,size*1.47,size,size*.53,0xb39f80,angle)
           rock(sx+1,sy+1,.08,size*.74,size*.9,size*.33,0xd0bb92)
         }
       }
     }
   }
+  // Groups of wind-bent palms frame the exposed beaches and bridgeheads.
+  for(const [x,y] of [[-5,-270],[8,-274],[12,-265],[52,-279],[54,-285],
+    [84,-282],[116,-284],[148,-303],[172,-304],[202,-312],[212,-317],
+    [1,-347],[17,-361],[47,-369],[76,-385],[156,-384],[163,-392],
+    [198,-400],[206,-405],[218,-396],[219,-359],[395,-448],[402,-449]]){
+    if(ground(x,y)>1.6)palm(x,y)
+  }
+  for(const [n,s] of [[-46,0],[-52,14],[-43,21],[-39,78],[-44,88],
+    [-50,94],[-52,138],[-50,148],[-41,223],[-36,232],[-52,249],[-33,267]]){
+    const q=airport.at(n,s)
+    palm(q.x,q.y)
+  }
   undergrowth(parts)
+  drawCrossings(parts)
   // Buildings and supplies stay on existing cover footprints.
   for(const o of cover){
     const {x,y,r,h,site}=o,size=1.8*r
     base=ground(x,y)
+    if(o.tower)continue
+    if(o.crane){
+      tube(x,y,1.12,4.3,4.3,2.24,iron)
+      box(x,y,6.53,2.62,2.62,9.1,yellow)
+      box(x,y,10.6,3.86,4.26,1.05,navy)
+      box(x,y,12.2,3.43,3.83,2.15,yellow)
+      box(x,y,12.54,3.52,3.93,1.19,glass)
+      box(x,y-2.91,13.27,3.14,4.4,2.02,iron)
+      for(const k of sides){
+        box(x+k*.95,y+7,15.75,.47,19,.71,yellow,0,.28)
+        box(x+k*.95,y+7,17.76,.14,18.6,.14,navy,0,.07)
+      }
+      box(x,y,15.47,1.8,1.83,4.08,yellow)
+      box(x,y+16,18.33,2.5,1.23,.84,iron)
+      box(x,y+16,14.65,.11,.11,7.2,navy)
+      box(x,y+16,11.12,.76,.94,1.12,yellow)
+      continue
+    }
+    if(o.cargo){
+      const a=o.yaw,color=x<100?0x247a85:x>300?0xb45337:0xcb8e31
+      box(x,y,1.22,2.5,6,2.71,color,a)
+      for(const s of sides){
+        box(x,y,1.26+s*1.35,2.64,6.08,.104,iron,a)
+        for(let j=-6;j<=6;j++){
+          const u=s*1.26,v=j*.45
+          box(x+u*Math.cos(a)+v*Math.sin(a),y+v*Math.cos(a)-u*Math.sin(a),1.3,.094,.14,2.52,color,a)
+        }
+      }
+      continue
+    }
     if(site===undefined)box(x,y,-.29,size*.92,size*.92,.62,0x817860)
     shade(x+.34*h,y+.21*h,.056,size*1.84,size*1.65,1)
     shade(x,y,.031,size*1.49,size*1.49,1)
@@ -96,7 +142,8 @@ export function island(parts){
     }
     outpost(parts,o)
   }
-  function runway(x,y,length,width,z,deck){
+  function runway(x,y,length,width,z,deck,boxPart=box){
+    const box=boxPart
     box(x,y,z-.08,length,width,.16,deck?iron:0x555f63)
     for(const s of sides){
       const edge=y+s*(width/2-1)
@@ -116,26 +163,36 @@ export function island(parts){
     for(const j of [-1,1])box(x+j*r*.28,y,z+.07,.73,r,.06,trim)
     box(x,y,z+.07,r*.6,.73,.06,trim)
   }
-  base=ground(100,-350)
-  box(100,-350,-1.97,325,25,4,0x706f64)
-  runway(100,-350,325,25,.082,false)
+  base=ground(strip.x,strip.y)
+  // Local +X follows the takeoff heading. Leave the coastal road clear
+  // between the hangar and the two helipads.
+  function paving(x,y,z,w,l,h,color){
+    const q=airport.at(48+y,100-x)
+    box(q.x,q.y,z,w,l,h,color,strip.yaw-Math.PI/2)
+  }
+  runway(0,0,strip.length,strip.width,.082,false,paving)
   for(const s of sides){
-    for(let i=-10;i<=10;i++)box(100+i*15,-350+s*12.29,.143,.572,.443,.154,navy)
-    for(let i=-2;i<=2;i++)box(100+s*159,-350+i*3,.125,.48,.45,.126,s>0?red:0x6eb959)
+    for(let i=-10;i<=10;i++)paving(i*15,s*12.29,.143,.572,.443,.154,navy)
+    for(let i=-2;i<=2;i++)paving(s*159,i*3,.125,.48,.45,.126,s>0?red:0x6eb959)
   }
   // Windsock at the edge of the hardstanding.
-  tube(73,-373,3.55,.16,.16,7.1,iron)
+  const sock=airport.at(28,133)
+  tube(sock.x,sock.y,3.55,.16,.16,7.1,iron)
   for(let j=0;j<6;j++){
     const r=.84-.086*j
-    tube(73.38+j*.503,-373,7.06-j*.107,r,r,.533,j%2?trim:red,0,0,1.36)
+    tube(sock.x+.38+j*.503,sock.y,7.06-j*.107,r,r,.533,j%2?trim:red,0,0,1.36)
   }
-  box(130,-372,.038,84,21,.08,0x888e87)
+  paving(-83,-27,.038,84,28,.08,0x888e87)
   for(let j=-3;j<=3;j++){
-    box(130+j*11,-372,.083,.061,20,.008,0x757a73)
-    box(130+j*11,-369,.092,.19,11,.015,yellow)
-    box(130+j*11,-374.5,.092,2.88,.19,.015,yellow)
+    paving(-83+j*11,-27,.083,.061,27,.008,0x757a73)
+    paving(-83+j*11,-24,.092,.19,11,.015,yellow)
+    paving(-83+j*11,-29.5,.092,2.88,.19,.015,yellow)
   }
-  for(const x of [112,145])pad(x,-355,.124,7.3)
+  paving(18,-27,.034,82,28,.08,0x888e87)
+  for(const s of [64,100]){
+    const q=airport.at(16,s)
+    pad(q.x,q.y,.124,7.3)
+  }
   function mast(x,y,h){
     tube(x,y,h+6,.48,.48,12,navy)
     for(let j=0;j<3;j++)box(x,y,h+3+j*2,7-j*1.5,.37,.29,steel)
@@ -143,22 +200,22 @@ export function island(parts){
     oval(x,y,h+12,.65,.65,.68,red)
   }
   // Airport control room and sun visor.
-  base=ground(146,-296)
-  shade(154,-291,.049,32,18,1,0,1)
-  box(146,-296,10,7.6,7.6,20,0xdedacf)
-  box(146,-296,2,8.5,8.5,4,steel)
+  const {x:tx,y:ty}=airport.at(-25,110)
+  shade(tx+8,ty+5,.049,32,18,1,0,1)
+  box(tx,ty,10,7.6,7.6,20,0xdedacf)
+  box(tx,ty,2,8.5,8.5,4,steel)
   for(const s of sides){
-    box(146+s*3.8,-296,12,.25,2,16,glass)
-    box(146,-296+s*3.8,12,2,.25,16,glass)
+    box(tx+s*3.8,ty,12,.25,2,16,glass)
+    box(tx,ty+s*3.8,12,2,.25,16,glass)
   }
   for(const [z,w,h,color] of [[19,10,1,red],[20.4,12,1.9,trim],[21.6,15,.62,navy],[23.6,12,3.5,glass],[25.5,14,.34,red],[26,14.6,.61,trim]])
-    (color===glass?pane:box)(146,-296,z,w,w,h,color)
+    (color===glass?pane:box)(tx,ty,z,w,w,h,color)
   for(const d of sides)for(let j=-6;j<=6;j+=3){
-    box(146+j,-296+d*6,23.6,.19,.2,3.5,steel)
-    box(146+d*6,-296+j,23.6,.2,.19,3.5,steel)
+    box(tx+j,ty+d*6,23.6,.19,.2,3.5,steel)
+    box(tx+d*6,ty+j,23.6,.2,.19,3.5,steel)
   }
-  mast(148,-295,26)
-  oval(143,-298,27.9,4,4,4,trim)
+  mast(tx+2,ty+1,26)
+  oval(tx-3,ty-2,27.9,4,4,4,trim)
   // Carrier deck markings, island superstructure, radar and launch cradles.
   const {x,y}=carrier
   base=deckHeight

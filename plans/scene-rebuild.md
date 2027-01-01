@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Wake archipelago · Release build on a516269. See [layout and tests](wake-island-layout.md). Four islands, three fixed bridges, C Harbor and capturable Horde D Airfield. Pages, Conquest and lazy imports verified with the published Metro changes. Preserve concurrent engine and map work.
+
 Global Action · e97e6c2 published and verified. P5 local on this base. Rescue HUD and medic posing, shared field queries, and Metro geometry with seven review paths. Production build and 1128 art views passed. See plans/global-action.md for coverage. Preserve parallel Wake work and rebuild from the combined source before the next release.
 
 Global Action picker · Training Range follows every Conquest map on its own row. Release includes Metro P4 and published Wake Island changes, with Grey Ridge kept separate. Verified desktop and phone layouts and opened Station.
@@ -1606,3 +1608,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Published 6ff1364 to main. The homepage and seven scripts on xiaoxihome.com matched the commit byte for byte. Integrated local Metro P4 separately and rebuilt docs with game-gHpxJAmh.js. Conquest with lazy imports, Metro, 1127 views and 80 muzzle checks passed on the combined local source.
 - Published e97e6c2 with Metro P4 and Training Range last. Matched the live homepage and seven scripts to the commit.
 - Verified shared rescues on both sides of Wake and Metro. In IAB checked both rescue views and seven Metro routes, including damaged emergency lighting. Separated trim, steps, train parts and decals. Checked 63,042 intact and 62,106 damaged axis-aligned faces plus all 240 steps. Seed 1234 at 60 Hz, 64 Bots, 356 charges and 291 completed rescues. Full build, dynamic imports, training, Conquest, operations, Metro, Hankou, 1128 views and 80 muzzle checks passed on e97e6c2 plus P5. Existing Wuhan chunk warning. No P5 publication.
+
+### Wake Island · four islands and D Airfield
+
+- Preserved all six flag circles and the carrier. Shared coastline, chart contours, quay, ramp, three bridges, separate road and boat elevations, bridge approaches and D flight operations verified locally. Reviewed the chart, tropical coasts, port, airport, all three spans and underpass in IAB. Deployed a Horde J-10 and departed over water on heading 160°.
+- On a516269, check-atoll, Conquest, training, operations, rescue, Metro, depth, Hankou, 1169 art views and 80 muzzle checks passed. Multiplayer and Vite built into isolated review output with the existing Wuhan chunk warning. The built import checks verified lazy game, Metro and range loading in .handoff-tmp/atoll-build. No release artifacts changed.
+- At 60 Hz in three 90-second checks with seed 72, all 24 boat occupants survived to 40 s. Both first captures by 45 s. The opening C and B convoys crossed with no sustained stalls. Paired seed 1234 matches both ended with Alliance wins and zero Horde launch crashes. See plans/wake-island-layout.md for timings and limits.
+- Release requested. Regenerated multiplayer and Pages on a516269. All assets matched the isolated review build. Verified game-CygJaNzQ.js and lazy imports, atoll, Conquest, training, Metro, operations, rescue, Hankou, 1169 art views and 80 muzzle checks. Existing Wuhan size warning.

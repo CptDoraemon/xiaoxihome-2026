@@ -197,11 +197,18 @@ Alliance starts on the northwest carrier. Two RIBs head east to A Village and
 two head south to F Beach. The yellow route on the chart shows your selection.
 Ride with a bot driver (F by default), drive either route or start on deck.
 Press E near the beach to disembark. The four gangways face south.
-Horde starts at D Barracks. Go on foot, ride or drive a jeep to B or C, or take
+Horde starts at D Airfield with two J-10s, a WZ-10 and a Z-8. Choose a pilot
+seat at deployment or take off from the seaward runway on heading 160°.
+Go on foot, ride or drive a jeep to B or C, or take
 the driver's or gunner's seat in the tank going to C. The route appears on the map
 and the player boards before the bot crew. No extra vehicles are spawned.
 A, B, C, E and F start neutral. Capturing a flag starts its 30-second vehicle timer.
-Only Horde can activate aircraft at C Airfield. Above the minimap, check the squad
+Only Horde can replenish its aircraft at D. Losing D suspends replacements.
+The coastal road crosses E–C, C–D and D–B on bridges. RIBs can pass between
+the piers under each one. C Harbor has a ramp facing the lagoon.
+Run `node packages/scene/check-atoll.mjs` to verify the crossings. Local review
+views include `#atoll`, `#harbor`, `#west`, `#truss`, `#northbridge` and `#passage`.
+Above the minimap, check the squad
 or convoy objective, distance, soldiers inside the circle and pending vehicles.
 
 - WASD moves at 5 m/s. Either Shift sprints at 8 m/s, the same speed as running
@@ -375,8 +382,8 @@ A lift starts when a piloted aircraft leaves the ground. One successful sortie
 requires both altitude of at least 10 m and displacement of at least 80 m from
 the lift point. Only touching down or destruction ends the flight. A sea impact
 within ten seconds of lift counts as a launch crash. Early combat losses are
-reported separately. A pad can have an empty aircraft even after C changes
-hands. Compare `blueLaunchWait` with `flags.C.changes` before attributing delays.
+reported separately. A pad can have an empty aircraft even after D changes
+hands. Compare `blueLaunchWait` with `flags.D.changes` before attributing delays.
 
 Live matches generate Web Audio samples on demand. Five nearby engines and
 up to 28 short sound effects can play at once. WebGL2 adds a local shadow

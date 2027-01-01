@@ -1,4 +1,4 @@
-import {rules,carrier,defenderBase,road,bearing,angle,dist,nearest,clamp,deck,coast} from './config.js'
+import {rules,carrier,defenderBase,road,bearing,angle,dist,nearest,clamp,deck,coast,bridges,airport} from './config.js'
 import {blocked,cover} from './terrain.js'
 import {leave} from './rules.js'
 import {board,canBoard,crew,guns} from './vehicles.js'
@@ -8,9 +8,9 @@ import {altitude} from './elevation.js'
 import {availablePassenger,defending,mustHold,station} from './airfield.js'
 
 // Destinations, never spawn points. Send one jeep down each arm from D.
-const defenderStart=[2,2,4,1,3,1,0,2],attackerStart=[5,5,0,0,2,2,5,0]
-const airfield=road.find(p=>p.id==='C')
-const airportCover=cover.filter(o=>o.x>airfield.x&&dist(airfield,o)<70)
+const defenderStart=[2,2,4,1,3,0,1,2],attackerStart=[5,5,0,0,2,2,5,0]
+const harbor=road.find(p=>p.id==='C')
+const harborCover=cover.filter(o=>o.x>harbor.x&&dist(harbor,o)<70)
 function needsRelief(m){
   const c=m.flags[2]
   // Count casualties in the two forward squads, not the whole faction.
@@ -24,7 +24,7 @@ export function assign(m,defendersOnly=false){
     const squads=m.orders[team]
     const duty=team&&m.airfield
     if(duty)for(const s of [duty.guard,duty.relief])if(s){
-      s.p=m.flags[2];s.owner=1;s.until=m.t+20;count[2]++
+      s.p=m.flags[3];s.owner=1;s.until=m.t+20;count[3]++
     }
     // Reserve all still-valid orders first, including those late in the array.
     const free=[]
@@ -33,7 +33,7 @@ export function assign(m,defendersOnly=false){
       if((m.t<20||s.until>m.t&&s.p.owner===s.owner)&&count[s.p.i]<3)count[s.p.i]++
       else free.push(s)
     }
-    const relief=team&&(duty?duty.relief&&m.flags[2].count[0]>0:needsRelief(m))
+    const relief=team&&needsRelief(m)
     const coastHeld=!team&&m.flags[0].owner===0&&m.flags[5].owner===0
     // Settle the reserve before general scoring can fill all three places.
     if(team&&free.at(-1)===squads[7])free.unshift(free.pop())
@@ -47,7 +47,7 @@ export function assign(m,defendersOnly=false){
         const reinforce=reserve&&p.i===(relief?2:1)
         const value=[1,1,1.5,1.2,1,1][p.i]+(under?.8:0)+(!defense&&owned>=3?.5:0)
           -.6*dist(a,p)/1200-.4*p.count[1-team]/8-.5*count[p.i]
-          +(team&&p.i===2&&!defense?1:0)+(!defense?.65:0)
+          +(team&&p.i===3&&!defense?1.8:0)+(!defense?.65:0)
           +(!team&&owned<2&&[0,5].includes(p.i)&&!defense?1.8:0)
           +(reinforce?2:0)+(coastHeld&&p.i===2&&!defense&&count[2]<2?1:0)
           +(team&&p.i===2&&s===squads[1]&&!defense?1:0)
@@ -67,6 +67,8 @@ export function opening(m){
     p:m.flags[i],owner:m.flags[i].owner,until:55,members:m.units.filter(a=>a.team===team&&a.squad===squad)
   })))
   const pool=m.vehicles.filter(v=>v.base.id===defenderBase)
+  const jets=pool.filter(v=>v.type==='jet'),gunship=pool.find(v=>v.type==='gunship')
+  const transport=pool.find(v=>v.type==='lift')
   const jeep=route=>pool.find(v=>v.type==='jeep'&&v.route===route)
   const tank=pool.find(v=>v.type==='tank')
   if(m.me.v!==tank)m.orders[1][7].until=20
@@ -86,20 +88,39 @@ export function opening(m){
       else v=boats[Math.floor((i-24)/2)]
       // A player on a different vessel frees one seat in the first squad.
       if(!v.seats.includes(null))v=boats.find(b=>b.seats.includes(null))
-    }else if(a.squad===1)v=jeep('C')
+    }else if(i===8||i===9)v=jets[i-8]
+    else if(i===10||i===11)v=gunship
+    else if(a.squad===6)v=transport
+    else if(a.squad===1)v=jeep('C')
     else if(a.squad===3)v=jeep('B')
     else if(i===28||i===29)v=tank
     seat(m,a,v)
   }
 }
 // Keep the jeep on the road. The walking fire team approaches north of
-// the road and spreads along the actual hangar and barricade footprints.
-function airportApproach(a,p){
+// the road and spreads along the actual warehouse and barricade footprints.
+function harborApproach(a,p){
   if(a.x>p.x+115)return {x:p.x+80,y:p.y+(a.squad===0?24:-37)}
   if(a.squad!==0)return null
-  const o=airportCover[a.i%airportCover.length]
+  const o=harborCover[a.i%harborCover.length]
   if(!o)return null
   return {x:o.x+o.r+1.2,y:o.y+(a.i%2?1:-1)*o.r}
+}
+// Pull wide flank routes into the bridge before the beach, then steer
+// through the far abutment. Keep right in opposite directions.
+function crossing(a,p){
+  for(const b of bridges){
+    const s=b.along(a.x,a.y)
+    if(Math.abs(s)>b.half+102||Math.abs(b.side(a.x,a.y))>106)continue
+    const target=b.along(p.x,p.y)
+    if(Math.abs(target)<=b.half&&Math.abs(b.side(p.x,p.y))<10)return p
+    const index=road.findIndex(q=>q.id===p.id)
+    const direction=index<0?Math.sign(target):index>b.index+1?1:-1
+    if(s*direction>b.half+8)continue
+    const lane=a.seats?2.36:3.35+(a.i%3)*.57
+    const entry=s*direction< -b.half-16
+    return b.at(lane*direction,direction*(entry?-b.half-9:b.half+16))
+  }
 }
 function route(a,p){
   if(dist(a,p)<90)return p
@@ -122,7 +143,8 @@ export function perceive(m,a){
     if(b.human&&m.attackers>=(m.level===2?6:4)&&a.target!==b)continue
     const d=dist(a,b)
     if(d>range&&b.mark<m.t&&!(b.v?.mark>m.t))continue
-    if(a.v?.type==='aa'&&!b.v?.air)continue
+    // Cover the first convoy against enemy aircraft before hunting surface targets.
+    if((a.v?.type==='aa'||a.team&&a.v?.type==='jet'&&m.t<35)&&!b.v?.air)continue
     const value=d*(b.v&&(a.role===1||a.v?.type==='gunship')?.45:1)
     if(value>=score||m.metro&&d>86||blocked(a,b,m.items,undefined,undefined,m.metro))continue
     target=b;score=value
@@ -157,7 +179,7 @@ function pilot(m,a,p,input){
       }
     }else if(!v.home&&a.target&&(!a.team||dist(a.target,carrier)>430))to=a.target
     if(v.home){
-      to=base
+      to=a.team?v.pad:base
       if(dist(v,to)<32&&v.z===0&&Math.abs(v.speed)<1&&v.hp>85){
         if(lift&&!v.seats.slice(1).some(Boolean)){
           const passenger=nearest(v,m.units,b=>b.hp&&!b.v&&!b.human&&b.team===a.team&&availablePassenger(m,b),48)
@@ -167,10 +189,9 @@ function pilot(m,a,p,input){
         v.home=false;v.sortie=m.t
       }
     }
-    // Clear the contested runway towards D before turning back to engage.
-    // Otherwise a gunship targeting infantry on the pad hovers in their fire.
+    // Leave D along the runway, towards open sea, before turning inland.
     if(a.team&&!lift&&!v.home&&(!v.flight||m.t-v.flight.start<3)){
-      to=m.flags[3]
+      to=airport.at(jet?48:16,-390)
     }
     const d=dist(v,to)
     input.alt=v.home||lift?clamp((d-20)*.32,0,55):jet?85:50
@@ -187,7 +208,11 @@ function pilot(m,a,p,input){
     to=v.route==='A'?{x:to.x,y:to.y+lane}:{x:to.x+lane,y:to.y}
     if(v.landed||coast(v)<80){
       v.landed=true
-      for(const b of v.seats.slice())if(b&&!b.human)leave(b)
+      for(const b of v.seats.slice())if(b&&!b.human){
+        leave(b)
+        // Stow the boat gun and step clear of the hull before using launchers.
+        b.input={};b.next=Math.max(b.next,m.t+1.6)
+      }
       return
     }
   }else{
@@ -199,6 +224,7 @@ function pilot(m,a,p,input){
       for(const b of v.seats.slice())if(b&&!b.human)leave(b)
       return
     }
+    to=crossing(v,p)||to
     if(v.stuck>5)f=-.65
   }
   const turn=angle(bearing(v,to)-v.yaw)
@@ -283,9 +309,10 @@ export function think(m,a){
       if(!b){equip(a,0);return {crouch:order.code==='hold'}}
     }
     const post=station(m,a)
-    if(!flight&&support(m,a,input,post?m.flags[2]:null))return input
-    const flank=post||(a.team&&p.id==='C'&&(a.squad===0||a.squad===7)&&dist(a,p)<460&&a.x>p.x-40?
-      airportApproach(a,p):null)
+    const span=crossing(a,post||p)
+    if(!span&&!flight&&support(m,a,input,post?m.flags[3]:null))return input
+    const flank=span||post||(a.team&&p.id==='C'&&(a.squad===0||a.squad===7)&&dist(a,p)<460&&a.x>p.x-40?
+      harborApproach(a,p):null)
     let goal=flank||route(a,p)
     if(!flank&&a.role===3&&dist(a,p)>100&&dist(a,p)<280&&b)goal=a
     if(!flank&&!b&&a.memory?.end>m.t&&dist(a,a.memory)<45)goal=a.memory
@@ -297,7 +324,7 @@ export function think(m,a){
         if(a.last&&dist(a,a.last)<1.5)a.avoid=m.t+1.4
         a.last={x:a.x,y:a.y,t:m.t}
       }
-      if(a.avoid>m.t)yaw+=a.i%2?1.15:-1.15
+      if(!span&&a.avoid>m.t)yaw+=a.i%2?1.15:-1.15
       a.yaw=yaw;input.f=1;input.run=true
     }else if(flank)input.crouch=!b
     else if(a.role===2)a.prone=true

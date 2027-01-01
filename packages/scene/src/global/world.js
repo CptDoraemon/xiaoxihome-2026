@@ -1,4 +1,4 @@
-import {dist,deck,carrier,launcherPhase} from './config.js'
+import {onRunway,dist,deck,carrier,launcherPhase} from './config.js'
 import {eye} from './combat.js'
 import {geometry} from './geometry.js'
 import {pacific} from './pacific.js'
@@ -10,7 +10,7 @@ import {infantry,fallen,ragdoll} from './troops.js'
 import {vehicle,distantVehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
 import {airborne,cockpit} from './air-art.js'
-import {ground,groundPitch,surface,altitude} from './elevation.js'
+import {terrainHeight,ground,groundPitch,surface,altitude} from './elevation.js'
 import {seatPosition,trails} from './ballistics.js'
 import {stationModel} from './stations.js'
 import {zoomLens,handheld} from './optics.js'
@@ -34,7 +34,7 @@ function boatArm(p){
 }
 function groundAt(o){
   if(deck(o))return surface(o)+.191
-  if(Math.abs(o.x-100)<166&&Math.abs(o.y+350)<17)return surface(o)+.239
+  if(onRunway(o.x,o.y,3))return surface(o)+.239
   return surface(o)+.058
 }
 export function world({T,renderer,reduced,antialias,touch,settings},range){
@@ -151,7 +151,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       camera.position.y+=Math.cos(t*64)*force*.125+(v?.ride?.heave||0)*(third?.78:.54)
       camera.rotateZ(Math.sin(t*53)*force*.019+(v?.ride?.bank||0)*(third?.3:.17))
     }
-    camera.position.y=Math.max(camera.position.y,ground(camera.position.x,-camera.position.z)+.36)
+    camera.position.y=Math.max(camera.position.y,(v?.type==='boat'||me.swim?terrainHeight:ground)(camera.position.x,-camera.position.z)+.36)
     camera.updateMatrixWorld()
     mirrors.prepare(me,third,t)
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -181,7 +181,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       for(let i=0;i<48;i++){
         const angle=i*Math.PI/24
         const x=p.x+p.r*Math.sin(angle),y=p.y+p.r*Math.cos(angle)
-        const runway=Math.abs(x-100)<163&&Math.abs(y+350)<12.6
+        const runway=onRunway(x,y)
         box(x,y,ground(x,y)+(runway?.137:.027),1.81,.214,.029,color,angle,
           groundPitch(x,y,angle,.214),groundPitch(x,y,angle+Math.PI/2,1.81))
       }

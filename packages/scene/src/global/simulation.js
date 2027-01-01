@@ -8,24 +8,24 @@ import {coordinate} from './airfield.js'
 import {descend} from './flight.js'
 
 // Each deployment references an actual pad. Never clone a full vehicle.
+const deploymentsForAir=id=>({id,label:'Pilot · '+({jet:'Fighter',gunship:'Attack helicopter',lift:'Transport helicopter'})[id],type:id,seat:0})
 export const deployments=[
   [
     {id:'ride',label:'Ride · Landing boat → F Beach',type:'boat',route:'F',seat:5},
     {id:'boat',label:'Drive · Landing boat → F Beach',type:'boat',route:'F',seat:0},
     {id:'rideA',label:'Ride · Landing boat → A Village',type:'boat',route:'A',seat:5},
     {id:'boatA',label:'Drive · Landing boat → A Village',type:'boat',route:'A',seat:0},
-    {id:'jet',label:'Pilot · Fighter',type:'jet',seat:0},
-    {id:'gunship',label:'Pilot · Attack helicopter',type:'gunship',seat:0},
-    {id:'lift',label:'Pilot · Transport helicopter',type:'lift',seat:0},
+    ...['jet','gunship','lift'].map(id=>deploymentsForAir(id)),
     {id:'foot',label:'On foot · Carrier'}
   ],[
-    {id:'foot',label:'On foot · Barracks'},
-    {id:'rideC',label:'Ride · Jeep → C Airfield',type:'jeep',route:'C',seat:2},
+    {id:'foot',label:'On foot · D Airfield'},
+    ...['jet','gunship','lift'].map(id=>deploymentsForAir(id)),
+    {id:'rideC',label:'Ride · Jeep → C Harbor',type:'jeep',route:'C',seat:2},
     {id:'rideB',label:'Ride · Jeep → B North Base',type:'jeep',route:'B',seat:2},
-    {id:'jeepC',label:'Drive · Jeep → C Airfield',type:'jeep',route:'C',seat:0},
+    {id:'jeepC',label:'Drive · Jeep → C Harbor',type:'jeep',route:'C',seat:0},
     {id:'jeepB',label:'Drive · Jeep → B North Base',type:'jeep',route:'B',seat:0},
-    {id:'tank',label:'Drive · Tank → C Airfield',type:'tank',route:'C',seat:0},
-    {id:'gunner',label:'Gunner · Tank → C Airfield',type:'tank',route:'C',seat:1}
+    {id:'tank',label:'Drive · Tank → C Harbor',type:'tank',route:'C',seat:0},
+    {id:'gunner',label:'Gunner · Tank → C Harbor',type:'tank',route:'C',seat:1}
   ]
 ]
 export function start(team,role,aa,level,base,random,choice='foot'){
@@ -49,7 +49,7 @@ export function embark(m,choice){
   const option=deployments[a.team].find(o=>o.id===choice)
   if(!option?.type)return
   const v=nearest(a,m.vehicles,v=>v.type===option.type&&canBoard(a,v)&&
-    (!option.route||v.route===option.route),160)
+    (!option.route||v.route===option.route),a.team?245:160)
   if(!v)return
   board(a,v,option.seat)
   a.yaw=v.yaw

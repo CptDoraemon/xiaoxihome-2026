@@ -1,5 +1,5 @@
 import {clamp} from './config.js'
-import {altitude,surface} from './elevation.js'
+import {altitude,terrainHeight} from './elevation.js'
 import {obstruction} from './terrain.js'
 
 // Local seat offsets correspond to the six actual places in the RIB.
@@ -63,11 +63,11 @@ export function collision(m,p,from,to){
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z
   const length2=dx*dx+dy*dy+dz*dz
   let f=obstruction(from,to,from.z,to.z,[],0,{},m.field),vehicle
-  if(f===1&&to.z<=surface(to)){
+  if(f===1&&to.z<=terrainHeight(to.x,to.y)){
     let lo=0
     for(let i=0;i<10;i++){
       const u=(lo+f)*.5
-      if(from.z+u*dz<=surface({x:from.x+dx*u,y:from.y+dy*u}))f=u
+      if(from.z+u*dz<=terrainHeight(from.x+dx*u,from.y+dy*u))f=u
       else lo=u
     }
   }
@@ -87,7 +87,7 @@ export function collision(m,p,from,to){
     const plate=m.range.intersection(from,to,f)
     if(plate)return plate
   }
-  if(!vehicle&&f===1&&to.z>surface(to))return null
+  if(!vehicle&&f===1&&to.z>terrainHeight(to.x,to.y))return null
   return {x:from.x+dx*f,y:from.y+dy*f,z:from.z+dz*f,vehicle}
 }
 // Use the same release velocity, time limit, gravity and geometry as live

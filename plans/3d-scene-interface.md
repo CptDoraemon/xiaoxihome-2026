@@ -329,6 +329,8 @@ version and gets a line in the change log below.
 
 ## Change log
 
+- Global Action · Wake Island retains its six flag coordinates and carrier. D Airfield supplies Horde aircraft from deployment. C Harbor and three road bridges connect four islands. The tactical map follows the same coastline as gameplay. The review cameras are local to `packages/scene/global-art.html`. No changes to the host API, loading contract or multiplayer.
+
 - 2026-12-19 • Niagara headwaters and maps now include the mountain lake. The 107-second tour widens the portrait view on the return. Boarding, exit and page API unchanged.
 
 - 2026-12-19 • Rounded the helicopter exterior and integrated its canopy. No public interface change.

@@ -310,7 +310,7 @@ export function openGame(api){
       choice?.seat===0?'WASD to drive · E to exit':
       ride==='gunner'?'Cover the advance · LMB / Space to fire':
       choice?.type?'Your seat is reserved · E to exit':
-      team?(m.flags[2].owner===1?'Hold the airfield. Defend the island.':'Capture C to launch aircraft.'):'Land on the island. Capture the flags.'
+      team?(m.flags[3].owner===1?'Hold D Airfield. Secure the bridges.':'Retake D to launch aircraft.'):'Land on the island. Capture the flags.'
     const button=$('#deploy')
     if(metro){
       $('#brief').textContent=!base?'Spawn unsafe. Choose another position.':

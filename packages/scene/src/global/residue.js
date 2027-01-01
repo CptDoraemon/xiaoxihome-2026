@@ -1,4 +1,4 @@
-import {deck,dist,carrier,coast} from './config.js'
+import {onRunway,deck,dist,carrier,coast} from './config.js'
 import {ground} from './elevation.js'
 
 // Two fixed-size rings in a single draw. Stamp geometry only when a wheel
@@ -60,7 +60,7 @@ export function residue(T,scene,tile){
   scene.add(mesh)
   let fx,seen,last,scar=0,track=0,expiry=0
   function put(i,x,y,u,v,type,t,lift=0){
-    const runway=Math.abs(x-100)<162.5&&Math.abs(y+350)<12.5
+    const runway=onRunway(x,y)
     const height=deck({x,y})?Math.abs(y-carrier.y-carrier.runwayY)<carrier.runwayWidth/2?.089:.049:runway?.104:-.018
     pos.setXYZ(i,x,ground(x,y)+height+lift,-y)
     info.setXYZW(i,u,v,type,t)
@@ -75,7 +75,7 @@ export function residue(T,scene,tile){
     const {x,y,r,time}=e
     if(e.sea||Math.abs(e.z-ground(x,y))>Math.min(3.4,r*.59))return
     const start=(scar++%scars)*per,size=r*.84
-    const soft=!deck(e)&&coast(e)>5&&!(Math.abs(x-100)<165&&Math.abs(y+350)<14)
+    const soft=!deck(e)&&coast(e)>5&&!onRunway(x,y,2)
     let i=start
     for(let j=0;j<=cells;j++)for(let k=0;k<=cells;k++){
       const u=k*2/cells-1,v=j*2/cells-1

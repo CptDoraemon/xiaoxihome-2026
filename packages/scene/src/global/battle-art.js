@@ -9,7 +9,7 @@ const half=Math.PI/2
 
 function burst(p,e,age,close){
   const {x,y,z,r,sea}=e
-  const base=ground(x,y),u=age/(sea?2.3:4.4)
+  const base=sea?0:ground(x,y),u=age/(sea?2.3:4.4)
   const low=z-base<r
   if(!sea&&age<.52){
     const k=1-age/.52,d=r*(.6+2.8*Math.sqrt(age))*k
@@ -24,7 +24,7 @@ function burst(p,e,age,close){
   }
   if(low&&age<(sea?2.23:.71)){
     const t=age/(sea?2.23:.71),size=r*(.69+3.4*t)
-    p.ripple(x,y,base+.146,size,size,.72*(1-t),sea?mist:0xffd18e,0,groundPitch(x,y,0,size),groundPitch(x,y,half,size))
+    p.ripple(x,y,base+.146,size,size,.72*(1-t),sea?mist:0xffd18e,0,sea?0:groundPitch(x,y,0,size),sea?0:groundPitch(x,y,half,size))
     if(!sea&&close&&age<.45){
       const wave=r*(.48+6.7*Math.sqrt(age/.45))
       p.ripple(x,y,base+.185,wave,wave,.46*(1-age/.45),0xffeac2,0,

@@ -1,8 +1,8 @@
-import {carrier,slips,clamp,coast,points,rangeEdge,rangeSite,practiceDeck} from './config.js'
+import {airport,bridges,carrier,slips,clamp,coast,points,rangeEdge,rangeSite,practiceDeck} from './config.js'
 
 export const deckHeight=14
 export const gangways=slips.map(x=>carrier.x+x+6)
-const step=4,x0=-744,y0=-524,nx=337,ny=307
+const step=4,x0=-744,y0=-548,nx=351,ny=313
 const heights=new Float32Array(nx*ny)
 function smooth(lo,hi,v){
   const k=clamp((v-lo)/(hi-lo),0,1)
@@ -22,10 +22,22 @@ function relief(x,y){
     const target=[8,10,4,8,6,3.5][p.i]
     h=target+(h-target)*smooth(43,85,Math.sqrt(r2))
   }
-  const apron=Math.max(Math.abs(x-100)-168,Math.abs(y+353)-34)
-  h=4+(h-4)*smooth(0,44,apron)
-  const beach=smooth(0,35,apron)
-  return h*(1-smooth(71-24*beach,78,d))
+  // The old C platform is now the quay. Keep D's road and runway level.
+  const yard=Math.max(Math.abs(x-100)-137,Math.abs(y+331)-51)
+  h=4+(h-4)*smooth(0,28,yard)
+  const n=airport.side(x,y),s=airport.along(x,y)
+  const apron=Math.max(-n-54,n-64,-s-69,s-270)
+  h=8+(h-8)*smooth(0,29,apron)
+  let z=h*(1-smooth(54+10*(1-smooth(0,15,apron)),78,d))
+  for(const b of bridges){
+    const offset=Math.abs(b.side(x,y)),end=Math.abs(b.along(x,y))-b.half
+    if(offset>39||end>45)continue
+    // A flat abutment above a falling beach. Never bake a dam across the strait.
+    const weight=(1-smooth(14,39,offset))*(1-smooth(9,45,end))
+    const bank=b.z*smooth(-10,-4,end)
+    z+=(bank-z)*weight
+  }
+  return z
 }
 for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)heights[j*nx+i]=relief(x0+i*step,y0+j*step)
 
@@ -34,7 +46,7 @@ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)heights[j*nx+i]=relief(x0+i*step,y0+j*
 // Optional landscapes install a pure sampler for their own coordinate band.
 let stationFloor
 export function registerStationFloor(sample){stationFloor=sample}
-export function ground(x,y){
+export function terrainHeight(x,y){
   if(x< -5000&&stationFloor)return stationFloor(x,y)
   if(x>5000)return rangeEdge(x,y)<=0?rangeSite.height:practiceDeck(x,y)?deckHeight:0
   if(Math.abs(x-carrier.x)<carrier.halfLength&&Math.abs(y-carrier.y)<carrier.halfWidth)return deckHeight
@@ -42,13 +54,34 @@ export function ground(x,y){
   if(run>=0&&run<7.5&&x>carrier.x-100&&x<carrier.x+100){
     for(const px of gangways)if(Math.abs(x-px)<1.8)return deckHeight*(1-run/7.5)
   }
+  if(onSlip(x,y))return 4*(slip.y+slip.l/2-y)/slip.l
   const u=(x-x0)/step,v=(y-y0)/step
   if(u<0||v<0||u>=nx-1||v>=ny-1)return 0
   const i=u|0,j=v|0,k=i+j*nx,fx=u-i,fy=v-j
   const a=heights[k],b=heights[k+1],c=heights[k+nx],d=heights[k+nx+1]
   return fx+fy<=1?a+(b-a)*fx+(c-a)*fy:d+(c-d)*(1-fx)+(b-d)*(1-fy)
 }
-export const surface=o=>ground(o.x,o.y)
+export function crossingAt(x,y,pad=0){
+  for(const b of bridges){
+    if(Math.abs(x-b.x)>74+pad||Math.abs(y-b.y)>74+pad)continue
+    if(Math.abs(b.along(x,y))<=b.half+pad&&Math.abs(b.side(x,y))<=b.width/2+pad)return b
+  }
+}
+export const pier=[{x:100,y:-256.5,w:16,l:53},{x:100,y:-224,w:80,l:12}]
+export const slip={x:126,y:-210,w:8,l:16}
+export function onSlip(x,y,pad=0){
+  return Math.abs(x-slip.x)<=slip.w/2+pad&&Math.abs(y-slip.y)<=slip.l/2+pad
+}
+export function quayAt(x,y,pad=0){
+  return Math.abs(x-100)<41+pad&&y> -284-pad&&y< -217+pad&&
+    pier.some(p=>Math.abs(x-p.x)<=p.w/2+pad&&Math.abs(y-p.y)<=p.l/2+pad)
+}
+export function ground(x,y){
+  return crossingAt(x,y)?.z??(quayAt(x,y)?4:terrainHeight(x,y))
+}
+// Boats, occupants and swimmers follow the sea under a span.
+export const surface=o=>o.type==='boat'||o.v?.type==='boat'||o.swim&&!o.v?
+  terrainHeight(o.x,o.y):ground(o.x,o.y)
 export const altitude=o=>surface(o)+(o.z||0)
 export function groundPitch(x,y,yaw,span){
   const dx=Math.sin(yaw)*span*.5,dy=Math.cos(yaw)*span*.5

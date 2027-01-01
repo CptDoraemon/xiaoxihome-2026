@@ -3,8 +3,9 @@ import {hurt,revive} from './rules.js'
 import {defibrillate} from './rescue.js'
 import {guns,destroy,crew,mountState,mountWait,reloadPods} from './vehicles.js'
 import {blocked,buildings} from './terrain.js'
+import {clipSpans} from './crossings.js'
 import {throughShell} from './structures.js'
-import {altitude,surface} from './elevation.js'
+import {altitude,surface,terrainHeight} from './elevation.js'
 import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
 import {intercepted} from './flares.js'
@@ -285,7 +286,7 @@ export function effects(m,dt){
       }
     }else if(p.thrown&&!m.range&&(p.vx||p.vy||p.vz)){
       const dx=p.x-old.x,dy=p.y-old.y,dz=p.z-old.z
-      let end=1
+      let end=clipSpans(old,p,old.z,dz,0,1)
       for(const o of buildings){
         if(Math.abs(o.x-old.x)>o.r+2+Math.abs(dx)||Math.abs(o.y-old.y)>o.r+Math.abs(dy))continue
         end=throughShell(o,old,dx,dy,old.z,dz,0,end)
@@ -296,7 +297,7 @@ export function effects(m,dt){
         p.vx=p.vy=p.vz=0
       }
     }
-    const floor=surface(p)
+    const floor=p.z<surface(p)-.8?terrainHeight(p.x,p.y):surface(p)
     if(p.thrown&&p.z<=floor){p.z=floor;p.vz=p.vx=p.vy=0}
     if(p.thrown&&m.t<p.end)return true
     const impact=p.thrown?null:collision(m,p,old,p)

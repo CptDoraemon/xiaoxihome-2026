@@ -18,6 +18,7 @@ export function match(team=0,role=0,aa=false,level=1,random=Math.random){
   return m
 }
 export function spawn(m,a,p){
+  a.swim=false
   a.landing=a.gesture=null
   a.lean=0;a.burst=false;a.stamina=1;a.vault=null;a.killer=null;a.lethalRange=null
   a.fired=-10;a.firedSlot=null;a.pistolAt=0
@@ -27,8 +28,8 @@ export function spawn(m,a,p){
   if(a.human){a.role=m.role;a.aa=m.aa}
   // Spread the whole garrison around the barracks, clear of the motor pool.
   const garrison=p.id===defenderBase&&a.team&&m.t===0
-  const theta=garrison?a.i*Math.PI/16-Math.PI/2:a.i*Math.PI/2+Math.PI/4
-  const radius=garrison?22:12
+  const theta=garrison?-.55-Math.PI*(a.i%16)/16:a.i*Math.PI/2+Math.PI/4
+  const radius=garrison?18+8*(a.i>>4):12
   Object.assign(a,{x:p.x+Math.sin(theta)*radius,y:p.y+Math.cos(theta)*radius,z:0,vz:0,hp:100,down:0,dead:0,
     yaw:garrison?-1.33:a.team?Math.PI:p===carrier?2.33:0,pitch:0,inv:m.t+2,ammo:kit(a.team,a.role,a.aa),slot:0,next:m.t,reload:0,mark:0,
     assists:new Map(),outside:0,target:null,think:m.t+(a.i%6)/60,input:{},order:null,prone:false,jumpHeld:false,drop:null,lock:0,tracking:null,heal:0,repair:0,noise:0})

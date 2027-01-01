@@ -1,6 +1,7 @@
 import {cabin} from './carrier-cabin.js'
-import {points,road,dist,segment,bearing,coast,deck} from './config.js'
-import {altitude,ground,surface} from './elevation.js'
+import {airport,bridges,clearOfWorks,points,road,dist,segment,bearing,coast,deck} from './config.js'
+import {altitude,ground,surface,terrainHeight} from './elevation.js'
+import {clipSpans,railSlide} from './crossings.js'
 import {buildShell,ceilingAt,slideShell,support,throughShell} from './structures.js'
 // The simulation and the renderer use the same footprints.
 export const cover=[]
@@ -8,17 +9,29 @@ for(let i=1;i<road.length;i++){
   const a=road[i-1],b=road[i],n=Math.ceil(dist(a,b)/34),yaw=bearing(a,b)
   for(let j=1;j<n;j++){
     const off=10*(j%2?1:-1)
-    cover.push({x:a.x+(b.x-a.x)*j/n+off*Math.cos(yaw),y:a.y+(b.y-a.y)*j/n-off*Math.sin(yaw),r:1.7,h:1.3})
+    const x=a.x+(b.x-a.x)*j/n+off*Math.cos(yaw),y=a.y+(b.y-a.y)*j/n-off*Math.sin(yaw)
+    if(clearOfWorks(x,y,3))cover.push({x,y,r:1.7,h:1.3})
   }
 }
 for(const p of points)for(let j=0;j<8;j++){
   const t=j*Math.PI/4+.34,d=j%2?36:18
   const x=p.x+Math.sin(t)*d,y=p.y+Math.cos(t)*d
-  if(coast({x,y})<7||p.i===2&&y<p.y)continue
+  if(coast({x,y})<7||p.i===2&&y<p.y||p.i===3)continue
   cover.push({x,y,r:j%2?5:2,h:j%2?[5,7,9,8,4,3][p.i]:1.6,site:p.i})
 }
-cover.push({x:-26,y:-324,r:15,h:9,site:2,hangar:true})
-for(const x of [-61,-54,-47])cover.push({x,y:-324,r:2.95,h:4.8,site:2,fuel:true,kind:'metal'})
+for(const x of [61,137])cover.push({x,y:-365,r:5,h:5,site:2})
+cover.push({x:30,y:-297,r:15,h:9,site:2,hangar:true,warehouse:true})
+cover.push({...airport.at(-36,54),r:5,h:6,site:3})
+cover.push({...airport.at(-32,171),r:15,h:9,site:3,hangar:true})
+cover.push({...airport.at(-25,110),r:4.4,h:26,tower:true,kind:'metal'})
+for(const s of [201,209,217])cover.push({...airport.at(-28,s),r:2.95,h:4.8,site:3,fuel:true,kind:'metal'})
+for(const [i,b] of bridges.entries())for(const end of [-1,1])for(const side of [-1,1]){
+  const cargo=i===1
+  cover.push({...b.at(side*13,end*(b.half+16)),r:cargo?2.9:1.7,h:cargo?2.6:1.3,cargo,yaw:b.yaw})
+}
+cover.push({x:78,y:-225,r:2.1,h:12,crane:true,kind:'metal'})
+for(const [x,y] of [[68,-226],[88,-222],[113,-227],[69,-291],[124,-287],[157,-327],[177,-371],[25,-352],[92,-374]])
+  cover.push({x,y,r:2.9,h:2.6,cargo:true,yaw:Math.PI/2})
 export const buildings=cover.filter(o=>o.r>=5)
 for(const o of cover){
   o.top=surface(o)+o.h
@@ -67,6 +80,7 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
   }
   if(range)end=range.clip(a,b,from,to,drop,contact)
   else{
+    if(Math.min(from,to-drop)<9.2)end=clipSpans(a,b,from,to-from,drop,end,contact)
     for(const o of cover)test(o)
     test(cabin)
   }
@@ -77,13 +91,13 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
   const last=drop&&contact?n:n-1
   for(let i=1;i<=last&&i/n<=end;i++){
     const t=i/n
-    if(height(t)<=ground(a.x+dx*t,a.y+dy*t)){
+    if(height(t)<=terrainHeight(a.x+dx*t,a.y+dy*t)){
       if(!contact)return t
       contact.o=contact.kind=null
       let lo=(i-1)/n,hi=t
       for(let j=0;j<9;j++){
         const mid=(lo+hi)*.5
-        if(height(mid)<=ground(a.x+dx*mid,a.y+dy*mid))hi=mid
+        if(height(mid)<=terrainHeight(a.x+dx*mid,a.y+dy*mid))hi=mid
         else lo=mid
       }
       return hi
@@ -95,6 +109,7 @@ export function blocked(a,b,smoke=[],from=altitude(a)+1.4,to=altitude(b)+1.4,ran
   return obstruction(a,b,from,to,smoke,0,null,range)<1
 }
 export function slide(p,r,level=altitude(p)){
+  railSlide(p,r,level)
   if(Math.abs(cabin.x-p.x)<19+r&&Math.abs(cabin.y-p.y)<6+r)slideShell(cabin,p,r,level)
   for(const o of cover){
     if(Math.abs(o.x-p.x)>o.r+r+1.5||Math.abs(o.y-p.y)>o.r+r||level>(o.shell?.high??o.top))continue

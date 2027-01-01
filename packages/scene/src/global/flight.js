@@ -97,6 +97,7 @@ export function exitVehicle(a){
   const v=a.v
   if(!v)return
   leave(a)
+  a.swim=v.type==='boat'
   const s=Math.sin(v.yaw),c=Math.cos(v.yaw)
   a.x+=c*2.8;a.y-=s*2.8
   a.tracking=null;a.lock=0

@@ -1,4 +1,4 @@
-import {bearing,coast,dist,points,road} from './config.js'
+import {clearOfWorks,bearing,coast,dist,points,road} from './config.js'
 import {ground} from './elevation.js'
 import {buildings} from './terrain.js'
 
@@ -47,13 +47,13 @@ export function undergrowth(p){
   let seed=237
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function clear(x,y,pad){
-    if(Math.abs(x-100)<176+pad&&Math.abs(y+342)<45+pad)return false
+    if(!clearOfWorks(x,y,pad))return false
     if(buildings.some(o=>Math.abs(o.x-x)<o.r+2+pad&&Math.abs(o.y-y)<o.r+1+pad))return false
     return coast({x,y})>5.4+pad
   }
-  function tree(x,y){
+  function tree(x,y,broadleaf=false){
     const z=ground(x,y),h=4.7+random()*5.1,a=6.28*random()
-    const coconut=random()<.29
+    const coconut=random()<.29&&!broadleaf
     p.tube(x,y,z+.213,.49,.49,.551,0x775139)
     p.fragile={kind:'tree',x,y,z:z+.35}
     p.tube(x,y,z+h*.42,.45,.45,h*.94,0x745138)
@@ -75,6 +75,8 @@ export function undergrowth(p){
     }
     p.fragile=null
   }
+  // Shade the village entrance beside the breakaway fence.
+  tree(142,604,true)
   for(let i=1;i<road.length;i++){
     const a=road[i-1],b=road[i],yaw=bearing(a,b),s=Math.sin(yaw),c=Math.cos(yaw)
     const length=dist(a,b)
@@ -104,7 +106,7 @@ export function undergrowth(p){
         }
         if(random()<.087){
           const beach=side*(77.4+random()*4.1),px=x+c*beach,py=y-s*beach
-          if(coast({x:px,y:py})<76)continue
+          if(!clearOfWorks(px,py,3)||coast({x:px,y:py})<76)continue
           for(let j=0;j<4;j++){
             const scale=.44+random()**2*2.56
             p.rock(px+j*.96,py+.46*Math.sin(j*2),-.09,scale*1.64,scale,scale*.64,j%2?0x776956:0x9b8c6d,yaw+j)

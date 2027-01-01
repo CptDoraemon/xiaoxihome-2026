@@ -28,7 +28,8 @@ function start(){
   return m
 }
 // Check the physical apertures and walk the actual steps in both directions.
-assert.equal(buildings.length,19)
+assert.equal(buildings.length,20)
+assert.equal(buildings.filter(o=>o.hangar).length,2)
 for(const o of buildings){
   const {x,y,shell,top}=o,eye=shell.base+1.55
   const landing={x:x+1,y:y-2,z:o.h+8,vz:-3,yaw:0,drop:{vx:0,vy:0,open:false,inflation:0}}
@@ -442,7 +443,7 @@ for(const side of [0,1]){
   assert.deepEqual(available(m,1).map(p=>p.id),['D'])
   assert.deepEqual(available(m,0),[carrier])
   assert.ok(carrier.x<points[5].x&&carrier.y>points[0].y)
-  assert.ok(m.units.every(a=>a.team?dist(a,m.flags[3])<=m.flags[3].r:dist(a,carrier)<110))
+  assert.ok(m.units.every(a=>a.team?a.v?.air?a.v.base===m.flags[3]:dist(a,m.flags[3])<=m.flags[3].r:dist(a,carrier)<110))
   assert.ok(m.vehicles.every(v=>!!v.hp===(v.base===carrier||v.base.id==='D')))
   for(const [type,n] of Object.entries({tank:4,jeep:7,boat:4,jet:4,gunship:2,lift:2,aa:4})){
     const all=m.vehicles.filter(v=>v.type===type)
@@ -451,7 +452,7 @@ for(const side of [0,1]){
   }
   for(const type of ['jet','gunship','lift']){
     const v=embark(m,type)
-    if(side){assert.equal(v,undefined);continue}
+    assert.equal(v.base,side?m.flags[3]:carrier)
     assert.equal(v.type,type)
     assert.equal(v.seats[0],m.me)
   }
@@ -499,16 +500,20 @@ for(const side of [0,1]){
   for(let i=0;i<720;i++)step(m,.05)
   assert.ok(v.landed)
   assert.ok(m.takeoffs[0]>=4)
-  assert.equal(m.takeoffs[1],0)
+  assert.ok(m.takeoffs[1]>=3)
 }
 {
   const m=battle(1,0,false,1)
-  const base=m.flags[2],air=m.vehicles[4],tank=m.vehicles.find(v=>v.type==='tank'&&v.base===base)
+  const base=m.flags[3],air=m.vehicles[4],tank=m.vehicles.find(v=>v.type==='tank'&&v.base===base)
   const pads=m.vehicles.filter(v=>v.base===base)
   const refresh=t=>{m.t=t;for(const v of pads)drive(m,v,null,.05)}
+  assert.ok(pads.every(v=>v.hp&&v.model===1))
+  for(const a of m.units)if(a.team){leave(a);spawn(m,a,m.flags[1])}
+  for(const v of pads){destroy(m,v);v.ready=Infinity}
+  // Simulate neutralization, Alliance capture, then Horde recapture.
+  base.owner=null;base.bar=0
   refresh(100)
   assert.ok(pads.every(v=>!v.hp))
-  // Simulate capturing an initially neutral airport first as red, then as blue.
   const attacker=m.units[0]
   leave(attacker)
   spawn(m,attacker,base);control(m,20)
@@ -744,14 +749,16 @@ for(const team of [0,1])for(const option of deployments[team]){
 }
 {
   const m=battle(1,0,false,1,undefined,()=>.4)
-  const c=m.flags[2],squads=m.orders[1],guard=squads[1],relief=squads[0]
+  const c=m.flags[3],squads=m.orders[1],guard=squads[1],relief=squads[0]
   const place=(a,x,y=0)=>{leave(a);a.x=c.x+x;a.y=c.y+y}
+  for(const a of m.units)if(a.team)place(a,-380)
   for(const a of guard.members)place(a,5)
+  relief.p=c // the reserve has an active order to return to the field
   for(const a of relief.members)place(a,65)
   for(const a of squads[2].members)place(a,-51)
   c.owner=1;c.bar=1;c.count=[0,4]
   m.t=55
-  for(const v of m.vehicles)if(v.base===c)v.ready=m.t+30
+  for(const v of m.vehicles)if(v.base===c){v.hp=0;v.ready=m.t+30}
   assert.ok(coordinate(m))
   assign(m,true)
   const state=m.airfield
@@ -785,6 +792,7 @@ for(const team of [0,1])for(const option of deployments[team]){
   place(m.me,200)
   think(m,pilot)
   assert.equal(jet.seats[0],pilot)
+  place(other,5)
   c.count=[0,1]
   think(m,other)
   assert.ok(!other.v&&dist(station(m,other),c)<c.r)
@@ -813,7 +821,9 @@ for(const team of [0,1])for(const option of deployments[team]){
 }
 {
   const m=battle(0,0,false,1,undefined,()=>.4)
-  const c=m.flags[2],guard=m.orders[1][1],heli=m.vehicles[6]
+  const c=m.flags[3],guard=m.orders[1][1],heli=m.vehicles[6]
+  for(const a of m.units)if(a.team){leave(a);spawn(m,a,m.flags[1])}
+  for(const v of m.vehicles)if(v.base===c&&v.air){v.hp=0;v.ready=Infinity}
   m.t=60;c.owner=1;c.bar=1;c.count=[0,4]
   for(const a of guard.members){leave(a);a.x=c.x;a.y=c.y}
   heli.ready=m.t
@@ -821,7 +831,7 @@ for(const team of [0,1])for(const option of deployments[team]){
   const [[pilot,v]]=[...m.airfield.pilots]
   assert.equal(v,heli)
   assert.ok(guard.members.includes(pilot))
-  assert.ok(dist(station(m,pilot),c)<c.r)
+  assert.ok(dist(station(m,pilot),heli.pad)<10)
   drive(m,heli,null,1/60)
   Object.assign(pilot,station(m,pilot))
   const medic=guard.members.find(a=>a.role===0&&a!==pilot)
@@ -836,7 +846,7 @@ for(const team of [0,1])for(const option of deployments[team]){
     m.t+=1/60
   }
   assert.equal(heli.seats[0],pilot)
-  assert.ok(heli.x>c.x+90)
+  assert.ok(heli.y<heli.pad.y-90&&heli.x>heli.pad.x+30)
   assert.equal(m.takeoffs[1],1)
 }
 {
@@ -863,11 +873,13 @@ for(const team of [0,1])for(const option of deployments[team]){
   // in the match. All times are seconds, including pad-blocked retries.
   const m=battle(1,0,false,1)
   const events=[]
+  const runway=m.flags[3],v=m.vehicles[4]
+  for(const a of m.units)if(a.team){leave(a);Object.assign(a,{x:runway.x,y:runway.y})}
+  runway.owner=null
+  for(const b of m.vehicles)if(b.base===runway){b.hp=0;b.ready=35}
   const obs=observe(m,rules.hz,e=>events.push(e))
-  const runway=m.flags[2],v=m.vehicles[4]
   const sample=t=>{m.t=t;obs.beforeStep();obs.sample()}
   runway.owner=1
-  for(const b of m.vehicles)if(b.base===runway)b.ready=35
   sample(5)
   m.me.x=v.pad.x;m.me.y=v.pad.y;m.t=35
   drive(m,v,null,1/rules.hz)
@@ -893,13 +905,8 @@ for(const team of [0,1])for(const option of deployments[team]){
   const input=(...codes)=>flightInput(new Set(codes))
   const dt=1/rules.hz
   for(const team of [0,1]){
-    const m=battle(team,0,false,1,undefined,()=>.45,team?'foot':'jet')
+    const m=battle(team,0,false,1,undefined,()=>.45,'jet')
     const a=m.me
-    if(team){
-      const v=m.vehicles[4]
-      v.base.owner=1;v.ready=0;drive(m,v,null,dt)
-      board(a,v)
-    }
     const v=a.v
     const run=(n,...codes)=>{
       for(let i=0;i<n;i++){m.t+=dt;drive(m,v,input(...codes),dt)}
@@ -941,7 +948,8 @@ for(const team of [0,1])for(const option of deployments[team]){
   Object.assign(a,{x:100,y:100,z:100,yaw:0})
   const enemy=m.vehicles[4]
   Object.assign(enemy,{hp:100,model:1,x:100,y:220,z:100})
-  board(m.units[32],enemy)
+  leave(enemy.seats[0])
+  assert.ok(board(m.units[32],enemy))
   const slot=a.slot
   for(const [i,name] of ['Gatling','AAM','Bomb','Rockets','TOW'].entries()){
     assert.ok(selectMount(a,i))

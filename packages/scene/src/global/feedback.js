@@ -1,5 +1,5 @@
-import {altitude,ground} from './elevation.js'
-import {clamp,deck,segment,coast,carrier} from './config.js'
+import {altitude,ground,terrainHeight} from './elevation.js'
+import {onRunway,clamp,deck,segment,coast,carrier} from './config.js'
 import {eye,seatPosition} from './ballistics.js'
 import {casualties} from './ragdoll.js'
 
@@ -9,7 +9,7 @@ const push=(list,value,limit)=>{
   if(list.length>=limit)list.shift()
   list.push(value)
 }
-export const water=(x,y)=>!ground(x,y)&&!deck({x,y})&&coast({x,y})>78
+export const water=(x,y,z=Infinity)=>(z<1.5?!terrainHeight(x,y):!ground(x,y))&&!deck({x,y})&&coast({x,y})>78
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const sizes={tank:6.5,jeep:4,boat:4.8,aa:4,gunship:6,lift:6,jet:7}
 
@@ -26,7 +26,7 @@ function hullFace(start,point,v){
 }
 function floorMark(point){
   const {x,y}=point
-  const runway=Math.abs(x-100)<162.5&&Math.abs(y+350)<12.5
+  const runway=onRunway(x,y)
   const height=deck(point)?Math.abs(y-carrier.y-carrier.runwayY)<carrier.runwayWidth/2?.072:.037:runway?.09:-.026
   return ground(x,y)+height
 }
@@ -87,7 +87,7 @@ export function feedback(){
     if(name==='Cannon')push(events,{...p,kind:'dust',time,r:3,end:time+.65},208)
   }
   function blast(p,r,time,secondary=false){
-    const sea=water(p.x,p.y)&&p.z<1.5
+    const sea=p.z<1.5&&water(p.x,p.y,p.z)
     const size=clamp(r,2.5,12)
     push(events,{kind:'blast',x:p.x,y:p.y,z:p.z,r:size,time,end:time+(sea?2.3:4.4),sea,secondary},208)
     sound(sea?'splash':'blast',p,time)
@@ -95,7 +95,7 @@ export function feedback(){
   function wreck(v,time,cause){
     condition.delete(v)
     if(cause==='abandoned')return
-    const sea=water(v.x,v.y),z=altitude(v)
+    const z=altitude(v),sea=water(v.x,v.y,z)
     const r=sizes[v.type]
     const o={type:v.type,x:v.x,y:v.y,z,yaw:v.yaw,r,time,sea,roll:v.roll||0}
     blast(o,r,time)
@@ -139,9 +139,9 @@ export function feedback(){
     else if(contact.o){
       type=contact.o.part?'stone':contact.o.site===undefined?'sand':contact.o.r<3?'metal':'stone'
       if(type!=='sand')face=wallFace(start,point,contact.o)
-    }else if(water(point.x,point.y))type='water'
+    }else if(water(point.x,point.y,point.z))type='water'
     else if(deck(point))type='metal'
-    else if(coast(point)<4.7||Math.abs(point.x-100)<163&&Math.abs(point.y+350)<13)type='stone'
+    else if(coast(point)<4.7||onRunway(point.x,point.y,1))type='stone'
     else if(coast(point)>55)type='sand'
     const at=time+duration,p=face||(hit?.seats?hullFace(start,point,hit):point)
     const mark=!!face||(!hit&&!contact.o&&type!=='water'&&Math.abs(ground(p.x,p.y)-p.z)<.16)

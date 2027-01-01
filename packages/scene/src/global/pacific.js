@@ -1,4 +1,4 @@
-import {carrier,road} from './config.js'
+import {airport,bridges,carrier,road,runway} from './config.js'
 import {landGeometry} from './elevation.js'
 
 // The horizon and the water share a small tile of seeded noise. All colors
@@ -97,16 +97,33 @@ export function pacific(T,scene,day,range){
     for(let i=0;i<attr.count;i++)attr.setXY(i,remap(attr.getX(i)),remap(attr.getY(i)))
     grid.setAttribute('occlusion',new T.Float32BufferAttribute(new Float32Array(attr.count),1))
   }
+  const vec=p=>'vec2('+p.x.toFixed(6)+','+p.y.toFixed(6)+')'
+  const axis=b=>vec({x:b.u,y:b.v})
   const shores=range?'':`
     uniform vec2 route[6];
-    float coast(vec2 p){
+    float blendShore(float a,float b,float k){
+      float h=max(0.,k-abs(a-b));
+      return min(a,b)-h*h/(4.*k);
+    }
+    float coast(vec2 p,out float roadDist){
       float d=1.e9;
       for(int i=0;i<5;i++){
         vec2 a=route[i],u=route[i+1]-a;
         vec2 v=p-a-u*clamp(dot(p-a,u)/dot(u,u),0.,1.);
         d=min(d,dot(v,v));
       }
-      return sqrt(d);
+      roadDist=sqrt(d);
+      float margin=clamp(min(min((roadDist-40.)/28.,(145.-roadDist)/30.),min((p.x+550.)/180.,(500.-p.y)/180.)),0.,1.);
+      d=roadDist+margin*(6.*sin(.032*p.x+.027*p.y)+4.*cos(.051*p.y-.022*p.x)+2.*cos(.086*p.x+.043*p.y));
+      vec2 dir=${axis(airport)},r=p-${vec(runway)};
+      float end=max(0.,abs(dot(r,dir))-${(runway.length/2).toFixed(1)});
+      d=blendShore(d,43.+length(vec2(dot(r,vec2(dir.y,-dir.x)),end)),30.);
+      ${bridges.map(b=>`{
+        vec2 off=p-${vec(b)},axis=${axis(b)};
+        float n=abs(dot(off,vec2(axis.y,-axis.x)));
+        d=-blendShore(-d,-min(178.-n,${(78+b.gap/2).toFixed(1)}-abs(dot(off,axis))+.002*n*n),42.);
+      }`).join('')}
+      return d;
     }
     vec2 waves(vec2 p,float t){
       return vec2(dot(p,vec2(.32,.71)),dot(p,vec2(-.69,.48)))+vec2(1.64,1.27)*t;
@@ -129,7 +146,8 @@ export function pacific(T,scene,day,range){
             float fade=1.-smoothstep(49.,86.,distance(world.xyz,cameraPosition));
             if(fade>0.){
               vec2 p=vec2(world.x,-world.z);
-              float amplitude=fade*smoothstep(82.,99.,coast(p));
+              float unused;
+              float amplitude=fade*smoothstep(82.,99.,coast(p,unused));
               world.y+=dot(sin(waves(p,time)),vec2(.118,.064))*amplitude;
             }
           }
@@ -180,7 +198,8 @@ export function pacific(T,scene,day,range){
         vec3 dir=normalize(ray);
         vec2 p=(cameraPosition+ray).xz*vec2(1.,-1.);
         float range=length(ray);
-        float d=${range?range.bank:'coast(p)'};
+        float roadDist;
+        float d=${range?range.bank:'coast(p,roadDist)'};
         ${range?`
           vec2 footprint=max(fwidth(p)*.55,vec2(.001));
           if(cameraPosition.y+ray.y<0.&&d<78.)discard;
@@ -214,14 +233,15 @@ export function pacific(T,scene,day,range){
           grass=mix(grass,mud,max(dirt*.75,smoothstep(.057,.194,slope+.057*rough)));
           sand*=1.+.11*small.x+.083*gravel;
           col=mix(grass,sand,smoothstep(54.,63.,bank+rough));
-          col=mix(col,mix(mud,sand,.32+gravel*.43),1.-smoothstep(4.5,7.7,d+rough*1.2));
-          float rubber=smoothstep(.22,.78,abs(abs(d-2.05)-.86));
+          float asphalt=roadDist;
+          col=mix(col,mix(mud,sand,.32+gravel*.43),1.-smoothstep(4.5,7.7,asphalt+rough*1.2));
+          float rubber=smoothstep(.22,.78,abs(abs(asphalt-2.05)-.86));
           float wear=.72+.24*rubber+.13*grain+.18*rough+.26*small.x;
           float seam=noiseAt(p*.49+.076*rough+.038*small.y)-.5;
           float cracks=1.-smoothstep(.002,.008+min(.12,fwidth(seam)),abs(seam));
           wear*=1.-cracks*detail*smoothstep(.35,.59,grain)*.65;
-          col=mix(col,vec3(.163,.175,.171)*wear,1.-smoothstep(4.39,4.61,d+rough*.32));
-          float paint=1.-smoothstep(.045,.11+min(.45,fwidth(d)),abs(d-4.));
+          col=mix(col,vec3(.163,.175,.171)*wear,1.-smoothstep(4.39,4.61,asphalt+rough*.32));
+          float paint=1.-smoothstep(.045,.11+min(.45,fwidth(asphalt)),abs(asphalt-4.));
           col=mix(col,vec3(.77,.752,.58),paint*(.94+small.x*.12));
           float wet=smoothstep(70.,74.6,d+1.4*rough+grain*2.3);
           col*=mix(vec3(1.),vec3(.54,.59,.64),wet);

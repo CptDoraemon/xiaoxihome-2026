@@ -200,7 +200,14 @@ function hangar(p,o){
   box(0,-9.32,6.86,18.11,.58,.433,amber)
   box(0,-9.334,8.154,27.91,.347,2.136,steel)
   for(let j=-5;j<=5;j++)box(j*2.37,-9.526,8.142,2.17,.07,1.057,navy)
-  stencil(box,2,0,-9.779,8.393,.268)
+  stencil(box,o.site,0,-9.779,8.393,.268)
+  if(o.warehouse){
+    for(let j=-2;j<=2;j++){
+      box(0,1.2+2.14*j,1.24,2.4,2.07,2.48,j%2?0x268189:0xcc733a)
+      for(const k of sides)box(0,1.2+2.14*j,1.24+k*1.14,2.45,2.13,.094,navy)
+    }
+    return
+  }
   // Parked airframe uses the same low-poly wing and tapered cabin meshes.
   const plane=(fn,u,v,z,w,l,h,c,yaw=0,pitch=0,roll=0)=>fn(x-u,y+1.16-v,shell.base+z,w,l,h,c,Math.PI+yaw,pitch,roll)
   plane(p.shade,0,0,.078,12.1,17.6,1,0)
