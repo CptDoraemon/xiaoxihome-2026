@@ -105,7 +105,7 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
   p.armour(0,-.115,2.075,type98?3.61:3.79,type98?4.36:4.81,type98?1.018:1.13,paint)
   box(0,-1.896,2.145,2.92,.852,.735,trim)
   box(0,-2.352,2.178,2.637,.067,.517,iron)
-  box(0,-2.412,2.204,.714,.079,.154,stripe)
+  if(!near)box(0,-2.412,2.204,.714,.079,.154,stripe)
   for(const s of sides){
     // Segmented explosive-reactive skirts on the Type 98, broad cheeks on the M1.
     if(type98){
@@ -132,9 +132,33 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
   }
   if(near){
     for(const z of [1.976,2.166,2.401])box(0,-2.63,z,2.84,.052,.053,iron)
+    // Rolled canvas, straps and tool cases ride on the turret basket.
+    for(const s of sides){
+      const u=s*.81
+      const cloth=type98?0x7c855e:0x8d774e
+      if(s===1){
+        tube(u,-2.341,2.572,.39,.39,1.036,cloth,0,0,half)
+        for(const k of sides)tube(u+k*.345,-2.341,2.572,.416,.416,.062,iron,0,0,half)
+      }else{
+        box(u,-2.353,2.57,1.014,.465,.308,cloth)
+        box(u,-2.353,2.734,1.055,.486,.059,trim)
+        for(const k of sides)box(u+k*.29,-2.35,2.617,.052,.499,.316,iron)
+        box(u,-2.612,2.624,.212,.025,.056,steel)
+      }
+      for(const j of [-1,1])box(u+j*.221,-2.617,2.227,.066,.075,.377,0x4d513e)
+      tube(s*1.165,-1.43,2.77,.161,.161,.096,accent)
+      box(s*1.766,-.73,2.374,.197,.74,.063,accent)
+    }
+    box(0,-2.676,2.225,.69,.045,.201,iron)
+    box(0,-2.709,2.225,.539,.034,.107,stripe)
     tube(-.579,-.546,2.628,.99,.99,.123,trim)
     tube(-.579,-.546,2.703,.831,.831,.096,paint)
-    box(-.583,-.556,2.775,.278,.081,.066,iron)
+    for(const s of sides)box(-.583+s*.134,-.556,2.791,.055,.084,.083,iron)
+    box(-.583,-.556,2.849,.321,.063,.048,rim)
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4
+      box(-.579+Math.cos(a)*.46,-.546+Math.sin(a)*.46,2.73,.083,.083,.068,iron,a)
+    }
     for(let j=0;j<4;j++){
       box(-.619+j*.39,-1.51,2.603,.336,.312,.094,accent)
       box(-.619+j*.39,-1.51,2.652,.07,.255,.039,trim)
@@ -196,9 +220,20 @@ function body(p,v,t,near,stripe,pitch,roll){
     }
     box(s*.965,3.459,.784,.243,.163,.154,dark)
     tube(s*.965,3.568,.784,.124,.124,.325,rim,0,0,half)
-    for(let j=0;j<5;j++)box(s*.635,-3.508,.778+j*.111,1.16,.14,.071,iron,0,.33)
-    box(.742*s,-2.848,1.493,1.13,1.192,.026,dark)
-    for(let i=0;i<9;i++)box(.742*s,-3.321+.124*i,1.521,1.038,.063,.056,rim)
+    // Louvre faces sit outside the sloping rear plate, clear of the bumper.
+    box(s*.603,-3.752,1.135,1.16,.078,.532,dark)
+    for(let j=0;j<6;j++)box(s*.603,-3.803,.928+j*.081,1.08,.092,.038,j===5?steel:rim,0,.35)
+    for(const k of sides)box(s*.603+k*.534,-3.83,1.14,.051,.056,.568,paint)
+    box(s*.97,-3.72,.79,.24,.265,.16,iron)
+    tube(s*.97,-3.879,.79,.117,.117,.32,steel,0,0,half)
+    box(s*1.53,-3.46,.858,.752,.084,.61,rubber,0,-.12)
+    box(s*1.53,-3.518,1.089,.74,.064,.097,trim)
+    box(s*1.47,-3.519,1.293,.44,.062,.046,0xec8051)
+    for(const k of sides)box(s*1.468+k*.266,-3.498,1.283,.042,.193,.265,iron)
+    box(s*1.47,-3.497,1.415,.585,.186,.054,paint)
+    box(.742*s,-2.825,1.605,1.13,1.17,.034,dark)
+    for(const k of sides)box(s*.742+k*.43,-2.825,1.666,.041,1.193,.046,trim)
+    for(let i=0;i<9;i++)box(.742*s,-3.321+.124*i,1.636,1.038,.063,.056,rim)
     for(let j=0;j<3;j++)box(s*(.73+j*.241),2.787,1.496,.204,.776,.104,j===2?trim:accent,0,-.21)
     box(1.8*s,3.228,1.488,.157,.254,.179,0xff8c34)
   }

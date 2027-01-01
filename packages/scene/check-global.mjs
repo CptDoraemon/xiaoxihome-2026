@@ -1271,7 +1271,7 @@ if(process.argv.includes('--built')){
     assert.ok(!html.includes(entry.name))
     console.log('Only the map picker dynamically loads',entry.name)
   }
-  for(const prefix of ['simulation-','metro-','lemon-bay-','training-'])
+  for(const prefix of ['simulation-','metro-','lemon-bay-','steel-tide-','training-'])
     assert(entries.some(b=>b.name.startsWith(prefix)))
   const range=entries.find(b=>b.name.startsWith('training-'))
   assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
@@ -1284,8 +1284,15 @@ if(process.argv.includes('--built')){
   for(const [entry,markers] of [[wake,['LAGOON','Hold D Airfield','blendShore']],[station,['Service gate open']],[village,['Blue Chapel','Sunset Steps','Harbour IFV']]]){
     for(const marker of markers)assert.deepEqual(scripts.filter(s=>s.code.includes(marker)).map(s=>s.name),[entry.name],marker)
   }
+  const steel=entries.find(b=>b.name.startsWith('steel-tide-'))
+  assert.deepEqual(scripts.filter(b=>b.code.includes('Brickworks')).map(b=>b.name),[steel.name])
+  // A shared importer can itself depend on smaller map-only helpers.
   const shared=scripts.filter(b=>b!==game&&b.code.includes(game.name)&&
     station.code.includes(b.name)&&village.code.includes(b.name))
+  for(const chunk of shared)for(const b of scripts){
+    if(b!==game&&!shared.includes(b)&&!entries.includes(b)&&b.code.includes(game.name)&&
+      chunk.code.includes('./'+b.name))shared.push(b)
+  }
   assert(shared.some(chunk=>wake.code.includes(chunk.name)),'missing shared Conquest Bot code')
   // Indoor support and visibility are a second lazy chunk shared by the
   // village and Metro. It may itself import common Bot code.

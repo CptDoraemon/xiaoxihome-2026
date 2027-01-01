@@ -361,6 +361,8 @@ export function geometry(T,scene,sea,day){
       if(key==='box')region=record.boxGroup||0
       if(key==='rock'||key==='leaf')region=Number(args[0]>0)+2*Number(args[1]>0)
       if(key==='tuft')region=Math.floor(args[0]/108)+','+Math.floor(args[1]/108)
+      // Large fields can opt into spatial culling for repeated non-box shapes.
+      if(record.region!=null&&key!=='box')region='@'+record.region
       const reach=record.detail||0
       const id=key+region+'/'+reach
       if(!lists.has(id))lists.set(id,{key,reach,items:[]})
@@ -398,7 +400,7 @@ export function geometry(T,scene,sea,day){
     window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,
-    structures:(p,m,reduced)=>structures?.draw(p,m,reduced),
+    structures:(p,m,reduced,camera)=>structures?.draw(p,m,reduced,camera),
     cull(camera,quality){
       const budget=quality==='Performance'?.72:quality==='High'?1.16:1
       for(const {mesh,reach} of details){

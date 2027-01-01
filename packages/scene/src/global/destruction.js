@@ -64,7 +64,9 @@ export function destruction(m,field,{targets,types,onBreak}){
       if(o.gone)continue
       const rule=types[o.kind]
       if(rule.blast===false||rule.enabled&&!rule.enabled(o))continue
-      if(!overlaps(p,Math.min(r,rule.blastRadius??r),o,rule))continue
+      // Multi-part structures take one hit even at a joint between parts.
+      const radius=Math.min(r,rule.blastRadius??r)
+      if(o.parts?!o.parts.some(part=>overlaps(p,radius,part,rule)):!overlaps(p,radius,o,rule))continue
       if(rule.shielded){
         // A nearby surface on another floor is still behind the slab.
         const face={}

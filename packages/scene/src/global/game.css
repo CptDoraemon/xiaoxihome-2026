@@ -5,7 +5,7 @@ main.live{background:transparent}
 .mapPicker{margin:auto;width:min(100%,1140px)}
 .mapPicker h3{font:700 14px Consolas,monospace;letter-spacing:.18em;margin:0 0 16px;color:#a6d6d4}
 .mapGrid{display:flex;flex-wrap:wrap;gap:clamp(12px,1.4vw,22px)}
-button.mapOption{flex:1 1 28%;min-width:0;text-align:left;padding:0;background:#0b2531;border:1px solid #416472;display:flex;flex-direction:column;touch-action:pan-y}
+button.mapOption{flex:1 1 21%;min-width:0;text-align:left;padding:0;background:#0b2531;border:1px solid #416472;display:flex;flex-direction:column;touch-action:pan-y}
 .mapGrid button.practice{flex-basis:100%}
 @media(min-width:711px),(max-height:500px) and (orientation:landscape){
  .mapGrid button.practice{flex-direction:row}
@@ -66,7 +66,7 @@ button.mapOption{flex:1 1 28%;min-width:0;text-align:left;padding:0;background:#
  #maps{gap:12px;padding:2vh 4vw}
 }
 @media(max-height:500px) and (orientation:landscape){
- button.mapOption{flex-basis:28%}
+ button.mapOption{flex-basis:21%}
  .mapGrid .mapCopy b{display:none}
  .mapCopy{padding:10px}
  .mapArt{max-height:25vh}
@@ -98,6 +98,9 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #sites button{padding:5px 6px;text-align:left;font-size:11px;white-space:normal;min-width:0}
 #ride,#mate{width:100%;margin-top:6px;font-size:13px}
+#seatInfo{font-size:12px;color:#f7da91;margin:9px 0}
+#quickCrew:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#quickCrew button{font-size:12px;padding:6px 4px}
 #observe{position:absolute;top:12px;right:12px;font-size:12px}
 #observer{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#071c2dec;padding:8px;white-space:nowrap}
 #menu.urban #brief{color:#ffcd71}

@@ -4,11 +4,15 @@ Global Action · Lemon Bay V9 uses opt-in vehicle contacts against roadside obje
 
 Global Action · Lemon Bay V8 dresses Lemon Court and Sail Loft through the existing terrain build, setup, update and disposal hooks. The sail animation follows the shared sea clock, including reduced motion. No changes to the scene handle, simulation or multiplayer protocol.
 
+Steel Tide · Local visual update adds instanced textured straw, landmark models and rotating windmill sails. Shared close tank models include rear grilles, basket gear and light guards. The terrain uses existing setup/draw/dispose, with reduced motion and no changes to the hosting API.
+
 Global Action · Lemon Bay V7 opts eight street houses into full demolition. The engine tracks structural damage, removes collision, refreshes cached routes and restores the correct visual layers on replay and reset. Existing shutters, upper-floor barricades and other maps retain their own damage rules. The scene handle and multiplayer protocol are unchanged.
 
 Main scene · Mini Game is the third destination tab beside Toronto and Wuhan in both camera and travel menus. Its single Lan Party entry reuses the 唐人网吧 spawn in Wuhan and always arrives in Walk with 上机 available. It leaves the PC idle until the visitor interacts. The standard and preview entries retain lazy loading and the same host API.
 
 Global Action · Lemon Bay V6 adds terraced studios, a windmill, sea stacks, three sloops and waterline reflections through the existing terrain hooks. Motion uses the shared environment time. No changes to the host interface, navigation or simulation.
+
+- Local Steel Tide adds a lazy Global Action map, vehicle-only deployments and passenger repair. The public loader, scene handle and multiplayer API are unchanged.
 
 Global Action · Shared weapon models omit lettering and separate overlapping surfaces on firearms and equipment. Loadout and HUD names remain visible. The host API is unchanged.
 
@@ -933,3 +937,7 @@ version and gets a line in the change log below.
 
 - At H12 the second interaction starts three lifts and releases with chopsticks over 3.6 seconds. The seated meal uses the same strand model for a smaller bite. Reduced motion completes the mixing step immediately.
 - The serving, seating and exit controls and page API are unchanged. The local Wuhan review has a `#noodles` close-up.
+
+- Steel Tide local preview adds 33 destructible targets, broken bridge routing, structural replay and a Cannon hit control in steel-review.html. No changes to the homepage init options, archived script or multiplayer protocol.
+
+- Steel Tide 720p demolition review on Intel UHD A788. Shared structure animation caches rotation inputs and skips unchanged layers. The demolition option is local to metro-stress.html and check-intel.mjs. No change to the public scene interface.

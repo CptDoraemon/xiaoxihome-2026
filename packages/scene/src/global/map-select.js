@@ -85,13 +85,29 @@ function harbour(){
     <path d="M0 218L180 254 352 320H0" fill="#644779"/>
   </svg>`
 }
+function harvest(){
+  return `<svg viewBox="0 0 620 330" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="front" x2="0" y2="1"><stop stop-color="#213348"/><stop offset=".42" stop-color="#697d95"/><stop offset=".65" stop-color="#ffe1aa"/></linearGradient></defs>
+    <path fill="url(#front)" d="M0 0H620V330H0z"/>
+    <path fill="#344254" d="M0 0H620V62L448 101 370 94 252 132 161 107 74 127 0 110Z"/>
+    <circle cx="477" cy="159" r="32" fill="#fff1c4"/>
+    <path fill="#878397" d="M0 210L184 160 304 193 410 151 521 196 620 166V273H0Z"/>
+    <path fill="#ce572a" d="M0 189L34 135 61 166 85 143 100 180 164 192 0 224Z"/>
+    <path fill="#edc56a" d="M0 203Q315 177 620 209V330H0Z"/>
+    <path fill="#af7536" d="M0 235L620 206 620 237 0 286ZM302 330L601 243 620 330Z"/>
+    <g fill="#28313a"><path d="M67 255L106 218H327L357 242 327 277H103ZM137 217L163 180H277L309 215ZM182 179V166H218V179ZM264 193L458 176 459 186 267 207Z"/>
+    <path d="M472 203L485 130 499 130 511 205Z"/>
+    <path stroke="#28313a" stroke-width="9" d="M436 105L542 167M459 188L520 82"/></g>
+    <path stroke="#c78b4a" stroke-width="23" stroke-linecap="round" stroke-dasharray="1 32" d="M117 251H331"/>
+  </svg>`
+}
 export function mapSelect(){
   return `<section id="maps" aria-label="Select map">
     <header><h2>GLOBAL ACTION</h2><button id="mapDesktop">Desktop</button></header>
     <div class="mapPicker"><h3>SELECT MAP</h3><div class="mapGrid">${maps.map(map=>{
       const {id,name,mode,players,detail,art,practice}=map
       return `<button class="mapOption${practice?' practice':''}" id="${id}" aria-label="${name}">
-        <span class="mapArt">${art==='harbour'?harbour():art==='tunnel'?underground('art-'+id):poster(art==='sand','art-'+id)}<small>${mapNumber(map)}　/　${players.toUpperCase()}</small></span>
+        <span class="mapArt">${art==='harvest'?harvest():art==='harbour'?harbour():art==='tunnel'?underground('art-'+id):poster(art==='sand','art-'+id)}<small>${mapNumber(map)}　/　${players.toUpperCase()}</small></span>
         <span class="mapCopy"><small>${mode.toUpperCase()}</small><strong>${name}</strong><span>${detail}</span><b aria-hidden="true">→</b></span>
       </button>`}).join('')}</div></div>
     <footer><span id="mapStatus" role="status">Select a map to begin.</span><span>ESC　/　DESKTOP</span></footer>

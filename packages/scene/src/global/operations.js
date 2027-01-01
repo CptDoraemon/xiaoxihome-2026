@@ -13,7 +13,7 @@ export function summary(m){
     [r.longest>=150,'Long shot'],[r.streak>=5,'Unstoppable'],[r.captures>=2,'Pathfinder'],
     [r.revives>=2,'Lifesaver'],[r.destroyed>0,'Vehicle hunter'],[r.assists>=3,'Wingman']
   ].filter(([ok])=>ok).map(([,name])=>name)
-  const stats=[['Longest kill',a.kills?Math.round(r.longest)+' m':'—'],['Kill streak',r.streak],['Assists',r.assists],
+  const stats=m.field?.reportStats?.()??[['Longest kill',a.kills?Math.round(r.longest)+' m':'—'],['Kill streak',r.streak],['Assists',r.assists],
     ['Infantry damage',Math.round(r.damage)],['Rounds fired',r.rounds],['Gun accuracy',r.rounds?Math.round(r.hits*100/r.rounds)+'%':'—'],
     ['Captures',r.captures],['Revives',r.revives],m.field?.reportStat?.()??['Vehicles destroyed',r.destroyed]]
   return '<small>AFTER ACTION REPORT</small><div class="stats">'+stats.map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('')+

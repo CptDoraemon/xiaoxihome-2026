@@ -50,6 +50,7 @@ export function playerInput(a,keys,buttons,dx=0,dy=0,bank=0,tilt=0){
   input.sustain=armed&&(!!mounted||a.slot!==1)&&(buttons.fire||!!a.v&&space)
   input.fire=input.sustain||armed&&buttons.tap
   input.zoom=!!a.hp&&!a.drop&&buttons.zoom
+  input.repair=!!a.v?.crewKit&&a.seat===1&&held('KeyR')
   input.spot=held('KeyQ')
   input.flare=pilot&&held('KeyX')
   input.trigger=!mounted&&held('KeyX')

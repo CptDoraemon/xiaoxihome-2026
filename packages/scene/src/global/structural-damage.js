@@ -4,49 +4,61 @@ import {clamp} from './config.js'
 // Collision remains authoritative. Sampling absolute time also works when
 // replay seeks backwards, or a new round uses the same renderer.
 export function structuralDamage(T){
-  const sites=new Map(),matrix=new T.Matrix4(),spin=new T.Matrix4()
+  const sites=new Map(),matrix=new T.Matrix4()
   const dirty=new Set()
   function register({id,layer},mesh,index){
     if(!sites.has(id))sites.set(id,{parts:[],last:null})
     const original=new T.Matrix4()
     mesh.getMatrixAt(index,original)
-    sites.get(id).parts.push({mesh,index,original,layer})
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    sites.get(id).parts.push({mesh,index,original,layer,fixed:['debris','damage','facing'].includes(layer),sway:null,hidden:false})
   }
-  function draw(p,m,reduced){
+  function draw(p,m,reduced,camera){
+    const viewer=camera?.position
     for(const [id,site] of sites){
       const o=m.field.structures[id]
       const age=o.gone?m.t-o.brokenAt:Infinity
       const fall=reduced?1:clamp(age/.79,0,1)
       const phase=o.gone?fall:o.crackedAt!=null?-1:-2
       if(phase!==site.last){
+        const continuing=site.last!==null&&site.last>=0&&phase>=0
         site.last=phase
         for(const part of site.parts){
           const {original,layer,mesh,index}=part
+          // Only the intact body moves during a fall, even on replay seeks.
+          if(continuing&&part.fixed)continue
           let hidden=layer==='debris'?!o.gone:
             layer==='facing'?o.crackedAt!=null||o.gone:
             layer==='damage'?o.crackedAt==null||o.gone:false
+          if(hidden&&part.hidden)continue
           matrix.copy(original)
           if(o.gone&&layer!=='debris'){
             if(fall>=1)hidden=true
             if(!hidden){
               const a=original.elements
-              const angle=(a[12]-o.x)*1.127+(a[14]+o.y)*1.796+a[13]*.72
-              const t=clamp(fall*(1.17+.16*Math.sin(angle)),0,1)
+              const sway=part.sway??=Math.sin((a[12]-o.x)*1.127+(a[14]+o.y)*1.796+a[13]*.72)
+              const t=Math.min(1,fall*(1.17+.16*sway))
               // Each bay gives way under gravity. Pull it inward so the
               // falling wall never sweeps over the footpath next to it.
-              spin.makeRotationZ(.34*Math.sin(angle)*t*t)
-              matrix.premultiply(spin)
-              matrix.setPosition(a[12]+(o.x-a[12])*.32*t,a[13]-(o.h+1.85)*t*t,
+              // Rotate just the two affected basis rows. Translation is set below.
+              const theta=.34*sway*t*t,c=Math.cos(theta),s=Math.sin(theta)
+              for(let i=0;i<12;i+=4){
+                matrix.elements[i]=c*a[i]-s*a[i+1]
+                matrix.elements[i+1]=s*a[i]+c*a[i+1]
+              }
+              matrix.setPosition(a[12]+(o.x-a[12])*.32*t,a[13]-((o.fallHeight??o.h)+1.85)*t*t,
                 a[14]-(o.y+a[14])*.32*t)
               if(t===1)hidden=true
             }
           }
+          if(hidden&&part.hidden)continue
+          part.hidden=hidden
           if(hidden)matrix.elements[13]=-200
           mesh.setMatrixAt(index,matrix)
           dirty.add(mesh)
         }
       }
-      if(reduced||age<0||age>2.25||Math.hypot(o.x-m.me.x,o.y-m.me.y)>145)continue
+      if(reduced||age<0||age>2.25||Math.hypot(o.x-(viewer?.x??m.me.x),o.y+(viewer?.z??-m.me.y))>145)continue
       const size=Math.min(o.w,o.d)
       for(let j=0;j<10;j++){
         const t=(age-(j%4)*.096)/1.92

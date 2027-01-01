@@ -59,13 +59,13 @@ export function board(a,v,i=v.seats.indexOf(null)){
   }
   return true
 }
-export const guns=a=>a.v&&fleet[a.v.type][5][a.seat]
+export const guns=a=>a.v&&(a.v.weapons??fleet[a.v.type][5])[a.seat]
 // Deadlines belong to the physical gun, even while another crew member
 // occupies the seat. Infantry and passengers retain their own gear timer.
 export const mountState=(a,index=a.mount)=>a.v?.mounts?.[a.seat]?.[index]
 export const rocketSeconds=5
 export function reloadPods(v,t){
-  if(v?.type!=='gunship'||!v.hp||v.rocketReady||v.ammo.Rockets>=14)return
+  if(v?.serviceOnly||v?.type!=='gunship'||!v.hp||v.rocketReady||v.ammo.Rockets>=14)return
   v.rocketReady=t+rocketSeconds
 }
 export function mountWait(a,t,index=a.mount){
@@ -84,7 +84,7 @@ export function destroy(m,v,k,cause='combat'){
   m.fx?.wreck(v,m.t,cause)
   m.vehicleEvent?.(v,'destroyed',cause,k)
   v.flight=null
-  v.hp=0;v.ready=m.t+fleet[v.type][3]
+  v.hp=0;v.ready=m.t+(v.respawn??fleet[v.type][3])
   if(k&&(v.air||v.type==='tank'||v.type==='ifv')&&crew(v)!==k.team)k.score+=200
   for(const a of v.seats)if(a)kill(m,a,k)
 }
@@ -113,6 +113,7 @@ export function drive(m,v,input,dt){
   const a=v.seats[0],type=v.type,jet=type==='jet',boat=type==='boat'
   if(!v.hp){
     if(m.t<v.ready||!pendingPad(v))return
+    m.field?.selectPad?.(v)
     if(m.vehicles.some(b=>b.hp&&dist(b,v.pad)<5)||m.units.some(b=>b.hp&&dist(b,v.pad)<1.5)){
       v.blocked=true;v.ready=m.t+2;m.vehicleEvent?.(v,'blocked');return
     }
@@ -120,6 +121,7 @@ export function drive(m,v,input,dt){
     resetVehicle(v);m.field?.motor?.reset(v);m.vehicleEvent?.(v,'spawned');return
   }
   const max=fleet[type][4]
+  if(m.t<v.departAt&&v.closed)return
   if(m.t<v.departAt)input=null
   const {f=0,r=0,alt}=input||{}
   const before=v.z,oldSpeed=v.speed
@@ -165,19 +167,20 @@ export function drive(m,v,input,dt){
   }
   if(a&&!v.air&&!boat&&max){
     v.stuck=f&&dist(v,{x,y})<dt?v.stuck+dt:0
-    if(v.stuck>15&&!a.human)for(const b of v.seats)if(b&&!b.human)leave(b)
+    if(!v.closed&&v.stuck>15&&!a.human)for(const b of v.seats)if(b&&!b.human)leave(b)
   }
   for(const b of v.seats)if(b)Object.assign(b,{x:v.x,y:v.y,z:v.z})
   if(v.path&&m.field?.motor){
     if(m.field.motor.recover(v,dt))return
   }else v.idle=crew(v)==null&&dist(v,v.pad)>100?v.idle+dt:0
-  if(v.hp<20&&!jet)v.hp-=dt*3
+  if(v.hp<20&&!jet&&!(v.safeUntil>m.t))v.hp-=dt*3
   if(v.idle>=60||v.hp<=0)return destroy(m,v,null,v.hp<=0?'fire':'abandoned')
   const side=crew(v)??v.model
   if(v.rocketReady&&m.t+1e-8>=v.rocketReady){
     v.ammo.Rockets=14;v.rocketReady=0
     if(a?.human)m.fx?.tool(a,m.t,'reload')
   }
+  if(m.field?.service)return m.field.service(v,dt)
   if(v.air&&v.z<30&&m.field?.airService?.(m,v,side)){
     v.ammo.Gatling=500;v.ammo.AAM=4;v.ammo.Bomb=2;v.ammo.Rockets=14;v.rocketReady=0;v.ammo.TOW=4;v.flares=2
     if(!v.z&&Math.abs(v.speed)<1)v.hp=Math.min(100,v.hp+dt*5)

@@ -9,7 +9,8 @@ import {dirname,join} from 'node:path'
 
 if(process.platform!=='win32'||!process.argv[2])throw Error('On Windows pass the path to three.module.js r160')
 const flags=process.argv.slice(3)
-if(flags.some(k=>!['high','performance','fullhd','bots','long'].includes(k)))throw Error('Unknown benchmark option')
+if(flags.some(k=>!['high','performance','fullhd','bots','long','steel','demolition'].includes(k)))throw Error('Unknown benchmark option')
+if(flags.includes('demolition')&&(!flags.includes('steel')||!flags.includes('long')))throw Error('Use steel long demolition')
 const three=await readFile(process.argv[2],'utf8')
 if(!/REVISION\s*=\s*['"]160['"]/.test(three))throw Error('Use Three.js r160')
 const query="Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\DirectX\\*' -ErrorAction SilentlyContinue | "+
@@ -58,12 +59,16 @@ try{
     '--disable-background-networking','--disable-sync','--use-angle=d3d11','--use-adapter-luid='+adapterId,url],
     {windowsHide:true,stdio:'ignore'})
   exit=new Promise(resolve=>{child.once('exit',resolve);child.once('error',resolve)})
-  timer=setTimeout(()=>complete(null),flags.includes('long')?180000:45000)
+  timer=setTimeout(()=>complete(null),flags.includes('long')?flags.includes('steel')?420000:180000:45000)
   const stats=await Promise.race([result,exit])
   if(!stats?.adapter)throw Error('Missing benchmark result. Check the Edge installation and local modules.')
   const device=new RegExp('0x0*'+DeviceId.toString(16)+'\\b','i')
   if(!/Intel/i.test(stats.adapter)||!device.test(stats.adapter)||/NVIDIA|SwiftShader/i.test(stats.adapter))
     throw Error('Intel adapter mismatch. Discarding run on '+stats.adapter)
+  if(flags.includes('steel')&&(stats.map!=='Steel Tide'||!stats.shots||stats.samples!==(flags.includes('long')?5400:300)))
+    throw Error('Incomplete Steel Tide workload')
+  if(flags.includes('demolition')&&(stats.collapses?.join()!=='6,36'||stats.windows?.some(w=>w.event.n!==900)))
+    throw Error('Incomplete demolition workload '+JSON.stringify(stats))
   console.log(JSON.stringify(stats))
 }finally{
   clearTimeout(timer)

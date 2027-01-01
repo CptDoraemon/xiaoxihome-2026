@@ -42,6 +42,18 @@ node packages/scene/check-intel.mjs .handoff-tmp/equinox-three.mjs bots long ful
 | `box-field.js`、`coastal-ground.js`、`sunset-sea.js` | 建筑碰撞和射线、地表网格、海面与晚霞 | 街区与地块、地势、海岸、材质和太阳角度 |
 | `motor-pool.js`、`vehicles.js`、`ifv.js` | 载具模型、席位、行驶限界、乘降、补车和回收 | 双方车位、道路中心线、目标与下车位置 |
 
+### 钢铁洪流 / Steel Tide
+
+[需求与首测](global-action-steel-tide.md) · [战术图](global-action-steel-tide.svg)。选择 **04 Steel Tide**。本地可用 `packages/scene/steel-review.html` 检查秋收、车队、山丘、铁路、砖厂与实战视角，Play 打开游戏。F1 驾驶兼主炮，F2 车顶机枪，副手按住 R 请求停车、灭火或维修。战机和武直回总部低空补给。
+
+`armored-conquest.js`、`armored-plan.js`、`crew-service.js` 分别负责全载具征服、编队与双人协作。共享 `roundStep` 及 `conquest` 保持默认规则，允许按车计数、按乘员发奖。地图只提供 `steel-tide.js` 的编制和参数、`steel-layout.js` 的地形与障碍、`steel-art.js` 的绘制与战术底图。运行 `node packages/scene/check-steel.mjs` 以及 `node packages/scene/steel-rounds.mjs 20`。
+
+画面检查可用 `steel-review.html#Armor`、`#Type98`、`#Bridge`、`#Barn`、`#Hill`、`#Rail`、`#Kilns`。Animate 播放云层与风车，Battle 跟踪交战。草捆材质和实例由 `steel-harvest.js` 管理，`steel-landmarks.js` 使用共享静态批次和场景时钟。运行 `node packages/scene/check-steel-art.mjs <本地 Three r160 模块路径>` 检查几何、风帆和资源释放。
+
+装甲 Bot 的战术在 `armored-tactics.js`。机动组按旗圈争夺情况成对绕侧，驾驶员用地形遮挡检测寻找倒车掩体，武直识别多方向防空射击。`steel-rounds.mjs` 同时输出两端进圈时间与战术触发次数。集显长测使用 `node packages/scene/check-intel.mjs <Three.js-r160-本地路径> steel long`，复用 `metro-stress.html` 的渲染和计时逻辑，切换到钢铁洪流模拟。每次预演 54 秒，预热 60 帧，固定 720p Balanced 跟随交战区坦克 5,400 帧。
+
+在上述命令后增加 `demolition` 测平衡档损毁场景，增加 `demolition performance` 测性能档。固定 1280×720、4× MSAA、关闭动态分辨率，保留 64 人模拟与 HUD。诊断页预留目标周边区域，过滤该区域内的随机结构伤害，每隔 450 帧交替拍摄铁路桥和砖厂，重复六次。桥面预先承受一发主炮，再触发炸弹。砖厂同时触发四座砖窑和两座烟囱的炸弹伤害与爆炸特效。相同目标在下次拍摄前复原。输出的 windows 按桥、砖厂排列。每段剔除换镜头后前 30 帧，统计命中前 120 帧、命中起 60 帧以及包含首秒的 150 帧。检验实际 Intel 设备、开火次数和 6 次桥梁及 36 次建筑坍塌。
+
 ### 柠檬湾 / Lemon Bay
 
 [设计与验收](global-action-lemon-bay.md) · [战术图](global-action-lemon-bay.svg)。在全球行动选择 **03 Lemon Bay**。从 B 的东巷或西阶上行，走到战术图的太阳标记，向西南偏西看。开发时用 `packages/scene/lemon-review.html` 检查同一场景的观战机位与普通步兵视野。页面不进入生产构建。
@@ -561,3 +573,7 @@ node packages/scene/check-global.mjs --built
 ```
 
 本地入口为 `/packages/scene/global-review.html`。加上 `?metrics` 可看模块请求、帧率和渲染器资源计数。几何体、纹理数量归零只能说明这些 GPU 资源已释放，仍需独立测量内存增长。
+
+### Destructible spans and buildings
+
+Pass match-local `structures` in stable visual ID order to the field. Use `destruction` with volume tests and optional `parts` for one damage pool across disjoint volumes. The break callback retires secondary collision boxes. Do not mutate the layout used by other rounds. Static model tags and replay work without a panel layer. Elevated spans can specify `fallHeight` in metres. Armored navigation accepts an optional `routeAround(vehicle, point)` waypoint override and supplies simulation time to field sliding. Steel Tide exercises these hooks in `check-steel-collapse.mjs`.

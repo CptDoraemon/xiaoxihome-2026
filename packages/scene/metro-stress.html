@@ -16,7 +16,12 @@ button{color:inherit;font:inherit;padding:.2em .7em;background:#154556;border:1p
 </aside>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
-import {start,step} from './src/global/metro.js'
+const steel=new URLSearchParams(location.search).has('steel')
+const {start,create,step}=steel?await import('./src/global/steel-tide.js'):await import('./src/global/metro.js')
+if(steel){
+  document.title='Steel Tide · Combined arms performance'
+  document.querySelector('aside').firstChild.textContent='STEEL TIDE · 64 BOT CREW'
+}
 import {world} from './src/global/world.js'
 import {feedback} from './src/global/feedback.js'
 import {hud} from './src/global/hud.js'
@@ -24,24 +29,44 @@ import {hud} from './src/global/hud.js'
 const options=new URLSearchParams(location.search)
 // Diagnostic page only. The hint is advisory. Label a run with the actual
 // WebGL adapter reported by the browser, never with the requested adapter.
+const demolition=steel&&options.has('demolition')
 const askIntel=options.get('gpu')==='intel'
 const renderer=new T.WebGLRenderer({antialias:false,powerPreference:askIntel?'low-power':'default'})
 const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
 const adapter=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'Adapter unavailable'
 const intel=/\bIntel\b/i.test(adapter)&&!/(NVIDIA|SwiftShader|llvmpipe|Microsoft Basic Render)/i.test(adapter)
-const bots=options.has('bots')
+const bots=steel||options.has('bots')
 const width=options.has('fullhd')?1920:1280
 const quality=options.has('high')?'High':options.has('performance')?'Performance':'Balanced'
 renderer.setSize(width,width*9/16,false)
 renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
 const label=document.querySelector('output'),button=document.querySelector('button')
-const dt=1/60,warm=60,samples=options.has('long')?1800:300
+const dt=1/60,warm=60,samples=options.has('long')?(steel?5400:1800):300
 // Keep all four classes, actual fire rates, projectile tests and hit effects.
 // Script the bursts and protect both sides so every frame has 64 combatants.
 function setup(){
   let seed=1234
-  const m=start(0,0,false,1,null,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  if(steel){
+    const m=create({random})
+    m.me.human=false
+    // Reserve the test structures for scheduled hits, including during transit.
+    if(demolition){
+      const groups=[['bridge'],['kiln','stack']].map(kinds=>m.field.structures.filter(b=>kinds.includes(b.kind)))
+      const blast=m.field.blast
+      m.field.blast=(p,r)=>{
+        if(Math.abs(p.x-m.flags[2].x)<113&&(Math.abs(p.y)<28||p.y<-415&&p.y>-580))return
+        blast(p,r)
+      }
+      m.fixture={groups,blast,counts:[0,0]}
+    }
+    // Skip the transit out of HQ. No invincibility, scripted hits or frozen pilots.
+    for(let i=0;i<54*60;i++)step(m,dt)
+    m.fx=feedback();m.traces=[]
+    return m
+  }
+  const m=start(0,0,false,1,null,random)
   m.fx=feedback();m.traces=[]
   const hall=m.flags[1],x=hall.x
   const positions=[[],[]]
@@ -62,6 +87,19 @@ function setup(){
   return m
 }
 function simulate(m,tick){
+  if(steel){
+    step(m,dt)
+    m.fx.sounds.length=0
+    // Follow the lead tank. Switch only on destruction or at a 10 s cut.
+    if(!m.me.hp||tick%600===0){
+      const rail=m.flags[2]
+      const distance=v=>Math.hypot(v.x-rail.x,v.y-rail.y)
+      const lead=m.vehicles.filter(v=>!v.air&&v.seats[0]).sort((a,b)=>distance(a)-distance(b))[0]
+      if(!lead)throw Error('No active tank')
+      m.me=lead.seats[0];m.team=m.me.team
+    }
+    return
+  }
   const x=m.metro.x
   for(const [i,a] of m.units.entries()){
     if(bots&&a!==m.me)continue
@@ -75,12 +113,37 @@ function simulate(m,tick){
   step(m,dt,m.me.input)
   if(!bots&&m.flags[1].count.some(n=>n!==32))throw Error('Lost a combatant at B')
 }
+// Each 450-frame shot has a stable 150-frame lead-in and 150 frames of debris.
+function collapseView(m,n){
+  const {groups,blast,counts}=m.fixture
+  const i=Math.floor(Math.max(0,n)/450)%2,phase=n%450
+  const x=m.flags[2].x
+  if(phase===0){
+    for(const b of groups[i]){
+      Object.assign(b,{gone:false,hits:0,crackedAt:null,brokenAt:null})
+      for(const part of b.parts??[])part.gone=false
+    }
+    // Prime the deck so a single bomb breaks the span.
+    if(!i)blast({kind:'Cannon',x,y:0,z:11},7)
+  }
+  if(phase===150){
+    for(const b of groups[i]){
+      if(b.gone)throw Error('Premature collapse')
+      const p={x:b.x,y:b.y,z:b.z+1,kind:'Bomb'}
+      blast(p,20)
+      m.fx.blast(p,20,m.t)
+      if(b.gone)counts[i]++
+    }
+  }
+  return i?{x,y:-490,z:141,yaw:0,pitch:-1.55,roll:0,fov:72}:
+    {x:x-51,y:-13,z:14,yaw:1.32,pitch:-.11,roll:0,fov:63}
+}
 function run(){
   button.disabled=true
-  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},m.metro.terrain)
+  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},steel?m.field.terrain:m.metro.terrain)
   const times=[],cpu=[],gpu=renderer.info
   const config=[width+' × '+width*9/16+' · '+quality+' · '+arena.samples+'× MSAA · fixed scale',
-    bots?'1 player + 63 AI · seed 1234':'64 scripted infantry · seed 1234',
+    steel?'64 AI · seed 1234':bots?'1 player + 63 AI · seed 1234':'64 scripted infantry · seed 1234',
     askIntel?(intel?'Intel adapter reported':'Intel request unconfirmed'):'Default adapter',adapter].join('\n')
   const overlay=document.createElement('canvas')
   overlay.style='position:fixed;inset:0;width:min(100vw,177.778vh);height:min(100vh,56.25vw);margin:0 auto;pointer-events:none'
@@ -97,10 +160,21 @@ function run(){
       // A 25 ms interval is 1.5 refreshes at 60 Hz. Record slow frames
       // separately so a stable average cannot hide a burst of missed frames.
       const slow=times.filter(ms=>ms>25).length
-      const stats={adapter,quality,width,bots,samples,msaa:arena.samples,seconds:elapsed/1000,
+      const stats={map:steel?'Steel Tide':'Metro',adapter,quality,width,bots,samples,msaa:arena.samples,seconds:elapsed/1000,
         fps:Number(fps.toFixed(2)),p95:Number(pct(times,.95)),p99:Number(pct(times,.99)),
         over25ms:slow,slowPercent:Number((100*slow/times.length).toFixed(3)),
         cpuP95:Number(pct(cpu,.95)),calls:Math.round(calls/samples),triangles:Math.round(triangles/samples),shots}
+      if(demolition){
+        stats.collapses=m.fixture.counts
+        const measure=(group,lo,hi)=>{
+          const pick=(_,j)=>Math.floor(j/450)%2===group&&j%450>=lo&&j%450<hi
+          const a=times.filter(pick)
+          return {n:a.length,fps:+(1000*a.length/a.reduce((s,t)=>s+t,0)).toFixed(2),
+            p95:+pct(a,.95),p99:+pct(a,.99),max:+pct(a,1),over25:a.filter(t=>t>25).length,
+            cpu95:+pct(cpu.filter(pick),.95)}
+        }
+        stats.windows=[0,1].map(i=>({before:measure(i,30,150),impact:measure(i,150,210),event:measure(i,150,300)}))
+      }
       window.dispatchEvent(new CustomEvent('metro-result',{detail:stats}))
       label.value=[config,samples+' frames · '+fps.toFixed(1)+' fps · P95 '+pct(times,.95)+' ms',
         'P99 '+stats.p99+' ms · '+slow+' frames over 25 ms ('+stats.slowPercent+'%)',
@@ -114,8 +188,8 @@ function run(){
     if(tick===warm)started=start
     simulate(m,tick)
     gpu.reset()
-    const view=arena.draw(m,false,false,dt)
-    hud(overlay,m,false,false,arena.camera,T,view.zoom)
+    const view=arena.draw(m,steel,false,dt,demolition?collapseView(m,tick-warm):undefined)
+    hud(overlay,m,false,steel,arena.camera,T,view.zoom)
     if(tick>=warm){
       cpu.push(performance.now()-start)
       calls+=gpu.render.calls;triangles+=gpu.render.triangles

@@ -9,6 +9,9 @@ export const maps=[
   {id:'lemon-bay',name:'Lemon Bay',mode:'Conquest',players:'32 vs 32',region:'Aegean',
     vehicles:true,antiAir:false,art:'harbour',detail:'Take the hillside by IFV or fight through the alleys to the ferry.',
     load:()=>import('./lemon-bay.js')},
+  {id:'steel-tide',name:'Steel Tide',mode:'Conquest',players:'32 vs 32',region:'Eastern Europe',
+    vehicles:true,antiAir:false,art:'harvest',detail:'Crew a tank, cover the skies and seize the rail junction.',
+    load:()=>import('./steel-tide.js')},
   {id:'range',name:'Training Range',mode:'Free practice',players:'Solo',practice:true,
     vehicles:true,art:'sand',detail:'Try every vehicle and shoot at marked targets.',
     load:()=>import('./training.js')}

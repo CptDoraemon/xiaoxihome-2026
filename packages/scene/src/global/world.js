@@ -162,7 +162,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     geo.cull(camera,settings?.quality)
     parts.viewerTeam=m.team
     geo.begin()
-    geo.structures(parts,m,reduced?.matches)
+    geo.structures(parts,m,reduced?.matches,camera)
     if(terrain.breakables&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
     vapor.update(m,camera,reduced?.matches)

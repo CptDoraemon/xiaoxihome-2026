@@ -44,8 +44,9 @@ export function conquest(m,dt,policy){
     if(previous!==p.owner){
       policy.changed?.(m,p,previous)
       const team=Number(net>0)
-      for(const a of m.units)if(a.hp&&a.team===team&&inside(a,p)){
-        a.score+=p.owner==null?100:200
+      const eligible=policy.rewardInside??inside
+      for(const a of m.units)if(a.hp&&a.team===team&&eligible(a,p)){
+        a.score+=policy.reward?.(p)??(p.owner==null?100:200)
         if(a.human&&m.report&&p.owner!=null)m.report.captures++
       }
     }

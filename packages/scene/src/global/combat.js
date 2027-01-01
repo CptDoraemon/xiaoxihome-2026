@@ -17,7 +17,8 @@ const magazineInterval=2,equipmentInterval=4
 export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
 const blasts={frag:[120,3,8],gl:[110,2,6],at:[130,2,5],clay:[150,4,8],C4:[200,5,10],Cannon:[150,3,7],Bomb:[300,10,20],Rockets:[110,2,6],TOW:[150,3,7],mine:[150,2,5]}
 const missile=w=>w==='AAM'||w==='SAM'||w==='FIM-92'||w==='QW-2'
-function armor(m,v,a,w){
+function armor(m,v,a,w,distance=0){
+  if(m.field?.protected?.(v))return
   if(!v.hp||crew(v)===a.team&&a.v!==v)return
   const facing=Math.cos(bearing(v,a)-v.yaw)
   const heavy=['HMG','Gatling','Autocannon','Minigun','GPMG','Coax','CIWS'].includes(w)
@@ -29,7 +30,8 @@ function armor(m,v,a,w){
   else if(w==='at'||w==='Cannon')hits=tank?(facing>.65?4:facing<-.65?2:3):w==='at'&&v.type==='lift'?2:1
   else if(['C4','mine','TOW','Rockets','Bomb'].includes(w))hits=tank&&w!=='Bomb'?(w==='Rockets'?6:2):1
   if(!hits)return
-  v.hp-=100/hits;a.confirm=m.t+.16
+  v.hp-=m.field?.damageFor?.(v,w,distance)??100/hits
+  m.field?.damaged?.(v,a,w);a.confirm=m.t+.16
   if(v.hp<.001){
     if(a.human&&m.report&&v!==a.v)m.report.destroyed++
     destroy(m,v,a,w)
@@ -62,7 +64,10 @@ function blast(m,p,contact=p){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
     if(d<r&&damage&&(!m.field?.shieldBlast||m.field.clip(p,b,p.z+.15,eye(b))===1))hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
   }
-  for(const v of m.vehicles)if(v.hp&&Math.hypot(dist(p,v),p.z-altitude(v))<Math.max(4,r*.65))armor(m,v,a,kind)
+  for(const v of m.vehicles)if(v.hp){
+    const d=Math.hypot(dist(p,v),p.z-altitude(v))
+    if(d<(m.field?.blastRange?.(kind)??Math.max(4,r*.65)))armor(m,v,a,kind,d)
+  }
   m.items.push({kind:'flash',x:p.x,y:p.y,z:p.z,r,end:m.t+.32})
   m.fx?.blast(contact,r,m.t)
 }
@@ -101,7 +106,7 @@ export function aim(m,a,onlyAir=false,range=450,path,lead=false){
     if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.field))return
     range=along;target={b,z,d:along}
   }
-  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&b.v?.type!=='ifv'&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
+  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&!b.v?.closed&&b.v?.type!=='ifv'&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
   for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null)){
     if(lead&&v.air&&v.z>0){
       const d=gunContact(path,v)
@@ -138,12 +143,16 @@ export function act(m,a,input,dt){
   if(a.role===0&&a.ammo[5].left<3&&m.t>=a.charge){a.ammo[5].left++;a.charge=m.t+20}
   if(input.spot){
     const b=aim(m,a)?.b
-    if(b)b.mark=m.t+8
+    if(b){
+      if(m.field?.spot)m.field.spot(b)
+      else b.mark=m.t+8
+    }
   }
   if(input.trigger)for(const p of m.items)if(p.kind==='C4'&&p.a===a){
     p.end=0
     if(a.human)a.gesture={time:m.t,slot:4,detonate:true}
   }
+  if(m.field?.holdFire?.(a,input,dt))return
   let lock
   if(missile(name)){
     if(a.human&&name!=='AAM')lock=trackAircraft(m,a,dt)
@@ -169,7 +178,7 @@ export function act(m,a,input,dt){
     }
   }else if(mounted?mountWait(a,m.t)>1e-8:m.t+1e-8<Math.max(a.next,w.ready))return
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
-  if(mounted&&!ciws&&!(name in a.v.ammo)){
+  if(mounted&&!ciws&&!(name in a.v.ammo)&&!(a.v.crewKit&&name==='HMG')){
     // Compute passive cooling on demand, including time spent unselected.
     timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+(station?.heat??.055)
     timer.updated=m.t

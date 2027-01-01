@@ -154,13 +154,13 @@ function instruments(c,w,h,a,third,t){
   const names=compact?['GUN','AAM','BOMB','RKT','TOW']:['GATLING','AAM','BOMB','ROCKETS','TOW']
   fill(c,left,top,width,compact?35:70)
   guns(a).forEach((name,i)=>{
-    const size=width/5,x=left+size*i,selected=i===a.mount
+    const size=width/guns(a).length,x=left+size*i,selected=i===a.mount
     if(selected)fill(c,x+1,top+1,size-2,32,mint)
     const wait=mountWait(a,t,i)
     label(c,(i+1)+' '+names[i],x+size/2,top+(wait>.12?10:17),selected?'#062c31':white,compact?10:11)
     if(wait>.12)label(c,wait.toFixed(1)+'s',x+size/2,top+24,selected?'#062c31':gold,10)
   })
-  if(!compact)label(c,'LMB / Space Fire  ·  RMB Zoom  ·  E Bail out  ·  C View  ·  X Flares',cx,top+52,white,12)
+  if(!compact)label(c,v.closed?'LMB / Space Fire  ·  RMB Zoom  ·  C View  ·  X Flares':'LMB / Space Fire  ·  RMB Zoom  ·  E Bail out  ·  C View  ·  X Flares',cx,top+52,white,12)
 }
 function descentPanel(c,w,h,a){
   const open=a.drop.open,width=Math.min(360,w-22),x=(w-width)/2,y=h-(w<850?204:103)
@@ -508,7 +508,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
     const near=!v&&m.vehicles.find(b=>b.hp&&!b.uncrewed&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4&&
       (!m.field?.motor||canBoard(a,b)&&m.field.motor.access(a,b)))
-    const hint=v?.departAt>t?'Depart in '+Math.ceil(v.departAt-t)+' s · '+key('KeyE')+' Exit':
+    const hint=v?.closed&&v.departAt>t?'F1 Pilot · F2 Gunner · C View':v?.departAt>t?'Depart in '+Math.ceil(v.departAt-t)+' s · '+key('KeyE')+' Exit':
       v?.type==='ifv'&&a.seat>2?'F1 Cannon · F2 / F3 LMG · '+key('KeyE')+' Exit':
       v?(guns(a)?.length===0?key('F2')+(v.air?' / '+key('F3'):'')+' Gunner · Hold RMB Zoom · '+key('KeyE')+' Exit':
       'LMB / '+key('Space')+' Fire · Hold RMB Zoom · '+(v.seats.length>1?key('F1')+'–'+key('F'+v.seats.length)+' Seat':key('KeyC')+' View')):

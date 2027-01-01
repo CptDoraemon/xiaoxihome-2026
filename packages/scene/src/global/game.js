@@ -48,6 +48,8 @@ export function openGame(api){
           </div>
           <div><h3>02　SPAWN POINT</h3><div id="sites"></div>
             <select id="ride" aria-label="Deployment vehicle"></select>
+            <p id="seatInfo" hidden></p>
+            <div id="quickCrew" hidden><button>Drive</button><button>HMG / repair</button><button>Fighter</button><button>Gunship</button></div>
             <select id="mate" aria-label="Deploy on teammate" hidden></select>
           </div>
           <div><h3>03　CLASS</h3><div id="roles"></div><div id="aa" class="row"><button>Anti-tank</button><button>Anti-air</button></div><div id="kit"></div></div>
@@ -127,7 +129,7 @@ export function openGame(api){
     return mouse.press()&&!m.me.drop&&m.me.hp>0
   })
   const touchBar=$('#touch')
-  let touchFire=null,pendingFlare=false
+  let touchRepair=null,touchFire=null,pendingFlare=false
   function releaseWeapons(){
     keys.delete('Space')
     if(m?.me)m.me.pistolAt=0
@@ -257,6 +259,7 @@ export function openGame(api){
     autoDeploy=!!site&&mode==='dead'&&m.me.dead>m.t
     menu()
   }
+  const deploymentTime=()=>Math.max(m.me.dead,m.field.seatReady?.($('#ride').value)??0)
   function menu(){
     const dead=mode==='dead'
     observe.hidden=!dead||!m.field?.cameras?.length
@@ -277,6 +280,7 @@ export function openGame(api){
       b.setAttribute('aria-pressed',String(i===selectedSide))
       if(i)b.style.setProperty('--faction',teamColor(choices[i],team))
     }
+    $('#roles').parentElement.hidden=!!m.field.choices
     buttons('#roles',role,i=>role=i)
     $('#aa').hidden=!selected.vehicles||selected.antiAir===false||role!==1
     buttons('#aa',Number(aa),i=>aa=!!i)
@@ -302,9 +306,11 @@ export function openGame(api){
     const optionsKey=rides&&team+'-'+(dead?'respawn-':'')+rides.map(o=>o.id).join()
     if(rides&&rideMenu.dataset.team!==optionsKey){
       rideMenu.dataset.team=optionsKey
+      const previous=dead&&m.field.previousSeat?m.field.previousSeat():rideMenu.value
       rideMenu.replaceChildren(...rides.map(o=>new Option(o.label,o.id)))
+      if(m.field.choices&&rides.some(o=>o.id===previous))rideMenu.value=previous
     }
-    const all=[...m.field.spawnSites(team),...m.flags]
+    const all=m.field.choices?options:[...m.field.spawnSites(team),...m.flags]
     const markup=all.map(p=>'<button style="--faction:'+teamColor(p.hq?p.team:p.owner,team)+'" '+(options.includes(p)?'':'disabled')+' class="'+(p===base?'active':'')+'">'+p.id+' '+p.name+(options.includes(p)?'':p.owner===null?' · Neutral':p.owner!==team?' · Locked':' · Contested')+'</button>').join('')
     if($('#sites').dataset.stamp!==markup){
       $('#sites').dataset.stamp=markup;$('#sites').innerHTML=markup
@@ -312,7 +318,21 @@ export function openGame(api){
     }
     const choice=rides?.find(o=>o.id===rideMenu.value)
     hits=chart($('#chart canvas'),m,team,base,choice?.route)
-    const wait=dead?Math.max(0,Math.ceil(m.me.dead-m.t)):Math.ceil(remaining)
+    const wait=dead?Math.max(0,Math.ceil(deploymentTime()-m.t)):Math.ceil(remaining)
+    const info=$('#seatInfo'),quick=$('#quickCrew')
+    info.hidden=quick.hidden=!m.field.seatInfo
+    if(!info.hidden){
+      info.textContent=m.field.seatInfo(team,choice)
+      Array.from(quick.children).forEach((button,i)=>{
+        const type=['tank','tank','jet','gunship'][i]
+        const options=rides.filter(o=>o.type===type&&o.seat===Number(i===1))
+        button.disabled=!options.length
+        button.onclick=()=>{
+          const seat=options.find(o=>!dead||m.field.seatReady(o.id)<=m.t)??options[0]
+          rideMenu.value=seat.id;menu()
+        }
+      })
+    }
     const ride=choice?.id
     $('#menu footer span').textContent=!selected.vehicles?infantryHelp:['jet','gunship','lift'].includes(ride)?flightHelp:help
     $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · LMB / Space fire · RMB zoom':
@@ -323,6 +343,10 @@ export function openGame(api){
       ride==='gunner'||choice?.seat===1?'Cover the advance · LMB / Space to fire':
       choice?.type?'Your seat is reserved · E to exit':
       m.field.brief(team)
+    if(choice?.brief){
+      $('#brief').textContent=choice.brief
+      $('#menu footer span').textContent='F1 / F2 swap crew · C view · M map · Tanks capture flags'
+    }
     const button=$('#deploy')
     if(m.field.choose){
       if(!base)$('#brief').textContent='Spawn unsafe. Choose another position.'
@@ -383,7 +407,7 @@ export function openGame(api){
       m.report=report()
       history=recorder(m)
     }else{
-      if(!redeploy(m,base,role,aa)){menu();return}
+      if(!redeploy(m,base,role,aa,$('#ride').value)){menu();return}
       if(base.hq)m.field.boardAtSpawn?.(m.me,$('#ride').value)
       history?.reset()
     }
@@ -396,7 +420,7 @@ export function openGame(api){
     arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},m.field.terrain)
     arena.setAntialias(prefs.antialias())
     $('#touch [data-key="KeyB"]').hidden=!practiceMode
-    $('#touch [data-key="KeyE"]').hidden=!selected.vehicles
+    $('#touch [data-key="KeyE"]').hidden=!selected.vehicles||!!m.me.v?.closed
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
@@ -412,7 +436,7 @@ export function openGame(api){
     }
   }
   $('#deploy').onclick=()=>{
-    if(mode==='dead'&&m.me.dead>m.t){
+    if(mode==='dead'&&deploymentTime()>m.t){
       autoDeploy=!autoDeploy
       menu()
     }else deploy(true)
@@ -574,7 +598,7 @@ export function openGame(api){
     if(k==='KeyX'&&a.v?.air&&!a.seat)pendingFlare=true
     if(k==='KeyZ'&&!a.v)a.prone=!a.prone
     if(k==='KeyR')reload(m,a)
-    if(k==='KeyE'&&!a.vault){
+    if(k==='KeyE'&&!a.vault&&!a.v?.closed){
       if(a.v){
         if(m.field.motor&&a.v.path)m.field.motor.exit(a)
         else exitVehicle(a)
@@ -592,7 +616,7 @@ export function openGame(api){
     }
     if(a.v&&(k==='seat'||/^F[1-6]$/.test(k))){
       const seat=k==='seat'?(a.seat+1)%a.v.seats.length:Number(k[1])-1
-      if(board(a,a.v,seat))releaseWeapons()
+      if(board(a,a.v,seat)){releaseWeapons();keys.delete('KeyR')}
     }
     if(k==='switch'){
       const mounts=guns(a)
@@ -627,6 +651,7 @@ export function openGame(api){
     if(orbit?.id===e.pointerId)orbit=null
     if(e.pointerId===stick?.id){stick=null;dx=dy=0;return}
     if(drag?.id===e.pointerId){drag=false;bank=tilt=0}
+    if(e.pointerId===touchRepair){keys.delete('KeyR');touchRepair=null}
     if(e.pointerId===touchFire){controls.fire=false;touchFire=null}
   }
   on(window,'pointerup',release);on(window,'pointercancel',release)
@@ -656,6 +681,7 @@ export function openGame(api){
     if(!audio)enableAudio()
     const k=e.target.dataset.key
     if(touchBar.classList.contains('pilot')&&k==='KeyR'){pendingFlare=true;return}
+    if(k==='KeyR'&&m.me.v?.crewKit&&m.me.seat){touchRepair=e.pointerId;keys.add('KeyR');return}
     if(k==='pods'){reload(m,m.me);return}
     if(k==='shoot'&&m.me.drop)deployChute(m.me)
     else if(k==='shoot'){touchFire=e.pointerId;controls.tap=controls.fire=true}
@@ -691,7 +717,7 @@ export function openGame(api){
     if(pendingFlare&&air&&!a.seat)input.flare=true
     if(touch&&mode==='play'){
       const pilot=!!air&&!a.seat
-      const station=a.v?a.v.type+a.seat:a.drop?'drop':'foot'
+      const station=a.v?a.v.type+a.seat+!!a.v.closed:a.drop?'drop':'foot'
       if(touchBar.dataset.station!==station){
         touchBar.dataset.station=station
         touchBar.classList.toggle('pilot',pilot)
@@ -702,9 +728,10 @@ export function openGame(api){
         touchBar.querySelector('[data-key="switch"]').hidden=slots?.length<2||!!a.drop
         touchBar.querySelector('[data-key="shoot"]').hidden=slots?.length===0
         touchBar.querySelector('[data-key="aim"]').textContent=a.v?'Zoom':'Aim'
-        touchBar.querySelector('[data-key="KeyR"]').hidden=!!slots&&!pilot
-        touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':'Reload'
-        touchBar.querySelector('[data-key="pods"]').hidden=!pilot||a.v.type!=='gunship'
+        touchBar.querySelector('[data-key="KeyR"]').hidden=!!slots&&!pilot&&!(a.v.crewKit&&a.seat)
+        touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':a.v?.crewKit?'Repair':'Reload'
+        touchBar.querySelector('[data-key="KeyE"]').hidden=!!a.v?.closed
+        touchBar.querySelector('[data-key="pods"]').hidden=!pilot||a.v.type!=='gunship'||!!a.v.serviceOnly
         touchBar.querySelector('[data-key="KeyN"]').hidden=!pilot||a.v.type!=='jet'
         touchBar.querySelector('[data-key="KeyE"]').textContent=pilot?'Bail out':'Enter / exit'
       }
@@ -749,11 +776,11 @@ export function openGame(api){
         hud($('#hud'),m,false,false,arena.camera,T,0,false,prefs.label)
         return
       }
-      if(mode!=='dead'){setMode('dead');autoDeploy=false;clear();menu()}
+      if(mode!=='dead'){if(m.field.previousSeat)delete $('#ride').dataset.team;setMode('dead');autoDeploy=false;clear();menu()}
       if(autoDeploy&&!canDeploy(m,base)){
         autoDeploy=false;if(film===null&&observer<0)menu()
       }
-      else if(autoDeploy&&m.t>=a.dead)deploy(false)
+      else if(autoDeploy&&m.t>=deploymentTime())deploy(false)
       else if(observer>=0){
         const cam=m.field.cameras[observer]
         arena.draw(m,true,false,dt,cam)

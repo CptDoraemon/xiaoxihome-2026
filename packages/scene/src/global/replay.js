@@ -20,8 +20,8 @@ function copy(out,m,ids){
   out.t=m.t
   // Save only mutable panel state. Replaying an earlier shot must not
   // reveal an opening created later or mutate the live collision boxes.
-  if(m.field?.panels){
-    const panels=m.field.panels
+  if(m.field?.panels||m.field?.structures){
+    const panels=m.field.panels??[]
     out.field??={panels:panels.map(o=>({...o})),support:m.field.support,floor:m.field.floor}
     if(m.field.structures){
       out.field.structures??=m.field.structures.map(o=>({...o}))

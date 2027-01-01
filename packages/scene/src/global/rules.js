@@ -41,11 +41,11 @@ export function canDeploy(m,site){
   const a=m.me
   return m.field?.choose?!!m.field.choose(site,a.team,a.i):available(m,a.team).includes(site)
 }
-export function redeploy(m,site,role,aa){
+export function redeploy(m,site,role,aa,ride){
   const a=m.me
   if(!a.dead||a.dead>m.t||!canDeploy(m,site))return false
   m.role=role;m.aa=aa
-  if(m.field?.deploy)return m.field.deploy(a,site)
+  if(m.field?.deploy)return m.field.deploy(a,site,ride)
   spawn(m,a,site)
   return true
 }
