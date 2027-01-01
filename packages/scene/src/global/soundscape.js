@@ -8,6 +8,13 @@ import {warning} from './air-systems.js'
 // Short, seeded mono samples. A shared bank keeps the cost of automatic
 // weapons independent of the number of rounds in the match.
 const rate=24000,tau=2*Math.PI
+// Local mechanical one-shots. Parameters control body resonance, second
+// contact delay, weight and damping. The ordinary sample bank caches them.
+const contacts={
+  magOut:[613,.033,.33,84],magIn:[382,.016,.54,69],tap:[173,.022,.24,93],
+  packIn:[192,.037,.66,51],coverUp:[430,.064,.48,56],coverDown:[221,.018,.69,44],
+  boltBack:[701,.075,.45,49],boltShut:[533,.021,.62,68],links:[1213,.029,.33,87]
+}
 const rounds={
   rifle:[.4,114,13,.87],smg:[.28,161,19,.91],
   support:[.49,94,11,.84],sniper:[.82,74,8,.73],heavy:[.53,87,10,.9],
@@ -48,6 +55,7 @@ const variants={
   'QW-2':'launch','FIM-92':'launch',Rockets:'launch',TOW:'launch'
 }
 export function waveform(kind){
+  const contact=contacts[kind]
   const spec=rounds[kind],rpm=loops[kind],pistol=pistols[kind]
   const seconds=rpm?1:pistol?(pistol.quiet?.123:.19):spec?.[0]??effects[kind]??(kind==='reload'?.19:.31)
   const data=new Float32Array(Math.round(seconds*rate))
@@ -143,6 +151,14 @@ export function waveform(kind){
     }else if(kind==='ceramic'){
       const chips=Math.exp(-94*Math.abs(t-.067))+.5*Math.exp(-78*Math.abs(t-.135))
       s=(noise*.91+mid)*Math.exp(-62*t)+(.23*Math.sin(tau*t*3326)+noise*.19)*chips
+    }else if(contact){
+      const [hz,gap,weight,damping]=contact
+      const dt=t-gap
+      const tap=Math.exp(-t*damping),latch=dt<0?0:Math.exp(-dt*damping*.83)
+      const scrape=(kind==='boltBack'||kind==='coverUp')&&t<gap?Math.sin(Math.PI*t/gap):0
+      const rattle=kind==='links'?Math.exp(-Math.abs(t-gap*2.4)*98)+Math.exp(-Math.abs(t-gap*4.1)*83):0
+      const body=Math.sin(tau*hz*t)+.41*Math.sin(tau*hz*2.63*t)
+      s=weight*((mid*2.4+body*.37)*tap+(noise-mid+body*.52)*(latch+rattle)+(noise*.24+mid*.44)*scrape)
     }else if(kind==='reload'){
       const pulse=Math.exp(-t*59)+.76*Math.exp(-Math.abs(t-.047)*73)
       s=pulse*(mid+noise*.32+Math.sin(tau*438*t)*.15)
@@ -245,7 +261,7 @@ export function soundscape(ctx){
     if(step&&!near&&voices.size>=12)return
     const path=field&&!near&&(shot||impact||step)&&field.transmission(listener,e,step)
     if(path&&step&&path.gain/(1+d/8)<.055)return
-    const voice=source(kind,false,field&&shot&&!near&&!boom&&d>40)
+    const voice=source(kind==='reload'&&e.action?e.action:kind,false,field&&shot&&!near&&!boom&&d>40)
     voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
     voice.gain.value=near?.61:drop*(boom?.93:impact?.24:.34)

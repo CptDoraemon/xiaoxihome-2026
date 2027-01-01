@@ -4,6 +4,7 @@ import {clamp,deck,segment,coast} from './config.js'
 import {eye,seatPosition} from './ballistics.js'
 import {boxNormal} from './surfaces.js'
 import {casualties} from './ragdoll.js'
+import {boltTimes,reloadCues} from './reload-motion.js'
 
 // Presentation events are optional. No engine objects or match random numbers
 // are used here. Positions are snapshots in map metres above sea level.
@@ -66,20 +67,21 @@ export function feedback(){
   const marks={local:[],remote:[]}
   const pressure={time:-1,strength:0,bearing:0}
   const {bodies,fall,update}=casualties()
-  let load
+  let load,bolt
   function reload(a,cycle){
     const w=a.ammo[a.slot]
-    load={end:cycle?w.ready:a.reload,slot:a.slot,duration:cycle||w.gun[7],cycle,index:0}
+    load={end:cycle?w.ready:a.reload,slot:a.slot,duration:cycle||w.gun[7],cycle,index:0,cues:reloadCues(w,cycle)}
   }
-  function sound(kind,p,time,own=false){
+  function sound(kind,p,time,own=false,action){
     if(sounds.length>=96&&kind!=='Cannon'&&kind!=='blast'){
       // Preserve delayed booms when rapid gunfire fills the queue.
       const i=sounds.findIndex(e=>e.kind!=='blast'&&e.kind!=='Cannon')
       if(i>=0)sounds.splice(i,1)
     }
-    push(sounds,{kind,x:p.x,y:p.y,z:p.z,time,own},96)
+    push(sounds,{kind,x:p.x,y:p.y,z:p.z,time,own,action},96)
   }
   function shot(a,name,time){
+    if(a.human&&name==='M24')bolt={actor:a,time,opened:false}
     const p={x:a.x,y:a.y,z:altitude(a)+1.5}
     sound(name,p,time,a.human)
     if(!a.v&&a.slot<2)push(events,{kind:'case',...p,yaw:a.yaw,time,end:time+.54,own:a.human},208)
@@ -177,12 +179,26 @@ export function feedback(){
       }
     }
     const listener=m.me
+    if(bolt){
+      if(listener!==bolt.actor||listener.slot!==0||!listener.hp||listener.reload||
+        listener.ammo[0]?.name!=='M24'||listener.v&&listener.seat<2)bolt=null
+      else if(t>=bolt.time+boltTimes.shut){
+        sound('reload',listener,t,true,'boltShut')
+        bolt=null
+      }else if(!bolt.opened&&t>=bolt.time+boltTimes.eject){
+        sound('reload',listener,t,true,'boltBack')
+        bolt.opened=true
+      }
+    }
     if(load){
       const end=load.cycle?listener.ammo[load.slot]?.ready:listener.reload
       if(end!==load.end||listener.slot!==load.slot||!listener.hp||load.cycle&&listener.v&&listener.seat<2)load=null
-      else if(t>=load.end-load.duration*(1-[.215,.676,.807][load.index])){
-        sound('reload',listener,t,true)
-        if(++load.index===3)load=null
+      else{
+        const [phase,action]=load.cues[load.index]
+        if(t>=load.end-load.duration*(1-phase)){
+          sound('reload',listener,t,true,action)
+          if(++load.index===load.cues.length)load=null
+        }
       }
     }
     const ear=seatPosition(listener)

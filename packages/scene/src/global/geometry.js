@@ -287,6 +287,9 @@ export function geometry(T,scene,sea,day){
       if(!local)return
       pose.makeRotationFromEuler(angles.set(pitch,-o.yaw,-roll,'YXZ'))
       pose.setPosition(o.x,z+pivot,-o.y).multiply(origin.makeTranslation(0,-pivot,0))
+      // Borrowed until the next pose or joint. A hand can locate its
+      // wrist here before drawing the sleeve in a different frame.
+      return pose
     }
     // Nested, pivoted assemblies such as the mantlet on a traversing turret.
     parts.joint=(x,y,z,yaw,pitch,roll,draw)=>{

@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · P13 and P14 animate first-person hands, weapon clearance, movement and reload mechanisms. Visual and mechanical audio cues read the existing simulation clock. No changes to the host interface, multiplayer protocol or lazy loading.
+
 Global Action · P11 and P12 add cached first-person firearm models and finishes inside the lazy game. Smoke obscures sight and targeting while gunfire passes through it. The homepage, host scene handle and multiplayer protocol are unchanged.
 
 Global Action · Lemon Bay release follow-up to 0a017bf. The engine owns driver-controlled autocannon splash, two side-window LMGs, track movement, station cameras and controls. The terrain renderer takes optional surface finishes, road overlays and a minimum horizontal observer field of view. No changes to the host handle or multiplayer protocol.

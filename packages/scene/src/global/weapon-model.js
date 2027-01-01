@@ -1,25 +1,34 @@
-import {friendly} from './factions.js'
+import {createHands,vaultReach} from './weapon-hands.js'
+import {handling,boltTimes,ramp as ease} from './reload-motion.js'
+import {eye,seatPosition} from './ballistics.js'
+import {obstruction} from './terrain.js'
 import {handheld,magnified} from './optics.js'
 import {flash} from './flash.js'
-import {angle,clamp,launcherPhase,pistolCycle} from './config.js'
+import {angle,clamp,launcherPhase} from './config.js'
 import {equipped} from './equipment.js'
 import {fittings,receivers} from './receivers.js'
 import {feed,mechanism} from './firearms.js'
-function ease(t,start,end){
-  const k=clamp((t-start)/(end-start),0,1)
-  return k*k*(3-2*k)
+// Only lower the render model. Keep centre ray, collision and shot timing
+// independent of a short obstruction test at eye level.
+export function wallClearance(a,field,reach){
+  if(a.v||a.drop||a.vault||a.swim||a.down||a.dead)return 0
+  const point=seatPosition(a),h=eye(a),d=reach*Math.cos(a.pitch)
+  const end={x:point.x+Math.sin(a.yaw)*d,y:point.y+Math.cos(a.yaw)*d}
+  const fraction=obstruction(point,end,h,h+reach*Math.sin(a.pitch),[],0,null,field)
+  return 1-ease(fraction,.28,1)
 }
 // Camera-local model. The reticle and all hit tests still use the world camera.
 export function weaponModel(T,camera,geometry,reduced,tile){
   const mount=new T.Group()
   camera.add(mount)
   const models=receivers(T,mount,tile)
-  const parts=geometry.batch(mount,{box:144,tube:78,oval:34,hull:8,cone:10,blade:3,flame:2,glow:10,puff:12,fabric:4},true,true)
+  const parts=geometry.batch(mount,{box:144,tube:102,oval:84,hull:8,cone:10,blade:3,flame:2,glow:10,puff:12,fabric:4},true,true)
   const {box,tube,oval}=parts
-  const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097,glove=0x3a423b
+  const hands=createHands(T,mount,parts,reduced)
+  const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097
   const half=Math.PI/2
-  let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,previous,casings=[]
-  function draw(a,t,zoom,third,dt,pose){
+  let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,stride=0,gait=0,brake=0,wall=0,previous,casings=[]
+  function draw(a,t,zoom,third,dt,pose,field){
     mount.visible=handheld(a)&&(!a.v||!third)&&!a.drop&&!a.down&&!(zoom>.82&&magnified(a))&&!!a.ammo[a.slot]
     if(a.down||a.dead)mount.visible=!!(pose&&pose.lower<1&&!reduced&&a.slot<3&&a.fellAt!=null)
     if(!mount.visible){last=null;return}
@@ -36,19 +45,13 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     const exchange=ease(cycle,.225,.47)-ease(cycle,.495,.745)
     const seat=ease(cycle,.675,.762)-ease(cycle,.762,.84)
     const age=a.firedSlot!=null&&a.firedSlot!==a.slot?Infinity:t-(a.fired??-10)
-    const kick=Math.max(0,1-(side?age/pistolCycle:age*9))*(reduced?.25:1)
+    const s=handling(a,t,age,reduced)
+    const {kick,load}=s,manual=long&&!a.team
     const duration=a.ammo[a.slot]?.gun?.[7]
-    const phase=duration&&a.reload?clamp(1-(a.reload-t)/duration,0,1):0
-    const load=ease(phase,0,.2)-ease(phase,.82,1)
-    const reach=ease(phase,.035,.217)-ease(phase,.698,.895)
-    const pull=ease(phase,.22,.433)-ease(phase,.488,.679)
-    const rack=ease(phase,.72,.8)-ease(phase,.8,.868)
-    const manual=long&&!a.team
-    const action=manual&&!reduced?ease(age,.235,.43)-ease(age,.51,.73):0
     const moving=!reduced&&!a.v&&(a.input?.f||a.input?.r)
-    const walk=moving?Math.sin(t*(a.input.run?13:9)):0
+    const vault=reduced?0:vaultReach(a)
     if(last!==a||previous!==a.slot||dt>.3){
-      lagX=lagY=run=0;casings.length=0
+      lagX=lagY=run=stride=gait=brake=wall=0;casings.length=0
       yaw=a.yaw;pitch=a.pitch
     }
     last=a;previous=a.slot
@@ -58,18 +61,35 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     yaw=a.yaw;pitch=a.pitch
     const sprint=moving&&(a.input.run||a.burst)&&!a.low&&!a.swim&&!a.prone&&!a.reload&&!cycle&&age>.18
     run+=(Number(!!sprint)-run)*(1-decay)
+    const prior=stride
+    stride+=(Number(!!moving)-stride)*(1-decay)
+    gait+=Math.min(.07,dt)*stride*(a.prone?5.1:a.low?7.2:9+4*run)
+    brake=brake*Math.exp(-dt*10)+Math.max(0,prior-stride)
+    const desired=!reduced&&zoom<1&&!load?wallClearance(a,field,side?.76:long||launcher?1.22:1.08):0
+    wall+=(desired-wall)*(1-Math.exp(-dt*19))
     const k=.43
     mount.scale.setScalar(k)
     const low=1-zoom,swing=zoom*low
-    const dip=run*low*(1-load),sway=reduced?0:low*(1-load)
-    const hip=-.23+.006*walk*walk+.016*kick+.064*load
+    const sway=reduced?0:low*(1-load)
+    const close=wall*sway,dip=run*sway*(1-wall)
+    const walk=Math.sin(gait)*stride*(a.low?.68:1)*sway
+    const breath=.004*Math.sin(t*1.94)*sway*(1-stride)
+    const crawl=a.prone?sway:0,travelScale=reduced?.34:1
+    const hip=-.226+.009*walk*walk+.016*kick+.077*load*travelScale
     const aimed=-(side?.079:launcher?.132:.118)+.003*kick
-    mount.position.set(((.162*Math.min(1,camera.aspect)+walk*.008)*low+(launcher?.068:0)*zoom+.103*dip+.053*load-.139*lagX*sway)*k,
-      (hip*low+aimed*zoom-.055*swing-.049*dip-.114*lagY*sway)*k,((-.265+.035*kick)*low+(-.333+.022*kick)*zoom-.101*load)*k)
-    mount.rotation.set((.035+kick*.041)*low+kick*.009*zoom+.168*load-.18*dip-.28*lagY*sway,
-      .104*low+.189*load+.49*dip+.34*lagX*sway,.012*low+.108*swing-.76*load-.29*dip,'YXZ')
+    const rear=a.team&&!side&&!launcher
+    const cycleAway=s.handBolt*sway
+    const coverMove=(s.handle+s.place*.55)*travelScale*Number(s.name==='M249')
+    mount.position.set(((.153*Math.min(1,camera.aspect))*low+walk*.012+breath+(launcher?.068:0)*zoom+
+      .103*dip+.054*close-.032*load*travelScale-.139*lagX*sway+.045*vault-.093*cycleAway)*k,
+      (hip*low+aimed*zoom+breath-.055*swing-.049*dip-.114*lagY*sway-.081*close-.033*crawl-.014*brake*sway-.213*vault-.108*coverMove)*k,
+      ((-.265+.035*kick)*low+(-.333+.022*kick)*zoom-(.14+(rear?.092:0))*load*travelScale+
+        .068*close-.046*brake*sway+.013*walk*run-.104*cycleAway-.13*coverMove)*k)
+    mount.rotation.set((.035+kick*.041)*low+kick*.009*zoom+.14*load*travelScale-.18*dip-.28*lagY*sway-
+        .51*close+.06*brake*sway+breath-.27*vault,
+      .104*low+s.twist*travelScale+.49*dip+.34*lagX*sway+.16*close+.012*walk,
+      .012*low+.108*swing-s.tilt*travelScale-.29*dip-.19*close+.023*walk-.15*crawl-.34*vault+.29*cycleAway,'YXZ')
     if(!reduced&&a.burst){mount.rotation.x+=.71*dip;mount.rotation.z-=.33*dip}
-    if(a.vault)mount.position.y-=.19*Math.min(1,a.z)
     if(pose?.lower){
       mount.position.y-=.37*pose.lower
       mount.rotation.x-=.55*pose.lower
@@ -84,34 +104,13 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       mount.rotation.x+=.185*swap*motion
       mount.rotation.z-=.46*swap*motion
     }
-    const sleeve=friendly.cloth
     const spec=launcher?null:fittings(a)
     const end=spec?.end??.755
-    const grip=side?.198:.371
-    const well=spec?.well??.187
-    const dx=-(phase<.46?.11:.184)*pull,dy=.048*pull,dz=-(reduced?.159:.429)*pull
-    const bolt=.081*rack+.048*kick
-    models.show(spec,bolt,load)
-    if(!launcher)feed(parts,a,pull,phase,well,dx,dy,dz)
-    // Cuff and support hand. Use a wrapped thumb and four padded knuckles.
-    // The support hand carries the spent tube down, then lifts and locks
-    // a fresh one against the fixed optic and firing unit.
+    models.show(spec,s.bolt,s.cover)
+    if(spec)feed(parts,a,s,spec.well)
     const travel=exchange*(reduced?.22:1)
     const handX=-(cycle<.48?.24:.34)*travel,handY=-.162*travel,handZ=-1.04*travel
-    parts.pose({x:dx-.024*reach+.051*rack+handX,y:dy+(well-grip)*reach-.193*rack+handY,z:dz-.079*reach+.093*rack+handZ,yaw:0})
-    parts.fabric(-.177,grip-.202,-.163,.159,.154,.414,sleeve,.57,-1.842)
-    tube(-.126,grip-.128,-.134,.156,.156,.067,black,.51,1.29)
-    box(-.181,grip-.103,-.097,.06,.083,.035,gun,.45,.25,-.58)
-    box(-.191,grip-.102,-.082,.041,.061,.009,0x38656a,.45,.25,-.58)
-    tube(-.099,grip-.081,-.112,.132,.132,.097,glove,.48,1.29)
-    oval(-.072,grip,-.045,.112,.19,.135,glove)
-    for(let j=0;j<4;j++){
-      oval(-.034,grip+.072-j*.033,-.074,.139,.044,.059,black)
-      oval(-.079,grip+.069-j*.033,-.057,.054,.039,.058,glove)
-    }
-    oval(-.067,grip-.021,.001,.052,.137,.057,glove,-.14,-.24)
-    for(let i=0;i<3;i++)box(-.12,grip-.044+i*.038,-.019,.029,.018,.049,black,0,0,.51)
-    parts.pose(null)
+    hands(a,t,s,spec,{x:handX,y:handY,z:handZ},vault,crawl*walk)
     if(launcher){
       const paint=a.aa?0x636e6f:a.team?0x81724f:0x596644
       const empty=!a.ammo[2].left||cycle>0&&cycle<.48
@@ -138,9 +137,6 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       }
       box(.085,.255,.049,.038,.193,.039,gun)
       box(.069,.187,-.153,.082,.105,.163,black,0,-.17)
-      oval(.103,.188,-.185,.131,.197,.158,glove)
-      oval(.18,.052,-.273,.173,.433,.16,sleeve,-.36,.4)
-      for(let i=0;i<3;i++)oval(.047,.22,-.122-i*.039,.112,.07,.041,black)
       box(-.064,.162,.045,.026,.09,.019,swap>.25||empty?0xcf612d:0x75c589)
       box(-.084,.21+.076*seat,-.053,.032,.104,.044,metal)
       for(let i=0;i<6;i++)box(0,.42+i*.024,.074,.062,.011,.018,rail)
@@ -160,7 +156,7 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       tube(-.068,.078,.132,.068,.068,.01,0x276274,0,half)
       oval(-.083,.069,.142,.027,.008,.013,0x87d3d2)
     }else{
-      mechanism(parts,a,spec.grip,kick,rack,action,load)
+      mechanism(parts,a,spec.grip,s)
       if(grenade){
         tube(0,.444,-.061,.087,.087,.355,gun,0,half)
         const slide=.076*Math.sin(Math.PI*Math.min(1,age/.78))
@@ -173,7 +169,7 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     }
     const size=side?.33:launcher?.84:heavy?.69:.58
     const height=grenade?-.071:side?.027:0,muzzle=grenade?.665:launcher?.755:end
-    const ejection=(a.fired??-10)+(manual?.394:.016)
+    const ejection=(a.fired??-10)+(manual?boltTimes.eject:.016)
     if(!reduced&&duration&&age>=0&&t>=ejection&&t-ejection<.13&&casings.at(-1)!==ejection)casings.push(ejection)
     while(casings.length&&(t-casings[0]>.43||casings.length>6))casings.shift()
     for(const start of casings){

@@ -1,13 +1,12 @@
-import {friendly} from './factions.js'
 // Local coordinates of the view model only. Do not use these to set weapon
 // range, rate of fire or shot timing.
 const ink=0x141d24,steel=0x65757b,plate=0x394851,brass=0xd5a456,
-  glove=0x3a423b,half=Math.PI/2,sides=[-1,1]
+  half=Math.PI/2,sides=[-1,1]
 
-export function feed(p,a,pull,phase,well,x,y,z){
+export function feed(p,a,s,well){
+  const {pull,fresh,dx:x,dy:y,dz:z}=s
   const {box,tube}=p,side=a.slot===1,belt=!side&&a.role===2
   const shell=a.team?0x4b6063:0x425057
-  const fresh=phase>.46
   const length=side?.147:belt?.166:a.role===3?.12:.211
   p.pose({x,y:y+well,z:z-.046,yaw:pull*.24},pull*.118,.208*pull)
   if(belt&&a.team){
@@ -25,9 +24,12 @@ export function feed(p,a,pull,phase,well,x,y,z){
     for(const s of sides)box(-.035+s*.063,0,-.096,.027,.211,.16,0x343e2d)
     box(-.035,-.104,-.09,.083,.01,.039,0xc0b794)
     // Leave the feed tray empty between the old and new pack.
-    if(phase<.31||fresh)for(let i=0;i<7;i++){
-      const u=i*.023
-      const z=.1-u*u*4.7
+    // The loose belt stays near the tray until the cover clears it.
+    for(let i=0;i<7;i++){
+      const u=i*.023+(s.fresh?(1-s.links)*.163:0)
+      if(!s.fresh&&i>=s.links*7)break
+      if(u>.153)continue
+      const z=.096-u*u*4.3+.012*s.place
       tube(-u,.01,z,.021,.021,.105,brass,0,half)
       tube(-u,-.042,z,.023,.023,.004,0x92724d,0,half)
       tube(-u,-.045,z,.009,.009,.003,0xdabe79,0,half)
@@ -48,7 +50,7 @@ export function feed(p,a,pull,phase,well,x,y,z){
   }
   if(pull>.1){
     box(0,0,.002,.064,.083,.018,ink)
-    if(fresh){
+    if(fresh||!s.empty){
       tube(0,-.006,.014,.022,.022,.066,brass,0,half)
       p.cone(0,.033,.014,.021,.021,.026,0xba693e,0,half)
     }
@@ -56,33 +58,28 @@ export function feed(p,a,pull,phase,well,x,y,z){
   p.pose(null)
 }
 
-export function mechanism(p,a,grip,kick,rack,cycle,load){
+export function mechanism(p,a,grip,s){
   const {box,tube}=p
   const side=a.slot===1,long=a.role===3,heavy=a.role===2,smg=a.role===1
-  const bolt=side?.048*kick+.081*rack:long&&!a.team?.137*cycle+.092*rack:.047*kick+.07*rack
+  const {bolt,trigger,cover,lift}=s
   const accent=a.team?0x4cc3c5:0xffb34b
-  // Firing grip, guard, trigger and the second gloved hand.
   box(0,grip,-.121,.07,.096,.172,ink,0,-.223)
-  box(0,grip+.077,-.064,.017,.019,.051,steel,0,-.36+kick*.42)
+  box(0,grip+.077-.012*trigger,-.064,.017,.019,.051,steel,0,-.36+trigger*.42)
   box(0,grip+.119,-.057,.027,.013,.086,ink,0,.18)
   box(0,grip+.077,-.096,.034,.094,.014,ink)
-  p.oval(.061,grip-.033,-.133,.113,.158,.162,glove)
-  p.fabric(.141,grip-.142,-.212,.151,.151,.299,friendly.cloth,-.53,1.12)
-  for(let i=0;i<3;i++)p.oval(.011,grip+.044,-.121-i*.031,.115,.065,.037,ink)
-  p.oval(.014,grip+.08,-.073,.092,.038,.037,glove)
   if(side){
-    box(-.044,.118,-.018,.014,.06,.015,steel)
+    box(-.044,.118,-.018-.006*s.release,.014,.06,.015,steel,0,-.22*s.release)
     box(-.049,.081,-.019,.008,.021,.008,accent)
     return
   }
-  box(-.063,grip+.015,-.024,.018,.046,.011,ink,0,-.35)
+  box(-.063+.009*s.release,grip+.015,-.024,.018,.046,.011,ink,0,-.35)
   box(-.061,grip+.031,-.01,.006,.019,.006,accent)
   box(-.05,.152,.011,.008,.168,.035,ink)
   box(-.057,.156-bolt,.012,.011,.079,.027,steel)
   for(let j=0;j<4;j++)box(-.065,.129-bolt+j*.016,.012,.01,.006,.022,plate)
   if(long){
     if(!a.team){
-      const angle=.95*(cycle+rack)
+      const angle=.95*lift
       tube(.074,.106-bolt,.014,.029,.029,.121,steel,0,0,half-angle)
       p.oval(.071+.052*Math.cos(angle),.106-bolt,.014+.053*Math.sin(angle),.05,.051,.05,ink)
     }else box(.069,.102-bolt,.019,.068,.026,.024,steel)
@@ -95,7 +92,7 @@ export function mechanism(p,a,grip,kick,rack,cycle,load){
   }else if(heavy){
     // A hinged cover and a linked belt on the box-fed model.
     if(!a.team){
-      p.pose({x:0,y:.287,z:.048,yaw:0},-load*.89)
+      p.pose({x:0,y:.287,z:.048,yaw:0},-cover*.89)
       box(0,-.151,0,.138,.305,.033,plate)
       for(let j=0;j<4;j++)box(0,-.265+j*.039,.02,.115,.022,.015,steel)
       box(0,-.156,-.019,.099,.242,.009,ink)
@@ -109,7 +106,7 @@ export function mechanism(p,a,grip,kick,rack,cycle,load){
       p.pose(null)
     }
   }else if(smg&&!a.team){
-    box(-.068,.371-bolt,.043,.071,.027,.028,steel)
+    box(-.068,.371-bolt,.043+.043*lift,.071,.027,.028,steel,0,0,-lift*.56)
   }else if(!a.team){
     box(-.065,.165-bolt,.019,.044,.027,.019,steel)
     box(-.049,.282,-.024,.027,.043,.06,plate)

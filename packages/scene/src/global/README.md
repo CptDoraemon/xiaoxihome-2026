@@ -28,6 +28,8 @@ Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` indepen
 
 ## Local review
 
+`armory-review.html` also has an Empty toggle, a Phase slider and Play once. Compare a partial and an empty reload, scrub Cycle after a shot or preview the stance changes. The grid uses the same normalized time for every weapon. A single gun plays at its original speed. Run `node packages/scene/check-handling.mjs <path-to-three-r160.mjs>` for pose, cue timing, cancellation and ammo conservation checks. The presentation must never grant ammo, delay input or change the aim ray.
+
 Open `armory-review.html` for a grid of the twelve first-person firearm configurations in the training range. Select a weapon to inspect a full frame, select it again to return to the grid, or scrub Reload to inspect the feed and sight. The shared receiver models use camera-local coordinates. Keep their visual offsets separate from `gunPath` and combat timing. Use `metro-stress.html?high&fullhd` to exercise the player model with 63 other soldiers and fixed resolution.
 
 Conquest draws a team once per round. The default Random option previews the resolved team, spawn sites and vehicles. Switching back to Random restores the same draw. Redeployment keeps the actual team locked. Use the A east and To A views in `metro-review.html` to check the East Service doorway from both sides.

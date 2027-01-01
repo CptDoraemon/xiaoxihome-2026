@@ -286,7 +286,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }else placed(parts,p,dist(me,p)<56)
     }
     if(m.fx)battlefield(parts,m,culling)
-    weapon.draw(me,t,zoom,third,dt,pose)
+    weapon.draw(me,t,zoom,third,dt,pose,m.field)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)

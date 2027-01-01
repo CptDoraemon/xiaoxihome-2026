@@ -16,7 +16,10 @@ main.single{display:block}
 @media(max-width:750px){main{grid-template-columns:repeat(2,1fr)}}
 </style>
 <nav aria-label="Pose"><button>Hip</button><button>Reload</button><button>Aim</button><button>Fire</button>
-<label>Reload <input type="range" min="1" max="99" value="42"></label>
+<button>Cycle</button><button>Sprint</button><button>Crawl</button><button>Vault</button>
+<label>Phase <input type="range" min="0" max="100" value="27"></label>
+<label><input type="checkbox" checked> Empty</label>
+<button id="play">Play once</button>
 <output>Preparing range…</output></nav>
 <main></main>
 <script type="module">
@@ -29,8 +32,9 @@ const renderer=new T.WebGLRenderer({antialias:true})
 renderer.setSize(1280,720,false)
 const arena=world({T,renderer},terrain)
 const grid=document.querySelector('main'),progress=document.querySelector('input')
-const buttons=[...document.querySelectorAll('nav button')]
-let pose=0,solo
+const buttons=[...document.querySelectorAll('nav button:not(#play)')]
+const dry=document.querySelector('[type=checkbox]'),play=document.querySelector('#play')
+let pose=0,solo,animation
 const guns=Array.from({length:12},(_,i)=>{
   const m=start({station:'foot',team:i%2,role:i>=10?3:i>=8?0:i>>1,aa:false})
   const a=m.me
@@ -40,19 +44,24 @@ const guns=Array.from({length:12},(_,i)=>{
   name.textContent=a.ammo[a.slot].name
   button.append(canvas,name)
   grid.append(button)
-  button.onclick=()=>{solo=solo===i?undefined:i;draw()}
+  button.onclick=()=>{stop();solo=solo===i?undefined:i;draw()}
   return {m,button,canvas}
 })
-function draw(){
+function draw(phase=progress.valueAsNumber/100){
   grid.classList.toggle('single',solo!==undefined)
   for(const [i,b] of buttons.entries())b.setAttribute('aria-pressed',i===pose)
   for(const [i,{m,button,canvas}] of guns.entries()){
     button.hidden=solo!==undefined&&solo!==i
     if(button.hidden)continue
     const a=m.me
-    m.t=5
-    a.fired=pose===3?4.973:-10
-    a.reload=pose===1?m.t+(1-progress.valueAsNumber/100)*a.ammo[a.slot].gun[7]:0
+    const w=a.ammo[a.slot]
+    w.left=dry.checked&&(pose===1||pose===4)?0:w.max-1
+    m.t=5+phase
+    a.fired=pose===3?m.t-.027:pose===4?m.t-phase:-10
+    a.prone=pose===6
+    a.input={f:pose===5||pose===6?1:0,run:pose===5}
+    a.vault=pose===7?{time:phase,duration:1}:null
+    a.reload=pose===1?m.t+(1-phase)*w.gun[7]:0
     const {zoom}=arena.draw(m,false,pose===2,1)
     const full=solo!==undefined
     const x=full?0:pose===2?325:445,y=full?0:pose===2?96:252
@@ -65,8 +74,26 @@ function draw(){
   }
   document.querySelector('output').value=solo===undefined?'Select a weapon for the full frame':'Select again for all weapons'
 }
-buttons.forEach((b,i)=>b.onclick=()=>{pose=i;draw()})
-progress.oninput=()=>{pose=1;draw()}
+function stop(){cancelAnimationFrame(animation);play.textContent='Play once'}
+buttons.forEach((b,i)=>b.onclick=()=>{stop();pose=i;draw()})
+dry.onchange=()=>draw()
+progress.oninput=()=>{stop();if(![1,4,7].includes(pose))pose=1;draw()}
+play.onclick=()=>{
+  if(play.textContent==='Stop'){stop();return}
+  if(![1,4,7].includes(pose))pose=1
+  const {me}=guns[solo??0].m
+  const duration=pose===1?me.ammo[me.slot].gun[7]:1
+  const start=performance.now()
+  play.textContent='Stop'
+  function frame(now){
+    const phase=Math.min(1,Math.max(0,now-start)/(1000*duration))
+    progress.value=100*phase
+    draw(phase)
+    if(phase<1)animation=requestAnimationFrame(frame)
+    else stop()
+  }
+  animation=requestAnimationFrame(frame)
+}
 draw()
 window.addEventListener('pagehide',()=>{arena.dispose();renderer.dispose()},{once:true})
 </script>
