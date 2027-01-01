@@ -1,4 +1,5 @@
 import {X,floor,rooms,roofAt,baseAt,wallHeight,treadCount,treadRise} from './metro-layout.js'
+import {muzzleLight} from './muzzle-light.js'
 import {visibility} from './metro-visibility.js'
 import {teamStyle} from './factions.js'
 import {spec} from './metro-data.js'
@@ -526,52 +527,14 @@ function lightPools(T,group,lights){
 function station(T,scene,ambient,sun,reduced,field,lights){
   const group=new T.Group()
   scene.add(group)
-  // Keep the light count constant. Share a single short-range bounce between
-  // visible muzzles instead of changing the lighting shader for each shot.
-  const bounce=new T.PointLight(0xffb160,0,5.8,2)
-  bounce.name='Metro muzzle light'
-  group.add(bounce)
+  const flash=muzzleLight(T,group,field,reduced,'Metro muzzle light')
   scene.fog.color.setHex(0x91a8b3)
   scene.fog.density=.0102
   const print=stationPrint(T,group,field,signs,typeof document!=='undefined'&&document.createElement('canvas'))
   const pools=lightPools(T,group,lights)
-  const view=visibility(T,field,scene),fine=new WeakSet()
-  const viewer={x:0,y:0,z:0}
-  let cy,distance,forward
-  view.viewer=viewer
-  return {culling:view,hidden(a,z){
-    const r=a.down||a.dead?2.5:1.65
-    return view.blocked(a.x,a.y,z+1,r,r,1.23)
-  },detailed(a,z){
-    // Screen-space detail with hysteresis. Aiming and high-resolution
-    // displays automatically bring back the small kit and weapon parts.
-    const depth=(viewer.x-a.x)*forward[8]+(viewer.z-z-1)*forward[9]+(a.y-cy)*forward[10]
-    if(depth<distance)fine.add(a)
-    else if(depth>distance*1.15)fine.delete(a)
-    return fine.has(a)
-  },flash(muzzles,time){
-    bounce.intensity=0
-    if(reduced?.matches)return
-    let best=0
-    for(const [a,tip] of muzzles){
-      const dx=tip.x-viewer.x,dy=tip.y-cy,d2=dx*dx+dy*dy
-      if(d2>28*28||time-a.fired>=.083)continue
-      const k=Math.max(0,1-(time-a.fired)/.083)**2,score=k/(1+d2*.09)
-      if(score<=best||field.clip(viewer,tip,viewer.z,tip.z)<1)continue
-      best=score
-      bounce.position.set(tip.x,tip.z,-tip.y)
-      bounce.intensity=13*k
-    }
-  },update(camera,frustum,quality,height){
-    cy=-camera.position.z
-    viewer.x=camera.position.x;viewer.y=cy;viewer.z=camera.position.y
-    view.update(camera,frustum)
-    forward=camera.matrixWorld.elements
-    view.focal=.5*height*camera.projectionMatrix.elements[5]
-    distance=1.8*view.focal/(quality==='High'?32:quality==='Performance'?78:54)
-    view.economy=quality==='Performance'
+  return {flash,update(camera,frustum){
     const outside=camera.position.z>45&&camera.position.z<145&&Math.abs(camera.position.x-X)<26
-    const dark=(field.dark||field.outageAt(viewer.x,cy))&&!outside
+    const dark=(field.dark||field.outageAt(camera.position.x,-camera.position.z))&&!outside
     print?.update(field.dark)
     pools.update(field.dark,field.lightRevision,frustum)
     ambient.intensity=dark?1.04:outside?1.85:2.34
@@ -697,9 +660,10 @@ function draw(p,m,camera,view,field,lights,reduced){
 export function terrain(field,viewer){
   const lights=field.lights
   let reduced
-  return {site:{x:X,y:0,w:45,l:200,height:3},field:'',bank:'0.',markings:'',
+  return {customGround:true,customFlags:true,actorRange:116,
+    visibility:(T,scene)=>visibility(T,field,scene),
     build:p=>build(p,field,lights,viewer),
-    station:(T,scene,ambient,sun,motion)=>{
+    setup:(T,scene,ambient,sun,motion)=>{
       reduced=motion
       return station(T,scene,ambient,sun,motion,field,lights)
     },draw:(...args)=>draw(...args,field,lights,reduced)}

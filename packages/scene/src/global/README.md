@@ -12,6 +12,12 @@ Use `squads` to build orders and `field.nav.next(actor, goal)` to route infantry
 
 Run `node packages/scene/check-bots.mjs` for the standalone Bot checks and `node packages/scene/compare-conquest.mjs <reference-root> 300 1234` for a 60 Hz comparison with an earlier build.
 
+### Environment integration
+
+Use `destruction` and `outages` for match state, `materialEffects` and `acousticPath` for surface and room responses. Share the same breakable object across collision, navigation, visibility and decals. Keep visual damage that does not change movement in the instance batches.
+
+Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` independently. Use `customGround` to skip water and land allocation. Pass only opaque box cores to `occlusion`. See P9 in [the integration guide](../../../../plans/global-action.md). Run `node packages/scene/check-environment.mjs` and use `depthAudit` from `packages/scene/depth-audit.mjs` to check for overlapping faces during development.
+
 ## Local review
 
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is

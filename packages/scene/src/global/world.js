@@ -7,6 +7,7 @@ import {flightLine} from './flightline.js'
 import {floorBelow} from './terrain.js'
 import {teamStyle} from './factions.js'
 import {infantry,fallen,ragdoll} from './troops.js'
+import {renderDetail} from './render-quality.js'
 import {vehicle,distantVehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
 import {airborne,cockpit} from './air-art.js'
@@ -37,7 +38,7 @@ function groundAt(o){
   if(onRunway(o.x,o.y,3))return surface(o)+.239
   return surface(o)+.058
 }
-export function world({T,renderer,reduced,antialias,touch,settings},range){
+export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,3900)
   scene.add(camera)
   scene.fog=new T.FogExp2(0xccebf4,.00105)
@@ -46,7 +47,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   const ambient=new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76)
   scene.add(sun,ambient)
   const day=daylight(T,renderer,scene,sun)
-  const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea,day)
+  const sea=pacific(T,scene,day,terrain),geo=geometry(T,scene,sea,day)
   let output,profile
   function setAntialias(value){
     const current=[value,settings?.quality,settings?.dynamic].join('/')
@@ -58,12 +59,13 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     sea.volumeSky.value=!!output?.high
   }
   setAntialias(antialias)
-  geo.fixed(range?range.build:island)
-  const stationScene=range?.station?.(T,scene,ambient,sun,reduced)
-  const culling=stationScene?.culling
-  const marks=range?null:residue(T,scene,sea.tile)
+  geo.fixed(terrain?terrain.build:island)
+  const environment=terrain?.setup?.(T,scene,ambient,sun,reduced)
+  const culling=terrain?.visibility?.(T,scene)
+  const detailView=renderDetail()
+  const marks=terrain?null:residue(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
-  const sky=range?null:weather(T,scene,sun,ambient,sea.climate)
+  const sky=terrain?null:weather(T,scene,sun,ambient,sea.climate)
   const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
@@ -72,7 +74,6 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   const station=stationModel(T,camera,geo,reduced?.matches)
   const hand=rescueHand(T,camera,geo)
   const mirrors=rearView(T,renderer,scene,camera,station.root)
-  const distant=new WeakSet()
   const lens=zoomLens(reduced?.matches)
   let zoom=0,sprint=0
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
@@ -157,18 +158,20 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky?.update(camera,t,reduced?.matches)
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
-    stationScene?.update(camera,frustum,settings?.quality,renderer.domElement.height)
+    detailView.update(camera,renderer.domElement.height,settings?.quality,zoom)
+    culling?.update(camera,frustum,detailView)
+    environment?.update?.(camera,frustum)
     geo.cull(camera,settings?.quality)
     parts.viewerTeam=m.team
     geo.begin()
-    if(!range&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
+    if(!terrain&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
     vapor.update(m,camera,reduced?.matches)
     m.range?.draw(parts,m)
-    if(stationScene)range.draw(parts,m,camera,culling)
-    if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
-    if(!range)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
-    if(!stationScene)for(const p of m.flags){
+    terrain?.draw?.(parts,m,camera,culling)
+    if(!terrain&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
+    if(!terrain)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
+    if(!terrain?.customFlags)for(const p of m.flags){
       const color=teamStyle(p.owner,m.team).paint
       const z=surface(p)
       tube(p.x,p.y,z+6,.17,.17,12,steel)
@@ -186,9 +189,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
           groundPitch(x,y,angle,.214),groundPitch(x,y,angle+Math.PI/2,1.81))
       }
     }
-    const detail=(settings?.quality==='Performance'?59:settings?.quality==='High'?128:98)+182*zoom
-    const pixels=renderer.domElement.height*.5*camera.projectionMatrix.elements[5]
-    const lod=settings?.quality==='Performance'?31:settings?.quality==='High'?12:19
+    const detail=detailView.range
     const beyond=Math.max(890,2.1/scene.fog.density)
     for(const b of m.vehicles){
       if(b.decoy)drawFlares(parts,b,t,camera.position,reduced?.matches,settings?.quality==='Performance')
@@ -198,13 +199,10 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       if(!onScreen&&(!day||d>(b.air?115+b.z*1.1:70)))continue
       const range3D=Math.hypot(d,camera.position.y-altitude(b))
       if(range3D>beyond&&b!==v)continue
-      const size=pixels*(b.air?15:b.type==='tank'||b.type==='boat'?8:5)/Math.max(1,range3D)
-      if(onScreen&&b!==v&&range3D>detail*1.72&&size<lod*(distant.has(b)?1.18:1)){
-        distant.add(b)
+      if(detailView.farVehicle(b,range3D,onScreen&&b!==v)){
         distantVehicle(parts,b,t,reduced?.matches)
         continue
       }
-      distant.delete(b)
       const fine=b.type==='tank'||b.type==='gunship'||b.type==='lift'
       vehicle(parts,b,t,onScreen&&d<detail*(fine?1:1.7),groundAt(b),third?null:me,reduced?.matches)
       if(onScreen&&d<166)wash(parts,b,t)
@@ -215,7 +213,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
         continue
       }
       if(a===me||a.v)continue
-      if(stationScene&&(!visible(a,2.5)||stationScene.hidden(a,altitude(a))))continue
+      if(culling&&(!visible(a,2.5)||culling.hidden(a,altitude(a))))continue
       const body=!reduced?.matches&&m.fx?.bodies?.get(a)
       if(body&&dist(a,me)<185){
         ragdoll(parts,a,body,t,dist(a,me)<54)
@@ -223,14 +221,14 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       }
       if(a.dead&&!fallen(a,t))continue
       const d=dist(a,me)
-      if(stationScene?d>116:d>600||(!day||d>53)&&!visible(a,2.5))continue
+      if(d>(terrain?.actorRange??600)||!culling&&(!day||d>53)&&!visible(a,2.5))continue
       const foot=a.z?floorBelow(a)+.04:groundAt(a)
       if(d<detail*1.6&&!a.swim){
         const flat=a.down||a.dead||a.prone,yaw=flat?a.yaw:1.075
         parts.shade(a.x+(flat?0:.24),a.y+(flat?0:.13),foot,flat?1.31:.92,flat?2.66:1.65,1,0,yaw,
           groundPitch(a.x,a.y,yaw,2),groundPitch(a.x,a.y,yaw+Math.PI/2,1))
       }
-      drawInfantry(a,t,stationScene?.detailed?.(a,foot)??(d<detail*.63),reduced?.matches,foot)
+      drawInfantry(a,t,culling?detailView.detailed(a,foot):d<detail*.63,reduced?.matches,foot)
     }
     for(const p of m.shots){
       const yaw=Math.atan2(p.vx,p.vy)
@@ -289,7 +287,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
     trails(parts,m,geo.muzzles,camera.position)
-    stationScene?.flash(geo.muzzles,t)
+    environment?.flash?.(geo.muzzles,t,detailView.viewer)
     geo.end()
     day?.render(camera,m)
     mirrors.render()
@@ -300,7 +298,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},
     get graphics(){return {scale:output?.scale??1,temporal:!!output?.temporal,high:!!output?.high}},
     get zoom(){return zoom},resetZoom(){lens.reset();zoom=0;output?.invalidate?.()},dispose(){
-    stationScene?.dispose()
+    environment?.dispose?.()
     mirrors.dispose();vapor.dispose();sky?.dispose();marks?.dispose()
     output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}

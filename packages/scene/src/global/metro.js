@@ -10,7 +10,7 @@ import {tactics} from './metro-tactics.js'
 import {X,floor} from './metro-layout.js'
 import {plan,status,cameras,metroScale,levelArrow} from './metro-chart.js'
 import {terrain} from './metro-art.js'
-import {surface,impact,markings,indoorBlast} from './metro-effects.js'
+import {surface,materialsFX} from './metro-effects.js'
 import {roomMix,transmission} from './metro-audio.js'
 
 export function create({team,role,aa,level,base,random}){
@@ -19,8 +19,8 @@ export function create({team,role,aa,level,base,random}){
 export function start(team=0,role=0,aa=false,level=1,base,random=Math.random,size=32){
   const m=match(team,role,false,level,random,{size})
   const field=configure(m,size)
-  Object.assign(field,{plan,status,cameras,levelArrow,surface,impact,markings,indoorBlast,roomMix,
-    transmission:(listener,source,step)=>transmission(field,listener,source,step),
+  Object.assign(field,{plan,status,cameras,levelArrow,surface,...materialsFX,roomMix,
+    transmission:transmission(field),
     scale:metroScale,x:X,terrain:terrain(field,team),flank:size/4-2})
   field.view={x:X,y:0,halfWidth:spec.halfWidth,halfLength:spec.halfLength,scale:metroScale,miniScale:w=>w/108}
   field.spawnSites=i=>[field.bases[i]]

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {world} from './src/global/world.js'
+import {pacific} from './src/global/pacific.js'
+import {occlusion} from './src/global/visibility.js'
 import {presentation,samplesFor} from './src/global/presentation.js'
 import {adaptiveScale} from './src/global/cinema.js'
 import {dispense} from './src/global/flares.js'
@@ -33,6 +35,40 @@ import {act,reticlePoint,eye} from './src/global/combat.js'
 
 if(!process.argv[2])throw Error('Pass the local path to three.module.js r160 as an .mjs file')
 const T=await import(pathToFileURL(process.argv[2]).href)
+{
+  // A map providing its own floor never allocates hidden sea/land meshes.
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera()
+  scene.fog=new T.FogExp2(0x99aacc,.01)
+  let meshes=0,released=0
+  const api={...T,Mesh:class extends T.Mesh{constructor(...args){super(...args);meshes++}}}
+  const sky=pacific(api,scene,null,{customGround:true})
+  assert.equal(meshes,1)
+  const dome=scene.children[0]
+  for(const o of [dome.geometry,dome.material,sky.tile])o.addEventListener('dispose',()=>released++)
+  camera.position.set(31,4,-3)
+  sky.update(camera,1.5,[])
+  assert(dome.position.equals(camera.position))
+  assert.equal(sky.time.value,1.5)
+  sky.dispose()
+  assert.equal(released,3)
+}
+{
+  // No precomputed map bounds or knowledge of a particular wall type.
+  const camera=new T.PerspectiveCamera(72,1,.05,100)
+  camera.position.set(0,2,0)
+  camera.updateMatrixWorld()
+  const frustum=new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  const wall={x:0,y:4,w:5,d:.3}
+  const pass=occlusion(T,new T.Scene(),[wall],()=>[0,4])
+  pass.update(camera,frustum)
+  assert(!pass.visible(0,8,2,.25))
+  assert(pass.visible(5,8,2,.25))
+  wall.gone=true
+  pass.update(camera,frustum)
+  assert(pass.visible(0,8,2,.25))
+  console.log('Environment · custom ground, sky disposal and removable cover passed')
+}
 {
   const q=metro.start().metro,X=q.x,scene=new T.Scene()
   const camera=new T.PerspectiveCamera(74,16/9,.055,3900)

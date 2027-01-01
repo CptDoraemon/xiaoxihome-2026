@@ -44,6 +44,9 @@ for(const name of ['simulation','metro']){
   for(const team of [0,1]){
     const ref=game(before,team,+first+team),run=game(after,team,+first+team)
     const a=ref.m,b=run.m
+    const targets=m=>m.field.lights.concat(m.field.boxes.filter(o=>o.breakable))
+    const props=a.metro&&[targets(a),targets(b)]
+    const damage=['gone','hits','off','until']
     let frames=0
     try{
       while(frames<+seconds*60&&a.winner==null){
@@ -53,6 +56,10 @@ for(const name of ['simulation','metro']){
         compareBots(a,b)
         compare(a.vehicles,b.vehicles,vehicles)
         compare(a.flags,b.flags,flags)
+        if(props){
+          compare(props[0],props[1],damage)
+          compare([a.field],[b.field],['open','armed','dark','lightRevision'])
+        }
         for(let i=0;i<2;i++){
           assert.equal(b.loss[i],a.loss[i])
           assert.equal(b.tickets[i],a.tickets[i])
@@ -60,6 +67,7 @@ for(const name of ['simulation','metro']){
         assert.equal(b.winner,a.winner)
       }
     }catch(error){console.error(name,team,'diverged at tick',frames);throw error}
+    if(props)assert.deepEqual(b.field.log,a.field.log,'map event sequence')
     console.log(name,team,frames,'identical ticks',a.tickets,a.winner)
   }
 }

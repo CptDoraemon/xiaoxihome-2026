@@ -1,0 +1,73 @@
+// Collision and navigation read the same match-local object as the damage
+// system. Rendering is optional. Visual-only props can use inRadius without
+// ever changing the collision state.
+export function inRadius(point,center,r){
+  const x=point.x-center.x,y=point.y-center.y,z=point.z-center.z
+  return x*x+y*y+z*z<r*r
+}
+
+// Boxes use distance to their footprint at the configured damage height.
+// Small suspended targets can instead use the exact centre of the fitting.
+function overlaps(p,r,o,rule){
+  if(rule.point){
+    return Math.abs(p.y-o.y)<=r&&(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2<=r*r
+  }
+  const dx=Math.abs(p.x-o.x)-o.w/2,dy=Math.abs(p.y-o.y)-o.d/2
+  const dz=Math.abs(p.z-o.z-(rule.height??o.h*.5))
+  return dx<=r&&dy<=r&&dz<=r&&Math.hypot(Math.max(0,dx),Math.max(0,dy),dz)<=r
+}
+
+export function destruction(m,field,{targets,types,onBreak}){
+  // Freeze membership, not state. A locked gate may become vulnerable
+  // later. Check its policy at impact, in stable scene order.
+  const active=targets.filter(o=>o.breakable&&types[o.kind])
+  function destroy(o,rule,explosion){
+    o.gone=true
+    onBreak?.(o,explosion)
+    // A direct hit already has an impact scheduled at bullet arrival.
+    if(explosion)m.fx?.impact?.({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,
+      nx:0,ny:0,nz:rule.normalZ??0,type:rule.material,panel:o},m.t,false)
+    if(rule.blocks!==false)field.nav?.invalidate()
+  }
+  function hit(o){
+    const rule=types[o.kind]
+    if(o.gone||!o.breakable||!rule?.hits||rule.enabled&&!rule.enabled(o))return
+    o.hits=(o.hits||0)+1
+    if(o.hits>=rule.hits)destroy(o,rule,false)
+  }
+  function blast(p,r){
+    for(const o of active){
+      if(o.gone)continue
+      const rule=types[o.kind]
+      if(rule.blast===false||rule.enabled&&!rule.enabled(o))continue
+      if(overlaps(p,r,o,rule))destroy(o,rule,true)
+    }
+  }
+  return {hit,blast}
+}
+
+// A local outage is independent from both global lighting events and
+// permanent damage. Overlapping zones stay off until the last one expires.
+export function outages(lights,radius,duration,onChange){
+  const active=new Set()
+  const radius2=radius*radius
+  function contains(x,y){
+    for(const b of active)if((b.x-x)**2+(b.y-y)**2<radius2)return true
+    return false
+  }
+  function refresh(){
+    for(const b of lights)b.off=contains(b.x,b.y)
+    onChange?.()
+  }
+  function trip(light,t){
+    light.until=t+duration
+    active.add(light)
+    refresh()
+  }
+  function update(t){
+    let expired=false
+    for(const b of active)if(t>=b.until){active.delete(b);expired=true}
+    if(expired)refresh()
+  }
+  return {contains,trip,update}
+}

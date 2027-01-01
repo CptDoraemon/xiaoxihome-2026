@@ -2,6 +2,7 @@ import {clamp,dist} from './config.js'
 import {ground,groundPitch} from './elevation.js'
 import {water} from './feedback.js'
 import {rotorDrive} from './rotorcraft.js'
+import {effectBudget} from './render-quality.js'
 
 const amber=0xff952d,fire=0xff4811,steel=0x333637,ash=0x282a29,dust=0xc4a67a,mist=0xddeff0
 const hash=i=>.5+.5*Math.sin(421.19*i+1.651)
@@ -148,7 +149,8 @@ export function battlefield(p,m,view){
   for(const w of m.fx.wrecks)if(dist(m.me,w)<725)wreck(p,w,t)
   const eye=view?.viewer||m.me
   m.field?.markings?.(p,m,view)
-  let budget=view?.economy?22:44,bursts=view?.economy?1:3
+  const limits=effectBudget(view)
+  let budget=limits.impacts,bursts=limits.bursts
   for(let i=m.fx.events.length-1;i>=0;i--){
     const e=m.fx.events[i],age=t-e.time
     if(age<0)continue
@@ -174,7 +176,7 @@ export function battlefield(p,m,view){
     }else if(e.kind==='impact'){
       if(m.field?.impact){
         if(age<.46&&d<90&&(budget>0||e.own)){
-          budget--;m.field.impact(p,e,age,d<42,e.own||!view?1:d<(view.economy?9:16)?1:.4)
+          budget--;m.field.impact(p,e,age,d<42,e.own||!view||d<limits.debris?1:.4)
         }
         continue
       }

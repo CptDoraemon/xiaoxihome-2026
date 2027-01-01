@@ -1,5 +1,6 @@
 import {clamp} from './config.js'
 import {ground} from './elevation.js'
+import {inRadius} from './destruction.js'
 
 // Each prop owns slots in the existing static batches. Only changing slots
 // are uploaded. Save the original transforms on first damage for map resets.
@@ -62,7 +63,7 @@ export function breakables(T){
       seen.add(e)
       for(const o of props){
         const r=e.r*(o.kind==='tree'?1.13:1.54)
-        if(!o.broken&&Math.abs(e.x-o.x)<r&&(e.x-o.x)**2+(e.y-o.y)**2+(e.z-o.z)**2<r*r)
+        if(!o.broken&&Math.abs(e.x-o.x)<r&&inRadius(e,o,r))
           damage(o,e,e.time,m.fx)
       }
     }

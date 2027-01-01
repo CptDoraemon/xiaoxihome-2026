@@ -1,6 +1,7 @@
 import {altitude,ground,terrainHeight} from './elevation.js'
 import {onRunway,clamp,deck,segment,coast,carrier} from './config.js'
 import {eye,seatPosition} from './ballistics.js'
+import {boxNormal} from './surfaces.js'
 import {casualties} from './ragdoll.js'
 
 // Presentation events are optional. No engine objects or match random numbers
@@ -35,11 +36,9 @@ function floorMark(point){
 // round cover volumes. A miss at the corner produces chips but no floating decal.
 function wallFace(origin,point,o){
   if(o.part){
-    const dx=Math.abs(Math.abs(point.x-o.x)-o.w/2),dy=Math.abs(Math.abs(point.y-o.y)-o.l/2)
-    const dz=Math.abs(Math.abs(point.z-o.z-o.h/2)-o.h/2)
-    if(dz<=Math.min(dx,dy))return {...point,z:point.z+(point.z>o.z+o.h/2?.012:-.012),flat:true}
-    return dx<dy?{...point,x:point.x+Math.sign(point.x-o.x)*.012,yaw:Math.PI/2}:
-      {...point,y:point.y+Math.sign(point.y-o.y)*.012,yaw:0}
+    const {nx,ny,nz}=boxNormal(point,o,o.l)
+    if(nz)return {...point,z:point.z+nz*.012,flat:true}
+    return {...point,x:point.x+nx*.012,y:point.y+ny*.012,yaw:nx?Math.PI/2:0}
   }
   const dx=point.x-origin.x,dy=point.y-origin.y
   const w=.9*o.r,h=o.top-point.z

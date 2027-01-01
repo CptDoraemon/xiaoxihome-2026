@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Maps can opt into shared environment damage, outages, acoustics, impact effects, notices, visibility and model detail. Custom floors skip ocean and land allocation. These are internal map capabilities. The host and multiplayer contracts are unchanged.
+
 Global Action · Conquest shares Bot perception, squad commands, engagement, routing utilities and tactical map projections and markers. Wake Island tactics load with its simulation. The training entry and host page do not import the shared Bot chunk. No host API or multiplayer changes.
 
 Global Action · The game remains lazy under Wuhan. Selecting a map dynamically imports its simulation entry. The shared catalog, field queries, deployment, Conquest and round updates are internal. See [the map integration guide](global-action.md). No change to the homepage, scene handle or multiplayer API.

@@ -56,7 +56,23 @@ m.orders=squads(m,(team,i)=>({p:m.flags[i%m.flags.length]}))
 
 以已发布的 `450e73e` 为对照，威克岛和地铁分别从两方开局，种子 1234、1235，每组 64 Bot，60 Hz 运行 300 秒。四组共 72,000 帧，Bot 目标、反应时间、记忆、操作输入、小队目标、路线、士兵与载具关键状态、旗帜、票数及随机数状态均一致。该验证仅覆盖每局前五分钟。
 
-后续可继续拆分默认海岛渲染、材质反馈和可破坏物。这些功能沿用同一约定。
+### P9 · 环境交互与渲染
+
+以下能力均可独立接入。地图负责提供坐标、材质、阈值、美术和事件，共享代码不导入地图。
+
+| 能力 | 接入方式 |
+| --- | --- |
+| 破坏与断电 | 为每局的 `field` 绑定 `destruction(m,field,{targets,types,onBreak})` 返回的 `hit` 和 `blast`。按物件种类指定命中次数、爆炸采样高度、材质、是否挡路和启用条件。碰撞、寻路和绘制共用物件的 `gone`。用 `outages` 管理局部断电和重叠恢复。 |
+| 表面与音效 | `field.surface` 可用 `boxNormal` 算朝向，地图补充装饰偏移与材质。将 `materialEffects({floor,ceiling})` 的方法挂到 `field`。露天位置的 `ceiling` 返回空值。房间混响由 `roomMix` 指定，`acousticPath(field,{floor,thinCover})` 通过 `field.clip` 计算穿墙和楼层衰减。 |
+| 环境事件 | `field.notice` 提供 `text, until, source, sound`。共享电台在玩家存活且当前播报结束后播放仍有效的通知。 |
+| 场景 | `terrain.customGround` 跳过海面和默认地面，保留天空。自绘旗点用 `customFlags`，人物距离上限用 `actorRange`。可提供 `build`、`draw` 和 `setup`。后者可返回 `update`、`flash` 和 `dispose`。用 `muzzleLight` 在可见枪口间复用一盏灯。 |
+| 可见性与细节 | `terrain.visibility(T,scene)` 可返回 `occlusion(T,scene,boxes,core)`。对确认不透明的矩形，`core` 返回底高、顶高与可选内缩量。门洞、透明板和间隙留空。共享引擎处理相机投影、遮挡、阴影层、模型精细度切换和特效预算。 |
+
+威克岛的树、栏杆和窗户沿用纯视觉破坏，倒下时不改碰撞。地铁闸门打开后同步更新碰撞、Bot 导航与遮挡。新地图需要爆炸影响通行时，使用前表中的游戏状态接口。
+
+运行 `node packages/scene/check-environment.mjs` 验证独立场景，`node packages/scene/check-metro-depth.mjs` 比较完整和破坏后的表面。`depth-audit.mjs` 可复用于其他地图，只检查轴对齐长方体中异色、同向且有面积重叠的共面部分。旋转几何体仍需另行检查。
+
+P8 已发布为 `6eb1776`。P9 与该版本在威克岛和地铁双方开局各跑 300 秒，种子 1234、1235，60 Hz 共 72,000 步。原有比较项与地铁破坏、断电、闸门状态、事件序列均一致。此次验证用于检查重构，不评估整局胜率。
 
 ## P5 · 共享救援和地铁闪烁修复
 

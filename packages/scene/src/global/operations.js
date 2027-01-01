@@ -132,11 +132,11 @@ export function commandPost($,on,prefs,close){
     close()
   })
   function tick(match){
-    const station=match.metro
-    if(station?.notice?.until>match.t&&match.me.hp&&!(match.call?.until>match.t)){
-      announce(match,station.notice.text,'STATION')
-      match.fx?.tool(match.me,match.t,'stationAlert')
-      station.notice=null
+    const notice=match.field?.notice
+    if(notice?.until>match.t&&match.me.hp&&!(match.call?.until>match.t)){
+      announce(match,notice.text,notice.source||'FIELD')
+      if(notice.sound)match.fx?.tool?.(match.me,match.t,notice.sound)
+      match.field.notice=null
     }
     if(match.call?.until>match.t){
       const caption=(match.call.source||'SQUAD')+'   /   '+match.call.text

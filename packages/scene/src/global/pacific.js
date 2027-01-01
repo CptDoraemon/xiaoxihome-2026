@@ -21,10 +21,7 @@ export function pacific(T,scene,day,range){
   tile.wrapS=tile.wrapT=T.RepeatWrapping
   tile.magFilter=T.LinearFilter;tile.minFilter=T.LinearMipmapLinearFilter
   tile.generateMipmaps=true;tile.needsUpdate=true
-  const wakes=Array.from({length:4},()=>new T.Vector4())
-  const flow=wakes.map(()=>new T.Vector2()),courses=new WeakMap()
-  const uniforms={volumeSky:{value:false},tile:{value:tile},time:{value:0},route:{value:road.map(p=>new T.Vector2(p.x,p.y))},
-    wakes:{value:wakes},flow:{value:flow},wakeCount:{value:0},deck:{value:new T.Vector2(carrier.x,carrier.y)}}
+  const uniforms={volumeSky:{value:false},tile:{value:tile},time:{value:0}}
   const common=`
     varying vec3 ray;
     uniform vec4 climate;
@@ -87,6 +84,25 @@ export function pacific(T,scene,day,range){
     `
   }))
   sky.scale.setScalar(3400)
+  sky.renderOrder=3
+  scene.add(sky)
+  const horizon={
+    tile,time:uniforms.time,island:!range,climate,volumeSky:uniforms.volumeSky,
+    update(camera,t){
+      sky.position.copy(camera.position);uniforms.time.value=t
+      uniforms.density.value=scene.fog.density
+    },
+    dispose(){
+      sky.geometry.dispose();sky.material.dispose();tile.dispose()
+    }
+  }
+  // A map with its own floor only needs the horizon and noise tile.
+  if(range?.customGround)return horizon
+
+  const wakes=Array.from({length:4},()=>new T.Vector4())
+  const flow=wakes.map(()=>new T.Vector2()),courses=new WeakMap()
+  Object.assign(uniforms,{route:{value:road.map(p=>new T.Vector2(p.x,p.y))},
+    wakes:{value:wakes},flow:{value:flow},wakeCount:{value:0},deck:{value:new T.Vector2(carrier.x,carrier.y)}})
   // A world-aligned patch follows the viewer in whole grid steps. The
   // outermost ring spans the horizon and stays flat even as the grid moves.
   const spacing=1.6,divisions=range?1:112
@@ -363,14 +379,12 @@ export function pacific(T,scene,day,range){
     land.position.set(range.site.x,(range.site.height-.2)*.5,-range.site.y)
   }
   // Render the expensive background only where opaque models left depth open.
-  land.renderOrder=1;ocean.renderOrder=2;sky.renderOrder=3
-  scene.add(sky)
-  if(!range?.station)scene.add(ocean,land)
+  land.renderOrder=1;ocean.renderOrder=2
+  scene.add(ocean,land)
   return {
-    tile,time:uniforms.time,island:!range,climate,volumeSky:uniforms.volumeSky,
+    ...horizon,
     update(camera,t,vehicles){
-      sky.position.copy(camera.position);uniforms.time.value=t
-      uniforms.density.value=scene.fog.density
+      horizon.update(camera,t)
       if(!range){
         ocean.position.x=Math.round(camera.position.x/spacing)*spacing
         ocean.position.z=Math.round(camera.position.z/spacing)*spacing
@@ -396,8 +410,8 @@ export function pacific(T,scene,day,range){
     },
     dispose(){
       land.geometry.dispose()
-      for(const mesh of [sky,ocean]){mesh.geometry.dispose();mesh.material.dispose()}
-      tile.dispose()
+      ocean.geometry.dispose();ocean.material.dispose()
+      horizon.dispose()
     }
   }
 }
