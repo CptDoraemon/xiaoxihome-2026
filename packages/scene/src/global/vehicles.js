@@ -18,7 +18,8 @@ export function resetVehicle(v){
     ammo:{Cannon:40,Gatling:500,AAM:4,Bomb:2,Rockets:14,TOW:4,SAM:2},flares:2,flare:0,water:0,idle:0,
     throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,travel:0,ride:null,
     landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null,
-    ciwsHeat:0,ciwsReady:0,vent:0,samReady:0})
+    ciwsHeat:0,vent:0,
+    mounts:fleet[v.type][5].map(seat=>seat.map(()=>({next:0,fired:null,heat:0,updated:0})))})
   if(v.type==='boat'&&v.route)v.yaw=bearing(v,points.find(p=>p.id===v.route))
 }
 export function addVehicle(m,base,type,x,y,route){
@@ -58,7 +59,8 @@ export function board(a,v,i=v.seats.indexOf(null)){
   leave(a)
   if(old){leave(old);old.input={};if(prev>=0)board(old,v,prev)}
   v.seats[i]=a
-  Object.assign(a,{v,seat:i,x:v.x,y:v.y,z:v.z,mount:0,heat:0,reload:0,lock:0,vz:0,tracking:null})
+  a.lean=0;a.vault=null;a.burst=false
+  Object.assign(a,{v,seat:i,x:v.x,y:v.y,z:v.z,mount:0,firedWeapon:null,reload:0,lock:0,vz:0,tracking:null})
   if(a.human&&!i&&(v.type==='jeep'||v.type==='boat')){a.yaw=v.yaw;a.pitch=0}
   if(a.human&&v.air&&!i){
     a.yaw=v.yaw;a.pitch=v.pitch
@@ -68,6 +70,14 @@ export function board(a,v,i=v.seats.indexOf(null)){
   return true
 }
 export const guns=a=>a.v&&fleet[a.v.type][5][a.seat]
+// Deadlines belong to the physical gun, even while another crew member
+// occupies the seat. Infantry and passengers retain their own gear timer.
+export const mountState=(a,index=a.mount)=>a.v?.mounts?.[a.seat]?.[index]
+export function mountWait(a,t,index=a.mount){
+  const ready=mountState(a,index)?.next??0
+  const vent=a.v?.type==='aa'&&index===1?a.v.vent:0
+  return Math.max(0,Math.max(ready,vent)-t)
+}
 export function selectMount(a,index){
   if(!Number.isInteger(index)||!guns(a)?.[index])return false
   if(a.mount===index)return true

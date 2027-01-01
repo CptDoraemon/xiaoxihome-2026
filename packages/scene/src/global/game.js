@@ -14,6 +14,8 @@ import {world} from './world.js'
 import {altitude} from './elevation.js'
 import {mouseLook,mouseButtons} from './mouse.js'
 import {preferences} from './preferences.js'
+import {recorder,photoCamera,flyCamera} from './replay.js'
+import {commandPost,report,summary} from './operations.js'
 
 const help='WASD Move / drive · Mouse Aim · LMB Fire / use · Hold RMB Aim / zoom · 1–7 Gear / weapons · R Reload · Shift Sprint · Space Jump / vehicle fire · Ctrl Crouch · Z Prone · E Enter / exit · F1–F6 Seat · C Camera · X Flares / C4 · Q Spot · M Map · Tab Scores · Esc Pause'
 const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · LMB / Space Fire · Hold RMB Zoom · X Flares · C View · E Bail out · Space Open parachute · WASD Steer'
@@ -41,21 +43,40 @@ export function openGame(api){
         </aside>
       </div>
       <footer><span>${help}</span></footer>
+      <button id="watch" hidden>Watch killcam</button>
     </section>
     <section id="setup" hidden></section>
     <section id="modal" role="dialog" aria-labelledby="paused" hidden>
       <header><div><small id="pauseMap"></small><h2 id="paused">Paused</h2></div><button class="primary" id="resume">Resume</button></header>
       <div class="settings">
+        <label for="quality">Graphics preset</label>
+        <select id="quality"><option>Performance</option><option>Balanced</option><option>High</option></select>
         <label for="antialias">Anti-aliasing</label>
         <select id="antialias"><option value="auto">Auto</option><option value="0">Off</option><option value="2">2× MSAA</option><option value="4">4× MSAA</option></select>
         <label for="look">Look sensitivity</label><input id="look" type="range" min="25" max="200" step="5"><output id="lookValue" for="look"></output>
         <label for="aim">Zoom sensitivity</label><input id="aim" type="range" min="25" max="200" step="5"><output id="aimValue" for="aim"></output>
+        <label for="fov">Field of view</label><input id="fov" type="range" min="60" max="100"><output for="fov" id="fovValue"></output>
+        <label for="radioVoice">Squad radio</label><select id="radioVoice"><option>Local voice</option><option>Captions</option></select>
       </div>
-      <div class="row"><details><summary>Controls</summary><p id="pauseHelp"></p><p>${flightHelp}</p><p>Mouse unlocked · L Retry lock · Hold V to reposition the cursor without turning</p></details>
+      <details id="bindPanel"><summary>Key bindings</summary><p>Choose an action, then press a key. Conflicts swap keys. Esc cancels.</p><div id="bindings"></div></details>
+      <div class="row"><details><summary>Default controls</summary><p id="pauseHelp"></p><p>${flightHelp}</p><p>Hold F while moving forward for a tactical sprint. Move forward and press Space to vault low cover. G / H lean. M opens the map, Y opens squad radio and P opens photo mode.</p><p>Mouse unlocked · L Retry lock · Hold V to reposition the cursor without turning</p></details>
       <button id="defaults">Restore defaults</button></div>
-      <div class="row actions"><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="pauseMaps">Maps</button><button id="exit">Desktop</button></div>
+      <div class="row actions"><button id="takePhoto">Photo mode</button><button id="stations" hidden>Change station</button><button id="refill" hidden>Reset & refill</button><button id="pauseMaps">Maps</button><button id="exit">Desktop</button></div>
     </section>
-    <section id="board" hidden><h2></h2><p></p><div id="lists"></div><button id="restart" hidden>Play again</button><button id="endMaps" hidden>Maps</button><button id="back" hidden>Desktop</button></section>
+    <section id="board" hidden><h2></h2><p></p><div id="report" hidden></div><button id="restart" hidden>Play again</button><button id="endMaps" hidden>Maps</button><button id="back" hidden>Desktop</button><div id="lists"></div></section>
+    <div id="radioLine" role="status" hidden></div>
+    <section id="tactics" hidden>
+      <header><h2>Tactical map</h2><button id="return">Back to battle</button></header>
+      <div id="mapWindow"><canvas id="tacMap" aria-label="Tactical map"></canvas>
+        <div id="mapTools"><button id="wider" aria-label="Zoom out">−</button><output id="scale"></output><button id="closer" aria-label="Zoom in">+</button><button id="center">Locate me</button></div>
+      </div>
+      <aside><small>SQUAD RADIO</small><strong id="coords"></strong><p>Click to place a pin. Drag to pan or scroll to zoom.</p>
+        <div id="orders"><button data-order="move">Move to pin</button><button data-order="hold">Defend pin</button><button data-order="danger">Enemy here</button><button data-order="rally">Regroup</button><button data-order="med">Request medic</button><button data-order="ammo">Request ammo</button><button data-order="clear">Clear orders</button></div>
+      </aside>
+    </section>
+    <section id="film" hidden><small>KILLCAM</small><strong></strong><progress max="1" aria-label="Replay progress"></progress><span></span><button id="stopFilm">Back to deploy</button></section>
+    <div id="victim" aria-hidden="true">YOU</div>
+    <section id="photo" hidden><small>PHOTO MODE</small><span></span><button id="resetCam">Reset</button><button id="snapshot">Save PNG</button><button id="stopPhoto">Resume</button></section>
   </main>`
   const $=q=>shadow.querySelector(q),screen=$('#screen'),touch=api.touch||matchMedia('(pointer:coarse)').matches
   const prefs=preferences($,api.renderer,api.antialias,touch)
@@ -63,6 +84,8 @@ export function openGame(api){
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
   let breath=0,autoDeploy=false
   let training,selection
+  let history,film=null,photo,orbit
+  const post=commandPost($,on,prefs.prefs,closeMap)
   const keys=new Set()
   let bank=0,tilt=0
   const hint=$('#mouseHint')
@@ -84,6 +107,9 @@ export function openGame(api){
     touchFire=null;bank=tilt=0
   }
   function clear(){
+    film=photo=orbit=null
+    $('#film').hidden=$('#photo').hidden=true
+    post.hide();post.silence()
     releaseWeapons()
     keys.clear();big=drag=false;stick=null;dx=dy=0
     audio?.silence()
@@ -106,6 +132,7 @@ export function openGame(api){
   }
   function maps(){
     mode='maps';autoDeploy=false;clear()
+    history=null
     arena?.dispose();arena=null
     m=training=selection=null
     $('#setup').replaceChildren()
@@ -170,6 +197,7 @@ export function openGame(api){
   $('#roles').innerHTML=classes.map(name=>'<button>'+name+'</button>').join('')
   function menu(){
     const dead=mode==='dead'
+    $('#watch').hidden=!dead||!history?.duration()
     $('#menu').hidden=false
     $('#menu select').disabled=dead
     buttons('#teams',team,i=>{
@@ -232,14 +260,19 @@ export function openGame(api){
     if(mode==='menu'){
       level=$('#menu select').selectedIndex
       m=start(team,role,aa,level,base,Math.random,$('#ride').value)
+      m.report=report()
+      history=recorder(m)
     }else{
       if(!available(m,team).includes(base)||m.me.dead>m.t)return
       m.role=role;m.aa=aa;spawn(m,m.me,base)
+      history?.reset()
     }
     begin(manual)
   }
   function begin(manual){
-    arena??=world({...api,touch,antialias:prefs.antialias()},training?.terrain)
+    film=null;$('#film').hidden=true
+    history?.record()
+    arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},training?.terrain)
     arena.setAntialias(prefs.antialias())
     $('#touch [data-key="KeyB"]').hidden=!training
     m.traces??=[]
@@ -265,7 +298,10 @@ export function openGame(api){
   $('#restart').onclick=reset
   $('#quit').onclick=$('#exit').onclick=$('#back').onclick=quit
   function pause(){
+    if(mode==='photo'||mode==='tactical')mode='play'
+    if(film!==null)$('#menu').hidden=false
     if(!['menu','play','dead'].includes(mode))return
+    $('#takePhoto').hidden=mode!=='play'||!m.me.hp
     prefs.show()
     $('#pauseMap').textContent=training?'TRAINING RANGE':'WAKE ISLAND'
     $('#pauseHelp').textContent=training?help.replace('Tab Scores','B Change station · T Reset & refill'):help
@@ -279,14 +315,70 @@ export function openGame(api){
       screen.hidden=$('#hud').hidden=false
       $('#pause').hidden=$('#touch').hidden=!touch
       request()
-    }
+    }else menu()
   }
   $('#pause').onclick=pause;$('#resume').onclick=resume
+  function closeMap(){
+    if(mode!=='tactical')return
+    post.hide();previous='play';resume()
+  }
+  function enterPhoto(){
+    if(!arena||!m.me.hp)return
+    const start=photoCamera(arena.camera)
+    clear();mode='photo';photo={...start,start}
+    $('#photo').hidden=screen.hidden=false
+    $('#modal').hidden=true;screen.classList.add('free')
+    const keysFor=(...codes)=>codes.map(c=>prefs.label(c)).join('/')
+    $('#photo span').textContent=keysFor('KeyW','KeyA','KeyS','KeyD')+' Move · '+keysFor('Space','ControlLeft')+
+      ' Height · Drag to look · Wheel zoom · '+keysFor('KeyG','KeyH')+' Roll · '+prefs.label('KeyI')+' Hide'
+    screen.focus({preventScroll:true})
+  }
+  function leavePhoto(){
+    clear();previous='play';resume()
+  }
+  $('#takePhoto').onclick=enterPhoto
+  $('#stopPhoto').onclick=leavePhoto
+  $('#resetCam').onclick=()=>Object.assign(photo,photo.start)
+  $('#snapshot').onclick=()=>{
+    arena.draw(m,true,false,0,photo)
+    api.renderer.domElement.toBlob(blob=>{
+      if(!blob||life.signal.aborted)return
+      if(import.meta.env.DEV&&api.inspectPhoto)return api.inspectPhoto(blob)
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(blob)
+      link.download='global-action-'+Math.round(m?.t||0)+'.png'
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+    },'image/png')
+  }
+  on(screen,'wheel',e=>{
+    if(mode!=='photo')return
+    e.preventDefault()
+    photo.fov=clamp(photo.fov+Math.sign(e.deltaY)*3,15,110)
+  })
+  $('#watch').onclick=()=>{
+    if(mode!=='dead'||!history.duration())return
+    film=0;$('#menu').hidden=true;$('#film').hidden=false
+    $('#stopFilm').focus({preventScroll:true})
+  }
+  function endFilm(){film=null;$('#film').hidden=true;menu()}
+  $('#stopFilm').onclick=endFilm
+  function replay(dt){
+    const clip=history.sample(film),duration=history.duration()
+    if(!clip||film>duration+.68){endFilm();return}
+    arena.draw(clip.match,true,false,dt,clip.camera)
+    $('#film strong').textContent=clip.name+'  /  '+clip.range+' m'
+    const wait=Math.max(0,Math.ceil(m.me.dead-m.t))
+    $('#film span').textContent=wait?(autoDeploy?'Auto Deploy · ':'Respawn · ')+wait+'s':'Ready'
+    $('#film progress').value=Math.min(1,film/duration)
+    film+=dt*.88
+  }
   function boardView(end){
     if(m.range){big=true;return}
     $('#board').hidden=false
     $('#board h2').textContent=end?(m.winner===team?'Victory':'Defeat'):'Scoreboard'
     $('#board p').textContent='Score '+m.me.score+'　Kills '+m.me.kills+'　Deaths '+m.me.deaths
+    $('#report').hidden=!end
+    if(end){$('#report').innerHTML=summary(m);$('#board').scrollTop=0}
     $('#lists').innerHTML=[0,1].map(t=>'<section><h3 style="color:'+side(t)+'">'+(t?'BLUE':'RED')+'　Kills / Deaths　Score</h3>'+
       m.units.filter(b=>b.team===t).sort((a,b)=>b.score-a.score).map(b=>'<div><span>'+(b.human?'<b>You</b>':b.name)+'</span><span>'+b.kills+' / '+b.deaths+'</span><span>'+b.score+'</span></div>').join('')+'</section>').join('')
     $('#restart').hidden=$('#back').hidden=$('#endMaps').hidden=!end
@@ -301,8 +393,25 @@ export function openGame(api){
       return
     }
     const a=m.me
+    if(mode==='photo'){
+      if(k==='Escape'||k==='KeyP')leavePhoto()
+      else if(k==='KeyI')$('#photo').hidden=!$('#photo').hidden
+      else keys.add(k)
+      return
+    }
+    if(mode==='tactical'){
+      if(['Escape','KeyM','KeyY'].includes(k))closeMap()
+      return
+    }
+    if(film!==null&&k==='Escape'){endFilm();return}
     if(k==='Escape'){if(mode==='pause')resume();else pause();return}
     if(mode!=='play')return
+    if(k==='KeyP'&&a.hp){enterPhoto();return}
+    if(!training&&a.hp&&(k==='KeyM'||k==='KeyY')){
+      clear();mode='tactical';post.open(m,k==='KeyY')
+      $('#return').focus({preventScroll:true})
+      return
+    }
     if(k==='KeyL'){mouse.request(true);return}
     if(k==='KeyV'&&mouse.free(true)){releaseWeapons();return}
     if(training&&k==='KeyB'){stations();return}
@@ -310,7 +419,7 @@ export function openGame(api){
     if(!audio)enableAudio()
     keys.add(k)
     if(k==='Tab')boardView(false)
-    if(k==='KeyM')big=!big
+    if(k==='KeyM'&&training)big=!big
     if(!a.hp)return
     if(k==='KeyC'&&(a.v||a.drop))third=!third
     if(a.drop){
@@ -322,7 +431,7 @@ export function openGame(api){
     if(a.v&&k==='Space')controls.tap=true
     if(k==='KeyZ'&&!a.v)a.prone=!a.prone
     if(k==='KeyR')reload(m,a)
-    if(k==='KeyE'){
+    if(k==='KeyE'&&!a.vault){
       if(a.v){
         exitVehicle(a)
         if(a.drop)third=true
@@ -345,15 +454,20 @@ export function openGame(api){
       chooseWeapon(a,i)
     }
   }
-  gameKeys(window,life.signal,()=>mode==='play',key,code=>{
+  gameKeys(window,life.signal,()=>mode==='play'||mode==='photo',key,code=>{
     keys.delete(code)
     if(code==='KeyV')mouse.free(false)
     if(code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}
-  })
+  },prefs)
   on(window,'blur',pause)
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
   on(screen,'contextmenu',e=>e.preventDefault())
   on(screen,'pointerdown',e=>{
+    if(mode==='photo'){
+      screen.setPointerCapture(e.pointerId)
+      orbit={id:e.pointerId,x:e.clientX,y:e.clientY}
+      return
+    }
     if(mode!=='play'||e.pointerType!=='touch')return
     e.preventDefault()
     screen.setPointerCapture(e.pointerId)
@@ -361,6 +475,7 @@ export function openGame(api){
     else drag={id:e.pointerId,x:e.clientX,y:e.clientY}
   })
   function release(e){
+    if(orbit?.id===e.pointerId)orbit=null
     if(e.pointerId===stick?.id){stick=null;dx=dy=0;return}
     if(drag?.id===e.pointerId){drag=false;bank=tilt=0}
     if(e.pointerId===touchFire){controls.fire=false;touchFire=null}
@@ -372,6 +487,12 @@ export function openGame(api){
     a.yaw+=e.movementX*s;a.pitch=clamp(a.pitch-e.movementY*s,-1.38,1.38)
   }
   on(screen,'pointermove',e=>{
+    if(mode==='photo'&&e.pointerId===orbit?.id){
+      photo.yaw+=(e.clientX-orbit.x)*.004
+      photo.pitch=clamp(photo.pitch-(e.clientY-orbit.y)*.004,-1.54,1.54)
+      orbit.x=e.clientX;orbit.y=e.clientY
+      return
+    }
     if(mode!=='play'||e.pointerType!=='touch')return
     if(stick?.id===e.pointerId){dx=clamp((e.clientX-stick.x)/45,-1,1);dy=clamp((stick.y-e.clientY)/45,-1,1);return}
     if(drag?.id===e.pointerId){
@@ -393,6 +514,11 @@ export function openGame(api){
   function tick(delta){
     if(mode==='pause'||mode==='maps'||mode==='loading'||mode==='setup')return
     const dt=Math.min(.2,delta)
+    if(mode==='photo'){
+      flyCamera(photo,keys,dt)
+      arena.draw(m,true,false,dt,photo)
+      return
+    }
     elapsed+=dt
     if(mode==='result'){
       remaining-=dt
@@ -406,10 +532,10 @@ export function openGame(api){
       return
     }
     const a=m.me,down=!!a.down
-    const input=playerInput(a,keys,controls,dx,dy,bank,tilt)
+    const input=mode==='tactical'?{}:playerInput(a,keys,controls,dx,dy,bank,tilt)
     const {zoom}=input
     const air=a.v?.air
-    if(touch){
+    if(touch&&mode==='play'){
       const pilot=!!air&&!a.seat
       const station=a.v?a.v.type+a.seat:a.drop?'drop':'foot'
       if(touchBar.dataset.station!==station){
@@ -441,7 +567,10 @@ export function openGame(api){
     const tickSeconds=1/rules.hz
     while(acc>=tickSeconds){
       if(training)training.step(m,tickSeconds,input)
-      else step(m,tickSeconds,input)
+      else{
+        step(m,tickSeconds,input)
+        history?.record()
+      }
       if(m.range?.reset){refill();return}
       acc-=tickSeconds;controls.tap=touchFlare=false
       input.fire=input.sustain
@@ -458,14 +587,20 @@ export function openGame(api){
     }
     if(a.dead){
       if(mode!=='dead'){mode='dead';autoDeploy=false;clear();menu()}
-      if(autoDeploy&&!available(m,team).includes(base)){autoDeploy=false;menu()}
+      if(autoDeploy&&!available(m,team).includes(base)){autoDeploy=false;if(film===null)menu()}
       else if(autoDeploy&&m.t>=a.dead)deploy(false)
+      else if(film!==null)replay(dt)
       else if(elapsed>.2){elapsed=0;menu()}
       return
     }
+    if(mode==='tactical'){
+      if(a.down){post.hide();mode='play';screen.hidden=$('#hud').hidden=false;$('#pause').hidden=$('#touch').hidden=!touch;if(!touch)mouse.prompt()}
+      else{post.draw();return}
+    }
+    post.tick(m)
     const view=arena.draw(m,third,zoom,dt)
     if(!hint.hidden)hint.classList.toggle('pilot',!!air&&!a.seat)
-    hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom,api.reduced?.matches)
+    hud($('#hud'),m,big,view.third,arena.camera,T,view.zoom,api.reduced?.matches,prefs.label)
     if(keys.has('Tab')&&elapsed>.5){boardView(false);elapsed=0}
   }
   maps()

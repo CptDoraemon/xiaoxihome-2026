@@ -128,6 +128,59 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #lists{display:grid;grid-template-columns:1fr 1fr;gap:20px;font:13px/1.65 monospace}
 #lists div{display:flex;justify-content:space-between;padding:0 6px;border-bottom:1px solid #223d49}
 #lists b{color:#ffcf6e}
+#bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;max-height:225px;overflow:auto}
+#bindings button{display:flex;justify-content:space-between;gap:5px;align-items:center;text-align:left;font-size:12px;padding:6px}
+#bindings kbd{color:#a2edd8;font-weight:bold}
+#bindPanel{border-block:1px solid #274754;padding:3px 0}
+#watch{position:absolute;left:calc(4vw + 18px);top:calc(8vh + 72px);color:#ffdc8a;background:#081e2aee;border-color:#d5af62}
+#photo,#film,#radioLine{position:absolute;display:flex;align-items:center;gap:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;background:#061d29eb;padding:10px 14px;border:1px solid #3c646c;border-radius:5px;box-shadow:0 6px 28px #03132166}
+#photo,#film{bottom:18px;font-size:13px}
+#photo small,#film small,#tactics small{color:#8fe5d2}
+#photo span{color:#cae0e1}
+#photo button,#film button{white-space:nowrap}
+#snapshot,#return{background:#f5cc73;border-color:#f5cc73;color:#0b2633;font-weight:700}
+#film progress{accent-color:#84e2cf;width:clamp(50px,24vw,310px)}
+#film span{font-weight:600;color:#ffda87}
+#victim{position:absolute;left:50%;top:50%;transform:translate(-50%,-56px);padding:3px 7px;pointer-events:none;background:#061c29dd;color:#9bffe1;font:700 12px monospace;letter-spacing:.12em;border-top:2px solid #81ebd3}
+#victim:after{content:"";position:absolute;top:calc(100% + 5px);left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#93ffdf;filter:drop-shadow(0 2px 3px #001b22)}
+#film[hidden]+#victim{display:none}
+#radioLine{top:17%;pointer-events:none;color:#a5efdd;font:600 13px monospace}
+#report{background:#102f3c;padding:14px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#325362;margin:10px 0}
+.stats div{font-size:12px;color:#afd0d8;padding:7px;background:#0d2533}
+.stats b{display:block;color:#fff;font:700 20px monospace}
+.awards{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;font-size:12px;color:#9ebdc8}
+.awards span{border:1px solid #a48141;background:#473a22;color:#ffdd93;padding:5px 10px}
+#lists{margin-top:18px}
+#tactics{position:absolute;inset:0;background:linear-gradient(124deg,#102f3d,#071b25);display:grid;grid-template-columns:minmax(0,1fr) 232px;grid-template-rows:auto minmax(0,1fr);padding:clamp(10px,3vh,36px);gap:16px}
+#tactics header{grid-column:1/-1}
+#tactics h2{font-size:clamp(16px,3vw,28px);text-transform:uppercase}
+#mapWindow{position:relative;border:1px solid #487182;overflow:hidden}
+#tacMap{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#mapTools{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;background:#08202de6;padding:4px}
+#mapTools button{padding:5px 10px}
+#scale,#coords{font:600 13px monospace;color:#ffdc8d}
+#tactics aside{padding:8px 2px;gap:12px;touch-action:pan-y}
+#tactics p{color:#aaccd3;font-size:13px}
+#orders{display:grid;gap:5px}
+#orders button{padding:10px;text-align:left}
+#orders [data-order="danger"]{color:#ffada1}
+#orders [data-order="clear"]{background:transparent}
+@media(max-width:720px){
+ #photo,#film{flex-wrap:wrap;gap:6px;justify-content:center;font-size:11px}
+ #photo span{text-align:center;flex-basis:100%}
+ #tactics{grid-template-columns:minmax(0,1fr) 145px;gap:8px}
+ #tactics p{display:none}
+ #tactics button,#orders button{font-size:12px;padding:7px}
+ #bindings{grid-template-columns:1fr}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #watch{top:129px;left:7vw;padding:6px;font-size:12px}
+ #tactics{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(140px,1fr) auto;overflow:auto}
+ #tactics aside{display:grid;grid-template-columns:auto 1fr;max-height:36vh;align-items:center}
+ #orders{grid-column:1/-1;grid-template-columns:repeat(2,1fr)}
+ #coords{text-align:right;font-size:12px}
+}
 #touch{position:absolute;inset:auto 12px 110px auto;max-width:52%;text-align:right}
 #touch button{background:#0d2b3ab8;margin:2px;padding:10px}
 #touch.pilot{display:grid;grid-template-columns:1fr 1fr;gap:4px;top:12px;bottom:auto;width:clamp(132px,22vw,194px)}

@@ -1,6 +1,6 @@
 import {dist,clamp,angle,bearing,nearest,launcherSeconds} from './config.js'
 import {hurt,revive} from './rules.js'
-import {guns,destroy,crew} from './vehicles.js'
+import {guns,destroy,crew,mountState,mountWait} from './vehicles.js'
 import {blocked,buildings} from './terrain.js'
 import {throughShell} from './structures.js'
 import {altitude,surface} from './elevation.js'
@@ -23,7 +23,10 @@ function armor(m,v,a,w){
   else if(['C4','mine','TOW','Rockets','Bomb'].includes(w))hits=tank&&w!=='Bomb'?(w==='Rockets'?6:2):1
   if(!hits)return
   v.hp-=100/hits;a.confirm=m.t+.16
-  if(v.hp<.001)destroy(m,v,a,w)
+  if(v.hp<.001){
+    if(a.human&&m.report&&v!==a.v)m.report.destroyed++
+    destroy(m,v,a,w)
+  }
 }
 function blast(m,p,contact=p){
   const {a,kind}=p
@@ -96,7 +99,6 @@ export function act(m,a,input,dt){
     w.left+=n;w.reserve-=n;a.reload=0
   }
   if(a.role===0&&a.ammo[5].left<3&&m.t>=a.charge){a.ammo[5].left++;a.charge=m.t+20}
-  a.heat=Math.max(0,(a.heat||0)-dt*.32)
   if(input.spot){
     const b=aim(m,a)?.b
     if(b)b.mark=m.t+8
@@ -115,15 +117,22 @@ export function act(m,a,input,dt){
     }
     if(!lock||m.t<a.lock)return
   }
-  const ciws=name==='CIWS'
-  const ready=ciws?Math.max(a.v.ciwsReady,a.v.vent):name==='SAM'?a.v.samReady:a.next
-  if(!input.fire||!name||a.reload||m.t+1e-8<ready||!mounted&&m.t+1e-8<w.ready)return
+  if(!input.fire||!name||a.reload||a.vault)return
+  const ciws=name==='CIWS',timer=mounted?mountState(a):a
+  if(mounted?mountWait(a,m.t)>1e-8:m.t+1e-8<Math.max(a.next,w.ready))return
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
+  if(mounted&&!ciws&&!(name in a.v.ammo)){
+    // Compute passive cooling on demand, including time spent unselected.
+    timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+.055
+    timer.updated=m.t
+    if(timer.heat>=1){timer.next=m.t+2.5;return}
+  }
   const slot=mounted?-1:a.slot
   if(slot===4||slot===5){
     if(name==='Defibrillator'){
       const b=nearest(a,m.units,b=>b.team===a.team&&b.down,3.5)
       if(!b||!revive(b,a))return
+      if(a.human&&m.report)m.report.revives++
       if(w.left===3)a.charge=m.t+20
     }else if(name==='Repair tool'){
       const v=nearest(a,m.vehicles,v=>v.hp&&v.hp<100&&(crew(v)??v.model)===a.team,6)
@@ -156,24 +165,22 @@ export function act(m,a,input,dt){
     }
     w.left--;a.next=m.t+.35;return
   }
-  a.inv=0;a.noise=m.t+1;a.fired=m.t;a.next=m.t+.65
+  a.inv=0;a.noise=m.t+1;a.fired=m.t
   a.firedSlot=slot
   if(a.human&&slot>=3){
     a.gesture={time:m.t,slot}
     m.fx?.tool(a,m.t,slot===6?'swipe':'reload')
   }
-  if(mounted)a.firedWeapon=name
   if(mounted){
+    timer.fired=m.t;a.firedWeapon=name
     if(ciws){
       const v=a.v
-      v.ciwsReady=m.t+.05
       v.ciwsHeat=Math.min(1,v.ciwsHeat+.036)
       if(v.ciwsHeat>=1)v.vent=m.t+1.65
     }else if(name in a.v.ammo){
       a.v.ammo[name]--
-      if(name==='SAM'){a.v.refill=m.t+6;a.v.samReady=m.t+1}
+      if(name==='SAM')a.v.refill=m.t+6
     }
-    else if((a.heat+=.055)>=1){a.next=m.t+2.5;return}
   }else w.left--
   m.fx?.shot(a,name,m.t)
   if(m.range&&slot!==6)m.range.shots++
@@ -185,7 +192,7 @@ export function act(m,a,input,dt){
   if(slot===2||slot===3||missile(name)||name in blasts){
     const kind=slot===3?(a.role===3?'smoke':'frag'):slot===2&&!lock?(a.role?'at':'gl'):name
     m.shots.push(launch(a,kind,lock,m.t))
-    a.next=m.t+(name==='Cannon'?4:name==='Rockets'?.18:1)
+    timer.next=m.t+(name==='Cannon'?4:name==='Rockets'?.18:1)
     if(slot===2&&a.role===1&&w.left){
       w.ready=a.next=m.t+launcherSeconds
       if(a.human)m.fx?.reload(a,launcherSeconds)
@@ -193,10 +200,14 @@ export function act(m,a,input,dt){
     return
   }
   const g=mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
-  a.next=m.t+60/g[5]
+  timer.next=m.t+60/g[5]
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
   const yaw=a.yaw+(m.random()-.5)*spread,pitch=a.pitch+(m.random()-.5)*spread
   const line=resolveBullet(m,a,name,yaw,pitch)
+  if(a.human&&m.report){
+    m.report.rounds++
+    if(line?.hit)m.report.hits++
+  }
   if(!line)return
   traceShot(m,a,line)
   const hit=line.hit

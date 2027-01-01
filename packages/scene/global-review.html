@@ -16,6 +16,12 @@ resize();addEventListener('resize',resize)
 const params=new URLSearchParams(location.search)
 // Local death / redeploy fixture. Leave the page tall enough to catch scroll leaks.
 let match,held=false,repeats=0,leaks=0,deployments=0
+let imageStatus=''
+async function inspectPhoto(blob){
+  const bitmap=await createImageBitmap(blob)
+  imageStatus=' · '+blob.type+' '+bitmap.width+'×'+bitmap.height+' · '+blob.size+' bytes'
+  bitmap.close()
+}
 function reviewDeployment(m){match=m;deployments++}
 if(params.has('casualty')){
   const {hurt}=await import('./src/global/rules.js')
@@ -24,6 +30,11 @@ if(params.has('casualty')){
   button.style='position:fixed;bottom:0;right:0'
   button.textContent='Down player'
   document.body.append(button)
+  const finish=document.createElement('button')
+  finish.style='position:fixed;bottom:0;right:112px'
+  finish.textContent='End round'
+  document.body.append(finish)
+  finish.onclick=()=>{if(match&&!match.range)match.winner=match.team}
   button.onclick=()=>{
     if(!match?.me.hp)return
     const a=match.me
@@ -45,10 +56,10 @@ if(params.has('casualty')){
         key('keyup');held=false;started=repeats=0
       }
     }
-    monitor.value='Deployments '+deployments+' · Space leaks '+leaks+' · Scroll '+scrollY
+    monitor.value='Deployments '+deployments+' · Space leaks '+leaks+' · Scroll '+scrollY+imageStatus
   },60)
 }
-const session=computer(document.querySelector('#overlay'),{T,studio,renderer,reviewDeployment:params.has('casualty')?reviewDeployment:null,touch:params.has('touch'),reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
+const session=computer(document.querySelector('#overlay'),{T,studio,renderer,inspectPhoto:params.has('casualty')?inspectPhoto:null,reviewDeployment:params.has('casualty')?reviewDeployment:null,touch:params.has('touch'),reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
 const monitor=document.querySelector('output')
 const metrics=params.has('metrics')
 let last=performance.now(),time=last,frames=0

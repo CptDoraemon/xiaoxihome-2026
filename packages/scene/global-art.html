@@ -407,7 +407,10 @@ function view(replay=false){
       yaw:m.me.yaw,pitch:seat?m.me.pitch:0,roll:0,speed:0,travel:0,strafe:0,climb:0})
     m.vehicles.push(demo)
     if(seat)m.me=demo.seats[0]
-    if(key==='breech')Object.assign(m.me,{firedWeapon:'Cannon',fired:.42,next:4.42})
+    if(key==='breech'){
+      Object.assign(m.me,{firedWeapon:'Cannon',fired:.42})
+      demo.mounts=[[{fired:.42,next:4.42}]]
+    }
   }
   if(['cannon','hmg','cockpit','door'].includes(key)){
     const type=key==='cockpit'?'gunship':key==='door'?'lift':'tank'

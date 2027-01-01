@@ -14,6 +14,8 @@ import {start,step,deployments} from './src/global/simulation.js'
 import {exitVehicle,deployChute,descend} from './src/global/flight.js'
 import {board,drive,selectMount} from './src/global/vehicles.js'
 import {stationDisplay} from './src/global/station-displays.js'
+import {recorder,photoCamera} from './src/global/replay.js'
+import {hurt} from './src/global/rules.js'
 import {steer,rearView} from './src/global/jeep.js'
 import {airstream,jetPower} from './src/global/airstream.js'
 import {flotation,swell} from './src/global/flotation.js'
@@ -299,8 +301,12 @@ for(const team of [0,1]){
         trackBarrel=false
         draw(m,false,false)
         assert.equal(counts.armour,0,'tank hull must not obstruct the sight')
-        m.t+=5;selectMount(a,1);act(m,a,{fire:true},1/60)
+        selectMount(a,1);act(m,a,{fire:true},1/60)
         assert.equal(a.firedWeapon,'Coax')
+        const dual=readHud(m,false,1280,720)
+        assert.match(dual,/CANNON\s+4\.0s/)
+        assert.match(dual,/READY/)
+        assert.doesNotMatch(dual,/LOADING/)
         draw(m,true,false);draw(m,false,false)
         m.t+=1;board(a,v,1);act(m,a,{fire:true},1/60)
         assert.equal(a.firedWeapon,'HMG')
@@ -558,6 +564,24 @@ for(const team of [0,1]){
   m.traces=[];m.fx=feedback();m.t=0;draw(m,false,false)
   assert.deepEqual(windows.instanceMatrix.array,initial)
   assert(!changed('box')&&!changed('tube')&&!changed('rock')&&!marks.visible)
+}
+{
+  const m=start(0,0,false,1,undefined,rng),tape=recorder(m)
+  for(let i=0;i<275;i++){step(m,1/60);tape.record()}
+  draw(m,true,false)
+  const camera=photoCamera(arena.camera)
+  const original={x:m.me.x,y:m.me.y,t:m.t}
+  hurt(m,m.me,m.units[32],250);tape.record()
+  inStation=inCockpit=armed=false
+  for(let i=0;i<=12;i++){
+    const shot=tape.sample(tape.duration()*i/12)
+    arena.draw(shot.match,true,false,1/60,shot.camera)
+    assert.equal(arena.camera.fov,62)
+  }
+  camera.fov=94
+  arena.draw(m,true,false,1/60,camera)
+  assert.equal(arena.camera.fov,94)
+  assert.deepEqual(original,{x:m.me.x,y:m.me.y,t:m.t})
 }
 arena.dispose()
 assert.equal(cleared,1)

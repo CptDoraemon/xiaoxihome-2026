@@ -9,6 +9,7 @@ function wall(kind,x,y,width,length,h,color){
   walls.push({kind,x,y,width,length,h,color,left:cx-width/2,right:cx+width/2,
     front:y-length/2,back:y+length/2,top:h+rangeSite.height})
 }
+wall('vault',-93,-238,3.4,.68,1.28,0x7f8877)
 for(let i=0;i<4;i++)wall('hangar',167,-81+77*i,38,55,10,0x818a83)
 for(let i=0;i<12;i++)wall('container',-118+i*27,-361,23,8,4,i%3?0x425563:0xc14227)
 for(let i=-2;i<=2;i++)for(const s of [-1,1])wall('divider',-100+i*18+8*s,-249,.21,10,3,0x425563)

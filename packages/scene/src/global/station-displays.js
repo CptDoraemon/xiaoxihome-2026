@@ -1,5 +1,5 @@
 import {clamp} from './config.js'
-import {guns} from './vehicles.js'
+import {guns,mountState,mountWait} from './vehicles.js'
 import {machineGun} from './stations.js'
 import {gearExtension,jetPanel} from './jet.js'
 
@@ -69,7 +69,7 @@ function attitude(c,v,x,y,r){
 }
 // Use the existing HUD canvas for the three cockpit displays. Their bezels
 // live in the camera-local model, with the same projection on both axes.
-export function fighterDisplay(c,a,w,h){
+export function fighterDisplay(c,a,w,h,t){
   const {wide,offset,width,height,centre,y}=jetPanel(w,h)
   if(!wide)return false
   const v=a.v,cx=w/2,unit=clamp(Math.min(height*.103,width*.092),9,15)
@@ -108,7 +108,8 @@ export function fighterDisplay(c,a,w,h){
     const x=cx+(i-2)*step,sel=a.mount===i,count=v.ammo[name]
     c.fillStyle=sel?mint:'#123039';c.fillRect(x-step*.5+1,top,step-2,high)
     text(c,(i+1)+' '+names[i],x,top+high*.29,unit*.92,sel?dark:paper)
-    text(c,String(count),x,top+high*.7,unit*1.24,sel?dark:count?mint:amber)
+    const wait=mountWait(a,t,i)
+    text(c,wait>.12?wait.toFixed(1)+'s':String(count),x,top+high*.7,unit*(wait>.12?.89:1.24),sel?dark:wait>.12||!count?amber:mint)
   })
   text(c,'FLR '+v.flares+'    /    AIRFRAME '+Math.ceil(v.hp)+'%',cx,y+height*.392,unit*.91,v.hp<30?amber:mint)
   c.restore()
@@ -143,7 +144,7 @@ function sight(c,a,w,h,t,heavy){
   }
   if(!heavy){
     for(let i=1;i<=3;i++)line(c,x-step*i*.32,y+step*i,x+step*i*.32,y+step*i,tint,1.5)
-    const wait=Math.max(0,a.next-t)
+    const wait=mountWait(a,t)
     if(wait>.12)text(c,'LOAD  '+wait.toFixed(1),x,y+step*4.2,12,amber)
   }
   c.shadowBlur=0
@@ -184,11 +185,12 @@ export function stationDisplay(c,a,w,h,t){
     dial(c,w*.5+dx,cy,r,Math.hypot(v.speed,v.strafe)*3.6,'KM/H',air?180:60)
     const name=guns(a)?.[a.mount],count=v.ammo[name]
     const size=clamp(Math.min(h/64,w/83),10,16)
+    const wait=mountWait(a,t),state=mountState(a)
     const status=air&&!a.seat?'V/S '+(v.climb>0?'+':'')+v.climb.toFixed(1)+' M/S':
-      a.next-t>.12?'LOADING  '+(a.next-t).toFixed(1):count===0?'EMPTY':'READY'
+      wait>.12?(state?.heat>=1?'COOLING  ':'LOADING  ')+wait.toFixed(1):count===0?'EMPTY':'READY'
     text(c,name?name.toUpperCase()+(count!=null?'  '+count:''):'TRANSPORT',w*.5,cy-size*1.6,size,paper)
     text(c,status,w*.5,cy-size*.13,size*.9,status==='READY'||air?mint:amber)
-    const q=clamp(1-(a.next-t)/4,0,1)
+    const q=wait>.12?clamp(1-wait/Math.max(.12,state.next-(state.fired??t)),0,1):1
     const bar=w*.149
     c.fillStyle=dark;c.fillRect(w/2-bar/2,cy+size,bar,4)
     c.fillStyle=q<.97?amber:mint;c.fillRect(w/2-bar/2,cy+size,bar*q,4)

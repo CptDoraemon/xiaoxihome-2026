@@ -51,7 +51,7 @@ export function weaponModel(T,camera,geometry,reduced){
     lagX=clamp((lagX+angle(a.yaw-yaw))*decay,-.16,.16)
     lagY=clamp((lagY+a.pitch-pitch)*decay,-.11,.11)
     yaw=a.yaw;pitch=a.pitch
-    const sprint=moving&&a.input.run&&!a.low&&!a.swim&&!a.prone&&!a.reload&&!cycle&&age>.18
+    const sprint=moving&&(a.input.run||a.burst)&&!a.low&&!a.swim&&!a.prone&&!a.reload&&!cycle&&age>.18
     run+=(Number(!!sprint)-run)*(1-decay)
     const k=.43
     mount.scale.setScalar(k)
@@ -63,6 +63,8 @@ export function weaponModel(T,camera,geometry,reduced){
       (hip*low+aimed*zoom-.055*swing-.049*dip-.114*lagY*sway)*k,((-.265+.035*kick)*low+(-.333+.022*kick)*zoom-.101*load)*k)
     mount.rotation.set((.035+kick*.041)*low+kick*.009*zoom+.168*load-.18*dip-.28*lagY*sway,
       .104*low+.189*load+.49*dip+.34*lagX*sway,.012*low+.108*swing-.76*load-.29*dip,'YXZ')
+    if(!reduced&&a.burst){mount.rotation.x+=.71*dip;mount.rotation.z-=.33*dip}
+    if(a.vault)mount.position.y-=.19*Math.min(1,a.z)
     if(swap){
       const motion=reduced?.24:1
       mount.position.x+=k*.085*swap*motion

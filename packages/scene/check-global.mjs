@@ -424,13 +424,13 @@ for(const side of [0,1]){
   base.owner=1;refresh(262);assert.equal(air.hp,100)
 }
 {
-  const defaults={aa:'auto',look:100,aim:100}
+  const defaults={aa:'auto',look:100,aim:100,fov:72,quality:'Balanced',radio:'Local voice',bindings:{}}
   const load=value=>loadSettings({localStorage:{getItem:()=>value}})
   assert.deepEqual(loadSettings({get localStorage(){throw Error('denied')}}),defaults)
   assert.deepEqual(load('{'),defaults)
   assert.deepEqual(load('{"aa":"8","look":-5,"aim":0}'),defaults)
   const prefs=load('{"aa":"2","look":200,"aim":25}')
-  assert.deepEqual(prefs,{aa:'2',look:200,aim:25})
+  assert.deepEqual(prefs,{...defaults,aa:'2',look:200,aim:25})
   assert.equal(speed(prefs,0),speed(defaults,0)*2)
   assert.equal(speed(prefs,1),speed(defaults,1)*.25)
   for(const z of [0,.2,.6,1])assert.ok(Math.abs(speed(defaults,z)-(.0026-.00175*z))<1e-10)

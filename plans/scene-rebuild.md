@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Published 0d748c5 with P2. Verified six live files against Git including game-fGOT26Gq.js and training-Cq3Gtj-9.js. P3 vehicle improvements stay local. Built game-bXSEV0C9.js and training-Cv0UJEnv.js with lazy imports. 70 checks across all 22 seats, 1064 views, 259 resource disposals, 80 muzzle checks, conquest, training and Hankou passed. IAB exercised held Space and Auto Deploy with zero leaked events / scroll. Art fixture timing was background-throttled on follow-up. Preserve independent Bot research.
+Global Action P4 release · Built game-C7ppERZW.js and training-BmrvUxHT.js. P4 and per-mount cooldowns passed operations, both lazy imports, conquest, training, all 22 seats, 1079 views, 259 resource disposals, 80 muzzle checks and Hankou. Matched 60 snapshots for seed 4866. IAB exercised the main P4 flows. See plans/global-action.md. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1514,3 +1514,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Local P3 improves aircraft trails and rotor wash, suspension, tank loading, the jeep interior and mirrors, and boat motion. The simulated high-speed cue uses the existing flight envelope. No weapon or balance tuning.
 - All 22 seats use held zoom. Numbers select weapons, left click or Space fires from armed seats. The game retains a held skip key until release. Auto Deploy is a cancellable, single-respawn choice. IAB checked the held-key fixture, cancel and manual deployment, automatic deployment, a new default-off cycle and changing to an engineer with FIM-92 while queued. Zero leaked events or scrolling. Later art timing samples were throttled in the background.
 - Built local game-bXSEV0C9.js and training-Cv0UJEnv.js. Both dynamic imports, conquest, training, 70 input cases, 1064 views, 259 resource disposals, 80 muzzle checks and Hankou passed. See plans/global-action.md. P3 and controls remain local.
+
+## Global Action · P4 release, following b7e7a8d
+
+- Published P3 with Auto Deploy and vehicle controls. Verified the homepage and five scripts byte for byte against b7e7a8d. Independent Bot research remains outside the release.
+- P4 adds optional killcam playback, infantry movement, map and radio orders, local voice with captions, personal reports, key remapping, FOV and graphics settings and a photo camera. Mounted weapons now have independent recovery timers and cooling on each seat. The tank breech continues loading when the coax fires.
+- IAB verified map commands, killcam, after-action report, controls and 1280 × 720 PNG decoding. Final file download and listening to the voice are unverified. A 60-second 64-player comparison with seed 4866 matched at all 60 checkpoints.
+- Built game-C7ppERZW.js and training-BmrvUxHT.js. Operations, both lazy imports, conquest, training, independent gun cooldown tests, 70 input checks, 1079 views, 259 resource disposals, 80 muzzle checks and Hankou passed.

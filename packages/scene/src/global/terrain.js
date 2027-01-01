@@ -100,6 +100,38 @@ export function slide(p,r,level=altitude(p)){
     }
   }
 }
+// Sweep the same body collider at foot and chest height. Only vault when
+// the upper path and a full landing footprint on the far side are clear.
+export function vaultPath(a,range){
+  const sx=Math.sin(a.yaw),sy=Math.cos(a.yaw),base=altitude(a)
+  let edge=0,clear=0
+  for(let i=1;i<=36;i++){
+    const d=i*.16,x=a.x+d*sx,y=a.y+d*sy
+    const floor=ground(x,y)
+    if(Math.abs(floor-base)>.63)return
+    const touches=h=>{
+      const p={x,y,z:h}
+      if(range)range.slide(p,.42)
+      else slide(p,.42,floor+h)
+      return Math.hypot(x-p.x,y-p.y)>.0001
+    }
+    if(touches(0)){
+      if(touches(1.8))return
+      edge||=d
+      clear=0
+    }else if(edge){
+      if(++clear>=2)return {x:a.x,y:a.y,dx:d*sx,dy:d*sy,time:0,duration:.39+d*.078}
+    }else if(d>1.12)return
+  }
+}
+function vault(a,dt){
+  const v=a.vault,u=Math.min(1,(v.time+=dt)/v.duration)
+  const s=Math.max(0,Math.min(1,(u-.23)/.54))
+  const h=Math.min(1,u/.24,(1-u)/.24)
+  a.x=v.x+v.dx*s;a.y=v.y+v.dy*s
+  a.vz=0;a.z=1.85*h*h*(3-2*h)
+  if(u===1)a.vault=null
+}
 export function walk(a,input,dt,range){
   const {f=0,r=0,jump,run,crouch}=input
   const x=a.x,y=a.y,start=surface(a)
@@ -107,7 +139,21 @@ export function walk(a,input,dt,range){
   const grounded=!a.z||(!range&&!a.vz&&Math.abs(floorBelow(a)-previous)<.01)
   a.swim=!start&&!a.z&&!deck(a)&&coast(a)>78
   a.low=crouch
-  const speed=a.swim?3:a.prone?1.7:crouch?3:run?8:5
+  if(a.human){
+    const stand=!a.swim&&!a.prone&&!crouch
+    if(!a.vault&&stand&&grounded&&jump&&!a.jumpHeld&&f>.5&&!a.reload)a.vault=vaultPath(a,range)
+    if(a.vault){
+      a.jumpHeld=!!jump;a.lean=0;a.burst=false
+      return vault(a,dt)
+    }
+    const charge=a.stamina??1
+    a.burst=!!(stand&&grounded&&input.burst&&f>.5&&!input.fire&&!input.zoom&&!a.reload&&charge>(a.burst?0:.35))
+    a.stamina=Math.max(0,Math.min(1,charge+dt*(a.burst?-.56:.19)))
+    const tilt=!a.burst&&!a.swim&&!a.prone&&grounded?input.lean||0:0
+    a.lean=(a.lean||0)+(tilt-(a.lean||0))*(1-Math.exp(-dt*17))
+    if(Math.abs(a.lean)<.001)a.lean=0
+  }
+  const speed=a.swim?3:a.prone?1.7:crouch?3:a.burst?10.4:run?8:5
   const d=speed*dt/Math.max(1,Math.hypot(f,r))
   a.x+=d*(f*Math.sin(a.yaw)+r*Math.cos(a.yaw))
   a.y+=d*(f*Math.cos(a.yaw)-r*Math.sin(a.yaw))
@@ -132,5 +178,10 @@ export function walk(a,input,dt,range){
       const ceiling=ceilingAt(o,a,previous)-1.8-floor
       if(a.z>ceiling){a.z=Math.max(0,ceiling);a.vz=0}
     }
+  }
+  if(a.lean){
+    const head={x:a.x+.64*a.lean*Math.cos(a.yaw),y:a.y-.64*a.lean*Math.sin(a.yaw)}
+    const level=altitude(a)+(crouch?.93:1.5)
+    if(blocked(a,head,[],level,level,range))a.lean=0
   }
 }

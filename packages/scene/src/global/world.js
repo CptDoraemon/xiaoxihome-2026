@@ -34,7 +34,7 @@ function groundAt(o){
   if(Math.abs(o.x-100)<166&&Math.abs(o.y+350)<17)return surface(o)+.239
   return surface(o)+.058
 }
-export function world({T,renderer,reduced,antialias,touch},range){
+export function world({T,renderer,reduced,antialias,touch,settings},range){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,3900)
   scene.add(camera)
   scene.fog=new T.FogExp2(0xccebf4,.00105)
@@ -63,20 +63,21 @@ export function world({T,renderer,reduced,antialias,touch},range){
   const station=stationModel(T,camera,geo,reduced?.matches)
   const mirrors=rearView(T,renderer,scene,camera,station.root)
   const lens=zoomLens(reduced?.matches)
-  let zoom=0
+  let zoom=0,sprint=0
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
   function visible(o,r){
     sphere.center.set(o.x,altitude(o)+1,-o.y);sphere.radius=r
     return frustum.intersectsSphere(sphere)||mirrors.includes(sphere)
   }
-  function draw(m,chase,held,dt=1){
-    const me=m.me,v=me.v,t=m.t
+  function draw(m,chase,held,dt=1,observer){
+    const me=observer?{...observer,down:1,ammo:[],slot:0}:m.me,v=me.v,t=m.t
     const cycling=handheld(me)&&(me.reload>t||launcherPhase(me,t)!==null)
-    const view=lens.update(me,chase,held,dt,cycling)
+    const view=observer?{third:true,zoom:0,fov:observer.fov}:lens.update(me,chase,held,dt,cycling,settings?.fov)
     const {third}=view
     zoom=view.zoom
     camera.aspect=renderer.domElement.width/renderer.domElement.height
-    camera.fov=view.fov
+    sprint=observer||reduced?.matches||v?0:sprint+(Number(!!me.burst)-sprint)*(1-Math.exp(-12*dt))
+    camera.fov=view.fov+4*sprint*(1-zoom)
     // A chase camera at altitude can reserve far more precision for terrain.
     camera.near=third&&v?.air?Math.min(1,.055+v.z*.006):.055
     camera.updateProjectionMatrix()
@@ -84,7 +85,10 @@ export function world({T,renderer,reduced,antialias,touch},range){
     camera.rotation.set(me.pitch,-me.yaw,-bank,'YXZ')
     const origin=seatPosition(me)
     camera.position.set(origin.x,eye(me),-origin.y)
-    if(me.drop&&third){
+    if(observer){
+      camera.position.set(observer.x,observer.z,-observer.y)
+      camera.rotation.z=observer.roll
+    }else if(me.drop&&third){
       camera.rotation.x=Math.max(-1.21,Math.min(.15,me.pitch))
       camera.translateZ(11+3*me.drop.inflation)
       camera.position.y+=1.29+me.drop.inflation*1.6
@@ -123,7 +127,8 @@ export function world({T,renderer,reduced,antialias,touch},range){
       camera.rotation.x+=motion.pitch-.264*(1-zoom)
       camera.rotation.z-=motion.bank*.61
     }
-    if(!reduced?.matches&&m.fx){
+    if(me.lean&&!reduced?.matches)camera.rotateZ(-.135*me.lean)
+    if(!observer&&!reduced?.matches&&m.fx){
       const force=m.fx.shake({x:me.x,y:me.y,z:eye(me)},t)*(1-.8*zoom)
       camera.translateX(Math.sin(t*79)*force*.108)
       camera.position.y+=Math.cos(t*64)*force*.125+(v?.ride?.heave||0)*(third?.78:.54)
@@ -137,8 +142,8 @@ export function world({T,renderer,reduced,antialias,touch},range){
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
     geo.cull(camera)
     geo.begin()
-    if(!range)geo.breakables(parts,m,reduced?.matches)
-    marks?.update(m)
+    if(!range&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
+    if(!observer?.replay)marks?.update(m)
     vapor.update(m,camera,reduced?.matches)
     m.range?.draw(parts,m)
     if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
@@ -161,7 +166,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
           groundPitch(x,y,angle,.214),groundPitch(x,y,angle+Math.PI/2,1.81))
       }
     }
-    const detail=98+182*zoom
+    const detail=(settings?.quality==='Performance'?59:settings?.quality==='High'?128:98)+182*zoom
     for(const b of m.vehicles){
       if(!b.hp||b===v&&!third&&b.type!=='boat')continue
       const d=dist(b,me)

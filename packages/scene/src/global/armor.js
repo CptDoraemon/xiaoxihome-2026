@@ -98,7 +98,7 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
   const {box,tube,hull}=p,driver=v.seats[0],blue=v.model===1
   const yaw=driver?.yaw??v.yaw
   const fired=driver?.firedWeapon,age=t-driver?.fired
-  const recoil=cannonCycle(driver,t).kick
+  const recoil=cannonCycle(driver,t,v).kick
   const pitch=(driver?.pitch||0)-slope
   tube(0,0,1.529,2.91,2.91,.281,iron)
   p.armour(0,-.115,2.075,blue?3.61:3.79,blue?4.36:4.81,blue?1.018:1.13,paint)

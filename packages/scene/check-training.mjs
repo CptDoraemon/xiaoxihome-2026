@@ -6,7 +6,8 @@ import {bearing,dist,carrier,rangeSite,launcherPhase} from './src/global/config.
 import {surface,altitude,deckHeight} from './src/global/elevation.js'
 import {weapon,act,eye} from './src/global/combat.js'
 import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
-import {selectMount,board,fleet,guns} from './src/global/vehicles.js'
+import {selectMount,board,fleet,guns,mountState,mountWait,resetVehicle} from './src/global/vehicles.js'
+import {cannonCycle} from './src/global/running-gear.js'
 import {playerInput,chooseWeapon} from './src/global/controls.js'
 import {zoomLens} from './src/global/optics.js'
 import {leave} from './src/global/rules.js'
@@ -20,6 +21,75 @@ function session(station='foot',team=0,role=0,aa=false){
   return m
 }
 const run=(m,n,input={})=>{for(let i=0;i<n;i++)step(m,dt,input)}
+// The firing interval travels with the gun. Check actual shot counts, not
+// just the currently displayed selection, at consecutive simulation ticks.
+for(const team of [0,1]){
+  const m=session('tank',team),a=m.me,v=a.v
+  a.next=15
+  run(m,1,{fire:true})
+  const time=m.t
+  assert.equal(v.ammo.Cannon,39)
+  assert.equal(mountWait(a,m.t),4)
+  selectMount(a,1);run(m,1,{fire:true})
+  assert.equal(m.range.shots,2);assert.equal(a.firedWeapon,'Coax')
+  assert.notEqual(mountState(a,0),mountState(a,1))
+  assert(cannonCycle(a,m.t).kick>.98)
+  assert(mountWait(a,m.t,0)>3.9)
+  selectMount(a,0);run(m,1,{fire:true})
+  assert.equal(m.range.shots,2)
+  board(a,v,1);run(m,1,{fire:true})
+  assert.equal(m.range.shots,3);assert.equal(a.firedWeapon,'HMG')
+  leave(a);board(a,v,0);run(m,1,{fire:true})
+  assert.equal(m.range.shots,3)
+  assert.equal(a.next,15)
+  run(m,119,{fire:true})
+  assert(cannonCycle(a,m.t).shell)
+  run(m,116,{fire:true})
+  assert.equal(m.range.shots,3)
+  run(m,1,{fire:true})
+  assert(Math.abs(m.t-time-4)<1e-8);assert.equal(v.ammo.Cannon,38)
+  assert.equal(m.range.shots,4)
+  selectMount(a,1);run(m,270,{fire:true})
+  assert(mountState(a).heat>=1&&mountWait(a,m.t)>.5)
+  selectMount(a,0);run(m,1,{fire:true})
+  assert.equal(v.ammo.Cannon,37)
+  run(m,155)
+  selectMount(a,1);run(m,1,{fire:true})
+  assert.equal(a.firedWeapon,'Coax');assert(mountState(a).heat<.3)
+  selectMount(a,0)
+  const oldGun=mountState(a)
+  resetVehicle(v);assert.equal(mountWait(a,m.t),0)
+  assert.notEqual(mountState(a),oldGun)
+  assert.equal(mountState(a,1).heat,0)
+
+  const jet=session('jet',team),pilot=jet.me
+  pilot.z=pilot.v.z=52
+  pilot.v.speed=60;pilot.v.throttle=60/95
+  const target=jet.vehicles.find(b=>b.targetDrone&&b.air)
+  target.x=target.pad.x=pilot.x;target.y=pilot.y+280
+  selectMount(pilot,1);run(jet,94,{fire:true})
+  assert.equal(pilot.v.ammo.AAM,3)
+  for(const index of [2,3,4,0]){
+    selectMount(pilot,index)
+    const shots=jet.range.shots
+    run(jet,1,{fire:true})
+    assert.equal(jet.range.shots,shots+1)
+    assert.equal(pilot.firedWeapon,guns(pilot)[index])
+  }
+  for(const index of [2,3,4]){
+    selectMount(pilot,index);run(jet,1,{fire:true})
+    assert.equal(jet.range.shots,5)
+  }
+  const heli=session('gunship',team),gunner=heli.me
+  board(gunner,gunner.v,1)
+  for(const index of [1,0,1]){selectMount(gunner,index);run(heli,1,{fire:true})}
+  assert.equal(heli.range.shots,2)
+  assert.equal(gunner.v.ammo.TOW,3)
+  const lift=session('lift',team),door=lift.me
+  for(const seat of [1,2,1]){board(door,door.v,seat);run(lift,1,{fire:true})}
+  assert.equal(lift.range.shots,2,'two physical miniguns have distinct deadlines')
+}
+console.log('Both teams · per-mount cooldowns, idle cooling, seat changes, dismounts and vehicle reset passed')
 {
   let seats=0,cases=0
   for(const [type,spec] of Object.entries(fleet))for(let seat=0;seat<spec[2];seat++){

@@ -24,8 +24,9 @@ const ramp=(t,start,end)=>{
   const u=clamp((t-start)/(end-start),0,1)
   return u*u*(3-2*u)
 }
-export function cannonCycle(driver,t){
-  const age=driver?.firedWeapon==='Cannon'?Math.max(0,t-driver.fired):5
+export function cannonCycle(driver,t,vehicle=driver?.v){
+  const fired=vehicle?.mounts?.[0]?.[0]?.fired??(driver?.firedWeapon==='Cannon'?driver.fired:null)
+  const age=fired==null?5:Math.max(0,t-fired)
   return {
     age,
     kick:1-ramp(age,.026,.51),

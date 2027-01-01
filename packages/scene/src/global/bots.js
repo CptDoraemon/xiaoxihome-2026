@@ -240,7 +240,10 @@ export function think(m,a){
   perceive(m,a)
   const b=a.target,input={}
   const flight=a.team&&m.airfield?.pilots.get(a)
-  if(!a.v&&m.t>a.inv-1.5){
+  const order=m.command
+  const directed=order?.until>m.t&&a.team===m.team&&!flight&&
+    (order.helper?order.helper===a:a.squad===m.me.squad)
+  if(!a.v&&!directed&&m.t>a.inv-1.5){
     if(flight){
       if(flight.hp&&!flight.seats[0]&&dist(a,flight)<10&&!mustHold(m,a)){
         seat(m,a,flight)
@@ -259,6 +262,24 @@ export function think(m,a){
     if(!a.seat)pilot(m,a,p,input)
     if(!a.v||guns(a)?.length===0)return input
   }else{
+    if(directed&&(!b||dist(a,b)>24)){
+      const supply=order.helper===a
+      const goal=supply||order.code==='rally'?m.me:order
+      if(dist(a,goal)>(supply?3:5)){
+        a.prone=false;equip(a,0)
+        return steer(a,goal)
+      }
+      if(supply){
+        equip(a,4)
+        if(a.next<=m.t&&!a.reload&&a.ammo[4].ready<=m.t){
+          m.command=null
+          m.call={text:order.code==='med'?'Medical supplies dropped.':'Ammo dropped.',until:m.t+4}
+          return {fire:true}
+        }
+        return {}
+      }
+      if(!b){equip(a,0);return {crouch:order.code==='hold'}}
+    }
     const post=station(m,a)
     if(!flight&&support(m,a,input,post?m.flags[2]:null))return input
     const flank=post||(a.team&&p.id==='C'&&(a.squad===0||a.squad===7)&&dist(a,p)<460&&a.x>p.x-40?

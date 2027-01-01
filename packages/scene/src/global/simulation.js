@@ -77,6 +77,11 @@ function redeploy(m,a){
 export function step(m,dt,keys={}){
   if(m.winner!=null)return
   m.t+=dt
+  if(m.command){
+    const order=m.command
+    if(order.until<=m.t||order.helper&&(!order.helper.hp||m.me.dead))m.command=null
+    else if(order.helper||order.code==='rally'){order.x=m.me.x;order.y=m.me.y}
+  }
   const changed=coordinate(m)
   if(m.t>=m.strategy){assign(m);m.strategy=m.t+5}
   else if(changed)assign(m,true)

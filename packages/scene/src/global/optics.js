@@ -12,7 +12,7 @@ const focal=fov=>Math.tan(fov*Math.PI/360)
 export function zoomLens(reduced){
   let phase=0,seatPhase=0,player,vehicle,seat,slot
   function reset(){phase=seatPhase=0}
-  function update(a,third,held,dt,cycling=false){
+  function update(a,third,held,dt,cycling=false,fovSetting=72){
     const hand=handheld(a),v=a.v,weapon=hand?a.slot:null
     if(a!==player||v!==vehicle||a.seat!==seat||slot!==weapon)reset()
     player=a;vehicle=v;seat=a.seat;slot=weapon
@@ -24,7 +24,7 @@ export function zoomLens(reduced){
     phase=advance(phase,held&&!cycling)
     seatPhase=v&&hand?advance(seatPhase,held):phase
     const zoom=ease(phase),seatZoom=ease(seatPhase)
-    const base=third?72:seatFov(a)
+    const base=third||seatFov(a)===72?fovSetting:seatFov(a)
     const target=hand?(long?a.role===3?a.slot===5?21:16:29:a.slot>2?59:43):v.type==='tank'?(a.seat?27:18):v.type==='aa'?22:a.seat?29:37
     // A uniform change in log focal length avoids a sudden final snap at 16°.
     const fov=zoom===0?base:zoom===1?target:

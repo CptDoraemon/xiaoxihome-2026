@@ -7,6 +7,8 @@ Use `?touch` on this page to exercise the touch buttons with a desktop pointer.
 Use `?casualty&touch` on Wake Island and click Down player to simulate a
 held Space press across the downed and respawn screens. The status line
 counts deployments, unconsumed Space events and page scroll distance.
+In this fixture Save PNG decodes the image and displays its dimensions and
+byte count instead of downloading it. End round opens the after-action report.
 
 The **Wake Island scenery** selector in `global-art.html` includes all six landmarks
 (`#village`, `#north`, `#terminal`, `#aid`, `#fuel`, `#beach`), a furnished room
@@ -133,6 +135,10 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   while moving or zooming. The jeep and RIB drivers are unarmed. F2 operates
   the mounted gun and the other passengers use their numbered personal gear.
   Use Seat on touch screens to move to another station and Switch for weapons.
+  Each mounted weapon has a separate cooldown and heat state on that vehicle.
+  Switch to the coaxial gun while the tank cannon reloads. Switching back,
+  changing seats or getting out and back in cannot bypass a reload. Weapons
+  cool while unselected. Aircraft locks and empty magazines still apply.
 - Engineers can choose Anti-air and press 3 for the FIM-92 or QW-2.
   Aim near an enemy aircraft until the bracket turns green. The launchers
   acquire within 8° and 500 m in 0.7 s and track to 13°. After a brief break
@@ -175,6 +181,30 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   to respawn once at the selected site as soon as the timer ends. Click again
   to cancel. Changing class or selecting a different available site keeps the
   request active. Losing access to the selected site cancels it.
+
+### Additional controls
+
+- Hold F and move forward to sprint briefly. Stamina recharges when resting.
+  Hold G or H to lean and move the sight and firing origin together. Move
+  toward low cover and press Space to vault. The range has a striped practice
+  barrier just to the right of the firing line.
+- M opens the tactical map in Conquest. Y centers it on the squad leader.
+  Click to place a pin, drag to pan, scroll or use + and − to zoom. Issue move,
+  defend or regroup orders to squad infantry. Request a medic or ammunition
+  from a nearby teammate. Danger marks ground unless an enemy is already
+  spotted. Q spots the target under the reticle. The round keeps running.
+- After death, Watch killcam plays up to four seconds of recorded poses from
+  the attacker's shoulder. Respawning takes priority over the replay. The
+  report after a match includes assists, longest kill, accuracy and medals.
+- Esc opens graphics presets, field of view (60–100°), radio and key bindings.
+  Binding an occupied key swaps the two actions. Local voice uses an installed
+  English voice when available and always shows captions.
+- P pauses the simulation for photo mode. Drag or use arrows to look around.
+  WASD moves the camera, Shift accelerates, Space and Ctrl move vertically,
+  G and H roll, and scrolling changes focal length. I hides the controls.
+  Save PNG exports the scene without the HUD. Press P or Esc to resume.
+- Run `node packages/scene/check-operations.mjs` from the repository root
+  to check the recorder, camera, movement, orders, map, awards and bindings.
 
 ## Verification
 

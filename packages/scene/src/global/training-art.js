@@ -74,6 +74,10 @@ export function build(p){
   }
   for(const {kind,x,y,width,length,h,color} of walls){
     box(x,y,h/2,width,length,h,color)
+    if(kind==='vault'){
+      box(x,y,h,width+.07,.75,.11,ink)
+      for(let j=-3;j<=3;j++)box(x+.46*j,y-.35,.98,.24,.045,.2,orange)
+    }
     if(kind==='container')for(let j=-5;j<=5;j++)box(x+j*2,y+4.1,2,.25,.24,3.96,ink)
     if(kind!=='hangar')continue
     p.hull(X+x,y,H+11.4,41,58,3,steel)

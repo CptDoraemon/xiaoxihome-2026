@@ -8,6 +8,7 @@ export function boatSeat(i){
 }
 export const boatEye=i=>i===1?1.98:i>=4?2.1:1.79
 export function seatPosition(a){
+  if(!a.v&&a.lean)return {x:a.x+.5*a.lean*Math.cos(a.yaw),y:a.y-.5*a.lean*Math.sin(a.yaw)}
   if(a.v?.type!=='boat')return a
   const v=a.v,{x,y}=boatSeat(a.seat),s=Math.sin(v.yaw),c=Math.cos(v.yaw)
   return {x:v.x+x*c+y*s,y:v.y+y*c-x*s}

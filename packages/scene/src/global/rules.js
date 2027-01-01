@@ -18,6 +18,7 @@ export function match(team=0,role=0,aa=false,level=1,random=Math.random){
 }
 export function spawn(m,a,p){
   a.landing=a.gesture=null
+  a.lean=0;a.burst=false;a.stamina=1;a.vault=null;a.killer=null;a.lethalRange=null
   a.fired=-10;a.firedSlot=null
   if(a.human){a.role=m.role;a.aa=m.aa}
   // Spread the whole garrison around the barracks, clear of the motor pool.
@@ -43,6 +44,7 @@ export function leave(a){
 }
 export function kill(m,a,killer){
   if(a.dead)return
+  if(a.human)a.killer=killer
   leave(a)
   a.dead=m.t+rules.respawn
   a.drop=null
@@ -51,8 +53,17 @@ export function kill(m,a,killer){
   m.tickets[a.team]--
   if(killer&&killer.team!==a.team){
     killer.kills++;killer.score+=100
+    if(killer.human&&m.report){
+      const r=m.report
+      r.longest=Math.max(r.longest,a.lethalRange??dist(killer,a))
+      r.streak=Math.max(r.streak,++r.chain)
+    }
   }
-  for(const [other,n] of a.assists)if(other!==killer&&other.team!==a.team&&n>=30)other.score+=50
+  if(a.human&&m.report)m.report.chain=0
+  for(const [other,n] of a.assists)if(other!==killer&&other.team!==a.team&&n>=30){
+    other.score+=50
+    if(other.human&&m.report)m.report.assists++
+  }
   m.events.unshift({t:m.t,msg:(killer?.name||'Out of bounds')+'  ×  '+a.name})
   m.events.length=Math.min(5,m.events.length)
 }
@@ -61,8 +72,11 @@ export function hurt(m,a,k,dmg,fatal=false,blast){
   a.hit=m.t+.4;a.from=Math.atan2(k.x-a.x,k.y-a.y)
   k.confirm=m.t+.18
   a.assists.set(k,(a.assists.get(k)||0)+dmg)
+  if(k.human&&k!==a&&m.report)m.report.damage+=Math.min(dmg,a.hp)
   a.hp=Math.max(0,a.hp-dmg)
   if(a.hp)return
+  a.lethalRange=dist(k,a)
+  a.lean=0;a.burst=false;a.vault=null
   m.fx?.fall?.(a,m.t,blast)
   leave(a)
   if(fatal)kill(m,a,k)
@@ -70,7 +84,7 @@ export function hurt(m,a,k,dmg,fatal=false,blast){
 }
 export function revive(a,k){
   if(!a.down||a.team!==k.team)return false
-  a.hp=50;a.down=0;a.assists.clear();k.score+=100
+  a.hp=50;a.down=0;a.killer=null;a.lethalRange=null;a.assists.clear();k.score+=100
   return true
 }
 export function control(m,dt){
@@ -91,7 +105,10 @@ export function control(m,dt){
     }else if(p.owner===null&&p.bar*goal>=.999999){
       p.owner=team;p.bar=goal
     }else continue
-    for(const a of m.units)if(a.team===team&&inside(a))a.score+=p.owner===null?100:200
+    for(const a of m.units)if(a.team===team&&inside(a)){
+      a.score+=p.owner===null?100:200
+      if(a.human&&m.report&&p.owner!==null)m.report.captures++
+    }
     for(const v of m.vehicles)if(v.base===p&&!v.hp){v.ready=m.t+30;v.blocked=false}
   }
   const n=[0,0]

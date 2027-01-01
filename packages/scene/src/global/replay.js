@@ -1,0 +1,109 @@
+import {angle,clamp,dist} from './config.js'
+import {ground,altitude} from './elevation.js'
+import {eye} from './ballistics.js'
+
+// A four-second circular buffer, sampled on the simulation clock. Record only
+// poses used by rendering. Never rewind the live match or re-run Bot decisions.
+const count=49
+const pose=['x','y','z','yaw','pitch','roll','speed','strafe','travel']
+function frame(m){
+  const units=m.units.map(a=>({name:a.name,team:a.team,i:a.i,human:a.human,input:{}}))
+  const vehicles=m.vehicles.map(v=>({id:v.id,type:v.type,air:v.air,seats:Array(v.seats.length),ammo:{},
+    mounts:v.type==='tank'?[[{fired:null}]]:null}))
+  return {t:0,units,vehicles,ids:new Map(units.map((a,i)=>[a,i])),
+    flags:m.flags.map(p=>({...p})),shots:[],items:[],traces:[]}
+}
+function position(b,a){
+  b.x=a.x;b.y=a.y;b.z=a.z;b.yaw=a.yaw;b.pitch=a.pitch;b.hp=a.hp
+}
+function copy(out,m,ids){
+  out.t=m.t
+  const unit=a=>out.units[ids.get(a)]
+  for(let i=0;i<m.units.length;i++){
+    const a=m.units[i],b=out.units[i]
+    position(b,a)
+    b.dead=a.dead;b.down=a.down;b.prone=a.prone;b.low=a.low;b.swim=a.swim;b.hit=a.hit
+    b.fired=a.fired;b.firedWeapon=a.firedWeapon;b.firedSlot=a.firedSlot
+    b.role=a.role;b.slot=a.slot;b.mount=a.mount;b.seat=a.seat;b.reload=a.reload;b.lean=a.lean
+    b.ammo=a.ammo
+    b.v=a.v?out.vehicles[a.v.id]:null
+    b.input.f=a.input?.f;b.input.r=a.input?.r;b.input.run=a.input?.run
+    b.drop=a.drop?{...a.drop}:null
+  }
+  for(let i=0;i<m.vehicles.length;i++){
+    const v=m.vehicles[i],b=out.vehicles[i]
+    position(b,v)
+    b.roll=v.roll;b.speed=v.speed;b.strafe=v.strafe;b.travel=v.travel
+    b.model=v.model;b.throttle=v.throttle;b.climb=v.climb;b.chaseRoll=v.chaseRoll
+    b.vent=v.vent;b.ciwsHeat=v.ciwsHeat
+    b.ride=v.ride?{...v.ride}:null
+    if(b.mounts)b.mounts[0][0].fired=v.mounts?.[0]?.[0]?.fired
+    Object.assign(b.ammo,v.ammo)
+    for(let j=0;j<v.seats.length;j++)b.seats[j]=unit(v.seats[j])||null
+  }
+  for(let i=0;i<m.flags.length;i++)out.flags[i].owner=m.flags[i].owner
+  out.me=unit(m.me)
+  out.traces=m.traces?.map(s=>({...s,source:unit(s.source)}))||[]
+  out.shots=m.shots.map(s=>({...s,a:unit(s.a)}))
+  out.items=m.items.map(s=>({...s,a:unit(s.a)}))
+}
+export function recorder(m){
+  const ids=new Map(m.units.map((a,i)=>[a,i])),ring=[]
+  let next=0,n=0,last=-1,finished=false,killer,view
+  function record(){
+    if(finished&&m.me.hp)reset()
+    if(finished||m.me.hp&&m.t-last<1/12-1e-7)return
+    const dst=ring[next]??=frame(m)
+    copy(dst,m,ids)
+    next=(next+1)%count;n=Math.min(n+1,count);last=m.t
+    if(!m.me.hp){finished=true;killer=ids.get(m.me.killer)}
+  }
+  const at=i=>ring[(next+count-n+i)%count]
+  function duration(){return finished&&n>1?last-at(0).t:0}
+  function reset(){next=n=0;last=-1;finished=false;killer=null}
+  function sample(time){
+    const durationSeconds=duration()
+    if(!durationSeconds)return
+    const t=at(0).t+clamp(time,0,durationSeconds)
+    let i=0
+    while(i+2<n&&at(i+1).t<t)i++
+    const a=at(i),b=at(i+1),f=clamp((t-a.t)/Math.max(.00001,b.t-a.t),0,1)
+    const src=f<.5?a:b
+    view??=frame(m)
+    copy(view,src,src.ids);view.t=t
+    for(const group of ['units','vehicles'])for(let j=0;j<view[group].length;j++){
+      const u=a[group][j],v=b[group][j],w=view[group][j]
+      if(!u.hp||!v.hp||dist(u,v)>16)continue
+      for(const prop of pose)if(Number.isFinite(u[prop])&&Number.isFinite(v[prop]))
+        w[prop]=u[prop]+(prop==='yaw'?angle(v[prop]-u[prop]):v[prop]-u[prop])*f
+    }
+    const victim=view.me,source=view.units[killer]
+    const target=source&&source!==victim?source:victim
+    const actor=target.v||target
+    const yaw=target===victim?target.yaw+Math.PI*.6:Math.atan2(victim.x-actor.x,victim.y-actor.y)
+    const back=target.v?target.v.air?14:8:2.75
+    const x=actor.x-Math.sin(yaw)*back+Math.cos(yaw)*.72
+    const y=actor.y-Math.cos(yaw)*back-Math.sin(yaw)*.72
+    const z=Math.max(ground(x,y)+.7,eye(target)+(target.v?2.15:.73))
+    const d=Math.max(.5,Math.hypot(victim.x-x,victim.y-y))
+    return {match:view,name:target.name,range:Math.round(dist(victim,target)),
+      camera:{x,y,z,yaw:Math.atan2(victim.x-x,victim.y-y),pitch:Math.atan2(altitude(victim)+.98-z,d),fov:62,roll:0,replay:true}}
+  }
+  return {record,duration,sample,reset}
+}
+
+export function photoCamera(camera){
+  return {x:camera.position.x,y:-camera.position.z,z:camera.position.y,yaw:-camera.rotation.y,
+    pitch:camera.rotation.x,roll:camera.rotation.z,fov:clamp(camera.fov,15,110)}
+}
+export function flyCamera(c,keys,dt){
+  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+  const step=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?62:12)
+  const f=axis('KeyW','KeyS')*step,r=axis('KeyD','KeyA')*step
+  c.yaw+=axis('ArrowRight','ArrowLeft')*dt
+  c.pitch=clamp(c.pitch+axis('ArrowUp','ArrowDown')*dt,-1.54,1.54)
+  c.x+=Math.sin(c.yaw)*f*Math.cos(c.pitch)+Math.cos(c.yaw)*r
+  c.y+=Math.cos(c.yaw)*f*Math.cos(c.pitch)-Math.sin(c.yaw)*r
+  c.z=clamp(c.z+Math.sin(c.pitch)*f+axis('Space','ControlLeft')*step,ground(c.x,c.y)+.24,950)
+  c.roll+=axis('KeyG','KeyH')*dt
+}
