@@ -51,19 +51,21 @@ export function canBoard(a,v){
   return !a.drop&&v.hp>0&&(!v.air||a.team===v.model)&&(crew(v)??a.team)===a.team
 }
 export function board(a,v,i=v.seats.indexOf(null)){
-  if(!canBoard(a,v)||i<0||i>=v.seats.length)return
+  if(!canBoard(a,v)||!Number.isInteger(i)||i<0||i>=v.seats.length)return false
   const old=v.seats[i]
-  if(old===a||old&&!a.human)return
+  if(old===a||old&&!a.human)return false
   const prev=a.v===v?a.seat:v.seats.indexOf(null)
   leave(a)
-  if(old){leave(old);if(prev>=0)board(old,v,prev)}
+  if(old){leave(old);old.input={};if(prev>=0)board(old,v,prev)}
   v.seats[i]=a
   Object.assign(a,{v,seat:i,x:v.x,y:v.y,z:v.z,mount:0,heat:0,reload:0,lock:0,vz:0,tracking:null})
+  if(a.human&&!i&&(v.type==='jeep'||v.type==='boat')){a.yaw=v.yaw;a.pitch=0}
   if(a.human&&v.air&&!i){
     a.yaw=v.yaw;a.pitch=v.pitch
     v.throttle=clamp(v.speed/fleet[v.type][4],0,1)
     v.autoClimb=v.z===0
   }
+  return true
 }
 export const guns=a=>a.v&&fleet[a.v.type][5][a.seat]
 export function selectMount(a,index){
@@ -71,13 +73,6 @@ export function selectMount(a,index){
   if(a.mount===index)return true
   a.mount=index;a.lock=0;a.tracking=null
   return true
-}
-export function secondaryAction(a){
-  // Ground mounts use a held optic. Aircraft retain their existing shortcut.
-  if(!a.v?.air)return true
-  const n=guns(a)?.length
-  if(n)selectMount(a,(a.mount+1)%n)
-  return false
 }
 export function destroy(m,v,k,cause='combat'){
   m.fx?.wreck(v,m.t,cause)
@@ -124,6 +119,7 @@ export function drive(m,v,input,dt){
   if(v.air&&a?.human)speed=(jet?flyJet:flyHelicopter)(v,input||{},dt,max)
   else{
     v.yaw+=r*dt*(jet?1:1.7)
+    if(a?.human&&(boat||type==='jeep'))a.yaw+=r*dt*1.7
     v.speed+=clamp(a?max*f-v.speed:-v.speed,-dt*max,dt*max*.7)
     speed=v.speed
     if(v.air){

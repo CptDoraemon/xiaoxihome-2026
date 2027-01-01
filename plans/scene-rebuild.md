@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Published f301ec1 with maritime, P0 and P1. Verified all six live files byte-for-byte including game-Cf7hp2pz.js and training-XVaY7At6.js. P2 stays local. Built game-fGOT26Gq.js and training-Cq3Gtj-9.js. Conquest, training, 976 views, 243 disposals, 80 muzzle checks, weather, sound routing and Hankou passed. All 240 snapshots for seed 4866 matched with feedback on/off. IAB verified Wake deployment and seven 1280 × 720 fixtures at 4× MSAA with p95 17.0–17.2 ms. No P2 push. Preserve independent Bot research.
+Mobile homepage and Global Action release · Published main 830c1bc. Verified phone loader and HTTP 200 through index-DZDYx67n.css, game-BHQy9YJ3.js and training-BJdziE-b.js. Published 0d748c5 with P2. Verified six live files against Git including game-fGOT26Gq.js and training-Cq3Gtj-9.js. P3 vehicle improvements stay local. Built game-bXSEV0C9.js and training-Cv0UJEnv.js with lazy imports. 70 checks across all 22 seats, 1064 views, 259 resource disposals, 80 muzzle checks, conquest, training and Hankou passed. IAB exercised held Space and Auto Deploy with zero leaked events / scroll. Art fixture timing was background-throttled on follow-up. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1507,3 +1507,10 @@ Append implementation results, browser observations, test coverage and the next 
 - P2 adds damageable scenery, tracks and impact scars, progressive vehicle damage and residual explosions, joint constraints for fallen soldiers, weather and spatial sound. Only presentation changed. The first 240 simulated seconds matched with and without effects at all 240 checkpoints for seed 4866.
 - IAB checked Wake deployment, weather, damage, terrain marks, a broken fence after pivot correction and a jointed fall. The seven five-second fixtures averaged 16.7 ms. Audio routing and generated waveforms passed automated checks. No listening test or phone benchmark.
 - Built local game-fGOT26Gq.js and training-Cq3Gtj-9.js. Both dynamic imports, conquest, training, 976 view checks, 243 resource disposals, 80 muzzle checks and Hankou passed. Details in plans/global-action.md. No P2 push.
+
+## Global Action · 0d748c5 release and local vehicle P3
+
+- Published P2 on main at 0d748c5 and matched the homepage and five production assets byte for byte. Kept independent Bot research out of the release.
+- Local P3 improves aircraft trails and rotor wash, suspension, tank loading, the jeep interior and mirrors, and boat motion. The simulated high-speed cue uses the existing flight envelope. No weapon or balance tuning.
+- All 22 seats use held zoom. Numbers select weapons, left click or Space fires from armed seats. The game retains a held skip key until release. Auto Deploy is a cancellable, single-respawn choice. IAB checked the held-key fixture, cancel and manual deployment, automatic deployment, a new default-off cycle and changing to an engineer with FIM-92 while queued. Zero leaked events or scrolling. Later art timing samples were throttled in the background.
+- Built local game-bXSEV0C9.js and training-Cv0UJEnv.js. Both dynamic imports, conquest, training, 70 input cases, 1064 views, 259 resource disposals, 80 muzzle checks and Hankou passed. See plans/global-action.md. P3 and controls remain local.

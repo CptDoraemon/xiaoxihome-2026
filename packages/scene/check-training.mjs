@@ -6,7 +6,9 @@ import {bearing,dist,carrier,rangeSite,launcherPhase} from './src/global/config.
 import {surface,altitude,deckHeight} from './src/global/elevation.js'
 import {weapon,act,eye} from './src/global/combat.js'
 import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
-import {selectMount,board} from './src/global/vehicles.js'
+import {selectMount,board,fleet,guns} from './src/global/vehicles.js'
+import {playerInput,chooseWeapon} from './src/global/controls.js'
+import {zoomLens} from './src/global/optics.js'
 import {leave} from './src/global/rules.js'
 import {feedback} from './src/global/feedback.js'
 import {start as conquest} from './src/global/simulation.js'
@@ -18,6 +20,68 @@ function session(station='foot',team=0,role=0,aa=false){
   return m
 }
 const run=(m,n,input={})=>{for(let i=0;i<n;i++)step(m,dt,input)}
+{
+  let seats=0,cases=0
+  for(const [type,spec] of Object.entries(fleet))for(let seat=0;seat<spec[2];seat++){
+    seats++
+    const slots=spec[5][seat],weapons=slots?.length?slots:slots?['']:['M4A1','M9']
+    for(const [index,name] of weapons.entries())for(const space of [false,true]){
+      const m=session(type),a=m.me,v=a.v
+      if(seat)assert.ok(board(a,v,seat))
+      assert.equal(board(a,v,v.seats.length),false)
+      assert.equal(a.seat,seat)
+      assert.equal(chooseWeapon(a,index),!!name)
+      assert.equal(chooseWeapon(a,9),false)
+      assert.equal(weapon(a),name)
+      const key=new Set(['KeyW','KeyD','ArrowUp','ArrowLeft'])
+      const buttons={fire:false,tap:false,zoom:true}
+      const lens=zoomLens(false)
+      for(const third of [true,false]){
+        const normal=lens.update(a,third,false,1).fov
+        assert.ok(lens.update(a,third,true,1).fov<normal)
+        assert.equal(lens.update(a,third,false,1).fov,normal)
+      }
+      if(v.air)a.z=v.z=52
+      if(type!=='aa')v.speed=type==='jet'?60:8
+      if(name==='AAM'){
+        const target=m.vehicles.find(b=>b.targetDrone&&b.air)
+        target.x=target.pad.x=v.x;target.y=v.y+300
+        key.delete('KeyD');key.delete('ArrowUp');key.delete('ArrowLeft')
+      }
+      const label=type+' F'+(seat+1)+' '+name+(space?' Space':' mouse')
+      const frame=()=>{
+        const input=playerInput(a,key,buttons)
+        assert.equal(input.jump,false)
+        assert.equal(input.zoom,true)
+        step(m,dt,input)
+        buttons.tap=false
+      }
+      for(let i=0;i<4;i++)frame()
+      assert.equal(a.fired,-10,label+' movement only')
+      if(space)key.add('Space')
+      else buttons.fire=true
+      buttons.tap=!space||!slots&&index===1
+      const x=v.x,y=v.y
+      frame()
+      if(name==='AAM'||name==='SAM'){
+        assert.equal(a.fired,-10,label+' requires lock')
+        for(let i=0;i<125&&a.fired<0;i++)frame()
+      }
+      if(type!=='aa')assert.ok(Math.hypot(v.x-x,v.y-y)>.001,label+' moving')
+      else assert.ok(v.x===x&&v.y===y)
+      assert.equal(a.fired>=0,!!name,label)
+      assert.equal(playerInput(a,key,buttons).fire,!!name&&(!!slots||!index),label+' held')
+      if(name&&guns(a))assert.equal(a.firedWeapon,name,label)
+      if(!slots&&index)assert.ok(!playerInput(a,key,buttons).fire,'semi-auto passenger pistol')
+      if(!slots)for(const [i,w] of a.ammo.entries())if(w){
+        assert.ok(chooseWeapon(a,i));assert.equal(weapon(a),w.name)
+      }
+      cases++
+    }
+  }
+  assert.equal(seats,22)
+  console.log(seats+' crew positions · '+cases+' movement / zoom / fire checks at 60 Hz')
+}
 // Compare a clear, level shot against a closed-form trajectory at the
 // declared zero and further out. Check that rounding never drives hit logic.
 for(const [name,speed,zero,bore] of [

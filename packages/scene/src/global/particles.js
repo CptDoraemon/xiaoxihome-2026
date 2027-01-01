@@ -48,7 +48,7 @@ export function particles(T,tile){
       }`
   })
   const ripple=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,
+    uniforms:{tile:{value:tile}},transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:`
       varying vec2 xy;
       varying vec4 paint;
@@ -58,12 +58,19 @@ export function particles(T,tile){
         paint=vec4(instanceColor,length(instanceMatrix[1].xyz));
       }`,
     fragmentShader:`
+      uniform sampler2D tile;
       varying vec2 xy;
       varying vec4 paint;
       void main(){
         float r=length(xy);
         float ring=smoothstep(.61,.9,r)*(1.-smoothstep(.9,1.,r));
         float alpha=paint.a>2.?(paint.a-2.)*(1.-smoothstep(.08,1.,r)):paint.a*ring;
+        if(paint.a>3.5){
+          // Rotor wash breaks into patches of foam as it spreads out.
+          vec2 noise=texture2D(tile,xy*.066+.5).rg;
+          float d=r+.17*(noise.x-.5);
+          alpha=(paint.a-4.)*smoothstep(.52,.85,d)*(1.-smoothstep(.85,1.,d))*smoothstep(.19,.68,noise.y);
+        }
         gl_FragColor=vec4(paint.rgb,alpha);
         #include <colorspace_fragment>
       }`

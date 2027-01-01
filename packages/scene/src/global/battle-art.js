@@ -196,14 +196,25 @@ export function wash(p,v,t){
   const rpm=rotorDrive(v,t).speed
   if(rpm<.1)return
   const k=(1-v.z/27)*rpm*rpm,sea=water(v.x,v.y)
+  const offset=Math.min(.49,v.z*.031)
+  const vx=Math.sin(v.yaw)*v.speed+Math.cos(v.yaw)*v.strafe
+  const vy=Math.cos(v.yaw)*v.speed-Math.sin(v.yaw)*v.strafe
+  const cx=v.x-offset*vx,cy=v.y-offset*vy
   for(let i=0;i<27;i++){
     const a=i*2.4+t*.31,u=(t*1.06+i*.389)%1,d=(4.5+u*10.41)*(.82+k*.36)
-    const x=v.x+Math.sin(a)*d,y=v.y+Math.cos(a)*d
+    const x=cx+Math.sin(a)*d,y=cy+Math.cos(a)*d
     const r=2.8+u*3.2
     p.puff(x,y,ground(x,y)+.176+1.6*u,r,k*.49*Math.sin(Math.PI*u),r*.544,sea?mist:dust)
   }
   if(sea){
-    const r=12+(t%1)*18
-    p.ripple(v.x,v.y,.061,r,r,k*.53*(1-t%1),mist)
+    for(let j=0;j<3;j++){
+      const u=(t*.69+j/3)%1,r=8+u*23
+      p.ripple(cx,cy,.16,r,r,4+k*.38*(1-u),mist)
+    }
+    for(let j=0;j<14;j++){
+      const a=j*2.4,u=(t*1.49+j*.618)%1,d=6.7+u*7
+      p.puff(cx+Math.sin(a)*d,cy+Math.cos(a)*d,.15+k*u*(1-u)*4,
+        1.642,k*(1-u)*.68,.43+.7*k,mist)
+    }
   }
 }

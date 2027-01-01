@@ -2,6 +2,7 @@ import {flashMaterial} from './flash.js'
 import {particles} from './particles.js'
 import {tuft,wind} from './undergrowth.js'
 import {breakables} from './breakables.js'
+import {rotorMaterial} from './rotorcraft.js'
 
 // Local model axes are right, forward, up. Each dimension is a full extent,
 // including diameters. All scene resources belong to this game session.
@@ -255,6 +256,7 @@ export function geometry(T,scene,sea,day){
   const windowGlass=new T.MeshBasicMaterial({transparent:true,opacity:.21,depthWrite:false})
   shapes.puff=shapes.flame
   shapes.ripple=shapes.shade
+  shapes.sweep=shapes.shade
   const shadow=new T.ShaderMaterial({
     transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
     vertexShader:`varying vec2 coord;
@@ -326,6 +328,7 @@ export function geometry(T,scene,sea,day){
             muzzles.set(color.source,{x:tip.x,y:-tip.z,z:tip.y})
           }
         }
+        else if(key==='sweep')mesh.setColorAt(mesh.count,tint.setRGB(color.speed,color.blades,0))
         else if(key!=='shade')mesh.setColorAt(mesh.count,tint.set(color))
         mesh.count++
       }
@@ -366,7 +369,8 @@ export function geometry(T,scene,sea,day){
       }
     }
   }
-  const materials={shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,window:windowGlass,...particles(T,tile)}
+  const materials={shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,
+    window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,
     cull(camera){

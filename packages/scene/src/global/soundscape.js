@@ -2,6 +2,7 @@ import {altitude} from './elevation.js'
 import {eye,seatPosition} from './ballistics.js'
 import {clamp} from './config.js'
 import {indoors,weatherAt} from './weather.js'
+import {fastPass} from './airstream.js'
 
 // Short, seeded mono samples. A shared bank keeps the cost of automatic
 // weapons independent of the number of rounds in the match.
@@ -13,7 +14,7 @@ const rounds={
   splash:[1.27,59,3.9,.31]
 }
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
-const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,ring:1.13,glass:.554,snap:.48}
+const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48}
 const variants={
   'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
@@ -53,6 +54,10 @@ export function waveform(kind){
       const roll=kind==='thunder'
       const tail=.86*Math.exp(-t*2.26)+.41*Math.exp(-Math.abs(t-.47)*5)+.26*Math.exp(-Math.abs(t-1.1)*4)
       s=(2.2*low+.16*mid+.23*Math.sin(tau*(roll?41:58)*t))*tail*(roll?.74+.21*Math.sin(t*13):1)
+    }else if(kind==='boom'){
+      const shock=u=>u<0?0:((noise-mid)*.48*Math.exp(-113*u)+
+        (.52*Math.sin(tau*(71*u-24*u*u))+low*2.17)*Math.exp(-6.3*u))
+      s=shock(t-.037)+.72*shock(t-.157)+low*.65*Math.exp(-t*2.8)
     }else if(kind==='pass'){
       const doppler=Math.sin(tau*(679*t-111*t*t))
       s=(low*2.4+mid*.46+noise*.078+doppler*.067)*Math.exp(-((t-.58)**2)*6)
@@ -150,6 +155,7 @@ export function soundscape(ctx){
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     if(kind==='ring')voice.gain.value=.34
     if(kind==='pass')voice.gain.value=.42/(1+d/81)
+    if(kind==='boom')voice.gain.value=.49/(1+d/96)
     if(kind==='thunder')voice.gain.value=.45
     voice.cut.value=kind==='far'?584:kind==='thunder'?813:near?10400:Math.max(750,10500/(1+d*.032))
     voice.src.playbackRate.value=(name==='QBZ-97'?.9:1)+.041*Math.sin(++serial*75)
@@ -185,8 +191,14 @@ export function soundscape(ctx){
       const doppler=clamp((voice.d-d)/elapsed,-105,105)
       if(!self&&v.type==='jet'&&speed>52&&d<108&&voice.closing>6&&doppler<=6&&m.t>(voice.pass??-1)){
         play({kind:'pass'},d,pan)
+        if(speed>=fastPass&&v.z>10)play({kind:'boom'},d,pan)
         voice.pass=m.t+4
       }
+      if(self&&v.type==='jet'&&v.z>10&&voice.speed<fastPass&&speed>=fastPass&&m.t>(voice.pass??-1)){
+        play({kind:'boom'},0,0)
+        voice.pass=m.t+6
+      }
+      voice.speed=speed
       voice.closing=doppler
       const pitch=rotor?.93+.1*load:.72+.87*load
       const volume=(.165+(v.air?.27:.21)*load)/(1+d/(v.air?64:26))

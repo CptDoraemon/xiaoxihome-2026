@@ -1,10 +1,13 @@
 import {flash} from './flash.js'
 import {guns} from './vehicles.js'
+import {jeepCabin} from './jeep.js'
+import {cannonCycle} from './running-gear.js'
+import {rotorDrive} from './rotorcraft.js'
 
 const steel=0x53626a,edge=0x84918d,black=0x101a1f,ink=0x222d32,iron=0x43494a,rubber=0x1b2226
 const frame=0x364248,light=0x98ead5,orange=0xf6993c,half=Math.PI/2,sides=[-1,1]
 export const machineGun=a=>a.v?.type==='tank'&&a.seat===1||a.v?.type==='jeep'&&a.seat===1||a.v?.type==='lift'&&!!a.seat&&!!guns(a)?.length
-export const seatedView=a=>a.v?.type==='tank'||a.v?.type==='gunship'||a.v?.type==='lift'||machineGun(a)
+export const seatedView=a=>a.v?.type==='tank'||a.v?.type==='gunship'||a.v?.type==='lift'||a.v?.type==='jeep'&&!a.seat||machineGun(a)
 export function seatFov(a){
   if(a.v?.type==='tank')return a.seat?65:51
   return a.v?.type==='gunship'&&a.seat?47:72
@@ -77,6 +80,55 @@ function armoredWindow(p,wide){
     box(.824*s,.914,-.318,.068,.089,.363,black)
     box(.833*s,.871,-.312,.027,.086,.277,frame)
   }
+}
+
+function breech(p,a,t,w,reduced){
+  if(w<1.14)return
+  const {box,tube}=p
+  const {kick,open,push,feed,shell}=cannonCycle(a,t)
+  const x=.501,z=-.426,y=.77-(reduced?0:kick*.078)
+  // Fixed cradle, concentric steel sleeves, dropping wedge, loading tray
+  // and rammer. Keep the entire mechanism below and right of the optic.
+  box(x,.86,z-.071,.299,.229,.39,rubber)
+  for(const s of sides){
+    box(x+s*.129,.78,z-.055,.034,.181,.336,frame)
+    tube(x+s*.128,.674,z+.063,.028/w,.028,.196,edge,0,half)
+    box(x+s*.124,.683,z-.142,.024,.068,.144,iron)
+  }
+  for(const [d,off,color] of [[.327,0,steel],[.289,.032,ink],[.239,.052,edge],[.197,.068,black]])
+    tube(x,y-off,z,d/w,d,.057,color,0,half)
+  const gate=z-.19*open
+  box(x,y-.108,gate,.222/w,.067,.217,iron)
+  box(x,y-.148,gate,.169/w,.019,.151,steel)
+  for(let j=-1;j<=1;j++)box(x,y-.16,gate+j*.032,.108/w,.017,.012,black)
+  box(x+.111,.674,z-.036,.028,.052,.068,open>.01?orange:light)
+  if(!shell&&feed<.01)return
+  const u=x-.233*(1-feed),h=z-.131*(1-feed)
+  box(u,.578,h-.073,.117,.352,.022,frame)
+  if(shell){
+    const d=.491+.318*push
+    tube(u,d,h,.113/w,.113,.335,0xb08e4b,0,half)
+    tube(u,d-.153,h,.123/w,.123,.038,0xffcd72,0,half)
+    tube(u,d+.142,h,.095/w,.095,.09,0x656b44,0,half)
+  }
+  tube(u,.314+.316*push,h,.078/w,.078,.223,iron,0,half)
+}
+
+function cyclic(p,a,t,w,reduced){
+  const v=a.v,input=a.input||{}
+  const rpm=rotorDrive(v,t).speed
+  const shake=reduced?0:.004*rpm*Math.sin(t*67)
+  const x=.257+(input.roll||0)*.052+shake
+  const y=.436-(input.pitch||0)*.043
+  const h=-.312+(input.pitch||0)*.024+shake
+  p.tube(x,y,h-.109,.055/w,.055,.246,ink,0,-.279,-(input.roll||0)*.21)
+  p.box(x,y,h,.078/w,.063,.115,black,0,-.22)
+  p.box(x-.012,y-.026,h+.047,.051/w,.021,.028,input.fire?light:orange)
+  for(let i=0;i<4;i++)p.box(x+.007,y-.027,h-.013-i*.014,.095/w,.047,.014,iron)
+  // Collective lever on the pilot's left, with a separate throttle collar.
+  const lift=-.371+(input.f||0)*.045
+  p.tube(-.271,.437,lift,.041,.041,.142,black,0,half-.061)
+  for(let j=0;j<4;j++)p.tube(-.271,.401+j*.014,lift,.05,.05,.009,j?steel:orange,0,half)
 }
 
 function helicopterWindow(p,v,wide){
@@ -167,15 +219,25 @@ export function stationModel(T,camera,geo,reduced){
   const root=new T.Group()
   root.name='crew station'
   camera.add(root)
-  const parts=geo.batch(root,{box:208,tube:64,flame:2,glow:2},true)
-  return (a,t,third)=>{
+  const parts=geo.batch(root,{box:260,tube:80,flame:2,glow:2},true)
+  function draw(a,t,third){
     root.visible=!!(!third&&seatedView(a))
     if(!root.visible)return
     const scale=Math.tan(camera.fov*Math.PI/360),w=camera.aspect
     root.scale.set(.252*w*scale,.252*scale,.252)
+    root.position.set(0,0,0)
+    if(a.v.air&&!reduced){
+      const f=rotorDrive(a.v,t).speed*.00048
+      root.position.set(f*Math.sin(t*73),f*Math.sin(t*91),0)
+    }
     if(machineGun(a))return mounted(parts,a,t,w,reduced)
+    if(a.v.type==='jeep')return jeepCabin(parts,a.v,t,w,reduced)
     if(a.v.type==='tank'||a.seat&&a.v.type==='gunship')armoredWindow(parts,w)
     else helicopterWindow(parts,a.v,w)
     consolePanel(parts,a.v.air,w)
+    if(a.v.type==='tank')breech(parts,a,t,w,reduced)
+    if(a.v.air&&!a.seat)cyclic(parts,a,t,w,reduced)
   }
+  draw.root=root
+  return draw
 }

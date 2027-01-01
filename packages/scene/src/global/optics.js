@@ -16,7 +16,7 @@ export function zoomLens(reduced){
     const hand=handheld(a),v=a.v,weapon=hand?a.slot:null
     if(a!==player||v!==vehicle||a.seat!==seat||slot!==weapon)reset()
     player=a;vehicle=v;seat=a.seat;slot=weapon
-    const enabled=!a.down&&!a.dead&&!a.drop&&!v?.air
+    const enabled=!a.down&&!a.dead&&!a.drop
     const long=hand&&magnified(a),duration=long?.255:hand?.178:.235
     // Lower the optic for a tube change without pulling the camera out of
     // a passenger seat. Releasing aim still eases back to the chase view.

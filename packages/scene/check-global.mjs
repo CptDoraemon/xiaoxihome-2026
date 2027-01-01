@@ -3,7 +3,8 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {match,spawn,control,available,hurt,revive,kill,leave} from './src/global/rules.js'
 import {carrier,classes,kit,points,rules,dist} from './src/global/config.js'
 import {start as battle,embark,step,deployments} from './src/global/simulation.js'
-import {board,canBoard,drive,destroy,trackFlight,selectMount,secondaryAction,guns} from './src/global/vehicles.js'
+import {board,canBoard,drive,destroy,trackFlight,selectMount,guns} from './src/global/vehicles.js'
+import {gameKeys} from './src/global/controls.js'
 import {zoomLens} from './src/global/optics.js'
 import {assign,think} from './src/global/bots.js'
 import {coordinate,station,availablePassenger} from './src/global/airfield.js'
@@ -154,10 +155,15 @@ for(const o of buildings){
   m.t+=.05;audio.tick(m);assert.equal(count(1.13),1)
   m.t=221.36;at.y+=26;audio.tick(m)
   assert(!gains[1].value&&count(2)===1&&count(2.63)===1)
-  const jet={x:at.x+18,y:at.y,z:10,id:1,hp:100,type:'jet',air:true,speed:99,seats:[null]}
+  const jet={x:at.x+18,y:at.y,z:15,id:1,hp:100,type:'jet',air:true,speed:95,seats:[null]}
   m.vehicles=[jet]
   for(const dx of [18,8,0,-8,-17]){m.t+=.1;jet.x=at.x+dx;audio.tick(m)}
   assert.equal(count(1.61),1)
+  assert.equal(count(1.47),1)
+  at.v=jet;jet.seats[0]=at
+  m.t+=5
+  for(const speed of [80,91,95,88,92]){m.t+=.1;jet.speed=speed;audio.tick(m)}
+  assert.equal(count(1.47),2,'One high-speed cue per crossing with a cooldown')
   audio.dispose()
   assert(sources.every(v=>v.stopped))
 }
@@ -203,7 +209,7 @@ for(const [type,seat,mount,height,range] of [
 {
   const kinds=['rifle','sniper','support','cannon','metal','water','whizz','reload','splash',
     'blast','soil','tank','boat','gunship','lift','jet','jeep',
-    'rain','thunder','far','pass','ring','glass','snap']
+    'rain','thunder','far','pass','boom','ring','glass','snap']
   const peaks=new Set()
   for(const kind of kinds){
     const samples=waveform(kind)
@@ -903,12 +909,34 @@ for(const type of ['gunship','lift']){
   assert.ok(Math.hypot(a.drop.vx,a.drop.vy)>10&&deployChute(a))
 }
 {
+  const target=new EventTarget(),life=new AbortController(),keys=new Set()
+  let playing=true,presses=0
+  gameKeys(target,life.signal,()=>playing,k=>{if(playing){keys.add(k);presses++}},k=>keys.delete(k))
+  const send=(type,repeat=false)=>target.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code:'Space',repeat}))
+  assert.equal(send('keydown'),false)
+  assert.ok(keys.has('Space'))
+  playing=false;keys.clear()
+  target.tagName='BUTTON'
+  for(let i=0;i<40;i++)assert.equal(send('keydown',true),false)
+  playing=true
+  assert.equal(send('keydown',true),false)
+  assert.equal(send('keyup'),false)
+  assert.equal(presses,1)
+  assert.ok(!keys.size)
+  playing=false
+  assert.ok(send('keydown')&&send('keyup'),'fresh Space may activate a menu button')
+  target.tagName='BODY'
+  assert.equal(send('keydown'),false)
+  life.abort()
+  assert.ok(send('keydown'),'page controls return after leaving the game')
+}
+{
   const m=battle(1,0,false,1,undefined,()=>.43,'tank'),a=m.me
   const doc=new EventTarget(),screen=new EventTarget()
   screen.ownerDocument=doc
-  const keys=mouseButtons(screen,(el,k,fn)=>el.addEventListener(k,fn),()=>true,()=>secondaryAction(a))
+  const keys=mouseButtons(screen,(el,k,fn)=>el.addEventListener(k,fn),()=>true)
   const button=(n,down)=>(down?screen:doc).dispatchEvent(Object.assign(new Event(down?'mousedown':'mouseup'),{button:n}))
-  for(const type of ['tank','jeep','aa','boat']){
+  for(const type of ['tank','jeep','aa','boat','jet','gunship','lift']){
     const v=m.vehicles.find(v=>v.hp&&v.type===type)
     a.team=v.model
     for(let i=0;i<v.seats.length;i++){
@@ -947,7 +975,8 @@ for(const type of ['gunship','lift']){
     for(const [v,role,slot,seat,target] of [
       [null,0,0,0,43],[null,0,1,0,43],[null,1,2,0,29],[null,3,0,0,16],
       [{type:'tank'},0,0,0,18],[{type:'tank'},0,0,1,27],[{type:'aa'},0,0,0,22],
-      [{type:'boat'},0,0,1,29],[{type:'jeep'},0,0,1,29],[{type:'jeep'},3,0,2,16]
+      [{type:'boat'},0,0,1,29],[{type:'jeep'},0,0,1,29],[{type:'jeep'},3,0,2,16],
+      [{type:'jet',air:true},0,0,0,37],[{type:'gunship',air:true},0,0,1,29],[{type:'lift',air:true},0,0,5,29]
     ])for(const third of [true,false]){
       const a={v,role,slot,seat},lens=zoomLens(false)
       const draw=held=>lens.update(a,third,held,1/hz).fov

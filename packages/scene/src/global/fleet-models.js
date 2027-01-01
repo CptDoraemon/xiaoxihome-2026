@@ -1,8 +1,12 @@
-import {helicopter} from './rotorcraft.js'
+import {helicopter,rotorDrive} from './rotorcraft.js'
 import {landingGear,deflection} from './jet.js'
 import {launcherPhase} from './config.js'
 import {armor} from './armor.js'
 import {rib} from './rib.js'
+import {steer} from './jeep.js'
+import {wheelOffset} from './running-gear.js'
+import {burner} from './airstream.js'
+import {flotation} from './flotation.js'
 import {frame} from './geometry.js'
 import {soldier,teams} from './troops.js'
 import {altitude,groundPitch} from './elevation.js'
@@ -14,7 +18,7 @@ const yellow=0xffcb57,ink=0x19262e,rubber=0x243035,iron=0x41515a,steel=0x82969a,
   light=0xffe7a6,red=0xef5530,white=0xe5e9dc,half=Math.PI/2,sides=[-1,1]
 function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
   const {box,tube}=parts
-  rib(parts,v,reduced?0:t,color,stripe,near,base,viewer)
+  rib(parts,v,reduced?0:t,color,stripe,near,base,viewer,reduced)
   tube(0,2.35,1.05,.17,.17,1.1,iron)
   tube(0,2.35,1.53,.41,.41,.16,steel)
   if(!v.seats[1]){
@@ -24,7 +28,7 @@ function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
   v.seats.forEach((a,i)=>{
     if(!a)return
     const {x,y}=boatSeat(i)
-    if(!i){if(a!==viewer)soldier(parts,a,near,x,y,.52);return}
+    if(!i){if(a!==viewer)soldier(parts,a,near,x,y,.52,near?'helm':null);return}
     const gunner=i===1
     const age=t-a.fired,kick=Math.max(0,1-age/.15)||0
     const reload=a.reload?Math.sin(Math.PI*(a.reload-t)/(a.ammo[a.slot]?.gun?.[7]||2)):gunner?0:Math.sin(Math.PI*(launcherPhase(a,t)??0))
@@ -83,8 +87,8 @@ function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
     })
   })
 }
-function aircraft(p,v,t,color,stripe,near){
-  if(v.type!=='jet')return helicopter(p,v,t,stripe,near)
+function aircraft(p,v,t,color,stripe,near,reduced){
+  if(v.type!=='jet')return helicopter(p,v,t,stripe,near,reduced)
   const {box,hull,tube,oval,cone}=p
   const blue=v.model===1
   const canopy=blue?0x234d6e:0x235264
@@ -97,12 +101,7 @@ function aircraft(p,v,t,color,stripe,near){
     tube(0,-5.63,1.46,1.46,1.46,2.44,iron,0,half)
     tube(0,-6.88,1.46,1.22,1.22,.09,ink,0,half)
     tube(0,-6.94,1.46,.93,.93,.07,v.speed>39?0xff943f:iron,0,half)
-    if(v.speed>63){
-      const plume=(v.speed-63)*.066*(1+.08*Math.sin(t*38))
-      cone(0,-6.95-plume*.38,1.46,.81,.81,plume*.77,0xffb34c,0,half)
-      p.glow(0,-7.01-plume*.41,1.46,2.74,plume*2.54,2.74,0xff6a22)
-      p.glow(0,-7.03-plume*.66,1.46,1.19,plume*1.52,1.19,0xffd478)
-    }
+    burner(p,v,t,near,reduced)
     if(near){
       for(let j=0;j<12;j++){
         const a=j*Math.PI/6
@@ -272,6 +271,24 @@ function ground(parts,p,v,color,stripe,near,t){
     }
     if(near){
       for(let i=-3;i<=3;i++)box(i*.15,2.4,1.12,.064,.047,.43,steel)
+      // Slatted intake, split doors, hinges, running boards and mirror arms.
+      box(0,1.39,1.572,1.32,.56,.059,ink)
+      for(let i=-3;i<=3;i++)box(0,1.39+i*.075,1.616,1.24,.041,.023,iron)
+      box(0,-2.414,.717,2.71,.158,.186,iron)
+      for(const s of sides){
+        box(s*1.382,-.01,.742,.332,1.85,.105,iron)
+        box(s*1.329,.724,1.89,.456,.072,.067,iron)
+        box(s*1.551,.722,2.028,.29,.113,.375,ink)
+        box(s*1.551,.658,2.028,.245,.021,.314,steel)
+        box(s*1.284,-.493,1.38,.027,.037,.828,iron)
+        box(s*.913,2.401,1.264,.541,.051,.05,iron)
+        box(s*.872,1.608,1.584,.12,.283,.063,iron)
+        for(const y of [-1.161,.15]){
+          box(s*1.258,y,1.746,.068,1.197,.072,iron)
+          box(s*1.298,y-.384,1.659,.067,.241,.063,ink)
+          for(const z of [1.409,1.63])box(s*1.297,y+.414,z,.055,.131,.084,iron)
+        }
+      }
       tube(.41,-2.34,1.48,1.17,1.17,.47,rubber,0,half)
       tube(.41,-2.59,1.48,.6,.6,.081,steel,0,half)
       tube(-.98,-1.89,2.77,.045,.045,2.48,ink)
@@ -286,23 +303,34 @@ function ground(parts,p,v,color,stripe,near,t){
     })
   }
 }
-function wheels(p,v,near){
+function wheels(p,v,near,pitch,roll,t){
+  const turn=steer(v,t)
   for(const s of sides)for(const j of sides){
-    p.tube(1.24*s,1.5*j,.62,1.22,1.22,.55,rubber,0,0,half)
-    p.tube(1.53*s,1.5*j,.62,.7,.7,.11,steel,0,0,half)
-    p.tube(1.59*s,1.5*j,.62,.35,.35,.057,iron,0,0,half)
-    if(near)for(let i=0;i<3;i++)p.box(1.596*s,1.5*j,.62,.018,.627,.066,iron,0,v.travel/.61+i*1.047)
+    const dy=near?wheelOffset(v,1.24*s,1.5*j,pitch,roll):0
+    const yaw=j>0?turn*(.419+.056*s*turn):0
+    p.joint(1.24*s,1.5*j,.62+dy,yaw,0,0,()=>{
+      p.tube(0,0,0,1.22,1.22,.55,rubber,0,0,half)
+      p.tube(.29*s,0,0,.7,.7,.11,steel,0,0,half)
+      p.tube(.35*s,0,0,.35,.35,.057,iron,0,0,half)
+      if(!near)return
+      const spin=-v.travel/.61
+      for(let i=0;i<3;i++)p.box(.356*s,0,0,.018,.627,.066,iron,0,spin+i*1.047)
+      for(let i=0;i<14;i++){
+        const a=spin+i*Math.PI/7
+        p.box(0,-.597*Math.sin(a),.597*Math.cos(a),.574,.154,.066,ink,0,a)
+      }
+    })
   }
 }
 export function vehicle(parts,v,t,near,floor,viewer,reduced){
-  const phase=t*2.6+v.id*.98
-  const base=v.type==='boat'?(reduced?0:.081*Math.sin(phase)):altitude(v)
+  const rideOnSea=v.type==='boat'?flotation(v,t,reduced):null
+  const vibration=near&&v.air&&v.type!=='jet'&&!reduced?rotorDrive(v,t).speed*.014*Math.sin(t*39):0
+  const base=rideOnSea?rideOnSea.heave:altitude(v)+vibration
   const p=frame(parts,v,v.yaw,base)
   const color=v.air?(v.model?0x748f9f:0x9ba6a6):(v.model?0x57767a:0xbca276)
   const stripe=teams[v.seats.find(Boolean)?.team??v.model]
   if(v.type==='boat'){
-    const wave=reduced?0:1+Math.abs(v.speed)*.018
-    parts.pose(v,Math.cos(phase)*.026*wave,Math.sin(phase*.68)*.046*wave,.52,base)
+    parts.pose(v,rideOnSea.pitch,rideOnSea.bank,.52,base)
     boat(parts,v,t,color,stripe,near,base,viewer,reduced)
     parts.pose(null)
   }else{
@@ -318,7 +346,7 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
     }
     if(v.air){
       parts.pose(v,v.pitch,v.roll,v.type==='jet'?1.55:1.8,base)
-      aircraft(parts,v,t,color,stripe,near)
+      aircraft(parts,v,t,color,stripe,near,reduced)
       parts.pose(null)
     }else{
       const pitch=groundPitch(v.x,v.y,v.yaw,size),roll=-groundPitch(v.x,v.y,v.yaw+half,3)
@@ -326,7 +354,7 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       const ride=reduced?null:v.ride
       if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride)
       else{
-        if(v.type==='jeep')wheels(parts,v,near)
+        if(v.type==='jeep')wheels(parts,v,near,pitch,roll,t)
         if(ride)parts.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>ground(parts,parts,v,color,stripe,near,t))
         else ground(parts,parts,v,color,stripe,near,t)
       }

@@ -82,7 +82,7 @@ export function soldier(p,a,near,x,y,z,weapon){
   const hip=z+.52
   jacket(p,a,near,x,y,hip)
   helmet(p,a,near,x,y+.047,hip+.716)
-  if(a.drop)return
+  if(a.drop||weapon==='helm')return
   for(const s of sides){
     const reach=s===1?.246:.483
     const wx=weapon?weapon.side+s*.061:x+s*.18

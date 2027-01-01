@@ -177,7 +177,7 @@ function instruments(c,w,h,a,third){
     if(selected)fill(c,x+1,top+1,size-2,32,mint)
     label(c,(i+1)+' '+names[i],x+size/2,top+17,selected?'#062c31':white,compact?10:11)
   })
-  if(!compact)label(c,'SPACE Fire   ·   E Bail out   ·   C View   ·   X Flares',cx,top+52,white,12)
+  if(!compact)label(c,'LMB / Space Fire  ·  RMB Zoom  ·  E Bail out  ·  C View  ·  X Flares',cx,top+52,white,12)
 }
 function descentPanel(c,w,h,a){
   const open=a.drop.open,width=Math.min(360,w-22),x=(w-width)/2,y=h-(w<850?204:103)
@@ -367,7 +367,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false){
   const bx=w-(compact?196:252)
   if(v){
     const slots=guns(a)
-    if(!v.air&&slots?.length){
+    if(!jet&&slots?.length){
       const slotWidth=(w-bx-12)/slots.length
       slots.forEach((name,i)=>{
         const left=bx+i*slotWidth,active=a.mount===i
@@ -393,7 +393,8 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false){
   }
   fill(c,bx,h-106,w-bx-12,94)
   label(c,v?fleet[v.type][v.model]+'   '+v.seats.map((b,i)=>b===a?'◆':b?'●':'○').join(' '):classes[a.role]+'  /  '+(a.slot+1),bx+14,h-86,white,13,'left')
-  label(c,a.reload||cycle!==null?'Reloading':weapon(a)||'Driver',bx+14,h-60,gold,15,'left')
+  const station=a.seat?'Passenger':v?.air?'Pilot':'Driver'
+  label(c,a.reload||cycle!==null?'Reloading':weapon(a)||station+' · Unarmed',bx+14,h-60,gold,15,'left')
   if(cycle!==null){
     fill(c,bx+14,h-46,w-bx-40,3,'#435963')
     fill(c,bx+14,h-46,(w-bx-40)*cycle,3,gold)
@@ -403,13 +404,10 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false){
   fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')
   if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
     const near=m.vehicles.find(b=>b.hp&&!b.targetDrone&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
-    const hint=v?.type==='tank'?(a.seat?'Hold RMB Zoom · F1 Drive · C View · E Exit':'1 / 2 Weapon · Hold RMB Zoom · F2 HMG · C View'):
-      v?.air?(!a.seat?(v.type==='lift'?'W/S Lift · Arrows Tilt · F2/F3 Gunner · X Flares':'W/S Lift · Arrows Tilt · Space Fire · X Flares'):
-      guns(a)?.length?(guns(a).length>1?'1 / 2 Weapon · Space Fire · F1 Pilot · E Bail out':'Space Fire · F1 Pilot · E Bail out'):'F1 Pilot · F2/F3 Gunner · E Bail out'):
-      v?.type==='boat'?(a.seat===0?'Drive · F2 Gunner · F3–F6 Passenger · E Exit':a.seat===1?'GPMG · Hold RMB Zoom · C View · E Exit':'LMB Fire · RMB Aim · C View · E Exit'):
-      v?.type==='aa'?'1 SAM · 2 CIWS · Hold RMB Zoom · C View':
-      v?'E Exit · F1–F6 Seat · C View · Hold RMB Zoom':near?'E Enter '+fleet[near.type][near.model]:'Shift Sprint · 1–7 Gear · M Map · Esc Pause'
-    fill(c,x-164,h-46,328,28);label(c,hint,x,h-32)
+    const hint=v?(guns(a)?.length===0?(v.air?'F2 / F3 Gunner':'F2 Gunner')+' · Hold RMB Zoom · E Exit':
+      'LMB / Space Fire · Hold RMB Zoom · '+(v.seats.length>1?'F1–F'+v.seats.length+' Seat':'C View')):
+      near?'E Enter '+fleet[near.type][near.model]:'Shift Sprint · 1–7 Gear · M Map · Esc Pause'
+    fill(c,x-164,h-46,328,28);label(c,hint,x,h-32,white,12)
   }
 }
 function crewPresent(v){return v.seats.some(Boolean)}

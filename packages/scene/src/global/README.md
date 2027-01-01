@@ -4,6 +4,9 @@ Launch 全球行动 on the Wuhan internet cafe desktop. The standalone developme
 `/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate
 and the renderer's live geometry and texture counts during launch and teardown.
 Use `?touch` on this page to exercise the touch buttons with a desktop pointer.
+Use `?casualty&touch` on Wake Island and click Down player to simulate a
+held Space press across the downed and respawn screens. The status line
+counts deployments, unconsumed Space events and page scroll distance.
 
 The **Wake Island scenery** selector in `global-art.html` includes all six landmarks
 (`#village`, `#north`, `#terminal`, `#aid`, `#fuel`, `#beach`), a furnished room
@@ -11,6 +14,8 @@ The **Wake Island scenery** selector in `global-art.html` includes all six landm
 (`#lift`), catapult (`#rail`), roadside (`#grass`) and shoreline (`#surf`).
 Use Animate scenery to watch a five-second sample or select Island (`#island`)
 and Run flyover for a repeatable low pass. These controls are development-only.
+The vehicle fixtures are Driver, Suspension, Bogies, Breech, Cyclic, Rotor
+and Vortices. Helm and Run sea trial show the boat responding to a turn.
 The parked aircraft and tow tractor are scenery. The deck elevator stays flush.
 Wake waves displace the water mesh visually and leave boat handling unchanged.
 
@@ -123,9 +128,11 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   the game and press L to retry. Hold V to move the unlocked cursor back to
   centre without turning or firing. Esc releases the mouse and pauses the game.
 - E enters or exits, F1–F6 changes seats and C switches cameras. A/D turns vehicles.
-  On ground vehicles, the RIB and stationary AA, select the numbered weapon shown
-  in the HUD. Hold the right mouse button to zoom and release it to zoom back out.
-  Passengers with personal weapons still select their infantry equipment.
+  In every vehicle, select the numbered weapon shown in the HUD, fire with
+  left click or Space, and hold the right mouse button to zoom. You can shoot
+  while moving or zooming. The jeep and RIB drivers are unarmed. F2 operates
+  the mounted gun and the other passengers use their numbered personal gear.
+  Use Seat on touch screens to move to another station and Switch for weapons.
 - Engineers can choose Anti-air and press 3 for the FIM-92 or QW-2.
   Aim near an enemy aircraft until the bracket turns green. The launchers
   acquire within 8° and 500 m in 0.7 s and track to 13°. After a brief break
@@ -153,8 +160,7 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   pilot has View, Flares and Bail out buttons. Fire changes to Parachute
   during freefall.
 - Press 1 for the cannon, 2 for air-to-air missiles, 3 for bombs, 4 for rockets
-  or 5 for guided missiles. Use Space to fire. Air-to-air missiles need a lock.
-  Click to fire and right-click to cycle weapons still work. X releases flares.
+  or 5 for guided missiles. Air-to-air missiles need a lock. X releases flares.
 - Press E in the air to leave an aircraft. Press Space again during freefall
   to open the parachute. WASD steers, C switches view. Landing or entering
   the water releases the canopy and restores infantry controls.
@@ -163,8 +169,12 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   Space fires the current seat's weapon. The attack pilot fires rockets.
   F2 selects its gunner seat with 1 for the cannon and 2 for TOW.
   Transport pilots fly and release flares. F2 and F3 operate the miniguns.
+  F4–F6 are unarmed passenger seats.
 - M toggles the map and Escape pauses. In Conquest, Tab shows scores and
-  holding Space skips revival.
+  holding Space skips revival. During the respawn countdown, click Auto Deploy
+  to respawn once at the selected site as soon as the timer ends. Click again
+  to cancel. Changing class or selecting a different available site keeps the
+  request active. Losing access to the selected site cancels it.
 
 ## Verification
 

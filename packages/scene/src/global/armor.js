@@ -1,18 +1,27 @@
 import {flash} from './flash.js'
 import {clamp} from './config.js'
+import {rail,cannonCycle} from './running-gear.js'
 
 const dark=0x1c2529,iron=0x384448,rubber=0x242b29,rim=0x767e76,steel=0x909993
 const glass=0x133540,glint=0x67b7bd,brass=0xd39d49,half=Math.PI/2,sides=[-1,1]
 
-function tracks(p,v,s,near,paint,trim){
+function tracks(p,v,s,near,paint,trim,pitch,roll){
   const {tube,box}=p,x=s*1.51
   // The bottom run moves rearwards in hull space. Each belt travels a
   // different distance in a turn, even when the tank pivots on the spot.
   const travel=v.travel-x*v.yaw
   const wheel=(x,y,h,d,depth,c)=>tube(x,y,h,d,d,depth,c,0,0,half)
-  box(x,0,.61,.78,5.48,1.08,rubber)
-  for(const j of sides)wheel(x,j*2.74,.61,1.08,.78,rubber)
-  if(!near)return
+  if(!near){
+    box(x,0,.61,.78,5.48,1.08,rubber)
+    for(const j of sides)wheel(x,j*2.74,.61,1.08,.78,rubber)
+    return
+  }
+  const height=rail(v,x,pitch,roll)
+  for(let i=-4;i<=4;i++){
+    const y=i*.61,h=height(y)
+    box(x,y,.642+h*.56,.758,.643,.97+h*-.84,rubber,0,Math.atan2(height(y+.3)-height(y-.3),.6))
+  }
+  for(const j of sides)wheel(x,j*2.74,.61+height(j*2.74),1.08,.78,rubber)
   const r=.548,span=5.48,loop=span*2+2*Math.PI*r,count=48
   for(let i=0;i<count;i++){
     let u=(loop*i/count-travel)%loop
@@ -22,36 +31,40 @@ function tracks(p,v,s,near,paint,trim){
     const angle=clamp((u-span)/r,0,Math.PI)
     const flip=opposite?-1:1
     const y=flip*(Math.min(u,span)-span/2+r*Math.sin(angle))
-    const z=.61-flip*r*Math.cos(angle)
+    const z=.61-flip*r*Math.cos(angle)+height(y)
     // The skirts completely conceal the return run.
     if(z>1&&Math.abs(y)<2.72)continue
-    box(x,y,z,.846,.267,.104,i%3?iron:0x434b4b,0,angle)
-    box(x,y+.056*flip*Math.sin(angle),z-.056*flip*Math.cos(angle),.609,.178,.05,rubber,0,angle)
+    const tangent=angle+Math.atan2(height(y+.15)-height(y-.15),.3)*Math.cos(angle)**2
+    box(x,y,z,.846,.267,.104,i%3?iron:0x434b4b,0,tangent)
+    box(x,y+.056*flip*Math.sin(tangent),z-.056*flip*Math.cos(tangent),.609,.178,.05,rubber,0,tangent)
   }
   const n=v.model?6:7
   for(let i=0;i<n;i++){
     const y=(i-(n-1)/2)*4.54/(n-1),d=v.model?.861:.734
-    wheel(s*1.903,y,.51,d,.11,dark)
-    wheel(s*1.956,y,.51,d*.84,.092,trim)
-    wheel(s*2.007,y,.51,d*.63,.046,paint)
-    wheel(s*2.04,y,.51,d*.31,.06,iron)
+    const hub=.51+height(y)
+    wheel(s*1.903,y,hub,d,.11,dark)
+    wheel(s*1.956,y,hub,d*.84,.092,trim)
+    wheel(s*2.007,y,hub,d*.63,.046,paint)
+    wheel(s*2.04,y,hub,d*.31,.06,iron)
+    box(s*1.91,y-.14,(hub+.99)*.5,.116,Math.hypot(.28,.99-hub),.113,iron,0,Math.atan2(hub-.99,.28))
     // Match the lower rim to the rearward motion of the track. The three
     // spokes make a pivot readable when the belts run in opposite directions.
     const spin=-travel*2/d
     for(let j=0;j<3;j++){
       const a=spin+j*Math.PI*2/3
-      box(s*2.045,y-.179*Math.sin(a),.51+.179*Math.cos(a),.037,.062,.175,trim,0,a)
+      box(s*2.045,y-.179*Math.sin(a),hub+.179*Math.cos(a),.037,.062,.175,trim,0,a)
     }
-    box(s*2.079,y,.51,.016,.14,.046,rim,0,spin)
+    box(s*2.079,y,hub,.016,.14,.046,rim,0,spin)
   }
   for(const j of sides){
-    wheel(s*1.927,2.867*j,.716,.65,.126,iron)
-    wheel(s*1.994,2.867*j,.716,.476,.081,rim)
-    wheel(s*2.04,2.867*j,.716,.303,.081,trim)
+    const hub=.716+height(2.867*j)
+    wheel(s*1.927,2.867*j,hub,.65,.126,iron)
+    wheel(s*1.994,2.867*j,hub,.476,.081,rim)
+    wheel(s*2.04,2.867*j,hub,.303,.081,trim)
     for(let k=0;k<8;k++){
       const a=k*Math.PI/4-travel/.364
       const r=j<0?.347:.19
-      box(s*(j<0?1.943:2.04),2.867*j-r*Math.sin(a),.716+r*Math.cos(a),
+      box(s*(j<0?1.943:2.04),2.867*j-r*Math.sin(a),hub+r*Math.cos(a),
         j<0?.108:.035,.074,j<0?.12:.058,j<0?rim:iron,0,a)
     }
   }
@@ -85,7 +98,7 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
   const {box,tube,hull}=p,driver=v.seats[0],blue=v.model===1
   const yaw=driver?.yaw??v.yaw
   const fired=driver?.firedWeapon,age=t-driver?.fired
-  const recoil=fired==='Cannon'?Math.max(0,1-age/.46)**2:0
+  const recoil=cannonCycle(driver,t).kick
   const pitch=(driver?.pitch||0)-slope
   tube(0,0,1.529,2.91,2.91,.281,iron)
   p.armour(0,-.115,2.075,blue?3.61:3.79,blue?4.36:4.81,blue?1.018:1.13,paint)
@@ -155,7 +168,7 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
 
 export function armor(p,v,t,near,stripe,pitch,roll,ride){
   const blue=v.model===1
-  for(const s of sides)tracks(p,v,s,near,blue?0x637963:0xb6a178,blue?0x43554d:0x887755)
+  for(const s of sides)tracks(p,v,s,near,blue?0x637963:0xb6a178,blue?0x43554d:0x887755,pitch,roll)
   if(!ride)return body(p,v,t,near,stripe,pitch,roll)
   p.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>body(p,v,t,near,stripe,pitch+ride.pitch,roll-ride.bank))
 }

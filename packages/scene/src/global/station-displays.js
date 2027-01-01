@@ -153,6 +153,17 @@ function sight(c,a,w,h,t,heavy){
 export function stationDisplay(c,a,w,h,t){
   const v=a.v,air=v.air,gun=machineGun(a),periscope=!air||v.type==='gunship'&&a.seat
   c.save();c.textAlign='center';c.textBaseline='middle'
+  if(v.type==='jeep'&&!a.seat){
+    if(w>=640&&h>=320){
+      const speed=Math.abs(v.speed),r=Math.min(.056*h,.031*w)
+      dial(c,w*.4675,h*.846,r,speed*3.6,'KM/H',100)
+      dial(c,w*.5425,h*.846,r,850+speed*122,'RPM',4500)
+      const gear=speed<.4?'N':v.speed<0?'R':'D'+Math.ceil(speed/6.6)
+      text(c,gear+'  '+(Math.round(v.yaw*deg)%360+360)%360+'°',w*.679,h*.835,clamp(h*.024,11,19))
+    }
+    c.restore()
+    return
+  }
   if(periscope||gun){
     const lens=c.createRadialGradient(w/2,h*.48,h*.11,w/2,h*.48,Math.hypot(w,h)*.48)
     lens.addColorStop(0,'#b7fff000');lens.addColorStop(.7,'#79b8ad0f');lens.addColorStop(1,'#0111167d')

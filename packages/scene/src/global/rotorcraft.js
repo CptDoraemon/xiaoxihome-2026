@@ -29,9 +29,42 @@ export function rotorDrive(v,t){
   state.speed=speed
   return state
 }
-function rotor(p,v,t,near,attack){
+// A single translucent sweep per rotor follows the blade count and phase.
+// Fade in with RPM so parked blades keep their hard silhouette.
+export function rotorMaterial(T){
+  return new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    vertexShader:`
+      varying vec2 site;
+      varying vec2 drive;
+      void main(){
+        site=uv*2.-1.;
+        drive=instanceColor.xy;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 site;
+      varying vec2 drive;
+      void main(){
+        float r=length(site);
+        if(r>1.||r<.108)discard;
+        float phase=fract(-atan(site.x,site.y)*drive.y/6.2831853+.005);
+        float blur=1.-smoothstep(.005,.51*drive.x,phase);
+        float tip=smoothstep(.944,.966,r);
+        float alpha=smoothstep(.21,.94,drive.x)*(.048+.24*blur)*smoothstep(.13,.26,r)*(1.-smoothstep(.99,1.,r));
+        gl_FragColor=vec4(mix(vec3(.026,.046,.053),vec3(.89,.451,.066),tip),alpha);
+        #include <colorspace_fragment>
+      }`
+  })
+}
+function rotor(p,v,t,near,attack,reduced){
   const {box,tube}=p,span=attack?7.92:8.77
-  const {angle,speed}=rotorDrive(v,t),blades=attack||!v.model?4:6
+  const state=rotorDrive(v,t),blades=attack||!v.model?4:6
+  const angle=reduced?.4:state.angle,speed=state.speed
+  if(near&&speed>.21&&!reduced){
+    p.sweep(0,0,4.251+.083*speed,2*span,2*span,1,{speed,blades},angle)
+    p.joint(.577,-8.41,3.33,0,angle*2.4,0,()=>p.sweep(0,0,0,3.02,3.02,1,{speed,blades:4},0,0,half))
+  }
   tube(0,0,3.812,.269,.269,1.029,alloy)
   tube(0,0,3.634,1.024,1.024,.191,graphite)
   tube(0,0,4.18,.857,.857,.196,iron)
@@ -222,7 +255,7 @@ function transport(p,v,t,near,paint,trim,stripe){
   }
 }
 
-export function helicopter(p,v,t,stripe,near){
+export function helicopter(p,v,t,stripe,near,reduced){
   const attack=v.type==='gunship'
   const paint=v.model?0x778b90:attack?0x646f5f:0x657479
   const trim=v.model?0x566976:attack?0x465349:0x3f5155
@@ -230,7 +263,7 @@ export function helicopter(p,v,t,stripe,near){
   if(attack)gunship(p,v,t,near,paint,trim,stripe)
   else transport(p,v,t,near,paint,trim,stripe)
   engines(p,attack,near,paint,trim)
-  rotor(p,v,t,near,attack)
+  rotor(p,v,t,near,attack,reduced)
   if(attack)for(const s of sides){
     p.tube(1.225*s,.22,.173,.145,.145,5.212,graphite,0,half)
     strut(p,1.225*s,2.804,.17,1.225*s,3.356,.49,.145,graphite)

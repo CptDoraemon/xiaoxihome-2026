@@ -13,6 +13,10 @@ button{font:inherit;background:#2c5956;border:0;cursor:pointer}
 select{font:inherit;background:#154356;color:white;border:1px solid #568793;border-radius:4px}
 a[aria-current],a:hover,button:hover{background:#b9f5df;color:#14353e}
 output{bottom:8px;padding:5px 8px;font:11px monospace;pointer-events:none}
+@media(max-width:740px),(max-height:540px){
+  nav a,nav select:not([aria-label="Wake Island scenery"]),nav button:not([data-scenery]){display:none}
+  nav{left:6px;top:6px}
+}
 </style>
 <canvas id="lens"></canvas>
 <nav aria-label="Camera"><a href="#landing">Landing</a><a href="#barracks">Barracks</a><a href="#patrol">Patrol</a><a href="#airfield">Airfield</a><a href="#carrier">Carrier</a><a href="#coast">Coast</a><a href="#rifle">Rifle</a><a href="#fighter">Fighter</a><a href="#chute">Parachute</a><a href="#hull">Hull</a><a href="#hills">Hills</a><a href="#reflex">Reflex</a><a href="#scope">Scope</a><a href="#salvo">Boat fire</a><a href="#burst">Burst</a><a href="./global-review.html">Play ↗</a></nav>
@@ -92,6 +96,13 @@ const views={
   grass:[-349,-209,1.25,-329,-215,1.5],
   surf:[-672,-196,5.3,-626,-164,1.64],
   island:[-248,-430,94,-26,-324,1],
+  driver:[-348,-201,2,-246,-230,2],
+  suspension:[-357,-207,1.52,-353,-201,1.03],
+  bogies:[-359,-207,1.73,-353,-200,1.12],
+  breech:[410,-400,2,490,-429,1.52],
+  cyclic:[-110,-382,63,145,-345,21],
+  rotor:[-737,-321,8.87,-724,-311,4.12],
+  vortices:[-180,-355,188,100,-355,184],
   breach:[154,594,4.73,146.3,607,1.59],
   tracks:[-333,-205,5.7,-325,-213,.44],
   damage:[182,-336,4.3,174,-343,1.73],
@@ -129,7 +140,8 @@ for(const o of buildings)if(o.landmark){
 const scenic=document.createElement('select')
 scenic.setAttribute('aria-label','Wake Island scenery')
 scenic.add(new Option('Wake scenery…',''))
-for(const id of [...sites,'room','roof','hangar','lift','rail','grass','surf','island','breach','tracks','damage','tumble',...Object.keys(skies)]){
+const vehicleViews=['driver','suspension','bogies','breech','cyclic','rotor','vortices']
+for(const id of [...vehicleViews,...sites,'room','roof','hangar','lift','rail','grass','surf','island','breach','tracks','damage','tumble',...Object.keys(skies)]){
   scenic.add(new Option(id[0].toUpperCase()+id.slice(1),id))
 }
 scenic.onchange=()=>{if(scenic.value)location.hash=scenic.value}
@@ -140,7 +152,7 @@ for(const [id,title] of Object.entries(additions)){
   document.querySelector('nav').lastElementChild.before(link)
 }
 function staged(type,options){
-  const source=type==='tank'?tank:m.vehicles.find(v=>v.type===type)
+  const source=type==='tank'?tank:m.vehicles.find(v=>v.type===type&&v.hp)
   const v={...source,...options,seats:source.seats.map(()=>null)}
   for(let seat=0;seat<Math.min(2,v.seats.length);seat++){
     v.seats[seat]={...m.units[0],x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:v.pitch,team:v.model,
@@ -297,6 +309,7 @@ function view(replay=false){
   formation(key==='squad')
   const foot=key==='squad'||key==='crowd'
   fly.hidden=!flyover&&!foot&&!scenic.value&&!['wake','helm'].includes(key)
+  fly.toggleAttribute('data-scenery',!!scenic.value||key==='helm')
   fly.textContent=flyover||key==='island'?'Run flyover':foot?'Run drill':scenic.value?'Animate scenery':'Run sea trial'
   gun.hidden=swap.hidden=!['rifle','burst','reload'].includes(key)
   load.hidden=key!=='reload'
@@ -387,6 +400,15 @@ function view(replay=false){
     m.me=landing.seats[0]
     Object.assign(m.me,{x:landing.x,y:landing.y,z:0,yaw:landing.yaw,pitch:0})
   }
+  if(vehicleViews.includes(key)){
+    const seat=['driver','breech','cyclic'].includes(key)
+    const type=['driver','suspension'].includes(key)?'jeep':['bogies','breech'].includes(key)?'tank':key==='vortices'?'jet':'gunship'
+    demo=staged(type,{x:seat?x:tx,y:seat?y:ty,z:seat?z-2:type==='gunship'?3.41:0,
+      yaw:m.me.yaw,pitch:seat?m.me.pitch:0,roll:0,speed:0,travel:0,strafe:0,climb:0})
+    m.vehicles.push(demo)
+    if(seat)m.me=demo.seats[0]
+    if(key==='breech')Object.assign(m.me,{firedWeapon:'Cannon',fired:.42,next:4.42})
+  }
   if(['cannon','hmg','cockpit','door'].includes(key)){
     const type=key==='cockpit'?'gunship':key==='door'?'lift':'tank'
     const v=staged(type,{x,y,z:z-2,yaw:m.me.yaw+.343,speed:type==='tank'?9:33,roll:.192,climb:5.3})
@@ -401,13 +423,40 @@ function view(replay=false){
   }
   for(const link of document.links)link.toggleAttribute('aria-current',link.hash==='#'+key)
   if(replay===true){draw(1,0);return}
+  if(key==='vortices')for(let j=0;j<20;j++)draw(.061,j*.061)
   if(key==='tracks')for(let j=0;j<14;j++)draw(1/6,j/6)
-  draw(1,key==='squad'?.05:key==='tracks'||key==='damage'?2.31:key==='breach'?3.75:.74)
+  draw(1,key==='squad'?.05:key==='tracks'||key==='damage'||key==='breech'?2.31:key==='breach'?3.75:key==='vortices'?1.22:.74)
+}
+function ride(key,t){
+  const v=demo,a=v.seats[0],u=Math.sin(t*2.51),c=Math.cos(t*2.51)
+  if(key==='vortices'){
+    const b=(t-1.22)*.354,s=Math.sin(b),f=Math.cos(b)
+    const x=70+254*(1-f),y=-368+254*s
+    Object.assign(v,{x,y,z:214-ground(x,y),yaw:b,pitch:0,roll:.554+.28*u,speed:90+4.5*c,throttle:1})
+    const eye={x:x-16*s-11*f,y:y-16*f+11*s}
+    Object.assign(m.me,eye,{z:218-ground(eye.x,eye.y),yaw:bearing(eye,v)+.067,pitch:-.22})
+  }else if(key==='rotor'){
+    Object.assign(v,{z:3.9+.97*u,yaw:.25*t,roll:.082*c,pitch:-.049})
+  }else if(key==='cyclic'){
+    a.input={roll:u,pitch:c,f:u,fire:c>.82}
+    v.roll=.18*u;v.climb=u*9;v.speed=23+c*9
+  }else if(key==='driver'){
+    const x=-348+15.7*t,y=-201-4.51*t+u*.52,yaw=1.846-.073*c
+    Object.assign(v,{x,y,yaw,speed:16+4*u,travel:t*16})
+    Object.assign(a,{x,y,yaw,pitch:-.07,input:{r:.66*u}})
+  }else if(key==='bogies'||key==='suspension'){
+    const x=-359+4.2*t,y=-198-t*1.25+u*.66
+    Object.assign(v,{x,y,yaw:1.85-.266*c,travel:t*4.36,speed:4.36})
+    a.yaw=v.yaw;a.input={r:.78*u}
+    const eye={x:x+.21,y:y-7.42}
+    Object.assign(m.me,eye,{z:ground(x,y)+.35-ground(eye.x,eye.y),yaw:bearing(eye,v),pitch:-.07})
+  }
 }
 function draw(dt=1,time=.74){
   renderer.info.reset()
   const key=location.hash.slice(1)
   m.t=(skies[key]||0)+time
+  if(vehicleViews.includes(key))ride(key,time)
   if(key==='tumble'&&time>=.3&&!m.fx.bodies.has(demo))m.fx.fall(demo,.3,{x:356,y:-396})
   if(key==='damage'){
     demo.hp=Math.max(0,76-time*27)

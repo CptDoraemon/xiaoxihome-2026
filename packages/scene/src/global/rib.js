@@ -1,10 +1,12 @@
 // Hull details live in the same moving frame as the crew and gun mounts.
+import {steer} from './jeep.js'
+import {flotation} from './flotation.js'
 const ink=0x14222b,rubber=0x29383c,iron=0x475e67,steel=0x8b9c9f,trim=0xd4ddcf,
   amber=0xffb143,mint=0x77f4ca,red=0xff512c,foam=0xd9faff,half=Math.PI/2,sides=[-1,1]
 
-function helm(p,v,color,near,driver){
+function helm(p,v,color,near,driver,turn){
   const {box,tube}=p
-  const turn=v.seats[0]?.input?.r||0,speed=Math.min(1,Math.abs(v.speed)/24)
+  const speed=Math.min(1,Math.abs(v.speed)/24)
   p.hull(0,-1.117,.868,1.12,.563,.608,color)
   box(0,-1.04,1.31,1.05,.27,.29,iron)
   if(!near)return
@@ -53,8 +55,8 @@ function helm(p,v,color,near,driver){
   })
   // Hub, spokes, indexed rim and a fore/aft throttle lever.
   tube(0,-1.47,1.182,.088,.088,.28,iron,0,1.18)
+  const angle=turn*.96
   p.joint(0,-1.579,1.224,0,-.58,0,()=>{
-    const angle=turn*1.16
     for(let i=0;i<16;i++){
       const a=i*Math.PI/8+angle
       box(.204*Math.sin(a),0,.204*Math.cos(a),.086,.034,.036,i?ink:amber,0,0,-a)
@@ -65,13 +67,37 @@ function helm(p,v,color,near,driver){
     }
     tube(0,0,0,.121,.121,.057,rubber,0,half)
     tube(0,-.033,0,.073,.073,.014,steel,0,half)
+    if(v.seats[0])for(const s of sides){
+      const grip=s*1.27+angle
+      const x=.204*Math.sin(grip),z=.204*Math.cos(grip)
+      p.oval(x,-.038,z,.136,.102,.147,ink,0,0,-grip)
+      for(let j=-1;j<=2;j++){
+        const a=grip+j*.119
+        p.box(.226*Math.sin(a),-.019,.226*Math.cos(a),.023,.082,.054,iron,0,0,-a)
+      }
+      p.oval(x*.782,-.019,z*.782,.064,.091,.067,rubber)
+    }
   })
+  if(v.seats[0])for(const s of sides){
+    const grip=s*1.27+angle,h=.204*Math.cos(grip)
+    const wx=.204*Math.sin(grip),wy=-1.579+Math.sin(.58)*h,wz=1.224+Math.cos(.58)*h
+    const ex=s*.286+wx*.18,ey=-1.942+h*.32,ez=1.16+h*.35
+    const sleeve=v.seats[0].team?0x557f98:0xbf9c6c
+    arm(p,s*.208,-2.15,1.408,ex,ey,ez,.164,sleeve)
+    arm(p,ex,ey,ez,wx,wy-.028,wz,.139,sleeve)
+  }
   box(.408,-1.492,1.027,.18,.292,.137,iron)
   p.joint(.408,-1.49,1.068,0,-v.speed*.022,0,()=>{
     box(0,0,.09,.04,.043,.185,steel)
     box(0,0,.191,.152,.07,.068,ink)
     box(0,0,.225,.108,.047,.008,red)
   })
+}
+
+function arm(p,x,y,z,u,v,h,w,color){
+  const dx=u-x,dy=v-y,dz=h-z
+  p.fabric((x+u)/2,(y+v)/2,(z+h)/2,w,w,Math.hypot(dx,dy,dz)+.058,color,
+    Math.atan2(dx,dy),-Math.atan2(Math.hypot(dx,dy),dz))
 }
 
 function outboard(p,x,turn,stripe,near){
@@ -97,10 +123,10 @@ function outboard(p,x,turn,stripe,near){
   })
 }
 
-export function rib(p,v,t,color,stripe,near,base,viewer){
+export function rib(p,v,t,color,stripe,near,base,viewer,reduced){
   const {box,tube,oval}=p
   const power=Math.min(1,Math.abs(v.speed)/24),direction=Math.sign(v.speed)
-  const turn=v.seats[0]?.input?.r||0
+  const turn=steer(v,t),impact=flotation(v,t,reduced).impact
   // Invert the existing tapered shell so its wide face supports the deck.
   p.armour(0,.19,.075,3.47,7.16,1.056,iron,0,0,Math.PI)
   box(0,-2.95,.046,2.69,.53,.99,iron)
@@ -141,13 +167,13 @@ export function rib(p,v,t,color,stripe,near,base,viewer){
         for(let i=0;i<13;i++){
           const u=(i*.618+t*(.88+power*.84))%1,spread=.56+.31*Math.sin(i*7.61)
           const x=s*(1.63+u*power*(1.03+spread)),y=direction*(2.31-u*6.9+Math.cos(i*5.3))
-          const h=3.38*u*(1-u)*spread*power
+          const h=(3.38+impact*4.2)*u*(1-u)*spread*power
           p.puff(x,y,h-base,.69+u*.51,.72*power*(1-u),.56+spread*.39,foam)
           if(i%2)box(x+s*.16,y,h*1.43-base,.043,.139,.039,foam,-s*.29,.3-u*.88)
         }
         if(direction>0)for(let i=0;i<5;i++){
           const u=(i*.2+t*1.94)%1
-          p.puff(s*(.59+.32*u),-3.85-u*2.26,.048+power*u*(1-u)-base,1.15+u,.77*power*(1-u),.8,foam)
+          p.puff(s*(.59+.32*u)+turn*u*.89,-3.85-u*2.26,.048+power*u*(1-u)-base,1.15+u,.77*power*(1-u),.8,foam)
         }
       }
     }
@@ -175,5 +201,5 @@ export function rib(p,v,t,color,stripe,near,base,viewer){
     }
     box(-.898,-2.582,1.922,.076,.213,.275,iron)
   }
-  p.joint(0,.14,.104,0,0,0,()=>helm(p,v,color,near,!!viewer&&viewer===v.seats[0]))
+  p.joint(0,.14,.104,0,0,0,()=>helm(p,v,color,near,!!viewer&&viewer===v.seats[0],turn))
 }

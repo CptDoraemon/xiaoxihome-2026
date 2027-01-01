@@ -19,6 +19,9 @@ import {presentation} from './presentation.js'
 import {placed,prop} from './equipment.js'
 import {residue} from './residue.js'
 import {weather} from './weather.js'
+import {rearView} from './jeep.js'
+import {airstream} from './airstream.js'
+import {flotation} from './flotation.js'
 
 const steel=0x667e84,white=0xfff9dd,gold=0xffbd41
 function boatArm(p){
@@ -50,19 +53,21 @@ export function world({T,renderer,reduced,antialias,touch},range){
   const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea,day)
   geo.fixed(range?range.build:island)
   const marks=range?null:residue(T,scene,sea.tile)
+  const vapor=airstream(T,scene,sea.tile)
   const sky=range?null:weather(T,scene,sun,ambient,sea.climate)
-  const parts=geo.batch(scene,{box:8960,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64},true)
+  const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches)
   const instruments=cockpit(T,camera,geo)
   const station=stationModel(T,camera,geo,reduced?.matches)
+  const mirrors=rearView(T,renderer,scene,camera,station.root)
   const lens=zoomLens(reduced?.matches)
   let zoom=0
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
   function visible(o,r){
     sphere.center.set(o.x,altitude(o)+1,-o.y);sphere.radius=r
-    return frustum.intersectsSphere(sphere)
+    return frustum.intersectsSphere(sphere)||mirrors.includes(sphere)
   }
   function draw(m,chase,held,dt=1){
     const me=m.me,v=me.v,t=m.t
@@ -87,7 +92,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
     }else if(v?.air&&!me.seat&&third){
       camera.translateZ(21)
       camera.translateY(5.2)
-      camera.rotateX(-.15)
+      camera.rotateX(-.15+.095*zoom)
       camera.position.y=Math.max(.85,camera.position.y)
     }else if(v&&chase&&handheld(me)){
       // Move a passenger above the crew, then lower to the seat as the
@@ -111,8 +116,12 @@ export function world({T,renderer,reduced,antialias,touch},range){
     }else if(v?.type==='boat'&&!me.seat){
       // Look over a full crew from the raised helm. Keep all firing seats
       // on their original optical axes, including during zoom transitions.
-      camera.position.y+=.38
-      camera.rotation.x-=.186*(1-zoom)
+      const motion=flotation(v,t,reduced?.matches)
+      camera.position.x-=.282*Math.sin(v.yaw)
+      camera.position.z+=.282*Math.cos(v.yaw)
+      camera.position.y+=.364+motion.heave-2.29*motion.pitch
+      camera.rotation.x+=motion.pitch-.264*(1-zoom)
+      camera.rotation.z-=motion.bank*.61
     }
     if(!reduced?.matches&&m.fx){
       const force=m.fx.shake({x:me.x,y:me.y,z:eye(me)},t)*(1-.8*zoom)
@@ -122,6 +131,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
     }
     camera.position.y=Math.max(camera.position.y,ground(camera.position.x,-camera.position.z)+.36)
     camera.updateMatrixWorld()
+    mirrors.prepare(me,third,t)
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky?.update(camera,t,reduced?.matches)
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
@@ -129,6 +139,7 @@ export function world({T,renderer,reduced,antialias,touch},range){
     geo.begin()
     if(!range)geo.breakables(parts,m,reduced?.matches)
     marks?.update(m)
+    vapor.update(m,camera,reduced?.matches)
     m.range?.draw(parts,m)
     if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
     if(!range)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
@@ -239,11 +250,13 @@ export function world({T,renderer,reduced,antialias,touch},range){
     trails(parts,m,geo.muzzles,camera.position)
     geo.end()
     day?.render(camera,m)
+    mirrors.render()
     if(output)output.draw(scene,camera)
     else renderer.render(scene,camera)
     return view
   }
   return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
-    sky?.dispose();marks?.dispose();output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
+    mirrors.dispose();vapor.dispose();sky?.dispose();marks?.dispose()
+    output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}
 }

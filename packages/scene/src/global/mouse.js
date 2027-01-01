@@ -1,11 +1,11 @@
 // A mouse pointer only goes down on the first button and up on the last.
 // Mouse events give us every edge, including a tap while holding aim.
-export function mouseButtons(screen,on,active,secondary){
+export function mouseButtons(screen,on,active){
   const state={fire:false,tap:false,zoom:false}
   on(screen,'mousedown',e=>{
     if(!active())return
     if(e.button===0)state.fire=state.tap=true
-    if(e.button===2)state.zoom=secondary()
+    if(e.button===2)state.zoom=true
   })
   on(screen.ownerDocument,'mouseup',e=>{
     if(e.button===0)state.fire=false

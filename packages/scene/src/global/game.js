@@ -4,9 +4,10 @@ import css from './game.css?raw'
 import {mapSelect} from './map-select.js'
 import {carrier,rules,kit,classes,clamp,nearest} from './config.js'
 import {available,spawn,kill} from './rules.js'
-import {flightInput,exitVehicle,deployChute} from './flight.js'
+import {exitVehicle,deployChute} from './flight.js'
+import {gameKeys,chooseWeapon,playerInput} from './controls.js'
 import {start,step,deployments} from './simulation.js'
-import {board,canBoard,guns,selectMount,secondaryAction} from './vehicles.js'
+import {board,canBoard,guns} from './vehicles.js'
 import {reload} from './combat.js'
 import {chart,hud,side} from './hud.js'
 import {world} from './world.js'
@@ -14,8 +15,8 @@ import {altitude} from './elevation.js'
 import {mouseLook,mouseButtons} from './mouse.js'
 import {preferences} from './preferences.js'
 
-const help='WASD Move / drive · Mouse Aim · LMB Fire / use · Hold RMB Aim / zoom · 1–7 Gear / vehicle weapons · R Reload · Shift Sprint · Space Jump · Ctrl Crouch · Z Prone · E Enter / exit · F1–F6 Seat · C Camera · X Flares / C4 · Q Spot · M Map · Tab Scores · Esc Pause'
-const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · Space Fire · X Flares · C View · E Bail out · Space Open parachute · WASD Steer'
+const help='WASD Move / drive · Mouse Aim · LMB Fire / use · Hold RMB Aim / zoom · 1–7 Gear / weapons · R Reload · Shift Sprint · Space Jump / vehicle fire · Ctrl Crouch · Z Prone · E Enter / exit · F1–F6 Seat · C Camera · X Flares / C4 · Q Spot · M Map · Tab Scores · Esc Pause'
+const flightHelp='W / S Throttle (jet) or climb / descend (helicopter) · A / D Yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · 1–5 Weapons · LMB / Space Fire · Hold RMB Zoom · X Flares · C View · E Bail out · Space Open parachute · WASD Steer'
 export function openGame(api){
   const {shadow,T,quit}=api
   const life=new AbortController()
@@ -24,7 +25,7 @@ export function openGame(api){
     ${mapSelect()}
     <div id="screen" tabindex="0"></div><canvas id="hud"></canvas>
     <div id="mouseHint" role="status" hidden></div>
-    <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyB" hidden>Station</button><button data-key="KeyE">Enter / exit</button><button data-key="KeyR">Reload</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
+    <div id="touch" hidden><button data-key="KeyM">Map</button><button data-key="KeyB" hidden>Station</button><button data-key="KeyE">Enter / exit</button><button data-key="seat" hidden>Seat</button><button data-key="KeyC" hidden>View</button><button data-key="KeyR">Reload</button><button data-key="switch">Switch</button><button data-key="aim">Aim</button><button data-key="shoot">Fire</button></div>
     <button id="pause" hidden>Ⅱ</button>
     <section id="menu" hidden>
       <header><h2>GLOBAL ACTION <span>CONQUEST　/　01</span></h2><div class="row"><select aria-label="Difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option></select><button id="deployMaps">Maps</button><button id="quit">Desktop</button></div></header>
@@ -60,7 +61,7 @@ export function openGame(api){
   const prefs=preferences($,api.renderer,api.antialias,touch)
   let team=0,role=0,aa=false,level=1,base=carrier,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
   let third=true,big=false,give=0,drag=false,stick=null,dx=0,dy=0,audio
-  let breath=0
+  let breath=0,autoDeploy=false
   let training,selection
   const keys=new Set()
   let bank=0,tilt=0
@@ -73,13 +74,18 @@ export function openGame(api){
     if(mode!=='play')return false
     enableAudio()
     screen.focus({preventScroll:true})
-    return mouse.press()&&!m.me.drop
-  },()=>secondaryAction(m.me))
+    return mouse.press()&&!m.me.drop&&m.me.hp>0
+  })
   const touchBar=$('#touch')
   let touchFire=null,touchFlare=false
+  function releaseWeapons(){
+    keys.delete('Space')
+    controls.fire=controls.tap=controls.zoom=touchFlare=false
+    touchFire=null;bank=tilt=0
+  }
   function clear(){
-    touchFlare=false
-    keys.clear();controls.fire=controls.tap=controls.zoom=big=drag=false;touchFire=null;stick=null;dx=dy=bank=tilt=0
+    releaseWeapons()
+    keys.clear();big=drag=false;stick=null;dx=dy=0
     audio?.silence()
     if(m?.fx)m.fx.sounds.length=0
     mouse.release()
@@ -99,7 +105,7 @@ export function openGame(api){
     if(!touch)mouse.request()
   }
   function maps(){
-    mode='maps';clear()
+    mode='maps';autoDeploy=false;clear()
     arena?.dispose();arena=null
     m=training=selection=null
     $('#setup').replaceChildren()
@@ -126,9 +132,9 @@ export function openGame(api){
     },maps)
   }
   function refill(){
-    touchFlare=false
-    keys.clear();controls.fire=controls.tap=controls.zoom=big=false
-    bank=tilt=dx=dy=0;stick=drag=touchFire=null
+    releaseWeapons()
+    keys.clear();big=false
+    dx=dy=0;stick=drag=null
     audio?.silence();arena?.resetZoom()
     practice(selection)
   }
@@ -175,7 +181,7 @@ export function openGame(api){
     buttons('#aa',Number(aa),i=>aa=!!i)
     $('#kit').textContent=kit(team,role,aa).map((w,i)=>w?(i+1)+' '+w.name.replaceAll(' ',' '):'').filter(Boolean).join('　')
     const options=available(m,team)
-    if(!options.includes(base))base=options[0]
+    if(!options.includes(base)){autoDeploy=false;base=options[0]}
     const rideMenu=$('#ride')
     rideMenu.hidden=dead
     if(rideMenu.dataset.team!==String(team)){
@@ -193,17 +199,25 @@ export function openGame(api){
     const wait=dead?Math.max(0,Math.ceil(m.me.dead-m.t)):Math.ceil(remaining)
     const ride=choice?.id
     $('#menu footer span').textContent=['jet','gunship','lift'].includes(ride)?flightHelp:help
-    $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · Space fire':
+    $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · LMB / Space fire · RMB zoom':
       ['lift','gunship'].includes(ride)?'W / S climb / descend · ↑ Forward · ↓ Reverse · ← / → Strafe':
       choice?.seat===0?'WASD to drive · E to exit':
-      ride==='gunner'?'Cover the advance · LMB to fire':
+      ride==='gunner'?'Cover the advance · LMB / Space to fire':
       choice?.type?'Your seat is reserved · E to exit':
       team?(m.flags[2].owner===1?'Hold the airfield. Defend the island.':'Capture C to launch aircraft.'):'Land on the island. Capture the flags.'
-    $('#deploy').disabled=!base||dead&&wait>0
-    $('#deploy').textContent=!base?'Awaiting spawn point':dead?(wait?'Respawn in '+wait+'s':'Redeploy'):'Deploy　/　'+wait+'s'
+    const button=$('#deploy')
+    button.disabled=!base
+    if(dead&&wait&&base){
+      button.setAttribute('aria-pressed',String(autoDeploy))
+      button.textContent=(autoDeploy?'Cancel Auto Deploy':'Auto Deploy')+'　/　'+wait+'s'
+      $('#brief').textContent=autoDeploy?'Deploying at '+base.id+' '+base.name+' when ready':'Respawn countdown · Click to deploy when ready'
+    }else{
+      button.removeAttribute('aria-pressed')
+      button.textContent=!base?'Awaiting spawn point':dead?'Redeploy':'Deploy　/　'+wait+'s'
+    }
   }
   function reset(){
-    clear();mode='menu';remaining=rules.deploy;acc=0
+    clear();mode='menu';autoDeploy=false;remaining=rules.deploy;acc=0
     m=start(team,role,aa,level)
     base=available(m,team)[0]
     $('main').classList.remove('live');menu()
@@ -214,7 +228,7 @@ export function openGame(api){
     if(hit&&available(m,team).includes(hit.p)){base=hit.p;menu()}
   }
   function deploy(manual){
-    if(!base)return
+    if(!base||!['menu','dead'].includes(mode))return
     if(mode==='menu'){
       level=$('#menu select').selectedIndex
       m=start(team,role,aa,level,base,Math.random,$('#ride').value)
@@ -231,14 +245,23 @@ export function openGame(api){
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
-    mode='play';give=breath=0
+    mode='play';give=breath=0;autoDeploy=false
+    if(import.meta.env.DEV)api.reviewDeployment?.(m)
     $('#menu').hidden=true;$('main').classList.add('live')
     screen.hidden=$('#hud').hidden=false
     $('#pause').hidden=$('#touch').hidden=!touch
     if(manual)request()
-    else if(!touch)mouse.prompt()
+    else{
+      screen.focus({preventScroll:true})
+      if(!touch)mouse.prompt()
+    }
   }
-  $('#deploy').onclick=()=>deploy(true)
+  $('#deploy').onclick=()=>{
+    if(mode==='dead'&&m.me.dead>m.t){
+      autoDeploy=!autoDeploy
+      menu()
+    }else deploy(true)
+  }
   $('#restart').onclick=reset
   $('#quit').onclick=$('#exit').onclick=$('#back').onclick=quit
   function pause(){
@@ -281,59 +304,51 @@ export function openGame(api){
     if(k==='Escape'){if(mode==='pause')resume();else pause();return}
     if(mode!=='play')return
     if(k==='KeyL'){mouse.request(true);return}
-    if(k==='KeyV'&&mouse.free(true)){controls.fire=controls.tap=controls.zoom=false;return}
+    if(k==='KeyV'&&mouse.free(true)){releaseWeapons();return}
     if(training&&k==='KeyB'){stations();return}
     if(training&&k==='KeyT'){refill();return}
     if(!audio)enableAudio()
     keys.add(k)
     if(k==='Tab')boardView(false)
     if(k==='KeyM')big=!big
+    if(!a.hp)return
     if(k==='KeyC'&&(a.v||a.drop))third=!third
-    if(a.drop&&a.hp){
+    if(a.drop){
       if(k==='Space')deployChute(a)
       keys.delete('Space')
       return
     }
-    if(k.startsWith('Digit')&&(a.v?.air||guns(a))){
-      selectMount(a,Number(k[5])-1)
-      return
-    }
-    if(a.v?.air&&k==='Space')controls.tap=true
+    if(k.startsWith('Digit'))return chooseWeapon(a,Number(k[5])-1)
+    if(a.v&&k==='Space')controls.tap=true
     if(k==='KeyZ'&&!a.v)a.prone=!a.prone
     if(k==='KeyR')reload(m,a)
-    if(k==='KeyE'&&a.hp){
+    if(k==='KeyE'){
       if(a.v){
         exitVehicle(a)
         if(a.drop)third=true
-        keys.delete('Space')
-        controls.fire=controls.tap=false;bank=tilt=0
+        releaseWeapons()
       }
       else{
         const v=nearest(a,m.vehicles,v=>!v.targetDrone&&canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4,12)
-        if(v)board(a,v,v.seats.includes(null)?v.seats.indexOf(null):0)
+        if(v&&board(a,v,v.seats.includes(null)?v.seats.indexOf(null):0))releaseWeapons()
       }
-      controls.zoom=false
     }
-    if(/^F[1-6]$/.test(k)&&a.v){board(a,a.v,Number(k[1])-1);controls.zoom=false;bank=tilt=0}
+    if(a.v&&(k==='seat'||/^F[1-6]$/.test(k))){
+      const seat=k==='seat'?(a.seat+1)%a.v.seats.length:Number(k[1])-1
+      if(board(a,a.v,seat))releaseWeapons()
+    }
     if(k==='switch'){
-      if(guns(a)?.length){selectMount(a,(a.mount+1)%guns(a).length);return}
-      if(a.v){board(a,a.v,(a.seat+1)%a.v.seats.length);return}
+      const mounts=guns(a)
+      if(mounts)return mounts.length&&chooseWeapon(a,(a.mount+1)%mounts.length)
       let i=a.slot
       do i=(i+1)%7;while(!a.ammo[i])
-      k='Digit'+(i+1)
-    }
-    if(k.startsWith('Digit')&&a.ammo[Number(k[5])-1]){
-      a.slot=Number(k[5])-1;a.reload=0;a.tracking=null
+      chooseWeapon(a,i)
     }
   }
-  on(window,'keydown',e=>{
-    if(mode==='play'&&/^(Key|Digit|Arrow|Tab|Space|Control|Shift|F[1-6]$)/.test(e.code))e.preventDefault()
-    if(!e.repeat)key(e.code)
-  })
-  on(window,'keyup',e=>{
-    keys.delete(e.code)
-    if(e.code==='KeyV')mouse.free(false)
-    if(e.code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}
+  gameKeys(window,life.signal,()=>mode==='play',key,code=>{
+    keys.delete(code)
+    if(code==='KeyV')mouse.free(false)
+    if(code==='Tab'&&mode!=='result'){$('#board').hidden=true;if(training)big=false}
   })
   on(window,'blur',pause)
   on(document,'visibilitychange',()=>{if(document.hidden)pause()})
@@ -366,13 +381,10 @@ export function openGame(api){
     }
   })
   on(touchBar,'pointerdown',e=>{
-    if(mode!=='play')return
+    if(mode!=='play'||!m.me.hp)return
     if(!audio)enableAudio()
     const k=e.target.dataset.key
-    if(touchBar.classList.contains('pilot')){
-      if(k==='aim'){key('KeyC');return}
-      if(k==='KeyR'){touchFlare=true;return}
-    }
+    if(touchBar.classList.contains('pilot')&&k==='KeyR'){touchFlare=true;return}
     if(k==='shoot'&&m.me.drop)deployChute(m.me)
     else if(k==='shoot'){touchFire=e.pointerId;controls.tap=controls.fire=true}
     else if(k==='aim')controls.zoom=!controls.zoom
@@ -393,16 +405,23 @@ export function openGame(api){
       if(remaining<=0)deploy(false)
       return
     }
-    const a=m.me,held=k=>Number(keys.has(k))
-    const {zoom,fire,tap}=controls
-    const input={f:dy+held('KeyW')-held('KeyS'),r:dx+held('KeyD')-held('KeyA'),run:held('ShiftLeft')||held('ShiftRight'),crouch:held('ControlLeft')||held('ControlRight'),
-      jump:held('Space'),fire:a.slot===1&&!guns(a)?tap:fire||tap,spot:held('KeyQ'),flare:held('KeyX'),trigger:held('KeyX'),zoom}
+    const a=m.me,down=!!a.down
+    const input=playerInput(a,keys,controls,dx,dy,bank,tilt)
+    const {zoom}=input
     const air=a.v?.air
     if(touch){
       const pilot=!!air&&!a.seat
-      if(touchBar.classList.contains('pilot')!==pilot){
+      const station=a.v?a.v.type+a.seat:a.drop?'drop':'foot'
+      if(touchBar.dataset.station!==station){
+        touchBar.dataset.station=station
         touchBar.classList.toggle('pilot',pilot)
-        touchBar.querySelector('[data-key="aim"]').textContent=pilot?'View':'Aim'
+        const slots=guns(a)
+        touchBar.querySelector('[data-key="seat"]').hidden=!(a.v?.seats.length>1)
+        touchBar.querySelector('[data-key="KeyC"]').hidden=!a.v&&!a.drop
+        touchBar.querySelector('[data-key="switch"]').hidden=slots?.length<2||!!a.drop
+        touchBar.querySelector('[data-key="shoot"]').hidden=slots?.length===0
+        touchBar.querySelector('[data-key="aim"]').textContent=a.v?'Zoom':'Aim'
+        touchBar.querySelector('[data-key="KeyR"]').hidden=!!slots&&!pilot
         touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':'Reload'
         touchBar.querySelector('[data-key="KeyE"]').textContent=pilot?'Bail out':'Enter / exit'
       }
@@ -410,13 +429,7 @@ export function openGame(api){
       const action=$('#touch [data-key="shoot"]'),caption=a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
     }
-    if(air){
-      const axes=flightInput(keys,dx,dy)
-      if(!a.seat)Object.assign(input,axes,{roll:axes.roll||bank,pitch:axes.pitch||tilt})
-      input.fire=axes.fire||fire||tap
-      input.jump=input.zoom=false
-    }
-    if(a.down&&input.jump){give+=dt;if(give>1.2)kill(m,a,a.killer)}else give=0
+    if(a.down&&keys.has('Space')){give+=dt;if(give>1.2)kill(m,a,a.killer)}else give=0
     const shot=a.fired
     // Integrate scope drift as a difference so the result is frame-rate independent.
     if(!api.reduced?.matches&&zoom&&!a.v&&a.role===3&&!a.slot){
@@ -431,8 +444,9 @@ export function openGame(api){
       else step(m,tickSeconds,input)
       if(m.range?.reset){refill();return}
       acc-=tickSeconds;controls.tap=touchFlare=false
-      if((!fire&&!(air&&held('Space')))||(a.slot===1&&!guns(a)))input.fire=false
+      input.fire=input.sustain
     }
+    if(down!==!!a.down){releaseWeapons();give=0}
     if(a.fired!==shot){
       if(!api.reduced?.matches&&!a.v&&a.ammo[a.slot].gun)
         a.pitch=Math.min(1.38,a.pitch+(a.prone&&a.role===2?.0015:zoom?.0025:.004))
@@ -443,8 +457,10 @@ export function openGame(api){
       mode='result';remaining=rules.result;clear();$('#menu').hidden=true;boardView(true);return
     }
     if(a.dead){
-      if(mode!=='dead'){mode='dead';clear();menu()}
-      if(elapsed>.2){elapsed=0;menu()}
+      if(mode!=='dead'){mode='dead';autoDeploy=false;clear();menu()}
+      if(autoDeploy&&!available(m,team).includes(base)){autoDeploy=false;menu()}
+      else if(autoDeploy&&m.t>=a.dead)deploy(false)
+      else if(elapsed>.2){elapsed=0;menu()}
       return
     }
     const view=arena.draw(m,third,zoom,dt)

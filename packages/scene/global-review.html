@@ -14,7 +14,41 @@ document.body.prepend(renderer.domElement)
 const resize=()=>renderer.setSize(innerWidth,innerHeight)
 resize();addEventListener('resize',resize)
 const params=new URLSearchParams(location.search)
-const session=computer(document.querySelector('#overlay'),{T,studio,renderer,touch:params.has('touch'),reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
+// Local death / redeploy fixture. Leave the page tall enough to catch scroll leaks.
+let match,held=false,repeats=0,leaks=0,deployments=0
+function reviewDeployment(m){match=m;deployments++}
+if(params.has('casualty')){
+  const {hurt}=await import('./src/global/rules.js')
+  document.body.style.height='300vh'
+  const button=document.createElement('button')
+  button.style='position:fixed;bottom:0;right:0'
+  button.textContent='Down player'
+  document.body.append(button)
+  button.onclick=()=>{
+    if(!match?.me.hp)return
+    const a=match.me
+    a.inv=0
+    hurt(match,a,match.units.find(b=>a.team!==b.team),200)
+    button.blur()
+    held=true
+  }
+  const key=(type,repeat=false)=>{
+    const ev=new KeyboardEvent(type,{code:'Space',key:' ',repeat,bubbles:true,cancelable:true,composed:true})
+    if((document.activeElement||document.body).dispatchEvent(ev))leaks++
+  }
+  let started=0
+  setInterval(()=>{
+    if(held){
+      if(!started)started=match.t
+      key('keydown',repeats++>0)
+      if(match.t-started>2){
+        key('keyup');held=false;started=repeats=0
+      }
+    }
+    monitor.value='Deployments '+deployments+' · Space leaks '+leaks+' · Scroll '+scrollY
+  },60)
+}
+const session=computer(document.querySelector('#overlay'),{T,studio,renderer,reviewDeployment:params.has('casualty')?reviewDeployment:null,touch:params.has('touch'),reduced:matchMedia('(prefers-reduced-motion:reduce)'),suspend(){},leave(){location.reload()}})
 const monitor=document.querySelector('output')
 const metrics=params.has('metrics')
 let last=performance.now(),time=last,frames=0

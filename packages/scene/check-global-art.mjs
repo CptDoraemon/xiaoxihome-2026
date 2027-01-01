@@ -14,11 +14,77 @@ import {start,step,deployments} from './src/global/simulation.js'
 import {exitVehicle,deployChute,descend} from './src/global/flight.js'
 import {board,drive,selectMount} from './src/global/vehicles.js'
 import {stationDisplay} from './src/global/station-displays.js'
+import {steer,rearView} from './src/global/jeep.js'
+import {airstream,jetPower} from './src/global/airstream.js'
+import {flotation,swell} from './src/global/flotation.js'
+import {cannonCycle,rail,wheelOffset} from './src/global/running-gear.js'
 import {act,reticlePoint,eye} from './src/global/combat.js'
 
 if(!process.argv[2])throw Error('Pass the local path to three.module.js r160 as an .mjs file')
 const T=await import(pathToFileURL(process.argv[2]).href)
+{
+  const v={x:174,y:242,yaw:.81,speed:0},driver={fired:6,firedWeapon:'Cannon'}
+  for(const x of [-1.4,1.4]){
+    const offset=rail(v,x,.089,-.04)
+    for(let i=-6;i<=6;i++){
+      const y=i*.5
+      assert(Math.abs(offset(y)-wheelOffset(v,x,y,.089,-.04))<1e-6)
+      assert(Math.abs(offset(y+.25)-(offset(y)+offset(y+.5))*.5)<1e-6)
+    }
+  }
+  assert.equal(cannonCycle(driver,6).kick,1)
+  assert.equal(cannonCycle(driver,6.9).kick,0)
+  assert.equal(cannonCycle(driver,6.9).open,1)
+  assert(cannonCycle(driver,8).shell&&cannonCycle(driver,8).feed===1)
+  assert.equal(cannonCycle(driver,8.76).push,1)
+  assert.equal(cannonCycle(driver,10).open,0)
+  assert.equal(cannonCycle({...driver,firedWeapon:'Coax'},6).kick,0)
+  const jet={...v,type:'jet',hp:100,z:220,pitch:0,roll:.46,yaw:0,throttle:1}
+  assert.equal(jetPower(jet),0)
+  jet.speed=95
+  assert.equal(jetPower(jet),1)
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(),trails=airstream(T,scene,null)
+  const mesh=scene.getObjectByName('air trails')
+  function tick(t,reduced=false){trails.update({t,vehicles:[jet]},camera,reduced)}
+  for(let i=0;i<240;i++){jet.y+=95/60;tick(i/60)}
+  assert(mesh.visible&&mesh.geometry.drawRange.count>0)
+  assert(mesh.geometry.attributes.position.array.every(Number.isFinite))
+  jet.y+=200;tick(4)
+  assert(!mesh.visible)
+  for(let i=1;i<=12;i++){jet.y+=95/60;tick(4+i/60)}
+  assert(mesh.visible)
+  tick(4.3,true);assert(!mesh.visible)
+  tick(4.4);assert(!mesh.visible)
+  trails.dispose()
+  const root=new T.Group(),a={v:{...v,type:'jeep'},seat:0}
+  let calls=0,target=null
+  const rear=rearView(T,{getRenderTarget:()=>target,setRenderTarget:x=>target=x,
+    render(){assert(target&&!camera.visible);calls++}},scene,camera,root)
+  rear.prepare(a,true,0);rear.render()
+  assert.equal(root.children.length,0)
+  for(let i=0;i<60;i++){rear.prepare(a,false,i/60);rear.render()}
+  assert.equal(calls,12);assert(!target&&camera.visible)
+  a.seat=1;rear.prepare(a,false,1);rear.render()
+  assert.equal(calls,12);assert(root.children.every(o=>!o.visible))
+  rear.dispose();assert(!root.children.length)
+}
 for(const hz of [30,60,144]){
+  const input={r:0},boat={x:-933,y:919,seats:[{input}],yaw:.4,speed:22}
+  assert.equal(steer(boat,0),0)
+  input.r=1
+  let low=1,high=-1
+  for(let i=0;i<hz*3;i++){
+    boat.y+=boat.speed/hz
+    const q=flotation(boat,i/hz)
+    assert.equal(flotation(boat,i/hz),q)
+    assert(Math.abs(q.pitch)<.2&&Math.abs(q.bank)<.25&&Math.abs(q.heave)<.4)
+    low=Math.min(low,q.heave);high=Math.max(high,q.heave)
+  }
+  assert(high-low>.02&&steer(boat,3)>.99)
+  assert.equal(flotation(boat,3,true).heave,0)
+  boat.x=8192;boat.speed=0
+  assert.equal(swell(boat.x,boat.y,3),0)
+  assert.equal(flotation(boat,3).heave,0)
   const controls={pitch:1,roll:-1,r:1},jet={seats:[{input:controls}]}
   const servo=deflection(jet,0)
   for(let i=1;i<=hz;i++)deflection(jet,i/hz)
@@ -60,6 +126,12 @@ const renderer={
   renderLists:{dispose(){cleared++}},
   render(scene,camera){
     assert.ok(camera.projectionMatrix.elements.every(Number.isFinite))
+    if(camera.name==='jeep mirrors'){
+      assert(target?.isWebGLRenderTarget&&target.width===420&&target.height===120)
+      assert(!arena.camera.visible,'Cabin must be hidden while sampling the rear view')
+      track(target);mirrorPasses++
+      return
+    }
     if(camera.isOrthographicCamera){
       if(!target){
         assert.ok(multisample)
@@ -158,12 +230,13 @@ const renderer={
 let randomCalls=0,inCockpit=false,inStation=false,firing=false,trackBarrel=false
 const rng=()=>{randomCalls++;return .45}
 const staticChecked=new Set()
+let mirrorPasses=0
 let arena=world({T,renderer})
 // Exercise the instrument pass at both aspect ratios without a WebGL context.
 const gauge=new Proxy({},{
   get(obj,key){
     if(key==='fillText')return (label,x,y)=>{assert.ok(Number.isFinite(x+y));captions.push(label)}
-    if(key==='createRadialGradient')return ()=>({addColorStop(){}})
+    if(key==='createRadialGradient'||key==='createLinearGradient')return ()=>({addColorStop(){}})
     return (...args)=>assert.ok(args.every(n=>typeof n!=='number'||Number.isFinite(n)),String(key))
   }
 })
@@ -179,7 +252,7 @@ function draw(m,third,zoom,held=zoom){
   const longScope=a.role===3&&(!a.slot||a.slot===5)||a.role===1&&a.slot===2
   armed=handheld&&!a.drop&&!a.down&&!(zoom&&longScope)&&!!a.ammo[a.slot]
   inCockpit=a.v?.type==='jet'&&!third
-  inStation=!third&&(['tank','gunship','lift'].includes(a.v?.type)||a.v?.type==='jeep'&&a.seat===1)
+  inStation=!third&&(['tank','gunship','lift'].includes(a.v?.type)||a.v?.type==='jeep'&&a.seat<2)
   const calls=randomCalls
   arena.draw(m,third,held)
   if(inStation){
@@ -488,6 +561,7 @@ for(const team of [0,1]){
 }
 arena.dispose()
 assert.equal(cleared,1)
+assert(mirrorPasses>0)
 // The normal game uses the host's canvas. Check the preference, unsupported
 // fallback, resize, restoration on failure and per-map buffer lifetime.
 assert.equal(presentation(T,{capabilities:{isWebGL2:false}}),null)
@@ -664,6 +738,19 @@ for(const [station] of training.stations){
   m.fx=feedback()
   for(let i=0;i<5;i++)training.step(m,1/60,{})
   for(const third of [true,false])draw(m,third,false)
+  if(m.me.v){
+    const v=m.me.v
+    for(let seat=0;seat<v.seats.length;seat++){
+      if(seat)assert(board(m.me,v,seat))
+      for(const third of [false,true]){
+        draw(m,third,false)
+        const fov=arena.camera.fov
+        draw(m,third,true)
+        assert(arena.camera.fov<fov,station+' seat '+seat+' zoom')
+        for(const [w,h] of [[1280,720],[390,844]])readHud(m,third,w,h)
+      }
+    }
+  }
   if(station==='aa'){
     draw(m,true,true)
     selectMount(m.me,1)
