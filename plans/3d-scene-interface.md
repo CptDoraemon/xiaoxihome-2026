@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Lemon Bay V5 refreshes the caldera, sea, chapel, gardens, paving and market with map-local rendering. The fountain uses the existing reduced-motion environment clock. No changes to the public scene API, shared game rules or multiplayer protocol.
+
 Global Action · Lemon Bay V4. The engine can opt into layered movement, covered blast checks and squad positions connected to street navigation. Only Lemon Bay supplies these new map options. No changes to the homepage, scene handle or multiplayer protocol.
 
 Global Action · Ammo packs replenish up to one magazine every 2 seconds and one equipment item every 4 seconds. Both grants respect capacity and run before the pack expires at 20 seconds. The shared simulation owns these rules. The host interface and multiplayer protocol are unchanged.

@@ -1,7 +1,11 @@
 import {X,roads,streets,summit} from './lemon-data.js'
 import {north,south,land,floor,parcels} from './lemon-layout.js'
-import {build,cupolas} from './lemon-village.js'
+import {build} from './lemon-village.js'
+import {cupolas} from './lemon-domes.js'
+import {spring} from './lemon-fountain.js'
 import {bays} from './lemon-shops.js'
+import {hangingGardens,pillars,pergolas} from './lemon-gardens.js'
+import {paving,inlays} from './lemon-stone.js'
 import {rooms} from './lemon-rooms.js'
 import {upper} from './lemon-upper.js'
 import {sunsetSea} from './sunset-sea.js'
@@ -18,30 +22,6 @@ export function ambience({x,y}){
   ]
 }
 
-function paving(T){
-  if(typeof document==='undefined')return
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=512
-  const c=canvas.getContext('2d')
-  c.fillStyle='#eae6de';c.fillRect(0,0,512,512)
-  for(let i=0;i<12;i++)for(let j=-1;j<=8;j++){
-    const x=j*64+(i%2)*32,y=i*512/12,v=182+Math.round(30*Math.sin(i*8+(j+8)%8))
-    c.fillStyle='rgb('+v+','+v+','+v+')'
-    c.beginPath();c.roundRect(x+1,y+1,62,40.6,[6,3,5,4]);c.fill()
-    c.lineWidth=1.85;c.strokeStyle='#64564844';c.stroke()
-    c.beginPath();c.moveTo(x+6,y+2.4);c.lineTo(x+56,y+2.4)
-    c.strokeStyle='#fff5db80';c.stroke()
-    for(let k=0;k<21;k++){
-      const q=i*89+((j+8)%8)*821+k*17
-      c.fillStyle=k%3?'#88785e25':'#fff3ec55'
-      c.fillRect(x+30+26*Math.sin(q*.9),y+20+16*Math.cos(q*1.54),1.5+k%3,1.3)
-    }
-  }
-  const map=new T.CanvasTexture(canvas)
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  map.anisotropy=4
-  return map
-}
 // A single terrain overlay follows the same road survey as vehicle steering.
 function roadPaint(T){
   if(typeof document==='undefined')return
@@ -74,12 +54,29 @@ function roadPaint(T){
       c.restore()
     }
   }
+  // Mineral stains and soft contact at the feet of the pergola and stalls.
+  for(let i=0;i<260;i++){
+    const x=Math.sin(i*4.81)*129,y=Math.cos(i*3.74)*73
+    const stain=c.createRadialGradient(x,y,0,x,y,1.8+i%5)
+    stain.addColorStop(0,i%2?'#a9876e3d':'#71869d36');stain.addColorStop(1,'#ab9a8300')
+    c.fillStyle=stain;c.fillRect(x-6,y-6,12,12)
+  }
+  function contact(x,y,w,d){
+    c.save();c.translate(x,y);c.scale(w,d)
+    const shadow=c.createRadialGradient(0,0,.13,0,0,1)
+    shadow.addColorStop(0,'#291e3599');shadow.addColorStop(.45,'#56365537')
+    shadow.addColorStop(1,'#5d496400')
+    c.fillStyle=shadow;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  for(const x of pillars)for(const y of pergolas)for(const s of [-1,1])contact(x,y+s*1.72,.86,.79)
+  for(const b of parcels)if(b.kind==='stall'||b.kind==='lemon'||b.kind==='stone'||b.kind==='crate')
+    contact(b.x-X,b.y,b.w*.7+.64,b.d*.7+.83)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
   return map
 }
-const tint=(x,y)=>y>75?0xa29ca7:0xe8d2bd
+const tint=(x,y)=>y>75?0xa29ca7:0xe5dacd
 function setup(T,scene,ambient,sun,reduced,context){
   scene.fog.color.setHex(0xffc7b4);scene.fog.density=.0032
   sun.color.setHex(0xffae79);sun.intensity=2.25
@@ -91,7 +88,16 @@ function setup(T,scene,ambient,sun,reduced,context){
     floor,land,boxes:parcels,tint,texture:paving,overlay:roadPaint})
   // Painted route signs use one texture atlas and one draw call.
   const disposeSigns=signs(T,group)
-  return {dispose(){disposeDomes();disposeLand();disposeSigns?.();scene.remove(group)}}
+  const disposeGardens=hangingGardens(T,group,context)
+  const disposeInlays=inlays(T,group,context)
+  const water=spring(T,group,context.sea)
+  return {
+    update:water.update,
+    dispose(){
+      disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
+      disposeSigns?.();water.dispose();scene.remove(group)
+    }
+  }
 }
 function signs(T,group){
   if(typeof document==='undefined')return

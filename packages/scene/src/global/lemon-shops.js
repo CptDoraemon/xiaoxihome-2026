@@ -71,30 +71,6 @@ export function storefronts(p,flowers,rand){
         const v=y+t*2.14
         flowers(p,edge+s*.28,v,z+3.67,rand,.94)
         box(edge+s*.212,v,z+3.596,.725,.66,.162,white)
-        const length=t===s?1.58:2.7
-        // A pair of stems return over the parapet into the pot.
-        for(const strand of sides){
-          let prev
-          for(let i=0;i<=24;i++){
-            const k=i/24,h=z+4.48-(1-k)*length
-            const u=edge+s*(.21+.21*k**6),d=v+strand*(.072+.18*k+.046*Math.sin(i*.72))
-            if(prev){
-              const dx=u-prev.u,dy=d-prev.d,dz=h-prev.h
-              tube((u+prev.u)/2,(d+prev.d)/2,(h+prev.h)/2,.041,.041,Math.hypot(dx,dy,dz)+.021,
-                0x465831,Math.atan2(dx,dy),-Math.atan2(Math.hypot(dx,dy),dz))
-            }
-            prev={u,d,h}
-          }
-        }
-        for(let j=0;j<52;j++){
-          const a=j*2.4,k=j/52
-          const u=edge+s*(.226+Math.sin(a)*.056+.21*k**6)
-          const h=z+4.52-(1-k)*length
-          const d=v+(j%2?1:-1)*(.077+.178*k+.046*Math.sin(k*17.28))+Math.cos(a)*.049
-          oval(u,d,h,.139,.199,.119,j%2?0x3d6c3c:0x659145,a,.61,a)
-          if(j%3)for(let i=0;i<3;i++)oval(u+s*.08,d+.046*Math.cos(i*2),h+.05*Math.sin(i*2),
-            .122,.133,.108,[0xcb2458,0xf45889,0xb52558][i],a,i,a)
-        }
       }
       p.detail=0
     }

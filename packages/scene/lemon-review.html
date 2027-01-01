@@ -5,14 +5,21 @@
 <title>Lemon Bay · Field review</title>
 <style>
 body{margin:0;background:#142639;color:white;font:13px system-ui}canvas{display:block}
-body[data-demo] nav{top:8px;bottom:auto;justify-content:flex-end}
-body[data-demo] nav a:not([aria-current]):not([href="#Arcade"]){display:none}
-a[data-demo]{background:#174e5d}a[data-demo][aria-current]{background:#ffdc91}
-nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
-@media(max-height:500px){nav{justify-content:start;overflow:auto;flex-wrap:nowrap;white-space:nowrap}a{font-size:12px}}
-a{background:#102035ea;padding:7px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
+nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center}
+#views{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:min(690px,94vw);max-height:68vh;overflow:auto;background:#102035f5;border-radius:8px;padding:5px}
+#views:not([hidden]){display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+button,a{font:inherit;background:#102035e6;padding:8px 11px;color:white;text-decoration:none;border:0;border-radius:5px;white-space:nowrap;cursor:pointer}
+a[data-demo]{background:#174e5d}a[aria-current],a:hover,button:hover{color:#142637;background:#ffd691}
+body[data-demo] nav{top:8px;bottom:auto}
+body[data-foot] nav{bottom:50px}
+body[data-demo] #views{top:calc(100% + 6px);bottom:auto}
 </style>
-<nav><a href="global-review.html">Play ↗</a></nav>
+<nav aria-label="Field review">
+  <a href="global-review.html">Play ↗</a>
+  <button id="choose" aria-controls="views" aria-expanded="false">Views</button>
+  <div id="views" hidden></div>
+  <button id="motion" aria-pressed="false">Animate</button>
+</nav>
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 import {create,step} from './src/global/lemon-bay.js'
@@ -36,6 +43,9 @@ document.body.insertBefore(overlay,document.querySelector('nav'))
 const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
 const facade={x:X-10.8,y:11.12,z:11.65,yaw:-1.955,pitch:.018,roll:0,fov:56}
 const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
+  {name:'Caldera',x:X+6.23,y:78.65,yaw:4.381,pitch:-.148},
+  {name:'Fountain',x:X-4.73,y:2.86,z:11.86,yaw:2.076,pitch:-.142,roll:0,fov:57},
+  {name:'Grove',x:X-84,y:-9.5,z:9.75,yaw:.601,pitch:.141,roll:0,fov:66},
   {name:'Arcade',x:X-6.8,y:11.4,z:13.28,yaw:-1.797,pitch:.035,roll:0,fov:48},
   {name:'Climb',demo:true},
   {name:'Skirmish',demo:true,z:17.43,x:X-6.6,y:13.84,yaw:-1.982,pitch:-.399,roll:0,fov:66},
@@ -57,14 +67,27 @@ const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summ
   {name:'IFV',x:X-123,y:13,z:11.9,yaw:-.9828,pitch:-.21,roll:0,fov:36},
   {name:'Ramp',x:X-141,y:13,z:12.1,yaw:.9828,pitch:-.238,roll:0,fov:36},
   {name:'Turret',x:X+125,y:13,z:12.9,yaw:.86,pitch:-.31,roll:0,fov:39}]
+const picker=document.querySelector('#views'),choose=document.querySelector('#choose')
+const motion=document.querySelector('#motion')
+function menu(open){
+  picker.hidden=!open
+  choose.setAttribute('aria-expanded',String(open))
+}
+choose.onclick=()=>menu(picker.hidden)
+renderer.domElement.addEventListener('click',()=>menu(false))
+addEventListener('keydown',event=>{
+  if(event.key==='Escape'){menu(false);choose.focus()}
+})
 const links=views.map(cam=>{
   const a=document.createElement('a')
   a.href='#'+cam.name;a.textContent=(cam.demo?'▶ ':'')+cam.name
-  if(cam.demo){
-    a.toggleAttribute('data-demo',true)
-    a.onclick=()=>{if(location.hash===a.hash)draw()}
+  if(cam.demo)a.toggleAttribute('data-demo',true)
+  a.onclick=()=>{
+    menu(false)
+    choose.focus()
+    if(decodeURIComponent(location.hash.slice(1))===cam.name)draw()
   }
-  document.querySelector('nav').append(a)
+  picker.append(a)
   return a
 })
 // Replay a short input sequence against the actual weapon, collision and
@@ -175,7 +198,12 @@ function draw(){
   links.forEach((a,j)=>a.toggleAttribute('aria-current',i===j))
   renderer.setSize(innerWidth,innerHeight)
   const camera=views[i],foot=camera.z==null
+  choose.textContent=camera.name+' ▴'
   document.body.toggleAttribute('data-demo',!!camera.demo)
+  document.body.toggleAttribute('data-foot',foot&&!camera.demo)
+  motion.hidden=!!camera.demo||reduced.matches
+  motion.textContent='Animate'
+  motion.setAttribute('aria-pressed','false')
   overlay.style.display=foot?'block':'none'
   if(camera.name==='Skirmish')return skirmish(camera)
   if(camera.name==='Climb')return climb()
@@ -185,9 +213,28 @@ function draw(){
     for(const b of match.field.panels)for(let n=0;n<camera.hits;n++)match.field.hit(b)
   }
   Object.assign(match.me,foot?{x:camera.x,y:camera.y,yaw:camera.yaw,pitch:camera.pitch}:base)
-  const view=arena.draw(match,false,false,1/60,foot?null:camera)
-  if(foot)hud(overlay,match,false,false,arena.camera,T,view.zoom)
+  function render(dt){
+    const view=arena.draw(match,false,false,dt,foot?null:camera)
+    if(foot)hud(overlay,match,false,false,arena.camera,T,view.zoom)
+  }
+  render(1/60)
+  motion.onclick=()=>{
+    const play=motion.getAttribute('aria-pressed')!=='true'
+    motion.setAttribute('aria-pressed',String(play))
+    motion.textContent=play?'Pause':'Animate'
+    cancelAnimationFrame(animation)
+    if(!play)return
+    let last=performance.now()
+    function run(now){
+      const dt=Math.max(0,Math.min(.1,(now-last)/1000))
+      last=now;match.t+=dt
+      render(dt)
+      animation=requestAnimationFrame(run)
+    }
+    animation=requestAnimationFrame(run)
+  }
 }
+reduced.addEventListener('change',draw)
 addEventListener('hashchange',draw);addEventListener('resize',draw)
 draw()
 </script>

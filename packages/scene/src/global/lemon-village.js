@@ -1,5 +1,8 @@
 import {X} from './lemon-data.js'
+import {blueDoors,pergolas,pillars,citrus} from './lemon-gardens.js'
+import {basin} from './lemon-fountain.js'
 import {storefronts} from './lemon-shops.js'
+import {stairway} from './lemon-stone.js'
 import {floor,parcels,north,south} from './lemon-layout.js'
 
 const milk=0xfff6e8,chalk=0xf8e8da,trim=0xf6ead6,blue=0x155194,sky=0x4196be,shade=0x293656,
@@ -27,6 +30,20 @@ function doorway(p,x,y,z,yaw,door,color,detail){
       pane(-.88,.226,2.13,.171,.2,.215,0xffdb95)
       for(const k of [1.99,2.27])pane(-.88,.225,k,.22,.23,.055,indigo)
       for(const s of sides)pane(.55*s,.211,1.16,.046,.036,2.211,0x35669b)
+      if(y>56||Math.abs(x-X+43)<8){
+        pane(0,.213,1.146,.048,.029,2.204,0x3979a3)
+        pane(0,.214,.843,.974,.034,.056,0x286395)
+        pane(0,.214,1.66,.974,.034,.044,0x286395)
+        for(const s of sides){
+          pane(.27*s,.233,1.94,.019,.025,.255,brass)
+          pane(.27*s,.233,1.94,.263,.025,.019,brass)
+          for(const k of [1.031,1.565])pane(.27*s,.215,k,.389,.031,.033,0x35669b)
+        }
+        pane(.23,.237,1.294,.217,.081,.061,brass)
+        pane(.23,.236,1.192,.057,.065,.193,brass)
+        pane(0,.22,.162,1.06,.037,.081,0xc28844)
+        pane(-.88,.229,2.314,.159,.14,.056,brass)
+      }
     }
   }else{
     pane(0,.205,h*.5,.06,.04,h,trim)
@@ -39,13 +56,20 @@ function doorway(p,x,y,z,yaw,door,color,detail){
 }
 
 function flowers(p,x,y,z,rand,size=1){
-  p.cone(x,y,z+.34*size,.54*size,.54*size,.65*size,0xab523c,0,Math.PI)
-  p.tube(x,y,z+.16*size,.33*size,.33*size,.29*size,0xbc623f)
-  p.tube(x,y,z+.62*size,.57*size,.57*size,.11*size,0xe48154)
+  const ring=(k,w,h,c)=>p.tube(x,y,z+k*size,w*size,w*size,h*size,c)
+  p.cone(x,y,z+.33*size,.53*size,.53*size,.55*size,0xbe593a,0,Math.PI)
+  ring(.125,.316,.236,0x994027)
+  ring(.54,.537,.064,0xd17844)
+  ring(.606,.566,.077,0xe3925e)
+  ring(.649,.466,.017,0x57352c)
+  ring(.432,.447,.028,0xffc781)
+  ring(.39,.421,.033,blue)
   for(let j=0;j<10;j++){
-    const a=j*2.4
-    p.oval(x+.19*size*Math.cos(a),y+.19*size*Math.sin(a),z+size*(.7+rand()*.4),
-      size*.28,size*.26,size*.32,[leaf,0xb52358,0xef3e82,0xf69095,0x489460][j%5])
+    const a=j*2.4,h=.73+rand()*.27,u=x+.172*size*Math.cos(a),v=y+.172*size*Math.sin(a)
+    p.oval(u,v,z+size*h,.142*size,.081*size,.413*size,j%3?leaf:0x729542,-a,.68,j*.21)
+    if(j%2)continue
+    for(let i=0;i<4;i++)p.oval(u+.067*size*Math.sin(i*1.57),v+.067*size*Math.cos(i*1.57),
+      z+size*(h+.177),.149*size,.093*size,.123*size,[0xf77694,0xef3976,0xce1a5d,0xed5684][i],i,.45,a)
   }
 }
 function house(p,b,i,rand){
@@ -107,19 +131,31 @@ function house(p,b,i,rand){
   p.detail=0
 }
 
-function lanes(p,rand){
+function lanes(p){
   const {box,tube,oval}=p
-  for(const y of [5,12]){
-    // Painted pergola at the two bends entering Flower Lane.
+  for(const y of pergolas){
     const h=floor(X-43,y)+3.4
     for(const d of [-1.8,-.6,.6,1.8])box(X-43,y+d,h,7,.17,.21,wood)
-    for(const x of [-45.7,-40.3]){
-      box(X+x,y,h, .24,4.5,.25,blue)
-      for(const d of [-1.72,1.72])box(X+x,y+d,h-1.75,.2,.2,3.5,blue)
-      for(let i=0;i<60;i++){
-        const a=rand()
-        oval(X+x+rand()-.5,y+rand()*4-2,h+.2-a*a*.75,.73,.82,.53,
-          [leaf,0x8f2447,0xf25e89,0xca236a,0x5b8838][i%5])
+    for(const x of pillars){
+      box(X+x,y,h,.24,4.5,.25,blue)
+      for(const d of [-1.72,1.72]){
+        const u=X+x,v=y+d,z=floor(u,v)
+        box(u,v,(h+z)*.5,.2,.2,h-z,blue)
+        box(u,v,z+.22,.324,.324,.48,trim)
+        box(u,v,h-.164,.314,.314,.126,sky)
+        box(u,v,z+.46,.35,.35,.085,sky)
+        box(u+.36*Math.sign(-43-x),v,h-.45,1.14,.138,.151,blue,0,0,.79*Math.sign(-43-x))
+      }
+    }
+    // A shallow catenary of warm glass lights below each end beam.
+    for(const d of [-1.76,1.76]){
+      for(let i=-6;i<=6;i++){
+        const x=X-43+i*.42,z=h-.56+i*i*.01
+        box(x,y+d,z,.427,.024,.024,shade,0,0,Math.atan(i*.02/.42))
+        if(i%2)continue
+        tube(x,y+d,z-.078,.051,.051,.165,shade)
+        tube(x,y+d,z-.17,.11,.11,.07,brass)
+        oval(x,y+d,z-.286,.164,.164,.21,0xffefaa)
       }
     }
   }
@@ -158,13 +194,28 @@ function chapel(p,b){
   const {box,tube}=p,{x,y,top}=b
   if(b.kind==='chapel'){
     box(x,y,top-3.3,9,7,6.6,milk)
+    // Barrel vaults with stone uprights and coloured transoms.
     for(const s of sides){
       tube(x+s*3,y,top-1.48,3.1,3.1,7,milk,0,half)
       box(x+s*4.51,y,top-2,.16,7.2,.2,trim)
       for(const u of [-2,0,2]){
-        box(x+4.56,y+u,top-2.54,.12,.62,1.62,trim)
-        box(x+4.64,y+u,top-2.52,.08,.38,1.31,indigo)
+        const v=y+u
+        box(x+s*4.56,v,top-2.87,.167,.84,1.74,trim)
+        box(x+s*4.66,v,top-2.87,.075,.58,1.54,indigo)
+        box(x+s*4.706,v,top-2.87,.034,.053,1.54,brass)
+        for(const k of [-1,0,1])box(x+s*4.71,v,top-2.87+k*.38,.038,.58,.046,sky)
+        box(x+s*4.64,v,top-3.73,.32,.97,.11,milk)
+        for(let i=0;i<11;i++){
+          const a=(i+.5)*Math.PI/11
+          box(x+s*4.63,v+.361*Math.cos(a),top-2.06+.41*Math.sin(a),.192,.182,.161,milk,0,a-half)
+        }
       }
+      for(const u of [-3.35,-1,1,3.35]){
+        box(x+s*4.486,y+u,top-3.5,.33,.32,3.19,milk)
+        box(x+s*4.48,y+u,top-2.22,.456,.455,.19,trim)
+      }
+      box(x+s*3,y,top-4.88,3.17,7.17,.58,chalk)
+      box(x+s*3,y,top-4.52,3.23,7.21,.115,milk)
     }
     tube(x,y,top+.66,6.34,6.34,1.64,milk)
     for(let i=0;i<10;i++){
@@ -186,6 +237,14 @@ function chapel(p,b){
           .137,.14,.106,trim,a,0,theta-half)
       }
     }
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5
+      for(const s of sides){
+        const u=Math.sin(a)*3.32+s*Math.cos(a)*.101,v=Math.cos(a)*3.32-s*Math.sin(a)*.101
+        for(let j=0;j<4;j++)box(x+u,y+v,top+.236+j*.236,.157,.026,.183,
+          [0x287491,0x2b4e88,0x96395b,0xeeb968][(j+i)%4],a)
+      }
+    }
     cross(p,x,y,top+4.28)
   }else{
     box(x,y,top-5.6,3,3.2,5.8,chalk)
@@ -203,9 +262,20 @@ function chapel(p,b){
         box(x+.99*Math.cos(a),y+1.31*s,top-1.05+.8*Math.sin(a),.25,.52,.21,milk,0,0,a-half)
       }
     }
-    p.cone(x,y,top-1.41,1.12,1.12,1.4,0x8a5b29)
+    for(const s of sides)for(const t of sides){
+      for(const h of [-2.603,-1.084,-.933])box(x+1.24*s,y+1.31*t,top+h,.604,.648,.124,trim)
+      box(x+1.24*s,y+1.31*t,top-2.428,.552,.58,.185,0xe3cdb6)
+    }
+    box(x,y,top-.51,2.31,.262,.268,wood)
+    for(const s of sides)box(x+s*.24,y,top-.697,.104,.29,.49,shade)
+    tube(x,y,top-1.16,.758,.758,.75,0xaf763a)
+    p.cone(x,y,top-1.42,1.16,1.16,1.04,0x986126)
     tube(x,y,top-1.99,1.26,1.26,.13,brass)
-    for(const h of [-1.89,-1.77,-1.32])tube(x,y,top+h,.15-.49*h,.15-.49*h,.047,0xb7803b)
+    for(const h of [-1.89,-1.77,-1.32])tube(x,y,top+h,.15-.49*h,.15-.49*h,.047,0xe5a448)
+    for(const s of sides){
+      tube(x+s*.74,y,top-1.72,.044,.044,2.16,0xc9a265)
+      box(x+s*.74,y,top-.676,.079,.266,.161,brass)
+    }
     for(const s of sides)box(x+1.246*s,y,top-2.846,.74,3.56,.19,trim)
     for(const s of sides)box(x,y+1.29*s,top-2.846,3.56,.74,.19,trim)
     p.oval(x,y,top-2.16,.34,.39,.34,brass)
@@ -214,8 +284,13 @@ function chapel(p,b){
   }
 }
 function cross(p,x,y,z){
-  p.tube(x,y,z+.57,.14,.14,1.5,milk)
-  p.box(x,y,z+.87,.14,.98,.14,milk,.31)
+  p.tube(x,y,z+.09,.484,.484,.188,blue)
+  p.tube(x,y,z+.211,.317,.317,.115,brass)
+  p.oval(x,y,z+.336,.264,.264,.267,0xffde84)
+  p.tube(x,y,z+.83,.118,.118,1.12,milk)
+  p.box(x,y,z+.982,.123,.932,.124,milk,.31)
+  for(const d of [-.461,.461])p.oval(x+d*Math.sin(.31),y+d*Math.cos(.31),z+.982,.15,.15,.156,brass)
+  p.oval(x,y,z+1.389,.158,.158,.161,brass)
 }
 // The cliff parapet follows the slope without a sawtooth silhouette.
 function steps(p){
@@ -227,13 +302,7 @@ function steps(p){
     p.box(X+i+.5,y+dy*.5,h+.08,width+.04,2,1.51,milk,...rotation)
     p.box(X+i+.5,y+dy*.5,h+.86,width+.05,2.15,.16,trim,...rotation)
   }
-  for(let i=0;i<78;i++){
-    const u=11.8-i*.48,x=X+u,y=78.18+Math.max(0,u-5)*.38
-    const h=floor(x,y)
-    p.box(x,y,h-.05,.482,3.54,.225,milk)
-    for(let j=0;j<7;j++)p.box(x,y+.49*(j-3),h+.069,.448,.46,.022,
-      [0x66627a,0x6a7187,0x7c7891,0x535b73][(i*3+j*7)%4])
-  }
+  stairway((x,y,h)=>p.box(x,y,h-.05,.482,3.54,.225,milk))
   for(const [u,y,z,slope,n] of [[0,12,10,5/24,12],[-8,24,12.5,5/24,10],
     [-10,40,15.625,5/16,15],[0,-20,10-48/22,6/22,8],[10,-34,4,6/22,14],[10,-54,2,1/6,7]]){
     for(let i=0;i<n*2;i++){
@@ -243,39 +312,28 @@ function steps(p){
     }
   }
 }
-export function cupolas(T,group){
-  const mat=new T.MeshPhongMaterial({color:0x147eea,shininess:15,specular:0x66517c})
-  const dome=new T.SphereGeometry(1,36,16,0,Math.PI*2,0,half)
-  for(const b of parcels)if(b.kind==='chapel'||b.kind==='bell'){
-    const big=b.kind==='chapel',r=big?3.19:1.71
-    const mesh=new T.Mesh(dome,mat)
-    mesh.position.set(b.x,b.top+(big?1.46:.14),-b.y)
-    mesh.scale.set(r,big?2.86:1.53,r)
-    group.add(mesh)
+function stonework(p,b){
+  const {x,y,w,d,z,h,top}=b
+  p.box(x,y,z+h/2,w,d,h,stone)
+  p.box(x,y,top-.162,w+.04,d+.04,.086,jade)
+  p.box(x,y,top-.058,w+.089,d+.089,.117,trim)
+  const rows=Math.min(9,Math.ceil(h/.372)),along=w>d,span=Math.max(w,d)
+  const n=Math.ceil(span/.72),yaw=along?0:half
+  for(let j=0;j<rows;j++){
+    const dz=(h-.21)/rows,k=top-.21-(j+.5)*dz
+    for(let i=0;i<n+j%2;i++){
+      const start=Math.max(0,i-(j%2)*.5),end=Math.min(n,i+1-(j%2)*.5)
+      const a=(start+end-n)*span/(2*n),len=(end-start)*span/n
+      p.box(x+(along?a:0),y+(along?0:a),k,len-.018,Math.min(w,d)+.046,dz-.02,
+        [0xe2c7af,0xd7bfaa,0xe6d9c9,0xc0afa9,0xead5c5][(i*3+j*7)%5],yaw)
+    }
   }
-  return ()=>{dome.dispose();mat.dispose()}
+  for(const s of sides)p.box(x+(along?s*(w/2-.14):0),y+(along?0:s*(d/2-.14)),
+    top-h/2,.31,Math.min(w,d)+.069,h-.015,trim,yaw)
 }
 function market(p,b,rand){
   const {x,y,w,d,z,h,top,kind}=b,{box,tube}=p
-  if(kind==='fountain'||kind==='spring'){
-    tube(x,y,z+h*.5,w+.22,w+.22,h,trim)
-    if(kind==='fountain'){
-      tube(x,y,top+.026,3.56,3.56,.06,sky)
-      tube(x,y,top+.24,1.6,1.6,.34,stone)
-    }else{
-      tube(x,y,top,2,2,.23,milk)
-      for(let i=0;i<14;i++){
-        const a=i*Math.PI/7
-        for(let j=0;j<6;j++){
-          const t=(j+.5)/6,r=.81+.87*t
-          tube(x+r*Math.sin(a),y+r*Math.cos(a),top-.06-1.46*t*t,.042,.042,.24+.25*t,
-            j%2?0x92ddff:0xc0f6ff,a,-Math.atan(.33/(t+.02)))
-        }
-      }
-      p.oval(x,y,top+.46,.65,.91,.84,brass)
-    }
-    return
-  }
+  if(kind==='fountain'||kind==='spring')return basin(p,b)
   box(x,y,z+h*.5,w,d,h,kind==='crate'?wood:chalk)
   if(kind==='crate'){
     for(const s of sides)for(const dx of [-.4,0,.4])
@@ -307,15 +365,14 @@ function market(p,b,rand){
     return
   }
   if(kind==='lemon'){
+    box(x,y,top-.414,w+.056,d+.056,.192,blue)
+    box(x,y,top-.591,w+.035,d+.035,.091,sky)
+    box(x,y,top-.152,w+.08,d+.08,.171,milk)
     for(const s of sides){
-      const u=x+s*w*.27
-      tube(u,y,top+1.1,.3,.3,2.28,wood)
-      for(let i=0;i<6;i++)p.oval(u+rand()-.5,y+rand()-.5,top+2.4+rand(),2,1.78,1.9,i%2?leaf:0x678c43)
-      for(let i=0;i<19;i++){
-        const a=i*.91
-        p.oval(u+.94*Math.cos(a),y+.9*Math.sin(a),top+2.27+.72*rand(),.21,.2,.28,0xffcf16)
-      }
+      for(let i=-2;i<=2;i++)box(x+i*w*.175,y+s*(d/2+.035),top-.414,.106,.029,.106,trim,0,0,.785)
+      box(x+s*(w/2-.091),y,top-h*.5,.198,d+.088,h,trim)
     }
+    citrus(p,b)
   }
   if(kind==='sail'){
     // White triangular lateen sails, bundled canvas and coiled rope.
@@ -330,15 +387,29 @@ function market(p,b,rand){
       tube(x+1.36*j,y-.68,top+.1+i*.111,1.07,1.07,.13,i%2?0xbe8749:0xe1b870)
   }
   if(kind==='stall'){
-    for(const s of sides)for(const t of sides)box(x+s*w*.46,y+t*d*.45,top+.98,.11,.11,2.55,wood)
+    for(const s of sides)for(const t of sides){
+      const height=2.03+t*.128
+      box(x+s*w*.46,y+t*d*.45,top+height/2,.11,.11,height,wood)
+    }
     for(let j=0;j<12;j++)box(x+(j-5.5)*(w+.72)/12,y,top+2.03,(w+.72)/12,d+.81,.13,
       j%2?0xee7349:milk,0,.14)
     p.detail=50
-    // Shallow fruit trays keep the same solid cover beneath the canopy.
+    // Slatted shopfronts, rolled scallops and the two timber braces.
     for(const s of sides){
       box(x,y+s*.925,top-.07,w+.035,.168,.127,wood)
-      for(let j=0;j<12;j++)box(x+(j-5.5)*(w+.72)/12,y+s*1.375,top+1.92+s*.193,
-        (w+.72)/12,.056,.258,j%2?0xee7349:milk)
+      for(let j=0;j<21;j++)box(x+(j-10)*w/21,y+s*(d/2+.008),top-h*.51,
+        w/21-.018,.047,h-.167,j%2?0x346f84:0x44859a)
+      for(const k of [.129,h-.088])box(x,y+s*(d/2+.045),top-k,w+.094,.088,.122,trim)
+      for(const t of sides){
+        box(x+t*w*.46,y+s*d*.45,top+1.716,.102,.115,.131,brass)
+        box(x+t*(w*.46-.307),y+s*d*.45,top+1.638+s*.136,.958,.083,.109,wood,0,0,-t*.76)
+      }
+      for(let j=0;j<12;j++){
+        const u=x+(j-5.5)*(w+.72)/12,k=top+1.92+s*.193,color=j%2?0xee7349:milk
+        box(u,y+s*1.375,k,(w+.72)/12,.056,.258,color)
+        p.oval(u,y+s*1.375,k-.123,(w+.72)/12,.062,.227,color)
+        box(u,y+s*1.409,k-.054,(w+.72)/12,.016,.022,brass)
+      }
     }
     for(let j=-2;j<=2;j++){
       const u=x+1.1*j
@@ -349,8 +420,12 @@ function market(p,b,rand){
       }
       for(let i=0;i<24;i++){
         const a=i%4,b=Math.floor(i/4),offset=a===0?(rand()-.5)*.064:.021*Math.cos(i)
-        p.oval(u+(a-1.5)*.222+offset,y+(b-2.5)*.232,top+.17+.024*Math.sin(j+i),
-          .236,.223,.209,[0xfec52f,0xc73622,0x88a838,0xf58a26,0xffd832][j+2])
+        const dx=u+(a-1.5)*.222+offset,v=y+(b-2.5)*.232,k=top+.17+.024*Math.sin(j+i)
+        p.oval(dx,v,k,.206+rand()*.025,.216,.18+rand()*.056,[0xfec52f,0xc73622,0x88a838,0xf58a26,0xffd832][j+2],i*.36,.17,j*.2)
+        if((i+j)%3===0){
+          p.oval(dx+.038,v,k+.12,.155,.084,.028,0x5e8937,i*2.4,0,.37)
+          p.tube(dx,v,k+.117,.019,.019,.052,0x53362a)
+        }
       }
     }
     p.detail=0
@@ -368,6 +443,17 @@ function fishingBoat(p,u,v,a){
     p.box(x+s*.97*Math.cos(a),v-s*.97*Math.sin(a),1.21,.115,3.83,.22,wood,a)
     p.oval(x+s*1.275*Math.cos(a),v-s*1.275*Math.sin(a),.734,.31,.37,.67,0xe56234)
   }
+  for(const s of sides){
+    const sn=Math.sin(a),cs=Math.cos(a)
+    for(let i=-2;i<=2;i++){
+      p.box(x+s*.93*cs+i*.41*sn,v-s*.93*sn+i*.41*cs,1.856,.043,.063,.53,milk,a)
+      p.box(x+s*1.144*cs+i*.908*sn,v-s*1.144*sn+i*.908*cs,1.293,.052,.052,.576,trim,a)
+    }
+    p.box(x+s*1.144*cs,v-s*1.144*sn,1.573,.067,3.69,.065,trim,a)
+    p.tube(x+s*1.48*sn,v+s*1.48*cs,3.632,.049,.049,Math.hypot(2.96,5.156),shade,a,s*.521)
+    p.oval(x+s*1.053*cs+.534*sn,v-s*1.053*sn+.534*cs,.805,.295,.48,.526,brass,a)
+  }
+  p.box(x,v,4.536,2.45,.082,.092,wood,a)
   p.box(x+.376,v,5.88,.783,.041,.45,blue)
   p.box(x+.376,v,5.88,.78,.048,.118,milk)
   p.tube(x,v,4.2,.078,.078,5.15,wood)
@@ -407,17 +493,18 @@ export function build(p){
     if(kind==='house')house(p,b,i,rand)
     else if(kind==='chapel'||kind==='bell')chapel(p,b)
     else if(kind==='parapet'&&y>0&&Math.abs(x-X)<156)continue
-    else if(kind==='parapet'||kind==='stone')p.box(x,y,z+h/2,w,d,h,kind==='stone'?stone:milk)
+    else if(kind==='stone')stonework(p,b)
+    else if(kind==='parapet')p.box(x,y,z+h/2,w,d,h,milk)
     else market(p,b,rand)
   }
   p.boxGroup=0
-  lanes(p,rand)
+  lanes(p)
   ferry(p)
   for(const s of sides)p.box(X+12*s,0,12.86,1.42,3.7,.38,milk)
   steps(p)
   // Bougainvillea arches over the blue door at the top of the stairs.
-  for(const x of [X+8.2,X+13]){
-    const y=x===X+8.2?76.02:78.01
+  for(const [u,y] of blueDoors){
+    const x=X+u
     const z=floor(x,y+.8)
     p.box(x,y+.34,z-.28,3.7,.72,.63,milk)
     for(const s of sides){
@@ -426,16 +513,6 @@ export function build(p){
     }
     for(let j=0;j<6;j++)p.box(x-.51+j*.206,y+.206,z+2.293,.172,.033,.066,sky)
     doorway(p,x,y,z,0,true,blue,true)
-    for(let j=0;j<82;j++){
-      const a=rand()*2.8
-      p.oval(x+Math.sin(a)*1.92-1+.34*rand(),y+.24*rand(),z+1.7+Math.cos(a)*1.26+.25*rand(),
-        .12+rand()*.179,.196,.184,[leaf,0xb71a5f,0xf04d98,0xfe8f99][j%4])
-      const u=x+Math.sin(a)*1.88-.81,v=y+.25*rand()
-      const h=z+1.7+Math.cos(a)*1.26+.292*rand()
-      p.oval(u,v+.07,h,.104,.184,.246,j%4?0x367944:0x819241,a,0,j*.9)
-      for(let k=0;k<3;k++)p.oval(u+.066*Math.cos(k*2),v+.19,h+.067*Math.sin(k*2),
-        .144,.089,.132,k===1?0xf75d93:0xc91c6a,a)
-    }
     flowers(p,x+1.37,y+.43,z,rand,1.2)
   }
   // Terraced black volcanic coast and the sea wall below the town.
