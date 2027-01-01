@@ -4,6 +4,7 @@ import {build} from './lemon-village.js'
 import {cupolas} from './lemon-domes.js'
 import {spring} from './lemon-fountain.js'
 import {windmill} from './lemon-ridge.js'
+import {sailLoft} from './lemon-loft.js'
 import {anchorage} from './lemon-coast.js'
 import {bays} from './lemon-shops.js'
 import {hangingGardens,pillars,pergolas} from './lemon-gardens.js'
@@ -71,7 +72,7 @@ function roadPaint(T){
     c.fillStyle=shadow;c.fillRect(-1,-1,2,2);c.restore()
   }
   for(const x of pillars)for(const y of pergolas)for(const s of [-1,1])contact(x,y+s*1.72,.86,.79)
-  for(const b of parcels)if(b.kind==='stall'||b.kind==='lemon'||b.kind==='stone'||b.kind==='crate')
+  for(const b of parcels)if(b.kind==='stall'||b.kind==='lemon'||b.kind==='sail'||b.kind==='stone'||b.kind==='crate')
     contact(b.x-X,b.y,b.w*.7+.64,b.d*.7+.83)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
@@ -93,12 +94,13 @@ function setup(T,scene,ambient,sun,reduced,context){
   const disposeSigns=signs(T,group)
   const disposeGardens=hangingGardens(T,group,context)
   const disposeInlays=inlays(T,group,context)
+  const loft=sailLoft(T,group,context)
   const water=spring(T,group,context.sea),mill=windmill(T,group,context)
   return {
-    update(){water.update();mill.update()},
+    update(){water.update();mill.update();loft.update()},
     dispose(){
       disposeCoast();disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
-      disposeSigns?.();water.dispose();mill.dispose();scene.remove(group)
+      disposeSigns?.();water.dispose();mill.dispose();loft.dispose();scene.remove(group)
     }
   }
 }

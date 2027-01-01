@@ -104,6 +104,38 @@ function compass(c){
   c.restore()
 }
 
+// A rope border around a gold anchor, fired into small blue tiles.
+function anchor(c){
+  c.save();c.clearRect(516,256,244,256);c.translate(638,384)
+  for(const [r,color] of [[120,navy],[117,ivory],[111,navy],[92,ivory],[88,'#286d83']]){
+    c.fillStyle=color;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill()
+  }
+  c.save()
+  for(let j=0;j<48;j++){
+    c.rotate(Math.PI/24)
+    c.beginPath();c.ellipse(0,101,4.7,9.7,.66,0,Math.PI*2)
+    c.fillStyle=j%4?ivory:gold;c.fill()
+  }
+  c.restore()
+  for(const [w,color] of [[17,navy],[11,gold]]){
+    c.strokeStyle=color;c.lineWidth=w;c.lineCap='round'
+    c.beginPath();c.arc(0,-55,13,0,Math.PI*2);c.stroke()
+    c.beginPath();c.moveTo(0,-42);c.lineTo(0,64)
+    c.moveTo(-33,-22);c.lineTo(33,-22)
+    c.moveTo(-55,17);c.bezierCurveTo(-45,70,45,70,55,17);c.stroke()
+  }
+  c.fillStyle=gold
+  for(const s of [-1,1]){
+    c.beginPath();c.moveTo(s*60,-2);c.lineTo(s*70,28);c.lineTo(s*35,20);c.fill()
+  }
+  c.beginPath();c.arc(0,0,87,0,Math.PI*2);c.clip()
+  c.lineWidth=.86;c.strokeStyle='#fff8d883'
+  for(let j=-84;j<=84;j+=7){
+    c.beginPath();c.moveTo(-88,j);c.lineTo(88,j);c.moveTo(j,-88);c.lineTo(j,88);c.stroke()
+  }
+  c.restore()
+}
+
 export function stairway(visit){
   for(let i=0;i<78;i++){
     const u=11.8-i*.48,x=X+u,y=78.18+Math.max(0,u-5)*.38
@@ -140,7 +172,7 @@ export function inlays(T,group,{day,sea}){
     c.fillStyle=navy;c.fillRect(x,0,244,512)
     c.fillStyle=ivory;c.fillRect(x+9,0,226,512)
     c.strokeStyle=i?navy:'#429097';c.lineWidth=17
-    for(let j=0;j<2;j++){
+    for(let j=0;j<(i?2:1);j++){
       c.save();c.translate(x,j*256)
       c.beginPath();c.moveTo(206,0);c.lineTo(206,216);c.lineTo(49,216)
       c.lineTo(49,97);c.lineTo(113,97);c.lineTo(113,156);c.lineTo(155,156)
@@ -149,6 +181,7 @@ export function inlays(T,group,{day,sea}){
       c.restore()
     }
   }
+  anchor(c)
   grit(c)
   const positions=[],uv=[]
   function slab(x,y,z,w,d,u,v,tw,th,turn=false){
@@ -159,9 +192,11 @@ export function inlays(T,group,{day,sea}){
   }
   stairway((x,y,z,i)=>slab(x,y,z+.071,.48,3.5,1,518+72*(i%7),1022,69,true))
   slab(X,0,10.013,8.84,8.84,0,0,512,512)
+  slab(X-86,-8,8.014,5.67,5.67,0,0,512,512)
+  slab(X+86,8,8.014,5.67,5.67,516,262,244,244,true)
   slab(X-43,.9,10.013,2.48,2.48,0,0,512,512)
   for(const s of [-1,1]){
-    for(let i=0;i<13;i++)slab(X-43+s*2.381,1.5+i*.822,10.012,.386,.822,516,0,244,512)
+    for(let i=0;i<26;i++)slab(X-43+s*2.381,1.2945+i*.411,10.012,.386,.411,516,0,244,256)
     for(let i=0;i<18;i++)slab(X-7.65+i*.9,s*4.629,10.012,.9,.38,771,0,244,512,true)
   }
   const map=new T.CanvasTexture(c.canvas)

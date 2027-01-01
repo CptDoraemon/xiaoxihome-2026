@@ -3,6 +3,7 @@ import {blueDoors,pergolas,pillars,citrus} from './lemon-gardens.js'
 import {basin} from './lemon-fountain.js'
 import {hilltop} from './lemon-ridge.js'
 import {cottage} from './lemon-masonry.js'
+import {bench,shopfront} from './lemon-loft.js'
 import {moorings} from './lemon-coast.js'
 import {storefronts} from './lemon-shops.js'
 import {stairway} from './lemon-stone.js'
@@ -100,6 +101,7 @@ function house(p,b,i,rand){
         Math.abs(u+Math.sin(yaw)*.45-o.x)<o.w/2&&Math.abs(v+Math.cos(yaw)*.45-o.y)<o.d/2))continue
       if(!axis&&s>0&&(x===X+8.6||x===X+15&&y===75))continue
       if(axis&&Math.abs(x-X)===130&&s===Math.sign(x-X))continue
+      if(!axis&&shopfront(p,b,s,doorway))continue
       const entry=wide>6?1.39:0
       const dxDoor=u-entry*(1-axis),dyDoor=v-entry*axis
       const sill=floor(dxDoor,dyDoor)+.045
@@ -361,22 +363,11 @@ function market(p,b,rand){
     box(x,y,top-.152,w+.08,d+.08,.171,milk)
     for(const s of sides){
       for(let i=-2;i<=2;i++)box(x+i*w*.175,y+s*(d/2+.035),top-.414,.106,.029,.106,trim,0,0,.785)
-      box(x+s*(w/2-.091),y,top-h*.5,.198,d+.088,h,trim)
+      box(x+s*(w/2-.084),y,top-h*.5-.008,.219,d+.088,h,trim)
     }
     citrus(p,b)
   }
-  if(kind==='sail'){
-    // White triangular lateen sails, bundled canvas and coiled rope.
-    const s=x>X+86?1:-1
-    tube(x+2.7*s,y,top+3,.16,.16,6.6,wood)
-    for(let i=0;i<24;i++){
-      const span=5.27*(1-i/24)
-      box(x+(2.5-span/2)*s,y+.25*Math.sin(i*.13),top+1.37+i*.2,span,.08,.22,
-        i<2?blue:i%6===0?0xe6c9a0:milk)
-    }
-    for(let j=-1;j<=1;j++)for(let i=0;i<5;i++)
-      tube(x+1.36*j,y-.68,top+.1+i*.111,1.07,1.07,.13,i%2?0xbe8749:0xe1b870)
-  }
+  if(kind==='sail')bench(p,b)
   if(kind==='stall'){
     for(const s of sides)for(const t of sides){
       const height=2.03+t*.128

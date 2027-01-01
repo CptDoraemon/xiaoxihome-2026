@@ -40,6 +40,40 @@ export function citrus(p,b){
       p.oval(v,w,h-.126,.059,.059,.07,0xf3aa21)
     }
   })
+  if(b.w>5)harvest(p,b)
+}
+
+// The two large planters in Lemon Court. Keep the harvest entirely on the
+// existing stonework, with alternating terracotta and glazed rim stones.
+function harvest(p,b){
+  const {x,y,top:z}=b
+  p.detail=50
+  for(const s of [-1,1]){
+    const u=x+s*b.w*.27
+    for(let j=0;j<20;j++){
+      const a=j*Math.PI/10
+      p.box(u+Math.sin(a),y+Math.cos(a),z+.065,.307,.154,.166,
+        j%4?0xc26a3f:0xf1ae64,a)
+      if(j%4!==1)continue
+      p.oval(u+.585*Math.sin(a),y+.585*Math.cos(a),z+.144,.194,.233,.186,
+        j%3?0xffd22b:0xf99519,a,.917)
+    }
+    const v=y+s*.786
+    p.box(x,v,z+.061,.913,.616,.081,0x743c23)
+    for(const t of [-1,1]){
+      for(const k of [.139,.272]){
+        p.box(x,v+t*.298,z+k,.936,.044,.109,0xba7236)
+        p.box(x+t*.455,v,z+k,.041,.549,.109,0xa75b2c)
+      }
+      for(const j of [-1,1])p.box(x+.399*t,v+.245*j,z+.198,.061,.065,.33,0x753d28)
+    }
+    for(let j=-1;j<=1;j++)for(let i=-2;i<=2;i++){
+      const a=8*j+i+v
+      p.oval(x+i*.161,v+j*.157,z+.248+Math.sin(a)*.033,.153,.162,.238,
+        (i+j)%3?0xffdd26:0xffaa25,a,.454,a*.13)
+    }
+  }
+  p.detail=0
 }
 
 // Folded leaves and three paper-thin bracts around a pale flower. Combine
@@ -151,6 +185,19 @@ export function hangingGardens(T,group,{day,sea}){
         petal(u,v,w,a+rand()-.5,e*.7+.5-rand(),.168+.174*rand(),.083,pick(leaf))
       }
     })
+    // Low sage and white flowers between the roots. Do not change the
+    // random sequence used for other trees or the vines around the shops.
+    if(b.w>5)for(const s of [-1,1])for(let j=0;j<16;j++){
+      const a=j*Math.PI/8,x=b.x+s*b.w*.27+.793*Math.cos(a),y=b.y+.793*Math.sin(a)
+      for(let k=0;k<9;k++){
+        const angle=2.4*k+a
+        petal(x,y,b.top+.045,angle,.919+.482*Math.cos(k*7+j),.228+.101*Math.sin(5*j+k*2),
+          .054,k%2?0x638948:0x40734f)
+      }
+      if(j%3)continue
+      for(let k=0;k<5;k++)petal(x,y,b.top+.241,k*1.257,.32,.079,.034,0xfff8de)
+      petal(x,y,b.top+.245,1,1.52,.056,.032,0xffbd24)
+    }
     finish()
   }
   return ()=>{for(const mesh of meshes)mesh.geometry.dispose();mat.dispose()}
