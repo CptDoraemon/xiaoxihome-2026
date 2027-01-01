@@ -225,6 +225,15 @@ function marksman(p,id){
     p.block(62*Math.cos(a),69,120+62*Math.sin(a),9,29,9,graphite,rubber)
   }
   p.block(0,198,179,59,65,42,ink,metal,6)
+  for(let j=0;j<9;j++){
+    const y=172+6*j
+    p.block(-31,y,182,6,3,26,j%3?graphite:steel)
+    p.block(31,y,182,6,3,26,j%3?graphite:steel)
+  }
+  for(const y of [128,260]){
+    p.block(0,y,86,131,32,39,graphite,metal,5)
+    p.pin(-66,y,84,9)
+  }
   p.stamp(13,[[-26,181,201],[26,181,201],[26,208,201],[-26,208,201]])
 }
 function sidearm(p,id,suppressed){
@@ -305,14 +314,23 @@ function reflex(p,id){
   p.block(28,77,95,2,10,1,0xd2d5c2)
   p.block(0,44,78,49,7,15,ink,polymer,1)
   p.block(0,39,78,20,4,4,accent)
+  // Recess the rear brightness buttons into the housing, with a ribbed
+  // adjustment wheel and a separate steel lip on the outer shroud.
+  for(const side of sides){
+    p.block(32*side,89,93,23,37,5,ink,rubber,1)
+    for(let j=0;j<3;j++)p.block(32*side,94+j*4,96,16,2,2,graphite)
+  }
+  for(let j=0;j<6;j++)p.block(-62,129+6*j,105,9,3,19,j%2?steel:graphite)
+  p.block(0,rear+14,hood?169:compact?166:163,compact?23:59,11,3,steel)
   const z=id%2?74:67
   p.stamp(id,[[-38,12,z],[38,12,z],[38,40,z],[-38,40,z]])
   p.block(0,26,z-4,82,36,7,housing,metal,1)
   p.stamp(12,[[-21,84,91],[21,84,91],[21,103,91],[-21,103,91]])
 }
 
-export function receivers(T,mount,tile){
+export function receivers(T,mount,tile,window){
   const material=gunFinish(T,tile),models=new Map()
+  window?.cut(material)
   let current
   function make(spec){
     const {id,suppressed}=spec

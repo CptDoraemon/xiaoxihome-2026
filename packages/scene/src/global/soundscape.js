@@ -45,6 +45,7 @@ function pistolSound(g,t,noise,low,mid){
 }
 const loops={ifv:55,tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const effects={surf:6,fountain:3,mooring:5,rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
+  brassMetal:.245,brassTile:.164,brassSoil:.112,
   lockTone:.13,launchTone:.14,urgentTone:.108,stationAlert:.49}
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
@@ -151,6 +152,12 @@ export function waveform(kind){
     }else if(kind==='ceramic'){
       const chips=Math.exp(-94*Math.abs(t-.067))+.5*Math.exp(-78*Math.abs(t-.135))
       s=(noise*.91+mid)*Math.exp(-62*t)+(.23*Math.sin(tau*t*3326)+noise*.19)*chips
+    }else if(kind==='brassMetal'||kind==='brassTile'||kind==='brassSoil'){
+      const hard=kind!=='brassSoil',metal=kind==='brassMetal'
+      const hz=metal?3071:2587
+      const ring=Math.sin(tau*hz*t)+.5*Math.sin(tau*hz*1.464*t)+.27*Math.sin(tau*hz*2.23*t)
+      s=(noise-mid)*.63*Math.exp(-t*211)+mid*.58*Math.exp(-t*67)
+      if(hard)s+=ring*.29*Math.exp(-t*(metal?25:49))+.17*Math.sin(tau*737*t)*Math.exp(-t*62)
     }else if(contact){
       const [hz,gap,weight,damping]=contact
       const dt=t-gap
@@ -267,6 +274,7 @@ export function soundscape(ctx){
     voice.gain.value=near?.61:drop*(boom?.93:impact?.24:.34)
     if(pistol?.quiet)voice.gain.value*=e.own?.48:.23
     if(step)voice.gain.value=(near?.19:.16)/(1+d/8)
+    if(kind.startsWith('brass'))voice.gain.value=(e.action==='skip'?.049:.123)/(1+d/4)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     if(kind==='ring')voice.gain.value=.34
     if(kind==='pass')voice.gain.value=.42/(1+d/81)

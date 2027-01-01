@@ -70,13 +70,26 @@ export function mechanism(p,a,grip,s){
   if(side){
     box(-.044,.118,-.018-.006*s.release,.014,.06,.015,steel,0,-.22*s.release)
     box(-.049,.081,-.019,.008,.021,.008,accent)
+    // The chamber stays over the frame while the slide opens above it.
+    box(0,.106,.046,.038,.055,.009,ink)
+    box(.018,.115-bolt,.049,.009,.034,.009,steel)
+    if(bolt>.006&&!s.empty)tube(.008,.105-.36*bolt,.049,.012,.012,.028,brass,0,half)
     return
   }
   box(-.063+.009*s.release,grip+.015,-.024,.018,.046,.011,ink,0,-.35)
   box(-.061,grip+.031,-.01,.006,.019,.006,accent)
-  box(-.05,.152,.011,.008,.168,.035,ink)
-  box(-.057,.156-bolt,.012,.011,.079,.027,steel)
-  for(let j=0;j<4;j++)box(-.065,.129-bolt+j*.016,.012,.01,.006,.022,plate)
+  const port=heavy&&!a.team?.077:.057
+  box(-port,.152,.011,.009,.168,.035,ink)
+  box(-port-.006,.156-bolt,.012,.011,.079,.027,steel)
+  for(let j=0;j<4;j++)box(-port-.014,.129-bolt+j*.016,.012,.01,.006,.022,plate)
+  // Keep the extractor on the moving face. Let the bolt uncover the
+  // next round only after a loaded magazine has reached the well.
+  box(-port-.012,.189-bolt,.019,.008,.016,.008,0xa4aca8)
+  if(bolt>.009&&(!s.empty||s.fresh&&s.pull<.08)&&s.cover<.1){
+    const feed=.205-.27*Math.min(.08,bolt)
+    tube(-port-.004,feed,.008,.014,.014,.039,brass,0,half)
+    tube(-port-.004,feed-.018,.008,.017,.017,.003,0xf2cb7e,0,half)
+  }
   if(long){
     if(!a.team){
       const angle=.95*lift

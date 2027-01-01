@@ -328,7 +328,7 @@ export function geometry(T,scene,sea,day){
         if(local)temp.matrix.premultiply(pose)
         mesh.setMatrixAt(mesh.count,temp.matrix)
         if(key==='flame'){
-          mesh.setColorAt(mesh.count,tint.setRGB(color.t,color.phase,0))
+          mesh.setColorAt(mesh.count,tint.setRGB(color.t,color.phase,color.ports??5))
           if(color.source){
             // Use the uploaded float32 position, including at distant map
             // coordinates where it differs slightly from the CPU matrix.

@@ -8,6 +8,8 @@ import {angle,clamp,launcherPhase} from './config.js'
 import {equipped} from './equipment.js'
 import {fittings,receivers} from './receivers.js'
 import {feed,mechanism} from './firearms.js'
+import {sightWindow} from './sight-window.js'
+import {shotFinish} from './shot-finish.js'
 // Only lower the render model. Keep centre ray, collision and shot timing
 // independent of a short obstruction test at eye level.
 export function wallClearance(a,field,reach){
@@ -21,17 +23,22 @@ export function wallClearance(a,field,reach){
 export function weaponModel(T,camera,geometry,reduced,tile){
   const mount=new T.Group()
   camera.add(mount)
-  const models=receivers(T,mount,tile)
   const parts=geometry.batch(mount,{box:144,tube:102,oval:84,hull:8,cone:10,blade:3,flame:2,glow:10,puff:12,fabric:4},true,true)
+  const window=sightWindow(mount)
+  const models=receivers(T,mount,tile,window)
   const {box,tube,oval}=parts
   const hands=createHands(T,mount,parts,reduced)
   const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097
   const half=Math.PI/2
+  const shimmer=new T.Vector3()
   let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,stride=0,gait=0,brake=0,wall=0,previous,casings=[]
-  function draw(a,t,zoom,third,dt,pose,field){
+  function draw(a,t,zoom,third,dt,pose,field,heat=0){
+    shimmer.set(0,0,0)
     mount.visible=handheld(a)&&(!a.v||!third)&&!a.drop&&!a.down&&!(zoom>.82&&magnified(a))&&!!a.ammo[a.slot]
     if(a.down||a.dead)mount.visible=!!(pose&&pose.lower<1&&!reduced&&a.slot<3&&a.fellAt!=null)
     if(!mount.visible){last=null;return}
+    const scope=magnified(a)&&a.slot<3
+    window.update(scope?zoom:0,camera.aspect)
     if(a.slot>=3){
       last=null
       models.show(null)
@@ -90,6 +97,17 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       .104*low+s.twist*travelScale+.49*dip+.34*lagX*sway+.16*close+.012*walk,
       .012*low+.108*swing-s.tilt*travelScale-.29*dip-.19*close+.023*walk-.15*crawl-.34*vault+.29*cycleAway,'YXZ')
     if(!reduced&&a.burst){mount.rotation.x+=.71*dip;mount.rotation.z-=.33*dip}
+    // Centre the actual eyepiece before the iris opens. The magnification
+    // still follows the reversible zoom lens and never moves the aim ray.
+    if(scope&&zoom>0){
+      const align=ease(zoom,.04,.53),approach=ease(zoom,.32,.81)
+      mount.position.x+=(k*(launcher?.068:0)-mount.position.x)*align
+      mount.position.y+=(-k*(launcher?.132:.12)-mount.position.y)*align
+      mount.position.z+=(k*(-.319+.116*approach)-mount.position.z)*align
+      mount.rotation.x*=1-align
+      mount.rotation.y*=1-align
+      mount.rotation.z*=1-align
+    }
     if(pose?.lower){
       mount.position.y-=.37*pose.lower
       mount.rotation.x-=.55*pose.lower
@@ -171,7 +189,7 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     const height=grenade?-.071:side?.027:0,muzzle=grenade?.665:launcher?.755:end
     const ejection=(a.fired??-10)+(manual?boltTimes.eject:.016)
     if(!reduced&&duration&&age>=0&&t>=ejection&&t-ejection<.13&&casings.at(-1)!==ejection)casings.push(ejection)
-    while(casings.length&&(t-casings[0]>.43||casings.length>6))casings.shift()
+    while(casings.length&&(t-casings[0]>.24||casings.length>5))casings.shift()
     for(const start of casings){
       const u=t-start
       const x=.058+u*(1.39+.17*Math.sin(start*134)),y=.161-u*.39,z=.028+u*(1.51-7.28*u)
@@ -182,11 +200,28 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       tube(0,0,l*.511,.01,.01,.002,black)
       parts.pose(null)
     }
-    if(!reduced&&duration&&age>=.032&&age<.54)for(let j=0;j<4;j++){
-      const u=age-.032-j*.042
-      if(u>0)parts.puff(.14*u*Math.sin(j+3*age),end+.086+u*.48,height+u*.34,
-        .061+u*.38,(.38-.59*u)*(1-.67*zoom),.082+.54*u,0xc3c8bf)
-      if(j<2&&u>0)parts.puff(.055+u*.128,.154,.042+u*.24,.028+u*.13,.18*(1-u)*(1-zoom),.062+u*.27,0xb1b7b7)
+    if(!reduced&&duration){
+      const quiet=!shotFinish(a.ammo[a.slot].name).ports
+      if(age>=.032&&age<.54)for(let j=0;j<4;j++){
+        const u=age-.032-j*.042
+        if(u>0)parts.puff(.14*u*Math.sin(j+3*age),end+.06+u*.48,height+u*.34,
+          .061+u*.38,(.38-.59*u)*(1-.73*zoom)*(quiet?.43:1),.082+.54*u,0xc3c8bf)
+        if(j<2&&u>0)parts.puff(.055+u*.128,.154,.042+u*.24,.028+u*.13,.18*(1-u)*(1-zoom),.062+u*.27,0xb1b7b7)
+      }
+      // The wisps use a continuous clock. A new shot adds heat but never
+      // resets the drift of smoke from previous rounds.
+      const steam=ease(heat,.16,.95)*(1-.93*zoom)
+      if(steam>.005)for(let j=0;j<5;j++){
+        const u=(t*1.12+j*.2)%1
+        const dx=.063*Math.sin(6*u+t*2.1)*u
+        parts.puff(dx,end+.036+.18*u,height+.036+.33*u,.042+.18*u,
+          steam*.24*Math.sin(u*Math.PI),.083+.32*u,0xc2ccc7)
+      }
+      const amount=ease(heat,.42,.96)*(1-zoom)*(1-load)
+      if(amount>0){
+        shimmer.set(0,height,-end).applyMatrix4(mount.matrix).applyMatrix4(camera.projectionMatrix)
+        shimmer.set(.5+.5*shimmer.x,.5+.5*shimmer.y,amount)
+      }
     }
     // Fade the local plume before the spent tube leaves the mount.
     const plume=launcher?.29:.67
@@ -199,5 +234,5 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     const lip=side||launcher||grenade||spec.id===3?0:long?.06:.018
     flash(parts,0,muzzle+lip,height,size*(reduced?.45:1-.36*zoom),age,a)
   }
-  return {draw,dispose:models.dispose}
+  return {draw,shimmer,dispose(){window.dispose();models.dispose()}}
 }

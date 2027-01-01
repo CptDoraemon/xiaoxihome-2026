@@ -28,6 +28,8 @@ Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` indepen
 
 ## Local review
 
+Open `armory-review.html?high` to scrub Shoulder through the scope transition or Burst through firing and cooling. The normal page uses the direct render path. Run `node packages/scene/check-optics.mjs <path-to-three-r160.mjs>` to check both orientations, the two launcher sights, heat, impact sounds, interrupted bolt cycles and flash occlusion. Use the same sight radius for the HUD and first-person geometry. Keep heat and brass in presentation state, independent of combat RNG and ammo counts.
+
 `armory-review.html` also has an Empty toggle, a Phase slider and Play once. Compare a partial and an empty reload, scrub Cycle after a shot or preview the stance changes. The grid uses the same normalized time for every weapon. A single gun plays at its original speed. Run `node packages/scene/check-handling.mjs <path-to-three-r160.mjs>` for pose, cue timing, cancellation and ammo conservation checks. The presentation must never grant ammo, delay input or change the aim ray.
 
 Open `armory-review.html` for a grid of the twelve first-person firearm configurations in the training range. Select a weapon to inspect a full frame, select it again to return to the grid, or scrub Reload to inspect the feed and sight. The shared receiver models use camera-local coordinates. Keep their visual offsets separate from `gunPath` and combat timing. Use `metro-stress.html?high&fullhd` to exercise the player model with 63 other soldiers and fixed resolution.

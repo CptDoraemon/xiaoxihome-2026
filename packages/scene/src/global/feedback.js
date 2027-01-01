@@ -5,6 +5,7 @@ import {eye,seatPosition} from './ballistics.js'
 import {boxNormal} from './surfaces.js'
 import {casualties} from './ragdoll.js'
 import {boltTimes,reloadCues} from './reload-motion.js'
+import {shotEffects} from './shot-finish.js'
 
 // Presentation events are optional. No engine objects or match random numbers
 // are used here. Positions are snapshots in map metres above sea level.
@@ -67,6 +68,7 @@ export function feedback(){
   const marks={local:[],remote:[]}
   const pressure={time:-1,strength:0,bearing:0}
   const {bodies,fall,update}=casualties()
+  const rounds=shotEffects()
   let load,bolt
   function reload(a,cycle){
     const w=a.ammo[a.slot]
@@ -84,7 +86,8 @@ export function feedback(){
     if(a.human&&name==='M24')bolt={actor:a,time,opened:false}
     const p={x:a.x,y:a.y,z:altitude(a)+1.5}
     sound(name,p,time,a.human)
-    if(!a.v&&a.slot<2)push(events,{kind:'case',...p,yaw:a.yaw,time,end:time+.54,own:a.human},208)
+    if(a.human)rounds.fire(a,name,time)
+    else if(!a.v&&a.slot<2)push(events,{kind:'case',...p,yaw:a.yaw,time,end:time+.54},208)
     if(name==='Cannon')push(events,{...p,kind:'dust',time,r:3,end:time+.65},208)
   }
   function blast(p,r,time,secondary=false,compact=false){
@@ -151,6 +154,7 @@ export function feedback(){
   }
   function advance(m){
     const t=m.t
+    rounds.update(t,m.field,sound)
     update(t,m.field?.slide?m.field:null)
     for(const v of m.vehicles||[]){
       const before=condition.get(v)??100
@@ -187,6 +191,7 @@ export function feedback(){
         bolt=null
       }else if(!bolt.opened&&t>=bolt.time+boltTimes.eject){
         sound('reload',listener,t,true,'boltBack')
+        rounds.eject(listener,bolt.time+boltTimes.eject)
         bolt.opened=true
       }
     }
@@ -232,5 +237,6 @@ export function feedback(){
     return Math.min(1,force)
   }
   return {events,sounds,marks,wrecks,bodies,fall,pressure,shot,blast,wreck,impact,trace,advance,shake,reload,
+    brass:rounds.brass,heat:rounds.heat,
     tool(a,time,name,own=true){sound(name,a,time,own)}}
 }

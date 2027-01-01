@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · P15 and P16 add camera-local optics, muzzle lighting, heat and shell effects to the shared game renderer. High quality reuses the existing post-processing pass. The lazy entry point, host interface, player input and multiplayer protocol are unchanged.
+
 Global Action · Lemon Bay V3 on 07a9ef1. Town maps can supply staged cover damage and finite roof slabs. The renderer, tactical map and replay read per-round damage. No changes to the host handle, homepage or multiplayer contract.
 
 Global Action · P13 and P14 animate first-person hands, weapon clearance, movement and reload mechanisms. Visual and mechanical audio cues read the existing simulation clock. No changes to the host interface, multiplayer protocol or lazy loading.

@@ -43,6 +43,7 @@ export function cinema(T,renderer,{temporal,high,samples,sea,day,settings}){
   const clouds=high&&target(),bloom=high&&target(),scratch=high&&target()
   const slot=value=>({value})
   const u={src:slot(null),prior:slot(null),bloom:slot(null),depthMap:slot(sceneColor.depthTexture),
+    shimmer:slot(new T.Vector3()),
     glowMap:slot(bloom?.texture),cloudMap:slot(clouds?.texture),stepUV:slot(new T.Vector2()),
     jitter:slot(new T.Vector2()),px:slot(new T.Vector2()),tanView:slot(new T.Vector2()),
     clipZ:slot(new T.Vector2()),persistence:slot(0),prevFromView:slot(new T.Matrix4()),
@@ -95,6 +96,8 @@ export function cinema(T,renderer,{temporal,high,samples,sea,day,settings}){
         view.projectionMatrixInverse.copy(view.projectionMatrix).invert()
       }
       u.px.value.set(1/w,1/h);u.jitter.value.set(p[8],p[9])
+      if(context.shimmer)u.shimmer.value.copy(context.shimmer)
+      else u.shimmer.value.set(0,0,0)
       u.tanView.value.set(1/p[0],1/p[5]);u.clipZ.value.set(view.near,view.far)
       u.eyeToWorld.value.copy(view.matrixWorld)
       renderer.setRenderTarget(sceneColor)

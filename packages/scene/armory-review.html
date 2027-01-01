@@ -16,7 +16,7 @@ main.single{display:block}
 @media(max-width:750px){main{grid-template-columns:repeat(2,1fr)}}
 </style>
 <nav aria-label="Pose"><button>Hip</button><button>Reload</button><button>Aim</button><button>Fire</button>
-<button>Cycle</button><button>Sprint</button><button>Crawl</button><button>Vault</button>
+<button>Cycle</button><button>Sprint</button><button>Crawl</button><button>Vault</button><button>Shoulder</button><button>Burst</button>
 <label>Phase <input type="range" min="0" max="100" value="27"></label>
 <label><input type="checkbox" checked> Empty</label>
 <button id="play">Play once</button>
@@ -27,10 +27,12 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 import {world} from './src/global/world.js'
 import {start,terrain} from './src/global/training.js'
 import {optics} from './src/global/optics.js'
+import {shotEffects} from './src/global/shot-finish.js'
 
-const renderer=new T.WebGLRenderer({antialias:true})
+const high=new URLSearchParams(location.search).has('high')
+const renderer=new T.WebGLRenderer({antialias:!high})
 renderer.setSize(1280,720,false)
-const arena=world({T,renderer},terrain)
+const arena=world({T,renderer,...(high?{settings:{quality:'High',dynamic:false}}:{})},terrain)
 const grid=document.querySelector('main'),progress=document.querySelector('input')
 const buttons=[...document.querySelectorAll('nav button:not(#play)')]
 const dry=document.querySelector('[type=checkbox]'),play=document.querySelector('#play')
@@ -58,13 +60,27 @@ function draw(phase=progress.valueAsNumber/100){
     w.left=dry.checked&&(pose===1||pose===4)?0:w.max-1
     m.t=5+phase
     a.fired=pose===3?m.t-.027:pose===4?m.t-phase:-10
+    m.fx=null
+    if(pose===9){
+      const fire=shotEffects()
+      m.t=5+phase*2.2
+      for(let j=0;j<Math.min(16,w.max);j++){
+        const t=5+j*60/w.gun[5]
+        if(t>m.t||t>6.14)break
+        a.fired=t
+        fire.fire(a,w.name,t)
+      }
+      m.fx={heat:fire.heat,events:[],wrecks:[],shake:()=>0}
+    }
     a.prone=pose===6
     a.input={f:pose===5||pose===6?1:0,run:pose===5}
     a.vault=pose===7?{time:phase,duration:1}:null
     a.reload=pose===1?m.t+(1-phase)*w.gun[7]:0
-    const {zoom}=arena.draw(m,false,pose===2,1)
+    if(pose===8)arena.resetZoom()
+    const {zoom}=arena.draw(m,false,pose===2||pose===8,pose===8?phase*(i===6||i===7?.255:.178):1)
     const full=solo!==undefined
-    const x=full?0:pose===2?325:445,y=full?0:pose===2?96:252
+    const scoped=pose===2||pose===8
+    const x=full?0:scoped?325:445,y=full?0:scoped?96:252
     canvas.width=full?1280:630
     canvas.height=full?720:468
     const ctx=canvas.getContext('2d')
@@ -77,12 +93,12 @@ function draw(phase=progress.valueAsNumber/100){
 function stop(){cancelAnimationFrame(animation);play.textContent='Play once'}
 buttons.forEach((b,i)=>b.onclick=()=>{stop();pose=i;draw()})
 dry.onchange=()=>draw()
-progress.oninput=()=>{stop();if(![1,4,7].includes(pose))pose=1;draw()}
+progress.oninput=()=>{stop();if(![1,4,7,8,9].includes(pose))pose=1;draw()}
 play.onclick=()=>{
   if(play.textContent==='Stop'){stop();return}
-  if(![1,4,7].includes(pose))pose=1
+  if(![1,4,7,8,9].includes(pose))pose=1
   const {me}=guns[solo??0].m
-  const duration=pose===1?me.ammo[me.slot].gun[7]:1
+  const duration=pose===1?me.ammo[me.slot].gun[7]:pose===8?me.slot===0&&me.role===3?.255:.178:pose===9?2.2:1
   const start=performance.now()
   play.textContent='Stop'
   function frame(now){

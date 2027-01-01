@@ -1,6 +1,7 @@
 import {clamp,dist} from './config.js'
 import {ground,groundPitch} from './elevation.js'
 import {water} from './feedback.js'
+import {casePose} from './shot-finish.js'
 import {rotorDrive} from './rotorcraft.js'
 import {effectBudget} from './render-quality.js'
 
@@ -161,11 +162,17 @@ function wreck(p,w,t){
   }
 }
 
-export function battlefield(p,m,view){
+export function battlefield(p,m,view,reduced=false){
   if(!m.fx)return
   const t=m.t
   for(const w of m.fx.wrecks)if(dist(m.me,w)<725)wreck(p,w,t)
   const eye=view?.viewer||m.me
+  if(!reduced)for(const shell of m.fx.brass??[]){
+    if(t-shell.time<.24||dist(shell,eye)>18)continue
+    const q=casePose(shell,t)
+    if(!q||view&&!view.visible(q.x,q.y,q.z,.12))continue
+    p.tube(q.x,q.y,q.z,.019,.019,shell.short?.031:.058,0xdfaf5c,q.turn,q.pitch)
+  }
   m.field?.markings?.(p,m,view)
   const limits=effectBudget(view)
   let budget=limits.impacts,bursts=limits.bursts

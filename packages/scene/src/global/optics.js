@@ -1,4 +1,5 @@
 import {clamp} from './config.js'
+import {eyeBlend,eyeRadius,ramp} from './sight-window.js'
 import {seatFov} from './stations.js'
 
 // Reticles stay on the same optical axis as aim(). The world is rendered
@@ -34,11 +35,69 @@ export function zoomLens(reduced){
   return {update,reset}
 }
 
+function reflection(c,r,a,round){
+  const slant=Math.sin(a.yaw||0),tilt=Math.sin(a.pitch||0)
+  const x=r*slant*.27,y=r*tilt*.3
+  const wash=c.createLinearGradient(-r+x,-r+y,r*.55+x,r+y)
+  wash.addColorStop(0,'#6de9ff46');wash.addColorStop(.22,'#7fd4d317')
+  wash.addColorStop(.39,'#c7e8fa04');wash.addColorStop(.87,'#21426916');wash.addColorStop(1,'#6073a637')
+  c.fillStyle=wash;c.fillRect(-r*1.3,-r*1.3,r*2.6,r*2.6)
+  c.strokeStyle='#c7feff5c';c.lineWidth=Math.max(.9,r*.023)
+  c.beginPath()
+  if(round)c.arc(0,0,r*.95,3.56+slant*.28,4.33+slant*.28)
+  else{c.moveTo(-r*.81+x*.4,-r*.77);c.lineTo(-r*.24+x,-r*.77)}
+  c.stroke()
+}
+
+function reflex(c,a,h){
+  const pistol=a.slot===1,compact=a.role===1,heavy=a.role===2
+  const color=a.team?'#ff8644':'#ff4b39'
+  c.save()
+  if(!pistol){
+    const r=h*(compact?.077:heavy?.086:.079)
+    c.save()
+    c.beginPath()
+    if(compact)c.arc(0,0,r,0,Math.PI*2)
+    else{
+      c.moveTo(-r*1.12,r);c.lineTo(-r,-r*.67);c.lineTo(-r*.78,-r)
+      c.lineTo(r*.78,-r);c.lineTo(r,-r*.67);c.lineTo(r*1.12,r)
+    }
+    c.clip();reflection(c,r,a,compact);c.restore()
+  }
+  // The emitter pattern changes by weapon. Keep the point exactly at (0,0).
+  const k=Math.max(.9,Math.min(h/720,1.65))
+  c.scale(k,k)
+  c.strokeStyle=color;c.lineWidth=1.5
+  c.shadowColor='#ff431a';c.shadowBlur=3
+  if(!pistol){
+    c.beginPath()
+    if(compact){
+      if(a.team){c.moveTo(-6,10);c.lineTo(0,4);c.lineTo(6,10)}
+      else for(const s of [-1,1]){c.moveTo(s*7,0);c.lineTo(s*12,0)}
+    }else if(heavy){
+      c.arc(0,0,13,Math.PI*.75,Math.PI*2.25)
+      for(const s of [-1,1]){c.moveTo(s*16,0);c.lineTo(s*21,0)}
+      c.moveTo(0,8);c.lineTo(0,16)
+    }else if(a.team){
+      for(const s of [-1,1]){c.moveTo(s*12,6);c.lineTo(s*5,0);c.lineTo(s*12,-6)}
+    }else for(let i=0;i<4;i++){
+      const b=i*Math.PI/2
+      c.moveTo(10*Math.cos(b+.17),10*Math.sin(b+.17))
+      c.arc(0,0,10,b+.17,b+Math.PI/2-.17)
+    }
+    c.stroke()
+  }
+  c.beginPath();c.arc(0,0,pistol?1.7:1.55,0,Math.PI*2)
+  c.strokeStyle='#380e09ae';c.lineWidth=1.35;c.stroke()
+  c.fillStyle=color;c.fill()
+  c.restore()
+}
 export function optics(c,a,w,h,zoom=1){
   const x=w/2,y=h/2
   c.save();c.translate(x,y)
-  const start=magnified(a)?.55:.73
-  const blend=ease(clamp((zoom-start)/(1-start),0,1))
+  const binoculars=a.role===3&&a.slot===5
+  const blend=binoculars?ramp(zoom,.55,1):magnified(a)?eyeBlend(zoom):ramp(zoom,.65,.95)
+  if(!blend){c.restore();return}
   c.globalAlpha=blend
   c.shadowBlur=0
   if(a.role===3&&a.slot===5){
@@ -62,34 +121,18 @@ export function optics(c,a,w,h,zoom=1){
     c.restore();return
   }
   if(!magnified(a)){
-    if(a.slot!==1){
-      const r=h*.081
-      const lens=c.createLinearGradient(0,-r,0,r)
-      lens.addColorStop(0,'#7bf4fa32');lens.addColorStop(.45,'#68cdd40b');lens.addColorStop(1,'#24577935')
-      c.fillStyle=lens
-      c.beginPath()
-      if(a.role===1)c.arc(0,0,r,0,Math.PI*2)
-      else{
-        c.moveTo(-r*1.12,r);c.lineTo(-r,-r*.67);c.lineTo(-r*.78,-r)
-        c.lineTo(r*.78,-r);c.lineTo(r,-r*.67);c.lineTo(r*1.12,r)
-      }
-      c.fill()
-      c.shadowColor='#ff4323';c.shadowBlur=6
-      c.strokeStyle='#ff665c';c.lineWidth=1.6
-      c.beginPath();c.arc(0,0,Math.max(8,h*.012),.22,Math.PI-.22);c.stroke()
-    }
-    c.fillStyle='#ff4232'
-    c.beginPath();c.arc(0,0,2.3,0,Math.PI*2);c.fill()
+    reflex(c,a,h)
     c.restore();return
   }
-  // A rubber eyecup, knurled zoom ring and stepped metal retaining rings.
-  const radius=Math.min(w*.425,h*.391)*(.64+.36*blend)
+  // The last few frames move the scope rim outward while the eye shadow
+  // recedes. Use the actual viewport instead of assuming a 16:9 display.
+  const radius=h*eyeRadius(zoom,w/h)
   c.scale(radius/200,radius/200)
   const ring=(size,width,color)=>{
     c.beginPath();c.arc(0,0,size,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=width;c.stroke()
   }
   const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
-  c.fillStyle='#03090ded'
+  c.fillStyle='#03090dfa'
   c.beginPath();c.rect(-5000,-5000,10000,10000);c.arc(0,0,200,0,Math.PI*2);c.fill('evenodd')
   for(const angle of [0,Math.PI/2,-Math.PI/2]){
     c.save();c.rotate(angle)
@@ -101,39 +144,84 @@ export function optics(c,a,w,h,zoom=1){
   const metal=c.createLinearGradient(-134,-215,131,189)
   for(const [n,col] of [[0,'#a5b2b3'],[.18,'#445660'],[.35,'#162128'],[.8,'#0a1115'],[1,'#49565c']])metal.addColorStop(n,col)
   ring(223,36,metal);ring(235,8,'#111b20');ring(213,9,'#10191f')
-  for(let i=0;i<120;i++){
-    c.save();c.rotate(i*Math.PI/60)
-    rect(-1.4,-238,2.8,10,i%5?'#344246':'#849291')
-    c.restore()
+  for(let j=0;j<2;j++){
+    c.beginPath()
+    for(let i=0;i<100;i++){
+      if((i%5===0)!==!!j)continue
+      const a=i*Math.PI/50,x=Math.sin(a),y=Math.cos(a)
+      c.moveTo(x*237,y*237);c.lineTo(x*(j?226:230),y*(j?226:230))
+    }
+    c.lineWidth=2.4;c.strokeStyle=j?'#9da69e':'#37474f';c.stroke()
+  }
+  for(const s of [-1,1]){
+    c.beginPath();c.arc(0,0,218,s*.74-.13,s*.74+.13)
+    c.strokeStyle=a.team?'#77b9aa':'#f6bc63';c.lineWidth=2.5;c.stroke()
   }
   ring(204,8,metal);ring(199,4,'#050e11');ring(196,.89,'#6eaaa5')
   c.save();c.beginPath();c.arc(0,0,196,0,Math.PI*2);c.clip()
-  const glass=c.createRadialGradient(-19,-24,42,0,0,201)
-  glass.addColorStop(0,'#77dfff04');glass.addColorStop(.74,'#2b677224')
-  glass.addColorStop(.93,'#17334272');glass.addColorStop(1,'#08151bea')
+  const open=ramp(zoom,.5,.81)
+  const glass=c.createRadialGradient(-7-49*(1-open),-8+21*(1-open),38,0,0,199)
+  glass.addColorStop(0,'#75dfff02');glass.addColorStop(.68,'#49778d11')
+  glass.addColorStop(.9,'#1327355c');glass.addColorStop(1,'#050d17ee')
   rect(-202,-202,404,404,glass)
-  const ink='#101817'
-  for(let i=0;i<4;i++){
-    c.save();c.rotate(i*Math.PI/2)
-    rect(5,-.44,193,.88,ink)
-    rect(104,-2,96,4,ink)
-    for(let j=1;j<=6;j++){
-      const length=j%2?4:8
-      rect(j*15-.58,-length/2,1.16,length,ink)
-    }
+  if(open<1){
+    c.save()
+    c.globalAlpha=ramp(zoom,.49,.59)
+    const iris=c.createRadialGradient(0,0,0,0,0,200)
+    iris.addColorStop(Math.max(0,open-.24),'#04101800')
+    iris.addColorStop(open,'#070f17ff')
+    iris.addColorStop(Math.min(1,open+.18),'#07121b89')
+    rect(-202,-202,404,404,iris)
     c.restore()
   }
-  if(a.role===3){
-    for(let j=1;j<=4;j++){
-      rect(-j*6,30*j-.42,12*j,.84,ink)
-      c.fillStyle=ink;c.font='7px monospace';c.fillText(String(j*2),j*6+5,30*j+2)
+  const sniper=a.role===3
+  c.save()
+  c.globalAlpha*=.27
+  reflection(c,196,a,true)
+  c.restore()
+  const ink='#0d1819',lit=a.team?'#ff8b43':'#ff5636'
+  c.globalAlpha*=open
+  if(sniper){
+    // Fine duplex with dots on the manual rifle and an open chevron
+    // with short range bars on the self-loader.
+    for(let i=0;i<4;i++){
+      c.save();c.rotate(i*Math.PI/2)
+      if(!a.team||i%2===0){
+        rect(4,-.45,186,.9,ink)
+        rect(115,-2.2,81,4.4,ink)
+        for(let j=1;j<=6;j++){
+          if(a.team)rect(j*16-.5,-3,1,6,ink)
+          else{c.beginPath();c.arc(j*16,0,j%2?1.1:1.65,0,Math.PI*2);c.fill()}
+        }
+      }
+      c.restore()
+    }
+    if(a.team){
+      for(let i=0;i<5;i++){
+        c.beginPath();c.moveTo(-7,i*23+8);c.lineTo(0,i*23);c.lineTo(7,i*23+8)
+        c.strokeStyle=i?ink:lit;c.lineWidth=i?1.2:1.85;c.stroke()
+      }
+      rect(-1.4,114,2.8,81,ink)
+    }
+    for(let i=1;i<=4;i++){
+      const row=i*(a.team?23:24)
+      rect(-10-i*5,row+6,7,1,ink);rect(3+i*5,row+6,7,1,ink)
     }
   }else{
-    for(const s of [-1,1])for(const k of [-1,1]){
-      rect(36*s,31*k,-10*s,1.6,ink);rect(36*s,31*k,1.6,-10*k,ink)
+    for(const s of [-1,1]){
+      rect(12*s,-.54,182*s,1.08,ink)
+      rect(115*s,-2.2,81*s,4.4,ink)
+      for(let j=1;j<=6;j++)rect(j*15*s,-3,1,6,ink)
+      for(const k of [-1,1]){
+        rect(36*s,31*k,-10*s,1.6,ink);rect(36*s,31*k,1.6,-10*k,ink)
+      }
     }
+    if(a.aa){
+      c.beginPath();c.arc(0,0,51,0,Math.PI*2)
+      c.strokeStyle='#284946bc';c.lineWidth=1;c.stroke()
+    }else for(let i=1;i<=4;i++)rect(-i*5,i*17,10*i,1.15,ink)
   }
-  rect(-.5,-5,1,10,ink);rect(-5,-.5,10,1,ink)
-  rect(-1.05,-1.05,2.1,2.1,'#e24524')
+  if(!a.team||!sniper){rect(-.55,-5,1.1,10,ink);rect(-5,-.55,10,1.1,ink)}
+  rect(-1.12,-1.12,2.24,2.24,lit)
   c.restore();c.restore()
 }

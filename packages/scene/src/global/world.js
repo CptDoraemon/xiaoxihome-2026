@@ -9,6 +9,7 @@ import {infantry,fallen,ragdoll} from './troops.js'
 import {renderDetail} from './render-quality.js'
 import {vehicle,distantVehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
+import {muzzleLight} from './muzzle-light.js'
 import {airborne,cockpit} from './air-art.js'
 import {terrainHeight,ground,groundPitch,surface,altitude} from './elevation.js'
 import {seatPosition,trails} from './ballistics.js'
@@ -53,6 +54,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   setAntialias(antialias)
   geo.fixed(terrain.build)
   const environment=terrain.setup?.(T,scene,ambient,sun,reduced,{day,sea})
+  const flashLight=environment?.flash??muzzleLight(T,scene,null,reduced)
   const culling=terrain.visibility?.(T,scene)
   const detailView=renderDetail()
   const marks=terrain.residue?.(T,scene,sea.tile)
@@ -285,17 +287,17 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
         }
       }else placed(parts,p,dist(me,p)<56)
     }
-    if(m.fx)battlefield(parts,m,culling)
-    weapon.draw(me,t,zoom,third,dt,pose,m.field)
+    if(m.fx)battlefield(parts,m,culling,reduced?.matches)
+    weapon.draw(me,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)
     trails(parts,m,geo.muzzles,camera.position)
-    environment?.flash?.(geo.muzzles,t,detailView.viewer)
+    flashLight(geo.muzzles,t,detailView.viewer,m.field)
     geo.end()
     day?.render(camera,m)
     mirrors.render()
-    if(output)output.draw(scene,camera,dt,{time:t,cut:observer?.replay?'replay':observer?'photo':third?'chase':v||me,freeze:!!observer&&!observer.replay})
+    if(output)output.draw(scene,camera,dt,{time:t,shimmer:weapon.shimmer,cut:observer?.replay?'replay':observer?'photo':third?'chase':v||me,freeze:!!observer&&!observer.replay})
     else renderer.render(scene,camera)
     return view
   }

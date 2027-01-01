@@ -119,6 +119,8 @@ export const volume=view+`
   }
 `
 export const finish=view+`
+  uniform vec3 shimmer;
+  uniform float clock;
   uniform sampler2D glowMap,cloudMap,sunDepth;
   uniform mat4 eyeToWorld,sunMatrix;
   uniform vec4 climate;
@@ -161,7 +163,20 @@ export const finish=view+`
     return mix(vec3(1.,.89,.64),vec3(1.,.43,.16),climate.z)*light*distanceLimit*sum*.000151;
   }
   void main(){
-    vec3 color=texture2D(src,st).rgb;
+    vec2 sampleAt=st;
+    #ifdef HIGH_FX
+      if(shimmer.z>0.){
+        vec2 q=(st-shimmer.xy)*vec2(px.y/px.x,1.);
+        q.y-=.078;
+        float r=length(q*vec2(18.,8.6));
+        if(r<1.){
+          float wave=sin(q.y*123.-clock*12.+sin(72.*q.x+clock*3.));
+          float strength=(1.-smoothstep(.12,1.,r))*shimmer.z;
+          sampleAt+=px*vec2(1.38*wave,.65*sin(q.x*166.+clock*8.))*strength;
+        }
+      }
+    #endif
+    vec3 color=texture2D(src,sampleAt).rgb;
     #ifdef HIGH_FX
       float z=rangeAt(st);
       vec3 pos=eyeAt(st,z);
