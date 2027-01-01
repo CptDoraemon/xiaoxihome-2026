@@ -1,5 +1,9 @@
 # 3D scene interface
 
+Main scene · Mini Game is the third destination tab beside Toronto and Wuhan in both camera and travel menus. Its single Lan Party entry reuses the 唐人网吧 spawn in Wuhan and always arrives in Walk with 上机 available. It leaves the PC idle until the visitor interacts. The standard and preview entries retain lazy loading and the same host API.
+
+Global Action · Lemon Bay V6 adds terraced studios, a windmill, sea stacks, three sloops and waterline reflections through the existing terrain hooks. Motion uses the shared environment time. No changes to the host interface, navigation or simulation.
+
 Global Action · Shared weapon models omit lettering and separate overlapping surfaces on firearms and equipment. Loadout and HUD names remain visible. The host API is unchanged.
 
 Global Action · P17 and P18 add first-person equipment actions and distance-based held and dropped weapon models in the lazy game. The Intel performance benchmark is a local development tool. Host controls, GPU selection in the live game and multiplayer interfaces remain unchanged.

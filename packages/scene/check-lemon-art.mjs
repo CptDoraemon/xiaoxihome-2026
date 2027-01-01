@@ -26,9 +26,10 @@ for(let i=0;i<3;i++){
   const sea={time:{value:0},tile:new T.Texture()}
   const env=terrain.setup(T,scene,sky,sun,{matches:false},{day:null,sea})
   const resources=new Set(),points=[]
-  let stream
+  let stream,sails
   scene.traverse(o=>{
     if(!o.isMesh)return
+    if(o.name==='Lemon Bay sails')sails=o
     const g=o.geometry,mat=o.material
     resources.add(g);resources.add(mat)
     if(mat.map){
@@ -42,7 +43,7 @@ for(let i=0;i<3;i++){
     assert(Number.isFinite(g.boundingSphere.radius)&&g.boundingSphere.radius>0)
     points.push(n)
   })
-  assert(points.length>0&&stream)
+  assert(points.length>0&&stream&&sails)
   if(previous)assert.deepEqual(points,previous)
   previous=points
   const disposed=new Set()
@@ -51,11 +52,13 @@ for(let i=0;i<3;i++){
     disposed.add(resource)
   })
   env.update()
-  const still=stream.offset.y
+  const still=stream.offset.y,angle=sails.rotation.z
   sea.time.value=.18;env.update()
   assert.notEqual(stream.offset.y,still)
+  assert.notEqual(sails.rotation.z,angle)
   sea.time.value=0;env.update()
   assert.equal(stream.offset.y,still)
+  assert.equal(sails.rotation.z,angle)
   env.dispose()
   assert.equal(disposed.size,resources.size)
   assert.equal(scene.children.length,0)

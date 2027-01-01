@@ -207,6 +207,7 @@
 .isles .cityTab[aria-selected=true]{background:var(--green);color:#fff5dd}
 .isles .cityTab[aria-selected=true]:hover{color:#fff5dd}
 .isles .cities .wideChoice{grid-column:1/-1}
+.isles .cities .placeList>.choice:only-child{margin-top:12px}
 .isles .cities .choice span{text-wrap:balance}
 .isles .cities .placeList{
   background:var(--page);border-radius:0 0 5px 4px;min-height:0;overflow:auto;overscroll-behavior:contain;
@@ -256,6 +257,8 @@
   .isles:has(.corner .preview) .picker{max-width:calc(100cqw - var(--left) - var(--right) - 220px)}
 }
 @container(max-width:410px){
+  .isles .cityTabs{margin-left:5px;gap:3px}
+  .isles .cityTabs .cityTab{font-size:clamp(16px,5.35cqw,21px);padding-inline:clamp(6px,2.75cqw,12px)}
   .isles .cities .placeList{padding-inline:8px;gap:4px}
   .isles .cities .choice{padding:7px;gap:5px;font-size:12px}
   .isles .cities .choice svg{width:14px}

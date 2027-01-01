@@ -6,6 +6,7 @@ const marks={
  bridge:'M1 15h3V9l-3 4v-3l3-4V3h3v3q5 8 10 0V3h3v3l3 4v3l-3-4v6h3v3h-3v3h-3v-3H7v3H4v-3H1zM7 9v6h10V9q-5 7-10 0',
  ferry:'M4 11V5h5V2h6v3h5v6l-8-3zM1 14l11-4 11 4-4 6-7-2-7 2zM2 21l5-1 5 1 5-1 5 1v2l-5-1-5 1-5-1-5 1z',
  park:'M12 1l7 9h-3l6 8h-8v5h-4v-5H2l6-8H5z',
+ monitor:'M2 3h20v14h-8v2h4v2H6v-2h4v-2H2zM4 5v10h16V5z',
  shop:'M3 7h4V6a5 5 0 0 1 10 0v1h4l1 15H2zM9 7h6V6a3 3 0 0 0-6 0zM7 10v3h2v-3zM15 10v3h2v-3z',
  food:'M2 2h2v6h2V2h2v6h2V2h2v8l-3 3v9H5v-9l-3-3zM21 2v20h-4v-8h-3Q14 3 21 2',
  parking:'M2 2h20v20H2zM7 5v14h3v-5h3a4.5 4.5 0 0 0 0-9zM10 8h3a1.5 1.5 0 0 1 0 3h-3z',

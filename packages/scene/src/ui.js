@@ -1,4 +1,4 @@
-import {wuhanGroups,locationIcon,locationLabel} from './location-list.js';
+import {wuhanGroups,locationIcon,locationLabel,lanParty} from './location-list.js';
 import {towerTravel} from './cn-tower.js';
 import {yorkLandings} from './york.js';
 import {landings} from './city-hall.js';
@@ -219,15 +219,16 @@ export function controls(root,options,on,commands){
     const row=add(locations,'div','cityTabs');
     head.before(row);
     row.setAttribute('role','tablist');
-    row.setAttribute('aria-label','City');
-    for(const name of ['Toronto','Wuhan']){
+    row.setAttribute('aria-label','Destinations');
+    for(const name of ['Toronto','Wuhan','Mini Game']){
       const index=tabs.length;
       const tab=button(row,name,()=>showCity(index),'cityTab');
       tab.id='isles-city-'+index;
       tab.setAttribute('role','tab');
       tab.setAttribute('aria-controls','isles-places');
       on(tab,'keydown',e=>{
-        const next={ArrowRight:1-index,ArrowLeft:1-index,Home:0,End:1}[e.key];
+        const n=tabs.length;
+        const next={ArrowRight:(index+1)%n,ArrowLeft:(index+n-1)%n,Home:0,End:n-1}[e.key];
         if(next===undefined)return;
         e.preventDefault();
         showCity(next);
@@ -246,7 +247,8 @@ export function controls(root,options,on,commands){
     const selected=tabs.findIndex(tab=>tab.getAttribute('aria-selected')==='true');
     close();
     canvas.focus({preventScroll:true});
-    if(tabs.length&&selected!==(landmarks===toronto?0:1))commands.switchCity(value);
+    if(selected===2)commands.switchCity(value,{walkInWuhan:true});
+    else if(tabs.length&&selected!==(landmarks===toronto?0:1))commands.switchCity(value);
     else if(current==='walk')commands.travel(value);
     else commands.view(value);
   });
@@ -261,6 +263,16 @@ export function controls(root,options,on,commands){
       tabs[index].focus({preventScroll:true});
     }
     list.replaceChildren();
+    const title=travel||index===2?'Travel to':'Camera views';
+    locations.setAttribute('aria-label',title);
+    locations.querySelector('strong').textContent=title;
+    locations.scrollTop=list.scrollTop=0;
+    if(index===2){
+      const item=button(list,lanParty.label,null,'choice wideChoice','monitor');
+      item.dataset.place=lanParty.place;
+      add(item,'span','',lanParty.label);
+      return;
+    }
     const groups=index?[...wuhanGroups]:[['Landmarks',toronto]];
     if(!travel)groups.unshift(index?['镜头',['Overview']]:['Camera',['Overview','Lake skyline','Spin','TTC loop']]);
     for(const [title,choices] of groups){
@@ -274,15 +286,11 @@ export function controls(root,options,on,commands){
         if(local&&!travel&&views.value===value)item.setAttribute('aria-current','true');
       }
     }
-    locations.scrollTop=list.scrollTop=0;
   }
   function openPlaces(){
     if(!locations.hidden){close(true);return}
     const travel=current==='walk';
     if(current==='fly'||travel&&dest.disabled)return;
-    const name=travel?'Travel to':'Camera views';
-    locations.setAttribute('aria-label',name);
-    locations.querySelector('strong').textContent=name;
     show(locations,picker);
     showCity(landmarks===toronto?0:1);
   }

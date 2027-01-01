@@ -1,4 +1,5 @@
 // Text only. The Wuhan world, coordinates and textures stay behind loadWuhan.
+export const lanParty={label:'Lan Party',place:'唐人网吧'};
 export const wuhanGroups=[
   ['桥梁与交通',['长江大桥','江汉一桥','晴川桥','长江二桥','汉阳转盘','天河机场','机场联络桥']],
   ['汉口',[

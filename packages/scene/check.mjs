@@ -118,7 +118,7 @@ const scene=new T.Scene(),map=world(T,scene);
   const sun=new T.DirectionalLight(),sky=new T.HemisphereLight(),water=lake(T,reference);
   const light=lighting(T,reference,sun,sky,water,advanceSun);
   const city=createWuhan({T,studio,explorer,flightBeacon,lake,lighting,advanceSun,trackSun,shadowQuality});
-  const {wuhanGroups,locationLabel,locationIcon}=await import('./src/location-list.js');
+  const {wuhanGroups,locationLabel,locationIcon,lanParty}=await import('./src/location-list.js');
   const apartments=Object.keys(city.places).filter(key=>locationLabel(key)==='公寓');
   assert.equal(apartments.length,2);
   assert.ok(apartments.every(key=>locationIcon(key)==='house'));
@@ -2061,7 +2061,9 @@ const scene=new T.Scene(),map=world(T,scene);
     console.log('C09 dine-in, school view, fried rice, west crossing and east water tower lane passed');
   }
   {
-    city.spawn('唐人网吧');
+    assert.equal(lanParty.label,'Lan Party');
+    assert.equal(lanParty.place,'唐人网吧');
+    city.spawn(lanParty.place);
     assert.ok(city.clear(city.body.position.x,city.body.position.z));
     assert.equal(city.market.action(),'上机');
     city.spawn('H09 电脑城与网吧');

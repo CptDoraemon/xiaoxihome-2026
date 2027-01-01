@@ -1451,9 +1451,12 @@ async function start(T,root,options,stage,abort,directWuhan){
     clear();
     if(!disposed&&!root.inert)canvas.focus({preventScroll:true});
   }
-  function switchCity(name){
+  function switchCity(name,{walkInWuhan=false}={}){
     if(journey||transfer||paused||lost||disposed)return;
-    const orbit=mode==='orbit';
+    // The Mini Game shortcut always ends on foot at the café, including
+    // when the visitor is already looking around Wuhan in Orbit.
+    if(walkInWuhan&&wuhan)return enterWuhan(name);
+    const orbit=!walkInWuhan&&mode==='orbit';
     if(!wuhan)return depart('shortcut',{name,orbit});
     restoreToronto();
     if(orbit)view(name,true);

@@ -1,9 +1,11 @@
 import {X} from './lemon-data.js'
 import {blueDoors,pergolas,pillars,citrus} from './lemon-gardens.js'
 import {basin} from './lemon-fountain.js'
+import {hilltop} from './lemon-ridge.js'
+import {moorings} from './lemon-coast.js'
 import {storefronts} from './lemon-shops.js'
 import {stairway} from './lemon-stone.js'
-import {floor,parcels,north,south} from './lemon-layout.js'
+import {floor,parcels,north} from './lemon-layout.js'
 
 const milk=0xfff6e8,chalk=0xf8e8da,trim=0xf6ead6,blue=0x155194,sky=0x4196be,shade=0x293656,
   indigo=0x1a4179,jade=0x327b79,wood=0x93593c,brass=0xf8b746,leaf=0x48754b,stone=0xb6a49a
@@ -167,19 +169,7 @@ function lanes(p){
       tube(X+x,v,z+1.3,.79,.79,.046,0xd78e5d)
     }
   }
-  // Rooftop studios step back above the northern row.
-  for(const [u,y,z,w,h,c] of [[-37,48,24,9,5.47,0xffb490],[-27,48,24,8.8,4.4,milk],
-    [-55,49,22,5,4.72,0x9fcbda],[-33,62,23.8,6,3.55,milk],[-30,61,24,3,2,0xfec99f]]){
-    const x=X+u
-    box(x,y,z+h/2,w,3.62,h,c)
-    box(x,y,z+h,w+.33,3.94,.24,milk)
-    if(w>4){
-      box(x-.7,y,z+h+.61,w*.59,3,1.42,milk)
-      tube(x-1,y,z+h+1.66,.52,.52,.92,wood)
-      for(const s of sides)doorway(p,x+s*w*.28,y+1.82,z+h-2.1,0,false,blue,true)
-      doorway(p,x+w*.5,y,z+h-2.16,half,false,jade,true)
-    }
-  }
+  hilltop(p,doorway)
   for(const s of sides){
     // Ferry breakwater beacons and white pennants above the mooring.
     const x=X+10+12*s
@@ -434,7 +424,6 @@ function market(p,b,rand){
 
 function fishingBoat(p,u,v,a){
   const x=X+u
-  p.hull(x,v,.41,2.66,7.26,1.07,milk,a)
   p.box(x,v,.84,2.43,5.42,.25,blue,a)
   p.box(x,v,1.54,1.84,2.2,1.42,chalk,a)
   p.box(x,v,1.87,1.91,2.24,.45,indigo,a)
@@ -461,7 +450,6 @@ function fishingBoat(p,u,v,a){
 
 function ferry(p){
   const {box,tube}=p,x=X+6,y=-113,glass=0x223847
-  p.hull(x,y,1,8,23,2.59,indigo,half)
   box(x,y,2.01,22.77,7.47,.373,0x394460)
   box(x,y,2.32,22.77,7.48,.424,milk)
   box(x+2,y,3.61,15.74,6.69,2.46,milk)
@@ -515,13 +503,7 @@ export function build(p){
     doorway(p,x,y,z,0,true,blue,true)
     flowers(p,x+1.37,y+.43,z,rand,1.2)
   }
-  // Terraced black volcanic coast and the sea wall below the town.
-  for(const s of sides)for(let i=-155;i<158;i+=3){
-    const y=s>0?north(i):south(i),h=floor(X+i,y)
-    p.rock(X+i,y,0,8+rand()*6,6+rand()*7,h*(1.3+rand()*.58),i%2?0x504959:0x64536a,.6*rand())
-    if(i%4===0)p.rock(X+i,y+s*(7+rand()*4),-.31,6,5,2+rand()*5,0x514658)
-  }
-  for(const [u,v,a] of [[2,-92,.2],[18,-95,.2],[42,-99,1.2],[66,-147,.1],[-72,96,1.1],[-95,103,.1],[-50,109,1.2],[-88,149,.5],[-162,142,2],[-220,139,.2]])fishingBoat(p,u,v,a)
+  for(const [u,v,a] of moorings)fishingBoat(p,u,v,a)
   for(const x of [-2,22]){
     p.box(X+x,-87,1.39,3.4,15,.57,wood)
     for(const y of [-83,-88,-93])for(const s of sides)p.tube(X+x+1.48*s,y,.87,.3,.3,2.64,wood)

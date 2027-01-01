@@ -3,6 +3,8 @@ import {north,south,land,floor,parcels} from './lemon-layout.js'
 import {build} from './lemon-village.js'
 import {cupolas} from './lemon-domes.js'
 import {spring} from './lemon-fountain.js'
+import {windmill} from './lemon-ridge.js'
+import {anchorage} from './lemon-coast.js'
 import {bays} from './lemon-shops.js'
 import {hangingGardens,pillars,pergolas} from './lemon-gardens.js'
 import {paving,inlays} from './lemon-stone.js'
@@ -84,18 +86,19 @@ function setup(T,scene,ambient,sun,reduced,context){
   const group=new T.Group()
   scene.add(group)
   const disposeDomes=cupolas(T,group)
+  const disposeCoast=anchorage(T,group,context.sea)
   const disposeLand=coastalGround(T,scene,context,{view:{x:X,y:0,halfWidth:160,halfLength:100},
     floor,land,boxes:parcels,tint,texture:paving,overlay:roadPaint})
   // Painted route signs use one texture atlas and one draw call.
   const disposeSigns=signs(T,group)
   const disposeGardens=hangingGardens(T,group,context)
   const disposeInlays=inlays(T,group,context)
-  const water=spring(T,group,context.sea)
+  const water=spring(T,group,context.sea),mill=windmill(T,group,context)
   return {
-    update:water.update,
+    update(){water.update();mill.update()},
     dispose(){
-      disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
-      disposeSigns?.();water.dispose();scene.remove(group)
+      disposeCoast();disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
+      disposeSigns?.();water.dispose();mill.dispose();scene.remove(group)
     }
   }
 }
