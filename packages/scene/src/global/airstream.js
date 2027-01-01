@@ -1,5 +1,6 @@
 import {clamp} from './config.js'
-import {altitude} from './elevation.js'
+import {altitude,ground} from './elevation.js'
+import {flarePoint} from './flares.js'
 
 // Wake uses a compressed flight envelope with a 95 m/s speed limit.
 // These thresholds drive presentation only, never the flight solver.
@@ -35,7 +36,7 @@ export function burner(p,v,t,near,reduced){
 // at most 54 samples per aircraft at 25 Hz in one map-local ribbon mesh.
 export function airstream(T,scene,tile){
   const history=new WeakMap(),step=.04,limit=54
-  const capacity=4*limit*3*2,indices=new T.BufferAttribute(new Uint16Array(capacity*3),1).setUsage(T.DynamicDrawUsage)
+  const capacity=(4*limit*3+8*8*24)*2,indices=new T.BufferAttribute(new Uint16Array(capacity*3),1).setUsage(T.DynamicDrawUsage)
   const pos=new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
   const uv=new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
   const g=new T.BufferGeometry()
@@ -80,18 +81,19 @@ export function airstream(T,scene,tile){
     return point
   }
   let count=0,used=0
-  function strip(list,key,eye,t){
-    const hot=key==='engine',life=hot?2.02:1.04
+  function strip(list,key,eye,t,n=list.length){
+    const hot=key==='engine',smoke=key==='smoke',life=hot?2.02:smoke?1.24:1.04
     const start=count
-    for(let i=0;i<list.length;i++){
+    for(let i=0;i<n;i++){
       const sample=list[i],a=sample[key],age=(t-sample.t)/life
       if(age>1||count>capacity-2)break
-      const b=list[Math.min(i+1,list.length-1)][key]
+      const b=list[Math.min(i+1,n-1)][key]
       dir.subVectors(b,list[Math.max(0,i-1)][key])
       towards.subVectors(eye,a)
-      const width=(hot?.408:.076)+age*(hot?2.48:.881)
+      const width=smoke?.16+age*1.56:(hot?.408:.076)+age*(hot?2.48:.881)
       edge.crossVectors(dir,towards).normalize().multiplyScalar(width)
-      const alpha=(hot?sample.vapor*.457:sample.lift*.641)*(1-age)**1.58
+      const alpha=smoke?.91*(1-age)**.85*sat((n-1-i)*.34)*sat((towards.length()-1.5)/8):
+        (hot?sample.vapor*.457:sample.lift*.641)*(1-age)**1.58
       if(count>start){
         for(const d of [-2,-1,0,0,-1,1])indices.setX(used++,count+d)
       }
@@ -101,10 +103,32 @@ export function airstream(T,scene,tile){
       }
     }
   }
+  // Reuse the contrail batch and a fixed scratch strip for every dispenser.
+  const plume=Array.from({length:24},()=>({smoke:new T.Vector3(),t:0})),at={}
+  function smokeTrails(e,t,eye){
+    const age=t-e.t
+    if(age<0||age>3.32||Math.hypot(e.x-eye.x,e.y+eye.z,e.z-eye.y)>660)return
+    for(const side of [-1,1])for(let k=0;k<4;k++){
+      const u=age-.115*k
+      if(u<=0)continue
+      const first=Math.max(0,u-1.96),span=Math.min(1.24,u)-first
+      if(span<=0)continue
+      const n=Math.min(24,Math.ceil(span*22)+1)
+      for(let j=0;j<n;j++){
+        const life=first+span*j/(n-1)
+        flarePoint(e,side,k,age-life,at)
+        const h=ground(at.x,at.y)
+        plume[j].smoke.set(at.x,Math.max(h,at.z)+life*life*.57,-at.y)
+        plume[j].t=t-life
+      }
+      strip(plume,'smoke',eye,t,n)
+    }
+  }
   function update(m,camera,reduced){
     count=used=0
     const t=m.t
     for(const v of m.vehicles){
+      if(v.decoy&&!reduced)smokeTrails(v.decoy,t,camera.position)
       if(v.type!=='jet')continue
       if(reduced||!v.hp||v.z<3||v.speed<43){history.delete(v);continue}
       let list=history.get(v)

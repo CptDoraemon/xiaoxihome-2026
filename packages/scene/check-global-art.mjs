@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {world} from './src/global/world.js'
 import {presentation,samplesFor} from './src/global/presentation.js'
+import {adaptiveScale} from './src/global/cinema.js'
+import {dispense} from './src/global/flares.js'
 import {feedback} from './src/global/feedback.js'
 import {rotorDrive} from './src/global/rotorcraft.js'
 import {deflection,gearExtension,jetPanel} from './src/global/jet.js'
@@ -24,6 +26,67 @@ import {act,reticlePoint,eye} from './src/global/combat.js'
 
 if(!process.argv[2])throw Error('Pass the local path to three.module.js r160 as an .mjs file')
 const T=await import(pathToFileURL(process.argv[2]).href)
+{
+  const scale=adaptiveScale()
+  let ratio
+  for(let i=0;i<300;i++)ratio=scale(.033)
+  assert.equal(ratio,.72)
+  for(let i=0;i<2100;i++)ratio=scale(1/60)
+  assert.equal(ratio,1)
+  for(let i=0;i<150;i++)ratio=scale(1)
+  assert.equal(ratio,1,'ignore background throttling')
+  for(let i=0;i<100;i++)ratio=scale(.031)
+  assert.equal(scale(.031,false),1)
+  const camera=new T.PerspectiveCamera(72,16/9,.055,3900),scene=new T.Scene()
+  const initial=camera.projectionMatrix.clone(),previous={},passes=[],weights=[]
+  const used=new Set(),released=new Set()
+  function track(resource){
+    if(used.has(resource))return
+    used.add(resource)
+    resource.addEventListener('dispose',()=>released.add(resource))
+  }
+  let bound=previous,fail=false
+  const renderer={capabilities:{isWebGL2:true,maxSamples:4},extensions:{has:()=>true},
+    domElement:{width:1280,height:720},setRenderTarget:x=>{bound=x;if(x!==previous)track(x)},getRenderTarget:()=>bound,
+    render(s,c){
+      if(!c.isOrthographicCamera){assert(bound.depthTexture);return}
+      const quad=s.children[0],mat=quad.material,u=mat.uniforms
+      track(quad.geometry);track(mat);passes.push(mat.name)
+      if(mat.name==='Global Action output')assert.equal(bound,previous)
+      if(mat.name==='Temporal AA'){
+        assert.notEqual(u.prior.value,bound.texture)
+        assert(u.prevFromView.value.elements.every(Number.isFinite))
+        weights.push(u.persistence.value)
+      }
+      if(fail)throw Error('test failure')
+    }}
+  const sea={tile:{},climate:new T.Vector4(),time:{value:0}}
+  const options={sea,day:{uniforms:{}},settings:{quality:'High',dynamic:true}}
+  const output=presentation(T,renderer,'taa',false,options)
+  assert(output.temporal&&output.high&&output.samples===0)
+  const frame=(time,cut='play')=>{
+    camera.updateMatrixWorld()
+    output.draw(scene,camera,1/60,{time,cut})
+    assert(initial.equals(camera.projectionMatrix))
+    assert.equal(bound,previous)
+  }
+  frame(0);assert.equal(passes.length,6)
+  frame(.016);camera.position.x+=42;frame(.033)
+  renderer.domElement.width=960;frame(.05)
+  frame(.066,'pilot');frame(.083,'pilot');frame(0,'pilot')
+  assert.deepEqual(weights,[0,.83,0,0,0,.83,0])
+  fail=true
+  assert.throws(()=>frame(.1),/test failure/)
+  assert(initial.equals(camera.projectionMatrix)&&bound===previous)
+  output.dispose()
+  assert.equal(used.size,released.size)
+  renderer.extensions.has=()=>false
+  const fallback=presentation(T,renderer,'taa',false,options)
+  assert.equal(fallback.samples,4)
+  assert(!fallback.temporal&&!fallback.high)
+  fallback.dispose()
+  console.log('HDR, TAA, history resets, resolution control, GPU fallback and '+used.size+' effect disposals passed')
+}
 {
   const v={x:174,y:242,yaw:.81,speed:0},driver={fired:6,firedWeapon:'Cannon'}
   for(const x of [-1.4,1.4]){
@@ -57,6 +120,14 @@ const T=await import(pathToFileURL(process.argv[2]).href)
   assert(mesh.visible)
   tick(4.3,true);assert(!mesh.visible)
   tick(4.4);assert(!mesh.visible)
+  Object.assign(jet,{air:true,flares:2,flare:0,seats:[null],speed:60,x:30,y:45,z:90})
+  dispense(jet,4.41)
+  jet.speed=0
+  tick(4.92)
+  assert(mesh.visible&&mesh.geometry.drawRange.count>40)
+  assert(mesh.geometry.attributes.position.array.every(Number.isFinite))
+  tick(8)
+  assert(!mesh.visible)
   trails.dispose()
   const root=new T.Group(),a={v:{...v,type:'jeep'},seat:0}
   let calls=0,target=null

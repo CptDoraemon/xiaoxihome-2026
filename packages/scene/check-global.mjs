@@ -209,7 +209,7 @@ for(const [type,seat,mount,height,range] of [
 {
   const kinds=['rifle','sniper','support','cannon','metal','water','whizz','reload','splash',
     'blast','soil','tank','boat','gunship','lift','jet','jeep',
-    'rain','thunder','far','pass','boom','ring','glass','snap']
+    'rain','thunder','far','pass','boom','ring','glass','snap','flares']
   const peaks=new Set()
   for(const kind of kinds){
     const samples=waveform(kind)
@@ -424,7 +424,7 @@ for(const side of [0,1]){
   base.owner=1;refresh(262);assert.equal(air.hp,100)
 }
 {
-  const defaults={aa:'auto',look:100,aim:100,fov:72,quality:'Balanced',radio:'Local voice',bindings:{}}
+  const defaults={aa:'auto',look:100,aim:100,fov:72,quality:'Balanced',radio:'Local voice',bindings:{},dynamic:true}
   const load=value=>loadSettings({localStorage:{getItem:()=>value}})
   assert.deepEqual(loadSettings({get localStorage(){throw Error('denied')}}),defaults)
   assert.deepEqual(load('{'),defaults)

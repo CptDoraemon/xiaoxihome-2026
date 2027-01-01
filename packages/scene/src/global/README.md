@@ -16,8 +16,12 @@ The **Wake Island scenery** selector in `global-art.html` includes all six landm
 (`#lift`), catapult (`#rail`), roadside (`#grass`) and shoreline (`#surf`).
 Use Animate scenery to watch a five-second sample or select Island (`#island`)
 and Run flyover for a repeatable low pass. These controls are development-only.
-The vehicle fixtures are Driver, Suspension, Bogies, Breech, Cyclic, Rotor
+The vehicle fixtures include Driver, Suspension, Bogies, Breech, Cyclic, Rotor
 and Vortices. Helm and Run sea trial show the boat responding to a turn.
+Open `global-art.html?high#flares` for the fighter or `?high#decoys` for the
+gunship. Animate scenery replays the flare salvo. Compare `?high&msaa#island`
+with `?high#island` on the same flyover. Add `&dynamic` before the hash to
+allow resolution changes. The status line reports the active effects and scale.
 The parked aircraft and tow tractor are scenery. The deck elevator stays flush.
 Wake waves displace the water mesh visually and leave boat handling unchanged.
 
@@ -90,10 +94,17 @@ T retries the course and keeps your best time until you return to Maps.
 
 ## Controls
 
-Esc opens the pause panel. Choose Auto, Off, 2× or 4× anti-aliasing and set
-look and zoom sensitivity independently. Settings persist on this device if
-the browser allows local storage. Restore defaults returns both controls to
-100% and anti-aliasing to Auto. The settings affect only Global Action.
+Esc opens the pause panel. Choose a Graphics preset first, then optionally
+override Anti-aliasing with Auto, Off, 2× MSAA, 4× MSAA or Temporal AA.
+Performance shortens the detail range and turns AA off. Balanced uses Auto.
+On WebGL2 with floating-point colour buffers, High selects Temporal AA and
+adds near-field ambient occlusion, HDR tone mapping, bloom, volumetric clouds
+and light shafts. If fast-moving objects leave trails, try MSAA. Unsupported
+devices retain the High detail range with standard lighting and available AA.
+Dynamic resolution adjusts the 3D view to frame time. Native keeps it at the
+canvas resolution. The HUD and photo capture stay at native resolution.
+Look and zoom sensitivity are independent. Settings apply only to Global
+Action and persist on this device when the browser allows local storage.
 
 The chase reticle projects the predicted shot onto the screen. A close vehicle
 blocking a projectile shows LINE BLOCKED. Bombs have an IMPACT cue. The
@@ -166,7 +177,14 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   pilot has View, Flares and Bail out buttons. Fire changes to Parachute
   during freefall.
 - Press 1 for the cannon, 2 for air-to-air missiles, 3 for bombs, 4 for rockets
-  or 5 for guided missiles. Air-to-air missiles need a lock. X releases flares.
+  or 5 for guided missiles. Air-to-air missiles need a lock.
+- In the pilot seat of any fighter or helicopter, press X or tap Flares.
+  Each aircraft carries two salvos with a ten-second cooldown. FLARES OUT
+  shows the two-second protection window. MISSILE DEFEATED counts incoming
+  lock-on missiles actually diverted. Enemies can still track the aircraft.
+  Cannon fire and unguided rockets remain dangerous. Switch to chase view
+  with C to see the trails. Low passes over a friendly resupply area refill
+  the dispensers without resetting the cooldown.
 - Press E in the air to leave an aircraft. Press Space again during freefall
   to open the parachute. WASD steers, C switches view. Landing or entering
   the water releases the canopy and restores infantry controls.

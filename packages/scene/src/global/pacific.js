@@ -23,7 +23,7 @@ export function pacific(T,scene,day,range){
   tile.generateMipmaps=true;tile.needsUpdate=true
   const wakes=Array.from({length:4},()=>new T.Vector4())
   const flow=wakes.map(()=>new T.Vector2()),courses=new WeakMap()
-  const uniforms={tile:{value:tile},time:{value:0},route:{value:road.map(p=>new T.Vector2(p.x,p.y))},
+  const uniforms={volumeSky:{value:false},tile:{value:tile},time:{value:0},route:{value:road.map(p=>new T.Vector2(p.x,p.y))},
     wakes:{value:wakes},flow:{value:flow},wakeCount:{value:0},deck:{value:new T.Vector2(carrier.x,carrier.y)}}
   const common=`
     varying vec3 ray;
@@ -50,6 +50,7 @@ export function pacific(T,scene,day,range){
       }
     `,
     fragmentShader:common+`
+      uniform bool volumeSky;
       float cloud(vec2 p){
         return .54*noiseAt(p)+.26*noiseAt(p*2.34)+.14*noiseAt(p*5.1)+.06*noiseAt(p*11.5);
       }
@@ -67,7 +68,7 @@ export function pacific(T,scene,day,range){
         vec3 lit=mix(vec3(.67,.796,.885),vec3(1.,.974,.882),light);
         lit=mix(lit,mix(vec3(.09,.127,.169),vec3(.375,.422,.486),light),climate.x*(.61+.39*climate.y));
         lit=mix(lit,mix(vec3(.39,.22,.253),vec3(1.,.59,.292),light),climate.z);
-        col=mix(col,lit*(.72+.46*n),edge*.94);
+        if(!volumeSky)col=mix(col,lit*(.72+.46*n),edge*.94);
         vec3 sunDir=normalize(mix(sun,vec3(-.85,.128,.5),climate.z));
         float s=max(0.,dot(d,sunDir))*(1.-.41*climate.x);
         col+=vec3(1.,.83,.49)*(.2*pow(s,13.)+.55*pow(s,160.)+smoothstep(.999,.9996,s));
@@ -313,7 +314,7 @@ export function pacific(T,scene,day,range){
   land.renderOrder=1;ocean.renderOrder=2;sky.renderOrder=3
   scene.add(sky,ocean,land)
   return {
-    tile,time:uniforms.time,island:!range,climate,
+    tile,time:uniforms.time,island:!range,climate,volumeSky:uniforms.volumeSky,
     update(camera,t,vehicles){
       sky.position.copy(camera.position);uniforms.time.value=t
       uniforms.density.value=scene.fog.density

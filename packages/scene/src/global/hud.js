@@ -5,6 +5,7 @@ import {surface as groundLevel,altitude} from './elevation.js'
 import {seatedView,machineGun,seatFov} from './stations.js'
 import {stationDisplay,fighterDisplay} from './station-displays.js'
 import {handheld,optics} from './optics.js'
+import {flarePanel} from './flares.js'
 export const red='#ff7764',blue='#64bafa',gold='#ffce60',white='#f3faf7'
 export const side=t=>[red,blue][t]||white
 export const clock=s=>[Math.floor(s/60),Math.floor(s%60)].map(n=>String(Math.max(n,0)).padStart(2,'0')).join(':')
@@ -349,7 +350,10 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     fill(c,-2,-86,4,8,red);c.restore()
   }
   c.shadowBlur=0
-  if(v?.air&&!a.seat)instruments(c,w,h,a,third,t)
+  if(v?.air&&!a.seat){
+    instruments(c,w,h,a,third,t)
+    flarePanel(c,v,t,w,h,third,reduced,key)
+  }
   if(a.drop)descentPanel(c,w,h,a)
   // The scope already has its own centre lines. Use the Hankou reticle
   // everywhere else, preserving the third-person vehicle aim projection.
@@ -392,7 +396,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     }
     const status=v.type==='aa'?a.mount?(v.vent>t?'COOLING  '+(v.vent-t).toFixed(1)+' s':'HEAT   '+Math.round(v.ciwsHeat*100)+'%'):
       v.ammo.SAM?'SURFACE TO AIR':'RELOAD  '+Math.max(0,v.refill-t).toFixed(1)+' s':
-      Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   MSL '+Math.round(altitude(v))+' m   X ×'+v.flares:'')
+      Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   MSL '+Math.round(altitude(v))+' m   '+key('KeyX')+' ×'+v.flares:'')
     fill(c,bx,h-130,w-bx-12,23);label(c,status,bx+14,h-118,white,compact&&v.air?11:12,'left')
     if(v.type==='aa'&&a.mount){
       const width=w-bx-126

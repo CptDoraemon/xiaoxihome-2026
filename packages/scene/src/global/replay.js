@@ -36,6 +36,7 @@ function copy(out,m,ids){
     b.roll=v.roll;b.speed=v.speed;b.strafe=v.strafe;b.travel=v.travel
     b.model=v.model;b.throttle=v.throttle;b.climb=v.climb;b.chaseRoll=v.chaseRoll
     b.vent=v.vent;b.ciwsHeat=v.ciwsHeat
+    b.decoy=v.decoy?{...v.decoy}:null
     b.ride=v.ride?{...v.ride}:null
     if(b.mounts)b.mounts[0][0].fired=v.mounts?.[0]?.[0]?.fired
     Object.assign(b.ammo,v.ammo)

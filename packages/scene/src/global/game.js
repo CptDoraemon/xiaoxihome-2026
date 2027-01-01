@@ -51,8 +51,10 @@ export function openGame(api){
       <div class="settings">
         <label for="quality">Graphics preset</label>
         <select id="quality"><option>Performance</option><option>Balanced</option><option>High</option></select>
+        <div id="fxStatus"></div>
         <label for="antialias">Anti-aliasing</label>
-        <select id="antialias"><option value="auto">Auto</option><option value="0">Off</option><option value="2">2× MSAA</option><option value="4">4× MSAA</option></select>
+        <select id="antialias"><option value="auto">Auto</option><option value="0">Off</option><option value="2">2× MSAA</option><option value="4">4× MSAA</option><option value="taa">Temporal AA</option></select>
+        <label for="resolution">Render resolution</label><select id="resolution"><option value="auto">Dynamic</option><option value="native">Native</option></select>
         <label for="look">Look sensitivity</label><input id="look" type="range" min="25" max="200" step="5"><output id="lookValue" for="look"></output>
         <label for="aim">Zoom sensitivity</label><input id="aim" type="range" min="25" max="200" step="5"><output id="aimValue" for="aim"></output>
         <label for="fov">Field of view</label><input id="fov" type="range" min="60" max="100"><output for="fov" id="fovValue"></output>
@@ -100,10 +102,10 @@ export function openGame(api){
     return mouse.press()&&!m.me.drop&&m.me.hp>0
   })
   const touchBar=$('#touch')
-  let touchFire=null,touchFlare=false
+  let touchFire=null,pendingFlare=false
   function releaseWeapons(){
     keys.delete('Space')
-    controls.fire=controls.tap=controls.zoom=touchFlare=false
+    controls.fire=controls.tap=controls.zoom=pendingFlare=false
     touchFire=null;bank=tilt=0
   }
   function clear(){
@@ -429,6 +431,7 @@ export function openGame(api){
     }
     if(k.startsWith('Digit'))return chooseWeapon(a,Number(k[5])-1)
     if(a.v&&k==='Space')controls.tap=true
+    if(k==='KeyX'&&a.v?.air&&!a.seat)pendingFlare=true
     if(k==='KeyZ'&&!a.v)a.prone=!a.prone
     if(k==='KeyR')reload(m,a)
     if(k==='KeyE'&&!a.vault){
@@ -505,7 +508,7 @@ export function openGame(api){
     if(mode!=='play'||!m.me.hp)return
     if(!audio)enableAudio()
     const k=e.target.dataset.key
-    if(touchBar.classList.contains('pilot')&&k==='KeyR'){touchFlare=true;return}
+    if(touchBar.classList.contains('pilot')&&k==='KeyR'){pendingFlare=true;return}
     if(k==='shoot'&&m.me.drop)deployChute(m.me)
     else if(k==='shoot'){touchFire=e.pointerId;controls.tap=controls.fire=true}
     else if(k==='aim')controls.zoom=!controls.zoom
@@ -535,6 +538,7 @@ export function openGame(api){
     const input=mode==='tactical'?{}:playerInput(a,keys,controls,dx,dy,bank,tilt)
     const {zoom}=input
     const air=a.v?.air
+    if(pendingFlare&&air&&!a.seat)input.flare=true
     if(touch&&mode==='play'){
       const pilot=!!air&&!a.seat
       const station=a.v?a.v.type+a.seat:a.drop?'drop':'foot'
@@ -551,7 +555,6 @@ export function openGame(api){
         touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':'Reload'
         touchBar.querySelector('[data-key="KeyE"]').textContent=pilot?'Bail out':'Enter / exit'
       }
-      if(touchFlare&&pilot)input.flare=true
       const action=$('#touch [data-key="shoot"]'),caption=a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
     }
@@ -572,7 +575,7 @@ export function openGame(api){
         history?.record()
       }
       if(m.range?.reset){refill();return}
-      acc-=tickSeconds;controls.tap=touchFlare=false
+      acc-=tickSeconds;controls.tap=pendingFlare=false
       input.fire=input.sustain
     }
     if(down!==!!a.down){releaseWeapons();give=0}

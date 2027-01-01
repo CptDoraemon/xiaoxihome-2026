@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action P4 release · Built game-C7ppERZW.js and training-BmrvUxHT.js. P4 and per-mount cooldowns passed operations, both lazy imports, conquest, training, all 22 seats, 1079 views, 259 resource disposals, 80 muzzle checks and Hankou. Matched 60 snapshots for seed 4866. IAB exercised the main P4 flows. See plans/global-action.md. Preserve independent Bot research.
+Global Action P5 release · Following e47fca3, rebuilt game-Dne5v-An.js and training-C8NiAOrl.js for publication. Operations, conquest, training, flare interception, both lazy imports, GPU fallback, disposal, 1079 views and Hankou passed. Confirmed High temporal AA and HDR in IAB at 1280×720, X key and touch launches, canopy lighting and preset changes. No 64-player GPU or physical phone benchmark. See plans/global-action.md. Preserve independent Bot research.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1521,3 +1521,10 @@ Append implementation results, browser observations, test coverage and the next 
 - P4 adds optional killcam playback, infantry movement, map and radio orders, local voice with captions, personal reports, key remapping, FOV and graphics settings and a photo camera. Mounted weapons now have independent recovery timers and cooling on each seat. The tank breech continues loading when the coax fires.
 - IAB verified map commands, killcam, after-action report, controls and 1280 × 720 PNG decoding. Final file download and listening to the voice are unverified. A 60-second 64-player comparison with seed 4866 matched at all 60 checkpoints.
 - Built game-C7ppERZW.js and training-BmrvUxHT.js. Operations, both lazy imports, conquest, training, independent gun cooldown tests, 70 input checks, 1079 views, 259 resource disposals, 80 muzzle checks and Hankou passed.
+
+## Global Action · P5 rendering and aircraft flares, release following e47fca3
+
+- Published P4 and per-mount cooldowns. Verified the live homepage and five scripts byte for byte against e47fca3. Rebuilt P5 for publication with the same game and training assets as the tested local build.
+- High uses HDR, bloom, screen-space ambient occlusion, cloud volumes, light shafts and temporal AA on supported devices. Balanced remains the default. The map owns adaptive render resolution, detail selection and fog culling.
+- Fixed missed short flare taps. The two-second defence and ten-second cooldown are unchanged. Pilots see the actual number of missiles defeated, a canopy reflection and four paired ejections in chase view. Training checks cover all three aircraft on both teams against four lock-on weapons and unguided rockets.
+- IAB verified the pilot button, X, preset changes and three 1280 × 720 High temporal AA previews. Each averaged 16.7 ms per frame over five seconds. See plans/global-action.md for limits. Built game-Dne5v-An.js and training-C8NiAOrl.js. Both lazy imports, GPU fallback, resource release, operations, conquest, training, 1079 view checks, 80 muzzle checks and Hankou passed.

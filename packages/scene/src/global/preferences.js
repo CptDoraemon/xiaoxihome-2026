@@ -1,7 +1,8 @@
 import {samplesFor} from './presentation.js'
+import {supportsHDR} from './cinema.js'
 
 const key='xiaoxihome.global-action.settings.v1'
-const defaults={aa:'auto',look:100,aim:100,fov:72,quality:'Balanced',radio:'Local voice',bindings:{}}
+const defaults={aa:'auto',look:100,aim:100,fov:72,quality:'Balanced',radio:'Local voice',bindings:{},dynamic:true}
 const actions={
   KeyW:'Forward',KeyS:'Back',KeyA:'Left',KeyD:'Right',ShiftLeft:'Sprint',ControlLeft:'Crouch',
   Space:'Jump / fire / skip',KeyZ:'Prone',KeyF:'Tactical sprint',KeyG:'Lean left',KeyH:'Lean right',
@@ -31,7 +32,8 @@ export function loadSettings(host){
   let saved
   try{saved=JSON.parse(host.localStorage.getItem(key))}catch{}
   const prefs={...defaults}
-  if(['auto','0','2','4'].includes(saved?.aa))prefs.aa=saved.aa
+  if(['auto','0','2','4','taa'].includes(saved?.aa))prefs.aa=saved.aa
+  if(typeof saved?.dynamic==='boolean')prefs.dynamic=saved.dynamic
   if(Number.isInteger(saved?.fov)&&saved.fov>=60&&saved.fov<=100)prefs.fov=saved.fov
   if(['Performance','Balanced','High'].includes(saved?.quality))prefs.quality=saved.quality
   if(['Local voice','Captions'].includes(saved?.radio))prefs.radio=saved.radio
@@ -76,21 +78,27 @@ export function preferences($,renderer,hostAA,touch){
     return true
   }
   bindings.onfocusout=()=>{pending=null;refresh()}
-  const antialias=()=>prefs.aa==='auto'?hostAA!==false:Number(prefs.aa)
+  const hdr=supportsHDR(renderer)
+  const antialias=()=>prefs.aa==='taa'&&hdr?'taa':prefs.aa==='auto'||prefs.aa==='taa'?hostAA!==false:Number(prefs.aa)
   function save(){
     try{window.localStorage.setItem(key,JSON.stringify(prefs))}catch{}
   }
   function show(){
     pending=null;refresh()
     $('#quality').value=prefs.quality
+    $('#resolution').value=prefs.dynamic?'auto':'native'
+    $('#resolution').disabled=!renderer.capabilities?.isWebGL2
+    $('#fxStatus').textContent=prefs.quality==='High'?(hdr?'HDR · Bloom · Contact shadows · Volumetric clouds and light':'Extended view distance · HDR unavailable on this device'):
+      prefs.quality==='Performance'?'Shorter detail range · Lower GPU load':'Standard lighting · Adaptive detail'
     $('#radioVoice').value=prefs.radio
     $('#fov').value=prefs.fov
     $('#fovValue').textContent=prefs.fov+'°'
     const auto=samplesFor(renderer,hostAA,touch)
     aa.options[0].textContent='Auto · '+(auto?auto+'×':'Off')
-    aa.disabled=!max
-    for(const option of aa.options)option.disabled=Number(option.value)>max
-    aa.value=!max?'0':prefs.aa==='auto'?'auto':String(Math.min(max,Number(prefs.aa)))
+    aa.disabled=!max&&!hdr
+    for(const option of aa.options)option.disabled=option.value==='taa'?!hdr:Number(option.value)>max
+    const selected=antialias()
+    aa.value=selected==='taa'?'taa':!max?'0':typeof selected==='boolean'?'auto':String(Math.min(max,selected))
     for(const k of ['look','aim']){
       const input=$('#'+k)
       input.value=prefs[k]
@@ -101,9 +109,10 @@ export function preferences($,renderer,hostAA,touch){
   aa.onchange=()=>{prefs.aa=aa.value;save()}
   $('#quality').onchange=e=>{
     prefs.quality=e.target.value
-    prefs.aa={Performance:'0',Balanced:'auto',High:'4'}[prefs.quality]
+    prefs.aa={Performance:'0',Balanced:'auto',High:hdr?'taa':'4'}[prefs.quality]
     show();save()
   }
+  $('#resolution').onchange=e=>{prefs.dynamic=e.target.value==='auto';save()}
   $('#radioVoice').onchange=e=>{prefs.radio=e.target.value;save()}
   $('#fov').oninput=e=>{prefs.fov=e.target.valueAsNumber;$('#fovValue').textContent=prefs.fov+'°'}
   $('#fov').onchange=save

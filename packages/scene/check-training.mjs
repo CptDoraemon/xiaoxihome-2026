@@ -4,7 +4,8 @@ import {crossGate,flightCourse,raceTime} from './src/global/flight-course.js'
 import {flightInput} from './src/global/flight.js'
 import {bearing,dist,carrier,rangeSite,launcherPhase} from './src/global/config.js'
 import {surface,altitude,deckHeight} from './src/global/elevation.js'
-import {weapon,act,eye} from './src/global/combat.js'
+import {weapon,act,eye,effects} from './src/global/combat.js'
+import {dispense,drawFlares,flarePanel} from './src/global/flares.js'
 import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
 import {selectMount,board,fleet,guns,mountState,mountWait,resetVehicle} from './src/global/vehicles.js'
 import {cannonCycle} from './src/global/running-gear.js'
@@ -21,6 +22,49 @@ function session(station='foot',team=0,role=0,aa=false){
   return m
 }
 const run=(m,n,input={})=>{for(let i=0;i<n;i++)step(m,dt,input)}
+for(const type of ['jet','gunship','lift'])for(const team of [0,1]){
+  const m=session(type,team),a=m.me,v=a.v
+  a.z=v.z=73
+  if(type==='jet'){v.speed=75;v.throttle=.79}
+  const launcher={team:1-team,x:v.x,y:v.y+119,z:73,yaw:Math.PI,pitch:0}
+  const incoming=kind=>launch(launcher,kind,v,m.t)
+  m.shots.push(incoming('SAM'))
+  const fire=playerInput(a,new Set(['KeyX']),{fire:false,zoom:false,tap:false})
+  step(m,dt,{})
+  assert.equal(m.shots.length,1)
+  assert(v.threat>m.t&&fire.flare)
+  m.shots.push(incoming('AAM'),incoming('FIM-92'),incoming('QW-2'))
+  step(m,dt,fire)
+  assert.equal(v.flares,1);assert.equal(v.threat,0)
+  assert.equal(v.decoy.broken,4);assert.equal(m.shots.length,0)
+  assert(m.fx.sounds.some(e=>e.kind==='flares'&&e.own))
+  const t=m.t,labels=[]
+  const c=new Proxy({},{get:(o,k)=>k==='fillText'?s=>labels.push(s):()=>{}})
+  flarePanel(c,v,t+.1,1280,720,true,false,k=>k)
+  assert(labels.some(s=>s.includes('MISSILE DEFEATED ×4')))
+  let cores=0
+  const particles={puff:(x,y,z,w,l)=>{if(l>6)cores++},glow(){},streak(){}}
+  const camera={x:v.x,y:altitude(v)+6,z:-v.y+20}
+  drawFlares(particles,v,t+.5,camera,false,false)
+  assert.equal(cores,8)
+  drawFlares(particles,v,t+5,camera,false,false)
+  assert.equal(cores,8)
+  m.t=t+1.98;m.shots.push(incoming('SAM'),launch(launcher,'Rockets',null,m.t))
+  effects(m,dt)
+  assert.deepEqual(m.shots.map(b=>b.kind),['Rockets'])
+  assert.equal(v.decoy.broken,5)
+  m.t=t+2.01;m.shots.push(incoming('SAM'));effects(m,dt)
+  assert.equal(m.shots.length,2)
+  assert(!dispense(v,t+9.99))
+  assert(dispense(v,t+10));assert.equal(v.flares,0)
+  assert(!dispense(v,t+20))
+  if(type!=='jet'){
+    board(a,v,1)
+    assert(!playerInput(a,new Set(['KeyX']),{}).flare)
+  }
+  resetVehicle(v);assert.equal(v.flares,2);assert.equal(v.decoy,null)
+}
+console.log('Both factions · fighter, gunship and transport flares, all four guided threats, HUD, ammo and recovery passed')
 // The firing interval travels with the gun. Check actual shot counts, not
 // just the currently displayed selection, at consecutive simulation ticks.
 for(const team of [0,1]){

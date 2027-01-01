@@ -6,6 +6,7 @@ import {throughShell} from './structures.js'
 import {altitude,surface} from './elevation.js'
 import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
+import {intercepted} from './flares.js'
 
 export {eye}
 export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
@@ -230,8 +231,8 @@ export function effects(m,dt){
   m.shots=m.shots.filter(p=>{
     if(p.lock){
       const v=p.lock
+      if(!v.hp||intercepted(v,m.t))return false
       v.threat=m.t+.3
-      if(!v.hp||v.flare>m.t+8)return false
       const dz=altitude(v)+1-p.z,d=Math.hypot(dist(p,v),dz)||1
       p.vx=(v.x-p.x)*210/d;p.vy=(v.y-p.y)*210/d;p.vz=dz*210/d
     }else if(p.kind==='TOW'&&(!p.airframe||p.a.v===p.airframe)){

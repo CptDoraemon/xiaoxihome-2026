@@ -6,7 +6,7 @@ import {island,scanner,radar} from './island.js'
 import {flightLine} from './flightline.js'
 import {floorBelow} from './terrain.js'
 import {infantry,fallen,teams,ragdoll} from './troops.js'
-import {vehicle} from './fleet-models.js'
+import {vehicle,distantVehicle} from './fleet-models.js'
 import {weaponModel} from './weapon-model.js'
 import {airborne,cockpit} from './air-art.js'
 import {ground,groundPitch,surface,altitude} from './elevation.js'
@@ -21,6 +21,7 @@ import {residue} from './residue.js'
 import {weather} from './weather.js'
 import {rearView} from './jeep.js'
 import {airstream} from './airstream.js'
+import {drawFlares} from './flares.js'
 import {flotation} from './flotation.js'
 
 const steel=0x667e84,white=0xfff9dd,gold=0xffbd41
@@ -43,14 +44,18 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   const ambient=new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76)
   scene.add(sun,ambient)
   const day=daylight(T,renderer,scene,sun)
-  let output=presentation(T,renderer,antialias,touch)
+  const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea,day)
+  let output,profile
   function setAntialias(value){
-    if(antialias===value)return
+    const current=[value,settings?.quality,settings?.dynamic].join('/')
+    if(profile===current)return
+    profile=current
     output?.dispose()
     antialias=value
-    output=presentation(T,renderer,antialias,touch)
+    output=presentation(T,renderer,antialias,touch,{sea,day,settings})
+    sea.volumeSky.value=!!output?.high
   }
-  const sea=pacific(T,scene,day,range),geo=geometry(T,scene,sea,day)
+  setAntialias(antialias)
   geo.fixed(range?range.build:island)
   const marks=range?null:residue(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
@@ -62,6 +67,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   const instruments=cockpit(T,camera,geo)
   const station=stationModel(T,camera,geo,reduced?.matches)
   const mirrors=rearView(T,renderer,scene,camera,station.root)
+  const distant=new WeakSet()
   const lens=zoomLens(reduced?.matches)
   let zoom=0,sprint=0
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
@@ -140,7 +146,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky?.update(camera,t,reduced?.matches)
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
-    geo.cull(camera)
+    geo.cull(camera,settings?.quality)
     geo.begin()
     if(!range&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
@@ -167,11 +173,24 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
       }
     }
     const detail=(settings?.quality==='Performance'?59:settings?.quality==='High'?128:98)+182*zoom
+    const pixels=renderer.domElement.height*.5*camera.projectionMatrix.elements[5]
+    const lod=settings?.quality==='Performance'?31:settings?.quality==='High'?12:19
+    const beyond=Math.max(890,2.1/scene.fog.density)
     for(const b of m.vehicles){
+      if(b.decoy)drawFlares(parts,b,t,camera.position,reduced?.matches,settings?.quality==='Performance')
       if(!b.hp||b===v&&!third&&b.type!=='boat')continue
       const d=dist(b,me)
       const onScreen=visible(b,b.type==='boat'?24:12)
       if(!onScreen&&(!day||d>(b.air?115+b.z*1.1:70)))continue
+      const range3D=Math.hypot(d,camera.position.y-altitude(b))
+      if(range3D>beyond&&b!==v)continue
+      const size=pixels*(b.air?15:b.type==='tank'||b.type==='boat'?8:5)/Math.max(1,range3D)
+      if(onScreen&&b!==v&&range3D>detail*1.72&&size<lod*(distant.has(b)?1.18:1)){
+        distant.add(b)
+        distantVehicle(parts,b,t,reduced?.matches)
+        continue
+      }
+      distant.delete(b)
       const fine=b.type==='tank'||b.type==='gunship'||b.type==='lift'
       vehicle(parts,b,t,onScreen&&d<detail*(fine?1:1.7),groundAt(b),third?null:me,reduced?.matches)
       if(onScreen&&d<166)wash(parts,b,t)
@@ -256,11 +275,13 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     geo.end()
     day?.render(camera,m)
     mirrors.render()
-    if(output)output.draw(scene,camera)
+    if(output)output.draw(scene,camera,dt,{time:t,cut:observer?.replay?'replay':observer?'photo':third?'chase':v||me,freeze:!!observer&&!observer.replay})
     else renderer.render(scene,camera)
     return view
   }
-  return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},get zoom(){return zoom},resetZoom(){lens.reset();zoom=0},dispose(){
+  return {draw,camera,setAntialias,shadowStats:day?.stats,get samples(){return output?.samples||0},
+    get graphics(){return {scale:output?.scale??1,temporal:!!output?.temporal,high:!!output?.high}},
+    get zoom(){return zoom},resetZoom(){lens.reset();zoom=0;output?.invalidate?.()},dispose(){
     mirrors.dispose();vapor.dispose();sky?.dispose();marks?.dispose()
     output?.dispose();day?.dispose();geo.dispose();sea.dispose();renderer.renderLists.dispose()
   }}

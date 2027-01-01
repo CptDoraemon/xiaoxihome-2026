@@ -3,6 +3,7 @@ import {kill,leave} from './rules.js'
 import {slide} from './terrain.js'
 import {flyJet,flyHelicopter} from './flight.js'
 import {ground,surface} from './elevation.js'
+import {dispense} from './flares.js'
 // red / blue, crew, respawn, speed, seat weapons
 export const fleet={
   tank:['M1A2','Type 98',2,60,15,[['Cannon','Coax'],['HMG']]],
@@ -18,7 +19,7 @@ export function resetVehicle(v){
     ammo:{Cannon:40,Gatling:500,AAM:4,Bomb:2,Rockets:14,TOW:4,SAM:2},flares:2,flare:0,water:0,idle:0,
     throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,travel:0,ride:null,
     landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null,
-    ciwsHeat:0,vent:0,
+    ciwsHeat:0,vent:0,decoy:null,
     mounts:fleet[v.type][5].map(seat=>seat.map(()=>({next:0,fired:null,heat:0,updated:0})))})
   if(v.type==='boat'&&v.route)v.yaw=bearing(v,points.find(p=>p.id===v.route))
 }
@@ -180,7 +181,7 @@ export function drive(m,v,input,dt){
     if(!v.ammo.SAM&&m.t>=v.refill)v.ammo.SAM=2
     v.ciwsHeat=Math.max(0,v.ciwsHeat-dt*(v.vent>m.t?.64:.19))
   }
-  if(input?.flare&&v.flares&&v.flare<=m.t){v.flares--;v.flare=m.t+10}
+  if(input?.flare)dispense(v,m.t,m.fx)
 }
 
 // A visual sprung mass follows the wheel plane. It never feeds back into

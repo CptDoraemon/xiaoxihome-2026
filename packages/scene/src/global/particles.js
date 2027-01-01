@@ -28,6 +28,13 @@ export function particles(T,tile){
       void main(){
         float r=dot(xy,xy);
         if(r>1.)discard;
+        if(density>5.5){
+          float a=exp(-r*4.7)*(1.-smoothstep(.63,1.,r));
+          vec3 hot=mix(paint,vec3(9.,6.,2.8),exp(-r*73.));
+          gl_FragColor=vec4(hot,a*(density-6.));
+          #include <colorspace_fragment>
+          return;
+        }
         if(density>3.5){
           float falloff=pow(1.-r,2.8)*smoothstep(-.16,.095,xy.y);
           gl_FragColor=vec4(paint,(density-4.)*falloff);

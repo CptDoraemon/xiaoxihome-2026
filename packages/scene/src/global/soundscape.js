@@ -14,7 +14,7 @@ const rounds={
   splash:[1.27,59,3.9,.31]
 }
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
-const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48}
+const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09}
 const variants={
   'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
@@ -48,6 +48,10 @@ export function waveform(kind){
       const rumble=(low*2.13+mid*.43)*Math.exp(-fall*t)
       const echo=.43*mid*(Math.exp(-Math.abs(t-.097)*36)+.52*Math.exp(-Math.abs(t-.172)*28))
       s=kind==='splash'?rumble+(noise*.17+mid*.28)*Math.exp(-3*t):thump+crack+rumble+echo
+    }else if(kind==='flares'){
+      const u=t%.115
+      s=(noise*.23+mid*.32)*Math.exp(-3.5*t)
+      if(t<.46)s+=(low*2.7+noise*.32+Math.sin(tau*u*(131-340*u))*.32)*Math.exp(-u*32)
     }else if(kind==='rain'){
       s=mid*.57+noise*.169+Math.max(0,noise-.935)*3.5
     }else if(kind==='thunder'||kind==='far'){

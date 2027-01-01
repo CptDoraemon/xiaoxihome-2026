@@ -28,8 +28,9 @@ import {start} from './src/global/simulation.js'
 import {drive} from './src/global/vehicles.js'
 import {bearing,dist,carrier as cv,kit,launcherSeconds} from './src/global/config.js'
 import {feedback} from './src/global/feedback.js'
+import {dispense} from './src/global/flares.js'
 import {incoming} from './src/global/hud.js'
-import {ground,surface,deckHeight} from './src/global/elevation.js'
+import {ground,surface,altitude,deckHeight} from './src/global/elevation.js'
 import {buildings} from './src/global/terrain.js'
 import {optics} from './src/global/optics.js'
 import {traceShot,gunPath,lineOfFire} from './src/global/ballistics.js'
@@ -38,7 +39,11 @@ import * as training from './src/global/training.js'
 const renderer=new T.WebGLRenderer({antialias:false})
 renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
-const api={T,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)')}
+const params=new URLSearchParams(location.search)
+const high=params.has('high')
+const api={T,renderer,reduced:matchMedia('(prefers-reduced-motion:reduce)'),
+  antialias:params.has('msaa')?4:high||params.has('taa')?'taa':true,
+  settings:{quality:high?'High':'Balanced',dynamic:params.has('dynamic')}}
 let arena,flyover,demo
 const skies={cloudy:154,storm:228,lightning:219.39,dusk:431}
 const resize=()=>renderer.setSize(innerWidth,innerHeight)
@@ -103,6 +108,8 @@ const views={
   cyclic:[-110,-382,63,145,-345,21],
   rotor:[-737,-321,8.87,-724,-311,4.12],
   vortices:[-180,-355,188,100,-355,184],
+  flares:[-127,-418,128,-100,-350,123],
+  decoys:[-90,-384,54,-100,-350,57],
   breach:[154,594,4.73,146.3,607,1.59],
   tracks:[-333,-205,5.7,-325,-213,.44],
   damage:[182,-336,4.3,174,-343,1.73],
@@ -140,7 +147,7 @@ for(const o of buildings)if(o.landmark){
 const scenic=document.createElement('select')
 scenic.setAttribute('aria-label','Wake Island scenery')
 scenic.add(new Option('Wake scenery…',''))
-const vehicleViews=['driver','suspension','bogies','breech','cyclic','rotor','vortices']
+const vehicleViews=['driver','suspension','bogies','breech','cyclic','rotor','vortices','flares','decoys']
 for(const id of [...vehicleViews,...sites,'room','roof','hangar','lift','rail','grass','surf','island','breach','tracks','damage','tumble',...Object.keys(skies)]){
   scenic.add(new Option(id[0].toUpperCase()+id.slice(1),id))
 }
@@ -258,19 +265,20 @@ fly.onclick=()=>{
   function frame(now){
     start??=now
     if(last!=null)times.push(now-last)
+    const dt=last==null?1/60:(now-last)/1000
     last=now
     const elapsed=Math.min(5000,now-start)
     if(flyover){
       flight.value=130+elapsed*.08
       flyover.t=elapsed/1000
-      draw()
+      draw(dt)
     }else if(location.hash==='#island'){
       const t=elapsed/1000,eye=m.me
       eye.x=-248+77*t;eye.y=-430+t*18
       eye.z=94-ground(eye.x,eye.y)-1.58
       eye.yaw=1.12;eye.pitch=-.51
-      draw(1/60,t)
-    }else if(scenic.value)draw(1/60,elapsed/1000)
+      draw(dt,t)
+    }else if(scenic.value)draw(dt,elapsed/1000)
     else if(location.hash==='#squad'||location.hash==='#crowd')drill(elapsed/1000)
     else seaTrial(elapsed/1000)
     calls=Math.max(calls,renderer.info.render.calls)
@@ -402,11 +410,16 @@ function view(replay=false){
   }
   if(vehicleViews.includes(key)){
     const seat=['driver','breech','cyclic'].includes(key)
-    const type=['driver','suspension'].includes(key)?'jeep':['bogies','breech'].includes(key)?'tank':key==='vortices'?'jet':'gunship'
+    const type=['driver','suspension'].includes(key)?'jeep':['bogies','breech'].includes(key)?'tank':['vortices','flares'].includes(key)?'jet':'gunship'
     demo=staged(type,{x:seat?x:tx,y:seat?y:ty,z:seat?z-2:type==='gunship'?3.41:0,
       yaw:m.me.yaw,pitch:seat?m.me.pitch:0,roll:0,speed:0,travel:0,strafe:0,climb:0})
     m.vehicles.push(demo)
     if(seat)m.me=demo.seats[0]
+    if(key==='flares'||key==='decoys'){
+      const jet=key==='flares'
+      Object.assign(demo,{z:tz-ground(tx,ty),speed:jet?78:11,yaw:0,roll:jet?.31:.12,flares:2,flare:0})
+      dispense(demo,.16)
+    }
     if(key==='breech'){
       Object.assign(m.me,{firedWeapon:'Cannon',fired:.42})
       demo.mounts=[[{fired:.42,next:4.42}]]
@@ -438,6 +451,11 @@ function ride(key,t){
     Object.assign(v,{x,y,z:214-ground(x,y),yaw:b,pitch:0,roll:.554+.28*u,speed:90+4.5*c,throttle:1})
     const eye={x:x-16*s-11*f,y:y-16*f+11*s}
     Object.assign(m.me,eye,{z:218-ground(eye.x,eye.y),yaw:bearing(eye,v)+.067,pitch:-.22})
+  }else if(key==='flares'||key==='decoys'){
+    v.y=-350+v.speed*(t-.16)
+    v.z=(key==='flares'?123:57)-ground(v.x,v.y)
+    const y=v.y-(key==='flares'?62:38)
+    Object.assign(m.me,{x:v.x-7,y,yaw:bearing({x:v.x-7,y},v),pitch:-.105,z:altitude(v)+3-ground(v.x,y)})
   }else if(key==='rotor'){
     Object.assign(v,{z:3.9+.97*u,yaw:.25*t,roll:.082*c,pitch:-.049})
   }else if(key==='cyclic'){
@@ -480,12 +498,14 @@ function draw(dt=1,time=.74){
   else lens.getContext('2d').clearRect(0,0,innerWidth,innerHeight)
   incoming(lens.getContext('2d'),innerWidth,innerHeight,m.me,m.t,m.fx.pressure,api.reduced.matches)
   if(!m.me.v&&zoom>0)optics(lens.getContext('2d'),m.me,innerWidth,innerHeight,zoom)
-  if(m.me.v?.type==='jet')fighterDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight)
+  if(m.me.v?.type==='jet')fighterDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
   else if(m.me.v&&m.me.v.type!=='boat')stationDisplay(lens.getContext('2d'),m.me,innerWidth,innerHeight,m.t)
   aim.textContent=aiming?'Zoom out':'Zoom in'
   const {render,memory}=renderer.info
   const shadows=arena.shadowStats
   document.querySelector('output').value='FOV '+fov.toFixed(1)+'°   /   MSAA '+arena.samples+'×   /   '+render.calls+' calls incl. '+(shadows?.calls||0)+' shadow calls · '+render.triangles.toLocaleString('en-US')+' triangles · '+memory.textures+' textures'
+  const fx=arena.graphics
+  document.querySelector('output').value+=' · '+(fx.temporal?'TAA ':'')+(fx.high?'HDR ':'')+Math.round(fx.scale*100)+'%'
 }
 function animate(now){
   draw(Math.max(0,now-previous)/1000)

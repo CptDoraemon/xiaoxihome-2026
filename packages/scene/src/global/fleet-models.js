@@ -322,6 +322,35 @@ function wheels(p,v,near,pitch,roll,t){
     })
   }
 }
+// Only used for silhouettes below a small projected size. Keep the
+// body, turret, wing or rotor and team stripe recognizable through haze.
+export function distantVehicle(p,v,t,reduced){
+  const type=v.type,jet=type==='jet',tank=type==='tank',boat=type==='boat'
+  const paint=v.air?0x85979b:v.model?0x597271:0xbda478
+  const stripe=teams[v.seats.find(Boolean)?.team??v.model]
+  p.pose(v,v.pitch||0,v.roll||0,v.air?1.6:0,altitude(v))
+  if(jet){
+    p.wing(0,0,0,1,1,1,paint)
+    for(const s of sides)p.box(s*1.32,-5,2.45,.22,2.9,2.35,stripe,0,0,s*.31)
+  }else if(v.air){
+    p.oval(0,.21,1.95,type==='lift'?3.51:2.15,8.54,2.63,paint)
+    p.box(0,-5.5,2.48,.58,6.92,.51,paint)
+    p.box(0,-8.39,3.16,.21,1.25,2.14,stripe)
+    for(const a of [0,half])p.box(0,0,4.21,16,.26,.097,ink,a+(reduced?0:rotorDrive(v,t).angle))
+  }else if(boat){
+    p.hull(0,0,.42,3.24,7.2,1.1,iron)
+    p.box(0,-.95,1.19,1.61,1.24,1.18,stripe)
+  }else{
+    const len=tank?7.78:4.9
+    p.box(0,0,.98,tank?4:2.67,len,1.42,paint)
+    p.box(0,-.46,2.01,tank?3:2.26,2.98,1.1,type==='jeep'?glass:paint)
+    p.box(0,-.49,2.6,2.4,2.92,.17,stripe)
+    for(const s of sides)p.box(s*(tank?1.66:1.08),0,.43,.75,len,.84,ink)
+    if(tank)p.joint(0,.31,2.1,(v.seats[0]?.yaw??v.yaw)-v.yaw,v.seats[0]?.pitch||0,0,
+      ()=>p.box(0,2.68,0,.32,5.4,.32,iron))
+  }
+  p.pose(null)
+}
 export function vehicle(parts,v,t,near,floor,viewer,reduced){
   const rideOnSea=v.type==='boat'?flotation(v,t,reduced):null
   const vibration=near&&v.air&&v.type!=='jet'&&!reduced?rotorDrive(v,t).speed*.014*Math.sin(t*39):0

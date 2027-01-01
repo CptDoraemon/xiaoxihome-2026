@@ -97,6 +97,7 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #modal .primary{width:auto;letter-spacing:.03em;padding:10px 23px;font-size:15px}
 #modal .settings{display:grid;grid-template-columns:37% 1fr 45px;align-items:center;gap:15px 10px;margin:20px 0}
 #modal select{grid-column:span 2;width:100%;min-width:0}
+#fxStatus{grid-column:1/-1;color:#9bc4cd;font-size:12px;line-height:1.4;margin-top:-5px}
 #modal input{accent-color:#83e4c9;width:100%;min-width:0;cursor:pointer;margin:0;touch-action:none}
 #modal output{font:600 14px monospace;color:#9cf6d9;text-align:right}
 #modal summary{color:#a5d9de;cursor:pointer;padding:6px 0;width:fit-content}

@@ -373,10 +373,11 @@ export function geometry(T,scene,sea,day){
     window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,
-    cull(camera){
+    cull(camera,quality){
+      const budget=quality==='Performance'?.72:quality==='High'?1.16:1
       for(const {mesh,reach} of details){
         // Grass blades have already shrunk away at 57 m, even through a scope.
-        const scale=mesh.name==='tuft'?1:Math.max(1,72/camera.fov)
+        const scale=mesh.name==='tuft'?Math.min(1,budget):budget*Math.max(1,72/camera.fov)
         mesh.visible=mesh.boundingBox.distanceToPoint(camera.position)<reach*scale
       }
     },
