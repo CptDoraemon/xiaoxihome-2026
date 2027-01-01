@@ -300,7 +300,15 @@ console.log('Both teams · per-mount cooldowns, idle cooling, seat changes, dism
     seats++
     const slots=spec[5][seat],weapons=slots?.length?slots:slots?['']:['M4A1','M9']
     for(const [index,name] of weapons.entries())for(const space of [false,true]){
-      const m=session(type),a=m.me,v=a.v
+      // Exercise unlisted hulls in a test fixture on the range's tank pad.
+      const fixture=!stations.some(([id])=>id===type)
+      const m=session(fixture?'tank':type),a=m.me,v=a.v
+      if(fixture){
+        leave(a)
+        v.type=type;v.seats=Array(spec[2]).fill(null)
+        resetVehicle(v)
+        assert(board(a,v,0))
+      }
       if(seat)assert.ok(board(a,v,seat))
       assert.equal(board(a,v,v.seats.length),false)
       assert.equal(a.seat,seat)
@@ -353,7 +361,7 @@ console.log('Both teams · per-mount cooldowns, idle cooling, seat changes, dism
       cases++
     }
   }
-  assert.equal(seats,22)
+  assert.equal(seats,28)
   console.log(seats+' crew positions · '+cases+' movement / zoom / fire checks at 60 Hz')
 }
 // Compare a clear, level shot against a closed-form trajectory at the

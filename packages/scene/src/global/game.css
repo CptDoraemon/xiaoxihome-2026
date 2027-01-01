@@ -95,8 +95,8 @@ h2 span{font:600 12px monospace;color:#98b9be;letter-spacing:.14em}
 aside{overflow:auto;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,20px);padding-right:5px}
 aside .row>*{flex:1}
 h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
-#sites{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
-#sites button{padding:5px 6px;text-align:left;font-size:11px;white-space:nowrap}
+#sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#sites button{padding:5px 6px;text-align:left;font-size:11px;white-space:normal;min-width:0}
 #ride,#mate{width:100%;margin-top:6px;font-size:13px}
 #observe{position:absolute;top:12px;right:12px;font-size:12px}
 #observer{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#071c2dec;padding:8px;white-space:nowrap}

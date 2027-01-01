@@ -1,8 +1,6 @@
 import {X,floor,point} from './metro-layout.js'
-import {dist} from './config.js'
-import {advanceOnFoot} from './navigation.js'
+import {supportAdvance} from './infantry-plan.js'
 import {equip} from './bots.js'
-import {needsSupplies} from './squads.js'
 
 const pads=[
   [[-9,-62],[9,-78],[-5,-73],[5,-71],[-11,-75],[7,-90],[11,-64],[-3,-82]],
@@ -55,22 +53,8 @@ function plan(m,a,flag,order,input){
     equip(a,3)
     return {fire:true}
   }
-  const rescue=!directed&&field.tactics.rescue(a)
-  if(rescue?.ready){
-    equip(a,5)
-    return {fire:true,crouch:true,patient:rescue.patient}
-  }
-  if(rescue)goal=rescue.goal
-  if(!rescue&&!a.target&&(a.role===0||a.role===2)&&a.ammo[4].ready<=m.t){
-    const requested=directed&&order.helper&&dist(a,m.me)<3
-    if(requested||needsSupplies(m,a,62,40)){
-      if(requested)m.command=null
-      equip(a,4);return {fire:true}
-    }
-  }
-  if(rescue)input.rescueTarget=rescue.patient
-  const moving=advanceOnFoot(m,a,input,goal,directed?2:.75,!!rescue)
-  if(moving&&rescue&&dist(a,rescue.patient)<4)input.crouch=true
+  const action=supportAdvance(m,a,goal,order,input)
+  if(action)return action
   if(a.target)return
   if(breach&&Math.abs(a.x-X-18)<3&&a.y>26&&a.y<43){
     equip(a,2);a.yaw=Math.PI;a.pitch=Math.atan2(10.4-floor(a.x,a.y)-1.58,a.y-21)

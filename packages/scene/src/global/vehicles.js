@@ -7,6 +7,7 @@ import {ground,surface} from './elevation.js'
 import {dispense} from './flares.js'
 // Alliance / Horde models, crew, respawn, speed, seat weapons
 export const fleet={
+  ifv:['Lynx IFV','Badger IFV',6,75,12,[[],['Autocannon'],[],[],[],[]]],
   tank:['M1A2','Type 98',2,60,15,[['Cannon','Coax'],['HMG']]],
   jeep:['HMMWV','NJ2046',4,30,26,[[],['HMG']]],
   boat:['RIB','RIB',6,30,24,[[],['GPMG']]],
@@ -35,7 +36,7 @@ export const crew=v=>v.seats.find(Boolean)?.team
 // Occupied vehicles follow their crew, even when captured from another faction.
 export const vehicleTeam=v=>crew(v)??v.model
 export function canBoard(a,v){
-  return !a.drop&&!v.uncrewed&&v.hp>0&&(!v.air||a.team===v.model)&&(crew(v)??a.team)===a.team
+  return !a.drop&&!v.uncrewed&&v.hp>0&&(!(v.air||v.lockCrew)||a.team===v.model)&&(crew(v)??a.team)===a.team
 }
 export function board(a,v,i=v.seats.indexOf(null)){
   if(!canBoard(a,v)||!Number.isInteger(i)||i<0||i>=v.seats.length)return false
@@ -47,7 +48,7 @@ export function board(a,v,i=v.seats.indexOf(null)){
   v.seats[i]=a
   a.lean=0;a.vault=null;a.burst=false
   Object.assign(a,{v,seat:i,x:v.x,y:v.y,z:v.z,mount:0,firedWeapon:null,reload:0,lock:0,vz:0,tracking:null})
-  if(a.human&&!i&&(v.type==='jeep'||v.type==='boat')){a.yaw=v.yaw;a.pitch=0}
+  if(a.human&&(!i&&(v.type==='jeep'||v.type==='boat')||v.type==='ifv')){a.yaw=v.yaw;a.pitch=0}
   if(a.human&&v.air&&!i){
     a.yaw=v.yaw;a.pitch=v.pitch
     v.throttle=clamp(v.speed/fleet[v.type][4],0,1)
@@ -81,7 +82,7 @@ export function destroy(m,v,k,cause='combat'){
   m.vehicleEvent?.(v,'destroyed',cause,k)
   v.flight=null
   v.hp=0;v.ready=m.t+fleet[v.type][3]
-  if(k&&(v.air||v.type==='tank')&&crew(v)!==k.team)k.score+=200
+  if(k&&(v.air||v.type==='tank'||v.type==='ifv')&&crew(v)!==k.team)k.score+=200
   for(const a of v.seats)if(a)kill(m,a,k)
 }
 // A sortie needs a lift-off and a departure. Crossing the altitude threshold
@@ -112,16 +113,18 @@ export function drive(m,v,input,dt){
     if(m.vehicles.some(b=>b.hp&&dist(b,v.pad)<5)||m.units.some(b=>b.hp&&dist(b,v.pad)<1.5)){
       v.blocked=true;v.ready=m.t+2;m.vehicleEvent?.(v,'blocked');return
     }
-    resetVehicle(v);m.vehicleEvent?.(v,'spawned');return
+    if(m.field?.motor?.padBlocked(v)){v.blocked=true;v.ready=m.t+2;return}
+    resetVehicle(v);m.field?.motor?.reset(v);m.vehicleEvent?.(v,'spawned');return
   }
   const max=fleet[type][4]
+  if(m.t<v.departAt)input=null
   const {f=0,r=0,alt}=input||{}
   const before=v.z,oldSpeed=v.speed
   let speed
   if(v.air&&a?.human)speed=(jet?flyJet:flyHelicopter)(v,input||{},dt,max)
   else{
     v.yaw+=r*dt*(jet?1:1.7)
-    if(a?.human&&(boat||type==='jeep'))a.yaw+=r*dt*1.7
+    if(a?.human&&(boat||type==='jeep'||type==='ifv'))a.yaw+=r*dt*1.7
     v.speed+=clamp(a?max*f-v.speed:-v.speed,-dt*max,dt*max*.7)
     speed=v.speed
     if(v.air){
@@ -143,7 +146,8 @@ export function drive(m,v,input,dt){
   if(boat&&(coast(v)<78||deck(v)||landscapeAt(v.x)?.boatObstacle?.(v.x,v.y))){v.x=x;v.y=y;v.speed=0;v.landed=true}
   if(!v.air&&!boat){
     if(max){
-      if(m.field?.slide)m.field.slide(v,1.8)
+      if(m.field?.motor&&v.path)m.field.motor.constrain(v,x,y)
+      else if(m.field?.slide)m.field.slide(v,1.8)
       else slide(v,1.8,ground(x,y))
       v.travel+=(v.x-x)*s+(v.y-y)*c
       if(m.fx)suspension(v,x,y,oldSpeed,r,dt)
@@ -157,7 +161,9 @@ export function drive(m,v,input,dt){
     if(v.stuck>15&&!a.human)for(const b of v.seats)if(b&&!b.human)leave(b)
   }
   for(const b of v.seats)if(b)Object.assign(b,{x:v.x,y:v.y,z:v.z})
-  v.idle=crew(v)==null&&dist(v,v.pad)>100?v.idle+dt:0
+  if(v.path&&m.field?.motor){
+    if(m.field.motor.recover(v,dt))return
+  }else v.idle=crew(v)==null&&dist(v,v.pad)>100?v.idle+dt:0
   if(v.hp<20&&!jet)v.hp-=dt*3
   if(v.idle>=60||v.hp<=0)return destroy(m,v,null,v.hp<=0?'fire':'abandoned')
   const side=crew(v)??v.model

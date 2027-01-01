@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemon Bay · Field review</title>
+<style>
+body{margin:0;background:#142639;color:white;font:14px system-ui}canvas{display:block}
+nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+@media(max-height:500px){nav{justify-content:start;overflow:auto;flex-wrap:nowrap;white-space:nowrap}a{font-size:12px}}
+a{background:#102035ea;padding:8px 12px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
+</style>
+<nav><a href="global-review.html">Play ↗</a></nav>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {create} from './src/global/lemon-bay.js'
+import {X,summit} from './src/global/lemon-data.js'
+import {world} from './src/global/world.js'
+import {hud} from './src/global/hud.js'
+const renderer=new T.WebGLRenderer({antialias:true})
+document.body.prepend(renderer.domElement)
+const match=create(),field=match.field
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const arena=world({T,renderer,antialias:true,reduced},field.terrain)
+const overlay=document.createElement('canvas')
+overlay.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
+document.body.insertBefore(overlay,document.querySelector('nav'))
+const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
+const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
+  {name:'West',x:X-145,y:-1,z:9.6,yaw:Math.PI/2,pitch:0,roll:0,fov:72},
+  {name:'IFV',x:X-123,y:13,z:12,yaw:-.95,pitch:-.24,roll:0,fov:62}]
+const links=views.map(cam=>{
+  const a=document.createElement('a')
+  a.href='#'+cam.name;a.textContent=cam.name;document.querySelector('nav').append(a)
+  return a
+})
+function draw(){
+  const i=Math.max(0,views.findIndex(camera=>camera.name===decodeURIComponent(location.hash.slice(1))))
+  links.forEach((a,j)=>a.toggleAttribute('aria-current',i===j))
+  renderer.setSize(innerWidth,innerHeight)
+  const camera=views[i],foot=camera.z==null
+  overlay.style.display=foot?'block':'none'
+  Object.assign(match.me,foot?{x:camera.x,y:camera.y,yaw:camera.yaw,pitch:camera.pitch}:base)
+  const view=arena.draw(match,false,false,1/60,foot?null:camera)
+  if(foot)hud(overlay,match,false,false,arena.camera,T,view.zoom)
+}
+addEventListener('hashchange',draw);addEventListener('resize',draw)
+draw()
+</script>
+</html>

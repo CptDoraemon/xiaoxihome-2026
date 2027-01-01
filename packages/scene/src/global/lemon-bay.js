@@ -1,0 +1,34 @@
+import {townMatch} from './town-conquest.js'
+import {rideOptions} from './motor-pool.js'
+import {sites,roads,cameras,X} from './lemon-data.js'
+import {layout,floor,baseAt,walls} from './lemon-layout.js'
+import {ambience,backdrop,terrain} from './lemon-art.js'
+
+export {townStep as step} from './town-conquest.js'
+
+const bases=[-1,1].map((s,team)=>({
+  id:'HQ',name:team?'East Gate':'West Gate',hq:true,team,owner:team,x:X+s*145,y:0,yaw:-s*Math.PI/2,
+  pads:Array.from({length:32},(_,i)=>({x:X+s*(143+Math.floor(i/8)*2.05),y:((i+3)%8-3.5)*2.55}))
+}))
+const near=[[-10,0],[10,0],[0,9],[0,-9],[4,2],[-4,-2],[-10,-9],[10,9],[-2,5],[3,-6]]
+const pads=[near,
+  [[-10,-7],[9,-7],[-4,-1],[5,-1],[-10,5],[5,3],[0,-5],[1,-2],[5,-7],[-9,-2]],
+  [[-10,1],[10,-1],[0,9],[0,-9],[-5,2],[5,-2],[-8,10],[8,-10],[-5,-3],[5,3]],
+  [[-11,-5],[11,0],[0,7],[4,-7],[-8,0],[7,-2],[-3,2],[4,1],[-12,7],[1,-8]],near]
+const lines=roads.map((path,i)=>({type:'ifv',name:i?'Harbour IFV':'Hillside IFV',
+  path,route:i?'D':'B',squads:i?[6,7]:[1,2]}))
+const options=rideOptions(lines)
+export const deployments=[options,options]
+const spec={
+  sites:sites.map((p,i)=>({...p,offsets:pads[i],paired:i===2})),bases,floor,layout,baseAt,grace:5,
+  homes:[0,4],center:2,opening:[[0,1,1,2,2,2,3,3],[4,1,1,2,2,2,3,3]],
+  view:{x:X,y:0,halfWidth:160,halfLength:100,scale:(w,h,k=1)=>Math.min((w-44)/320,(h-54)/200)*k,miniScale:w=>w/115},
+  tickets:1200,limit:1800,bleed:[0,0,0,10,20,30],
+  brief:'Hold three flags. Take the north stairs above B for the sunset.',
+  vehicles:{lines,options,width:8,drop:4,release:10,limit:v=>(v.x-X)*(v.model?-1:1)>walls-5}
+}
+export function create(settings={}){
+  const m=townMatch(settings,spec)
+  Object.assign(m.field,{ambience,backdrop,terrain,cameras})
+  return m
+}

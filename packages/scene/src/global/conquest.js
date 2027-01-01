@@ -3,6 +3,11 @@ import {clamp,dist} from './config.js'
 // The same capture, scoring and ticket transitions serve every Conquest
 // map. A table sets seconds per numerical advantage, a number sets the
 // single-soldier capture time for a linear rate capped by policy.cap.
+export function ticketWinner(m){
+  if(m.t>=m.field.limit-1e-7||!m.tickets[0]||!m.tickets[1])
+    return Math.abs(m.tickets[0]-m.tickets[1])<1e-6?2:Number(m.tickets[1]>m.tickets[0])
+}
+
 export const circle=(a,p)=>!a.drop&&!a.v?.air&&a.v?.type!=='boat'&&
   Math.abs(a.x-p.x)<=p.r&&dist(a,p)<=p.r
 

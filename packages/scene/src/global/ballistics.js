@@ -14,6 +14,7 @@ export function seatPosition(a){
   return {x:v.x+x*c+y*s,y:v.y+y*c-x*s}
 }
 export function eye(a){
+  if(a.v?.type==='ifv')return altitude(a)+(a.seat===1?2.49:1.92)
   if(a.v?.type==='aa')return altitude(a)+2.42
   if(a.v?.type==='tank')return altitude(a)+(a.seat?3.13:2.138)
   if(a.v?.type==='jeep'&&a.seat===1)return altitude(a)+3.25

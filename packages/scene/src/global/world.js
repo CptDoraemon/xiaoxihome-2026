@@ -35,7 +35,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   scene.add(camera)
   scene.fog=new T.FogExp2(0xccebf4,.00105)
   const sun=new T.DirectionalLight(0xffebc5,2.36)
-  sun.position.set(-620,690,370)
+  sun.position.set(...(terrain.sun??[-620,690,370]))
   const ambient=new T.HemisphereLight(0xfff9f1,0x96b5c9,1.76)
   scene.add(sun,ambient)
   const day=daylight(T,renderer,scene,sun)
@@ -52,7 +52,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   }
   setAntialias(antialias)
   geo.fixed(terrain.build)
-  const environment=terrain.setup?.(T,scene,ambient,sun,reduced)
+  const environment=terrain.setup?.(T,scene,ambient,sun,reduced,{day,sea})
   const culling=terrain.visibility?.(T,scene)
   const detailView=renderDetail()
   const marks=terrain.residue?.(T,scene,sea.tile)
@@ -162,14 +162,25 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     terrain.draw?.(parts,m,camera,culling,visible,reduced?.matches?0:t)
     if(!terrain.customFlags)for(const p of m.flags){
       const color=teamStyle(p.owner,m.team).paint
-      const z=surface(p)
-      tube(p.x,p.y,z+6,.17,.17,12,steel)
-      oval(p.x,p.y,z+12,.29,.29,.29,gold)
+      const z=surface(p),size=terrain.flagScale??1
+      tube(p.x,p.y,z+6*size,.17,.17,12*size,steel)
+      oval(p.x,p.y,z+12*size,.29,.29,.29,gold)
       for(let j=0;j<10;j++){
         const phase=j*.73-(reduced?.matches?0:t*3)
-        box(p.x+.25+j*.494,p.y+.34*Math.sin(phase),z+10.52+.071*Math.cos(phase),.63,.09,2.66,color,-.45*Math.cos(phase))
+        box(p.x+(.25+j*.494)*size,p.y+.34*size*Math.sin(phase),z+(10.52+.071*Math.cos(phase))*size,.63*size,.09,2.66*size,color,-.45*Math.cos(phase))
       }
       if(dist(me,p)>480)continue
+      if(p.width&&p.length){
+        for(const a of [0,Math.PI/2])for(const s of [-1,1]){
+          const length=a?p.length:p.width,n=Math.ceil(length/2),d=length/n
+          for(let j=0;j<n;j++){
+            const offset=(j+.5)*d-length/2
+            const x=p.x+(a?s*p.width/2:offset),y=p.y+(a?offset:s*p.length/2)
+            box(x,y,ground(x,y)+.034,d+.02,.14,.024,color,a,groundPitch(x,y,a,.14),groundPitch(x,y,a+Math.PI/2,d))
+          }
+        }
+        continue
+      }
       for(let i=0;i<48;i++){
         const angle=i*Math.PI/24
         const x=p.x+p.r*Math.sin(angle),y=p.y+p.r*Math.cos(angle)

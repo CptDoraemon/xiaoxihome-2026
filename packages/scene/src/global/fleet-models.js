@@ -4,6 +4,7 @@ import {launcherPhase} from './config.js'
 import {armor} from './armor.js'
 import {rib} from './rib.js'
 import {steer} from './jeep.js'
+import {carrierModel} from './ifv.js'
 import {wheelOffset} from './running-gear.js'
 import {burner} from './airstream.js'
 import {flotation} from './flotation.js'
@@ -345,7 +346,7 @@ export function distantVehicle(p,v,t,reduced){
     p.hull(0,0,.42,3.24,7.2,1.1,iron)
     p.box(0,-.95,1.19,1.61,1.24,1.18,stripe)
   }else{
-    const len=tank?7.78:4.9
+    const len=tank?7.78:type==='ifv'?6.6:4.9
     p.box(0,0,.98,tank?4:2.67,len,1.42,paint)
     p.box(0,-.46,2.01,tank?3:2.26,2.98,1.1,type==='jeep'?glass:paint)
     p.box(0,-.49,2.6,2.4,2.92,.17,stripe)
@@ -386,6 +387,7 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       parts.pose(v,pitch,roll,0,base)
       const ride=reduced?null:v.ride
       if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride)
+      else if(v.type==='ifv')carrierModel(parts,v,color,stripe,near)
       else{
         if(v.type==='jeep')wheels(parts,v,near,pitch,roll,t)
         if(ride)parts.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>ground(parts,parts,v,color,stripe,near,t))

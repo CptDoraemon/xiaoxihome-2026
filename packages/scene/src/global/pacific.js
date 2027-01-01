@@ -45,7 +45,7 @@ export function pacific(T,scene,day,terrain){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
-    fragmentShader:common+`
+    fragmentShader:terrain.skyFragment?common+terrain.skyFragment:common+`
       uniform bool volumeSky;
       float cloud(vec2 p){
         return .54*noiseAt(p)+.26*noiseAt(p*2.34)+.14*noiseAt(p*5.1)+.06*noiseAt(p*11.5);

@@ -1218,7 +1218,7 @@ for(const type of ['gunship','lift']){
 console.log('Conquest, both landing routes at 60 Hz, feedback, terrain, weapons, held zoom at 30/60/144 Hz, aircraft and parachute passed')
 
 if(process.argv.includes('--built')){
-  const assets=new URL('../../docs/assets/',import.meta.url)
+  const assets=new URL((process.env.GLOBAL_BUILD??'../../docs')+'/assets/',import.meta.url)
   const scripts=readdirSync(assets).filter(s=>s.endsWith('.js')).map(name=>({
     name,code:readFileSync(new URL(name,assets),'utf8')
   }))
@@ -1235,7 +1235,7 @@ if(process.argv.includes('--built')){
     assert.ok(!html.includes(entry.name))
     console.log('Only the map picker dynamically loads',entry.name)
   }
-  for(const prefix of ['simulation-','metro-','training-'])
+  for(const prefix of ['simulation-','metro-','lemon-bay-','training-'])
     assert(entries.some(b=>b.name.startsWith(prefix)))
   const range=entries.find(b=>b.name.startsWith('training-'))
   assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
@@ -1243,18 +1243,21 @@ if(process.argv.includes('--built')){
   // Rollup can name this chunk after any of its modules. Check the
   // actual importers, including the absence of a static game import.
   const wake=entries.find(b=>b.name.startsWith('simulation-'))
+  const village=entries.find(b=>b.name.startsWith('lemon-bay-'))
   const station=entries.find(b=>b.name.startsWith('metro-'))
-  for(const [entry,markers] of [[wake,['LAGOON','Hold D Airfield','blendShore']],[station,['Service gate open']]]){
+  for(const [entry,markers] of [[wake,['LAGOON','Hold D Airfield','blendShore']],[station,['Service gate open']],[village,['Blue Chapel','Sunset Steps','Harbour IFV']]]){
     for(const marker of markers)assert.deepEqual(scripts.filter(s=>s.code.includes(marker)).map(s=>s.name),[entry.name],marker)
   }
   const shared=scripts.filter(b=>b!==game&&b.code.includes(game.name)&&
-    wake.code.includes(b.name)&&station.code.includes(b.name))
-  assert(shared.length,'missing shared Conquest Bot code')
+    station.code.includes(b.name)&&village.code.includes(b.name))
+  assert(shared.some(chunk=>wake.code.includes(chunk.name)),'missing shared Conquest Bot code')
+  // Indoor support and visibility are a second lazy chunk shared by the
+  // village and Metro. It may itself import common Bot code.
   for(const chunk of shared){
     assert(!html.includes(chunk.name))
     assert(!range.code.includes(chunk.name))
     assert(!game.code.includes('./'+chunk.name),'Bot code loaded before map selection')
-    assert(!scripts.some(s=>!entries.includes(s)&&s!==game&&s.code.includes(chunk.name)))
+    assert(!scripts.some(s=>!entries.includes(s)&&!shared.includes(s)&&s!==game&&s.code.includes(chunk.name)))
   }
   const hosts=scripts.filter(b=>!entries.includes(b)&&!shared.includes(b)&&b.code.includes(game.name))
   assert.equal(hosts.length,1)

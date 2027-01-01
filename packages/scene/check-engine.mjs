@@ -25,21 +25,21 @@ for(const value of [0,.49999,.5,.99999]){
 
 // Follow re-exports and side-effect imports too. Dynamic catalog entries
 // must not initialize a landscape until the corresponding choice is made.
-const exclusive=/^(?:wake-|metro[.-]|training[.-]|(?:simulation|airfield|carrier-cabin|crossings|flightline|island|outposts|residue|shoreline|undergrowth|sorties|flight-course|flight-review)\.js$)/
+const exclusive=/^(?:wake-|lemon-|metro[.-]|training[.-]|(?:simulation|airfield|carrier-cabin|crossings|flightline|island|outposts|residue|shoreline|undergrowth|sorties|flight-course|flight-review)\.js$)/
 const visited=new Set()
 function checkShared(file){
   if(visited.has(file))return
   visited.add(file)
   const source=readFileSync(new URL('./src/global/'+file,import.meta.url),'utf8')
-  assert.doesNotMatch(source,/\b(?:match|m)\.(?:metro|range)\b/,file+' depends on a map alias')
+  assert.doesNotMatch(source,/\b(?:match|m)\.(?:metro|lemon|range)\b/,file+' depends on a map alias')
   for(const [,dep] of source.matchAll(/\b(?:from|import)\s*['"]\.\/([\w-]+\.js)['"]/g)){
     assert.doesNotMatch(dep,exclusive,file+' imports '+dep+' statically')
     checkShared(dep)
   }
 }
-for(const file of ['game.js','round.js','conquest.js','deployment.js','bot-cover.js','bot-support.js'])checkShared(file)
+for(const file of ['game.js','round.js','conquest.js','deployment.js','town-conquest.js','bot-cover.js','bot-support.js'])checkShared(file)
 assert(visited.has('world.js')&&visited.has('terrain.js')&&visited.has('bots.js'))
-const origins={metro:-bandWidth,range:bandWidth,wake:0}
+const origins={metro:-bandWidth,range:bandWidth,'lemon-bay':2*bandWidth,wake:0}
 for(const x of Object.values(origins))assert.equal(landscapeAt(x),undefined)
 for(const [id,x] of Object.entries(origins)){
   if(id!=='wake')assert.equal(landscapeAt(0),undefined)

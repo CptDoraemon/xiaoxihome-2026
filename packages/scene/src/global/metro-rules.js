@@ -1,4 +1,4 @@
-import {conquest} from './conquest.js'
+import {conquest,ticketWinner} from './conquest.js'
 import {destruction,outages} from './destruction.js'
 import {spawnPads} from './deployment.js'
 import {spawn,kill} from './rules.js'
@@ -132,10 +132,7 @@ export function configure(m,size=32){
     inside,capture:spec.capture,cap:spec.cap,changed,afterFlags,roundOff:1e-7,
     loss:(m,team,count)=>spec.bleed[count],
     bleedChanged:(team,rate)=>event('BleedChanged',{team,rate}),
-    winner(m){
-      if(m.t>=spec.limit-1e-7||!m.tickets[0]||!m.tickets[1])
-        return Math.abs(m.tickets[0]-m.tickets[1])<1e-6?2:Number(m.tickets[1]>m.tickets[0])
-    },
+    winner:ticketWinner,
     ended:m=>event('MatchEnded',{winner:m.winner,tickets:m.tickets.slice(),...stats})
   }
   Object.assign(field,{inside,log,stats,bases,mates,death,available,choose,deploy,enter,control,safe,blast,hit,

@@ -10,6 +10,9 @@ export function registerLandscape(origin,landscape){
   if(zones.has(band)&&zones.get(band).floor!==landscape.floor)
     throw Error('Landscape band already in use: '+origin)
   zones.set(band,landscape)
+  // Hot reload may replace a map's floor function in the same JS realm.
+  // Only the current owner can release the band.
+  return ()=>{if(zones.get(band)===landscape)zones.delete(band)}
 }
 export function landscapeAt(x){
   return zones.get(Math.floor(x/bandWidth+.5))

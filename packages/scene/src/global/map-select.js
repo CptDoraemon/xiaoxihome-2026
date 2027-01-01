@@ -66,13 +66,32 @@ function underground(id){
     <text x="317" y="94" fill="white" font-weight="bold" font-size="14">Ticket Hall ↑</text>
   </svg>`
 }
+function harbour(){
+  return `<svg viewBox="0 0 600 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="harbourSky" x2="0" y2="1"><stop stop-color="#8870bd"/><stop offset=".5" stop-color="#ffb275"/><stop offset="1" stop-color="#ffc968"/></linearGradient></defs>
+    <rect width="600" height="320" fill="url(#harbourSky)"/>
+    <circle cx="483" cy="115" r="39" fill="#ffefaa"/>
+    <path d="M0 114L105 80 202 143 312 109 360 125 447 134 512 140 600 112V205H0" fill="#82608d"/>
+    <path d="M0 111L188 125 319 167 510 143 600 147V205H0" fill="#424575"/>
+    <path d="M0 164H600V320H0" fill="#336799"/>
+    <path d="M420 167h121l-88 8 119 7-106 9 62 9-76 2 54 11-150-12 78-12-53-7 69-8" fill="#ffb474"/>
+    <path d="M0 71L270 182 372 320H0" fill="#333263"/>
+    ${Array.from({length:12},(_,i)=>'<g transform="translate('+(i%4*53-14)+','+(83+i%4*19+Math.floor(i/4)*53)+')"><path d="M0 0H61V69H0" fill="#ffdfbe"/><path d="M0 0H16V69H0" fill="#aa86ab"/><path d="M24 17h11v18H24m18-18h10v32H42" fill="#264f90"/></g>').join('')}
+    <path d="M215 320V151h51v169m6 0V216h123v104" fill="#fff0da"/>
+    <path d="M223 195v-23a16 16 0 0 1 32 0v23zm72 69v-17a8 8 0 0 1 16 0v17m39 0v-17a8 8 0 0 1 16 0v17" fill="#504273"/>
+    <path d="M211 151a29 29 0 0 1 58 0zm52 65a70 70 0 0 1 140 0z" fill="#1664a8"/>
+    <path stroke="#fff" stroke-width="5" d="M333 146v-31m-10 12h20M240 123v-21m-7 8h14"/>
+    <path d="M0 206L196 244 437 320H0" fill="#dda09c"/>
+    <path d="M0 218L180 254 352 320H0" fill="#644779"/>
+  </svg>`
+}
 export function mapSelect(){
   return `<section id="maps" aria-label="Select map">
     <header><h2>GLOBAL ACTION</h2><button id="mapDesktop">Desktop</button></header>
     <div class="mapPicker"><h3>SELECT MAP</h3><div class="mapGrid">${maps.map(map=>{
       const {id,name,mode,players,detail,art,practice}=map
       return `<button class="mapOption${practice?' practice':''}" id="${id}" aria-label="${name}">
-        <span class="mapArt">${art==='tunnel'?underground('art-'+id):poster(art==='sand','art-'+id)}<small>${mapNumber(map)}　/　${players.toUpperCase()}</small></span>
+        <span class="mapArt">${art==='harbour'?harbour():art==='tunnel'?underground('art-'+id):poster(art==='sand','art-'+id)}<small>${mapNumber(map)}　/　${players.toUpperCase()}</small></span>
         <span class="mapCopy"><small>${mode.toUpperCase()}</small><strong>${name}</strong><span>${detail}</span><b aria-hidden="true">→</b></span>
       </button>`}).join('')}</div></div>
     <footer><span id="mapStatus" role="status">Select a map to begin.</span><span>ESC　/　DESKTOP</span></footer>

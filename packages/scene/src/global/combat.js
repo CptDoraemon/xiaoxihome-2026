@@ -22,7 +22,8 @@ function armor(m,v,a,w){
   const tank=v.type==='tank'
   let hits=0
   if(missile(w))hits=v.air?2:0
-  else if(heavy)hits=tank?0:({jet:50,lift:80,gunship:60}[v.type]||40)
+  else if(heavy)hits=tank?0:({jet:50,lift:80,gunship:60,ifv:24}[v.type]||40)
+  else if(v.type==='ifv'&&w==='at')hits=facing<-.65?1:2
   else if(w==='at'||w==='Cannon')hits=tank?(facing>.65?4:facing<-.65?2:3):w==='at'&&v.type==='lift'?2:1
   else if(['C4','mine','TOW','Rockets','Bomb'].includes(w))hits=tank&&w!=='Bomb'?(w==='Rockets'?6:2):1
   if(!hits)return
@@ -81,7 +82,7 @@ export function aim(m,a,onlyAir=false,range=450,path,lead=false){
     if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.field))return
     range=along;target={b,z,d:along}
   }
-  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
+  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&b.v?.type!=='ifv'&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
   for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null)){
     if(lead&&v.air&&v.z>0){
       const d=gunContact(path,v)
@@ -149,7 +150,7 @@ export function act(m,a,input,dt){
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
   if(mounted&&!ciws&&!(name in a.v.ammo)){
     // Compute passive cooling on demand, including time spent unselected.
-    timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+.055
+    timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+(a.v.type==='ifv'?.084:.055)
     timer.updated=m.t
     if(timer.heat>=1){timer.next=m.t+2.5;return}
   }
@@ -228,7 +229,7 @@ export function act(m,a,input,dt){
     }
     return
   }
-  const g=mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
+  const g=a.v?.type==='ifv'?[name,30,18,45,140,400]:mounted?[name,35,20,100,350,ciws?1200:700]:w.gun
   if(pistol)w.ready=m.t+pistolCycle
   else timer.next=m.t+60/g[5]
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)

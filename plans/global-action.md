@@ -14,13 +14,24 @@
 | `deployment.js` | 出生点安全检查、队友周围候选位置、阵营和占领校验 | HQ 与据点的出生位置、视距、是否允许队友部署 |
 | `conquest.js` | 两队人数、占领条、归属变化、奖励、失票和结算 | 区域形状、占领曲线、每分钟失票、胜负策略和事件 |
 | `operations.js`、`hud.js` | 地图缩放、拖动、定位、标记、队伍颜色与战报 | 底图、坐标原点、地图边界、楼层和特有统计 |
+| `town-conquest.js`、`infantry-plan.js` | 矩形旗区征服对局、部署、步兵救援和推进、侧翼增援 | 旗区和候选位、双方初始目标、失票表、时限 |
+| `box-field.js`、`coastal-ground.js`、`sunset-sea.js` | 建筑碰撞和射线、地表网格、海面与晚霞 | 街区与地块、地势、海岸、材质和太阳角度 |
+| `motor-pool.js`、`vehicles.js`、`ifv.js` | 载具模型、席位、行驶限界、乘降、补车和回收 | 双方车位、道路中心线、目标与下车位置 |
+
+### 柠檬湾 / Lemon Bay
+
+[设计与验收](global-action-lemon-bay.md) · [战术图](global-action-lemon-bay.svg)。在全球行动选择 **03 Lemon Bay**。从 B 的东巷或西阶上行，走到战术图的太阳标记，向西南偏西看。开发时用 `packages/scene/lemon-review.html` 检查同一场景的观战机位与普通步兵视野。页面不进入生产构建。
+
+`lemon-bay.js` 注册地图数据并调用共享的 `townMatch` 与 `townStep`。`lemon-data.js` 和 `lemon-layout.js` 提供布点、路网、地块和地形。`lemon-village.js` 和 `lemon-art.js` 绘制村镇、海岸和战术底图，声明环境声位置。地图不单独实现武器、Bot、计分、车辆控制或重生循环。训练场与其他地图不放置步战车。
+
+运行 `node packages/scene/check-lemon.mjs` 检查部署、步行、装甲与首波下车。运行 `node packages/scene/lemon-rounds.mjs 20` 模拟 40 局，每对交换装备和处理顺序。用 `--details` 查看每局结果。隔离构建时，`check-global.mjs --built` 的 `GLOBAL_BUILD` 可以指定相对于 `packages/scene` 的产物目录。
 
 ### 接入征服地图
 
 1. 在 `maps.js` 注册唯一的 `id`、英文名称、地区、模式、人数、封面、简介和 `vehicles`。用 `load:()=>import('./example.js')` 延迟加载。练习模式声明 `practice:true`，菜单自动排在征服地图之后。选图界面不初始化场景或对局。
 2. 地图入口导出 `create({team,role,aa,level,base,ride,random})` 与 `step(m,dt,input)`。菜单预览和实际部署分别创建对局，按稳定 ID 重新找到出生点。使用 `match(...,{size,sites,tickets})` 建立双方名册，据点可用 `owner` 指定初始归属。默认中立。使用 `spawn` 和 `redeploy` 重置玩家状态。允许开局载具时导出分阵营的 `deployments`。
 3. 每局创建独立的 `m.field`。提供 `spawnSites(team)`、`teamLabel(team)`、`brief(team)` 和 `view`。视图提供 `x, y, halfWidth, halfLength` 和可选的 `homeX, homeY, scale`。绘制场景时需要提供 `terrain`。可选能力包括 `plan`、`markers`、`levelArrow`、`cameras`、`clip`、`slide` 和 `tactics`。采用固定出生位置时参考 `spawnPads` 的用法。地图别名 `m.metro` 和 `m.range` 仅供对应地图内部和测试使用。
-4. 需要独立地形时，选择未占用的 `bandWidth` 整数倍作为横向原点，调用 `registerLandscape(origin,{floor})`。中心区域用于威克岛，地铁和训练场分别占用 −1 和 +1 区域。采样函数只依赖坐标。避免用可变的全局当前地图，防止切图和并行模拟串用地形。
+4. 需要独立地形时，选择未占用的 `bandWidth` 整数倍作为横向原点，调用 `registerLandscape(origin,{floor})`。中心区域用于威克岛，地铁、训练场和柠檬湾分别占用 −1、+1 和 +2 区域。采样函数只依赖坐标。避免用可变的全局当前地图，防止切图和并行模拟串用地形。
 5. 征服对局调用 `roundStep`，传入 `prepare, nextThink, respawn, control`。在 `control` 中调用 `conquest`，按地图传入 `inside, capture, loss, winner`。占领耗时表和单人耗时加人数上限 `cap` 都可用。威克岛保留登陆、机场与守方全灭规则，地铁保留绕行、停电和破门事件。训练场仍使用独立的练习流程。
 6. 运行 `node packages/scene/check-engine.mjs`，再验证各地图和生产构建的 `node packages/scene/check-global.mjs --built`。测试新增地图与现有地图互相切换、双方重生、载具限制、战术地图和资源释放。
 

@@ -13,7 +13,7 @@ const push=(list,value,limit)=>{
 }
 export const water=(x,y,z=Infinity)=>(z<1.5?!terrainHeight(x,y):!ground(x,y))&&!deck({x,y})&&coast({x,y})>78
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
-const sizes={tank:6.5,jeep:4,boat:4.8,aa:4,gunship:6,lift:6,jet:7}
+const sizes={ifv:5.5,tank:6.5,jeep:4,boat:4.8,aa:4,gunship:6,lift:6,jet:7}
 
 // The damage volume is sampled at the target's centre. Start visible sparks
 // on the near side of its hull, without changing where damage was evaluated.

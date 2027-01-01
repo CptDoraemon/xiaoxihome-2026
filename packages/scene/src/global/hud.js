@@ -1,6 +1,6 @@
 import {projection,overlay} from './tactical-map.js'
 import {dist,rules,classes,launcherPhase,clamp} from './config.js'
-import {fleet,guns,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
+import {fleet,guns,canBoard,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
 import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
 import {airOverlay,bore,strain} from './flight-hud.js'
@@ -274,7 +274,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const lens=a.slot<3||a.slot===5&&a.role===3
   const sight=handheld(a)&&zoom>.6&&lens&&!a.down&&!a.drop
   const interior=!third&&seatedView(a)
-  const optic=interior&&(v.type==='tank'||v.type==='gunship'&&a.seat||machineGun(a))
+  const optic=interior&&(v.type==='tank'||v.type==='ifv'&&a.seat===1||v.type==='gunship'&&a.seat||machineGun(a))
   if(interior)stationDisplay(c,a,w,h,t)
   if(handheld(a)&&zoom>0&&lens)optics(c,a,w,h,zoom)
   if(v?.air)threatFrame(c,w,h,alert?.level||(v.threat>t?2:v.lock>t?1:0),t,reduced)
@@ -499,8 +499,10 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const hp=Math.ceil(v?v.hp:a.hp)
   fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')
   if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
-    const near=m.vehicles.find(b=>b.hp&&!b.uncrewed&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4)
-    const hint=v?(guns(a)?.length===0?key('F2')+(v.air?' / '+key('F3'):'')+' Gunner · Hold RMB Zoom · '+key('KeyE')+' Exit':
+    const near=!v&&m.vehicles.find(b=>b.hp&&!b.uncrewed&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4&&
+      (!m.field?.motor||canBoard(a,b)&&m.field.motor.access(a,b)))
+    const hint=v?.departAt>t?'Depart in '+Math.ceil(v.departAt-t)+' s · '+key('KeyE')+' Exit':
+      v?(guns(a)?.length===0?key('F2')+(v.air?' / '+key('F3'):'')+' Gunner · Hold RMB Zoom · '+key('KeyE')+' Exit':
       'LMB / '+key('Space')+' Fire · Hold RMB Zoom · '+(v.seats.length>1?key('F1')+'–'+key('F'+v.seats.length)+' Seat':key('KeyC')+' View')):
       near?key('KeyE')+' Enter '+fleet[near.type][near.model]:key('KeyF')+' Sprint · '+key('KeyG')+'/'+key('KeyH')+' Lean · '+key('KeyM')+' Map · '+(m.field?.stations?key('KeyB')+' Station':key('KeyY')+' Radio')
     fill(c,x-164,h-46,328,28);label(c,hint,x,h-32,white,12)

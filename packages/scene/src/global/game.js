@@ -277,14 +277,14 @@ export function openGame(api){
       if(i)b.style.setProperty('--faction',teamColor(choices[i],team))
     }
     buttons('#roles',role,i=>role=i)
-    $('#aa').hidden=!selected.vehicles||role!==1
+    $('#aa').hidden=!selected.vehicles||selected.antiAir===false||role!==1
     buttons('#aa',Number(aa),i=>aa=!!i)
     $('#kit').textContent=kit(team,role,aa).map((w,i)=>w?(i+1)+' '+w.name.replaceAll(' ',' '):'').filter(Boolean).join('　')
     const options=available(m,team)
     if(!options.includes(base)){autoDeploy=false;base=m.field?.choose&&dead?null:options[0]}
     const rideMenu=$('#ride')
-    const rides=scenario.deployments?.[team]
-    rideMenu.hidden=dead||!rides
+    const rides=dead?m.field.redeploymentOptions?.(base):scenario.deployments?.[team]
+    rideMenu.hidden=!rides
     const mates=$('#mate')
     mates.hidden=!m.field?.mates||!dead
     if(!mates.hidden){
@@ -298,8 +298,9 @@ export function openGame(api){
       mates.value=base?.unit?.i??''
       mates.onchange=()=>selectSpawn(units.find(p=>String(p.unit.i)===mates.value))
     }
-    if(rides&&rideMenu.dataset.team!==String(team)){
-      rideMenu.dataset.team=team
+    const optionsKey=rides&&team+'-'+(dead?'respawn-':'')+rides.map(o=>o.id).join()
+    if(rides&&rideMenu.dataset.team!==optionsKey){
+      rideMenu.dataset.team=optionsKey
       rideMenu.replaceChildren(...rides.map(o=>new Option(o.label,o.id)))
     }
     const all=[...m.field.spawnSites(team),...m.flags]
@@ -308,7 +309,7 @@ export function openGame(api){
       $('#sites').dataset.stamp=markup;$('#sites').innerHTML=markup
       Array.from($('#sites').children).forEach((b,i)=>b.onclick=()=>selectSpawn(all[i]))
     }
-    const choice=dead?null:rides?.find(o=>o.id===rideMenu.value)
+    const choice=rides?.find(o=>o.id===rideMenu.value)
     hits=chart($('#chart canvas'),m,team,base,choice?.route)
     const wait=dead?Math.max(0,Math.ceil(m.me.dead-m.t)):Math.ceil(remaining)
     const ride=choice?.id
@@ -316,7 +317,7 @@ export function openGame(api){
     $('#brief').textContent=ride==='jet'?'W / S throttle · A / D yaw · ↑ Nose down · ↓ Nose up · ← / → Roll · LMB / Space fire · RMB zoom':
       ['lift','gunship'].includes(ride)?'W / S climb / descend · ↑ Forward · ↓ Reverse · ← / → Strafe':
       choice?.seat===0?'WASD to drive · E to exit':
-      ride==='gunner'?'Cover the advance · LMB / Space to fire':
+      ride==='gunner'||choice?.seat===1?'Cover the advance · LMB / Space to fire':
       choice?.type?'Your seat is reserved · E to exit':
       m.field.brief(team)
     const button=$('#deploy')
@@ -340,7 +341,7 @@ export function openGame(api){
   function reset(){
     clear();setMode('menu');autoDeploy=false;remaining=rules.deploy;acc=0
     arena?.dispose();arena=null
-    if(!selected.vehicles)aa=false
+    if(!selected.vehicles||selected.antiAir===false)aa=false
     $('#menu').classList.toggle('urban',!selected.vehicles)
     const number=mapNumber(selected)
     $('#menu h2 span').textContent=selected.mode.toUpperCase()+'　/　'+number
@@ -380,6 +381,7 @@ export function openGame(api){
       history=recorder(m)
     }else{
       if(!redeploy(m,base,role,aa)){menu();return}
+      if(base.hq)m.field.boardAtSpawn?.(m.me,$('#ride').value)
       history?.reset()
     }
     begin(manual)
@@ -571,13 +573,18 @@ export function openGame(api){
     if(k==='KeyR')reload(m,a)
     if(k==='KeyE'&&!a.vault){
       if(a.v){
-        exitVehicle(a)
+        if(m.field.motor&&a.v.path)m.field.motor.exit(a)
+        else exitVehicle(a)
         if(a.drop)third=true
         releaseWeapons()
       }
       else{
-        const v=nearest(a,m.vehicles,v=>canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4,12)
-        if(v&&board(a,v,v.seats.includes(null)?v.seats.indexOf(null):0))releaseWeapons()
+        const v=nearest(a,m.vehicles,v=>canBoard(a,v)&&Math.abs(altitude(v)-altitude(a))<4&&(!m.field.motor||m.field.motor.access(a,v)),12)
+        if(v){
+          const empty=v.seats.indexOf(null)
+          if(empty<0&&v.path&&m.field.motor&&!m.field.motor.exit(v.seats[0]))return
+          if(board(a,v,empty<0?0:empty))releaseWeapons()
+        }
       }
     }
     if(a.v&&(k==='seat'||/^F[1-6]$/.test(k))){

@@ -7,7 +7,7 @@ import {rotorDrive} from './rotorcraft.js'
 const steel=0x53626a,edge=0x84918d,black=0x101a1f,ink=0x222d32,iron=0x43494a,rubber=0x1b2226
 const frame=0x364248,light=0x98ead5,orange=0xf6993c,half=Math.PI/2,sides=[-1,1]
 export const machineGun=a=>a.v?.type==='tank'&&a.seat===1||a.v?.type==='jeep'&&a.seat===1||a.v?.type==='lift'&&!!a.seat&&!!guns(a)?.length
-export const seatedView=a=>a.v?.type==='tank'||a.v?.type==='gunship'||a.v?.type==='lift'||a.v?.type==='jeep'&&!a.seat||machineGun(a)
+export const seatedView=a=>a.v?.type==='ifv'||a.v?.type==='tank'||a.v?.type==='gunship'||a.v?.type==='lift'||a.v?.type==='jeep'&&!a.seat||machineGun(a)
 export function seatFov(a){
   if(a.v?.type==='tank')return a.seat?65:51
   return a.v?.type==='gunship'&&a.seat?47:72
@@ -232,7 +232,7 @@ export function stationModel(T,camera,geo,reduced){
     }
     if(machineGun(a))return mounted(parts,a,t,w,reduced)
     if(a.v.type==='jeep')return jeepCabin(parts,a.v,t,w,reduced)
-    if(a.v.type==='tank'||a.seat&&a.v.type==='gunship')armoredWindow(parts,w)
+    if(a.v.type==='tank'||a.v.type==='ifv'||a.seat&&a.v.type==='gunship')armoredWindow(parts,w)
     else helicopterWindow(parts,a.v,w)
     consolePanel(parts,a.v.air,w)
     if(a.v.type==='tank')breech(parts,a,t,w,reduced)

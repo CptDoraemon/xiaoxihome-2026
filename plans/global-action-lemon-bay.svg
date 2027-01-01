@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="1074" viewBox="0 0 1440 1074" role="img" aria-labelledby="title desc">
+<title id="title">柠檬湾 · 32 对 32 五旗征服战术图</title>
+<desc id="desc">西侧总部与东侧总部之间是依山临海的小镇。两方近旗为 A 柠檬庭院和 E 帆匠作坊。B 蓝顶教堂在北，C 喷泉市集在镇心，D 旧渡口在南。左右两条彩色巷线可以绕过中心。每方各两辆步兵战车，分走山腰和港区道路。太阳标注的是教堂上方的落日石阶。</desc>
+<metadata>Origin (720,500) at C. 4 SVG units per metre. East +x, north -y. Street polylines trace planimetric centre lines.</metadata>
+<defs>
+  <linearGradient id="water" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#155f80"/><stop offset="1" stop-color="#18899a"/></linearGradient>
+  <linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9ba881"/><stop offset=".68" stop-color="#e3c599"/><stop offset="1" stop-color="#edd8b0"/></linearGradient>
+  <pattern id="waves" width="94" height="58" patternUnits="userSpaceOnUse"><path d="M0 8h26m30 24h11m6 0h12M13 47h13" fill="none" stroke="#b2f6eb" stroke-width="2" opacity=".19"/></pattern>
+  <pattern id="roofs" width="140" height="108" patternUnits="userSpaceOnUse" patternTransform="rotate(-7)">
+    <rect width="140" height="108" fill="#b3a58e"/>
+    <path d="M2 2H55V46H2ZM59 2H98V64H59ZM101 2H138V39H101ZM2 50H28V106H2ZM31 50H55V68H79V106H31ZM83 68H99V43H138V106H83Z" fill="#fff9e9" stroke="#cabda8" stroke-width="2"/>
+    <path d="M8 8H49V40H8ZM65 8H92V57H65ZM108 8H132V32H108ZM38 78H70V99H38ZM109 51H130V97H109Z" fill="#efdfc9"/>
+    <path d="M12 3h19M61 28v14m49 74V98M3 75v10" stroke="#51879d" stroke-width="4"/>
+  </pattern>
+  <path id="landform" d="M 69 480 L 83 399 131 333 190 327 186 276 243 248 304 256 349 211 448 214 476 175 568 152 671 149 774 134 852 149 935 225 1050 244 1116 229 1176 272 1214 330 1278 318 1334 385 1378 452 1370 567 1314 637 1245 654 1197 699 1112 718 1040 707 978 745 942 779 901 813 874 833 794 835 794 815 720 815 720 793 618 800 618 749 569 740 563 708 467 708 398 747 341 738 275 714 197 705 120 651 105 568 Z"/>
+  <clipPath id="shore"><use href="#landform"/></clipPath>
+  <g id="tree"><ellipse rx="10" ry="9" cx="3" cy="4" fill="#776742" opacity=".5"/><circle r="9" fill="#527454"/><circle r="7" cx="-2" cy="-2" fill="#89a461"/><circle r="2.4" cx="-4" cy="0" fill="#ffda55"/><circle r="2" cx="2" cy="-4" fill="#ffda55"/></g>
+  <g id="boat"><path d="M-7 20L-9 -6Q-8 -18 0 -24Q8 -18 9 -6L7 20Z" fill="#fffceb" stroke="#12607b" stroke-width="2"/><path d="M-5 14V-9H5V14" fill="#5791ae"/><path d="M-8 -1H8" stroke="#f1ad58" stroke-width="5"/></g>
+  <g id="dome"><rect x="-20" y="-13" width="40" height="26" fill="#faf4de" stroke="#ae9b7e" stroke-width="2"/><circle r="13" fill="#144679"/><circle cx="-2" cy="-3" r="10" fill="#237bb5"/><circle cx="-4" cy="-5" r="4" fill="#63afce"/></g>
+  <g id="awning"><rect x="-16" y="-8" width="32" height="16" fill="#fff8dc"/><path d="M-13 -8V8M-3 -8V8M7 -8V8" stroke="#d4784c" stroke-width="5"/></g>
+  <g id="ifv" stroke="#163342" stroke-width="2" fill="#fff8e7">
+    <rect x="-22" y="-14" width="39" height="28" rx="5" fill="#163342" stroke="#fff8e7"/>
+    <path d="M-16 -8H10L14 -4V4L10 8H-16Z" stroke="none"/>
+    <circle r="6" fill="#ffbd4b"/><path d="M3 0H22" stroke="#ffbd4b" stroke-width="4"/>
+  </g>
+  <g id="drop"><rect x="-11" y="-11" width="22" height="22" rx="3" transform="rotate(45)" fill="#ffcb5b" stroke="#172f42" stroke-width="2.5"/><circle r="4.5" fill="#172f42"/></g>
+  <g id="sun"><circle r="16" fill="#ff9446" stroke="#123247" stroke-width="2.5"/><circle cy="-2" r="8" fill="#fff8d3"/><path d="M-11 3H11M-8 8H8" stroke="#123247" stroke-width="3"/></g>
+</defs>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#143648;font-size:18px} .bold{font-weight:700}.light{fill:#fff9e9}.key{font-family:Arial,sans-serif;font-weight:bold;letter-spacing:2px}.small{font-size:15px}.mid{text-anchor:middle}.end{text-anchor:end}</style>
+<rect width="1440" height="1074" fill="#faf7ed"/>
+<text x="44" y="60" class="bold" style="font-size:36px">柠檬湾</text><text x="188" y="59" class="key" style="font-size:25px;fill:#14798c">LEMON BAY</text>
+<text x="1396" y="55" class="end bold">五旗征服　 /　 32 vs 32　 /　 每方 2 辆步战车　 /　 方案 02</text>
+<path d="M0 92H1440V904H0Z" fill="url(#water)"/><path d="M0 92H1440V904H0Z" fill="url(#waves)"/>
+<g stroke-linejoin="round" stroke-linecap="round">
+<use href="#landform" stroke="#32adb2" stroke-width="86" opacity=".52"/><use href="#landform" stroke="#66ccbd" stroke-width="49"/><use href="#landform" stroke="#d4efe0" stroke-width="17"/><use href="#landform" fill="url(#land)" stroke="#b4936c" stroke-width="7"/>
+<g clip-path="url(#shore)">
+  <path d="M130 391Q370 310 590 225T980 286T1260 351M120 433Q325 350 530 273T960 304T1270 398" fill="none" stroke="#7b8e6a" stroke-width="15" opacity=".7"/>
+  <path d="M110 401L290 292 500 269 523 186 613 165 725 195 848 261 1030 285 1162 292 1319 421 1285 582 1181 666 1043 710 880 700 857 789 740 798 695 754 620 722 582 685 340 716 239 659 147 581Z" fill="url(#roofs)" stroke="#a19275" stroke-width="4"/>
+  <path d="M93 392H242V613H93ZM1198 392H1347V613H1198Z" fill="#465e61" opacity=".24"/>
+  <path d="M244 397V605M1196 397V605" stroke="#2d4354" stroke-width="3" stroke-dasharray="7 8" fill="none"/>
+  <g id="streets">
+    <polyline points="140,500 164,464 208,464 236,468" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="140,500 176,544 236,548" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="236,468 300,468 300,516 376,532" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="236,548 296,568 348,568 376,532" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="236,468 272,392 348,392 356,320 460,320 468,352 528,340" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="236,548 268,632 356,632 376,684 468,684 528,660" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="376,532 404,448 464,448 464,392 528,340" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="376,532 432,532 444,500 488,500 492,520 548,512" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="376,532 412,616 480,616 528,660" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="528,340 544,284 620,284 620,244 680,240" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="548,512 588,480 632,480 644,512 720,500" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="528,660 572,696 648,696 660,744 716,744 760,760" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="528,340 540,392 580,392 580,440 548,444 548,512" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="548,512 548,560 516,560 516,608 528,660" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="680,240 680,308 724,308 724,364 688,364 688,408 720,408 720,500" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="720,500 720,580 760,580 760,636 728,636 728,688 760,688 760,760" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="620,184 576,184 512,236 528,340" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="760,760 796,808 864,808 936,748 912,660" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="680,240 740,244 760,276 828,276 844,332 912,340" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="720,500 796,488 808,520 852,520 892,488" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="912,660 896,716 820,716 820,756 760,760" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="912,340 924,392 924,440 892,440 892,488" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="892,488 892,556 860,560 860,608 900,608 912,660" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="912,340 960,384 1028,384 1064,468" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="892,488 948,480 952,500 996,500 1008,468 1064,468" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="912,660 976,608 976,552 1036,552 1064,468" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="912,340 972,316 1064,316 1084,368 1172,368 1204,452" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="912,660 972,648 980,680 1084,680 1092,608 1168,608 1204,532" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="1064,468 1092,432 1144,432 1204,452" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="1064,468 1140,484 1140,532 1204,532" fill="none" stroke="#a38c6b" stroke-width="24"/>
+    <polyline points="1204,452 1264,456 1300,500" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="1204,532 1232,536 1276,536 1300,500" fill="none" stroke="#a38c6b" stroke-width="29"/>
+    <polyline points="528,340 628,340 628,408 656,436 720,500" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="912,660 812,660 812,592 784,564 720,500" fill="none" stroke="#a38c6b" stroke-width="20"/>
+    <polyline points="140,500 164,464 208,464 236,468" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="140,500 176,544 236,548" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="236,468 300,468 300,516 376,532" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="236,548 296,568 348,568 376,532" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="236,468 272,392 348,392 356,320 460,320 468,352 528,340" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="236,548 268,632 356,632 376,684 468,684 528,660" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="376,532 404,448 464,448 464,392 528,340" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="376,532 432,532 444,500 488,500 492,520 548,512" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="376,532 412,616 480,616 528,660" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="528,340 544,284 620,284 620,244 680,240" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="548,512 588,480 632,480 644,512 720,500" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="528,660 572,696 648,696 660,744 716,744 760,760" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="528,340 540,392 580,392 580,440 548,444 548,512" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="548,512 548,560 516,560 516,608 528,660" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="680,240 680,308 724,308 724,364 688,364 688,408 720,408 720,500" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="720,500 720,580 760,580 760,636 728,636 728,688 760,688 760,760" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="620,184 576,184 512,236 528,340" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="760,760 796,808 864,808 936,748 912,660" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="680,240 740,244 760,276 828,276 844,332 912,340" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="720,500 796,488 808,520 852,520 892,488" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="912,660 896,716 820,716 820,756 760,760" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="912,340 924,392 924,440 892,440 892,488" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="892,488 892,556 860,560 860,608 900,608 912,660" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="912,340 960,384 1028,384 1064,468" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="892,488 948,480 952,500 996,500 1008,468 1064,468" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="912,660 976,608 976,552 1036,552 1064,468" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="912,340 972,316 1064,316 1084,368 1172,368 1204,452" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="912,660 972,648 980,680 1084,680 1092,608 1168,608 1204,532" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="1064,468 1092,432 1144,432 1204,452" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="1064,468 1140,484 1140,532 1204,532" fill="none" stroke="#f8d99a" stroke-width="19"/>
+    <polyline points="1204,452 1264,456 1300,500" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="1204,532 1232,536 1276,536 1300,500" fill="none" stroke="#f8d99a" stroke-width="24"/>
+    <polyline points="528,340 628,340 628,408 656,436 720,500" fill="none" stroke="#f8d99a" stroke-width="15"/>
+    <polyline points="912,660 812,660 812,592 784,564 720,500" fill="none" stroke="#f8d99a" stroke-width="15"/>
+  </g>
+<rect x="324" y="484" width="104" height="96" rx="10" fill="#f7ddac" stroke="#ac793e" stroke-dasharray="6 5" stroke-width="2.4"/>
+<rect x="632" y="196" width="96" height="88" rx="10" fill="#f7ddac" stroke="#ac793e" stroke-dasharray="6 5" stroke-width="2.4"/>
+<rect x="664" y="452" width="112" height="96" rx="10" fill="#f7ddac" stroke="#ac793e" stroke-dasharray="6 5" stroke-width="2.4"/>
+<rect x="704" y="720" width="112" height="80" rx="10" fill="#f7ddac" stroke="#ac793e" stroke-dasharray="6 5" stroke-width="2.4"/>
+<rect x="1012" y="420" width="104" height="96" rx="10" fill="#f7ddac" stroke="#ac793e" stroke-dasharray="6 5" stroke-width="2.4"/>
+<g id="ifv-lanes" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <g id="hillside">
+    <polyline points="192,424 272,392 348,392 412,364 480,348 528,340 628,340 688,364 724,364 784,340 912,340 960,348 1028,364 1092,392 1168,392 1248,424" stroke="#ffefd3" stroke-width="38"/>
+    <polyline points="192,424 272,392 348,392 412,364 480,348 528,340 628,340 688,364 724,364 784,340 912,340 960,348 1028,364 1092,392 1168,392 1248,424" stroke="#53616a" stroke-width="32"/>
+    <polyline points="192,424 272,392 348,392 412,364 480,348 528,340 628,340 688,364 724,364 784,340 912,340 960,348 1028,364 1092,392 1168,392 1248,424" stroke="#ffcc67" stroke-width="3.5" stroke-dasharray="10 9"/>
+  </g>
+  <g id="quay">
+    <polyline points="192,576 272,608 348,608 412,636 480,652 528,660 656,660 716,636 752,636 812,660 912,660 960,652 1028,636 1092,608 1168,608 1248,576" stroke="#ffefd3" stroke-width="38"/>
+    <polyline points="192,576 272,608 348,608 412,636 480,652 528,660 656,660 716,636 752,636 812,660 912,660 960,652 1028,636 1092,608 1168,608 1248,576" stroke="#53616a" stroke-width="32"/>
+    <polyline points="192,576 272,608 348,608 412,636 480,652 528,660 656,660 716,636 752,636 812,660 912,660 960,652 1028,636 1092,608 1168,608 1248,576" stroke="#ffcc67" stroke-width="3.5" stroke-dasharray="10 9"/>
+  </g>
+  <use href="#ifv" transform="translate(192 576) rotate(0)"/>
+  <use href="#drop" transform="translate(480 652)"/>
+  <use href="#ifv" transform="translate(192 424) rotate(0)"/>
+  <use href="#drop" transform="translate(480 348)"/>
+  <use href="#ifv" transform="translate(1248 576) rotate(180)"/>
+  <use href="#drop" transform="translate(960 652)"/>
+  <use href="#ifv" transform="translate(1248 424) rotate(180)"/>
+  <use href="#drop" transform="translate(960 348)"/>
+</g>
+<g id="sunset-steps" stroke-linejoin="round" stroke-linecap="round" fill="none">
+  <polyline points="620,244 620,184 712,184 768,176 820,176 820,212 800,212 800,260 760,276" stroke="#997544" stroke-width="18"/>
+  <polyline points="620,244 620,184 712,184 768,176 820,176 820,212 800,212 800,260 760,276" stroke="#ffe2a3" stroke-width="14"/>
+  <path d="M746 183L703 199" stroke="#813e2d" stroke-width="3.5"/>
+  <path d="M703 199L713 189L718 202Z" fill="#813e2d"/>
+  <use href="#sun" transform="translate(768 176)"/>
+</g>
+<g id="bypasses">
+<polyline points="680,240 620,244 620,284 544,284 528,340 528,340 540,392 580,392 580,440 548,444 548,512 548,512 548,560 516,560 516,608 528,660 528,660 572,696 648,696 660,744 716,744 760,760" fill="none" stroke="#fff6cf" stroke-width="10"/><polyline points="680,240 620,244 620,284 544,284 528,340 528,340 540,392 580,392 580,440 548,444 548,512 548,512 548,560 516,560 516,608 528,660 528,660 572,696 648,696 660,744 716,744 760,760" fill="none" stroke="#b44464" stroke-width="6"/>
+<polyline points="680,240 740,244 760,276 828,276 844,332 912,340 912,340 924,392 924,440 892,440 892,488 892,488 892,556 860,560 860,608 900,608 912,660 912,660 896,716 820,716 820,756 760,760" fill="none" stroke="#fff6cf" stroke-width="10"/><polyline points="680,240 740,244 760,276 828,276 844,332 912,340 912,340 924,392 924,440 892,440 892,488 892,488 892,556 860,560 860,608 900,608 912,660 912,660 896,716 820,716 820,756 760,760" fill="none" stroke="#106381" stroke-width="6"/>
+<path d="M724 343V364H688V384M760 616V636H728V656" fill="none" stroke="#fff3cf" stroke-width="9"/>
+<polyline points="680,240 680,308 724,308 724,364 688,364 688,408 720,408 720,500 720,500 720,580 760,580 760,636 728,636 728,688 760,688 760,760" fill="none" stroke="#764725" stroke-width="4" stroke-dasharray="6 9"/>
+</g>
+<use href="#tree" transform="translate(344 556) rotate(0) scale(1)"/><use href="#tree" transform="translate(408 560) rotate(0) scale(1)"/><use href="#tree" transform="translate(396 504) rotate(0) scale(1)"/><use href="#tree" transform="translate(336 504) rotate(0) scale(1)"/><use href="#tree" transform="translate(328 420) rotate(0) scale(1)"/><use href="#tree" transform="translate(492 376) rotate(0) scale(1)"/><use href="#tree" transform="translate(416 284) rotate(0) scale(1)"/><use href="#tree" transform="translate(388 288) rotate(0) scale(1)"/><use href="#tree" transform="translate(1076 280) rotate(0) scale(1)"/><use href="#tree" transform="translate(1112 292) rotate(0) scale(1)"/><use href="#tree" transform="translate(976 276) rotate(0) scale(1)"/><use href="#tree" transform="translate(864 256) rotate(0) scale(1)"/><use href="#tree" transform="translate(944 596) rotate(0) scale(1)"/><use href="#tree" transform="translate(1116 644) rotate(0) scale(1)"/><use href="#tree" transform="translate(1112 672) rotate(0) scale(1)"/><use href="#tree" transform="translate(420 708) rotate(0) scale(1)"/><use href="#tree" transform="translate(376 728) rotate(0) scale(1)"/><use href="#tree" transform="translate(288 692) rotate(0) scale(1)"/><use href="#tree" transform="translate(588 736) rotate(0) scale(1)"/><g fill="#c04777" stroke="#a73365" stroke-width="1"><circle cx="565" cy="411" r="6"/><circle cx="574" cy="416" r="6"/><circle cx="567" cy="421" r="6"/><circle cx="531" cy="522" r="6"/><circle cx="526" cy="529" r="5"/><circle cx="530" cy="538" r="5"/></g>
+<g fill="#985536" stroke="#683d24" stroke-width="2"><circle cx="909" cy="461" r="6"/><circle cx="923" cy="461" r="6"/><circle cx="923" cy="474" r="6"/><circle cx="847" cy="594" r="6"/><circle cx="847" cy="581" r="6"/></g>
+<use href="#dome" transform="translate(680 208) rotate(0) scale(1.12)"/><use href="#awning" transform="translate(684 476) rotate(0) scale(1)"/><use href="#awning" transform="translate(752 528) rotate(0) scale(1)"/><use href="#awning" transform="translate(684 528) rotate(0) scale(1)"/><use href="#awning" transform="translate(756 476) rotate(0) scale(1)"/><use href="#awning" transform="translate(1032 444) rotate(90) scale(1)"/><use href="#awning" transform="translate(1096 488) rotate(90) scale(1)"/></g>
+<use href="#boat" transform="translate(336 776) rotate(-18) scale(1)"/><use href="#boat" transform="translate(404 764) rotate(-15) scale(1)"/><use href="#boat" transform="translate(496 760) rotate(-20) scale(1)"/><use href="#boat" transform="translate(604 832) rotate(5) scale(1)"/><use href="#boat" transform="translate(652 832) rotate(0) scale(1)"/><use href="#boat" transform="translate(864 864) rotate(21) scale(1)"/><use href="#boat" transform="translate(928 844) rotate(30) scale(1)"/><use href="#boat" transform="translate(1132 768) rotate(34) scale(1)"/><use href="#boat" transform="translate(1156 764) rotate(29) scale(1)"/><use href="#boat" transform="translate(1168 812) rotate(35) scale(1)"/><use href="#boat" transform="translate(1228 724) rotate(27) scale(1)"/></g>
+<path d="M780 165L819 130H846" fill="none" stroke="#123247" stroke-width="3"/>
+<rect x="842" y="113" width="192" height="34" rx="6" fill="#123247"/>
+<text x="938" y="136" class="mid bold light">落日石阶　<tspan fill="#ffda7f">+30 m</tspan></text>
+<g transform="translate(376 532)" class="mid bold"><circle r="24" fill="#123247" stroke="#fff9df" stroke-width="4"/><text y="9" class="light" style="font:700 26px Arial">A</text>
+<path d="M0 -24V-98" stroke="#123247" stroke-width="2"/><g transform="translate(19 -112)"><rect x="-78" y="-17" width="156" height="34" rx="6" fill="#123247"/><text y="6" class="light">柠檬庭院<tspan fill="#ffda7f" class="small">　+8 m</tspan></text></g></g>
+<g transform="translate(680 240)" class="mid bold"><circle r="24" fill="#123247" stroke="#fff9df" stroke-width="4"/><text y="9" class="light" style="font:700 26px Arial">B</text>
+<g transform="translate(0 -108)"><rect x="-78" y="-17" width="156" height="34" rx="6" fill="#123247"/><text y="6" class="light">蓝顶教堂<tspan fill="#ffda7f" class="small">　+20 m</tspan></text></g></g>
+<g transform="translate(720 500)" class="mid bold"><circle r="24" fill="#123247" stroke="#fff9df" stroke-width="4"/><text y="9" class="light" style="font:700 26px Arial">C</text>
+<g transform="translate(-85 70)"><rect x="-78" y="-17" width="156" height="34" rx="6" fill="#123247"/><text y="6" class="light">喷泉市集<tspan fill="#ffda7f" class="small">　+10 m</tspan></text></g></g>
+<g transform="translate(760 760)" class="mid bold"><circle r="24" fill="#123247" stroke="#fff9df" stroke-width="4"/><text y="9" class="light" style="font:700 26px Arial">D</text>
+<g transform="translate(0 112)"><rect x="-78" y="-17" width="156" height="34" rx="6" fill="#123247"/><text y="6" class="light">旧渡口<tspan fill="#ffda7f" class="small">　+2 m</tspan></text></g></g>
+<g transform="translate(1064 468)" class="mid bold"><circle r="24" fill="#123247" stroke="#fff9df" stroke-width="4"/><text y="9" class="light" style="font:700 26px Arial">E</text>
+<path d="M0 24V98" stroke="#123247" stroke-width="2"/><g transform="translate(-19 112)"><rect x="-78" y="-17" width="156" height="34" rx="6" fill="#123247"/><text y="6" class="light">帆匠作坊<tspan fill="#ffda7f" class="small">　+8 m</tspan></text></g></g>
+<g transform="translate(140 500)"><rect x="-36" y="-19" width="72" height="38" rx="5" fill="#fff8df" stroke="#193647" stroke-width="3"/><text class="mid bold" y="6">西 HQ</text></g>
+<g transform="translate(1300 500)"><rect x="-36" y="-19" width="72" height="38" rx="5" fill="#fff8df" stroke="#193647" stroke-width="3"/><text class="mid bold" y="6">东 HQ</text></g>
+<g class="mid bold"><path d="M1355 160L1368 199L1355 192L1342 199Z" fill="#fff9e9"/><text x="1355" y="148" class="light">N</text></g>
+<g stroke="#fff8e6" stroke-width="4" fill="none"><path d="M50 862H210M50 850V870M130 850V870M210 850V870"/></g>
+<g class="light"><text class="light small" x="46" y="844">0</text><text class="light small" x="121" y="844">20</text><text class="light small" x="191" y="844">40 m</text></g>
+<text x="1394" y="867" class="light end key">AEGEAN SEA　 /　 爱琴海</text>
+<g stroke-linecap="round"><path d="M45 949h48" stroke="#b44464" stroke-width="6"/><path d="M336 949h48" stroke="#106381" stroke-width="6"/><path d="M626 949h48" stroke="#764725" stroke-width="5" stroke-dasharray="5 9"/></g>
+<g class="bold"><text x="107" y="955">西线 · 花巷　约 236 m</text><text x="398" y="955">东线 · 酒桶巷　约 238 m</text><text x="688" y="955">中央石阶　184 m</text><rect x="949" y="935" width="42" height="24" fill="#f7ddac" stroke="#ac793e" stroke-width="2" stroke-dasharray="5 4"/><text x="1007" y="955">占领区</text><text x="1394" y="955" class="end">旗名旁为海拔</text></g>
+<g transform="translate(70 998)"><use href="#ifv"/><text x="38" y="6" class="bold">步战车出生位</text></g>
+<g transform="translate(360 998)"><path d="M-24 0H24" stroke="#53616a" stroke-width="16"/><path d="M-24 0H24" stroke="#ffcb5b" stroke-width="3" stroke-dasharray="9 7"/><text x="38" y="6" class="bold">山腰路 / 港区路</text></g>
+<g transform="translate(650 998)"><use href="#drop"/><text x="38" y="6" class="bold">建议下车点</text></g>
+<g transform="translate(970 998)"><use href="#sun"/><text x="38" y="6" class="bold">落日观景点 · 箭头标出视线方向</text></g>
+<text class="small" x="45" y="1050">步行距离从 B 到 D。浅黄色为街巷，灰色为车道，白色为建筑组团。交叉口可步行横穿，车辆只能沿灰色道路通行。</text>
+</svg>

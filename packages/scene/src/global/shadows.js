@@ -45,7 +45,11 @@ export function daylight(T,renderer,scene,sun){
     const varying='varying vec2 cloudPosition;\n'
     shader.vertexShader=vertex+varying+shader.vertexShader.replace('#include <project_vertex>',`
       #include <project_vertex>
-      vec4 site=modelMatrix*instanceMatrix*vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        vec4 site=modelMatrix*instanceMatrix*vec4(transformed,1.);
+      #else
+        vec4 site=modelMatrix*vec4(transformed,1.);
+      #endif
       inSun=sunMatrix*site;
       cloudPosition=vec2(site.x,-site.z)*.005;
     `)

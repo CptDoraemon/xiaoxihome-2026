@@ -19,7 +19,7 @@ export function spawnPads(m,field,{bases,floor,near,sight,teammates=false}){
     if(site.hq)return site===bases[side]?site.pads[index%site.pads.length]:null
     if(site.unit){
       const a=site.unit
-      if(!mates||a===m.me||!a.hp||a.team!==side||a.outside)return null
+      if(!mates||a===m.me||!a.hp||a.team!==side||a.outside||a.v)return null
       for(let j=0;j<8;j++){
         const theta=a.yaw+Math.PI+j*Math.PI/4
         const p={x:a.x+Math.sin(theta)*2.2,y:a.y+Math.cos(theta)*2.2}

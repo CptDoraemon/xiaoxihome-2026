@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Lemon Bay · Release build on 8fc480c. See plans/global-action-lemon-bay.md and plans/global-action.md. Shared engine changes and the new lazy map passed the isolated production build, all map checks and a 72,000 tick comparison against 8fc480c. Test with node packages/scene/check-lemon.mjs and node packages/scene/lemon-rounds.mjs 20. IAB preview at packages/scene/lemon-review.html. Retained the open routes after an alternative hurt the round balance. Unopposed sprint gaps at B and D exceed 1.5 s. No phone hardware or blind playtest. User approved publication of this version before a separate local graphics pass.
+
 Global Action · Published 8db2136. Local follow-up opens the Metro East Service façade at A. Random is the default Conquest faction. The assignment is stable until the next round. Training equipment remains selectable separately. No follow-up push requested.
 
 Wake archipelago · Release build on a516269. See [layout and tests](wake-island-layout.md). Four islands, three fixed bridges, C Harbor and capturable Horde D Airfield. Pages, Conquest and lazy imports verified with the published Metro changes. Preserve concurrent engine and map work.
@@ -138,6 +140,9 @@ Still unverified are real multitouch on iPhone Safari and Android Chrome, device
 - Run `npm run build:scene` and `npm run build`. Verify the generated script loads in the portfolio, static content remains readable without JS and keyboard focus stays visible. Check the console and Lighthouse. Record skipped checks explicitly. Update the interface log. Never edit generated output manually.
 
 ## Session log
+
+- Lemon Bay local review on top of 8fc480c. New lazy map, shared town Conquest, motor pool, tracked IFV and sky. In IAB checked the real game picker, deployment chart, both factions, infantry, hillside gunner, harbour driver and returning to zero allocated geometries and textures three times. Checked the player-eye sunset view at 1280×720 and 844×390. The first balance run favoured West, so the eastern squad gained cover and a second entrance into Market. No deployment requested.
+- Lemon Bay final review. 22 West and 18 East wins with median duration 1153.5 s. 399 early deaths across 84,956 respawns. 35 rounds held a majority for 30 s while the opponent owned C. Two extra buildings slowed first contact and reduced West to 14/40, so they stayed out. In a 1280×720, 64-Bot run, P95 over 360 frames measured 17.90 ms at Market and 17.70 ms at Metro B. Both released all textures and geometries. Built to .handoff-tmp/lemon-build. check-global --built with GLOBAL_BUILD=../../.handoff-tmp/lemon-build verified four lazy entries. Engine, bots, environment, Metro and depth, Lemon, training, operations, rescue, atoll, Hankou and art checks passed.
 
 Append implementation results, browser observations, test coverage and the next concrete task here. Mark a milestone complete only after its acceptance checks.
 

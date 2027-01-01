@@ -36,8 +36,8 @@ function pistolSound(g,t,noise,low,mid){
   const shut=v>0?(mid*.61+edge*.19+Math.sin(tau*slide*.51*v)*.22)*Math.exp(-213*v):0
   return crack+punch+tail+gas+(slideBack+shut)*(quiet?1.24:.82)
 }
-const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
-const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
+const loops={ifv:55,tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
+const effects={surf:6,fountain:3,mooring:5,rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
   lockTone:.13,launchTone:.14,urgentTone:.108,stationAlert:.49}
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
@@ -61,10 +61,19 @@ export function waveform(kind){
       if(kind==='jet')s=low*.92+mid*.24+noise*.039+Math.sin(u*8)*.029
       else if(kind==='lift'||kind==='gunship')s=(.24*Math.sin(u*3)+low+mid*.35)*(.27+.97*blade)+.066*Math.sin(u*9)
       else{
-        const tread=kind==='tank'?.62*mid*Math.max(0,Math.sin(29*tau*t))**9:0
+        const tread=kind==='tank'||kind==='ifv'?.62*mid*Math.max(0,Math.sin(29*tau*t))**9:0
         s=.11*Math.sin(u)+.116*Math.sin(u*2)+.055*Math.sin(u*4)+low*.43+blade*mid*.15+tread
         if(kind==='boat')s+=(noise*.09+mid*.2)*(.73+.23*Math.sin(tau*t*3))
       }
+    }else if(kind==='surf'){
+      const swell=.5-.5*Math.cos(t*tau/3)
+      s=(low*1.55+mid*.36+noise*.061)*(.2+swell**2*(.78+.15*Math.sin(t*tau/6)))
+    }else if(kind==='fountain'){
+      const pulse=.68+.13*Math.sin(t*tau*3)+.18*Math.cos(t*tau*11)
+      s=(mid+.27*noise-low)*pulse+.074*Math.sin(tau*(440*t+.75*Math.sin(91*t)))*Math.max(0,Math.cos(t*57))**6
+    }else if(kind==='mooring'){
+      const u=t<1.42?t:t<1.69?t-1.42:t<3.88?t-1.69:t-3.88
+      s=(Math.sin(3640*u)+.51*Math.sin(10610*u)+mid)*Math.exp(-19*u)*.42
     }else if(kind==='stationAlert'){
       const u=t<.18?t:t-.18
       const gate=Math.min(1,u*180)*Math.exp(-u*24)
@@ -304,6 +313,30 @@ export function soundscape(ctx){
       voice.d=d
     }
   }
+  // Environmental loops use the same bus and listener as vehicle audio.
+  const ambience=new Map()
+  function landscape(m,listener){
+    const sources=m.field?.ambience?.(listener)
+    if(!sources)return
+    for(const p of sources){
+      const {d,pan}=location(listener,p)
+      let voice=ambience.get(p.kind)
+      if(d>=p.radius){
+        if(voice){
+          voice.gain.setTargetAtTime(0,ctx.currentTime,.09)
+          voice.src.stop(ctx.currentTime+.35);ambience.delete(p.kind)
+        }
+        continue
+      }
+      if(!voice){
+        voice=source(p.kind,true);voice.gain.value=0;voice.src.start()
+        ambience.set(p.kind,voice)
+      }
+      voice.gain.setTargetAtTime(p.gain*(1-d/p.radius)**2,ctx.currentTime,.14)
+      voice.pan.setTargetAtTime(pan*.55,ctx.currentTime,.13)
+      voice.cut.setTargetAtTime(7600/(1+.064*d),ctx.currentTime,.15)
+    }
+  }
   let alarm=0,level=0
   function tick(m){
     const sounds=m.fx.sounds,a=m.me
@@ -334,7 +367,7 @@ export function soundscape(ctx){
           thunder=m.t+4
         }
       }else if(rain){rain.src.stop();rain=null}
-      engines(m,listener);next=m.t+.074
+      landscape(m,listener);engines(m,listener);next=m.t+.074
     }
     // Propagation is in simulation time, so pausing never queues a salvo.
     for(let i=sounds.length-1;i>=0;i--){
@@ -362,8 +395,8 @@ export function soundscape(ctx){
     room.gain.cancelScheduledValues(ctx.currentTime)
     room.gain.value=0
     if(tail){tail.gain.cancelScheduledValues(ctx.currentTime);tail.gain.value=0}
-    for(const v of [...motors.values(),...voices])v.src.stop()
-    motors.clear();voices.clear()
+    for(const v of [...motors.values(),...ambience.values(),...voices])v.src.stop()
+    motors.clear();ambience.clear();voices.clear()
     if(ctx.state==='running')ctx.suspend().catch(()=>{})
   }
   return {tick,silence,

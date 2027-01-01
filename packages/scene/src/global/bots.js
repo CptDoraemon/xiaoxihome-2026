@@ -30,7 +30,7 @@ export function chooseTarget(m,a,range){
     const d=dist(a,b)
     if(d>range&&b.mark<m.t&&!(b.v?.mark>m.t))continue
     if(a.v?.type==='aa'&&!b.v?.air||ai?.allowTarget&&!ai.allowTarget(m,a,b))continue
-    const value=d*(b.v&&(a.role===1||a.v?.type==='gunship')?.45:1)
+    const value=d*(b.v&&(a.role===1||a.v?.type==='gunship'||a.v?.type==='ifv')?.45:1)
     if(value>=score||d>(ai?.vision??Infinity)||blocked(a,b,m.items,undefined,undefined,m.field))continue
     target=b;score=value
   }
