@@ -11,6 +11,20 @@ export function swell(x,y,t){
 
 const states=new WeakMap()
 const level={heave:0,pitch:0,bank:0,impact:0}
+
+// Anchored scenery has no vehicle or steering state. Sample a long swell
+// analytically so replay seeks and the paused sea return to the same pose.
+export function moored(group,heading,length,beam,phase){
+  const amplitude=.125/(1+length*.042)
+  const c=Math.cos(heading),s=Math.sin(heading),base=group.position.y
+  return t=>{
+    const a=t*1.29+phase,b=t*.791+phase*1.73
+    group.position.y=base+amplitude*(Math.sin(a)+.43*Math.sin(b))
+    const pitch=amplitude*(1.18*Math.cos(a)+.41*Math.sin(b))/length
+    const roll=amplitude*(1.09*Math.sin(b)-.56*Math.sin(a))/beam
+    group.rotation.set(c*pitch-s*roll,0,s*pitch+c*roll,'YXZ')
+  }
+}
 function spring(q,key,value,h,stiffness,damping){
   const rate=key+'Rate'
   q[rate]+=(stiffness*(value-q[key])-damping*q[rate])*h

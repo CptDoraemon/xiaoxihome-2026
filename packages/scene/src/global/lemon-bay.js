@@ -32,7 +32,8 @@ const spec={
     shutters:{material:'stone',hits:14,heavyHits:14,blastRadius:2.8,shielded:true,
     sill:{hits:5,height:.96,material:'stone'}},
     barricade:{material:'wood',hits:9,heavyHits:9,blastRadius:2.25,shielded:true,sill:{hits:4,height:.64,material:'wood'}}},
-  vehicles:{lines,options,width:8,drop:4,release:10,limit:v=>(v.x-X)*(v.model?-1:1)>walls-5}
+  vehicles:{lines,options,drop:4,release:10,obstacle:b=>b.kind==='house'||b.kind==='roadblock',
+    limit:v=>(v.x-X)*(v.model?-1:1)>walls-5}
 }
 export function create(settings={}){
   const m=townMatch(settings,spec)

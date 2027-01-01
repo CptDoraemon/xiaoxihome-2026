@@ -4,6 +4,7 @@ import {boxField} from './box-field.js'
 import {X,sites,streets,roads} from './lemon-data.js'
 import {rooms,roomParts,lintels} from './lemon-rooms.js'
 import {raised} from './lemon-upper.js'
+import {checkpoints} from './lemon-police.js'
 
 // Terraces meet level courtyards. The stair above the church descends
 // west along the cliff and returns to the village on either side of B.
@@ -132,9 +133,10 @@ function town(){
   return boxes
 }
 export const parcels=town()
+export const shoulders=checkpoints(parcels,floor)
 export function layout(){
   const roofs=[...lintels,[-12.7,-11.3,-2,1.6,12.68],[11.3,12.7,-1.6,2,12.68]]
-  const boxes=parcels.filter(b=>!b.interior).concat(roomParts(),raised).map(b=>({...b}))
+  const boxes=parcels.filter(b=>!b.interior).concat(roomParts(),raised,shoulders.boxes).map(b=>({...b}))
   const space=boxField({x:X,levels:true,ceilings:roofs,minCeiling:4.67,halfWidth:160,halfLength:100,floor,area:land,boundary,boxes})
   space.ceiling=(x,y,z=floor(x,y))=>{
     const h=space.headroom(x,y,z)

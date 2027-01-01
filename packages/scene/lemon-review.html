@@ -30,6 +30,8 @@ import {world} from './src/global/world.js'
 import {hud} from './src/global/hud.js'
 import {feedback} from './src/global/feedback.js'
 import {walk} from './src/global/terrain.js'
+import {drive} from './src/global/vehicles.js'
+import {shoulders} from './src/global/lemon-layout.js'
 import {act,effects} from './src/global/combat.js'
 const renderer=new T.WebGLRenderer({antialias:true})
 document.body.prepend(renderer.domElement)
@@ -49,9 +51,16 @@ const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summ
   {name:'Cracked',...cottage,shots:1},
   {name:'Collapse',...cottage,demo:true},
   {name:'Falling',...cottage,shots:2,age:.46},
-  {name:'Cleared',...cottage,shots:2},
+  {name:'Cleared',...cottage,shots:2,age:26},
+  {name:'Dust',...cottage,shots:2,age:1.15},
+  {name:'Embers',...cottage,shots:2,age:6},
   {name:'Sea stacks',x:X-70,y:70,z:16.87,yaw:4.945,pitch:-.194,roll:0,fov:38},
   {name:'Harbour',x:X+9.13,y:-86.12,z:6.8,yaw:3.13,pitch:-.155,roll:0,fov:55},
+  {name:'Jetty',x:X+3.64,y:-85.7,z:6.31,yaw:3.632,pitch:-.308,roll:0,fov:63},
+  {name:'Checkpoint',x:X-114.37,y:25.96,z:12.34,yaw:2.06,pitch:-.233,roll:0,fov:59},
+  {name:'Wreck',x:X-61.13,y:37.51,z:16.32,yaw:2.284,pitch:-.145,roll:0,fov:55},
+  {name:'Impact',demo:true,x:X-63.48,y:35.92,z:18.96,yaw:1.518,pitch:-.369,roll:0,fov:57},
+  {name:'Patrol',x:X-106.83,y:28.3,z:12.23,yaw:3.513,pitch:-.197,roll:0,fov:49},
   {name:'Windmill',x:X-22.51,y:61.6,z:32.1,yaw:3.956,pitch:.066,roll:0,fov:43},
   {name:'Fountain',x:X-4.73,y:2.86,z:11.86,yaw:2.076,pitch:-.142,roll:0,fov:57},
   {name:'Grove',x:X-84,y:-9.5,z:9.75,yaw:.601,pitch:.141,roll:0,fov:66},
@@ -75,6 +84,8 @@ const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summ
   {name:'Breach',...facade,hits:14},
   {name:'Bread',x:X-17.26,y:6.44,z:11.6,yaw:-.63,pitch:-.14,roll:0,fov:78},
   {name:'Cafe',x:X+17.12,y:-6.28,z:11.6,yaw:2.51,pitch:-.14,roll:0,fov:78},
+  {name:'Slats',x:X+17.84,y:-6.54,z:11.56,yaw:-2.966,pitch:-.482,roll:0,fov:62},
+  {name:'Sunlit',x:X+17.84,y:-6.54,z:11.56,yaw:-2.966,pitch:-.482,roll:0,fov:62,hits:14},
   {name:'Tickets',x:X+4.49,y:-70.45,z:3.61,yaw:.87,pitch:-.099,roll:0,fov:68},
   {name:'Crossfire',x:X+7.93,y:-70.86,z:3.61,yaw:.994,pitch:-.056,roll:0,fov:72,hits:14},
   {name:'West',x:X-145,y:-1,z:9.6,yaw:Math.PI/2,pitch:0,roll:0,fov:72},
@@ -107,6 +118,28 @@ const links=views.map(cam=>{
 // Replay a short input sequence against the actual weapon, collision and
 // movement code. The drill never writes to the live game's match.
 let animation
+function impact(camera){
+  match=create({ride:'0-0'})
+  match.t=11
+  const wreck=shoulders.cars.find(o=>o.y>0&&Math.abs(o.x-X+56)<2)
+  const v=match.me.v
+  Object.assign(v,{x:wreck.x,y:wreck.y+5.86,yaw:Math.PI})
+  match.me.yaw=v.yaw
+  match.fx=feedback()
+  const start=performance.now()
+  let frame=0
+  function run(now){
+    const elapsed=Math.min(4.8,(now-start)/1000)
+    while(frame/60<elapsed){
+      const t=++frame/60
+      match.t=11+t
+      drive(match,v,{f:t<.61?0:t<2.17?1:t<2.72?-.216:0},1/60)
+    }
+    arena.draw(match,false,false,1/60,camera)
+    if(elapsed<4.8)animation=requestAnimationFrame(run)
+  }
+  animation=requestAnimationFrame(run)
+}
 // Two close AT blasts use the same cover and line-of-sight checks as play.
 function collapse(camera){
   match=create()
@@ -131,7 +164,7 @@ function collapse(camera){
     match.t=t
     while(hits<2&&t>=1.2+2*hits){strike();hits++}
     arena.draw(match,false,false,dt,camera)
-    if(t<6.5)animation=requestAnimationFrame(run)
+      if(t<11)animation=requestAnimationFrame(run)
   }
   animation=requestAnimationFrame(run)
 }
@@ -250,6 +283,7 @@ function draw(){
   overlay.style.display=foot?'block':'none'
   if(camera.name==='Collapse'||camera.shots!=null)return collapse(camera)
   if(camera.name==='Skirmish')return skirmish(camera)
+  if(camera.name==='Impact')return impact(camera)
   if(camera.name==='Climb')return climb()
   if(camera.demo)return drill()
   if(camera.hits||match.fx||match.field.panels.some(b=>b.hits)){

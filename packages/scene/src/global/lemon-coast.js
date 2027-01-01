@@ -1,5 +1,6 @@
 import {X} from './lemon-data.js'
 import {north,south,floor} from './lemon-layout.js'
+import {docked} from './lemon-quay.js'
 
 // East, north, heading. All the moorings and volcanic stacks lie outside
 // the walkable shore. These coordinates anchor the models and their wash.
@@ -12,7 +13,8 @@ const stacks=[[-137,77,9.4,6.7,8.7],[-128,79,5.7,5.1,4.1],[-119,85,4.6,3.5,6.2],
 
 // Build the offshore silhouettes once. The mirror uses the same triangles
 // below the sea plane, with coarser stand-ins for distant cabin fittings.
-export function anchorage(T,group,sea){
+export function anchorage(T,group,context){
+  const {sea}=context
   const pos=[],rgb=[],uv=[],c=new T.Color(),reefs=[]
   // End each basalt face at the waterline. The sea is drawn by the
   // horizon shader, so a whole boulder would show through below y=0.
@@ -86,10 +88,12 @@ export function anchorage(T,group,sea){
       }
     }
   }
-  // Carvel hulls flare out towards their rubbing strakes. Keep the decks
-  // and rigging in the engine's existing static village batches.
-  const vessels=[...moorings,[6,-113,Math.PI/2]]
-  for(const [x,y,a] of vessels){
+  // Separate hulls at the quay share a moving parent with their fittings.
+  const berths=[...moorings.slice(0,2),[6,-113,Math.PI/2]]
+  const port=docked(T,group,context,berths)
+  const vessels=moorings.slice(2),floating=[]
+  for(const item of [...vessels,...berths]){
+    const [x,y,a]=item,slot=berths.indexOf(item),begin=pos.length
     const ferry=y===-113
     function hull(factor,z){
       const w=factor*(ferry?4.13:1.367),d=factor*(ferry?12.76:3.84)
@@ -103,6 +107,20 @@ export function anchorage(T,group,sea){
     band(hull(.98,.766),hull(1,.824),ferry?ivory:navy)
     band(hull(1,.824),hull(1,.886),ferry?navy:0xc77e43)
     band(hull(1,.886),hull(0,.886),ferry?navy:teak)
+    if(slot!==-1){
+      const count=(pos.length-begin)/3
+      if(ferry){
+        const deck=(u,v,z)=>outline(x,y,a,u,v,z)
+        band(deck(3.63,10.9,2),deck(3.63,10.9,2.54),ivory)
+        band(deck(2.9,8.7,2.54),deck(2.9,8.7,4.86),ivory)
+        band(deck(1.24,1.37,4.86),deck(1.24,1.37,8.94),0xe06928)
+      }else band(outline(x,y,a,.98,1.25,.84),outline(x,y,a,.98,1.25,2.42),ivory)
+      const hullGeometry=new T.BufferGeometry()
+      hullGeometry.setAttribute('position',new T.Float32BufferAttribute(pos.splice(begin),3))
+      hullGeometry.setAttribute('color',new T.Float32BufferAttribute(rgb.splice(begin),3))
+      hullGeometry.translate(-x,0,y);hullGeometry.computeVertexNormals()
+      floating.push([port.crafts[slot].root,hullGeometry,count])
+    }
   }
   const solid=pos.length/3
   for(const [x,y,a] of vessels){
@@ -124,10 +142,9 @@ export function anchorage(T,group,sea){
     vertexShader:`
       varying vec3 world,paint;
       void main(){
-        vec3 p=position;
-        p.y=-p.y;
         paint=color;
-        world=(modelMatrix*vec4(p,1.)).xyz;
+        world=(modelMatrix*vec4(position,1.)).xyz;
+        world.y=position.y==0.?0.:-max(0.,world.y);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader:`
@@ -188,5 +205,28 @@ export function anchorage(T,group,sea){
     const mesh=new T.Mesh(geometry,material)
     mesh.position.x=X;group.add(mesh)
   }
-  return ()=>{for(const [geometry,material] of assets){geometry.dispose();material.dispose()}}
+  // Pin only the keel edge to the shader ocean. The gunwale, superstructure
+  // and underwater mirror otherwise follow the very same transform.
+  const hullPaint=stone.clone()
+  hullPaint.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+      vec4 site=modelMatrix*vec4(transformed,1.);
+      site.y=position.y==0.?0.:max(0.,site.y);
+      vec4 mvPosition=viewMatrix*site;
+      gl_Position=projectionMatrix*mvPosition;`)
+  }
+  const shapes=[]
+  for(const [parent,shape,count] of floating){
+    const reflection=shape.clone()
+    shape.setDrawRange(0,count)
+    shapes.push(shape,reflection)
+    const image=new T.Mesh(reflection,mirror)
+    image.frustumCulled=false
+    parent.add(new T.Mesh(shape,hullPaint),image)
+  }
+  return {update:port.update,dispose(){
+    for(const [geometry,material] of assets){geometry.dispose();material.dispose()}
+    for(const shape of shapes)shape.dispose()
+    hullPaint.dispose();port.dispose()
+  }}
 }

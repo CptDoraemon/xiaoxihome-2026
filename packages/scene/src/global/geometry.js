@@ -354,7 +354,7 @@ export function geometry(T,scene,sea,day){
     attr.needsUpdate=true
   }
   // Keep buildings, ship fittings and vegetation in small spatial batches.
-  function fixed(build){
+  function fixed(build,parent=scene){
     const lists=new Map(),record={}
     for(const key of Object.keys(shapes))record[key]=(...args)=>{
       let region=0
@@ -370,7 +370,7 @@ export function geometry(T,scene,sea,day){
     }
     build(record)
     for(const {key,items,reach} of lists.values()){
-      const emit=batch(scene,{[key]:items.length},false)[key]
+      const emit=batch(parent,{[key]:items.length},false)[key]
       for(const args of items){
         emit(...args)
         if(args.prop)props.register(args.prop,meshes.at(-1),meshes.at(-1).count-1)

@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Lemon Bay V9 uses opt-in vehicle contacts against roadside objects and buildings, moving harbour models, room lighting and timed fire effects. Terrain setup now receives the fixed mesh builder with an optional parent, and terrain environment updates can read the current match for replay and shutter state. The scene handle and multiplayer protocol are unchanged.
+
 Global Action · Lemon Bay V8 dresses Lemon Court and Sail Loft through the existing terrain build, setup, update and disposal hooks. The sail animation follows the shared sea clock, including reduced motion. No changes to the scene handle, simulation or multiplayer protocol.
 
 Global Action · Lemon Bay V7 opts eight street houses into full demolition. The engine tracks structural damage, removes collision, refreshes cached routes and restores the correct visual layers on replay and reset. Existing shutters, upper-floor barricades and other maps retain their own damage rules. The scene handle and multiplayer protocol are unchanged.

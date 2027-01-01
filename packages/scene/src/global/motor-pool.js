@@ -3,6 +3,7 @@ import {board,crew,addVehicle,resetVehicle} from './vehicles.js'
 import {leave} from './rules.js'
 import {stations} from './mounts.js'
 import {ground} from './elevation.js'
+import {roadContacts} from './roadside.js'
 
 // Roads are ordered west-to-east centrelines. Reverse the route at the
 // opposite depot, so offsets, arrival checks and bot steering are local.
@@ -13,8 +14,11 @@ export function rideOptions(lines){
     })))]
 }
 
-export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
+export function motorPool(m,{lines,bases,width,release,drop,limit,options,obstacle}){
   const field=m.field
+  const contact=obstacle&&roadContacts(field.boxes,obstacle)
+  const exits=contact?[3.4,3.52,2.66,3.03,4.6]:[3.4,4.6]
+  const steps=contact?[-2,0,2,-3,3,-1,1,-4,4]:[-2,0,2,-3,3]
   function reset(v){
     v.departAt=m.t?m.t+5:release
     v.dropped=false;v.stopUntil=0;v.parkedAt=null
@@ -59,9 +63,12 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
     return true
   }
   function constrain(v,x,y){
-    const p=project(v),d=dist(v,p)
-    const side=Math.min(width/2-1.66,d)
-    if(d>side){v.x=p.x+(v.x-p.x)*side/d;v.y=p.y+(v.y-p.y)*side/d}
+    if(contact)contact(v)
+    else{
+      const p=project(v),d=dist(v,p)
+      const side=Math.min(width/2-1.66,d)
+      if(d>side){v.x=p.x+(v.x-p.x)*side/d;v.y=p.y+(v.y-p.y)*side/d}
+    }
     if(limit(v)||m.vehicles.some(b=>b!==v&&b.hp&&dist(b,v)<7.8&&
       intersects(v,b)&&dist(b,v)<Math.hypot(x-b.x,y-b.y))){
       v.x=x;v.y=y;v.speed=0
@@ -71,9 +78,10 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options}){
   function exit(a){
     const v=a.v
     for(const s of [v.path[drop].y>field.view.y?-1:1,v.path[drop].y>field.view.y?1:-1]){
-      for(const along of [-2,0,2,-3,3])for(const offset of [3.4,4.6]){
+      for(const along of steps)for(const offset of exits){
         const x=v.x+Math.cos(v.yaw)*offset*s+Math.sin(v.yaw)*along
         const y=v.y-Math.sin(v.yaw)*offset*s+Math.cos(v.yaw)*along
+        if(contact&&Math.abs(x-v.pad.x)<4&&Math.abs(y-v.pad.y)<2.3)continue
         if(m.vehicles.some(b=>b!==v&&b.hp&&Math.hypot(b.x-x,b.y-y)<4))continue
         if(!field.clear(x,y,.6)||!access({x,y},v)||m.units.some(b=>b.hp&&!b.v&&Math.hypot(x-b.x,y-b.y)<.88))continue
         leave(a);Object.assign(a,{x,y,z:0,input:{},think:m.t});return true

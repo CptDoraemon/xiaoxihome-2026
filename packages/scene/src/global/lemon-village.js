@@ -5,9 +5,11 @@ import {hilltop} from './lemon-ridge.js'
 import {cottage} from './lemon-masonry.js'
 import {bench,shopfront} from './lemon-loft.js'
 import {moorings} from './lemon-coast.js'
+import {fishingBoat,jetties} from './lemon-quay.js'
 import {storefronts} from './lemon-shops.js'
 import {stairway} from './lemon-stone.js'
-import {floor,parcels,north} from './lemon-layout.js'
+import {floor,parcels,north,shoulders} from './lemon-layout.js'
+import {barricades} from './lemon-police.js'
 
 const milk=0xfff6e8,chalk=0xf8e8da,trim=0xf6ead6,blue=0x155194,sky=0x4196be,shade=0x293656,
   indigo=0x1a4179,jade=0x327b79,wood=0x93593c,brass=0xf8b746,leaf=0x48754b,stone=0xb6a49a
@@ -414,54 +416,6 @@ function market(p,b,rand){
   }
 }
 
-function fishingBoat(p,u,v,a){
-  const x=X+u
-  p.box(x,v,.84,2.43,5.42,.25,blue,a)
-  p.box(x,v,1.54,1.84,2.2,1.42,chalk,a)
-  p.box(x,v,1.87,1.91,2.24,.45,indigo,a)
-  p.box(x,v,2.34,2.09,2.6,.21,blue,a)
-  for(const s of sides){
-    p.box(x+s*.97*Math.cos(a),v-s*.97*Math.sin(a),1.21,.115,3.83,.22,wood,a)
-    p.oval(x+s*1.275*Math.cos(a),v-s*1.275*Math.sin(a),.734,.31,.37,.67,0xe56234)
-  }
-  for(const s of sides){
-    const sn=Math.sin(a),cs=Math.cos(a)
-    for(let i=-2;i<=2;i++){
-      p.box(x+s*.93*cs+i*.41*sn,v-s*.93*sn+i*.41*cs,1.856,.043,.063,.53,milk,a)
-      p.box(x+s*1.144*cs+i*.908*sn,v-s*1.144*sn+i*.908*cs,1.293,.052,.052,.576,trim,a)
-    }
-    p.box(x+s*1.144*cs,v-s*1.144*sn,1.573,.067,3.69,.065,trim,a)
-    p.tube(x+s*1.48*sn,v+s*1.48*cs,3.632,.049,.049,Math.hypot(2.96,5.156),shade,a,s*.521)
-    p.oval(x+s*1.053*cs+.534*sn,v-s*1.053*sn+.534*cs,.805,.295,.48,.526,brass,a)
-  }
-  p.box(x,v,4.536,2.45,.082,.092,wood,a)
-  p.box(x+.376,v,5.88,.783,.041,.45,blue)
-  p.box(x+.376,v,5.88,.78,.048,.118,milk)
-  p.tube(x,v,4.2,.078,.078,5.15,wood)
-}
-
-function ferry(p){
-  const {box,tube}=p,x=X+6,y=-113,glass=0x223847
-  box(x,y,2.01,22.77,7.47,.373,0x394460)
-  box(x,y,2.32,22.77,7.48,.424,milk)
-  box(x+2,y,3.61,15.74,6.69,2.46,milk)
-  box(x+2,y,4.04,15.775,6.725,.714,glass)
-  box(x+2,y,4.9,16.11,7.19,.256,milk)
-  for(const s of sides){
-    for(let i=-5;i<=5;i++)box(x+2+i*1.36,y+s*3.4,4.01,.165,.16,.86,milk)
-    for(let i=-8;i<=8;i++)box(x+i*1.33,y+s*3.616,2.866,.077,.073,.828,trim)
-    box(x,y+3.62*s,3.3,21.41,.083,.081,trim)
-    for(let i=0;i<4;i++)tube(x-.22+i*2.71,y+s*2.98,5.437,1.122,1.122,2.21,0xf97b34,0,0,half)
-  }
-  box(x+6,y,5.99,4.7,6.03,2.11,milk)
-  box(x+6,y,6.33,4.85,6.16,.815,glass)
-  box(x+6,y,7.103,5.27,6.4,.24,milk)
-  tube(x-2.1,y,6.26,1.66,1.66,3.77,0xe78037,0,0,.21)
-  tube(x-2.48,y,8.01,1.732,1.732,.69,shade,0,0,.21)
-  tube(x+4.81,y,9.24,.18,.18,4.22,milk)
-  for(const z of [8.32,10.2])box(x+4.81,y,z,.13,3.112,.143,milk)
-  box(x+4.81,y,11.54,1.432,.74,.412,milk)
-}
 
 export function build(p){
   let n=781
@@ -480,7 +434,8 @@ export function build(p){
   }
   p.boxGroup=0
   lanes(p)
-  ferry(p)
+  jetties(p)
+  barricades(p,shoulders)
   for(const s of sides)p.box(X+12*s,0,12.86,1.42,3.7,.38,milk)
   steps(p)
   // Bougainvillea arches over the blue door at the top of the stairs.
@@ -496,10 +451,6 @@ export function build(p){
     doorway(p,x,y,z,0,true,blue,true)
     flowers(p,x+1.37,y+.43,z,rand,1.2)
   }
-  for(const [u,v,a] of moorings)fishingBoat(p,u,v,a)
-  for(const x of [-2,22]){
-    p.box(X+x,-87,1.39,3.4,15,.57,wood)
-    for(const y of [-83,-88,-93])for(const s of sides)p.tube(X+x+1.48*s,y,.87,.3,.3,2.64,wood)
-  }
+  for(const [u,v,a] of moorings.slice(2))fishingBoat(p,X+u,v,a)
   storefronts(p,flowers,rand)
 }

@@ -1,5 +1,6 @@
 import {X,roads,streets,summit} from './lemon-data.js'
-import {north,south,land,floor,parcels} from './lemon-layout.js'
+import {north,south,land,floor,parcels,shoulders} from './lemon-layout.js'
+import {policeSigns} from './lemon-police.js'
 import {build} from './lemon-village.js'
 import {cupolas} from './lemon-domes.js'
 import {spring} from './lemon-fountain.js'
@@ -9,7 +10,9 @@ import {anchorage} from './lemon-coast.js'
 import {bays} from './lemon-shops.js'
 import {hangingGardens,pillars,pergolas} from './lemon-gardens.js'
 import {paving,inlays} from './lemon-stone.js'
-import {rooms} from './lemon-rooms.js'
+import {rooms,wall,depth,opening} from './lemon-rooms.js'
+import {interiorLight} from './interior-light.js'
+import {ruinEffects} from './ruin-effects.js'
 import {upper} from './lemon-upper.js'
 import {sunsetSea} from './sunset-sea.js'
 import {coastalGround} from './coastal-ground.js'
@@ -48,6 +51,13 @@ function roadPaint(T){
     line(2.37,'#858692')
     line(1.69,'#908f9f')
     c.setLineDash([1.56,2.71]);line(.179,'#efdfad');c.setLineDash([])
+    for(const s of [-1,1]){
+      const x=117.5*s,y=Math.sign(path[0].y)*24.8
+      for(let i=-5;i<=5;i++){
+        c.fillStyle=i%2?'#fff3d0':'#c94632'
+        c.fillRect(x-.359,y+i*.75-.375,.718,.75)
+      }
+    }
     for(const p of [path[4],path.at(-5)]){
       c.save();c.translate(p.x-X,p.y)
       for(const s of [-1,1]){
@@ -74,6 +84,23 @@ function roadPaint(T){
   for(const x of pillars)for(const y of pergolas)for(const s of [-1,1])contact(x,y+s*1.72,.86,.79)
   for(const b of parcels)if(b.kind==='stall'||b.kind==='lemon'||b.kind==='sail'||b.kind==='stone'||b.kind==='crate')
     contact(b.x-X,b.y,b.w*.7+.64,b.d*.7+.83)
+  for(const b of [...shoulders.cars,...shoulders.barriers]){
+    c.save();c.translate(b.x-X,b.y);c.rotate(b.angle)
+    if(b.police!=null){
+      contact(0,0,3.79,1.841)
+      if(!b.police)contact(.82,0,2.774,2.229)
+    }else contact(0,0,2.778,.861)
+    c.restore()
+  }
+  // Ground the permanent walls. Demolishable sites never bake a shadow
+  // onto a path that might be open later in the round.
+  for(const b of parcels)if(b.kind==='house'&&b.structure==null&&!b.interior){
+    const u=b.x-X-b.w/2,v=b.y-b.d/2
+    for(const r of [.24,.63,1.18]){
+      c.fillStyle=r<.4?'#43223e25':r<1?'#613b5820':'#61405712'
+      c.beginPath();c.roundRect(u-r,v-r,b.w+2*r,b.d+2*r,r*1.26);c.fill()
+    }
+  }
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
@@ -87,20 +114,28 @@ function setup(T,scene,ambient,sun,reduced,context){
   const group=new T.Group()
   scene.add(group)
   const disposeDomes=cupolas(T,group)
-  const disposeCoast=anchorage(T,group,context.sea)
+  const coast=anchorage(T,group,context)
   const disposeLand=coastalGround(T,scene,context,{view:{x:X,y:0,halfWidth:160,halfLength:100},
     floor,land,boxes:parcels,tint,texture:paving,overlay:roadPaint})
   // Painted route signs use one texture atlas and one draw call.
   const disposeSigns=signs(T,group)
+  const disposePolice=policeSigns(T,group,shoulders,context)
   const disposeGardens=hangingGardens(T,group,context)
   const disposeInlays=inlays(T,group,context)
   const loft=sailLoft(T,group,context)
+  const light=interiorLight(T,group,sun.position,rooms.map(({id,x,y,z,w,side})=>({
+    id,x,y,z:z+.055,w:w-2*wall,d:depth-2*wall,
+    doors:side?[0,0,1.02]:[-1.85,1.85,1.25],
+    lamps:[side?.298*side:1.65,1.22,side?.298*side:-1.65,-1.22],
+    window:{enabled:side!==1,width:opening,height:2.67,sill:.96,spacing:.132,
+      panel:m=>m?.field.panels.find(b=>b.kind==='shutters'&&b.room===id&&b.x<x)}
+  })))
   const water=spring(T,group,context.sea),mill=windmill(T,group,context)
   return {
-    update(){water.update();mill.update();loft.update()},
+    update(camera,frustum,m){water.update();mill.update();loft.update();coast.update();light.update(m)},
     dispose(){
-      disposeCoast();disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
-      disposeSigns?.();water.dispose();mill.dispose();loft.dispose();scene.remove(group)
+      coast.dispose();light.dispose();disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
+      disposePolice?.();disposeSigns?.();water.dispose();mill.dispose();loft.dispose();scene.remove(group)
     }
   }
 }
@@ -185,7 +220,12 @@ function signs(T,group){
   group.add(new T.Mesh(g,mat))
   return ()=>{map.dispose();g.dispose();mat.dispose()}
 }
-export const terrain={build,setup,draw:bays,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
+const fire={dust:0xd1b9a2,burn:24,drift:1.72}
+function draw(p,m,camera,culling,visible,time){
+  bays(p,m,camera,culling,visible,time)
+  ruinEffects(p,m,camera,time,fire)
+}
+export const terrain={build,setup,draw,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
   skyFragment:sunsetSea(278,3),visibility:(T,scene)=>occlusion(T,scene,parcels,
     o=>o.kind==='house'&&!o.interior&&o.structure==null?[o.z,o.top-.3]:null)}
 

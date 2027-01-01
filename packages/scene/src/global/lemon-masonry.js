@@ -118,6 +118,21 @@ export function cottage(p,b,doorway){
       wall(at,.038,eave-.352,q-.01,.06,.18,i%2?cream:trim)
     }
     layer('damage')
+    // Chipped stucco on the downhill pier. An irregular mortar bed and
+    // reinforcing bars lie behind the flaking top coat.
+    const patch=width*.5-.457,lip=floor(u+cs*patch,v-sn*patch)+1.211
+    if(lip+.84<eave){
+      for(let j=0;j<8;j++){
+        const l=.46+.31*Math.sin((j+.04)*.43)
+        wall(patch+.28-l*.5,.079,lip+(j-3.5)*.163,l,.014,.17,j%3?0x766055:0x604b40)
+        wall(patch+.251-l,.096,lip+(j-3.5)*.163,.114,.047,.177,0xd5ac84,Math.cos(j)*.35)
+      }
+      for(const s of sides){
+        wall(patch+s*.128,.118,lip,.037,.034,1.51,0x452b25,s*.061)
+        for(let i=-2;i<=2;i++)wall(patch+s*(.128-i*.0134),.136,lip+.22*i,.064,.018,.037,0xa35b3c)
+      }
+      for(let j=-1;j<=1;j++)wall(patch-.042,.159,lip+.339*j,.536,.031,.032,0x462d25,j*.054)
+    }
     const gaps=width<5?2:3
     for(let j=0;j<gaps;j++){
       const seed=id*31+j*23+axis*7+side
@@ -173,7 +188,13 @@ export function cottage(p,b,doorway){
   }
   for(const s of sides){
     const u=x+s*w*.246,v=y+s*d*.212,k=floor(u,v)
-    box(u,v,k+.154,1.96,.177,.164,wood,0,along,s*.092)
+    box(u,v,k+.154,1.96,.197,.164,0x392c26,0,along,s*.092)
+    for(let j=-1;j<=1;j++){
+      const q=u+j*.152
+      box(q,v,k+.361,.041,.043,.64,0x603a2c,0,.33*s,j*.17)
+      box(q-j*.106+.059*s,v-.113*s,k+.744,.043,.042,.234,0x824c31,0,.21*s,-s*.585)
+    }
+    box(u,v-.096*s,k+.554,.609,.047,.041,0x49342a,0,0,-.17*s)
     for(const t of sides)box(u,v+.451*t,k+.144+.451*t*Math.tan(along),1.14,.084,.081,trim,0,along)
     for(let i=0;i<14;i++){
       const q=u+s*(rand()-.5)*1.532,l=v+(rand()-.5)*.937

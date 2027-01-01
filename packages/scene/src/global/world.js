@@ -53,7 +53,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   }
   setAntialias(antialias)
   geo.fixed(terrain.build)
-  const environment=terrain.setup?.(T,scene,ambient,sun,reduced,{day,sea})
+  const environment=terrain.setup?.(T,scene,ambient,sun,reduced,{day,sea,fixed:geo.fixed})
   const flashLight=environment?.flash??muzzleLight(T,scene,null,reduced)
   const culling=terrain.visibility?.(T,scene)
   const detailView=renderDetail()
@@ -158,7 +158,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
     detailView.update(camera,renderer.domElement.height,settings?.quality,zoom)
     culling?.update(camera,frustum,detailView)
-    environment?.update?.(camera,frustum)
+    environment?.update?.(camera,frustum,m)
     geo.cull(camera,settings?.quality)
     parts.viewerTeam=m.team
     geo.begin()
