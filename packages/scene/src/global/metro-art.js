@@ -2,7 +2,7 @@ import {X,floor,rooms,roofAt,baseAt,wallHeight,treadCount,treadRise} from './met
 import {muzzleLight} from './muzzle-light.js'
 import {visibility} from './metro-visibility.js'
 import {teamStyle} from './factions.js'
-import {spec} from './metro-data.js'
+import {spec,eastServiceEntry} from './metro-data.js'
 import {stationPrint,displays,service} from './metro-graphics.js'
 
 const ink=0x172938,steel=0x466070,graphite=0x263843,ice=0xc1cdd1,paper=0xf2edce
@@ -312,6 +312,28 @@ function furniture(p,field){
   }
   p.detail=0;p.boxGroup=0
 }
+function streetFront(p,side){
+  const {box,streak}=p
+  // Keep the continuous upper floors. Below the ceiling the east
+  // office shell has to stop at both edges of the service passage.
+  const office=(a,b,lo,hi)=>box(X+26.7*side,(a+b)/2,(lo+hi)/2,3,b-a,hi-lo,0x936350)
+  const start=-141.945,end=-45.055
+  if(side<0)return office(start,end,15,37)
+  const [,,south,north]=eastServiceEntry,mid=(south+north)/2
+  const base=level(26.7,mid),cap=roofAt(28,mid)
+  office(start,end,cap,37)
+  office(start,south,base,cap)
+  office(north,end,base,cap)
+  // Mark the passage from the café side, with the same teal as C.
+  box(X+24.53,mid,cap-.89,1.37,north-south+.86,1.81,ink)
+  streak(X+23.81,mid,cap-1.62,.09,north-south+.68,.09,teal)
+  for(const [edge,dir] of [[south,-1],[north,1]]){
+    const y=edge+dir*.26
+    box(X+24.47,y,base+2.61,1.26,.49,5.18,graphite)
+    streak(X+23.81,y,base+2.75,.08,.12,4.32,teal)
+    box(X+27.6,edge-dir*.38,base+.024,6.99,.11,.023,amber)
+  }
+}
 function build(p,field,lights,viewer){
   // The station lines have fixed wayfinding colours. Headquarters use the
   // same ownership and viewer palette as their deployment markers.
@@ -383,8 +405,7 @@ function build(p,field,lights,viewer){
     }
     // Office blocks, glazed storefronts and roofline.
     p.boxGroup=18
-    // Recess the shell behind the street wall at x = ±25.
-    box(X+26.7*s,-93.5,26,3,96.89,22,0x936350)
+    streetFront(p,s)
     for(const y of [-135,-121,-107,-94,-80,-66,-52]){
       for(let j=0;j<4;j++)for(let k=-2;k<=2;k++)
         box(X+24.86*s,y+k*2.6,25+j*3.1,.3,1.82,2.02,(j+k)%3?0x315268:0xe7b976)

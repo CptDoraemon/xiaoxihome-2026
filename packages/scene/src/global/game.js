@@ -12,7 +12,7 @@ import {maps as catalog,mapNumber} from './maps.js'
 import {board,canBoard,guns} from './vehicles.js'
 import {reload} from './combat.js'
 import {chart,hud} from './hud.js'
-import {factions,teamColor,friendly} from './factions.js'
+import {factions,factionChoices,teamColor,friendly} from './factions.js'
 import {world} from './world.js'
 import {altitude} from './elevation.js'
 import {mouseLook,mouseButtons} from './mouse.js'
@@ -39,7 +39,12 @@ export function openGame(api){
       <div id="layout">
         <div id="chart"><canvas></canvas><div id="caption"></div></div>
         <aside>
-          <div><h3>01　FACTION</h3><div class="row" id="teams"><button></button><button></button></div></div>
+          <div><h3 id="factionTitle">01　FACTION <span id="assigned"></span></h3>
+            <div class="row" id="teams" role="group" aria-labelledby="factionTitle">
+              <button id="randomSide"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h2c4 0 7 10 11 10h3m-3-3 3 3-3 3M2 15h2c4 0 7-10 11-10h3m-3-3 3 3-3 3"/></svg>Random</button>
+              <button></button><button></button>
+            </div>
+          </div>
           <div><h3>02　SPAWN POINT</h3><div id="sites"></div>
             <select id="ride" aria-label="Deployment vehicle"></select>
             <select id="mate" aria-label="Deploy on teammate" hidden></select>
@@ -91,6 +96,7 @@ export function openGame(api){
   $('main').style.setProperty('--friendly',friendly.hud)
   const prefs=preferences($,api.renderer,api.antialias,touch)
   let team=0,role=0,aa=false,level=1,base,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
+  let choices,factionIndex
   const playing=()=>mode==='play'||mode==='photo'
   const guard=playGuard(window,api.renderer.domElement.parentElement,$('#fullScreen'),life.signal,pause)
   function setMode(next){
@@ -256,13 +262,19 @@ export function openGame(api){
     $('#watch').hidden=!dead||!history?.duration()
     $('#menu').hidden=false
     $('#menu select').disabled=dead
-    buttons('#teams',team,i=>{
-      team=i;base=available(m,team)[0]
+    const selectedSide=dead?team+1:factionIndex
+    buttons('#teams',selectedSide,i=>{
+      if(dead)return
+      factionIndex=i
+      if(team===choices[i])return
+      team=choices[i];base=available(m,team)[0]
     })
+    $('#randomSide').hidden=dead
+    $('#assigned').textContent=selectedSide===0?'Assigned to '+factions[team]:''
     for(const [i,b] of Array.from($('#teams').children).entries()){
       b.disabled=dead
-      b.setAttribute('aria-pressed',String(i===team))
-      b.style.setProperty('--faction',teamColor(i,team))
+      b.setAttribute('aria-pressed',String(i===selectedSide))
+      if(i)b.style.setProperty('--faction',teamColor(choices[i],team))
     }
     buttons('#roles',role,i=>role=i)
     $('#aa').hidden=!selected.vehicles||role!==1
@@ -336,9 +348,12 @@ export function openGame(api){
       (selected.vehicles?selected.mode:'Infantry')+'　·　'+selected.players
     delete $('#ride').dataset.team
     $('#sites').dataset.stamp='';delete $('#mate').dataset.stamp
+    choices=factionChoices()
+    factionIndex=0
+    team=choices[factionIndex]
     m=scenario.create({team,role,aa,level})
     Array.from($('#teams').children).forEach((b,i)=>{
-      b.textContent=factions[i]+' / '+(m.field.teamLabel(i))
+      if(i)b.textContent=factions[choices[i]]+' / '+m.field.teamLabel(choices[i])
     })
     base=available(m,team)[0]
     $('main').classList.remove('live');menu()

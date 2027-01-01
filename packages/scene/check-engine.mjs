@@ -6,6 +6,7 @@ import {available,canDeploy,kill,match,redeploy,spawn} from './src/global/rules.
 import {registerLandscape,bandWidth,landscapeAt} from './src/global/landscapes.js'
 import {addVehicle,drive,pendingPad,resetVehicle} from './src/global/vehicles.js'
 import {rules} from './src/global/config.js'
+import {factionChoices} from './src/global/factions.js'
 import {ground} from './src/global/elevation.js'
 import {conquest} from './src/global/conquest.js'
 import {roundStep} from './src/global/round.js'
@@ -13,6 +14,14 @@ import {constrain} from './src/global/operations.js'
 
 const dt=1/60
 assert.deepEqual([rules.deploy,rules.down,rules.respawn],[15,15,5])
+for(const value of [0,.49999,.5,.99999]){
+  let draws=0
+  const choices=factionChoices(()=>{draws++;return value})
+  const expected=value<.5?0:1
+  assert.deepEqual(choices,[expected,0,1])
+  assert.deepEqual([0,1,2,0].map(i=>choices[i]),[expected,0,1,expected])
+  assert.equal(draws,1)
+}
 
 // Follow re-exports and side-effect imports too. Dynamic catalog entries
 // must not initialize a landscape until the corresponding choice is made.

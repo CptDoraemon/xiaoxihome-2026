@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Published 8be67ab. P10 local with 5 s respawn for players and Bots. Opening and revive windows remain 15 s. Map registration, rendering, controls, collision, pad and practice hooks are documented in plans/global-action.md. Native Chrome shortcut handling remains unverified. No P10 push requested.
+Global Action · Published 8db2136. Local follow-up opens the Metro East Service façade at A. Random is the default Conquest faction. The assignment is stable until the next round. Training equipment remains selectable separately. No follow-up push requested.
 
 Wake archipelago · Release build on a516269. See [layout and tests](wake-island-layout.md). Four islands, three fixed bridges, C Harbor and capturable Horde D Airfield. Pages, Conquest and lazy imports verified with the published Metro changes. Preserve concurrent engine and map work.
 
@@ -1624,3 +1624,5 @@ Append implementation results, browser observations, test coverage and the next 
 - Added a fullscreen toggle and a KeyW-only lock for Global Action play and photo mode. Scope the beforeunload prompt to the same modes. Tested simulated lock success, denial, races, fallback and teardown. In the built-in browser a Metro reload attempt paused the match, Resume worked and reload was normal from Maps. Fullscreen was declined by the embedded browser, so native Chrome shortcut handling is unverified.
 - Rebuilt and verified the 8be67ab release tree, pushed main, and matched ten public files byte for byte. The Global Action entry still computes Wake Island's 351 × 313 height grid before map selection. P10 scope discussed only.
 - P10 moves Wake elevation, vehicle pads, service zones, chart, landmarks and scene to its lazy entry. Training owns target scoring and practice flow. Rebuilt with 72 shared modules checked, 1,169 views and 373 disposals. At 60 Hz, four 300 s comparisons matched all 72,000 ticks against 8be67ab with the same 5 s respawn timer. In IAB checked Metro 15 s opening, 5 s queued redeploy at Offices, training fighter, Wake boat, tactical chart and return to Maps.
+- Rebuilt 8db2136, verified clean output, dependency boundaries, 5 s respawns, all map and art regressions, operations and Hankou. Pushed main and verified the homepage and all nine changed scripts at xiaoxihome.com byte for byte against the commit.
+- Fixed the office mesh across A's East Service entry, left navigation and collision intact, and added signs on both faces. The old mesh failed the new clearance test. Verified the revised mesh and both player-height views in IAB. Verified the default Random preview on Wake and Metro, both draws, class changes, manual selection, return to Random, locked respawns, 375 px layout and full build regressions.

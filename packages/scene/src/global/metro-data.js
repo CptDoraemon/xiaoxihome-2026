@@ -1,5 +1,7 @@
 // East offset and northing in metres, with B at the origin. The route axis
 // is stretched by 8/6 to keep travel times at Global Action's sprint speed.
+// The street façade must leave this entire walkable strip open.
+export const eastServiceEntry=[22,43,-74,-65]
 export const spec={
   version:1,origin:-8192,halfWidth:45,halfLength:200,
   tickets:{16:600,24:900,32:1200},bleed:[0,0,10,30],limit:1800,
@@ -26,7 +28,7 @@ export const spec={
     [-22,22,-21,21],[-19,-13,-46,-18],[-4,4,-46,-18],[13,19,-46,-18],
     // East service passage between platform and street. West alley to HQ.
     [22,40,65,74],[34,40,20,74],[30,40,16,23],[30,36,-27,20],
-    [30,43,-30,-24],[37,43,-74,-26],[22,43,-74,-65],
+    [30,43,-30,-24],[37,43,-74,-26],eastServiceEntry,
     [-40,-17,-162,-154],[-40,-33,-162,-3],[-39,-18,-10,-3],
     // Maintenance gate on the north wall opens only after a sustained hold.
     [15,21,18,46]

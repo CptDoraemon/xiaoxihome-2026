@@ -103,7 +103,16 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #menu.urban #brief{color:#ffcd71}
 #brief{letter-spacing:.03em}
 #launch{position:sticky;bottom:0;background:#0b222e;padding-top:6px}
+#assigned{float:right;letter-spacing:.02em;color:#90d3ff;font-weight:600}
+#teams{align-items:stretch;gap:5px}
 #teams button{color:var(--faction);font-weight:700;font-size:13px;padding-inline:4px}
+#teams #randomSide{--faction:#8be7d4;flex:0 0 max(24%,98px);display:flex;gap:5px;align-items:center;justify-content:center}
+#teams #randomSide.active{background:#143f43}
+@media(max-width:1250px),(max-height:590px){
+ #teams #randomSide{flex-basis:24%}
+ #teams #randomSide svg{display:none}
+ #teams button{font-size:12px}
+}
 #teams button.active{background:#143751;color:var(--faction)}
 #teams button.active,#sites button.active{border-color:var(--faction);box-shadow:inset 4px 0 var(--faction)}
 #sites button:not(.active){border-left:3px solid var(--faction)}

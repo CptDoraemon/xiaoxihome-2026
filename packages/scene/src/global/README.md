@@ -28,6 +28,8 @@ Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` indepen
 
 ## Local review
 
+Conquest draws a team once per round. The default Random option previews the resolved team, spawn sites and vehicles. Switching back to Random restores the same draw. Redeployment keeps the actual team locked. Use the A east and To A views in `metro-review.html` to check the East Service doorway from both sides.
+
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is
 `/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate,
 the 95th percentile of the most recent 300 animation frame intervals, and the

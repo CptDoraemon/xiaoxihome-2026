@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Conquest previews a random faction by default. A manual selection overrides that draw until the next round. The Metro office façade now leaves the East Service passage clear in both directions. No scene handle or multiplayer interface changes.
+
 Global Action · P10 moves terrain registration, the Wake scene, vehicle pads, air services, map artwork and practice targets behind map selection. The renderer reads the terrain descriptor from each match. Players and Bots can redeploy five seconds after death. The host interface and multiplayer package are unchanged.
 
 Global Action · The pause dialog can toggle fullscreen on the existing scene root. During play and photo mode the game requests Keyboard Lock for KeyW in DOM fullscreen and registers a temporary beforeunload warning. Both release on pause, menus or disposal. No new host methods.

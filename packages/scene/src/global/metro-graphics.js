@@ -1,6 +1,7 @@
 // Original transit graphics. All lettering and illustrations live on one
 // sheet generated when the Metro world opens. No image requests or text meshes.
 import {X,roofAt} from './metro-layout.js'
+import {eastServiceEntry} from './metro-data.js'
 import {levels} from './metro-chart.js'
 
 const navy='#0b212d',cream='#fff3d9',jade='#46d8c3',gold='#ffbd53',coral='#ff8952'
@@ -60,6 +61,11 @@ export function stationPrint(T,group,field,signs,canvas){
       face(reverse,X+x,y-normal*.168,z,5.7,1.07,0,-normal)
     }
   }
+
+  const [,,south,north]=eastServiceEntry,entryY=(south+north)/2
+  const signZ=roofAt(28,entryY)-.87
+  face(signTile('C','East Service',false),X+23.82,entryY,signZ,5.7,1.07,-1,0)
+  face(signTile('A','Café Street',false),X+25.24,entryY,signZ,5.7,1.07,1,0)
 
   const coast=panel(224,'#116d81',()=>{
     disc(387,92,70,'#ffbb57')
