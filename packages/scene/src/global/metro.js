@@ -4,6 +4,7 @@ import {act,effects} from './combat.js'
 import {walk} from './terrain.js'
 import {configure} from './metro-rules.js'
 import {navigation,infantry,strategy} from './metro-nav.js'
+import {tactics} from './metro-tactics.js'
 import {X,floor} from './metro-layout.js'
 import {plan,status,cameras,metroScale,levelArrow} from './metro-chart.js'
 import {terrain} from './metro-art.js'
@@ -18,6 +19,7 @@ export function start(team=0,role=0,aa=false,level=1,base,random=Math.random,siz
     transmission:(listener,source,step)=>transmission(field,listener,source,step),
     scale:metroScale,x:X,terrain:terrain(field,team),flank:size/4-2})
   field.nav=navigation(field)
+  field.tactics=tactics(m)
   m.orders=[0,1].map(()=>Array.from({length:size/4},()=>({})))
   for(const a of m.units)field.deploy(a,field.bases[a.team])
   strategy(m)

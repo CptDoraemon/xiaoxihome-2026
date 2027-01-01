@@ -1,5 +1,6 @@
 import {X,floor,point} from './metro-layout.js'
-import {bearing,dist,nearest} from './config.js'
+import {bearing,dist} from './config.js'
+import {spread} from './metro-tactics.js'
 import {perceive,engage} from './bots.js'
 import {reload} from './combat.js'
 
@@ -88,7 +89,6 @@ export function navigation(field){
   }
   return {next,reachable:(a,b)=>!!route(b)?.[snap(a)]}
 }
-const lanes=[-20,-7,7,18],doors=[-16,0,16]
 const pads=[
   [[-9,-62],[9,-78],[-5,-73],[5,-71],[-11,-75],[7,-90],[11,-64],[-3,-82]],
   [[-11,-11],[8,-9],[-8,9],[11,11],[2,4],[-6,-3],[7,1],[-8,-10]],
@@ -107,11 +107,11 @@ export function strategy(m){
         flank||push&&i>=half?far:hall
     })
   }
+  m.metro.tactics.regroup()
 }
 function waypoint(m,a,p){
   const slot=(a.i+a.deaths)%8
   const goal=pads[p.i][slot]
-  const dir=Math.sign(p.y-a.y)
   if(a.squad===m.metro.flank&&a.i%4<m.metro.squads.east&&p.i===2-a.team*2){
     if(!a.usedEast&&Math.abs(p.y-a.y)>66&&!a.passedHall){
       const side=a.team?1:-1
@@ -126,13 +126,7 @@ function waypoint(m,a,p){
     if(p.i===1&&a.y< -146&&a.i%2&&a.i%4<m.metro.squads.west*2)return point([-36,-154])
     if(a.x-X< -27&&a.y< -11)return point([-36,-7])
   }
-  if(dir<0&&a.y>42&&p.y<20||dir>0&&a.y<21&&p.y>42){
-    const x=lanes[(slot+(a.squad>>1))%(m.metro.open?4:3)]
-    return point([x,dir<0?38:25])
-  }
-  if(dir>0&&a.y< -43&&p.y> -18||dir<0&&a.y> -21&&p.y< -47)
-    return point([doors[slot%3],dir>0?-38:-25])
-  return goal
+  return m.metro.tactics.approach(a,p)||goal
 }
 function select(a,i){
   if(a.slot!==i){a.slot=i;a.reload=0}
@@ -142,31 +136,40 @@ export function infantry(m,a){
   const field=m.metro,order=m.command
   const directed=order&&a.team===m.team&&(order.helper?order.helper===a:a.squad===m.me.squad)
   const flag=m.orders[a.team][a.squad].p
+  a.via=null
   let goal=directed?order:waypoint(m,a,flag)
-  if(!directed&&a.role===1&&field.armed&&!field.open&&a.ammo[2].left&&a.y>25&&a.y<100)goal=point([18,34])
-  const input={}
-  if(!a.target&&a.role===0&&a.ammo[5].left){
-    const b=nearest(a,m.units,b=>b.team===a.team&&b.down&&field.clip(a,b,floor(a.x,a.y)+1,floor(b.x,b.y)+.6)===1,12)
-    if(b){
-      if(dist(a,b)<2.65){select(a,5);return {fire:true}}
-      goal=b
-    }
+  const breach=!directed&&a.role===1&&field.armed&&!field.open&&a.ammo[2].left&&a.y>25&&a.y<100
+  if(breach)goal=point([18,34])
+  if(!directed&&field.tactics.screen(a,flag)){
+    select(a,3)
+    return {fire:true}
   }
-  if(!a.target&&(a.role===0||a.role===2)&&a.ammo[4].ready<=m.t){
+  const rescue=!directed&&field.tactics.rescue(a)
+  if(rescue?.ready){
+    select(a,5)
+    return {fire:true,crouch:true,patient:rescue.patient}
+  }
+  if(rescue)goal=rescue.goal
+  if(!rescue&&!a.target&&(a.role===0||a.role===2)&&a.ammo[4].ready<=m.t){
     const requested=directed&&order.helper&&dist(a,m.me)<3
     if(requested||m.units.some(b=>b.team===a.team&&b.hp&&dist(a,b)<3&&(a.role?b.ammo[0].reserve<40:b.hp<62))){
       if(requested)m.command=null
       select(a,4);return {fire:true}
     }
   }
-  const p=field.nav.next(a,goal)
+  const input={}
+  // Rescue positions are short, clear approaches. Do not evict cached
+  // objective routes with a new flood for each moving patient.
+  const p=rescue?goal:field.nav.next(a,goal)
   if(p&&dist(a,p)>.38&&dist(a,goal)>(directed?2:.75)){
-    a.yaw=bearing(a,p)
-    input.f=1;input.run=!a.target||dist(a,a.target)>22
-  }
+    a.yaw=rescue?bearing(a,p):spread(m,a,p)
+    input.f=1;input.run=!field.tactics.waiting(a)&&(!a.target||dist(a,a.target)>22)
+    if(rescue&&dist(a,rescue.patient)<4)input.crouch=true
+    if(!a.stuckAt||dist(a,a.stuckAt)>1)a.stuckAt={x:a.x,y:a.y,t:m.t}
+    else if(m.t-a.stuckAt.t>1.6)a.stalled=m.t+2.1
+  }else a.stuckAt=null
   if(a.target)return engage(m,a,a.target,input)
-  if(field.armed&&!field.open&&a.role===1&&a.ammo[2].left&&
-    Math.abs(a.x-X-18)<3&&a.y>26&&a.y<43){
+  if(breach&&Math.abs(a.x-X-18)<3&&a.y>26&&a.y<43){
     select(a,2);a.yaw=Math.PI;a.pitch=Math.atan2(10.4-floor(a.x,a.y)-1.58,a.y-21)
     return {fire:true}
   }

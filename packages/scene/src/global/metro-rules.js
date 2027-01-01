@@ -86,7 +86,7 @@ export function configure(m,size=32){
     a.aa=false
     spawn(m,a,p)
     Object.assign(a,{...p,yaw:a.team?Math.PI:0,born:m.t,respawned,via:null,
-      originFlag:null,passedHall:false,usedEast:false,stuckAt:null,goal:null,memory:null})
+      originFlag:null,passedHall:false,usedEast:false,stuckAt:null,stalled:0,goal:null,memory:null})
     event('PlayerRedeployed',{name:a.name,team:a.team,site:site.unit?.name||site.id,respawned})
     return true
   }

@@ -1,6 +1,6 @@
 import {altitude} from './elevation.js'
 import {eye,seatPosition} from './ballistics.js'
-import {clamp} from './config.js'
+import {clamp,pistolCycle} from './config.js'
 import {indoors,weatherAt} from './weather.js'
 import {fastPass} from './airstream.js'
 import {warning} from './air-systems.js'
@@ -9,27 +9,49 @@ import {warning} from './air-systems.js'
 // weapons independent of the number of rounds in the match.
 const rate=24000,tau=2*Math.PI
 const rounds={
-  side:[.27,146,18,.65],rifle:[.4,114,13,.87],smg:[.28,161,19,.91],
+  rifle:[.4,114,13,.87],smg:[.28,161,19,.91],
   support:[.49,94,11,.84],sniper:[.82,74,8,.73],heavy:[.53,87,10,.9],
   cannon:[1.19,53,5.7,.63],launch:[.77,68,6,.4],blast:[1.56,43,3.6,.42],
   splash:[1.27,59,3.9,.31]
+}
+// The mechanical layer stays close and distinct even with a suppressor.
+// Bake it into each sample so rapid taps still use just one voice per shot.
+const pistols={
+  M9:{body:114,slide:1620,snap:.94},'QSZ-92':{body:169,slide:2230,snap:1.19},
+  'Suppressed M9':{body:114,slide:1620,snap:.09,quiet:true},
+  'Suppressed QSZ-92':{body:169,slide:2230,snap:.14,quiet:true}
+}
+function pistolSound(g,t,noise,low,mid){
+  const {body,slide,snap,quiet}=g
+  const edge=noise-mid
+  const crack=(edge*snap+mid*(quiet?.43:1.24))*Math.exp(-t*(quiet?157:111))
+  const phase=tau*body*(t+.012*(1-Math.exp(-t*201)))
+  const punch=(Math.sin(phase)*.71+low*2.8+mid*.58)*Math.exp(-t*(quiet?58:body*.24))
+  const tail=(low*1.4+mid*.35)*Math.exp(-t*(quiet?55:20))
+  const gas=quiet?(Math.sin(tau*(body*.7*t+.47*(1-Math.exp(-t*230))))*.65+low*1.31)*Math.exp(-43*t):
+    (low+mid*.27)*(.64*Math.exp(-Math.abs(t-.047)*64)+.32*Math.exp(-Math.abs(t-.106)*39))
+  // Extraction and return to battery finish just before the next legal tap.
+  const u=t-.012,v=t-pistolCycle*.78
+  const slideBack=u>0?(edge*.28+Math.sin(tau*slide*u)*.23)*Math.exp(-169*u):0
+  const shut=v>0?(mid*.61+edge*.19+Math.sin(tau*slide*.51*v)*.22)*Math.exp(-213*v):0
+  return crack+punch+tail+gas+(slideBack+shut)*(quiet?1.24:.82)
 }
 const loops={tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const effects={rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
   lockTone:.13,launchTone:.14,urgentTone:.108}
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
-  'M9':'side','QSZ-92':'side','MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
+  'MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
   'M24':'sniper','Type 88':'sniper','M4A1':'rifle','QBZ-97':'rifle',Cannon:'cannon',
   Gatling:'heavy',HMG:'heavy',Autocannon:'heavy',Minigun:'heavy',GPMG:'heavy',Coax:'heavy',CIWS:'heavy',
   'M203':'launch','35mm':'launch',SRAW:'launch','PF-98':'launch',AAM:'launch',SAM:'launch',
   'QW-2':'launch','FIM-92':'launch',Rockets:'launch',TOW:'launch'
 }
 export function waveform(kind){
-  const spec=rounds[kind],rpm=loops[kind]
-  const seconds=rpm?1:spec?.[0]??effects[kind]??(kind==='reload'?.19:.31)
+  const spec=rounds[kind],rpm=loops[kind],pistol=pistols[kind]
+  const seconds=rpm?1:pistol?(pistol.quiet?.123:.19):spec?.[0]??effects[kind]??(kind==='reload'?.19:.31)
   const data=new Float32Array(Math.round(seconds*rate))
-  let seed=788,low=0,mid=0
+  let seed=pistol?.slide??788,low=0,mid=0
   for(let i=0;i<data.length;i++){
     const t=i/rate,noise=((seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648)-1
     low+=.033*(noise-low);mid+=.26*(noise-mid)
@@ -43,6 +65,8 @@ export function waveform(kind){
         s=.11*Math.sin(u)+.116*Math.sin(u*2)+.055*Math.sin(u*4)+low*.43+blade*mid*.15+tread
         if(kind==='boat')s+=(noise*.09+mid*.2)*(.73+.23*Math.sin(tau*t*3))
       }
+    }else if(pistol){
+      s=pistolSound(pistol,t,noise,low,mid)
     }else if(spec){
       const [,freq,fall,snap]=spec
       const pressure=Math.sin(tau*freq*(t+.023*(1-Math.exp(-t*83))))
@@ -182,21 +206,23 @@ export function soundscape(ctx){
   }
   function play(e,d,pan,field,listener){
     const name=e.kind
-    let kind=variants[name]||(name.startsWith('Suppressed')?'side':name)
+    let kind=variants[name]||name
     const boom=['cannon','blast','splash'].includes(kind)
     if((kind==='cannon'||kind==='blast')&&d>193)kind='far'
     const near=kind==='whizz'||e.own
+    const pistol=pistols[kind],shot=rounds[kind]||pistol
     const impact=['water','soil','stone','sand','metal','wood','ceramic'].includes(kind)||field&&kind==='glass'
-    if(!impact&&!rounds[kind]&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
+    if(!impact&&!shot&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
     const step=/^(grate|tile|stair)/.test(kind)
     if(step&&!near&&voices.size>=12)return
-    const path=field&&!near&&(rounds[kind]||impact||step)&&field.transmission(listener,e,step)
+    const path=field&&!near&&(shot||impact||step)&&field.transmission(listener,e,step)
     if(path&&step&&path.gain/(1+d/8)<.055)return
     const voice=source(kind)
     voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
     const drop=1/(1+d/(boom?93:impact?13:48))
-    voice.gain.value=(near?.61:drop*(boom?.93:impact?.24:.34))*(name.startsWith('Suppressed')?.23:1)
+    voice.gain.value=near?.61:drop*(boom?.93:impact?.24:.34)
+    if(pistol?.quiet)voice.gain.value*=e.own?.48:.23
     if(step)voice.gain.value=(near?.19:.16)/(1+d/8)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     if(kind==='ring')voice.gain.value=.34

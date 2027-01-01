@@ -147,6 +147,22 @@ for(const o of buildings){
   Object.assign(at,{x:o.x,y:o.y,z:0})
   m.t=3;m.fx=feedback();audio.resume();audio.tick(m)
   assert(gains[1].value>0)
+  const bank=new Set()
+  for(const team of [0,1]){
+    let dry
+    for(const role of [0,3]){
+      const {name}=kit(team,role)[1]
+      m.fx.shot(at,name,m.t);audio.tick(m)
+      const buffer=sources.at(-1).buffer
+      assert.equal(buffer.length,role?2952:4560)
+      if(role)assert(gains.at(-1).value<dry*.6)
+      else dry=gains.at(-1).value
+      bank.add(buffer)
+      m.fx.shot(at,name,m.t);audio.tick(m)
+      assert.equal(sources.at(-1).buffer,buffer,'Fast clicks reuse one cached pistol sample')
+    }
+  }
+  assert.equal(bank.size,4)
   const count=seconds=>sources.filter(v=>v.buffer.length===Math.round(seconds*24000)).length
   m.fx.blast({x:o.x+343,y:o.y,z:eye(at)},5,m.t)
   audio.tick(m);assert(!count(2.13))
@@ -207,7 +223,7 @@ for(const [type,seat,mount,height,range] of [
   assert.ok(m.fx.events.some(e=>e.kind==='blast'&&dist(e,point)<.01&&Math.abs(e.z-point.z)<.01))
 }
 {
-  const kinds=['rifle','sniper','support','cannon','metal','water','whizz','reload','splash',
+  const kinds=['M9','QSZ-92','Suppressed M9','Suppressed QSZ-92','rifle','sniper','support','cannon','metal','water','whizz','reload','splash',
     'blast','soil','tank','boat','gunship','lift','jet','jeep',
     'rain','thunder','far','pass','boom','ring','glass','snap','flares']
   const peaks=new Set()
@@ -218,6 +234,19 @@ for(const [type,seat,mount,height,range] of [
     peaks.add(peak)
   }
   assert.equal(peaks.size,kinds.length)
+  for(const name of ['M9','QSZ-92']){
+    const dry=waveform(name),quiet=waveform('Suppressed '+name)
+    const rms=(samples,ms,n)=>Math.sqrt(samples.slice(ms*24,(ms+n)*24).reduce((s,v)=>s+v*v,0)/(24*n))
+    assert(rms(quiet,70,36)<rms(dry,70,36)*.4)
+    for(const samples of [dry,quiet]){
+      assert(rms(samples,52,3)>rms(samples,61,5),'Slide return transient')
+      assert(rms(samples,0,10)>rms(samples,61,5)*3,'Clear attack at maximum tap rate')
+      for(let i=0;i<1600;i++){
+        const sum=samples[i]+(samples[i+1600]||0)+(samples[i+3200]||0)
+        assert(Math.abs(sum*.61)<1,'Leave mixing headroom at 15 taps/s')
+      }
+    }
+  }
   const ear={x:0,y:0,z:0,yaw:0}
   assert.equal(location(ear,{...ear,x:8}).pan,1)
   assert.equal(location({...ear,yaw:Math.PI},{...ear,x:8}).pan,-1)

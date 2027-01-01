@@ -10,6 +10,8 @@ import {waveform,soundscape} from './src/global/soundscape.js'
 import {feedback} from './src/global/feedback.js'
 import {gunPath,lineOfFire,traceShot} from './src/global/ballistics.js'
 import {battlefield} from './src/global/battle-art.js'
+import {infantry} from './src/global/metro-nav.js'
+import {spread} from './src/global/metro-tactics.js'
 const dt=1/60
 const at=(a,x,y)=>Object.assign(a,point([x,y]),{z:0})
 function own(p,team){p.bar=team*2-1;p.owner=team}
@@ -158,6 +160,77 @@ assert.equal(steps.size,9)
   audio.dispose();assert(nodes.every(n=>n.closed))
 }
 console.log('Metro · surface impacts, persistent marks, occlusion, reverb, wayfinding and jump stances passed')
+for(const [y,objective,deaths] of [[51,1,2],[-52,1,0],[12,2,1],[-12,0,0]]){
+  const m=start(0,3,false,1,null,()=>.5),q=m.metro,a=m.me
+  m.t=4;a.human=false;a.deaths=deaths
+  const flag=m.orders[0][0].p=m.flags[objective]
+  m.units=[a]
+  at(a,0,y)
+  a.x=q.tactics.approach(a,flag).x
+  const input=infantry(m,a)
+  assert.equal(a.slot,3,'Use a real smoke grenade on approach from '+y)
+  act(m,a,input,dt)
+  assert.equal(m.shots[0]?.kind,'smoke')
+  assert.equal(a.ammo[3].left,1)
+  assert.equal(q.tactics.screen({...a,next:0},flag),false,'No second grenade into a pending screen')
+  assert(q.tactics.waiting(a))
+  for(let i=0;i<212;i++){m.t+=dt;effects(m,dt)}
+  const smoke=m.items.find(o=>o.kind==='smoke')
+  assert(smoke&&Math.abs(smoke.y)>19&&Math.abs(smoke.y)<44)
+  assert.equal(Math.sign(smoke.y),Math.sign(y))
+  assert(!q.tactics.waiting(a))
+  assert(!q.tactics.screen(a,flag))
+}
+{
+  const m=start(),q=m.metro,t=q.tactics
+  const [leader,mate,casualty,other]=m.units
+  m.t=8;leader.human=false
+  const order=m.orders[0][0]
+  order.p=m.flags[1]
+  at(leader,-20,60);at(mate,-18,61)
+  assert.equal(t.approach(leader,order.p).x,X-20)
+  for(const a of [casualty,other]){at(a,-20,28);a.hp=0;a.down=18}
+  t.regroup()
+  const side=t.approach(leader,order.p)
+  assert.notEqual(side.x,X-20)
+  assert.equal(t.approach(mate,order.p),side)
+  assert.equal(t.stats.diversions,1)
+  at(mate,-20,33);assert.equal(t.approach(mate,order.p),undefined)
+  m.t+=15;assert.equal(t.approach(leader,order.p).x,X-20)
+  // An order from the human takes precedence over automated stair choices.
+  m.command={code:'move',...point([-22,66]),until:m.t+5}
+  infantry(m,leader);assert.equal(leader.via,null)
+  at(leader,7,24);at(mate,7,25)
+  const yaw=spread(m,leader,point([7,29]))
+  assert(Math.abs(yaw)>.1&&Math.cos(yaw)>0)
+  assert(q.clear(leader.x+Math.sin(yaw),leader.y+Math.cos(yaw),.53))
+}
+{
+  const m=start(),t=m.metro.tactics,patient=at(m.me,8.4,5)
+  const [medic,spare]=m.units.filter(a=>a.team===0&&a.role===0&&!a.human)
+  const foe=at(m.units.find(a=>a.team),13,5)
+  at(medic,7,5);at(spare,7,6);m.units=[medic,patient,spare,foe]
+  m.t=4;hurt(m,patient,foe,120)
+  medic.memory={x:foe.x,y:foe.y,end:10}
+  const input=infantry(m,medic)
+  assert.equal(input.patient,patient)
+  assert(input.crouch&&!t.rescue(spare),'Only one medic claims the casualty behind the column')
+  const charges=medic.ammo[5].left
+  walk(medic,input,dt,m.metro)
+  // A threat comes round the corner between the decision and the action.
+  at(foe,8,10);act(m,medic,input,dt)
+  assert(patient.down&&!t.rescue(medic))
+  const fog={kind:'smoke',x:X+8,y:8,z:9,r:7,h:9,end:m.t+1}
+  m.items.push(fog);assert(!t.rescue(medic),'Expiring smoke is not safe cover')
+  fog.end=m.t+10
+  assert(t.rescue(medic)?.ready)
+  act(m,medic,input,dt)
+  assert.equal(patient.hp,50);assert.equal(medic.ammo[5].left,charges-1)
+  assert.equal(t.stats.coveredRevives,1)
+  at(patient,10.9,5);patient.down=m.t+10;patient.hp=0
+  at(medic,9,5);assert(!t.canReach(medic,patient),'No reviving through solid cover')
+}
+console.log('Metro · four live smoke throws, alternate approaches, spacing, reserved and covered revives passed')
 validate(spec,field)
 for(const [key,value] of [['version',2],['near',null],['flags',[]],['routes',null],['rooms',null],['ramps',[]],['squads',{}]])
   assert.throws(()=>validate({...spec,[key]:value},field),new RegExp(key))

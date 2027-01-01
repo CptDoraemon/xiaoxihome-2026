@@ -153,8 +153,10 @@ export function act(m,a,input,dt){
   const slot=mounted?-1:a.slot
   if(slot===4||slot===5){
     if(name==='Defibrillator'){
-      const b=nearest(a,m.units,b=>b.team===a.team&&b.down,3.5)
+      const b=input.patient??nearest(a,m.units,b=>b.team===a.team&&b.down,3.5)
+      if(input.patient&&!m.metro.tactics.canReach(a,b))return
       if(!b||!revive(b,a))return
+      if(input.patient)m.metro.tactics.revived(a)
       if(a.human&&m.report)m.report.revives++
       if(w.left===3)a.charge=m.t+20
     }else if(name==='Repair tool'){

@@ -100,6 +100,10 @@ The match owns its navigation cache, panels, event log and statistics.
 All decisions run locally. The map makes no network calls.
 
 Route signs label Café Street as L0, Ticket Hall as L−1 and Platform as L−2.
+Recon screens an attacking stair with its own smoke grenade. Squads can
+divert to another entrance on casualty reports, suppression or congestion.
+An available medic claims one patient and checks cover at the casualty's
+standing height again before using a charge. Player orders take precedence.
 HUD arrows compare floor heights. The map marks the breach point and then the
 open shortcut. Nearby shots and footsteps use the current cover and height
 difference. The station shares a single muzzle light and one damped echo bus.
@@ -201,6 +205,8 @@ or convoy objective, distance, soldiers inside the circle and pending vehicles.
   M9 and QSZ-92 fire once per tap, including suppressed variants and passenger
   use. The slide resets in four 60 Hz ticks. A tap in the final tick is held
   until reset. Changing weapons cancels it. Bots retain their previous cadence.
+  Each faction's standard and suppressed sidearms have distinct cached
+  samples with a slide return timed to that cycle.
 - Use the mouse to aim, left click to fire or use equipment, hold right click to zoom,
   R to reload and 1–7 to select gear. Q spots a target. X detonates C4.
   You can fire while holding aim. On the RIB, F1 drives, F2 fires the mounted
@@ -309,7 +315,12 @@ Run from the repository root.
 
 - `node packages/scene/check-metro.mjs` checks data, path traversal, capture,
   tickets, spawn screening, an engineer breaching the wall, resupply, a grenade
-  hitting the roof, emergency power, generated footstep sounds and cameras.
+    hitting the roof, emergency power, generated footstep sounds, cameras,
+    smoke landings, rerouting, spacing and medic decisions.
+- `node packages/scene/metro-tactics.mjs 180 1234 3` compares the opening
+  180 seconds for three 32v32 seeds at 60 Hz. Output includes entrance samples
+  at 4 Hz, neighbours within 0.8 m, exposed revivals, five-second outcomes,
+  smoke deployment and diversions. The player seat runs as a Bot.
 - `node packages/scene/metro-rounds.mjs 20 60 32 5` simulates 20 matches at
   60 Hz with 32 bots per team in five workers. Optional arguments five and six
   specify a JSON output path and first seed (default 1234). The test runner

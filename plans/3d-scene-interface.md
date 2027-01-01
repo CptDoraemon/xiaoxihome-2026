@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · The lazy Metro module owns Bot route changes, smoke use, spacing and medic decisions. The shared game synthesizes four pistol samples on demand, one per faction and suppressor option. No new assets, third-party requests, boot work or host calls.
+
 Global Action · Metro now owns its impact rendering, directional station graphics, acoustic queries and one pooled muzzle light. Reduced motion suppresses the light. Shared infantry movement clears crouch and prone on takeoff or vault. Player pistols fire once per click with a four-tick slide reset. The picker still imports Metro separately. No new host API, network request, asset dependency or multiplayer protocol change.
 
 Global Action · The shared Conquest deployment screen queues a respawn when the player picks an available site during the countdown. Metro generates a single station sign atlas, batches floor lighting and releases the new geometry, materials and texture when the world closes. The nine-view review page is dev-only. No additional host API, page asset or network request.
