@@ -1,6 +1,7 @@
+import {projection,overlay} from './tactical-map.js'
 import {shoreline} from './shoreline.js'
 import {airport,bridges,runway,road,carrier,dist,rules,classes,launcherPhase,clamp} from './config.js'
-import {fleet,guns,crew,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
+import {fleet,guns,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
 import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
 import {airOverlay,bore,strain} from './flight-hud.js'
@@ -39,15 +40,15 @@ function label(c,text,x,y,color=white,size=13,align='center'){
 function fill(c,x,y,w,h,color='#071d29df'){
   c.fillStyle=color;c.fillRect(x,y,w,h)
 }
-export function mapScale(w,h,zoom=1){return Math.max(.015,Math.min(w/1780,(h-75)/1320))*zoom}
+export {mapScale} from './tactical-map.js'
 export function chart(canvas,m,team,selected,route,view){
   const {c,w,h}=surface(canvas)
   return map(c,m,team,selected,w,h,false,route,view)
 }
 function map(c,m,team,selected,w,h,mini,route,view){
   if(m.field?.plan)return m.field.plan(c,m,team,selected,w,h,mini,view)
-  const a=m.me,s=mini?.32:mapScale(w,h,view?.zoom)
-  const X=x=>w/2+(x-(mini?a.x:view?.x??-125))*s,Y=y=>h/2-(y-(mini?a.y:view?.y??98))*s-(mini?0:9)
+  const mapView=projection(m,w,h,mini,view)
+  const {x:X,y:Y,k:s}=mapView
   fill(c,0,0,w,h,'#0c303e')
   for(let i=-2200;i<=2200;i+=200){
     fill(c,X(i),0,1,h,'#40758255');fill(c,0,Y(i),w,1,'#40758255')
@@ -92,35 +93,13 @@ function map(c,m,team,selected,w,h,mini,route,view){
     label(c,'LAGOON',X(-220),Y(160),'#6babb3',15)
     fill(c,w-200*s-20,h-25,200*s,2,white);label(c,'200 m',w-100*s-20,h-38)
   }
-  for(const v of m.vehicles)if(v.hp){
-    const occupants=crew(v)
-    if(occupants==null||occupants===team||v.mark>m.t)fill(c,X(v.x)-3,Y(v.y)-3,6,6,teamColor(occupants??v.model,team))
-  }
-  for(const b of m.units)if((b.hp||b.down)&&(b.team===team||b.mark>m.t))fill(c,X(b.x)-2,Y(b.y)-2,4,4,teamColor(b.team,team))
-  const hits=[]
-  for(const p of [carrier,...m.flags]){
-    const x=X(p.x),y=Y(p.y),r=mini?9:14
-    hits.push({x,y,p})
-    c.save();c.translate(x,y);c.rotate(.785)
-    fill(c,-r,-r,2*r,2*r,teamColor(p.owner,team));fill(c,2-r,2-r,2*r-4,2*r-4,'#0b2330')
-    if(selected?.id===p.id){c.lineWidth=2;c.strokeStyle=gold;c.strokeRect(-r-4,-r-4,2*r+8,2*r+8)}
-    c.restore()
-    label(c,p.id,x,y,white,mini?10:14)
-    if(!mini){
+  return overlay(c,m,team,selected,mapView,{
+    sites:m.field?.objectives??[carrier,...m.flags],text:label,white,gold,inner:'#0b2330',
+    radius:14,font:14,previewUnits:true,
+    caption(p,x,y){
       fill(c,x-39,y+22,78,20);label(c,p.name,x,y+32,white,12)
     }
-  }
-  if(a.hp&&(mini||m.t>0)){
-    c.save();c.translate(X(a.x),Y(a.y));c.rotate(a.yaw)
-    c.fillStyle=blue;c.strokeStyle=white;c.lineWidth=1.5
-    c.beginPath();c.moveTo(0,-10);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.closePath();c.fill();c.stroke();c.restore()
-  }
-  for(const p of [m.command,m.ping,view?.pin])if(p&&(p===view?.pin||p.until>m.t)){
-    const x=X(p.x),y=Y(p.y),color=p===m.ping?red:p===m.command?blue:gold
-    c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.arc(x,y,mini?6:11,0,Math.PI*2);c.stroke()
-    if(!mini)label(c,p.label||'PIN',x,y-20,color,12)
-  }
-  return hits
+  })
 }
 export function objective(m){
   const a=m.me,v=a.v

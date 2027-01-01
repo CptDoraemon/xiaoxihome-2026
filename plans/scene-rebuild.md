@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · P5 published in a516269 and confirmed on all eight files. Shared-engine P6/P7 verified locally on 8cc610a. See plans/global-action.md for map registration and regression steps. Keep reusable behavior in the shared engine. Wake Island, Operation Metro and Training Range load on selection. No refactor push requested.
+Global Action · Published 450e73e, all ten live files matched. P8 local. Shared Bot decisions, squad orders, navigation, rescue and tactical map overlays. See plans/global-action.md for new map integration. No P8 push requested.
 
 Wake archipelago · Release build on a516269. See [layout and tests](wake-island-layout.md). Four islands, three fixed bridges, C Harbor and capturable Horde D Airfield. Pages, Conquest and lazy imports verified with the published Metro changes. Preserve concurrent engine and map work.
 
@@ -1619,3 +1619,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Release requested. Regenerated multiplayer and Pages on a516269. All assets matched the isolated review build. Verified game-CygJaNzQ.js and lazy imports, atoll, Conquest, training, Metro, operations, rescue, Hankou, 1169 art views and 80 muzzle checks. Existing Wuhan size warning.
 - Published a516269, matched the homepage and seven scripts. Rebased the engine work on the four-islet Wake Island release 8cc610a.
 - Shared map catalog, landscape registration, deployment, Conquest and round updates. Both factions on Wake and Metro matched 8cc610a over 72,000 simulated ticks in total. Checked built imports, atoll, rescue, depth, training, Metro, 1169 views, operations and Hankou. In IAB checked switching, D Airfield, both tactical maps, auto redeploy at Tunnel and training stations. Local refactor only.
+- Published 450e73e and matched xiaoxihome.com against the homepage and nine changed scripts. P8 separates Wake tactics from shared Bot decisions. Grid and road routing, squad priorities and tactical map projection now have map-independent tests. Four 300 s comparisons against 450e73e at 60 Hz with seeds 1234 and 1235 matched the Bot targets, inputs, memory, squad objectives, actors, vehicles, flags, tickets and random streams on all 72,000 ticks.

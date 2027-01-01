@@ -1,5 +1,6 @@
 import {rooms,X,floor,baseAt} from './metro-layout.js'
-import {teamColor,friendly,hostile} from './factions.js'
+import {teamColor} from './factions.js'
+import {projection,overlay} from './tactical-map.js'
 const gold='#ffcf6e',white='#f5fbf8'
 export const levels={A:'L0',B:'L−1',C:'L−2'}
 export function levelArrow(a,b){
@@ -12,10 +13,10 @@ function text(c,s,x,y,ink=white,size=12,align='center'){
   c.fillStyle=ink;c.font='bold '+size+'px Arial,sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)
 }
 export function plan(c,m,team,base,w,h,mini,view){
-  const me=m.me,field=m.metro
+  const field=m.metro
   const color=t=>teamColor(t,team)
-  const k=mini?w/108:metroScale(w,h,view?.zoom)
-  const x=u=>w/2+(u-(mini?me.x:view?.x??X))*k,y=v=>h/2-(v-(mini?me.y:view?.y??0))*k-(mini?0:9)
+  const mapView=projection(m,w,h,mini,view)
+  const {x,y,k}=mapView
   function rect(left,top,width,height,paint){c.fillStyle=paint;c.fillRect(left,top,width,height)}
   rect(0,0,w,h,'#091e2b')
   for(let j=-220;j<=220;j+=20){
@@ -60,48 +61,17 @@ export function plan(c,m,team,base,w,h,mini,view){
     }
     text(c,'N  ↑',w-32,24)
   }
-  const hits=[]
-  for(const p of [...field.bases,...m.flags]){
-    const px=x(p.x),py=y(p.y),r=mini?8:13
-    hits.push({x:px,y:py,p})
-    const tint=color(p.hq?p.team:p.owner)
-    c.save();c.translate(px,py);c.rotate(.785)
-    rect(-r,-r,2*r,2*r,tint);rect(2-r,2-r,2*r-4,2*r-4,'#0b2130')
-    if(p===base){c.strokeStyle=gold;c.lineWidth=2;c.strokeRect(-r-4,-r-4,2*r+8,2*r+8)}
-    c.restore()
-    text(c,p.id,px,py,white,mini?8:12)
-    if(mini&&!p.hq){
-      const arrow=levelArrow(me,p)
-      if(arrow)text(c,arrow,px+14,py,white,13)
-    }
-    if(!mini){
+  return overlay(c,m,team,base,mapView,{
+    sites:[...field.bases,...m.flags],text,white,gold,inner:'#0b2130',
+    radius:13,font:12,unitsOnTop:true,pinRadius:10,playerTip:9,
+    caption(p,px,py,tint){
       const left=p.id==='C'||p.id==='A'
       const dx=left?-1:1
       const width=p.hq?95:114
       rect(px+(left?-width-22:22),py-10,width,20,'#091e2bf2')
       text(c,p.hq?p.name:levels[p.id]+'   '+p.name,px+dx*(22+width/2),py,tint,12)
     }
-  }
-  if(m.t)for(const a of m.units){
-    if(a===me||!a.hp&&!a.down||a.team!==team&&!(a.mark>m.t))continue
-    const r=a===base?.unit?4:2
-    if(a===base?.unit)rect(x(a.x)-r-1,y(a.y)-r-1,r*2+2,r*2+2,gold)
-    rect(x(a.x)-r,y(a.y)-r,r*2,r*2,color(a.team))
-    if(a.team===team&&me.hp&&(a===base?.unit||!mini&&a.squad===me.squad)){
-      const arrow=levelArrow(me,a)
-      if(arrow)text(c,arrow,x(a.x),y(a.y)-8,white,10)
-    }
-  }
-  if(me.hp&&m.t){
-    c.save();c.translate(x(me.x),y(me.y));c.rotate(me.yaw);c.fillStyle=friendly.hud;c.strokeStyle=white;c.lineWidth=1.5
-    c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.closePath();c.fill();c.stroke();c.restore()
-  }
-  for(const p of [m.command,m.ping,view?.pin])if(p&&(p===view?.pin||p.until>m.t)){
-    const tint=p===m.ping?hostile.hud:p===m.command?friendly.hud:gold
-    c.strokeStyle=tint;c.lineWidth=2;c.beginPath();c.arc(x(p.x),y(p.y),mini?6:10,0,7);c.stroke()
-    if(!mini)text(c,p.label||'PIN',x(p.x),y(p.y)-18,tint)
-  }
-  return hits
+  })
 }
 export function status(c,m,w){
   const a=m.me,field=m.metro

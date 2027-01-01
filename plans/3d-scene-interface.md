@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Conquest shares Bot perception, squad commands, engagement, routing utilities and tactical map projections and markers. Wake Island tactics load with its simulation. The training entry and host page do not import the shared Bot chunk. No host API or multiplayer changes.
+
 Global Action · The game remains lazy under Wuhan. Selecting a map dynamically imports its simulation entry. The shared catalog, field queries, deployment, Conquest and round updates are internal. See [the map integration guide](global-action.md). No change to the homepage, scene handle or multiplayer API.
 
 Global Action · Shared rescue status and progress run inside the lazy game. Maps can provide collision, floor and Bot rescue checks through `m.field`. Metro geometry separates overlapping finishes and tread decals. Route controls are development-only. No new page requests, host API or multiplayer changes.

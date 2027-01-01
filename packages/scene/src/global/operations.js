@@ -1,6 +1,8 @@
 import {clamp,dist} from './config.js'
 import {crew} from './vehicles.js'
-import {chart,mapScale} from './hud.js'
+import {chart} from './hud.js'
+import {mapScale,locate,defaultView} from './tactical-map.js'
+export {locate}
 
 export function report(){
   return {rounds:0,hits:0,longest:0,chain:0,streak:0,captures:0,revives:0,assists:0,damage:0,destroyed:0}
@@ -18,10 +20,6 @@ export function summary(m){
     '</div><div class="awards">'+(awards.length?awards.map(n=>'<span>★ '+n+'</span>').join(''):'No medals earned')+'</div>'
 }
 
-export function locate(view,w,h,x,y){
-  const s=(view.scale||mapScale)(w,h,view.zoom)
-  return {x:view.x+(x-w/2)/s,y:view.y-(y-h/2+9)/s}
-}
 export function magnify(view,w,h,x,y,ratio){
   const pre=locate(view,w,h,x,y)
   view.zoom=clamp(view.zoom*ratio,1,8)
@@ -55,7 +53,7 @@ export function issue(m,code,p){
   return {move:'Copy. Moving out.',hold:'Copy. Holding position.',rally:'Regrouping on you.'}[code]
 }
 
-const bounds=m=>m.field?.view??{x:0,y:0,halfWidth:1200,halfLength:1200,homeX:-125,homeY:98}
+const bounds=m=>m.field?.view??defaultView
 export function constrain(m,p){
   const {x,y,halfWidth:w,halfLength:h}=bounds(m)
   p.x=clamp(p.x,x-w,x+w);p.y=clamp(p.y,y-h,y+h)

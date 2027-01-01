@@ -18,7 +18,24 @@ function compare(a,b,keys){
   for(let i=0;i<a.length;i++)for(const k of keys)
     if(a[i][k]!==b[i][k])assert.equal(b[i][k],a[i][k],i+' / '+k)
 }
-const soldiers=['x','y','z','hp','slot','yaw','pitch','down','dead','score','kills','deaths','next','role','seat']
+const soldiers=['x','y','z','hp','slot','yaw','pitch','down','dead','score','kills','deaths','next','role','seat',
+  'react','think','chance','avoid','stalled','prone','low']
+const intent=['f','r','run','fire','crouch','alt','flare','trigger']
+function compareBots(a,b){
+  for(let i=0;i<a.units.length;i++){
+    const u=a.units[i],v=b.units[i]
+    for(const k of ['team','i'])assert.equal(v.target?.[k],u.target?.[k],'target '+k)
+    for(const k of ['x','y','end'])assert.equal(v.memory?.[k],u.memory?.[k],'memory '+k)
+    for(const k of intent)assert.equal(v.input?.[k],u.input?.[k],'input '+k)
+    assert.equal(v.input?.patient?.i,u.input?.patient?.i,'patient')
+    assert.equal(v.input?.rescueTarget?.i,u.input?.rescueTarget?.i,'approach')
+  }
+  for(const side of [0,1])for(let i=0;i<a.orders[side].length;i++){
+    const p=a.orders[side][i],q=b.orders[side][i]
+    assert.equal(q.p?.id,p.p?.id,'squad objective')
+    assert.equal(q.detour?.lane?.x,p.detour?.lane?.x,'lane')
+  }
+}
 const vehicles=['x','y','z','hp','yaw','pitch','ready']
 const flags=['owner','bar','since']
 for(const name of ['simulation','metro']){
@@ -33,6 +50,7 @@ for(const name of ['simulation','metro']){
         frames++
         assert.equal(run.tick(),ref.tick(),'random stream')
         compare(a.units,b.units,soldiers)
+        compareBots(a,b)
         compare(a.vehicles,b.vehicles,vehicles)
         compare(a.flags,b.flags,flags)
         for(let i=0;i<2;i++){

@@ -3,7 +3,7 @@ import {conquest} from './conquest.js'
 import {match,spawn,available} from './rules.js'
 import {pads,board,canBoard} from './vehicles.js'
 import {roundStep} from './round.js'
-import {opening,assign,think} from './bots.js'
+import {opening,assign,islandAI,islandNavigation} from './wake-bots.js'
 import {coordinate} from './airfield.js'
 
 // Each deployment references an actual pad. Never clone a full vehicle.
@@ -59,6 +59,7 @@ const sites=points.map(p=>({...p,owner:p.id===defenderBase?1:null}))
 export function islandMatch(team,role,aa,level,random){
   const m=match(team,role,aa,level,random,{sites})
   m.field={
+    ai:islandAI,nav:islandNavigation(),
     spawnPose:(a,p)=>formation(m,a,p),objectives:[carrier,...m.flags],
     spawnSites:()=>[carrier],teamLabel:i=>i?'Defend':'Attack',
     view:{x:0,y:0,halfWidth:1200,halfLength:1200,homeX:-125,homeY:98},
@@ -118,7 +119,7 @@ const policy={
     if(m.t>=m.strategy){assign(m);m.strategy=m.t+5}
     else if(changed)assign(m,true)
   },
-  respawn:redeploy,think,control,grace:10,
+  respawn:redeploy,control,grace:10,
   nextThink(m,a){
     const d=dist(a,m.me)
     return m.t+(d<150?.1:d<400?.2:.5)-.0001

@@ -10,8 +10,8 @@ import {waveform,soundscape} from './src/global/soundscape.js'
 import {feedback} from './src/global/feedback.js'
 import {gunPath,lineOfFire,traceShot} from './src/global/ballistics.js'
 import {battlefield} from './src/global/battle-art.js'
-import {infantry} from './src/global/metro-nav.js'
-import {spread} from './src/global/metro-tactics.js'
+import {think as infantry} from './src/global/bots.js'
+import {spread} from './src/global/navigation.js'
 const dt=1/60
 const at=(a,x,y)=>Object.assign(a,point([x,y]),{z:0})
 function own(p,team){p.bar=team*2-1;p.owner=team}

@@ -4,6 +4,7 @@ import {walk} from './terrain.js'
 import {act,effects} from './combat.js'
 import {descend} from './flight.js'
 import {drive} from './vehicles.js'
+import {think} from './bots.js'
 
 // Keep the order deterministic. Each actor moves and fires before the
 // next actor thinks. Vehicles, projectiles and flag counts follow all actors.
@@ -28,7 +29,7 @@ export function roundStep(m,dt,input,policy){
     if(a.human)a.input=input
     else if(a.think<=m.t){
       a.think=policy.nextThink(m,a)
-      a.input=policy.think(m,a)
+      a.input=think(m,a)
     }
     if(policy.outside){
       a.outside=policy.outside(a)?a.outside+dt:0

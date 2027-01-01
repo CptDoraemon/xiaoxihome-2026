@@ -9,7 +9,8 @@ import {start as battle,embark,step,deployments} from './src/global/simulation.j
 import {board,canBoard,drive,destroy,trackFlight,selectMount,guns} from './src/global/vehicles.js'
 import {gameKeys} from './src/global/controls.js'
 import {zoomLens} from './src/global/optics.js'
-import {assign,think} from './src/global/bots.js'
+import {think} from './src/global/bots.js'
+import {assign} from './src/global/wake-bots.js'
 import {coordinate,station,availablePassenger} from './src/global/airfield.js'
 import {nextVehicle,objective} from './src/global/hud.js'
 import {observe,summarize} from './global-metrics.mjs'
@@ -1166,10 +1167,17 @@ if(process.argv.includes('--built')){
   const range=entries.find(b=>b.name.startsWith('training-'))
   assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
   // Map entries and their Bot chunk import engine routines from the game.
-  const shared=scripts.filter(b=>b.name.startsWith('bots-'))
+  // Rollup can name this chunk after any of its modules. Check the
+  // actual importers, including the absence of a static game import.
+  const wake=entries.find(b=>b.name.startsWith('simulation-'))
+  const station=entries.find(b=>b.name.startsWith('metro-'))
+  const shared=scripts.filter(b=>b!==game&&b.code.includes(game.name)&&
+    wake.code.includes(b.name)&&station.code.includes(b.name))
+  assert(shared.length,'missing shared Conquest Bot code')
   for(const chunk of shared){
     assert(!html.includes(chunk.name))
-    assert(entries.filter(e=>e.code.includes(chunk.name)).length>=2)
+    assert(!range.code.includes(chunk.name))
+    assert(!game.code.includes('./'+chunk.name),'Bot code loaded before map selection')
     assert(!scripts.some(s=>!entries.includes(s)&&s!==game&&s.code.includes(chunk.name)))
   }
   const hosts=scripts.filter(b=>!entries.includes(b)&&!shared.includes(b)&&b.code.includes(game.name))

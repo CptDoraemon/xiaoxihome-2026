@@ -103,7 +103,7 @@ export function configure(m,size=32){
     // A bullet already scheduled its own sound and debris at arrival.
     if(explosion)m.fx?.impact({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,nx:0,ny:0,nz:o.kind==='light'?-1:0,
       type:o.kind==='breach'?'metal':o.kind==='wood'||o.kind==='crate'?'wood':'glass',panel:o},m.t,false)
-    if(o.kind!=='light')field.refresh?.()
+    if(o.kind!=='light')field.nav?.invalidate()
   }
   function blast(p,r){
     for(const b of field.lights)if(!b.gone&&Math.abs(b.y-p.y)<=r&&

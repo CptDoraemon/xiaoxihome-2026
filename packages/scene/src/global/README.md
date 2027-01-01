@@ -6,6 +6,12 @@ All reusable Global Action behavior belongs in the shared engine, even when the 
 
 See [the map integration guide](../../../../plans/global-action.md) for the contracts and seeded comparison command. Run `node packages/scene/check-engine.mjs` from the repository root to exercise the catalog, deployment and a small synthetic field.
 
+### Bot integration
+
+Use `squads` to build orders and `field.nav.next(actor, goal)` to route infantry. The engine calls `think` for both teams. Maps can supply `field.ai.plan` for special actions. Keep vehicle dispatch, routes and objective weights with the map. Keep reusable perception, combat, steering, cover and support in the engine. See the P8 section in [the integration guide](../../../../plans/global-action.md).
+
+Run `node packages/scene/check-bots.mjs` for the standalone Bot checks and `node packages/scene/compare-conquest.mjs <reference-root> 300 1234` for a 60 Hz comparison with an earlier build.
+
 ## Local review
 
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is

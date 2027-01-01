@@ -3,6 +3,9 @@ import {recorder,flyCamera,photoCamera} from './src/global/replay.js'
 import {report,summary,issue,locate,magnify} from './src/global/operations.js'
 import {rebind,loadSettings,logicalKey} from './src/global/preferences.js'
 import {start,step} from './src/global/simulation.js'
+import {start as station} from './src/global/metro.js'
+import {projection,overlay} from './src/global/tactical-map.js'
+import {teamColor} from './src/global/factions.js'
 import {start as practice,step as train} from './src/global/training.js'
 import {rangeSite,dist} from './src/global/config.js'
 import {kill,hurt,leave} from './src/global/rules.js'
@@ -13,6 +16,34 @@ import {zoomLens} from './src/global/optics.js'
 import {act} from './src/global/combat.js'
 const dt=1/60
 const match=()=>start(0,0,false,1,undefined,()=>.53)
+for(const m of [match(),station()]){
+  const a=m.me,foe=m.units.find(b=>b.team!==a.team),p=m.flags[0]
+  m.t=1
+  for(const [w,h] of [[390,600],[1280,720]]){
+    const view={x:a.x,y:a.y,zoom:1,scale:m.field.view.scale}
+    const map=projection(m,w,h,false,view)
+    const px=map.x(p.x),py=map.y(p.y)
+    assert(dist(locate(view,w,h,px,py),p)<1e-6)
+    magnify(view,w,h,px,py,2)
+    const zoomed=projection(m,w,h,false,view)
+    assert(Math.abs(zoomed.x(p.x)-px)<1e-6&&Math.abs(zoomed.y(p.y)-py)<1e-6)
+    const mini=projection(m,w,w,true)
+    assert.equal(mini.x(a.x),w/2);assert.equal(mini.y(a.y),w/2)
+    const marks=[]
+    const c=new Proxy({fillRect(){marks.push(c.fillStyle)}},{get:(o,k)=>o[k]??(()=>{})})
+    const render=()=>overlay(c,{...m,units:[foe],vehicles:[]},a.team,null,map,
+      {text(){},sites:[p],radius:14,font:14,caption(){}})
+    foe.mark=0
+    const [hit]=render()
+    assert.equal(hit.p,p);assert.equal(hit.x,px);assert.equal(hit.y,py)
+    const count=marks.length
+    marks.length=0;foe.mark=m.t+1
+    render()
+    assert.equal(marks.length,count+1)
+    assert.equal(marks[0],teamColor(foe.team,a.team))
+  }
+}
+console.log('Wake and Metro · map projection, zoom anchor, spawn hits and spotted enemies passed')
 {
   const m=match(),a=m.me,cam=recorder(m),b=m.units[32]
   for(let i=0;i<360;i++){step(m,dt);cam.record()}

@@ -21,14 +21,42 @@
 2. 地图入口导出 `create({team,role,aa,level,base,ride,random})` 与 `step(m,dt,input)`。菜单预览和实际部署分别创建对局，按稳定 ID 重新找到出生点。使用 `match(...,{size,sites,tickets})` 建立双方名册，据点可用 `owner` 指定初始归属。默认中立。使用 `spawn` 和 `redeploy` 重置玩家状态。允许开局载具时导出分阵营的 `deployments`。
 3. 每局创建独立的 `m.field`。提供 `spawnSites(team)`、`teamLabel(team)`、`brief(team)` 和 `view`。视图提供 `x, y, halfWidth, halfLength` 和可选的 `homeX, homeY, scale`。可选能力包括 `plan`、`terrain`、`markers`、`levelArrow`、`cameras`、`clip`、`slide` 和 `tactics`。采用固定出生位置时参考 `spawnPads` 的用法。地图别名 `m.metro` 仅供地铁内部和历史测试使用。
 4. 需要独立地形时，选择未占用的 `bandWidth` 整数倍作为横向原点，调用 `registerLandscape(origin,{floor})`。中心区域用于威克岛，地铁和训练场分别占用 −1 和 +1 区域。采样函数只依赖坐标。避免用可变的全局当前地图，防止切图和并行模拟串用地形。
-5. 征服对局调用 `roundStep`，传入 `prepare, nextThink, think, respawn, control`。在 `control` 中调用 `conquest`，按地图传入 `inside, capture, loss, winner`。占领耗时表和单人耗时加人数上限 `cap` 都可用。威克岛保留登陆、机场与守方全灭规则，地铁保留绕行、停电和破门事件。训练场仍使用独立的练习流程。
+5. 征服对局调用 `roundStep`，传入 `prepare, nextThink, respawn, control`。在 `control` 中调用 `conquest`，按地图传入 `inside, capture, loss, winner`。占领耗时表和单人耗时加人数上限 `cap` 都可用。威克岛保留登陆、机场与守方全灭规则，地铁保留绕行、停电和破门事件。训练场仍使用独立的练习流程。
 6. 运行 `node packages/scene/check-engine.mjs`，再验证各地图和生产构建的 `node packages/scene/check-global.mjs --built`。测试新增地图与现有地图互相切换、双方重生、载具限制、战术地图和资源释放。
 
 ### P6 / P7 验证记录
 
 P5 已随 `a516269` 发布。共享引擎以包含新版威克岛的 `8cc610a` 为对照。运行 `node packages/scene/compare-conquest.mjs <旧版项目目录> 300 1234`，两张征服地图分别从双方阵营开局，种子 1234 和 1235，64 Bot，每组 60 Hz 跑 300 秒。累计 72,000 帧的随机数状态、士兵与载具关键字段、旗帜归属和进度、失票与票数均一致。未覆盖完整对局的后半段。另有独立的占领、结算和中断测试。
 
-后续可继续拆分 Bot 的目标选择与导航、默认海岛渲染、材质反馈和可破坏物。这些功能沿用同一约定。
+### P8 · Bot 与导航接入
+
+`round.js` 在 Bot 的思考时间到达时调用 `bots.js` 的 `think`。地图只需指定频率和战术。默认步兵会选择目标、记住最近威胁、执行小队目标和指令、移动、瞄准、交战及换弹。训练场沿用单人练习。共享 Bot 模块随征服地图加载。
+
+1. 在 `match` 建立名册后用 `squads(m, initial)` 创建 `m.orders`。每队按 `a.squad` 分组。每个小队的 `p` 指向当前目标。可以按地图专属的前线规则下达命令，也可用 `assignObjectives` 评分，配置保留指令、固定防守、优先小队、每旗小队数上限和有效时间。评分相同时按据点顺序决定，避免改变随机数消耗。
+2. 将导航器放入 `m.field.nav`。常用方法是 `next(actor, goal)`，返回下一航点或不可达时的空值。道路地图可用 `roadNavigation`，指定公路、队伍横向偏移和特殊路口。分层建筑可用 `gridNavigation`，传入边界、`floor` 和 `clear`。共用目标的 Bot 复用反向搜索结果。碰撞改变后调用 `invalidate()`，后续第一次寻路统一重算。用 `reachable` 验证出生位置与通道。
+3. `m.field.ai` 可按需提供视距上限 `vision`、目标过滤 `allowTarget`、卧倒条件 `takeCover`、换弹阈值 `reloadBelow` 和特殊战术 `plan(m,a,objective,order,input)`。对普通移动，修改 `input` 后让共享引擎继续处理交战。要立即完成这次决策时返回输入对象，例如投烟、驾驶或使用电击器。没有特殊战术时可省略 `plan`。
+4. 可用 `advanceOnFoot` 获取下一航点、避让队友和记录堵塞。已确认畅通的短距离救援可直接接近，避免移动目标挤出据点缓存。`bot-support.js` 提供医疗兵目标筛选，`bot-cover.js` 为有 `clip` 和 `clear` 的地图提供掩护救援、伤员认领和烟雾弹落点预判。
+5. `wake-bots.js` 保留登陆编队、D 机场飞行任务、过桥车道和港口目标权重。地铁模块保留车站通道、侧翼、破门和指定烟幕位置。共享代码不得导入这些地图模块。
+
+最小的步兵导航示例可放入地图的对局初始化函数。假定 `field` 已指向本局的场地，`m.flags` 至少有一个据点。
+
+```js
+import {gridNavigation} from './navigation.js'
+import {squads} from './squads.js'
+
+field.nav=gridNavigation({...field.view, floor, clear:field.clear})
+m.orders=squads(m,(team,i)=>({p:m.flags[i%m.flags.length]}))
+```
+
+运行 `node packages/scene/check-bots.mjs` 检查网格边界、转角、高差、道路、障碍更新、命令和目标选择。用 `compare-conquest.mjs` 做重构前后对照时也会核对感知记忆、目标、反应时间、移动输入、小队目标和绕行通道。
+
+### P8 · 战术地图与验证
+
+`tactical-map.js` 的 `projection` 提供绘制和点击使用的坐标，`locate` 将指针位置换回世界坐标。新地图可以在 `field.view` 中提供全图缩放函数 `scale` 和小地图比例 `miniScale`。绘制底图后调用 `overlay`，传入据点、颜色和标题绘制方法。友军、标记中的敌人、载具、己方朝向、楼层、指令、图钉和重生点点击区域共用这一层。用 `node packages/scene/check-operations.mjs` 测试手机与桌面尺寸的坐标往返、缩放、出生点命中和敌方标记。
+
+以已发布的 `450e73e` 为对照，威克岛和地铁分别从两方开局，种子 1234、1235，每组 64 Bot，60 Hz 运行 300 秒。四组共 72,000 帧，Bot 目标、反应时间、记忆、操作输入、小队目标、路线、士兵与载具关键状态、旗帜、票数及随机数状态均一致。该验证仅覆盖每局前五分钟。
+
+后续可继续拆分默认海岛渲染、材质反馈和可破坏物。这些功能沿用同一约定。
 
 ## P5 · 共享救援和地铁闪烁修复
 
