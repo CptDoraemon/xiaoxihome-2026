@@ -25,8 +25,11 @@ const spec={
   homes:[0,4],center:2,opening:[[0,1,1,2,2,2,3,3],[4,1,1,2,2,2,3,3]],
   view:{x:X,y:0,halfWidth:160,halfLength:100,scale:(w,h,k=1)=>Math.min((w-44)/320,(h-54)/200)*k,miniScale:w=>w/115},
   tickets:1200,limit:1800,bleed:[0,0,0,10,20,30],
-  sectors,brief:'Use the outside stairs at C and D. Breach shutters below. Hold three flags.',
-  damage:{shutters:{material:'stone',hits:14,heavyHits:14,blastRadius:2.8,shielded:true,
+  sectors,brief:'Explosives and IFV fire bring down red-tiled houses. Use stairs at C and D. Hold three flags.',
+  damage:{
+    house:{material:'stone',hits:6,crackAt:2,lightHits:0,heavyHits:1,
+      volume:true,blastRadius:2.35,shielded:true,blastHits:{frag:1,gl:2,at:3,C4:6,default:1}},
+    shutters:{material:'stone',hits:14,heavyHits:14,blastRadius:2.8,shielded:true,
     sill:{hits:5,height:.96,material:'stone'}},
     barricade:{material:'wood',hits:9,heavyHits:9,blastRadius:2.25,shielded:true,sill:{hits:4,height:.64,material:'wood'}}},
   vehicles:{lines,options,width:8,drop:4,release:10,limit:v=>(v.x-X)*(v.model?-1:1)>walls-5}

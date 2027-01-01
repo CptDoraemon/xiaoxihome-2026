@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Lemon Bay V7 opts eight street houses into full demolition. The engine tracks structural damage, removes collision, refreshes cached routes and restores the correct visual layers on replay and reset. Existing shutters, upper-floor barricades and other maps retain their own damage rules. The scene handle and multiplayer protocol are unchanged.
+
 Main scene · Mini Game is the third destination tab beside Toronto and Wuhan in both camera and travel menus. Its single Lan Party entry reuses the 唐人网吧 spawn in Wuhan and always arrives in Walk with 上机 available. It leaves the PC idle until the visitor interacts. The standard and preview entries retain lazy loading and the same host API.
 
 Global Action · Lemon Bay V6 adds terraced studios, a windmill, sea stacks, three sloops and waterline reflections through the existing terrain hooks. Motion uses the shared environment time. No changes to the host interface, navigation or simulation.

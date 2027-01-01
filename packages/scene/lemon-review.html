@@ -42,8 +42,14 @@ overlay.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none
 document.body.insertBefore(overlay,document.querySelector('nav'))
 const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
 const facade={x:X-10.8,y:11.12,z:11.65,yaw:-1.955,pitch:.018,roll:0,fov:56}
+const cottage={x:X-.46,y:8.52,z:12.75,yaw:-.657,pitch:-.026,roll:0,fov:52}
 const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
   {name:'Caldera',x:X+6.23,y:78.65,yaw:4.381,pitch:-.148},
+  {name:'Cottage',...cottage,shots:0},
+  {name:'Cracked',...cottage,shots:1},
+  {name:'Collapse',...cottage,demo:true},
+  {name:'Falling',...cottage,shots:2,age:.46},
+  {name:'Cleared',...cottage,shots:2},
   {name:'Sea stacks',x:X-70,y:70,z:16.87,yaw:4.945,pitch:-.194,roll:0,fov:38},
   {name:'Harbour',x:X+9.13,y:-86.12,z:6.8,yaw:3.13,pitch:-.155,roll:0,fov:55},
   {name:'Windmill',x:X-22.51,y:61.6,z:32.1,yaw:3.956,pitch:.066,roll:0,fov:43},
@@ -96,6 +102,35 @@ const links=views.map(cam=>{
 // Replay a short input sequence against the actual weapon, collision and
 // movement code. The drill never writes to the live game's match.
 let animation
+// Two close AT blasts use the same cover and line-of-sight checks as play.
+function collapse(camera){
+  match=create()
+  match.fx=feedback();match.traces=[]
+  const b=match.field.structures.find(o=>o.x===X-7&&o.y===17)
+  Object.assign(match.me,{x:camera.x,y:camera.y})
+  const at={x:b.x+1,y:b.s-.27,z:match.field.floor(b.x,b.s)+1.26,kind:'at'}
+  function strike(){
+    match.field.blast(at,5)
+    match.fx.blast(at,5,match.t,false)
+  }
+  if(!camera.demo){
+    for(let i=0;i<camera.shots;i++)strike()
+    match.t=camera.age??4
+    arena.draw(match,false,false,1/60,camera)
+    return
+  }
+  const start=performance.now()
+  let hits=0
+  function run(now){
+    const t=(now-start)/1000,dt=Math.min(.1,t-match.t)
+    match.t=t
+    while(hits<2&&t>=1.2+2*hits){strike();hits++}
+    arena.draw(match,false,false,dt,camera)
+    if(t<6.5)animation=requestAnimationFrame(run)
+  }
+  animation=requestAnimationFrame(run)
+}
+
 function drill(){
   match=create()
   match.fx=feedback();match.traces=[]
@@ -204,10 +239,11 @@ function draw(){
   choose.textContent=camera.name+' ▴'
   document.body.toggleAttribute('data-demo',!!camera.demo)
   document.body.toggleAttribute('data-foot',foot&&!camera.demo)
-  motion.hidden=!!camera.demo||reduced.matches
+  motion.hidden=!!camera.demo||camera.shots!=null||reduced.matches
   motion.textContent='Animate'
   motion.setAttribute('aria-pressed','false')
   overlay.style.display=foot?'block':'none'
+  if(camera.name==='Collapse'||camera.shots!=null)return collapse(camera)
   if(camera.name==='Skirmish')return skirmish(camera)
   if(camera.name==='Climb')return climb()
   if(camera.demo)return drill()

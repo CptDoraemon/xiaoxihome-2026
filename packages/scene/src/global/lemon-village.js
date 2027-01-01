@@ -2,6 +2,7 @@ import {X} from './lemon-data.js'
 import {blueDoors,pergolas,pillars,citrus} from './lemon-gardens.js'
 import {basin} from './lemon-fountain.js'
 import {hilltop} from './lemon-ridge.js'
+import {cottage} from './lemon-masonry.js'
 import {moorings} from './lemon-coast.js'
 import {storefronts} from './lemon-shops.js'
 import {stairway} from './lemon-stone.js'
@@ -478,7 +479,8 @@ export function build(p){
     const {x,y,w,d,z,h,kind}=b
     p.boxGroup=1+Math.floor((x-X+165)/42)+9*Math.floor((y+100)/50)
     if(b.interior)continue
-    if(kind==='house')house(p,b,i,rand)
+    if(b.structure!=null)cottage(p,b,doorway)
+    else if(kind==='house')house(p,b,i,rand)
     else if(kind==='chapel'||kind==='bell')chapel(p,b)
     else if(kind==='parapet'&&y>0&&Math.abs(x-X)<156)continue
     else if(kind==='stone')stonework(p,b)

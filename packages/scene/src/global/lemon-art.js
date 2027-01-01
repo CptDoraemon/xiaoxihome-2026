@@ -185,7 +185,7 @@ function signs(T,group){
 }
 export const terrain={build,setup,draw:bays,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
   skyFragment:sunsetSea(278,3),visibility:(T,scene)=>occlusion(T,scene,parcels,
-    o=>o.kind==='house'&&!o.interior?[o.z,o.top-.3]:null)}
+    o=>o.kind==='house'&&!o.interior&&o.structure==null?[o.z,o.top-.3]:null)}
 
 export function backdrop(c,m,selected,route,w,h,{x,y,k,mini},{label,fill,white,gold}){
   fill(c,0,0,w,h,'#174961')
@@ -196,7 +196,15 @@ export function backdrop(c,m,selected,route,w,h,{x,y,k,mini},{label,fill,white,g
   c.closePath();c.lineWidth=7;c.strokeStyle='#378e99';c.stroke();c.fillStyle='#977e63';c.fill()
   for(const b of parcels)if(b.kind==='house'&&!b.interior){
     const a=x(b.x-b.w/2),z=y(b.y+b.d/2)
-    if(a<w&&z<h&&a+b.w*k>0&&z+b.d*k>0)fill(c,a,z,b.w*k,b.d*k,'#c9b593')
+    const site=b.structure==null?null:m.field.structures[b.structure]
+    if(site?.gone)continue
+    if(a<w&&z<h&&a+b.w*k>0&&z+b.d*k>0){
+      fill(c,a,z,b.w*k,b.d*k,site?'#eab57b':'#c9b593')
+      if(site&&!mini){
+        const mid=x(b.x)
+        fill(c,mid-.7,z,1.4,b.d*k,'#885538')
+      }
+    }
   }
   for(const path of [...streets,...roads]){
     const road=roads.indexOf(path)

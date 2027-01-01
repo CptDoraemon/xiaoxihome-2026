@@ -62,8 +62,11 @@ export function townMatch({team=0,role=0,level=1,random=Math.random,ride},spec){
     return {x:p.x+nx*.03,y:p.y+ny*.03,z:p.z+nz*.03,nx,ny,nz,type,mark:true,panel:o.breakable?o:undefined}
   }
   if(spec.damage){
-    field.panels=field.boxes.filter(o=>o.breakable)
-    Object.assign(field,destruction(m,field,{targets:field.panels,types:spec.damage}))
+    const targets=field.boxes.filter(o=>o.breakable)
+    field.panels=targets.filter(o=>o.structure==null)
+    const structures=targets.filter(o=>o.structure!=null)
+    if(structures.length)field.structures=structures
+    Object.assign(field,destruction(m,field,{targets,types:spec.damage}))
   }
   const surfaces=materialEffects({floor,ceiling:field.ceiling,support:field.support})
   Object.assign(field,pads,surfaces,{floor,view,bases,tickets,limit,inside,deploy,death,enter,stats,

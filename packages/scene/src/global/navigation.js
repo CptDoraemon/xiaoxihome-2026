@@ -79,7 +79,23 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
   const location=i=>({x:east(i),y:north(i)})
   const cells=new Uint8Array(size),z=new Float32Array(size),links=new Uint8Array(size)
   const queue=new Int32Array(size),routes=new Map()
-  let dirty=true
+  let dirty=true,queued
+  const opened=new Set()
+  function connect(i){
+    let mask=0
+    for(let k=0;k<8;k++){
+      const j=i+dirs[k]
+      if(!cells[j]||Math.abs(z[i]-z[j])>maxRise)continue
+      // Neighbours at the ends of different rows are never adjacent.
+      if(k===2&&i%w===w-1||k===3&&i%w===0)continue
+      if(k>=4){
+        const a=k<6?0:1,b=k%2?3:2
+        if(!(mask&1<<a)||!(mask&1<<b))continue
+      }
+      mask|=1<<k
+    }
+    links[i]=mask
+  }
   function refresh(){
     routes.clear();links.fill(0)
     for(let i=0;i<size;i++){
@@ -87,20 +103,45 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
       cells[i]=Number(!!clear(px,py,radius))
       z[i]=floor(px,py)
     }
-    for(let i=0;i<size;i++)if(cells[i]){
-      for(let k=0;k<8;k++){
-        const j=i+dirs[k]
-        if(!cells[j]||Math.abs(z[i]-z[j])>maxRise)continue
-        // Neighbours at the ends of different rows are never adjacent.
-        if(k===2&&i%w===w-1||k===3&&i%w===0)continue
-        if(k>=4){
-          const a=k<6?0:1,b=k%2?3:2
-          if(!(links[i]&1<<a)||!(links[i]&1<<b))continue
-        }
-        links[i]|=1<<k
+    for(let i=0;i<size;i++)if(cells[i])connect(i)
+    dirty=false
+  }
+  // Removing an obstacle only adds links. The old distances are still
+  // upper bounds. Revisit the footprint and its one-cell diagonal halo,
+  // then propagate improvements instead of rebuilding every route.
+  function openBox(o){
+    if(dirty)return
+    const l=Math.max(0,cx+Math.floor((o.l-radius-x)/spacing))
+    const r=Math.min(w-1,cx+Math.ceil((o.r+radius-x)/spacing))
+    const s=Math.max(0,cy+Math.floor((o.s-radius-y)/spacing))
+    const n=Math.min(h-1,cy+Math.ceil((o.n+radius-y)/spacing))
+    for(let row=s;row<=n;row++)for(let col=l;col<=r;col++){
+      const i=row*w+col
+      if(cells[i]||!clear(east(i),north(i),radius))continue
+      cells[i]=1
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if(col+dx>=0&&col+dx<w&&row+dy>=0&&row+dy<h)opened.add(i+dy*w+dx)
       }
     }
-    dirty=false
+  }
+  function repair(){
+    queued??=new Uint8Array(size)
+    for(const i of opened)if(cells[i])connect(i)
+    for(const hops of routes.values()){
+      let head=0,tail=0
+      for(const i of opened)if(hops[i]){queue[tail++]=i;queued[i]=1}
+      while(head<tail){
+        const i=queue[head++%size],next=hops[i]+1
+        queued[i]=0
+        for(let k=0;k<8;k++)if(links[i]&1<<k){
+          const j=i+dirs[k]
+          if(hops[j]&&hops[j]<=next)continue
+          hops[j]=next
+          if(!queued[j]){queue[tail++%size]=j;queued[j]=1}
+        }
+      }
+    }
+    opened.clear()
   }
   function snap(p){
     const col=cx+Math.round((p.x-x)/spacing),row=cy+Math.round((p.y-y)/spacing)
@@ -119,6 +160,7 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
   }
   function route(goal){
     if(dirty)refresh()
+    else if(opened.size)repair()
     const root=snap(goal)
     if(root<0)return
     if(routes.has(root))return routes.get(root)
@@ -158,5 +200,5 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
     }
     return location(i)
   }
-  return {next,reachable:(a,b)=>!!route(b)?.[snap(a)],invalidate(){dirty=true}}
+  return {next,reachable:(a,b)=>!!route(b)?.[snap(a)],openBox,invalidate(){dirty=true;opened.clear()}}
 }

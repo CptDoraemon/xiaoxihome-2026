@@ -13,7 +13,7 @@ function overlaps(p,r,o,rule){
     return Math.abs(p.y-o.y)<=r&&(p.x-o.x)**2+(p.y-o.y)**2+(p.z-o.z)**2<=r*r
   }
   const dx=Math.abs(p.x-o.x)-o.w/2,dy=Math.abs(p.y-o.y)-o.d/2
-  const dz=Math.abs(p.z-o.z-(rule.height??o.h*.5))
+  const dz=rule.volume?Math.max(0,o.z-p.z,p.z-o.top):Math.abs(p.z-o.z-(rule.height??o.h*.5))
   return dx<=r&&dy<=r&&dz<=r&&Math.hypot(Math.max(0,dx),Math.max(0,dy),dz)<=r
 }
 
@@ -28,13 +28,25 @@ export function destruction(m,field,{targets,types,onBreak}){
     // A direct hit already has an impact scheduled at bullet arrival.
     if(explosion)m.fx?.impact?.({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,
       nx:0,ny:0,nz:rule.normalZ??0,type:rule.material,panel:o},m.t,false)
-    if(rule.blocks!==false)field.nav?.invalidate()
+    if(rule.blocks!==false){
+      if(o.structure!=null&&field.nav?.openBox)field.nav.openBox(o)
+      else field.nav?.invalidate()
+    }
   }
   function hit(o,explosive=false){
     const rule=types[o.kind]
     if(o.gone||!o.breakable||!rule?.hits||rule.enabled&&!rule.enabled(o))return
-    o.hits=(o.hits||0)+(explosive?rule.heavyHits??1:1)
-    if(o.hits>=rule.hits)return destroy(o,rule,false)
+    damage(o,rule,explosive?rule.heavyHits??1:rule.lightHits??1,false)
+  }
+  function damage(o,rule,amount,explosion){
+    if(!amount)return
+    o.hits=(o.hits||0)+amount
+    if(o.hits>=rule.hits)return destroy(o,rule,explosion)
+    // Cosmetic fractures do not change the collision volume or open a route.
+    if(rule.crackAt&&o.crackedAt==null&&o.hits>=rule.crackAt){
+      o.crackedAt=m.t
+      m.fx?.tool?.({...o,z:o.top},m.t,'snap',false)
+    }
     // Losing the upper section opens sight lines but leaves a vaultable
     // obstacle. Only a full breach changes the ground navigation grid.
     const sill=rule.sill
@@ -59,7 +71,8 @@ export function destruction(m,field,{targets,types,onBreak}){
         const end=field.clip(p,o,p.z+.055,o.z+(rule.height??o.h*.5),0,face)
         if(end<1&&face.o!==o)continue
       }
-      destroy(o,rule,true)
+      if(rule.blastHits)damage(o,rule,rule.blastHits[p.kind]??rule.blastHits.default,true)
+      else destroy(o,rule,true)
     }
   }
   return {hit,blast}

@@ -2,6 +2,7 @@ import {flashMaterial} from './flash.js'
 import {particles} from './particles.js'
 import {tuft,wind} from './foliage.js'
 import {breakables} from './breakables.js'
+import {structuralDamage} from './structural-damage.js'
 import {rotorMaterial} from './rotorcraft.js'
 
 // Local model axes are right, forward, up. Each dimension is a full extent,
@@ -149,6 +150,7 @@ function sections(T,stations){
 export function geometry(T,scene,sea,day){
   const {tile}=sea
   const props=breakables(T)
+  let structures
   const shapes={
     box:new T.BoxGeometry(),hull:slope(T),blade:blade(T),tube:new T.CylinderGeometry(.5,.5,1,10),
     armour:sections(T,[[-.5,.35,-.4,.32,.93],[-.31,.48,-.5,.5,.84],[.17,.5,-.5,.48,.77],[.39,.43,-.44,.19,.64],[.5,.18,-.29,-.055,.88]]),
@@ -363,6 +365,7 @@ export function geometry(T,scene,sea,day){
       const id=key+region+'/'+reach
       if(!lists.has(id))lists.set(id,{key,reach,items:[]})
       if(record.fragile)args.prop=record.fragile
+      if(record.structure)args.structure=record.structure
       lists.get(id).items.push(args)
     }
     build(record)
@@ -371,7 +374,14 @@ export function geometry(T,scene,sea,day){
       for(const args of items){
         emit(...args)
         if(args.prop)props.register(args.prop,meshes.at(-1),meshes.at(-1).count-1)
+        if(args.structure){
+          structures??=structuralDamage(T)
+          structures.register(args.structure,meshes.at(-1),meshes.at(-1).count-1)
+        }
       }
+      // Capture the complete model before any hidden layer moves below
+      // the world. A batch made entirely of rubble starts out invisible.
+      if(structures&&items.some(args=>args.structure))meshes.at(-1).computeBoundingSphere()
       if(reach){
         const mesh=meshes.at(-1)
         mesh.computeBoundingBox()
@@ -388,6 +398,7 @@ export function geometry(T,scene,sea,day){
     window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,
+    structures:(p,m,reduced)=>structures?.draw(p,m,reduced),
     cull(camera,quality){
       const budget=quality==='Performance'?.72:quality==='High'?1.16:1
       for(const {mesh,reach} of details){

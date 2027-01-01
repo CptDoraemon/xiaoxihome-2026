@@ -22,7 +22,14 @@ function copy(out,m,ids){
   // reveal an opening created later or mutate the live collision boxes.
   if(m.field?.panels){
     const panels=m.field.panels
-    out.field??={panels:panels.map(o=>({...o})),support:m.field.support}
+    out.field??={panels:panels.map(o=>({...o})),support:m.field.support,floor:m.field.floor}
+    if(m.field.structures){
+      out.field.structures??=m.field.structures.map(o=>({...o}))
+      for(const [i,o] of m.field.structures.entries()){
+        const {gone,hits,crackedAt,brokenAt}=o
+        Object.assign(out.field.structures[i],{gone,hits,crackedAt,brokenAt})
+      }
+    }
     for(let i=0;i<panels.length;i++){
       const {open,gone,hits,top,h,material,openedAt,brokenAt}=panels[i]
       Object.assign(out.field.panels[i],{open,gone,hits,top,h,material,openedAt,brokenAt})

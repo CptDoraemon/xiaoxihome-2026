@@ -120,6 +120,15 @@ function town(){
     const b=boxes.find(b=>b.kind==='house'&&b.x===room.x&&b.y===room.y)
     b.interior=true
   }
+  // Closed buildings only. Their footprint order also keys the static
+  // render layers, map and replay. The positions never depend on a round.
+  const plots=[[-73,8],[73,-8],[-50,-10],[36,-10],[-7,17],[17,-27],[-4,42],[38,-65]]
+  let next=0
+  for(const b of boxes)if(b.kind==='house'&&!b.interior&&plots.some(([x,y])=>b.x===X+x&&b.y===y)){
+    b.structure=next++
+    b.breakable=true
+  }
+  if(next!==plots.length)throw Error('Check the Lemon Bay demolition plots')
   return boxes
 }
 export const parcels=town()
