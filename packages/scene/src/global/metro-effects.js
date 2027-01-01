@@ -1,5 +1,5 @@
 import {floor,roofAt,X} from './metro-layout.js'
-import {clamp,dist} from './config.js'
+import {clamp} from './config.js'
 
 const half=Math.PI/2
 const sample=i=>.5+.5*Math.sin(81.37*i+1.2)
@@ -55,19 +55,29 @@ export function surface(point,o){
     panel:o.breakable?o:undefined}
 }
 
-export function markings(p,m){
-  let budget=48
+export function markings(p,m,view){
+  const eye=view?.viewer||m.me
+  let budget=view?.economy?24:48
   const {local,remote}=m.fx.marks
   for(const list of [local,remote])for(let i=list.length-1;i>=0;i--){
     const e=list[i],age=m.t-e.time
-    if(age<0||age>=24||e.panel?.gone||dist(e,m.me)>50)continue
+    if(age<0||age>=24||e.panel?.gone)continue
     const {x,y,z,nx,ny,nz,type}=e
+    const d2=(x-eye.x)**2+(y-eye.y)**2
+    if(d2>2500)continue
+    if(view){
+      if(!e.pitch&&(eye.x-x)*nx+(eye.y-y)*ny+(eye.z-z)*nz<-.05)continue
+      if(!view.visible(x,y,z,.25))continue
+    }
     const [rim,bright]=colors[type],glass=type==='glass'
     const yaw=nx?half:0,pitch=nz?e.pitch||0:half
     const r=(type==='metal'?.092:glass?.105:.126)*Math.min(1,24-age)
     p.oval(x,y,z,r,r*.81,.022,rim,yaw,pitch)
     p.oval(x+nx*.006,y+ny*.006,z+nz*.006,r*.58,r*.61,.026,0x17212a,yaw,pitch)
-    if((glass||type==='ceramic')&&dist(e,m.me)<22)for(let j=0;j<4;j++){
+    // Microchips become subpixel well before the crater does. A scope
+    // increases the focal length, bringing that detail back at distance.
+    const chips=view?Math.min(22,r*view.focal/(view.economy?6:3.8)):22
+    if((glass||type==='ceramic')&&d2<chips*chips)for(let j=0;j<4;j++){
       const seed=x+y+17*e.time+j,a=j*2.4+sample(seed)*1.6
       const l=r*(.21+sample(seed+4)*.55),d=r*.41+l*.31
       const u=Math.cos(a)*d,v=Math.sin(a)*d
@@ -79,7 +89,7 @@ export function markings(p,m){
   }
 }
 
-export function impact(p,e,t,close){
+export function impact(p,e,t,close,detail=1){
   const {x,y,z,nx,ny,nz,type}=e
   const metal=type==='metal',glass=type==='glass',wood=type==='wood'
   const [rim,bright]=colors[type]
@@ -88,7 +98,8 @@ export function impact(p,e,t,close){
   if(metal&&t<.075)p.puff(x,y,z,.63,6+.72*k,.63,0xffae4e)
   if(!glass)p.puff(x+nx*t*.8,y+ny*t*.8,z+t*(.55+nz),.29+1.91*t,(metal?.33:.65)*k,.28+1.25*t,metal?0x8998a1:rim)
   if(!close)return
-  for(let i=0;i<(broken?19:metal?10:7);i++){
+  const count=(broken?19:metal?10:7)*detail
+  for(let i=0;i<count;i++){
     const a=i*2.4+seed,u=sample(seed+i),v=sample(i+9)
     const speed=(metal?6:3)*(.3+v),out=speed*(.41+u)
     const vx=nx?nx*out:Math.cos(a)*speed,vy=ny?ny*out:Math.sin(a)*speed
@@ -105,12 +116,12 @@ export function impact(p,e,t,close){
 
 // A low flash and a lateral dust wave fit the rooms. Keep the open-air
 // explosion on the street, and never emit smoke through the level above.
-export function indoorBlast(p,e,t,distance){
+export function indoorBlast(p,e,t,distance,simple=false){
   const {x,y,z}=e,roof=roofAt(x-X,y)
   if(!roof)return false
   if(distance>92||t>2.7)return true
   const r=Math.min(5,e.r*.64),base=floor(x,y),h=clamp(z,base+.16,roof-.36)
-  const near=distance<42
+  const near=distance<42&&!simple
   // A pressure wave knocks loose ceiling grit a fraction after detonation.
   if(near&&t>.08&&t<1.8)for(let i=0;i<18;i++){
     const a=i*2.4,l=r*(.27+.67*sample(i)),u=t-.08-.28*sample(i+8)
@@ -127,7 +138,7 @@ export function indoorBlast(p,e,t,distance){
   if(t<.36){
     const k=1-t/.36,size=r*(.53+Math.sqrt(t)*1.48)*k
     p.puff(x,y,h+.44,size*2.8,6+.85*k,size*2.3,0xff882a)
-    for(let i=0;i<7;i++){
+    for(let i=0;i<(simple?3:7);i++){
       const a=i*2.4,l=r*(.05+.9*t)*sample(i)
       p.puff(x+l*Math.cos(a),y+l*Math.sin(a),Math.min(roof-.3,h+.25+i*.15),size,2+k,size*.91,i%2?0xff791d:0xff4315)
     }

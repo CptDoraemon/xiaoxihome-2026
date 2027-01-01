@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Published 48dd5f3. Homepage and seven live scripts matched. Metro P3 and shared casualty animations verified locally, including 0.6 s Space skip and release reset. Isolated production build on 48dd5f3 without parallel Wake Island changes. Rebuild before any combined release. Keep Bot research separate. No new push.
+Global Action · Published ca9f885 and matched eight live files. Metro P4 verified locally. See plans/global-action.md for reproducible 64-player B load tests and frame times. Built game-BOirlWoU.js and metro-CGUp43-c.js without concurrent map edits. Preserve parallel work and rebuild from the combined source before the next requested release.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
 
@@ -1577,3 +1577,10 @@ Append implementation results, browser observations, test coverage and the next 
 - Metro lamp shots and blasts trip nearby lighting for eight seconds. Ads and low crates break. Departure boards change with power. Indoor blasts shed ceiling debris. Station calls use captions and optional local speech. Distant gunfire shares one filtered return.
 - Checked both board states, poster damage and radio captions in IAB. Tested the audio graph without a listening test. At 60 Hz the 64-Bot seed 1234 finished in 23m04s with 13 changes of B ownership including captures after neutralization. No balance claim or full-match GPU measurement.
 - Built separately from parallel Wake edits and checked lazy imports, Conquest, training, operations, Hankou, 1127 views and 80 muzzle alignments. Use the combined source for the next build.
+
+## Global Action · Metro P4, local after ca9f885
+
+- Pushed ca9f885 first. Matched the home page and seven production scripts byte for byte.
+- Metro alone supplies conservative occlusion for opaque station geometry, actors and effects. Keep exposed edges and shadow casters. Trim the floor light draw range, use projected soldier detail and filter out hidden marks and debris. No combat or score changes.
+- IAB used three 300-frame runs per version per resolution with the same 64 protected soldiers at B, 1255 shots and 4× MSAA. Both held 60 fps. P4 reduced triangles by 21.3% at 720p and 11.2% at 1080p. No measurable gain in P95 frame time. No mobile GPU or full battle frame capture.
+- Verified the closed and open gate and carriage doors. Checked cover edges, shadow visibility, particles, marks, Conquest, training, 1127 views, 383 disposals, 80 muzzle checks, operations, Hankou and production lazy imports. Exercised a parallel map for 30 frames in the shared working tree. Build and checkpoint contain only P4.

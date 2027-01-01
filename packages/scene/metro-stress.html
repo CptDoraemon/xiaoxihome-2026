@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metro · Ticket Hall performance</title>
+<style>
+body{margin:0;background:#06131d;color:#e5f7ff;font:14px/1.5 monospace}
+canvas{display:block;width:min(100vw,177.778vh);margin:auto}
+aside{position:fixed;top:1em;left:1em;background:#071721e6;padding:1em}
+output{display:block;white-space:pre}
+button{color:inherit;font:inherit;padding:.2em .7em;background:#154556;border:1px solid #acdded}
+</style>
+<aside>OPERATION METRO · B · 64 INFANTRY
+<output>Loading…</output>
+<button disabled>Run again</button>
+</aside>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {start,step} from './src/global/metro.js'
+import {world} from './src/global/world.js'
+import {feedback} from './src/global/feedback.js'
+import {hud} from './src/global/hud.js'
+
+const renderer=new T.WebGLRenderer({antialias:false})
+const width=new URLSearchParams(location.search).has('fullhd')?1920:1280
+renderer.setSize(width,width*9/16,false)
+renderer.info.autoReset=false
+document.body.prepend(renderer.domElement)
+const label=document.querySelector('output'),button=document.querySelector('button')
+const dt=1/60,warm=60,samples=300
+// Keep all four classes, actual fire rates, projectile tests and hit effects.
+// Script the bursts and protect both sides so every frame has 64 combatants.
+function setup(){
+  let seed=1234
+  const m=start(0,0,false,1,null,()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+  m.fx=feedback();m.traces=[]
+  const hall=m.flags[1],x=hall.x
+  const positions=[[],[]]
+  for(const team of [0,1])for(let row=0;row<4;row++)for(const dx of [-12,-8,-6,-3,1,3,7,12]){
+    let y=(team?1:-1)*(3+row*3.65)
+    while(!m.metro.clear(x+dx,y,.55))y+=team?-.35:.35
+    positions[team].push({x:x+dx,y})
+  }
+  for(const a of m.units){
+    const pos=positions[a.team].pop()
+    Object.assign(a,pos,{think:Infinity,slot:0,input:{},yaw:a.team?Math.PI:0})
+    // Normal combat clears spawn protection when firing. Only this fixture
+    // pins protection so a lucky headshot cannot change the workload.
+    Object.defineProperty(a,'inv',{get:()=>Infinity,set(){}})
+    if(a===m.me)Object.assign(a,{x:x+6,y:-15.85})
+  }
+  return m
+}
+function simulate(m,tick){
+  const x=m.metro.x
+  for(const [i,a] of m.units.entries()){
+    const phase=i*7+tick
+    a.input.fire=phase%57<24
+    a.yaw=a===m.me?-.32+.31*Math.sin(tick*.021):Math.atan2(x-a.x+12*Math.sin(phase*.032),-a.y*2)
+    a.pitch=a===m.me?-.02:.07*Math.sin(phase*.081)
+  }
+  if(tick%42===0)m.fx.blast({x:x+6+3*Math.cos(tick),y:8*Math.sin(tick),z:9.24},6,m.t)
+  if(tick===1)m.items.push({kind:'smoke',x:x-8,y:8,z:9,r:7,h:9,end:12})
+  step(m,dt,m.me.input)
+  if(m.flags[1].count.some(n=>n!==32))throw Error('Lost a combatant at B')
+}
+function run(){
+  button.disabled=true
+  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality:'Balanced',dynamic:false}},m.metro.terrain)
+  const times=[],cpu=[],gpu=renderer.info
+  const config=width+' × '+width*9/16+' · Balanced · '+arena.samples+'× MSAA · fixed scale'
+  const overlay=document.createElement('canvas')
+  overlay.style='position:fixed;inset:0;width:min(100vw,177.778vh);height:min(100vh,56.25vw);margin:0 auto;pointer-events:none'
+  document.body.prepend(overlay)
+  const pct=(a,p)=>a.slice().sort((a,b)=>a-b)[Math.ceil(a.length*p)-1].toFixed(2)
+  let tick=0,last,calls=0,triangles=0,shots=0,active=0
+  function frame(now){
+    if(document.hidden){label.value='Tab hidden · restart to measure';finish();return}
+    if(tick>warm)times.push(now-last)
+    last=now
+    if(tick===warm+samples){
+      const fps=1000*samples/times.reduce((sum,v)=>sum+v)
+      label.value=[config,samples+' frames · '+fps.toFixed(1)+' fps · P95 '+pct(times,.95)+' ms',
+        'Frame work P50 / P95 '+pct(cpu,.5)+' / '+pct(cpu,.95)+' ms',
+        Math.round(calls/samples)+' calls · '+Math.round(triangles/samples)+' triangles / frame',
+        shots+' shots · '+Math.round(active/samples)+' active events / frame'].join('\n')
+      finish();return
+    }
+    if(tick%60===0)label.value=config+'\n'+(tick<warm?'Warm-up':'Measuring '+(tick-warm)+' / '+samples)
+    const start=performance.now()
+    simulate(m,tick)
+    gpu.reset()
+    const view=arena.draw(m,false,false,dt)
+    hud(overlay,m,false,false,arena.camera,T,view.zoom)
+    if(tick>=warm){
+      cpu.push(performance.now()-start)
+      calls+=gpu.render.calls;triangles+=gpu.render.triangles
+      for(const a of m.units)if(a.fired===m.t)shots++
+      active+=m.fx.events.length
+    }
+    tick++
+    requestAnimationFrame(frame)
+  }
+  function finish(){
+    arena.dispose();overlay.remove();button.disabled=false
+  }
+  requestAnimationFrame(frame)
+}
+button.onclick=run
+run()
+</script>
+</html>

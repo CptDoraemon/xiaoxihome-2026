@@ -60,6 +60,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
   setAntialias(antialias)
   geo.fixed(range?range.build:island)
   const stationScene=range?.station?.(T,scene,ambient,sun,reduced)
+  const culling=stationScene?.culling
   const marks=range?null:residue(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
   const sky=range?null:weather(T,scene,sun,ambient,sea.climate)
@@ -156,7 +157,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     sky?.update(camera,t,reduced?.matches)
     sea.update(camera,reduced?.matches?0:t,m.vehicles)
-    stationScene?.update(camera)
+    stationScene?.update(camera,frustum,settings?.quality,renderer.domElement.height)
     geo.cull(camera,settings?.quality)
     parts.viewerTeam=m.team
     geo.begin()
@@ -164,7 +165,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     if(!observer?.replay)marks?.update(m)
     vapor.update(m,camera,reduced?.matches)
     m.range?.draw(parts,m)
-    if(stationScene)range.draw(parts,m,camera)
+    if(stationScene)range.draw(parts,m,camera,culling)
     if(!range&&visible(scanner,9))radar(parts,reduced?.matches?0:t)
     if(!range)flightLine(parts,reduced?.matches?0:t,camera,m.vehicles)
     if(!stationScene)for(const p of m.flags){
@@ -214,7 +215,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
         continue
       }
       if(a===me||a.v)continue
-      if(stationScene&&(!visible(a,2.5)||stationScene.hidden(a)))continue
+      if(stationScene&&(!visible(a,2.5)||stationScene.hidden(a,altitude(a))))continue
       const body=!reduced?.matches&&m.fx?.bodies?.get(a)
       if(body&&dist(a,me)<185){
         ragdoll(parts,a,body,t,dist(a,me)<54)
@@ -229,7 +230,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
         parts.shade(a.x+(flat?0:.24),a.y+(flat?0:.13),foot,flat?1.31:.92,flat?2.66:1.65,1,0,yaw,
           groundPitch(a.x,a.y,yaw,2),groundPitch(a.x,a.y,yaw+Math.PI/2,1))
       }
-      drawInfantry(a,t,d<detail*.63,reduced?.matches,foot)
+      drawInfantry(a,t,stationScene?.detailed?.(a,foot)??(d<detail*.63),reduced?.matches,foot)
     }
     for(const p of m.shots){
       const yaw=Math.atan2(p.vx,p.vy)
@@ -261,6 +262,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
     }
     for(const p of m.items){
       if(m.fx&&p.kind==='flash')continue
+      if(culling&&!culling.visible(p.x,p.y,p.z,p.kind==='smoke'?p.r*2:1.5))continue
       if(m.fx&&p.kind==='smoke'){
         const fade=Math.min(1,(p.end-t)*1.9)
         for(let i=0;i<16;i++){
@@ -281,7 +283,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},range){
         }
       }else placed(parts,p,dist(me,p)<56)
     }
-    if(m.fx)battlefield(parts,m)
+    if(m.fx)battlefield(parts,m,culling)
     weapon(me,t,zoom,third,dt,pose)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)

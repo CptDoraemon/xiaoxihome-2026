@@ -142,21 +142,25 @@ function wreck(p,w,t){
   }
 }
 
-export function battlefield(p,m){
+export function battlefield(p,m,view){
   if(!m.fx)return
   const t=m.t
   for(const w of m.fx.wrecks)if(dist(m.me,w)<725)wreck(p,w,t)
-  if(m.metro)m.metro.markings(p,m)
-  let budget=44
+  const eye=view?.viewer||m.me
+  if(m.metro)m.metro.markings(p,m,view)
+  let budget=view?.economy?22:44,bursts=view?.economy?1:3
   for(let i=m.fx.events.length-1;i>=0;i--){
     const e=m.fx.events[i],age=t-e.time
     if(age<0)continue
-    const d=dist(e,m.me)
+    const d=dist(e,eye)
     if(d>(e.kind==='blast'?940:188))continue
     if(e.kind==='blast'){
-      if(!m.metro?.indoorBlast(p,e,age,d))burst(p,e,age,d<182)
+      if(view&&!view.visible(e.x,e.y,e.z,Math.max(10,e.r*2.5)))continue
+      const simple=view&&(d>32||bursts--<=0)
+      if(!m.metro?.indoorBlast(p,e,age,d,simple))burst(p,e,age,d<182&&!simple)
       continue
     }
+    if(view&&!view.visible(e.x,e.y,e.z,e.kind==='impact'?1+age*7:e.kind==='case'?2:.7))continue
     if(e.kind==='panel'){
       // A loose armour panel spins, bounces and settles into the ground.
       const drop=Math.max(0,e.z-ground(e.x,e.y)-.081)
@@ -169,8 +173,8 @@ export function battlefield(p,m){
       p.box(x,y,z,.46,1.16,.117,steel,e.yaw+u*4,spin,age<hit?half+u*6:0)
     }else if(e.kind==='impact'){
       if(m.metro){
-        if(age<.46&&d<90&&budget>0){
-          budget--;m.metro.impact(p,e,age,d<42)
+        if(age<.46&&d<90&&(budget>0||e.own)){
+          budget--;m.metro.impact(p,e,age,d<42,e.own||!view?1:d<(view.economy?9:16)?1:.4)
         }
         continue
       }

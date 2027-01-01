@@ -31,6 +31,28 @@ for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down
 assert.equal(steps.size,9)
 {
   const m=start(),q=m.metro
+  m.fx=feedback();m.t=5
+  const eye={x:X+7,y:-7,z:10.6}
+  const view={viewer:eye,focal:500,economy:false,visible:(_x,y)=>y>0}
+  const impact={x:X+7,y:5,z:10,nx:0,ny:-1,nz:0,type:'metal',time:4.95,kind:'impact'}
+  const counts={oval:0,streak:0,puff:0}
+  const parts={oval(){counts.oval++},streak(){counts.streak++},puff(){counts.puff++}}
+  const marks=m.fx.marks.remote
+  marks.push(impact,{...impact,ny:1},{...impact,y:-3},{...impact,panel:{gone:true}})
+  m.fx.events.push(impact,{...impact,y:-3})
+  battlefield(parts,m,view)
+  assert.deepEqual(counts,{oval:2,streak:10,puff:2})
+  view.economy=true;counts.streak=0
+  battlefield(parts,m,view)
+  assert.equal(counts.streak,4)
+  assert.equal(m.fx.events.length,2);assert.equal(marks.length,4)
+  view.visible=()=>false
+  counts.oval=counts.streak=counts.puff=0
+  battlefield(parts,m,view)
+  assert.deepEqual(counts,{oval:0,streak:0,puff:0})
+}
+{
+  const m=start(),q=m.metro
   m.t=9
   const bulb=q.lights.find(o=>o.y===6&&Math.abs(o.x-X)<4)
   const p=at(m.me,bulb.x-X,bulb.y)

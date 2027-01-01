@@ -1,4 +1,5 @@
-import {X,floor,rooms,roofAt,baseAt} from './metro-layout.js'
+import {X,floor,rooms,roofAt,baseAt,wallHeight} from './metro-layout.js'
+import {visibility} from './metro-visibility.js'
 import {teamStyle} from './factions.js'
 import {spec} from './metro-data.js'
 import {stationPrint,displays,service} from './metro-graphics.js'
@@ -13,6 +14,7 @@ function surfaces(p,tint){
   const ends=[...new Set([...rooms.flatMap(r=>r.slice(2)),-94,-84,-66,-56,-52,-47,-20,-19,22,42,46])].sort((a,b)=>a-b)
   for(let i=1;i<ends.length;i++){
     const a=ends[i-1],b=ends[i],y=(a+b)/2
+    p.boxGroup=Math.floor((y+202)/44)
     const row=rooms.filter(r=>r[2]<=a&&r[3]>=b).sort((u,v)=>u[0]-v[0])
     const spans=[]
     for(const [l,r] of row){
@@ -56,7 +58,7 @@ function architecture(p,o,tint){
   p.boxGroup=Math.floor((y+202)/44)
   const exterior=y< -43&&y> -145
   if(kind==='wall'){
-    const tall=exterior?27:y>47?11:y>0?17:23
+    const tall=wallHeight(y)
     box(x,y,tall/2,w,d,tall,exterior?0xa48671:0x71808a)
     const along=w>d,span=Math.max(w,d),segments=Math.ceil(span/4)
     for(let i=0;i<segments;i++){
@@ -444,11 +446,16 @@ export const signs=[
 // Static vertices follow the floor on both grades. Emergency power changes
 // two uniforms without recompiling materials or creating point lights.
 function lightPools(T,group,lights){
-  const xyz=[],uv=[],lamps=[]
+  const xyz=[],uv=[],lamps=[],bands=[]
   for(const lamp of lights){
     const {x,y}=lamp
     const start=level(x-X,y-3),end=level(x-X,y+3)
     if(Math.abs(start+end-2*level(x-X,y))>.06)continue
+    const row=Math.floor(y/12)
+    if(bands.at(-1)?.row!==row)bands.push({row,box:new T.Box3(),first:lamps.length})
+    const bounds=bands.at(-1).box
+    bounds.expandByPoint(new T.Vector3(x-3.6,start+.048,-y+3))
+    bounds.expandByPoint(new T.Vector3(x+3.6,end+.048,-y-3))
     lamps.push(lamp)
     for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
       xyz.push(x+u*3.6,(start+end+v*(end-start))*.5+.048,-y-3*v)
@@ -484,15 +491,27 @@ function lightPools(T,group,lights){
   mesh.name='Metro floor lighting'
   group.add(mesh)
   let revision
-  return {update(dark,version){
+  return {update(dark,version,frustum){
     if(version!==revision){
       revision=version
       let n=0
-      for(let i=0;i<lamps.length;i++)if(!lamps[i].gone&&!lamps[i].off)
-        for(let j=0;j<6;j++)index.array[n++]=6*i+j
+      for(let k=0;k<bands.length;k++){
+        const band=bands[k],end=bands[k+1]?.first??lamps.length
+        band.start=n
+        for(let i=band.first;i<end;i++)if(!lamps[i].gone&&!lamps[i].off)
+          for(let j=0;j<6;j++)index.array[n++]=6*i+j
+        band.end=n
+      }
       index.needsUpdate=true
-      geometry.setDrawRange(0,n)
     }
+    // Keep one draw and the same index buffer on turns. Skip the prefix
+    // and suffix of rows outside the camera volume.
+    let start,end
+    for(const band of bands)if(frustum.intersectsBox(band.box)){
+      start??=band.start;end=band.end
+    }
+    mesh.visible=start!=null&&end>start
+    if(mesh.visible)geometry.setDrawRange(start,end-start)
     material.uniforms.tint.value.setHex(dark?0xff7135:0xcceeff)
     material.uniforms.strength.value=dark?.079:.108
   },dispose(){geometry.dispose();material.dispose()}}
@@ -509,62 +528,66 @@ function station(T,scene,ambient,sun,reduced,field,lights){
   scene.fog.density=.0102
   const print=stationPrint(T,group,field,signs,typeof document!=='undefined'&&document.createElement('canvas'))
   const pools=lightPools(T,group,lights)
-  // Project the actor's silhouette onto each intervening corridor entrance.
-  // Keep partially visible soldiers, including on the side routes.
-  const gates=[-144,-113,-42,-22,22,42,113,144].map(y=>({
-    y,gaps:rooms.filter(([,,s,n])=>y>s&&y<n)
-  }))
+  const view=visibility(T,field,scene),fine=new WeakSet()
   const viewer={x:0,y:0,z:0}
-  let cx,cy,above
-  return {hidden(a){
-    if(above||Math.abs(a.y-cy)<5)return false
-    const dx=a.x-X-cx,dy=a.y-cy,margin=1.8*(1+Math.abs(dx/dy))
-    for(const gate of gates){
-      const f=(gate.y-cy)/dy
-      if(f<=0||f>=1||Math.abs(a.y-gate.y)<2)continue
-      const x=cx+dx*f
-      if(!gate.gaps.some(([l,r])=>x>=l-margin&&x<=r+margin))return true
-    }
-    return false
+  let cy,distance,forward
+  view.viewer=viewer
+  return {culling:view,hidden(a,z){
+    const r=a.down||a.dead?2.5:1.65
+    return view.blocked(a.x,a.y,z+1,r,r,1.23)
+  },detailed(a,z){
+    // Screen-space detail with hysteresis. Aiming and high-resolution
+    // displays automatically bring back the small kit and weapon parts.
+    const depth=(viewer.x-a.x)*forward[8]+(viewer.z-z-1)*forward[9]+(a.y-cy)*forward[10]
+    if(depth<distance)fine.add(a)
+    else if(depth>distance*1.15)fine.delete(a)
+    return fine.has(a)
   },flash(muzzles,time){
     bounce.intensity=0
     if(reduced?.matches)return
     let best=0
     for(const [a,tip] of muzzles){
-      const dx=tip.x-X-cx,dy=tip.y-cy,d2=dx*dx+dy*dy
-      if(d2>28*28)continue
+      const dx=tip.x-viewer.x,dy=tip.y-cy,d2=dx*dx+dy*dy
+      if(d2>28*28||time-a.fired>=.083)continue
       const k=Math.max(0,1-(time-a.fired)/.083)**2,score=k/(1+d2*.09)
       if(score<=best||field.clip(viewer,tip,viewer.z,tip.z)<1)continue
       best=score
       bounce.position.set(tip.x,tip.z,-tip.y)
       bounce.intensity=13*k
     }
-  },update(camera){
-    cx=camera.position.x-X;cy=-camera.position.z;above=camera.position.y>22
+  },update(camera,frustum,quality,height){
+    cy=-camera.position.z
     viewer.x=camera.position.x;viewer.y=cy;viewer.z=camera.position.y
+    view.update(camera,frustum)
+    forward=camera.matrixWorld.elements
+    view.focal=.5*height*camera.projectionMatrix.elements[5]
+    distance=1.8*view.focal/(quality==='High'?32:quality==='Performance'?78:54)
+    view.economy=quality==='Performance'
     const outside=camera.position.z>45&&camera.position.z<145&&Math.abs(camera.position.x-X)<26
     const dark=(field.dark||field.outageAt(viewer.x,cy))&&!outside
     print?.update(field.dark)
-    pools.update(field.dark,field.lightRevision)
+    pools.update(field.dark,field.lightRevision,frustum)
     ambient.intensity=dark?1.04:outside?1.85:2.34
     ambient.color.setHex(dark?0xffac77:outside?0xfff6e1:0xd9f4ff)
     sun.intensity=dark?.44:outside?2.45:1.1
     scene.fog.density=outside?.008:.011
   },dispose(){scene.remove(group);print?.dispose();pools.dispose()}}
 }
-function draw(p,m,camera,field,lights,reduced){
+function draw(p,m,camera,view,field,lights,reduced){
   for(const b of lights)if(Math.abs(camera.position.z+b.y)<65){
-    if(!field.dark&&!b.off&&!b.gone)p.streak(b.x,b.y,b.z,.98,3.23,.074,0xdffaff)
     if(b.off&&!field.dark){
-      p.streak(b.x,b.y,b.z-.02,.14,1.76,.054,0xff802f)
-      p.glow(b.x,b.y,level(b.x-X,b.y)+.075,.45,1.62,.09,0xff7927)
+      const z=level(b.x-X,b.y)+.075
+      if(view.visible(b.x,b.y,z,1.3))p.glow(b.x,b.y,z,.45,1.62,.09,0xff7927)
     }
+    if(!view.visible(b.x,b.y,b.z,1.86))continue
+    if(!field.dark&&!b.off&&!b.gone)p.streak(b.x,b.y,b.z,.98,3.23,.074,0xdffaff)
+    if(b.off&&!field.dark)p.streak(b.x,b.y,b.z-.02,.14,1.76,.054,0xff802f)
     if(b.gone){
       for(const s of [-1,1])p.box(b.x+.24*s,b.y+.81*s,b.z-.14,.04,.83,.044,ink,0,.39*s)
     }
   }
   for(const [u,y,z] of displays){
-    if(Math.abs(camera.position.z+y)>60)continue
+    if(Math.abs(camera.position.z+y)>60||!view.visible(X+u,y,z,2.9))continue
     const emergency=field.dark||field.outageAt(X+u,y)
     const phase=reduced?.matches?1:.5+.5*Math.cos(3*m.t+y)
     const amberPulse=0xff5022+(Math.round(86*phase)<<8)
@@ -576,6 +599,7 @@ function draw(p,m,camera,field,lights,reduced){
   for(const o of field.boxes){
     if(!o.breakable)continue
     const {x,y,z,h,d,w,kind}=o
+    if(!view.visible(x,y,z+h*.5,Math.max(w,d,h)*.9+1))continue
     if(o.gone){
       if(kind==='ad'||kind==='crate'||kind==='glass'){
         if(kind==='ad')p.box(x,y,z+.048,w,d,.095,graphite)
@@ -637,6 +661,7 @@ function draw(p,m,camera,field,lights,reduced){
     }
   }
   for(const f of m.flags){
+    if(!view.visible(f.x,f.y,f.floor+2.5,Math.max(f.width,f.length)))continue
     const base=f.floor,color=teamStyle(f.owner,m.team).paint
     const x=f.x+(f.id==='B'?3:0)
     p.tube(x,f.y,base+2.35,.098,.098,4.7,steel)
@@ -656,8 +681,10 @@ function draw(p,m,camera,field,lights,reduced){
   // Emergency strips remain visible under reduced light and never strobe.
   if(field.dark)for(let y=-188;y<=192;y+=6){
     if(Math.abs(camera.position.z+y)>58)continue
-    for(const [l,r,a,b] of rooms)if(y>a&&y<b)for(const x of [l+.31,r-.31])
-      p.glow(X+x,y,level(x,y)+.49,.21,2.6,.085,0xff6c33)
+    for(const [l,r,a,b] of rooms)if(y>a&&y<b)for(const x of [l+.31,r-.31]){
+      const z=level(x,y)+.49
+      if(view.visible(X+x,y,z,1.5))p.glow(X+x,y,z,.21,2.6,.085,0xff6c33)
+    }
   }
 }
 export function terrain(field,viewer){

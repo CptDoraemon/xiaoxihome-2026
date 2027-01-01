@@ -16,6 +16,7 @@ import * as training from './src/global/training.js'
 import * as metro from './src/global/metro.js'
 import {signs} from './src/global/metro-art.js'
 import {stationPrint} from './src/global/metro-graphics.js'
+import {visibility} from './src/global/metro-visibility.js'
 import {ground} from './src/global/elevation.js'
 import {buildings} from './src/global/terrain.js'
 import {start,step,deployments} from './src/global/simulation.js'
@@ -32,6 +33,41 @@ import {act,reticlePoint,eye} from './src/global/combat.js'
 
 if(!process.argv[2])throw Error('Pass the local path to three.module.js r160 as an .mjs file')
 const T=await import(pathToFileURL(process.argv[2]).href)
+{
+  const q=metro.start().metro,X=q.x,scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(74,16/9,.055,3900)
+  const gate=q.boxes.find(b=>b.kind==='breach')
+  const region=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1)
+  region.setMatrixAt(0,new T.Matrix4().makeTranslation(X+18,10.5,-26))
+  region.layers.enable(1)
+  scene.add(region)
+  const cull=visibility(T,q,scene)
+  function look(x,y,z,u,v,h){
+    camera.position.set(X+x,z,-y)
+    camera.lookAt(X+u,h,-v);camera.updateMatrixWorld()
+    cull.update(camera,new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)))
+  }
+  look(18,15,10.5,18,26,10.5)
+  assert(!cull.visible(X+18,26,10.5,.25)&&!region.layers.isEnabled(0))
+  assert(region.layers.isEnabled(1),'retain offscreen sun casters')
+  gate.gone=true
+  look(18,15,10.5,18,26,10.5)
+  assert(cull.visible(X+18,26,10.5,.25)&&region.layers.isEnabled(0))
+  assert(!cull.visible(X+18,9,10.5,.25))
+  look(-1,-8,10.6,-1,8,10.6)
+  assert(cull.blocked(X-1,8,10.6,1.65,1.65,1.1))
+  assert(!cull.blocked(X+3,8,10.6,1.65,1.65,1.1),'partial exposure beside kiosk')
+  assert(!cull.blocked(X-1,8,15.8,1,1,1.4),'visible above kiosk')
+  for(const side of [-1,1]){
+    look(16,73,4.5,16+5*side,73,4.5)
+    assert(!cull.visible(X+16+side*5,73,4.5,.2))
+    look(16,78,4.5,16+5*side,78,4.5)
+    assert(cull.visible(X+16+side*5,78,4.5,.2),'train door')
+  }
+  region.geometry.dispose();region.material.dispose();region.dispose()
+  console.log('Metro · gate, cover edges, shadows, overhead views and both carriage doors passed')
+}
 {
   const scale=adaptiveScale()
   let ratio

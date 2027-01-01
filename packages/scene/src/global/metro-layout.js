@@ -117,6 +117,7 @@ for(const [x,y,w] of [[10,49,6],[-10,50,6],[0,82,4],[10,-59,5],[-10,-82,4],[11,9
 export const ceilings=[[-45,45,46,200,10],[-45,45,-20,46,16],[-45,45,-43,-20,22],
   [-45,-27,-145,-43,22],[27,45,-145,-43,22],[-45,45,-200,-145,22]]
 export const roofAt=(x,y)=>ceilings.find(([l,r,s,n])=>x>=l&&x<r&&y>=s&&y<n)?.[4]
+export const wallHeight=y=>y< -43&&y> -145?27:y>47?11:y>0?17:23
 // Spatial hash shared by body collision, gunfire, bot perception and spawning.
 const cell=8
 const key=(x,y)=>Math.floor((x-X)/cell)+32*Math.floor(y/cell)
