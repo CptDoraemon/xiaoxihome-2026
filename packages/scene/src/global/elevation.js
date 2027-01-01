@@ -1,6 +1,7 @@
-import {airport,bridges,carrier,slips,clamp,coast,points,rangeEdge,rangeSite,practiceDeck} from './config.js'
+import {airport,bridges,carrier,slips,clamp,coast,points,deckHeight} from './config.js'
+import {landscapeAt} from './landscapes.js'
 
-export const deckHeight=14
+export {deckHeight}
 export const gangways=slips.map(x=>carrier.x+x+6)
 const step=4,x0=-744,y0=-548,nx=351,ny=313
 const heights=new Float32Array(nx*ny)
@@ -44,11 +45,9 @@ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)heights[j*nx+i]=relief(x0+i*step,y0+j*
 // Heights on the 4 m grid are shared by the mesh, movement and ray tests.
 // Grounded actors use z above the local floor. Projectiles use sea-level z.
 // Optional landscapes install a pure sampler for their own coordinate band.
-let stationFloor
-export function registerStationFloor(sample){stationFloor=sample}
 export function terrainHeight(x,y){
-  if(x< -5000&&stationFloor)return stationFloor(x,y)
-  if(x>5000)return rangeEdge(x,y)<=0?rangeSite.height:practiceDeck(x,y)?deckHeight:0
+  const zone=landscapeAt(x)
+  if(zone)return zone.floor(x,y)
   if(Math.abs(x-carrier.x)<carrier.halfLength&&Math.abs(y-carrier.y)<carrier.halfWidth)return deckHeight
   const run=carrier.y-y-carrier.halfWidth
   if(run>=0&&run<7.5&&x>carrier.x-100&&x<carrier.x+100){

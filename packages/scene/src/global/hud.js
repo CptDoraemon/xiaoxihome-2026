@@ -45,7 +45,7 @@ export function chart(canvas,m,team,selected,route,view){
   return map(c,m,team,selected,w,h,false,route,view)
 }
 function map(c,m,team,selected,w,h,mini,route,view){
-  if(m.metro)return m.metro.plan(c,m,team,selected,w,h,mini,view)
+  if(m.field?.plan)return m.field.plan(c,m,team,selected,w,h,mini,view)
   const a=m.me,s=mini?.32:mapScale(w,h,view?.zoom)
   const X=x=>w/2+(x-(mini?a.x:view?.x??-125))*s,Y=y=>h/2-(y-(mini?a.y:view?.y??98))*s-(mini?0:9)
   fill(c,0,0,w,h,'#0c303e')
@@ -296,7 +296,7 @@ export function threatFrame(c,w,h,level,t,reduced){
   c.restore()
 }
 function conquestPanel(c,m,x){
-  const viewer=m.team,total=m.metro?.tickets??rules.tickets,limit=m.metro?.limit??rules.time
+  const viewer=m.team,total=m.field?.tickets??rules.tickets,limit=m.field?.limit??rules.time
   fill(c,x-147,10,294,64)
   for(const team of [viewer,1-viewer]){
     const dx=team===viewer?-1:1,tint=teamColor(team,viewer),cx=x+dx*105
@@ -311,7 +311,7 @@ function conquestPanel(c,m,x){
   for(const p of m.flags){
     const cx=x+((p.hudIndex??p.i)-(m.flags.length-1)/2)*spacing
     label(c,p.id,cx,50,teamColor(p.owner,viewer),14)
-    const level=m.metro?.levelArrow(m.me,p)
+    const level=m.field?.levelArrow?.(m.me,p)
     if(level)label(c,level,cx+10,49,white,11)
     fill(c,cx-spacing*.41,63,spacing*.82,3,'#526670')
     const bar=captureBar(p.bar,viewer)
@@ -401,7 +401,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     c.restore()
   }
   if(!m.range)conquestPanel(c,m,x)
-  m.metro?.status(c,m,w,h)
+  m.field?.status?.(c,m,w,h)
   if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{
     const y=29+i*23
     fill(c,w-216,y-11,204,22)
@@ -427,22 +427,23 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     label(c,text,px-(level&&text.length>1?6:0),py,color,12)
     if(level)label(c,level,px+(text.length>1?24:10),py,white,13)
   }
-  if(!m.range)for(const p of m.metro?m.flags:[carrier,...m.flags]){
+  const markers=m.field?.markers
+  if(!m.range)for(const p of m.field?.objectives??m.flags){
     const d=dist(p,a)
-    if(d>20&&(!m.metro||d<95))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),m.metro?3.8:16,m.metro?.levelArrow(a,p))
+    if(d>20&&d<(markers?.distance??Infinity))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),markers?.height??16,m.field?.levelArrow?.(a,p))
   }
   for(const p of [m.command,m.ping])if(p?.until>t)marker(p,p.label+' '+Math.round(dist(p,a))+'m',p===m.ping?red:blue,3)
   for(const b of m.units)if(b!==a&&!b.dead&&(!b.v||b.v!==v&&b.v.seats.find(Boolean)===b)&&(b.team===a.team||b.mark>t)){
-    const range=!m.metro?400:b.down?a.role===0&&b.team===a.team?24:0:46
-    if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4,b.team===a.team&&m.metro?.levelArrow(a,b))
+    const range=b.down&&markers?.medic!=null?a.role===0&&b.team===a.team?markers.medic:0:markers?.unit??400
+    if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4,b.team===a.team&&m.field?.levelArrow?.(a,b))
   }
   for(const b of m.vehicles)if(b.hp&&!b.targetDrone&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],teamColor(vehicleTeam(b),m.team),b.z+5)
-  const p=m.flags.find(p=>m.metro?m.metro.inside(a,p):dist(a,p)<p.r)
+  const p=m.flags.find(p=>m.field?.inside?.(a,p)??dist(a,p)<p.r)
   if(p&&!v?.air&&!a.drop){
     const bar=captureBar(p.bar,m.team)
     const action=p.count[0]===p.count[1]?'CONTESTED':p.owner===m.team?'DEFEND':'CAPTURE'
     fill(c,x-101,81,202,42)
-    label(c,p.id+'  '+(m.metro?action:p.name),x,95,teamColor(p.owner,m.team))
+    label(c,p.id+'  '+(markers?.showAction?action:p.name),x,95,teamColor(p.owner,m.team))
     label(c,p.count[m.team],x-82,95,blue)
     label(c,p.count[1-m.team],x+82,95,red)
     fill(c,x-86,110,172,5,'#435963')
@@ -509,7 +510,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const warn=a.outside?'Return to combat '+Math.ceil(10-a.outside):v?.threat>t?'Missile! '+key('KeyX')+' Flares':v?.lock>t?'Lock warning':v?.landed?'Beach reached · '+key('KeyE')+' to exit':seeker?'':a.tracking&&a.lock>t?'Locking…':a.tracking?'Locked':''
   if(warn&&(!alert||a.outside)){
     fill(c,x-120,y-68,240,28)
-    label(c,m.metro&&a.outside?'Leave enemy HQ   '+Math.ceil(m.metro.grace-a.outside)+'s':warn,x,y-54,gold)
+    label(c,m.field?.boundaryWarning&&a.outside?m.field.boundaryWarning+'   '+Math.ceil(m.field.grace-a.outside)+'s':warn,x,y-54,gold)
   }
   if(!v&&!a.drop&&a.stamina<.999){
     fill(c,x-46,y+52,92,4)

@@ -1,4 +1,5 @@
 import {cabin} from './carrier-cabin.js'
+import {landscapeAt} from './landscapes.js'
 import {airport,bridges,clearOfWorks,points,road,dist,segment,bearing,coast,deck} from './config.js'
 import {altitude,ground,surface,terrainHeight} from './elevation.js'
 import {clipSpans,railSlide} from './crossings.js'
@@ -43,7 +44,7 @@ for(const o of cover){
 export const interiors=[...buildings,cabin]
 export function floorBelow(p,level=altitude(p)){
   let z=surface(p)
-  if(p.x>5000)return z
+  if(landscapeAt(p.x))return z
   for(const o of interiors){
     if(Math.abs(o.x-p.x)>o.r+2||Math.abs(o.y-p.y)>o.r+1)continue
     const h=support(o,p,level)
@@ -78,7 +79,7 @@ export function obstruction(a,b,from,to,smoke=[],drop=0,contact,range){
       }
     }
   }
-  if(range)end=range.clip(a,b,from,to,drop,contact)
+  if(range?.clip)end=range.clip(a,b,from,to,drop,contact)
   else{
     if(Math.min(from,to-drop)<9.2)end=clipSpans(a,b,from,to-from,drop,end,contact)
     for(const o of cover)test(o)

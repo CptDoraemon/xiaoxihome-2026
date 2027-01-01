@@ -6,12 +6,12 @@ main.live{background:transparent}
 .mapPicker h3{font:700 14px Consolas,monospace;letter-spacing:.18em;margin:0 0 16px;color:#a6d6d4}
 .mapGrid{display:flex;flex-wrap:wrap;gap:clamp(12px,1.4vw,22px)}
 button.mapOption{flex:1 1 28%;min-width:0;text-align:left;padding:0;background:#0b2531;border:1px solid #416472;display:flex;flex-direction:column;touch-action:pan-y}
-#range{flex-basis:100%}
+.mapGrid button.practice{flex-basis:100%}
 @media(min-width:711px),(max-height:500px) and (orientation:landscape){
- #range{flex-direction:row}
- #range .mapArt{width:25%;aspect-ratio:auto;max-height:none}
- #range .mapCopy{flex:1;padding-block:clamp(10px,2vh,18px)}
- #range .mapCopy b{top:50%;transform:translateY(-50%)}
+ .mapGrid button.practice{flex-direction:row}
+ .practice .mapArt{width:25%;aspect-ratio:auto;max-height:none}
+ .practice .mapCopy{flex:1;padding-block:clamp(10px,2vh,18px)}
+ .practice .mapCopy b{top:50%;transform:translateY(-50%)}
 }
 .mapOption:hover,.mapOption:focus-visible{background:#163844;outline-color:#f6cd66}
 .mapArt{display:block;width:100%;position:relative;overflow:hidden;aspect-ratio:1.88;max-height:29vh}

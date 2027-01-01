@@ -317,11 +317,11 @@ export function soundscape(ctx){
     }
     level=alert?.level||0
     if(m.t>=next){
-      const mix=m.metro?.roomMix(listener)
+      const mix=m.field?.roomMix?.(listener)
       const inside=mix?!!mix.early:indoors(listener.x,listener.y,listener.z)
       room.gain.setTargetAtTime(mix?.early??(inside?.81:0),ctx.currentTime,.048)
       stationTail(mix?.tail??0)
-      const w=!m.metro&&!m.range&&weatherAt(m.t)
+      const w=!m.field?.roomMix&&!m.range&&weatherAt(m.t)
       if(w&&w.rain>.008){
         if(!rain){
           rain=source('rain',true);rain.gain.value=0
@@ -343,7 +343,7 @@ export function soundscape(ctx){
       if(e.time+delay>m.t)continue
       sounds.splice(i,1)
       if(m.t-e.time-delay>=.26)continue
-      play(e,d,pan,m.metro,listener)
+      play(e,d,pan,m.field?.transmission?m.field:null,listener)
       if(e.kind==='blast'&&d<10&&m.t-ring>2.1){
         ring=m.t
         const now=ctx.currentTime

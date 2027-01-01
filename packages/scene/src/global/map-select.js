@@ -1,7 +1,8 @@
+import {maps,mapNumber} from './maps.js'
+
 // Small vector posters for the selector. No renderer, match, or map chunk
 // is needed while the player decides where to deploy.
-function poster(range){
-  const id=range?'sand':'sea'
+function poster(range,id){
   const colors=range?['#455d69','#d9905a','#ffda85']:['#136480','#62c5ce','#ffe6ab']
   const jet='<path d="M-48 4 -32 0 -30 -10 -26 -10 -16 -2 1 -3 -12 -28 -6 -28 15 -4 29 -4 44 0 29 3 15 3 -6 26 -12 26 1 3 -16 2 -27 10 -30 10 -31 3Z"/>'
   return `<svg aria-hidden="true" viewBox="0 0 620 330" preserveAspectRatio="xMidYMid slice">
@@ -46,10 +47,10 @@ function poster(range){
     <path fill="url(#${id}grid)" d="M0 0H620V330H0z"/>
   </svg>`
 }
-function underground(){
+function underground(id){
   return `<svg viewBox="0 0 620 330" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-    <defs><linearGradient id="tunnel" x2="0" y2="1"><stop stop-color="#060f21"/><stop offset=".53" stop-color="#527e88"/><stop offset="1" stop-color="#142337"/></linearGradient></defs>
-    <path fill="url(#tunnel)" d="M0 0h620v330H0z"/>
+    <defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#060f21"/><stop offset=".53" stop-color="#527e88"/><stop offset="1" stop-color="#142337"/></linearGradient></defs>
+    <path fill="url(#${id})" d="M0 0h620v330H0z"/>
     <path fill="#1d374a" d="M0 0H620L383 121H267Z"/><path fill="#091828" d="M0 277L329 164l291 80v86H0"/>
     <path fill="#49707c" d="M70 330L312 164h46l212 166Z"/>
     <path fill="none" stroke="#ffd07c" stroke-width="5" d="M114 330L313 167M518 330L355 167"/>
@@ -66,16 +67,14 @@ function underground(){
   </svg>`
 }
 export function mapSelect(){
-  const cards=[['wake','Wake Island','Conquest','32 vs 32','Capture six flags by land, sea and air.'],
-    ['metro','Operation Metro','Conquest','32 vs 32','Fight on foot through three levels of a transit hub.'],
-    ['range','Training Range','Free practice','Solo','Try every vehicle and shoot at marked targets.']]
   return `<section id="maps" aria-label="Select map">
     <header><h2>GLOBAL ACTION</h2><button id="mapDesktop">Desktop</button></header>
-    <div class="mapPicker"><h3>SELECT MAP</h3><div class="mapGrid">${cards.map(([id,name,mode,players,detail],i)=>`
-      <button class="mapOption" id="${id}" aria-label="${name}">
-        <span class="mapArt">${id==='metro'?underground():poster(id==='range')}<small>0${i+1}　/　${players.toUpperCase()}</small></span>
+    <div class="mapPicker"><h3>SELECT MAP</h3><div class="mapGrid">${maps.map(map=>{
+      const {id,name,mode,players,detail,art,practice}=map
+      return `<button class="mapOption${practice?' practice':''}" id="${id}" aria-label="${name}">
+        <span class="mapArt">${art==='tunnel'?underground('art-'+id):poster(art==='sand','art-'+id)}<small>${mapNumber(map)}　/　${players.toUpperCase()}</small></span>
         <span class="mapCopy"><small>${mode.toUpperCase()}</small><strong>${name}</strong><span>${detail}</span><b aria-hidden="true">→</b></span>
-      </button>`).join('')}</div></div>
+      </button>`}).join('')}</div></div>
     <footer><span id="mapStatus" role="status">Select a map to begin.</span><span>ESC　/　DESKTOP</span></footer>
   </section>`
 }

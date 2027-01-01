@@ -37,10 +37,10 @@ function blast(m,p,contact=p){
   if(kind==='smoke'){m.items.push({...p,h:9,r:7,end:m.t+12});return}
   const [damage,lethal,r]=blasts[kind]||[0,0,4]
   m.range?.explosion(m,contact,r)
-  if(m.metro&&damage)m.metro.blast(p,r)
+  if(damage)m.field?.blast?.(p,r)
   for(const b of m.units)if(b.hp&&!b.v){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
-    if(d<r&&damage&&(!m.metro||m.metro.clip(p,b,p.z+.15,eye(b))===1))hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
+    if(d<r&&damage&&(!m.field?.shieldBlast||m.field.clip(p,b,p.z+.15,eye(b))===1))hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
   }
   for(const v of m.vehicles)if(v.hp&&Math.hypot(dist(p,v),p.z-altitude(v))<Math.max(4,r*.65))armor(m,v,a,kind)
   m.items.push({kind:'flash',x:p.x,y:p.y,z:p.z,r,end:m.t+.32})
@@ -63,7 +63,7 @@ export function reticlePoint(m,a){
 function resolveBullet(m,a,name,yaw,pitch,predict=false){
   const path=gunPath(a,name,yaw,pitch)
   const hit=aim(m,a,false,path.distance,path,a.human&&name==='Gatling')
-  if(hit||predict||m.traces||m.metro)return lineOfFire(m,path,hit)
+  if(hit||predict||m.traces||m.field?.traceAll)return lineOfFire(m,path,hit)
 }
 // Spotting, knife reach and missile seekers use line of sight. Only gunfire
 // samples target heights along the arc, with one final test for cover.
@@ -240,7 +240,7 @@ export function act(m,a,input,dt){
   }
   if(!line)return
   traceShot(m,a,line)
-  if(m.metro&&line.contact.o?.breakable)m.metro.hit(line.contact.o)
+  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o)
   const hit=line.hit
   if(!hit)return
   const {b,d,z:h}=hit
@@ -278,8 +278,8 @@ export function effects(m,dt){
     p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*(p.vz-.5*dt*p.g);p.vz-=dt*p.g
     // Thrown grenades keep their fuse. Drop at a wall or rest on the
     // first horizontal surface, including a roof or a window sill.
-    if(p.thrown&&m.metro){
-      const u=m.metro.clip(old,p,old.z,p.z)
+    if(p.thrown&&m.field?.clipThrows){
+      const u=m.field.clip(old,p,old.z,p.z)
       if(u<1){
         p.x=old.x+(p.x-old.x)*u*.96;p.y=old.y+(p.y-old.y)*u*.96;p.z=old.z+(p.z-old.z)*u*.96
         p.vx=p.vy=0;p.vz=Math.min(p.vz,0)
@@ -327,8 +327,8 @@ export function effects(m,dt){
           w.reserve+=w.max;if(a!==b)a.score+=20;break
         }
         if(m.t>=p.extra)for(const w of b.ammo.slice(2,5))if(w&&w.left<w.max){
-          if(m.metro&&w===b.ammo[3]){
-            if(!m.metro.canRefill(b))continue
+          if(m.field?.canRefill&&w===b.ammo[3]){
+            if(!m.field.canRefill(b))continue
             b.lastGrenade=m.t
           }
           w.left++;break

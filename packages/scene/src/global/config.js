@@ -1,3 +1,5 @@
+import {landscapeAt,registerLandscape} from './landscapes.js'
+
 export const rules={hz:60,tickets:500,time:1800,grace:180,down:15,respawn:10,deploy:15,result:20,
   capture:[0,20,14,10,8],bleed:[[0,0,0,0,10,20,40],[0,0,0,0,0,5,10]],
   difficulty:[[.9,1.4,.12,120],[.5,.9,.22,180],[.25,.5,.35,250]]}
@@ -11,6 +13,11 @@ export const practiceDeck=(x,y)=>Math.abs(x-rangeCarrier.x)<33&&Math.abs(y-range
 export function rangeEdge(x,y){
   return Math.max(Math.abs(x-rangeSite.x)-rangeSite.w,Math.abs(y-rangeSite.y)-rangeSite.l)
 }
+export const deckHeight=14
+registerLandscape(rangeSite.x,{
+  floor:(x,y)=>rangeEdge(x,y)<=0?rangeSite.height:practiceDeck(x,y)?deckHeight:0,
+  coast:(x,y)=>Math.max(0,78+rangeEdge(x,y)),deck:practiceDeck
+})
 export const defenderBase='D'
 export const points=[
   [120,600,25,'Village'],[265,200,30,'North Base'],[100,-335,40,'Harbor'],
@@ -68,7 +75,8 @@ function blend(a,b,k){
   return Math.min(a,b)-h*h/(4*k)
 }
 export function coast(p){
-  if(p.x>5000)return Math.max(0,78+rangeEdge(p.x,p.y))
+  const zone=landscapeAt(p.x)
+  if(zone?.coast)return zone.coast(p.x,p.y)
   let d=roadDistance(p)
   const {x,y}=p
   if(d>40&&d<145){
@@ -93,7 +101,7 @@ export function clearOfWorks(x,y,pad=0){
   if(Math.abs(x-100)<144+pad&&Math.abs(y+312)<76+pad)return false
   return !bridges.some(b=>Math.abs(b.along(x,y))<b.half+15+pad&&Math.abs(b.side(x,y))<97+pad)
 }
-export const deck=p=>p.x>5000?practiceDeck(p.x,p.y):Math.abs(p.x-carrier.x)<carrier.halfLength&&Math.abs(p.y-carrier.y)<carrier.halfWidth
+export const deck=p=>landscapeAt(p.x)?.deck?.(p.x,p.y)??(Math.abs(p.x-carrier.x)<carrier.halfLength&&Math.abs(p.y-carrier.y)<carrier.halfWidth)
 export const classes=['Assault','Engineer','Support','Recon']
 // Player sidearms are tap-fired. The weapon table keeps the Bot cadence.
 export const pistolCycle=1/15

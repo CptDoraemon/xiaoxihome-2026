@@ -146,7 +146,7 @@ export function perceive(m,a){
     // Cover the first convoy against enemy aircraft before hunting surface targets.
     if((a.v?.type==='aa'||a.team&&a.v?.type==='jet'&&m.t<35)&&!b.v?.air)continue
     const value=d*(b.v&&(a.role===1||a.v?.type==='gunship')?.45:1)
-    if(value>=score||m.metro&&d>86||blocked(a,b,m.items,undefined,undefined,m.metro))continue
+    if(value>=score||d>(m.field?.vision??Infinity)||blocked(a,b,m.items,undefined,undefined,m.field))continue
     target=b;score=value
   }
   if(target!==a.target){
@@ -350,7 +350,7 @@ export function engage(m,a,b,input){
     if(input.f){
       const heading=a.yaw-bearing(a,b)
       input.f=Math.cos(heading);input.r=Math.sin(heading)
-      if(!m.metro&&!a.team&&d<85&&a.role===2){
+      if(m.field?.suppressProne!==false&&!a.team&&d<85&&a.role===2){
         input.f=input.r=0;a.prone=true
       }
     }

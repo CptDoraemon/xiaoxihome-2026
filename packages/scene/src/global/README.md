@@ -1,5 +1,13 @@
 # Global Action
 
+## Shared engine ownership
+
+All reusable Global Action behavior belongs in the shared engine, even when the first use is on a single map. Move common logic into the engine before extending it to another map. Keep map data, scenery, tuning and unique events in the map modules. Register lazy entries in `maps.js` and expose capabilities on the match's `field`.
+
+See [the map integration guide](../../../../plans/global-action.md) for the contracts and seeded comparison command. Run `node packages/scene/check-engine.mjs` from the repository root to exercise the catalog, deployment and a small synthetic field.
+
+## Local review
+
 Launch 全球行动 on the Wuhan internet cafe desktop. The standalone development page is
 `/packages/scene/global-review.html`. Add `?metrics` to check module requests, frame rate,
 the 95th percentile of the most recent 300 animation frame intervals, and the
@@ -80,7 +88,7 @@ model when empty. The Wake test runner retains its historical JSON keys.
 
 Pick Wake Island for combined arms, Operation Metro for infantry Conquest or
 Training Range for solo practice. The picker has no countdown. Escape → Maps
-releases the current world. Metro and the range each load on selection.
+releases the current world. All three simulation entries load on selection.
 
 ### Operation Metro
 

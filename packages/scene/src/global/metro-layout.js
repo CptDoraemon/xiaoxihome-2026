@@ -1,6 +1,6 @@
 import {spec} from './metro-data.js'
 import {clamp} from './config.js'
-import {registerStationFloor} from './elevation.js'
+import {registerLandscape} from './landscapes.js'
 
 export const X=spec.origin
 export const point=([x,y])=>({x:X+x,y})
@@ -12,7 +12,7 @@ export function floor(x,y){
   if(y>0)return 9-6*ease(y-22,l< -15?24:20)
   return 9+6*ease(-y-(Math.abs(l)<6?20:19),Math.abs(l)<6?27:33)
 }
-registerStationFloor(floor)
+registerLandscape(X,{floor})
 // The collision ramp is smooth. Anchor visual decals to the horizontal
 // tread above the hit instead of cutting through its leading edge.
 export const treadCount=40,treadRise=3/treadCount+.012

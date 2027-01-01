@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import {maps} from './src/global/maps.js'
 import {readFileSync,readdirSync} from 'node:fs'
-import {match,spawn,control,available,hurt,revive,kill,leave} from './src/global/rules.js'
+import {islandMatch as match,control} from './src/global/simulation.js'
+import {spawn,available,hurt,revive,kill,leave} from './src/global/rules.js'
 import {advanceSkip,skipDuration,skipFrame,casualtyPose} from './src/global/casualty.js'
 import {carrier,classes,kit,points,rules,dist} from './src/global/config.js'
 import {start as battle,embark,step,deployments} from './src/global/simulation.js'
@@ -1150,27 +1152,30 @@ if(process.argv.includes('--built')){
   assert.equal(games.length,1)
   const game=games[0]
   assert.match(game.name,/^game-/)
-  const ranges=scripts.filter(b=>b.name.startsWith('training-'))
-  assert.equal(ranges.length,1)
-  const range=ranges[0]
+  const dynamic=(owner,b)=>['"',"'","`"].some(q=>owner.code.includes('import('+q+'./'+b.name+q+')'))
+  const entries=scripts.filter(b=>dynamic(game,b))
+  assert.equal(entries.length,maps.length,'each registered map needs a separate lazy entry')
+  const html=readFileSync(new URL('../index.html',assets),'utf8')
+  for(const entry of entries){
+    assert.deepEqual(scripts.filter(b=>b.code.includes(entry.name)).map(b=>b.name),[game.name])
+    assert.ok(!html.includes(entry.name))
+    console.log('Only the map picker dynamically loads',entry.name)
+  }
+  for(const prefix of ['simulation-','metro-','training-'])
+    assert(entries.some(b=>b.name.startsWith(prefix)))
+  const range=entries.find(b=>b.name.startsWith('training-'))
   assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
-  // The optional range imports shared combat functions back from the
-  // game chunk. No other scene or page may request either module.
-  const metros=scripts.filter(b=>b.name.startsWith('metro-'))
-  assert.equal(metros.length,1)
-  const metro=metros[0]
-  assert.deepEqual(scripts.filter(b=>b.code.includes(metro.name)).map(b=>b.name),[game.name])
-  assert.ok(['"',"'","`"].some(q=>game.code.includes('import('+q+'./'+metro.name+q+')')))
-  assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(metro.name))
-  console.log('Only the map picker dynamically loads',metro.name)
-  const hosts=scripts.filter(b=>b!==range&&b!==metro&&b.code.includes(game.name))
+  // Map entries and their Bot chunk import engine routines from the game.
+  const shared=scripts.filter(b=>b.name.startsWith('bots-'))
+  for(const chunk of shared){
+    assert(!html.includes(chunk.name))
+    assert(entries.filter(e=>e.code.includes(chunk.name)).length>=2)
+    assert(!scripts.some(s=>!entries.includes(s)&&s!==game&&s.code.includes(chunk.name)))
+  }
+  const hosts=scripts.filter(b=>!entries.includes(b)&&!shared.includes(b)&&b.code.includes(game.name))
   assert.equal(hosts.length,1)
   assert.match(hosts[0].name,/^wuhan-/)
-  assert.ok(['"',"'","`"].some(q=>hosts[0].code.includes('import('+q+'./'+game.name+q+')')))
-  assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(game.name))
-  assert.deepEqual(scripts.filter(b=>b.code.includes(range.name)).map(b=>b.name),[game.name])
-  assert.ok(['"',"'","`"].some(q=>game.code.includes('import('+q+'./'+range.name+q+')')))
-  assert.ok(!readFileSync(new URL('../index.html',assets),'utf8').includes(range.name))
-  console.log('Only the map picker dynamically loads',range.name)
+  assert.ok(dynamic(hosts[0],game))
+  assert.ok(!html.includes(game.name))
   console.log('Only the Wuhan launcher imports',game.name,'dynamically')
 }

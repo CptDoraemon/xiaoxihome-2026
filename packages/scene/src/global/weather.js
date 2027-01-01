@@ -1,4 +1,5 @@
 import {clamp} from './config.js'
+import {landscapeAt} from './landscapes.js'
 import {interiors} from './terrain.js'
 
 // A ten-minute cycle driven by match time. No wall clock or match RNG.
@@ -17,7 +18,7 @@ export function weatherAt(t,reduced=false){
   return {cloud,rain,dusk,flash,age}
 }
 export function indoors(x,y,z){
-  if(x>5000)return false
+  if(landscapeAt(x))return false
   return interiors.some(o=>Math.abs(x-o.x)<o.shell.w&&Math.abs(y-o.y)<o.shell.l&&z<o.top&&z>=o.shell.base-.35)
 }
 

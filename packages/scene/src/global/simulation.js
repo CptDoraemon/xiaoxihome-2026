@@ -1,11 +1,10 @@
-import {carrier,dist,nearest,rules} from './config.js'
-import {match,spawn,available,kill,control} from './rules.js'
-import {pads,drive,board,canBoard} from './vehicles.js'
-import {walk} from './terrain.js'
-import {act,effects} from './combat.js'
+import {carrier,defenderBase,points,rules,dist,nearest} from './config.js'
+import {conquest} from './conquest.js'
+import {match,spawn,available} from './rules.js'
+import {pads,board,canBoard} from './vehicles.js'
+import {roundStep} from './round.js'
 import {opening,assign,think} from './bots.js'
 import {coordinate} from './airfield.js'
-import {descend} from './flight.js'
 
 // Each deployment references an actual pad. Never clone a full vehicle.
 const deploymentsForAir=id=>({id,label:'Pilot · '+({jet:'Fighter',gunship:'Attack helicopter',lift:'Transport helicopter'})[id],type:id,seat:0})
@@ -28,8 +27,47 @@ export const deployments=[
     {id:'gunner',label:'Gunner · Tank → C Harbor',type:'tank',route:'C',seat:1}
   ]
 ]
+export function create({team,role,aa,level,base,ride,random}){
+  return start(team,role,aa,level,base,random,ride)
+}
+function formation(m,a,p){
+  // Spread the whole garrison around the barracks, clear of the motor pool.
+  const garrison=p.id===defenderBase&&a.team&&m.t===0
+  const theta=garrison?-.55-Math.PI*(a.i%16)/16:a.i*Math.PI/2+Math.PI/4
+  const radius=garrison?18+8*(a.i>>4):12
+  return {x:p.x+Math.sin(theta)*radius,y:p.y+Math.cos(theta)*radius,
+    yaw:garrison?-1.33:a.team?Math.PI:p===carrier?2.33:0}
+}
+
+const islandRules={
+  capture:rules.capture,
+  changed(m,p){
+    for(const v of m.vehicles)if(v.base===p&&!v.hp){v.ready=m.t+30;v.blocked=false}
+  },
+  loss:(m,i,count)=>!i&&m.t<rules.grace?0:rules.bleed[1-i][count],
+  winner(m,n){
+    if(m.tickets[0]<=0)return 1
+    if(m.tickets[1]<=0||(!n[1]&&!m.units.some(a=>a.team&&(a.hp||a.down))))return 0
+    if(m.t>=rules.time)return Number(m.tickets[1]>=m.tickets[0])
+  }
+}
+export function control(m,dt){
+  conquest(m,dt,islandRules)
+}
+
+const sites=points.map(p=>({...p,owner:p.id===defenderBase?1:null}))
+export function islandMatch(team,role,aa,level,random){
+  const m=match(team,role,aa,level,random,{sites})
+  m.field={
+    spawnPose:(a,p)=>formation(m,a,p),objectives:[carrier,...m.flags],
+    spawnSites:()=>[carrier],teamLabel:i=>i?'Defend':'Attack',
+    view:{x:0,y:0,halfWidth:1200,halfLength:1200,homeX:-125,homeY:98},
+    brief:team=>team?(m.flags[3].owner===1?'Hold D Airfield. Secure the bridges.':'Retake D to launch aircraft.'):'Land on the island. Capture the flags.'
+  }
+  return m
+}
 export function start(team,role,aa,level,base,random,choice='foot'){
-  const m=match(team,role,aa,level,random)
+  const m=islandMatch(team,role,aa,level,random)
   m.takeoffs=[0,0];m.strategy=5
   const starts=[available(m,0),available(m,1)]
   for(const a of m.units){
@@ -74,38 +112,22 @@ function redeploy(m,a){
   spawn(m,a,site)
   if(ride)board(a,ride)
 }
-export function step(m,dt,keys={}){
-  if(m.winner!=null)return
-  m.t+=dt
-  if(m.command){
-    const order=m.command
-    if(order.until<=m.t||order.helper&&(!order.helper.hp||m.me.dead))m.command=null
-    else if(order.helper||order.code==='rally'){order.x=m.me.x;order.y=m.me.y}
-  }
-  const changed=coordinate(m)
-  if(m.t>=m.strategy){assign(m);m.strategy=m.t+5}
-  else if(changed)assign(m,true)
-  m.attackers=0
-  for(const a of m.units)if(a.hp&&a.target===m.me)m.attackers++
-  for(const a of m.units){
-    if(a.down&&a.down<=m.t)kill(m,a,a.killer)
-    if(a.dead&&!a.human&&m.t>=a.dead)redeploy(m,a)
-    if(a.drop&&!a.hp)descend(a,{},dt)
-    if(!a.hp)continue
-    if(a.human)a.input=keys
-    else if(a.think<=m.t){
-      const d=dist(a,m.me)
-      a.think=m.t+(d<150?.1:d<400?.2:.5)-.0001
-      a.input=think(m,a)
-    }
+const policy={
+  prepare(m){
+    const changed=coordinate(m)
+    if(m.t>=m.strategy){assign(m);m.strategy=m.t+5}
+    else if(changed)assign(m,true)
+  },
+  respawn:redeploy,think,control,grace:10,
+  nextThink(m,a){
+    const d=dist(a,m.me)
+    return m.t+(d<150?.1:d<400?.2:.5)-.0001
+  },
+  outside(a){
     const limit=a.v?.air||a.drop?2000:1200
-    const outside=Math.abs(a.x)>limit||Math.abs(a.y)>limit||a.team&&dist(a,carrier)<350
-    a.outside=outside?a.outside+dt:0
-    if(a.outside>=10){kill(m,a);continue}
-    if(a.drop){descend(a,a.input,dt);continue}
-    if(!a.v)walk(a,a.input,dt)
-    act(m,a,a.input,dt)
+    return Math.abs(a.x)>limit||Math.abs(a.y)>limit||a.team&&dist(a,carrier)<350
   }
-  for(const v of m.vehicles)drive(m,v,v.seats[0]?.input,dt)
-  effects(m,dt);control(m,dt)
+}
+export function step(m,dt,keys={}){
+  roundStep(m,dt,keys,policy)
 }

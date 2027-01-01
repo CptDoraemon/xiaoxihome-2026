@@ -150,7 +150,7 @@ export function feedback(){
   }
   function advance(m){
     const t=m.t
-    update(t,m.metro)
+    update(t,m.field?.slide?m.field:null)
     for(const v of m.vehicles||[]){
       const before=condition.get(v)??100
       if(before===v.hp)continue

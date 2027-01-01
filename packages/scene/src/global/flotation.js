@@ -1,10 +1,11 @@
 import {clamp,coast} from './config.js'
 import {steer} from './jeep.js'
+import {landscapeAt} from './landscapes.js'
 
 // Same two wave components and shallow-water falloff as the Wake mesh.
 // The range has a flat water plane. Coordinates are east, north, up.
 export function swell(x,y,t){
-  if(x>5000)return 0
+  if(landscapeAt(x))return 0
   const u=clamp((coast({x,y})-82)/17,0,1)
   return u*u*(3-2*u)*(.118*Math.sin(.32*x+.71*y+1.64*t)+.064*Math.sin(-.69*x+.48*y+1.27*t))
 }

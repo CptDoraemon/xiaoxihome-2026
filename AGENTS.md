@@ -7,6 +7,10 @@ Rebuild of Xiaoxi Yu's portfolio, live at https://xiaoxihome.com. It's a one-pag
 - **SEO-first.** All content is rendered into static HTML at build time. Never render content on the client from JSON. JS only adds enhancements, and the page must read correctly with JS disabled.
 - **Content lives in data, not markup.** Edit `src/data/*.json` to change copy, links or experience entries. Change templates only when the structure changes.
 
+## Global Action · shared engine
+- Put every reusable gameplay, simulation, rendering and UI feature in the shared engine under `packages/scene/src/global/`. When adding a map, first generalize reusable code from existing maps. Avoid copying a gameplay loop, branching on a map ID in the engine, or importing an optional map into a shared module.
+- Maps supply data, assets, spawn sites, tuning and genuinely unique events or policies through the interfaces in [the map guide](plans/global-action.md). Register maps in the catalog. Keep the game and optional maps lazy. Preserve other maps' rules and verify the shared change on both Conquest and training.
+
 ## Commands
 - `npm run dev`: Vite dev server. It re-renders the HTML on every request and fully reloads on data or template edits.
 - `npm run build`: production build into `docs/` (regenerates `packages/multiplayer/handoff/` first).

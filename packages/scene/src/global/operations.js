@@ -13,7 +13,7 @@ export function summary(m){
   ].filter(([ok])=>ok).map(([,name])=>name)
   const stats=[['Longest kill',a.kills?Math.round(r.longest)+' m':'—'],['Kill streak',r.streak],['Assists',r.assists],
     ['Infantry damage',Math.round(r.damage)],['Rounds fired',r.rounds],['Gun accuracy',r.rounds?Math.round(r.hits*100/r.rounds)+'%':'—'],
-    ['Captures',r.captures],['Revives',r.revives],m.metro?['B longest hold',Math.round(m.metro.stats.longest)+' s']:['Vehicles destroyed',r.destroyed]]
+    ['Captures',r.captures],['Revives',r.revives],m.field?.reportStat?.()??['Vehicles destroyed',r.destroyed]]
   return '<small>AFTER ACTION REPORT</small><div class="stats">'+stats.map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('')+
     '</div><div class="awards">'+(awards.length?awards.map(n=>'<span>★ '+n+'</span>').join(''):'No medals earned')+'</div>'
 }
@@ -55,28 +55,32 @@ export function issue(m,code,p){
   return {move:'Copy. Moving out.',hold:'Copy. Holding position.',rally:'Regrouping on you.'}[code]
 }
 
+const bounds=m=>m.field?.view??{x:0,y:0,halfWidth:1200,halfLength:1200,homeX:-125,homeY:98}
+export function constrain(m,p){
+  const {x,y,halfWidth:w,halfLength:h}=bounds(m)
+  p.x=clamp(p.x,x-w,x+w);p.y=clamp(p.y,y-h,y+h)
+  return p
+}
+
 export function commandPost($,on,prefs,close){
   const canvas=$('#tacMap'),panel=$('#tactics'),status=$('#radioLine')
   let view,drag,m,utterance
   function open(match,center){
     m=match
     if(prefs.radio==='Local voice')window.speechSynthesis?.getVoices()
-    view={x:center?m.me.x:-125,y:center?m.me.y:98,zoom:center?3:1,pin:{x:m.me.x,y:m.me.y}}
-    if(m.metro){
-      view.scale=m.metro.scale
-      if(!center){view.x=m.metro.x;view.y=0}
-    }
+    const {x,y,homeX=x,homeY=y,scale}=bounds(m)
+    view={x:center?m.me.x:homeX,y:center?m.me.y:homeY,scale,zoom:center?3:1,pin:{x:m.me.x,y:m.me.y}}
     panel.hidden=false
     draw()
   }
   function hide(){panel.hidden=status.hidden=true;drag=m=null}
   function draw(){
     if(!m||panel.hidden)return
-    const cx=m.metro?.x??0,w=m.metro?45:1200,h=m.metro?200:1200
-    view.x=clamp(view.x,cx-w,cx+w);view.y=clamp(view.y,-h,h)
+    const {x:cx,y:cy}=bounds(m)
+    constrain(m,view)
     chart(canvas,m,m.team,null,null,view)
     $('#scale').textContent=view.zoom.toFixed(1)+'×'
-    $('#coords').textContent='E '+Math.round(view.pin.x-cx)+'   N '+Math.round(view.pin.y)+'   /   '+Math.round(dist(m.me,view.pin))+' m'
+    $('#coords').textContent='E '+Math.round(view.pin.x-cx)+'   N '+Math.round(view.pin.y-cy)+'   /   '+Math.round(dist(m.me,view.pin))+' m'
   }
   function zoom(k,x=canvas.clientWidth/2,y=canvas.clientHeight/2){
     magnify(view,canvas.clientWidth,canvas.clientHeight,x,y,k);draw()
@@ -102,8 +106,7 @@ export function commandPost($,on,prefs,close){
     if(e.pointerId!==drag?.id)return
     if(!drag.moved){
       const p=locate(view,canvas.clientWidth,canvas.clientHeight,e.offsetX,e.offsetY)
-      const cx=m.metro?.x??0,w=m.metro?45:1200,h=m.metro?200:1200
-      view.pin={x:clamp(p.x,cx-w,cx+w),y:clamp(p.y,-h,h)}
+      view.pin=constrain(m,p)
     }
     drag=null;draw()
   })

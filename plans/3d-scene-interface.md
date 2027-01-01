@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · The game remains lazy under Wuhan. Selecting a map dynamically imports its simulation entry. The shared catalog, field queries, deployment, Conquest and round updates are internal. See [the map integration guide](global-action.md). No change to the homepage, scene handle or multiplayer API.
+
 Global Action · Shared rescue status and progress run inside the lazy game. Maps can provide collision, floor and Bot rescue checks through `m.field`. Metro geometry separates overlapping finishes and tread decals. Route controls are development-only. No new page requests, host API or multiplayer changes.
 
 Global Action · Conquest maps appear first in the picker. Training Range is the last button and has its own full row. Map imports and the launcher API are unchanged.

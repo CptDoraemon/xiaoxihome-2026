@@ -1,0 +1,14 @@
+// This catalog is loaded with the game. Keep map code behind load().
+export const maps=[
+  {id:'wake',name:'Wake Island',mode:'Conquest',players:'32 vs 32',region:'Pacific',
+    vehicles:true,art:'sea',detail:'Capture six flags by land, sea and air.',
+    load:()=>import('./simulation.js')},
+  {id:'metro',name:'Operation Metro',mode:'Conquest',players:'32 vs 32',region:'Transit',
+    vehicles:false,art:'tunnel',detail:'Fight on foot through three levels of a transit hub.',
+    load:()=>import('./metro.js')},
+  {id:'range',name:'Training Range',mode:'Free practice',players:'Solo',practice:true,
+    vehicles:true,art:'sand',detail:'Try every vehicle and shoot at marked targets.',
+    load:()=>import('./training.js')}
+].sort((a,b)=>Number(!!a.practice)-Number(!!b.practice))
+
+export const mapNumber=map=>String(maps.indexOf(map)+1).padStart(2,'0')

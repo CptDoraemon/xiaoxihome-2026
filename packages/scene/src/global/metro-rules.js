@@ -1,7 +1,6 @@
-import {clamp} from './config.js'
-import {blocked} from './terrain.js'
+import {conquest} from './conquest.js'
+import {spawnPads} from './deployment.js'
 import {spawn,kill} from './rules.js'
-import {eye} from './ballistics.js'
 import {spec} from './metro-data.js'
 import {layout,inside,baseAt,X,axis,floor,point,validate} from './metro-layout.js'
 
@@ -23,7 +22,7 @@ export function configure(m,size=32){
   for(const base of bases)for(const [i,p] of base.pads.entries()){
     if(!field.clear(p.x,p.y)||baseAt(p)!==base.team)throw Error('Metro map · invalid '+base.name+'.pads.'+i)
   }
-  const mates=m.units.map(unit=>({unit,id:'◆',name:unit.name}))
+  const {safe,choose,available,mates}=spawnPads(m,field,{bases,floor,near:spec.near,sight:spec.sight,teammates:true})
   const stats={longest:0,sweep:0,deaths:0,hall:0,respawns:0,early:0,crossings:0,bypass:0}
   const log=[]
   const event=(type,data)=>log.push({type,t:m.t,...data})
@@ -37,43 +36,6 @@ export function configure(m,size=32){
     if(inHall)stats.hall++
     if(early)stats.early++
     event('PlayerDied',{name:a.name,by:k?.name,team:a.team,x:a.x-X,y:a.y,inHall,early})
-  }
-  function safe(p,side){
-    if(!field.clear(p.x,p.y,.55))return false
-    const z=floor(p.x,p.y)+1.5
-    for(const b of m.units)if(b.hp&&b.team!==side){
-      const d=Math.hypot(b.x-p.x,b.y-p.y)
-      if(d<spec.near||d<spec.sight&&!blocked(p,b,[],z,eye(b),field))return false
-    }
-    return true
-  }
-  function choose(site,side,index){
-    if(!site)return null
-    if(site.hq)return site===bases[side]?site.pads[index%32]:null
-    if(site.unit){
-      const a=site.unit
-      if(!a.hp||a.team!==side||a.outside)return null
-      for(let j=0;j<8;j++){
-        const theta=a.yaw+Math.PI+j*Math.PI/4
-        const p={x:a.x+Math.sin(theta)*2.2,y:a.y+Math.cos(theta)*2.2}
-        if(Math.abs(floor(p.x,p.y)-floor(a.x,a.y))<.9&&safe(p,side)&&field.clip(a,p,eye(a),floor(p.x,p.y)+1.5)===1)return p
-      }
-      return null
-    }
-    if(site.owner!==side||site.count[1-side])return null
-    for(let j=0;j<site.pads.length;j++){
-      const p=site.pads[(j+index)%site.pads.length]
-      if(safe(p,side))return p
-    }
-    return null
-  }
-  function available(side){
-    const options=[bases[side]]
-    for(const p of m.flags)if(choose(p,side,0))options.push(p)
-    if(m.me.dead)for(const p of mates)if(p.unit!==m.me&&p.unit.team===side&&p.unit.hp&&choose(p,side,0)){
-      p.x=p.unit.x;p.y=p.unit.y;options.push(p)
-    }
-    return options
   }
   function deploy(a,site){
     const p=choose(site,a.team,a.i+a.deaths*3)
@@ -154,32 +116,14 @@ export function configure(m,size=32){
   }
   function control(dt){
     if(m.t>=4&&m.t-dt<4&&lastNotice<0)station('For your safety, stay clear of the tracks.')
-    const n=[0,0]
-    for(const p of m.flags){
-      const c=p.count
-      c[0]=c[1]=0
-      for(const a of m.units)if(a.hp&&!a.down&&inside(a,p))c[a.team]++
-      const net=clamp(c[1]-c[0],-spec.cap,spec.cap)
-      if(net)p.bar=clamp(p.bar+net*dt/spec.capture,-1,1)
-      else if(!c[0]){
-        const goal=p.owner==null?0:p.owner*2-1
-        p.bar+=clamp(goal-p.bar,-dt/spec.capture,dt/spec.capture)
-      }
-      const old=p.owner
-      if(Math.abs(p.bar)<1e-8)p.bar=0
-      if(Math.abs(p.bar)>=1-1e-8){p.bar=Math.sign(p.bar);p.owner=Number(p.bar>0)}
-      else if(old!=null&&p.bar*(old*2-1)<=0)p.owner=null
-      if(old!==p.owner){
-        if(p===hall&&old!=null)stats.longest=Math.max(stats.longest,m.t-p.since)
-        event('FlagOwnerChanged',{flag:p.id,owner:p.owner,previous:old})
-        p.since=m.t
-        for(const a of m.units)if(a.hp&&a.team===Number(net>0)&&inside(a,p)){
-          a.score+=p.owner==null?100:200
-          if(a.human&&m.report&&p.owner!=null)m.report.captures++
-        }
-      }
-      if(p.owner!=null)n[p.owner]++
-    }
+    conquest(m,dt,policy)
+  }
+  function changed(m,p,old){
+    if(p===hall&&old!=null)stats.longest=Math.max(stats.longest,m.t-p.since)
+    event('FlagOwnerChanged',{flag:p.id,owner:p.owner,previous:old})
+    p.since=m.t
+  }
+  function afterFlags(m,n,dt){
     if(hall.owner!=null){
       const hold=m.t-hall.since
       stats.longest=Math.max(stats.longest,hold)
@@ -196,17 +140,16 @@ export function configure(m,size=32){
     for(const b of outages)if(m.t>=b.until){outages.delete(b);expired=true}
     if(expired)switchLights()
     if(n.includes(3))stats.sweep+=dt
-    for(let i=0;i<2;i++){
-      const rate=spec.bleed[n[1-i]]
-      if(rate!==m.loss[i])event('BleedChanged',{team:i,rate})
-      m.loss[i]=rate
-      m.tickets[i]=Math.max(0,m.tickets[i]-rate*dt/60)
-      if(m.tickets[i]<1e-7)m.tickets[i]=0
-    }
-    if(m.t>=spec.limit-1e-7||!m.tickets[0]||!m.tickets[1]){
-      m.winner=Math.abs(m.tickets[0]-m.tickets[1])<1e-6?2:Number(m.tickets[1]>m.tickets[0])
-      event('MatchEnded',{winner:m.winner,tickets:m.tickets.slice(),...stats})
-    }
+  }
+  const policy={
+    inside,capture:spec.capture,cap:spec.cap,changed,afterFlags,roundOff:1e-7,
+    loss:(m,team,count)=>spec.bleed[count],
+    bleedChanged:(team,rate)=>event('BleedChanged',{team,rate}),
+    winner(m){
+      if(m.t>=spec.limit-1e-7||!m.tickets[0]||!m.tickets[1])
+        return Math.abs(m.tickets[0]-m.tickets[1])<1e-6?2:Number(m.tickets[1]>m.tickets[0])
+    },
+    ended:m=>event('MatchEnded',{winner:m.winner,tickets:m.tickets.slice(),...stats})
   }
   Object.assign(field,{inside,log,stats,bases,mates,death,available,choose,deploy,enter,control,safe,blast,hit,
     outageAt,lightRevision:0,
