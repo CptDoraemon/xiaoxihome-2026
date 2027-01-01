@@ -63,7 +63,7 @@ function redeploy(m,a){
   // Only use the carrier reinforcement slot when a ride is actually available.
   // Otherwise the squad would spend several minutes swimming behind its boat.
   const ride=!a.team&&m.random()<.3&&nearest(carrier,m.vehicles,v=>
-    v.base===carrier&&!v.seats[0]&&canBoard(a,v)&&!v.landed&&
+    v.base===carrier&&v.type!=='aa'&&!v.seats[0]&&canBoard(a,v)&&!v.landed&&
     !(m.me.hp&&!m.me.v&&dist(v,m.me)<10),155)
   const site=ride?carrier:nearest(target,sites)
   const team=m.units.filter(b=>b!==a&&b.team===a.team)

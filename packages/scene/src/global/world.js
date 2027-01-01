@@ -28,8 +28,8 @@ import {casualtyPose,rescueHand} from './casualty.js'
 
 const steel=0x667e84,gold=0xffbd41
 function boatArm(p){
-  const dx=Math.max(0,Math.abs(p.x-carrier.x)-145)
-  const dy=Math.max(0,Math.abs(p.y-carrier.y)-33)
+  const dx=Math.max(0,Math.abs(p.x-carrier.x)-carrier.halfLength)
+  const dy=Math.max(0,Math.abs(p.y-carrier.y)-carrier.halfWidth)
   return Math.max(4.1,Math.min(13,Math.hypot(dx,dy)-2))
 }
 function groundAt(o){

@@ -105,7 +105,7 @@ export function throughShell(o,a,dx,dy,from,rise,drop,end,contact){
     }
     if(lo>=end)continue
     end=lo
-    if(contact){contact.kind=b.part==='display'?'metal':'stone';contact.o=b}
+    if(contact){contact.kind=o.cabin||b.part==='display'?'metal':'stone';contact.o=b}
   }
   return end
 }
@@ -126,7 +126,7 @@ export function support(o,p,level){
     floor=Math.max(floor,b.z+b.h)
   }
   if(floor>-Infinity)return floor
-  if(!o.hangar&&u>4.5&&u<6.36&&v>=-4.5&&v<=4.5){
+  if(!o.hangar&&!o.cabin&&u>4.5&&u<6.36&&v>=-4.5&&v<=4.5){
     const count=Math.ceil(o.h/.25)
     return base+o.h*clamp(Math.floor((v+4.5)*count/7.16)+1,1,count)/count
   }
@@ -135,7 +135,7 @@ export function support(o,p,level){
 
 export function ceilingAt(o,p,level){
   if(Math.abs(p.x-o.x)>o.shell.w||Math.abs(p.y-o.y)>o.shell.l)return Infinity
-  if(level<o.top)return o.top-.23
+  if(level<o.top)return o.shell.ceiling??o.top-.23
   for(const b of o.shell.raised){
     if(b.part==='canopy'&&level<b.z&&Math.abs(p.x-b.x)<=b.w*.5&&Math.abs(p.y-b.y)<=b.l*.5)return b.z
   }
@@ -146,11 +146,11 @@ export function slideShell(o,p,r,level){
   const {w,l,base,panels}=o.shell
   if(r>1){
     pushOutside(p,o.x,o.y,w*2,l*2,r)
-    if(!o.hangar)pushOutside(p,o.x+5.43,o.y,1.84,9,r)
+    if(!o.hangar&&!o.cabin)pushOutside(p,o.x+5.43,o.y,1.84,9,r)
     return
   }
   const u=p.x-o.x,v=p.y-o.y
-  if(!o.hangar&&u>4.5-r&&u<6.35+r&&Math.abs(v)<4.5+r){
+  if(!o.hangar&&!o.cabin&&u>4.5-r&&u<6.35+r&&Math.abs(v)<4.5+r){
     const height=base+o.h*clamp((v+4.5)/7.16,0,1)
     if(height>level+.35)pushOutside(p,o.x+5.43,o.y,1.84,9,r)
   }

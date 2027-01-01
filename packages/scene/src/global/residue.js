@@ -61,7 +61,7 @@ export function residue(T,scene,tile){
   let fx,seen,last,scar=0,track=0,expiry=0
   function put(i,x,y,u,v,type,t,lift=0){
     const runway=Math.abs(x-100)<162.5&&Math.abs(y+350)<12.5
-    const height=deck({x,y})?Math.abs(y-carrier.y+11)<18?.089:.049:runway?.104:-.018
+    const height=deck({x,y})?Math.abs(y-carrier.y-carrier.runwayY)<carrier.runwayWidth/2?.089:.049:runway?.104:-.018
     pos.setXYZ(i,x,ground(x,y)+height+lift,-y)
     info.setXYZW(i,u,v,type,t)
   }

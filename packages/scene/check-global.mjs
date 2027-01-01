@@ -17,6 +17,7 @@ import {altitude,surface,deckHeight,ground,gangways} from './src/global/elevatio
 import {mouseLook,mouseButtons} from './src/global/mouse.js'
 import {loadSettings,speed} from './src/global/preferences.js'
 import {walk,blocked,buildings,obstruction} from './src/global/terrain.js'
+import {cabin} from './src/global/carrier-cabin.js'
 import {feedback} from './src/global/feedback.js'
 import {trails} from './src/global/ballistics.js'
 import {waveform,location,soundscape} from './src/global/soundscape.js'
@@ -443,7 +444,7 @@ for(const side of [0,1]){
   assert.ok(carrier.x<points[5].x&&carrier.y>points[0].y)
   assert.ok(m.units.every(a=>a.team?dist(a,m.flags[3])<=m.flags[3].r:dist(a,carrier)<110))
   assert.ok(m.vehicles.every(v=>!!v.hp===(v.base===carrier||v.base.id==='D')))
-  for(const [type,n] of Object.entries({tank:4,jeep:7,boat:4,jet:4,gunship:2,lift:2,aa:2})){
+  for(const [type,n] of Object.entries({tank:4,jeep:7,boat:4,jet:4,gunship:2,lift:2,aa:4})){
     const all=m.vehicles.filter(v=>v.type===type)
     assert.equal(all.length,n)
     if(all[0].air)for(const v of all)assert.equal(canBoard(m.me,v),!!v.hp&&v.teamLock===side)
@@ -453,6 +454,42 @@ for(const side of [0,1]){
     if(side){assert.equal(v,undefined);continue}
     assert.equal(v.type,type)
     assert.equal(v.seats[0],m.me)
+  }
+}
+{
+  const m=battle(0,0,false,1,carrier,()=>.48)
+  const ship=m.vehicles.filter(v=>v.base===carrier)
+  for(const side of [-1,1]){
+    assert.equal(ground(carrier.x+side*79.99,carrier.y),deckHeight)
+    assert.equal(ground(carrier.x+side*80,carrier.y),0)
+    assert.equal(ground(carrier.x,carrier.y+side*22.99),deckHeight)
+    assert.equal(ground(carrier.x,carrier.y+side*23),0)
+    const p={x:cabin.x+side*5.75,y:cabin.y-7,yaw:0,z:0,vz:0}
+    for(let i=0;i<168;i++)walk(p,{f:1},1/60)
+    assert.ok(p.y>cabin.y+6.9&&!p.z)
+    assert.ok(blocked(p,{...p,x:cabin.x,y:cabin.y-7}))
+    const gun=ship.find(v=>v.type==='aa'&&(v.x-carrier.x)*side>0)
+    assert.equal(surface(gun),deckHeight)
+    assert.ok(board(m.me,gun))
+    assert.deepEqual(guns(m.me),['SAM','CIWS'])
+    assert.ok(selectMount(m.me,1))
+    act(m,m.me,{fire:true},1/60)
+    assert.ok(gun.ciwsHeat>0)
+    for(let i=0;i<360;i++)drive(m,gun,{},1/60)
+    assert.equal(gun.hp,100)
+    exitVehicle(m.me)
+  }
+  const jets=ship.filter(v=>v.type==='jet').sort((a,b)=>a.x-b.x)
+  for(const jet of jets){
+    assert.equal(jet.y,carrier.y+carrier.runwayY)
+    assert.ok(board(m.me,jet,0))
+    for(let i=0;i<140;i++){
+      drive(m,jet,{f:1},1/60)
+      if(jet===jets[0]&&Math.abs(jet.x-jets[1].x)<16)
+        assert.ok(jet.z>6,'aft jet clears parked forward jet')
+    }
+    assert.ok(jet.x>carrier.x+80&&jet.z>deckHeight&&jet.hp===100)
+    leave(m.me)
   }
 }
 {
@@ -643,7 +680,7 @@ for(const side of [0,1]){
     assert(a.low,'A new crouch press still works')
   }
   for(const x of gangways){
-    const a={x,y:carrier.y-32,z:0,vz:0,yaw:Math.PI}
+    const a={x,y:carrier.y-carrier.halfWidth+1,z:0,vz:0,yaw:Math.PI}
     for(const f of [1,-1]){
       for(let i=0;i<120;i++){
         const previous=altitude(a)
@@ -672,7 +709,7 @@ for(const role of [0,1,2,3]){
 }
 for(const team of [0,1])for(const option of deployments[team]){
   const m=battle(team,0,false,1,undefined,()=>.45,option.id)
-  assert.equal(m.vehicles.length,25)
+  assert.equal(m.vehicles.length,27)
   if(!option.type){assert.ok(!m.me.v);continue}
   const v=m.me.v
   assert.equal(v.type,option.type)

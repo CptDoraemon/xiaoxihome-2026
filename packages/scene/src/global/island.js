@@ -1,4 +1,5 @@
 import {bearing,dist,points,road,carrier} from './config.js'
+import {cabin} from './carrier-cabin.js'
 import {cover} from './terrain.js'
 import {outpost} from './outposts.js'
 import {undergrowth} from './undergrowth.js'
@@ -27,7 +28,7 @@ export function island(parts){
     for(let i=0;i<8;i++){
       const upper=i%2
       leaf(x+dx,y,top,1.05+random()*.38,3.15+random()*1.15,2.5,
-        [0x347341,0x80ad3f,0x4b8e39,0x96b939][i%4],twist+i*.785,.47*upper+random()*.18)
+        [0x17694c,0x71b63a,0x309044,0x9acf46][i%4],twist+i*.785,.47*upper+random()*.18)
     }
     base=null
     const sx=x+dx+top*.66,sy=y+top*.39
@@ -102,12 +103,12 @@ export function island(parts){
       box(x,edge,z+.01,length,.34,.02,trim)
       for(let i=-4;i<=4;i++)box(x+s*(length/2-10),y+i*2,z+.01,10,.99,.02,trim)
       for(let i=-6;i<=6;i++){
-        box(x+i*19,edge-s*2,z+.012,2.8,.18,.024,yellow)
-        box(x+i*19,edge+s*.8,z+.056,.46,.33,.12,0x52d5ec)
+        box(x+i*(deck?11:19),edge-s*2,z+.012,2.8,.18,.024,yellow)
+        box(x+i*(deck?11:19),edge+s*.8,z+.056,.46,.33,.12,0x52d5ec)
       }
       for(const d of sides)box(x+s*(length/2-37),y+d*5,z+.014,13,2,.025,trim)
     }
-    for(let i=-length*.4;i<length*.45;i+=12)box(x+i,y,z+.018,6,.4,.025,deck?yellow:trim)
+    for(let i=-length*.4;i<(deck?-10:length*.45);i+=12)box(x+i,y,z+.018,6,.4,.025,deck?yellow:trim)
   }
   function pad(x,y,z,r){
     tube(x,y,z,r*2,r*2,.055,trim)
@@ -163,158 +164,159 @@ export function island(parts){
   base=deckHeight
   // Keep detailed deck fittings together for frustum culling off the ship.
   parts.boxGroup=1
-  parts.keel(x,y,0,1,1,1,0xffffff)
-  box(x,y,-1.12,286,62,1.25,iron)
+  const length=2*carrier.halfLength,beam=carrier.halfWidth,rail=y+carrier.runwayY
+  parts.keel(x,y,0,length/290,beam/33,1,0xffffff)
+  box(x,y,-1.12,length-4,2*beam-4,1.25,iron)
   for(const s of sides){
-    box(x,y+s*32.68,-.63,289,.76,1.21,navy)
-    box(x,y+s*33.11,-.51,288,.098,.21,trim)
-    box(x,y+s*31.2,-1.82,281,1.37,.33,steel)
-    for(let j=-13;j<=13;j++){
+    box(x,y+s*22.68,-.63,length-1,.76,1.21,navy)
+    box(x,y+s*23.11,-.51,length-2,.098,.21,trim)
+    box(x,y+s*21.2,-1.82,length-9,1.37,.33,steel)
+    for(let j=-7;j<=7;j++){
       const u=x+j*10
-      box(u,y+s*30.25,-2.35,.43,5.52,.51,steel,0,s*.58)
-      box(u,y+s*31.81,-1.33,.13,.14,.89,trim)
-      box(u+2,y+s*32.98,-.89,.74,.37,.34,j%3?yellow:red)
-      if(j<-11||j>9)continue
-      box(u,y+s*27.31,-5.43,8.57,.39,5.1,iron)
-      box(u,y+s*27.58,-5.63,7.93,.18,4.43,j%4?steel:navy)
-      box(u,y+s*27.63,-8.05,9.2,1.13,.39,navy)
+      box(u,y+s*20.25,-2.35,.43,5.52,.51,steel,0,s*.58)
+      box(u,y+s*21.81,-1.33,.13,.14,.89,trim)
+      box(u+2,y+s*22.98,-.89,.74,.37,.34,j%3?yellow:red)
+      if(j<-6||j>5)continue
+      box(u,y+s*17.31,-5.43,8.57,.39,5.1,iron)
+      box(u,y+s*17.58,-5.63,7.93,.18,4.43,j%4?steel:navy)
+      box(u,y+s*17.63,-8.05,9.2,1.13,.39,navy)
       for(let k=-2;k<=2;k++){
-        box(u+k*1.5,y+s*27.83,-4.27,1.1,.13,.55,j%4?glass:yellow)
-        box(u+k*1.5,y+s*28.09,-7.53,.085,.09,.93,trim)
+        box(u+k*1.5,y+s*17.83,-4.27,1.1,.13,.55,j%4?glass:yellow)
+        box(u+k*1.5,y+s*18.09,-7.53,.085,.09,.93,trim)
       }
-      box(u,y+s*28.09,-7.1,8.98,.082,.08,trim)
+      box(u,y+s*18.09,-7.1,8.98,.082,.08,trim)
       if(j%3===0){
-        box(u,y+s*29.37,-3.93,6.32,2.67,.32,navy)
+        box(u,y+s*19.37,-3.93,6.32,2.67,.32,navy)
         for(let k=-2;k<=2;k++){
-          tube(u+k*1.19,y+s*29.52,-3.21,1.07,1.07,2.27,0xe1dfc9,0,Math.PI/2)
-          tube(u+k*1.19,y+s*30.11,-3.21,1.12,1.12,.158,iron,0,Math.PI/2)
+          tube(u+k*1.19,y+s*19.52,-3.21,1.07,1.07,2.27,0xe1dfc9,0,Math.PI/2)
+          tube(u+k*1.19,y+s*20.11,-3.21,1.12,1.12,.158,iron,0,Math.PI/2)
         }
       }
     }
-    for(const u of [x-115,x+25,x+105]){
-      box(u,y+s*32.4,-1.34,9.6,5.6,1.5,steel)
-      tube(u,y+s*33.2,-.29,3.3,3.3,1.12,iron)
-      oval(u,y+s*33.2,.64,2.49,2.49,2.94,trim)
-      box(u,y+s*35.19,-.08,9.34,.105,.106,yellow)
-      for(let k=-2;k<=2;k++)box(u+2.24*k,y+s*35.19,-.38,.094,.094,.67,navy)
+    for(const u of [x-43,x+15,x+48]){
+      box(u,y+s*22.4,-1.34,9.6,5.6,1.5,steel)
+      tube(u,y+s*23.2,-.29,3.3,3.3,1.12,iron)
+      oval(u,y+s*23.2,.64,2.49,2.49,2.94,trim)
+      box(u,y+s*25.19,-.08,9.34,.105,.106,yellow)
+      for(let k=-2;k<=2;k++)box(u+2.24*k,y+s*25.19,-.38,.094,.094,.67,navy)
     }
-    for(const u of [x-113,x+104]){
-      box(u,y+s*27.5,-4.23,9.5,4.1,.42,iron)
+    for(const u of [x-55,x+48]){
+      box(u,y+s*17.5,-4.23,9.5,4.1,.42,iron)
       for(const k of sides){
-        tube(u+2.19*k,y+s*28,-3.54,1.25,1.25,1.32,navy)
-        tube(u+2.19*k,y+s*28,-2.87,1.61,1.61,.23,steel)
-        box(u+2.8*k,y+s*26.89,-5.86,2.67,.44,1.22,navy)
+        tube(u+2.19*k,y+s*18,-3.54,1.25,1.25,1.32,navy)
+        tube(u+2.19*k,y+s*18,-2.87,1.61,1.61,.23,steel)
+        box(u+2.8*k,y+s*16.89,-5.86,2.67,.44,1.22,navy)
       }
     }
   }
-  box(x,y,-.47,290,66,1,steel)
-  runway(x,y-11,286,36,.065,true)
+  box(x,y,-.47,length,2*beam,1,steel)
+  runway(x,rail,length-4,carrier.runwayWidth,.065,true)
   apron(parts)
+  // One centreline catapult serves both jets.
+  box(x+32,rail,.089,78,.84,.03,navy)
+  box(x-3,rail,.146,2.6,.52,.096,yellow)
   for(const d of sides){
-    box(x,y+32*d,.12,287,.44,.17,yellow)
-    for(let i=-13;i<=13;i++)box(x+i*10,y+d*32,.27,1.44,.54,.16,trim)
-    // Flush launch rails, touchdown wear and arresting wires.
-    const rail=y-11+d*9.84
-    box(x+65,rail,.083,142,.84,.03,navy)
-    for(const s of sides)box(x+65,rail+s*.323,.109,142,.087,.022,steel)
-    box(x-3,rail,.146,2.6,.52,.096,yellow)
+    box(x,y+(beam-1)*d,.12,length-3,.44,.17,yellow)
+    for(let i=-7;i<=7;i++)box(x+i*10,y+d*(beam-1),.27,1.44,.54,.16,trim)
+    box(x+32,rail+d*.323,.109,78,.087,.022,steel)
     for(let i=0;i<7;i++){
-      const u=x+17+i*14
+      const u=x+8+i*9
       box(u,rail+d*1.56,.094,.327,2.08,.049,trim,d*.87)
       box(u,rail+d*2.85,.094,.327,2.08,.049,trim,-d*.87)
     }
     for(let i=0;i<6;i++){
-      box(x-82+i*3,y-11+d*(1.47+i*.27),.087,31+i*2,.18,.036,i%2?0x42525d:0x465c67,.003*i)
+      box(x-58+i*3,rail+d*(1.47+i*.27),.087,31+i*2,.18,.036,i%2?0x42525d:0x465c67,.003*i)
     }
     for(let i=0;i<4;i++){
-      const u=x-62+i*12
-      if(d===1)box(u,y-11,.139,.16,29.42,.088,navy)
-      box(u,y-11+14.6*d,.143,1.67,.73,.137,yellow)
+      const u=x-48+i*10
+      if(d===1)box(u,rail,.139,.16,15.42,.088,navy)
+      box(u,rail+7.6*d,.143,1.67,.73,.137,yellow)
     }
   }
   for(const px of gangways){
-    box(px,y-29,.085,7,8,.1,0xd59b38)
-    for(let j=-2;j<=2;j++)box(px+j*1.31,y-25.83,.162,.54,1.51,.04,navy,-.47)
-    for(const s of sides)box(px+s*.67,y-29,.162,.42,2.09,.04,trim,s*.78)
+    box(px,y-beam+2,.085,7,4,.1,0xd59b38)
+    for(let j=-2;j<=2;j++)box(px+j*1.31,y-beam+3.38,.162,.54,1.04,.04,navy,-.47)
+    for(const s of sides)box(px+s*.67,y-beam+1.62,.162,.42,1.68,.04,trim,s*.78)
     const slope=Math.atan2(deckHeight,7.5)
-    for(let j=0;j<30;j++)box(px,y-33-j*.25,-j*deckHeight/30,3.6,.45,.18,j%5?steel:yellow)
+    for(let j=0;j<30;j++)box(px,y-beam-j*.25,-j*deckHeight/30,3.6,.45,.18,j%5?steel:yellow)
     for(const s of sides){
-      box(px+s*1.72,y-36.75,-deckHeight/2,.24,16.4,.32,navy,0,slope)
-      box(px+s*1.72,y-36.75,1-deckHeight/2,.091,16.4,.13,yellow,0,slope)
-      for(let j=0;j<10;j++)box(px+s*1.72,y-33-j*.75,.46-j*deckHeight/10,.106,.117,1.11,iron)
+      box(px+s*1.72,y-beam-3.75,-deckHeight/2,.24,16.4,.32,navy,0,slope)
+      box(px+s*1.72,y-beam-3.75,1-deckHeight/2,.091,16.4,.13,yellow,0,slope)
+      for(let j=0;j<10;j++)box(px+s*1.72,y-beam-j*.75,.46-j*deckHeight/10,.106,.117,1.11,iron)
     }
   }
-  for(const px of [x+12,x+45])pad(px,y+16,.12,8.9)
-  box(x-50,y+21,9.56,36,11,19.12,steel)
-  box(x-50,y+21,1,36.32,11.4,1.88,iron)
+  for(const px of [x+12,x+45])pad(px,y+12,.12,8.9)
+  for(const b of cabin.panels)box(b.x,b.y,b.z-deckHeight+b.h/2,b.w,b.l,b.h,b.finish)
+  for(const s of sides){
+    const u=x+s*(carrier.halfLength-6)
+    for(const k of sides){
+      box(u,y+10+k*3.4,.077,7.4,.17,.052,yellow)
+      box(u+k*3.6,y+10,.077,.17,6.8,.052,yellow)
+    }
+  }
   // Painted pennant number on both ends of the island, mirrored positions
   // so the stencil reads 07 when approached from either direction.
   for(const s of sides){
-    const end=x-50+s*18.06
-    box(end,y+21,6.12,.28,10.5,8.12,iron)
-    const mark=(dy,z,w,h,a=0)=>box(end+s*.179,y+21+s*dy,z,.143,w,h,trim,0,s*a)
+    const end=x-24+s*12.06
+    box(end,y+13,6.12,.28,10.5,8.12,iron)
+    const mark=(dy,z,w,h,a=0)=>box(end+s*.179,y+13+s*dy,z,.143,w,h,trim,0,s*a)
     for(const k of sides){
       mark(-2.21+1.395*k,6.12,.74,5.54)
       mark(-2.21,6.12+2.69*k,2.36,.74)
     }
     mark(2.12,8.81,3.56,.74)
     mark(2.23,5.985,.812,5.94,-.393)
-    const wall=y+21+s*5.53
+    const wall=y+13+s*5.53
     for(let i=-2;i<=2;i++){
-      box(x-50+i*6.5,wall,5.55,.23,.29,11,iron)
-      box(x-47+i*6.5,wall,7.34,4.45,.18,1.07,glass)
-      box(x-47+i*6.5,wall+s*.14,8.06,5.1,.74,.18,trim)
-      box(x-47+i*6.5,wall,2.24,2.45,.27,4.49,iron)
-      box(x-47+i*6.5,wall+s*.16,2.24,1.92,.18,4.12,0xaebbb7)
-      box(x-47+i*6.5,wall+s*.298,3.16,1.13,.156,.72,navy)
-      box(x-46.4+i*6.5,wall+s*.314,1.91,.38,.198,.124,yellow)
-      box(x-47+i*6.5,wall+s*.35,4.83,2.73,.89,.16,iron)
+      box(x-24+i*4.6,wall,7.65,.23,.29,6.8,iron)
+      box(x-24+i*4.6,wall,7.34,3.4,.18,1.07,glass)
+      box(x-24+i*4.6,wall+s*.14,8.06,4.1,.74,.18,trim)
     }
-    for(let i=-5;i<=5;i++){
-      const dx=x+i*24
-      box(dx,y+s*30.8,.062,16,.16,.024,trim)
-      box(dx,y+s*31,.113,.23,3.02,.049,trim,.7)
+    for(let i=-3;i<=3;i++){
+      const dx=x+i*22
+      box(dx,y+s*20.8,.062,16,.16,.024,trim)
+      box(dx,y+s*21,.113,.23,3.02,.049,trim,.7)
     }
   }
   for(let i=0;i<3;i++){
-    const z=12+i*4,w=18+i*.68,l=6.32+i*.48
-    box(x-50,y+21,z-1.31,w*2+.67,l*2+.57,.79,iron)
-    pane(x-50,y+21,z,w*2,l*2,2,glass)
-    box(x-50,y+21,z+1.13,w*2+1.76,l*2+1.71,.56,0xc1c9bd)
+    const z=12+i*4,w=12+i*.68,l=6.32+i*.48
+    box(x-24,y+13,z-1.31,w*2+.67,l*2+.57,.79,iron)
+    pane(x-24,y+13,z,w*2,l*2,2,glass)
+    box(x-24,y+13,z+1.13,w*2+1.76,l*2+1.71,.56,0xc1c9bd)
     for(const s of sides){
-      const wall=y+21+s*l,end=x-50+s*w
-      box(x-50,wall,z+.54,w*2,.11,.39,0x497f8a)
-      box(end,y+21,z+.54,.11,l*2,.39,0x497f8a)
-      for(let j=-6;j<=6;j++)box(x-50+j*w/6,wall,z,.216,.21,2,iron)
-      for(let j=-2;j<=2;j++)box(end,y+21+j*l/3,z,.21,.216,2,iron)
+      const wall=y+13+s*l,end=x-24+s*w
+      box(x-24,wall,z+.54,w*2,.11,.39,0x497f8a)
+      box(end,y+13,z+.54,.11,l*2,.39,0x497f8a)
+      for(let j=-6;j<=6;j++)box(x-24+j*w/6,wall,z,.216,.21,2,iron)
+      for(let j=-2;j<=2;j++)box(end,y+13+j*l/3,z,.21,.216,2,iron)
       if(i!==2)continue
-      box(x-50,wall+s*.69,z+2.37,2*w+1.37,.12,.122,steel)
-      box(end+s*.69,y+21,z+2.37,.12,2*l+1.37,.122,steel)
-      for(let j=-6;j<=6;j++)box(x-50+j*(w+.69)/6,wall+s*.69,z+1.87,.106,.11,1,iron)
-      for(let j=-2;j<=2;j++)box(end+s*.69,y+21+j*l/3,z+1.87,.11,.106,1,iron)
+      box(x-24,wall+s*.69,z+2.37,2*w+1.37,.12,.122,steel)
+      box(end+s*.69,y+13,z+2.37,.12,2*l+1.37,.122,steel)
+      for(let j=-6;j<=6;j++)box(x-24+j*(w+.69)/6,wall+s*.69,z+1.87,.106,.11,1,iron)
+      for(let j=-2;j<=2;j++)box(end+s*.69,y+13+j*l/3,z+1.87,.11,.106,1,iron)
     }
   }
-  mast(x-42,y+21,21.4)
-  hull(x-54,y+21,24.16,6.5,5.53,5.54,iron)
-  box(x-54,y+21,26.92,6.38,5.68,.36,steel)
-  tube(x-54,y+21,28.51,1.85,1.85,3.05,navy)
-  tube(x-54,y+21,29.86,3.17,3.17,.55,steel)
+  mast(x-18,y+13,21.4)
+  hull(x-28,y+13,24.16,6.5,5.53,5.54,iron)
+  box(x-28,y+13,26.92,6.38,5.68,.36,steel)
+  tube(x-28,y+13,28.51,1.85,1.85,3.05,navy)
+  tube(x-28,y+13,29.86,3.17,3.17,.55,steel)
   for(const s of sides){
-    const u=x-50+s*14
-    tube(u,y+21,22.44,4.98,4.98,2.25,iron)
-    tube(u,y+21,23.53,5.41,5.41,.415,steel)
-    oval(u,y+21,24.79,5.47,5.47,5.65,trim)
-    box(x-54,y+21+s*2.77,26.21,7.16,.18,.21,trim)
+    const u=x-24+s*9
+    tube(u,y+13,22.44,4.98,4.98,2.25,iron)
+    tube(u,y+13,23.53,5.41,5.41,.415,steel)
+    oval(u,y+13,24.79,5.47,5.47,5.65,trim)
+    box(x-28,y+13+s*2.77,26.21,7.16,.18,.21,trim)
     for(let j=0;j<3;j++){
-      box(x-54,y+21+s*2.67,23.09+j*.81,4.58,.3,.375,navy)
+      box(x-28,y+13+s*2.67,23.09+j*.81,4.58,.3,.375,navy)
       const h=4.3+j*1.83
-      tube(x-46+j*2.25,y+21+s*4.89,21.4+h/2,.154,.154,h,iron)
-      tube(x-46+j*2.25,y+21+s*4.89,21.2+h,.19,.19,.52,trim)
+      tube(x-22+j*2.25,y+13+s*4.89,21.4+h/2,.154,.154,h,iron)
+      tube(x-22+j*2.25,y+13+s*4.89,21.2+h,.19,.19,.52,trim)
     }
   }
 }
 
-export const scanner={x:carrier.x-54,y:carrier.y+21,z:30.15}
+export const scanner={x:carrier.x-28,y:carrier.y+13,z:30.15}
 export function radar(parts,time){
   parts.pose({...scanner,z:deckHeight+scanner.z,yaw:time*.81})
   parts.tube(0,0,.41,2.08,2.08,.91,iron)

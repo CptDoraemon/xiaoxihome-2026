@@ -253,7 +253,7 @@ export function think(m,a){
       // An engineer can operate the on-site SAM without leaving the circle.
       if(a.role===1)seat(m,a,nearest(a,m.vehicles,v=>v.type==='aa'&&v.base===p&&v.hp&&!v.seats[0],10))
     }else if(deck(a)||dist(a,p)>100){
-      const v=nearest(a,m.vehicles,v=>v.hp&&canBoard(a,v)&&!v.seats[0]&&
+      const v=nearest(a,m.vehicles,v=>v.hp&&(v.base!==carrier||v.type!=='aa')&&canBoard(a,v)&&!v.seats[0]&&
         (!a.team||!m.airfield||!v.air)&&!v.landed,deck(a)?170:14)
       seat(m,a,v)
     }

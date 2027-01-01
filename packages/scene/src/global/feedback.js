@@ -27,7 +27,7 @@ function hullFace(start,point,v){
 function floorMark(point){
   const {x,y}=point
   const runway=Math.abs(x-100)<162.5&&Math.abs(y+350)<12.5
-  const height=deck(point)?Math.abs(y-carrier.y+11)<18?.072:.037:runway?.09:-.026
+  const height=deck(point)?Math.abs(y-carrier.y-carrier.runwayY)<carrier.runwayWidth/2?.072:.037:runway?.09:-.026
   return ground(x,y)+height
 }
 

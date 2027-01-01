@@ -1,5 +1,5 @@
 import {clamp} from './config.js'
-import {buildings} from './terrain.js'
+import {interiors} from './terrain.js'
 
 // A ten-minute cycle driven by match time. No wall clock or match RNG.
 // A single soft flash per strike. Reduce motion disables flashes and rain streaks.
@@ -18,7 +18,7 @@ export function weatherAt(t,reduced=false){
 }
 export function indoors(x,y,z){
   if(x>5000)return false
-  return buildings.some(o=>Math.abs(x-o.x)<o.shell.w&&Math.abs(y-o.y)<o.shell.l&&z<o.top&&z>=o.shell.base-.35)
+  return interiors.some(o=>Math.abs(x-o.x)<o.shell.w&&Math.abs(y-o.y)<o.shell.l&&z<o.top&&z>=o.shell.base-.35)
 }
 
 export function weather(T,scene,sun,ambient,sky){
@@ -56,10 +56,11 @@ export function weather(T,scene,sun,ambient,sky){
   const rain=new T.Mesh(g,mat)
   rain.frustumCulled=false;rain.name='rain';rain.renderOrder=4
   scene.add(rain)
-  const clear=scene.fog.color.clone()
+  const clear=new T.Color(0xabe4fc)
   const storm=new T.Color(0x708595),sunset=new T.Color(0xf7af79)
   const warm=new T.Color(0xff9654),cool=new T.Color(0xa9c0dc)
-  const direct=sun.color.clone(),hemi=ambient.color.clone()
+  const direct=new T.Color(0xffedc2),hemi=new T.Color(0xd1eeff)
+  ambient.groundColor.setHex(0x8fc6ba)
   function update(camera,time,reduced){
     const {cloud,rain:amount,dusk,flash}=weatherAt(time,reduced)
     const pos=camera.position
@@ -67,11 +68,12 @@ export function weather(T,scene,sun,ambient,sky){
     uniforms.time.value=time
     uniforms.amount.value=amount
     scene.fog.color.copy(clear).lerp(storm,.49*cloud+.51*amount).lerp(sunset,dusk).multiplyScalar(1+.24*flash)
-    scene.fog.density=.00105+.00027*cloud+.00063*amount
+    const sunny=(1-cloud)*(1-dusk)
+    scene.fog.density=.00105-.00034*sunny+.00027*cloud+.00063*amount
     sun.color.copy(direct).lerp(cool,cloud).lerp(warm,dusk)
     ambient.color.copy(hemi).lerp(cool,.71*cloud+.32*dusk)
-    sun.intensity=2.36-1.27*cloud-.62*amount-.43*dusk+flash*.52
-    ambient.intensity=1.76-.14*cloud-.35*amount-.59*dusk+flash*.55
+    sun.intensity=2.36+.96*sunny-1.27*cloud-.62*amount-.43*dusk+flash*.52
+    ambient.intensity=1.76-.29*sunny-.14*cloud-.35*amount-.59*dusk+flash*.55
     sky.set(cloud,amount,dusk,flash)
   }
   return {update,dispose(){g.dispose();mat.dispose()}}

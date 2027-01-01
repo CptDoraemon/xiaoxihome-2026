@@ -24,6 +24,11 @@ gunship. Animate scenery replays the flare salvo. Compare `?high&msaa#island`
 with `?high#island` on the same flyover. Add `&dynamic` before the hash to
 allow resolution changes. The status line reports the active effects and scale.
 The parked aircraft and tow tractor are scenery. The deck elevator stays flush.
+Wake's 160 × 46 m carrier has two jets on one 20 m runway and a walk-through cabin below the bridge. Follow the
+yellow thresholds between the lockers and communications consoles. Review
+`#carrier`, `#cabin`, `#bow` and `#stern`. Both end mounts use SAM and CIWS.
+Aircraft show amber edges during tracking and red for incoming missiles.
+`#lock` and `#missile` preview the edge effects in the fighter cockpit.
 Wake waves displace the water mesh visually and leave boat handling unchanged.
 
 For local battlefield effects use **Breach** (glass, tree, rails and a blast),

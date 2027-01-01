@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Wake Island · Release built and checked on ca9f885 with tropical palette, single-runway 160 × 46 m carrier and flight warnings. Verify deployed index and scripts after push.
+
 Global Action · Published 48dd5f3. Homepage and seven live scripts matched. Metro P3 and shared casualty animations verified locally, including 0.6 s Space skip and release reset. Isolated production build on 48dd5f3 without parallel Wake Island changes. Rebuild before any combined release. Keep Bot research separate. No new push.
 
 Published and verified main 3885411 (Wuhan traffic and waterline). H12 hot dry noodles, local review only. H12 ready to review at /packages/scene/wuhan-review.html#noodles. Press 播放 to see the three folds. Full scene checks, IAB close-ups and production build passed. No new push.
@@ -1577,3 +1579,16 @@ Append implementation results, browser observations, test coverage and the next 
 - Metro lamp shots and blasts trip nearby lighting for eight seconds. Ads and low crates break. Departure boards change with power. Indoor blasts shed ceiling debris. Station calls use captions and optional local speech. Distant gunfire shares one filtered return.
 - Checked both board states, poster damage and radio captions in IAB. Tested the audio graph without a listening test. At 60 Hz the 64-Bot seed 1234 finished in 23m04s with 13 changes of B ownership including captures after neutralization. No balance claim or full-match GPU measurement.
 - Built separately from parallel Wake edits and checked lazy imports, Conquest, training, operations, Hankou, 1127 views and 80 muzzle alignments. Use the combined source for the next build.
+
+## Global Action · Wake Island tropical palette, local after 48dd5f3
+
+- Replaced conifers with palms while preserving seeded placements. Added lagoon shallows, reef breaks and warmer sand. Training retains its original shader colours.
+- check-global.mjs passed. Reviewed global-art.html Coast, Surf and Beach, then faded distant crossing swells and checked High Coast and Dusk without console errors. No production build or publish in this pass.
+- Sunny follow-up increased direct light and reduced ambient fill and haze. High Surf retained sand detail. High Coast exposed the skybox edge, resolved on reload with far ocean fade. No console errors.
+
+## Global Action · Short carrier and aircraft warnings, local after ca9f885
+
+- Moved launch positions, gangways and boats onto the 160 m layout. Both jets retain the 45 m climb above launch altitude. Both cabin passages, steel cover, deck AA survival and CIWS firing passed. Training deck dimensions unchanged.
+- Reviewed High Carrier, Bow, Stern, Cabin, Lock and Missile. Moved radar domes clear of the steps and marked the passage. Global, training, operations and art checks passed including 1127 views and 382 disposals. Vite built into .handoff-tmp/wake160-review with the existing Wuhan size warning. No publication.
+- Single-runway revision reduced the deck from 66 to 46 m wide. Both jets use one centreline. Checked aft launch over a parked forward jet at full throttle, deck edges, four gangways, training and 1127 art views. High Carrier and Hull reviewed without console errors. Isolated Vite output in .handoff-tmp/wake-single-review. Publication remains paused.
+- Release requested after the single-runway review. Built multiplayer and Vite on ca9f885 in isolation. Conquest with built imports, training, operations, Metro, Hankou, 1127 views, 382 disposals and 80 muzzle checks passed. Game bundle game-BYDLn7y1.js. The pre-existing Wuhan chunk size warning remains.

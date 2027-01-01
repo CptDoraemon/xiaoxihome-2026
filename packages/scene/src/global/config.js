@@ -1,8 +1,8 @@
 export const rules={hz:60,tickets:500,time:1800,grace:180,down:15,respawn:10,deploy:15,result:20,
   capture:[0,20,14,10,8],bleed:[[0,0,0,0,10,20,40],[0,0,0,0,0,5,10]],
   difficulty:[[.9,1.4,.12,120],[.5,.9,.22,180],[.25,.5,.35,250]]}
-export const carrier={id:'CV',name:'Carrier',x:-700,y:670,owner:0,r:40}
-export const slips=[-90,-30,30,90]
+export const carrier={id:'CV',name:'Carrier',halfLength:80,halfWidth:23,runwayY:-9,runwayWidth:20,x:-700,y:670,owner:0,r:40}
+export const slips=[-60,-20,20,60]
 // Disjoint map coordinates keep terrain, shadow and projectile queries
 // independent of a global active-map switch.
 export const rangeSite={x:8192,y:0,w:310,l:440,height:3}
@@ -43,7 +43,7 @@ export function coast(p){
   }
   return Math.sqrt(best)
 }
-export const deck=p=>p.x>5000?practiceDeck(p.x,p.y):Math.abs(p.x-carrier.x)<145&&Math.abs(p.y-carrier.y)<33
+export const deck=p=>p.x>5000?practiceDeck(p.x,p.y):Math.abs(p.x-carrier.x)<carrier.halfLength&&Math.abs(p.y-carrier.y)<carrier.halfWidth
 export const classes=['Assault','Engineer','Support','Recon']
 // Player sidearms are tap-fired. The weapon table keeps the Bot cadence.
 export const pistolCycle=1/15
