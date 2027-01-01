@@ -21,15 +21,22 @@ import {world} from './src/global/world.js'
 import {feedback} from './src/global/feedback.js'
 import {hud} from './src/global/hud.js'
 
-const renderer=new T.WebGLRenderer({antialias:false})
 const options=new URLSearchParams(location.search)
+// Diagnostic page only. The hint is advisory. Label a run with the actual
+// WebGL adapter reported by the browser, never with the requested adapter.
+const askIntel=options.get('gpu')==='intel'
+const renderer=new T.WebGLRenderer({antialias:false,powerPreference:askIntel?'low-power':'default'})
+const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
+const adapter=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'Adapter unavailable'
+const intel=/\bIntel\b/i.test(adapter)&&!/(NVIDIA|SwiftShader|llvmpipe|Microsoft Basic Render)/i.test(adapter)
+const bots=options.has('bots')
 const width=options.has('fullhd')?1920:1280
-const quality=options.has('high')?'High':'Balanced'
+const quality=options.has('high')?'High':options.has('performance')?'Performance':'Balanced'
 renderer.setSize(width,width*9/16,false)
 renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
 const label=document.querySelector('output'),button=document.querySelector('button')
-const dt=1/60,warm=60,samples=300
+const dt=1/60,warm=60,samples=options.has('long')?1800:300
 // Keep all four classes, actual fire rates, projectile tests and hit effects.
 // Script the bursts and protect both sides so every frame has 64 combatants.
 function setup(){
@@ -45,10 +52,11 @@ function setup(){
   }
   for(const a of m.units){
     const pos=positions[a.team].pop()
-    Object.assign(a,pos,{think:Infinity,slot:0,input:{},yaw:a.team?Math.PI:0})
+    Object.assign(a,pos,{think:bots?0:Infinity,slot:0,input:{},yaw:a.team?Math.PI:0})
     // Normal combat clears spawn protection when firing. Only this fixture
     // pins protection so a lucky headshot cannot change the workload.
-    Object.defineProperty(a,'inv',{get:()=>Infinity,set(){}})
+    if(bots)a.inv=0
+    else Object.defineProperty(a,'inv',{get:()=>Infinity,set(){}})
     if(a===m.me)Object.assign(a,{x:x+6,y:-15.85})
   }
   return m
@@ -56,6 +64,7 @@ function setup(){
 function simulate(m,tick){
   const x=m.metro.x
   for(const [i,a] of m.units.entries()){
+    if(bots&&a!==m.me)continue
     const phase=i*7+tick
     a.input.fire=phase%57<24
     a.yaw=a===m.me?-.32+.31*Math.sin(tick*.021):Math.atan2(x-a.x+12*Math.sin(phase*.032),-a.y*2)
@@ -64,25 +73,37 @@ function simulate(m,tick){
   if(tick%42===0)m.fx.blast({x:x+6+3*Math.cos(tick),y:8*Math.sin(tick),z:9.24},6,m.t)
   if(tick===1)m.items.push({kind:'smoke',x:x-8,y:8,z:9,r:7,h:9,end:12})
   step(m,dt,m.me.input)
-  if(m.flags[1].count.some(n=>n!==32))throw Error('Lost a combatant at B')
+  if(!bots&&m.flags[1].count.some(n=>n!==32))throw Error('Lost a combatant at B')
 }
 function run(){
   button.disabled=true
   const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},m.metro.terrain)
   const times=[],cpu=[],gpu=renderer.info
-  const config=width+' × '+width*9/16+' · '+quality+' · '+arena.samples+'× MSAA · fixed scale'
+  const config=[width+' × '+width*9/16+' · '+quality+' · '+arena.samples+'× MSAA · fixed scale',
+    bots?'1 player + 63 AI · seed 1234':'64 scripted infantry · seed 1234',
+    askIntel?(intel?'Intel adapter reported':'Intel request unconfirmed'):'Default adapter',adapter].join('\n')
   const overlay=document.createElement('canvas')
   overlay.style='position:fixed;inset:0;width:min(100vw,177.778vh);height:min(100vh,56.25vw);margin:0 auto;pointer-events:none'
   document.body.prepend(overlay)
   const pct=(a,p)=>a.slice().sort((a,b)=>a-b)[Math.ceil(a.length*p)-1].toFixed(2)
-  let tick=0,last,calls=0,triangles=0,shots=0,active=0
+  let tick=0,last,calls=0,triangles=0,shots=0,active=0,started
   function frame(now){
     if(document.hidden){label.value='Tab hidden · restart to measure';finish();return}
     if(tick>warm)times.push(now-last)
     last=now
     if(tick===warm+samples){
-      const fps=1000*samples/times.reduce((sum,v)=>sum+v)
+      const elapsed=performance.now()-started
+      const fps=1000*samples/elapsed
+      // A 25 ms interval is 1.5 refreshes at 60 Hz. Record slow frames
+      // separately so a stable average cannot hide a burst of missed frames.
+      const slow=times.filter(ms=>ms>25).length
+      const stats={adapter,quality,width,bots,samples,msaa:arena.samples,seconds:elapsed/1000,
+        fps:Number(fps.toFixed(2)),p95:Number(pct(times,.95)),p99:Number(pct(times,.99)),
+        over25ms:slow,slowPercent:Number((100*slow/times.length).toFixed(3)),
+        cpuP95:Number(pct(cpu,.95)),calls:Math.round(calls/samples),triangles:Math.round(triangles/samples),shots}
+      window.dispatchEvent(new CustomEvent('metro-result',{detail:stats}))
       label.value=[config,samples+' frames · '+fps.toFixed(1)+' fps · P95 '+pct(times,.95)+' ms',
+        'P99 '+stats.p99+' ms · '+slow+' frames over 25 ms ('+stats.slowPercent+'%)',
         'Frame work P50 / P95 '+pct(cpu,.5)+' / '+pct(cpu,.95)+' ms',
         Math.round(calls/samples)+' calls · '+Math.round(triangles/samples)+' triangles / frame',
         shots+' shots · '+Math.round(active/samples)+' active events / frame'].join('\n')
@@ -90,6 +111,7 @@ function run(){
     }
     if(tick%60===0)label.value=config+'\n'+(tick<warm?'Warm-up':'Measuring '+(tick-warm)+' / '+samples)
     const start=performance.now()
+    if(tick===warm)started=start
     simulate(m,tick)
     gpu.reset()
     const view=arena.draw(m,false,false,dt)

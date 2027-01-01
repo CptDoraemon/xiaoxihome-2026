@@ -8,6 +8,8 @@ Rebuild of Xiaoxi Yu's portfolio, live at https://xiaoxihome.com. It's a one-pag
 - **Content lives in data, not markup.** Edit `src/data/*.json` to change copy, links or experience entries. Change templates only when the structure changes.
 
 ## Global Action · shared engine
+- For every future Global Action performance and stress test, use integrated graphics for acceptance. **720p Performance must sustain 60 fps. 720p Balanced must sustain at least 30 fps and should target 60 fps. 1080p High prioritizes image quality.** Investigate regressions even above the floor. These targets do not cap frame rates.
+- On this Windows machine run `node packages/scene/check-intel.mjs .handoff-tmp/equinox-three.mjs bots long performance` and repeat without `performance` for Balanced. Use the local Three.js r160 module. Verify the actual WebGL renderer, report settings, frame times and slow runs, and keep discrete GPU runs separate. If integrated graphics cannot be verified, explicitly report the test as unverified. See [the performance test procedure](plans/global-action.md#集显性能测试).
 - Put every reusable gameplay, simulation, rendering and UI feature in the shared engine under `packages/scene/src/global/`. When adding a map, first generalize reusable code from existing maps. Avoid copying a gameplay loop, branching on a map ID in the engine, or importing an optional map into a shared module.
 - Maps supply data, assets, spawn sites, tuning and genuinely unique events or policies through the interfaces in [the map guide](plans/global-action.md). Register maps in the catalog. Keep the game and optional maps lazy. Preserve other maps' rules and verify the shared change on both Conquest and training.
 

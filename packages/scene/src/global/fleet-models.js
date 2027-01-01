@@ -15,7 +15,9 @@ import {soldier} from './troops.js'
 import {altitude,groundPitch} from './elevation.js'
 import {boatSeat,boatEye} from './ballistics.js'
 import {flash} from './flash.js'
-import {gearKind,prop} from './equipment.js'
+import {gearKind} from './equipment.js'
+import {fieldProfile,fieldWeapon,fieldTool} from './field-weapons.js'
+import {handling} from './reload-motion.js'
 
 const yellow=0xffcb57,ink=0x19262e,rubber=0x243035,iron=0x41515a,steel=0x82969a,glass=0x164453,
   light=0xffe7a6,red=0xef5530,white=0xe5e9dc,half=Math.PI/2,sides=[-1,1]
@@ -49,43 +51,37 @@ function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
     const height=gunner?1.71:boatEye(i)-.15,side=gunner?0:.15,pitch=a.pitch+kick*.064-reload*.48
     if(a!==viewer)soldier(frame(parts,pose),a,near,0,-kick*.086,.36+lift-kick*.046,{height,side,pitch})
     if(!gunner&&a===viewer)return
-    if(!gunner&&a.slot>2){
-      if(near&&a.slot!==6)parts.joint(x,y,boatEye(i)-.293,pose.yaw,0,0,()=>{
-        parts.joint(0,.472,0,0,0,0,()=>prop(parts,gearKind(a),false))
+    if(!gunner){
+      const spec=fieldProfile(a.ammo[a.slot]?.name)
+      const shot=a.firedSlot!=null&&a.firedSlot!==a.slot?Infinity:age
+      const motion=near&&a.ammo[a.slot]?.gun?handling(a,t,shot,reduced):null
+      parts.joint(x+side*Math.cos(pose.yaw),y-side*Math.sin(pose.yaw),height,pose.yaw,pitch,-reload*.42,()=>{
+        if(spec)fieldWeapon(parts,spec,near?1:0,motion,reload,a,shot)
+        else fieldTool(parts,gearKind(a),near?1:0,teamStyle(a.team,parts.viewerTeam))
       })
       return
     }
-    // Seat, shoulder and barrel follow the same aim used for hit tests.
+    // The turret keeps its own weapon regardless of the gunner's class.
     parts.joint(x,y,height,pose.yaw,pitch,-reload*.42,()=>{
-      const recoil=kick*.085,end=(gunner?1.52:.95)-recoil
-      if(!gunner&&a.slot===2&&a.role===1){
-        parts.tube(side,.373,0,.166,.166,1.061,0x636e46,0,half)
-        parts.tube(side,.857,0,.192,.192,.074,ink,0,half)
-        flash(parts,side,.932,0,1.55,age,a)
-        return
-      }
-      parts.box(side,.39-recoil,0,gunner?.21:.107,gunner?.69:.53,gunner?.19:.126,ink)
-      parts.tube(side,end-.33,0,gunner?.092:.051,gunner?.092:.051,.68,iron,0,half)
-      parts.box(side,.49-recoil,0-.146,.134,.18,.198,gunner?0x706c43:rubber)
+      const recoil=kick*.085,end=1.52-recoil
+      parts.box(side,.39-recoil,0,.21,.69,.19,ink)
+      parts.tube(side,end-.33,0,.092,.092,.68,iron,0,half)
+      parts.box(side,.49-recoil,0-.146,.134,.18,.198,0x706c43)
       if(near){
         parts.box(side,.46-recoil,.075,.079,.286,.067,iron)
         parts.tube(side,end-.046,0,.092,.092,.14,ink,0,half)
         for(const s of sides){
           parts.box(side+s*.108,.352-recoil,0-.078,.107,.28,.11,rubber,0,.19)
-          if(gunner)parts.box(s*.071,.762,.052,.036,.045,.16,iron)
+          parts.box(s*.071,.762,.052,.036,.045,.16,iron)
         }
-        if(gunner){
-          parts.box(-.167,.456-recoil,-.066,.215,.32,.248,0x77734e)
-          parts.box(-.17,.456-recoil,.063,.226,.338,.037,iron)
-          for(let j=0;j<6;j++){
-            parts.box(-.076-j*.032,.448-recoil,.113-j*.005,.027,.146,.032,0xd3a456)
-            parts.box(0,.813+j*.081-recoil,.044,.075,.034,.037,rubber)
-          }
+        parts.box(-.167,.456-recoil,-.066,.215,.32,.248,0x77734e)
+        parts.box(-.17,.456-recoil,.063,.226,.338,.037,iron)
+        for(let j=0;j<6;j++){
+          parts.box(-.076-j*.032,.448-recoil,.113-j*.005,.027,.146,.032,0xd3a456)
+          parts.box(0,.813+j*.081-recoil,.044,.075,.034,.037,rubber)
         }
       }
-      const gl=!gunner&&a.slot===2
-      if(gl)parts.tube(side,.521,-.09,.106,.106,.412,iron,0,half)
-      flash(parts,side,gl?.756:end+.036,gl?-.09:0,gunner?1.55:.99,age,a)
+      flash(parts,side,end+.036,0,1.55,age,a)
       if(near&&age<.19)parts.box(side+.24+age*2,.32,.06+age*(2-10*age),.028,.072,.028,yellow,t*23)
     })
   })

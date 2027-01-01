@@ -1,5 +1,11 @@
 # Global Action
 
+## Integrated GPU performance tests
+
+At **1280 × 720 on integrated graphics**, Performance must sustain 60 fps. Balanced has a 30 fps floor and a 60 fps target. Investigate regressions above the floor. Review P95, P99 and intervals above 25 ms alongside the average. At 1920 × 1080 High prioritize visual detail, allowing a lower frame rate.
+
+Use the integrated GPU for Global Action performance and stress tests on every map. From the repository root on this Windows host, run `node packages/scene/check-intel.mjs .handoff-tmp/equinox-three.mjs bots long performance` and repeat without `performance` for Balanced. The benchmark checks the actual WebGL device ID against the Intel adapter. Report unverified runs explicitly and list discrete GPU results separately. The [test procedure](../../../../plans/global-action.md#集显性能测试) covers the low-end baseline, quality presets and frame-time reporting.
+
 ## Shared engine ownership
 
 All reusable Global Action behavior belongs in the shared engine, even when the first use is on a single map. Move common logic into the engine before extending it to another map. Keep map data, scenery, tuning and unique events in the map modules. Register lazy entries in `maps.js` and expose capabilities on the match's `field`.
@@ -27,6 +33,8 @@ Use `destruction` and `outages` for match state, `materialEffects` and `acoustic
 Maps can supply `terrain.setup`, `terrain.visibility` and `terrain.draw` independently. Use `customGround` to skip water and land allocation. Pass only opaque box cores to `occlusion`. See P9 in [the integration guide](../../../../plans/global-action.md). Run `node packages/scene/check-environment.mjs` and use `depthAudit` from `packages/scene/depth-audit.mjs` to check for overlapping faces during development.
 
 ## Local review
+
+Use `kit-review.html` to compare Kit and Use, scrub Phase, trigger the C4 remote with Detonate or compare Squad and Drop. The latter views use the same third-person models as live soldiers and casualties. Run `node packages/scene/check-kit.mjs <path-to-three-r160.mjs>` for capacity, weapon identity, placement, handling, detail transitions and disposal.
 
 Open `armory-review.html?high` to scrub Shoulder through the scope transition or Burst through firing and cooling. The normal page uses the direct render path. Run `node packages/scene/check-optics.mjs <path-to-three-r160.mjs>` to check both orientations, the two launcher sights, heat, impact sounds, interrupted bolt cycles and flash occlusion. Use the same sight radius for the HUD and first-person geometry. Keep heat and brass in presentation state, independent of combat RNG and ammo counts.
 

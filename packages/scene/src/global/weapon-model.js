@@ -7,6 +7,7 @@ import {flash} from './flash.js'
 import {angle,clamp,launcherPhase} from './config.js'
 import {equipped} from './equipment.js'
 import {fittings,receivers} from './receivers.js'
+import {rackFor,tubeStatus,underbarrel,breech} from './launchers.js'
 import {feed,mechanism} from './firearms.js'
 import {sightWindow} from './sight-window.js'
 import {shotFinish} from './shot-finish.js'
@@ -23,16 +24,15 @@ export function wallClearance(a,field,reach){
 export function weaponModel(T,camera,geometry,reduced,tile){
   const mount=new T.Group()
   camera.add(mount)
-  const parts=geometry.batch(mount,{box:144,tube:102,oval:84,hull:8,cone:10,blade:3,flame:2,glow:10,puff:12,fabric:4},true,true)
+  const parts=geometry.batch(mount,{box:144,tube:102,oval:84,hull:8,cone:10,blade:3,flame:2,glow:10,puff:12,fabric:4,webbing:12},true,true)
   const window=sightWindow(mount)
   const models=receivers(T,mount,tile,window)
-  const {box,tube,oval}=parts
+  const {tube}=parts
   const hands=createHands(T,mount,parts,reduced)
-  const black=0x172028,gun=0x34414a,rail=0x53616a,metal=0x819097
-  const half=Math.PI/2
+  const black=0x172028
   const shimmer=new T.Vector3()
   let last,yaw=0,pitch=0,lagX=0,lagY=0,run=0,stride=0,gait=0,brake=0,wall=0,previous,casings=[]
-  function draw(a,t,zoom,third,dt,pose,field,heat=0){
+  function draw(a,t,zoom,third,dt,pose,field,heat=0,items){
     shimmer.set(0,0,0)
     mount.visible=handheld(a)&&(!a.v||!third)&&!a.drop&&!a.down&&!(zoom>.82&&magnified(a))&&!!a.ammo[a.slot]
     if(a.down||a.dead)mount.visible=!!(pose&&pose.lower<1&&!reduced&&a.slot<3&&a.fellAt!=null)
@@ -42,7 +42,7 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     if(a.slot>=3){
       last=null
       models.show(null)
-      equipped(parts,mount,a,t,zoom,reduced)
+      equipped(parts,mount,a,t,zoom,reduced,hands,items)
       return
     }
     const side=a.slot===1,long=!a.slot&&a.role===3,heavy=!a.slot&&a.role===2
@@ -97,6 +97,17 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       .104*low+s.twist*travelScale+.49*dip+.34*lagX*sway+.16*close+.012*walk,
       .012*low+.108*swing-s.tilt*travelScale-.29*dip-.19*close+.023*walk-.15*crawl-.34*vault+.29*cycleAway,'YXZ')
     if(!reduced&&a.burst){mount.rotation.x+=.71*dip;mount.rotation.z-=.33*dip}
+    if(grenade){
+      s.breech=breech(age,a.ammo[2].left>0,reduced)
+      // Expose the underside of the rifle while the support hand feeds
+      // the launcher. The sights return to centre before it can fire again.
+      const tilt=s.breech.open*travelScale*(1-zoom)
+      mount.position.x+=.104*k*tilt
+      mount.position.y+=.076*k*tilt
+      mount.position.z-=.224*k*tilt
+      mount.rotation.z-=.91*tilt
+      mount.rotation.y+=.48*tilt
+    }
     // Centre the actual eyepiece before the iris opens. The magnification
     // still follows the reversible zoom lens and never moves the aim ray.
     if(scope&&zoom>0){
@@ -124,66 +135,17 @@ export function weaponModel(T,camera,geometry,reduced,tile){
     }
     const spec=launcher?null:fittings(a)
     const end=spec?.end??.755
-    models.show(spec,s.bolt,s.cover)
     if(spec)feed(parts,a,s,spec.well)
     const travel=exchange*(reduced?.22:1)
     const handX=-(cycle<.48?.24:.34)*travel,handY=-.162*travel,handZ=-1.04*travel
-    hands(a,t,s,spec,{x:handX,y:handY,z:handZ},vault,crawl*walk)
-    if(launcher){
-      const paint=a.aa?0x636e6f:a.team?0x81724f:0x596644
-      const empty=!a.ammo[2].left||cycle>0&&cycle<.48
-      parts.pose({x:handX,y:handY,z:handZ,yaw:.145*travel})
-      tube(0,.293,0,.151,.151,.924,paint,0,half)
-      for(const j of [-.023,.029,.61,.722])tube(0,j,0,.174,.174,.045,black,0,half)
-      for(const j of [.053,.577,.691])tube(0,j,0,.163,.163,.018,a.aa?0x79bfd3:0xe2b34c,0,half)
-      tube(0,-.156,0,.169,.169,.052,rail,0,half)
-      tube(0,-.186,0,.137,.137,.012,black,0,half)
-      if(!empty){
-        tube(0,-.195,0,.111,.111,.015,paint,0,half)
-        box(0,-.205,0,.071,.009,.013,metal)
-      }
-      box(0,.451,.079,.047,.128,.009,empty?black:0xffdf94)
-      for(const s of [-1,1])box(s*.077,.301,0,.013,.165,.026,rail)
-      parts.pose(null)
-      box(.036,.284,-.076,.146,.326,.044,gun)
-      // The optic stays bolted to the grip as the tube is removed.
-      for(const y of [.166,.304]){
-        box(.095,y,.023,.04,.053,.211,gun)
-        box(.014,y,.103,.196,.053,.031,rail)
-        tube(-.082,y,.114,.026,.026,.011,metal)
-        box(.073,y,-.037,.042,.063,.018,rail)
-      }
-      box(.085,.255,.049,.038,.193,.039,gun)
-      box(.069,.187,-.153,.082,.105,.163,black,0,-.17)
-      box(-.064,.162,.045,.026,.09,.019,swap>.25||empty?0xcf612d:0x75c589)
-      box(-.084,.21+.076*seat,-.053,.032,.104,.044,metal)
-      for(let i=0;i<6;i++)box(0,.42+i*.024,.074,.062,.011,.018,rail)
-      box(.056,.23,.056,.037,.269,.028,black)
-      box(.034,.218,.072,.045,.128,.012,0xe2dbb3)
-      for(let i=0;i<5;i++)box(.034,.18+i*.014,.079,.032,.005,.004,black)
-      box(-.06,.236,-.072,.09,.131,.132,paint)
-      if(a.aa){
-        tube(.108,.35,.016,.083,.083,.52,gun,0,half)
-        tube(.108,.088,.016,.069,.069,.014,0x44949f,0,half)
-        for(let i=0;i<4;i++)tube(.108,.132+i*.015,.016,.092,.092,.009,black,0,half)
-      }
-      box(-.068,.221,.074,.073,.258,.076,gun)
-      tube(-.068,.18,.132,.086,.086,.197,black,0,half)
-      for(let i=0;i<4;i++)tube(-.068,.09+i*.017,.132,.095,.095,.009,rail,0,half)
-      tube(-.068,.188,.189,.049,.049,.05,gun)
-      tube(-.068,.078,.132,.068,.068,.01,0x276274,0,half)
-      oval(-.083,.069,.142,.027,.008,.013,0x87d3d2)
-    }else{
+    const offset={x:handX,y:handY,z:handZ,yaw:.145*travel}
+    const body=launcher?rackFor(a):spec
+    models.show(body,s.bolt,s.cover,offset)
+    hands(a,t,s,spec,offset,vault,crawl*walk)
+    if(launcher)tubeStatus(parts,a,body,offset,cycle,seat,s.trigger)
+    else{
       mechanism(parts,a,spec.grip,s)
-      if(grenade){
-        tube(0,.444,-.061,.087,.087,.355,gun,0,half)
-        const slide=.076*Math.sin(Math.PI*Math.min(1,age/.78))
-        for(let j=0;j<8;j++)tube(0,.359+.026*j+slide,-.071,.116,.116,.019,black,0,half)
-        for(const y of [.596,.646])tube(0,y+slide,-.071,.122,.122,.023,rail,0,half)
-        box(-.078,.281,.107,.018,.03,.204,gun)
-        for(let i=0;i<5;i++)box(-.078,.261,.056+i*.031,.046,.008,.006,0xecc776)
-        for(const s of [-1,1])box(.059*s,.344,-.026,.018,.189,.076,rail)
-      }
+      if(grenade)underbarrel(parts,a,s.breech)
     }
     const size=side?.33:launcher?.84:heavy?.69:.58
     const height=grenade?-.071:side?.027:0,muzzle=grenade?.665:launcher?.755:end

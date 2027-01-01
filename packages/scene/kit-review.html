@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Action · Field equipment</title>
+<style>
+body{margin:0;background:#0a171f;color:#dbeaf1;font:600 14px system-ui}
+nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:#0a171f;padding:10px;z-index:1}
+button,select{border:0;border-radius:3px;font:inherit;background:#183142;color:inherit;cursor:pointer;padding:7px}
+button[aria-pressed=true]{background:#93e5cc;color:#153634}
+main{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+main.single{display:block}
+main button{padding:0;position:relative}
+span{position:absolute;left:0;top:0;padding:3px 6px;background:#09141bde;font:600 13px monospace}
+canvas{width:100%;display:block}
+@media(max-width:760px){main{grid-template-columns:repeat(2,1fr)}}
+</style>
+<nav aria-label="View">
+<button>Kit</button><button>Use</button><button>Squad</button><button>Drop</button>
+<label>Phase <input type="range" min="0" max="100" value="35"></label>
+<label><input id="detonate" type="checkbox"> Detonate</label>
+<select aria-label="Quality"><option>High</option><option>Balanced</option><option>Performance</option></select>
+<output>Select an item to enlarge</output></nav>
+<main></main>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import {world} from './src/global/world.js'
+import {start,terrain} from './src/global/training.js'
+import {feedback} from './src/global/feedback.js'
+import {altitude} from './src/global/elevation.js'
+import {reviveTime} from './src/global/rescue.js'
+const renderer=new T.WebGLRenderer({antialias:true})
+const settings={quality:'High',dynamic:false}
+const arena=world({T,renderer,settings},terrain)
+const nav=[...document.querySelectorAll('nav button')],main=document.querySelector('main')
+const slider=document.querySelector('input'),detonate=document.querySelector('#detonate'),select=document.querySelector('select')
+const kits=[[1,2],[1,2,1],[1,2,0,true],[1,2,1,true],[0,2],[0,2,1],[0,3],[3,3],
+  [0,4],[2,4],[1,4],[3,4],[0,5],[1,5],[2,5],[3,5],[0,6]]
+const guns=Array.from({length:12},(_,i)=>[i>=10?3:i>=8?0:i>>1,Number(i>=8),i%2])
+let view=0,solo,entries=[]
+function setup(index){
+  view=index;solo=null;entries=[];main.replaceChildren()
+  nav.forEach((b,i)=>b.setAttribute('aria-pressed',i===view))
+  const list=view<2?kits:[...guns,...kits.slice(0,6)]
+  for(const [role,slot,team=0,aa=false] of list){
+    const m=start({station:'foot',role,team,aa}),a=m.me
+    a.slot=slot;a.human=view<2
+    const w=a.ammo[slot],button=document.createElement('button')
+    const canvas=document.createElement('canvas'),label=document.createElement('span')
+    label.textContent=w.name
+    button.append(canvas,label)
+    button.onclick=()=>{solo=solo===button?null:button;draw()}
+    main.append(button)
+    entries.push({m,a,w,canvas,button})
+  }
+  draw()
+}
+function draw(){
+  const phase=Number(slider.value)/100
+  main.classList.toggle('single',!!solo)
+  document.querySelector('output').value=solo?'Select again for the grid':'Select an item to enlarge'
+  settings.quality=select.value
+  renderer.setSize(solo?1280:640,solo?720:360,false)
+  for(const {m,a,w,canvas,button} of entries){
+    button.hidden=!!solo&&solo!==button
+    if(button.hidden)continue
+    m.t=5+phase
+    let eye
+    if(view===1||view===2){
+      if(a.slot===2){
+        a.fired=5;a.firedSlot=2
+        if(a.role===1)w.ready=6
+      }else if(w.gun){
+        a.reload=m.t+(1-phase)*w.gun[7]
+        w.left=0
+      }else{
+        const shock=w.name==='Defibrillator'
+        a.gesture={slot:a.slot,time:shock?5+reviveTime:m.t-phase*.55,detonate:detonate.checked}
+        a.rescuing=shock&&phase<reviveTime?{start:5,patient:{down:9}}:null
+      }
+    }
+    if(view===2){
+      eye={x:a.x-1.48,y:a.y+.69,z:altitude(a)+1.46,yaw:1.63,pitch:-.11,roll:0,fov:37}
+    }else if(view===3){
+      m.fx=feedback()
+      a.down=12;a.hp=0
+      m.t=7.5;m.fx.fall(a,5);m.fx.advance(m)
+      const {x,y,z}=m.fx.bodies.get(a).nodes[15]
+      eye={x,y:y-.21,z:z+1.32,yaw:0,pitch:-1.41,roll:phase*2*Math.PI,fov:43}
+    }
+    arena.draw(m,false,false,1,eye)
+    const image=renderer.domElement
+    canvas.width=image.width;canvas.height=image.height
+    canvas.getContext('2d').drawImage(image,0,0)
+  }
+}
+nav.forEach((b,i)=>b.onclick=()=>setup(i))
+slider.oninput=()=>view===0?setup(1):draw()
+detonate.onchange=()=>view===0?setup(1):draw()
+select.onchange=draw
+setup(0)
+window.addEventListener('pagehide',()=>{arena.dispose();renderer.dispose()},{once:true})
+</script>
+</html>

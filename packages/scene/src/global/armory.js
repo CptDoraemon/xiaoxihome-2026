@@ -3,6 +3,7 @@
 import {weapons} from './config.js'
 
 export const rubber=0,polymer=1,metal=2,polished=3,glass=4
+const stampRows=20
 export function casting(T){
   const positions=[],colors=[],faces=[],surface=[],tex=[],paint=new T.Color()
   function panel(points,finish,wear=0,uv){
@@ -72,7 +73,7 @@ export function casting(T){
   }
   function stamp(row,points){
     paint.set(0xffffff)
-    const top=1-row/16,bottom=top-1/16
+    const top=1-row/stampRows,bottom=top-1/stampRows
     panel(points,polymer,0,[[0,bottom],[1,bottom],[1,top],[0,top]])
   }
   function build(){
@@ -92,13 +93,14 @@ export function casting(T){
 function engravings(T){
   if(typeof document==='undefined')return
   const c=document.createElement('canvas')
-  c.width=320;c.height=640
+  c.width=320;c.height=stampRows*40
   const ctx=c.getContext('2d')
   ctx.fillStyle='#fff'
   ctx.textBaseline='middle'
   ctx.font='bold 28px monospace'
   for(const [i,text] of [...weapons.map(([name],j)=>name.toUpperCase()+'   /   '+(84016+j*197)),
-    'S    1    A','30   /   5.56','L     •     R','UP   +   1/4','7.62    MATCH','50    /    5.8'].entries())
+    'S    1    A','30   /   5.56','L     •     R','UP   +   1/4','7.62    MATCH','50    /    5.8',
+    'SRAW    /   AT','PF-98   /   AT','FIM-92  /   AA','QW-2    /   AA'].entries())
     ctx.fillText(text,10,20+i*40)
   const map=new T.CanvasTexture(c)
   map.anisotropy=4
@@ -147,7 +149,7 @@ export function gunFinish(T,tile){
         float rim=pow(1.-clamp(dot(normal,eyeDir),0.,1.),3.);
         outgoingLight+=vec3(.055,.074,.09)*rim*(.19+alloy);
         if(lens>.5){
-          vec2 q=(gunPosition.xy-vec2(0.,.12))/.041;
+          vec2 q=gunPosition.z<-.05?(gunPosition.xy-vec2(-.068,.132))/.034:(gunPosition.xy-vec2(0.,.12))/.041;
           vec3 reflection=inverseTransformDirection(reflect(-eyeDir,normal),viewMatrix);
           float horizon=q.y+.37*q.x+.42*reflection.y+.14*reflection.x;
           float band=1.-smoothstep(.025,.23,abs(horizon-.34));

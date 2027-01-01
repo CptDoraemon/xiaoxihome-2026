@@ -222,7 +222,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       if(culling&&(!visible(a,2.5)||culling.hidden(a,altitude(a))))continue
       const body=!reduced?.matches&&m.fx?.bodies?.get(a)
       if(body&&dist(a,me)<185){
-        ragdoll(parts,a,body,t,dist(a,me)<54)
+        ragdoll(parts,a,body,t,dist(a,me)<54,detailView.weaponLevel(body.nodes[15]))
         continue
       }
       if(a.dead&&!fallen(a,t))continue
@@ -234,7 +234,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
         parts.shade(a.x+(flat?0:.24),a.y+(flat?0:.13),foot,flat?1.31:.92,flat?2.66:1.65,1,0,yaw,
           groundPitch(a.x,a.y,yaw,2),groundPitch(a.x,a.y,yaw+Math.PI/2,1))
       }
-      drawInfantry(a,t,culling?detailView.detailed(a,foot):d<detail*.63,reduced?.matches,foot)
+      drawInfantry(a,t,culling?detailView.detailed(a,foot):d<detail*.63,reduced?.matches,foot,detailView.weaponLevel(a,foot+1))
     }
     for(const p of m.shots){
       const yaw=Math.atan2(p.vx,p.vy)
@@ -288,7 +288,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }else placed(parts,p,dist(me,p)<56)
     }
     if(m.fx)battlefield(parts,m,culling,reduced?.matches)
-    weapon.draw(me,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0)
+    weapon.draw(me,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0,m.items)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third)

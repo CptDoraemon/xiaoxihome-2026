@@ -1,0 +1,75 @@
+// Windows-only, local offscreen benchmark. Uses a fresh headless Edge profile
+// and a loopback server. Nothing is written to the user's graphics preferences.
+import {execFileSync,spawn} from 'node:child_process'
+import {readFile,mkdtemp,realpath,rm} from 'node:fs/promises'
+import {createServer} from 'node:http'
+import {randomUUID} from 'node:crypto'
+import {tmpdir} from 'node:os'
+import {dirname,join} from 'node:path'
+
+if(process.platform!=='win32'||!process.argv[2])throw Error('On Windows pass the path to three.module.js r160')
+const flags=process.argv.slice(3)
+if(flags.some(k=>!['high','performance','fullhd','bots','long'].includes(k)))throw Error('Unknown benchmark option')
+const three=await readFile(process.argv[2],'utf8')
+if(!/REVISION\s*=\s*['"]160['"]/.test(three))throw Error('Use Three.js r160')
+const query="Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\DirectX\\*' -ErrorAction SilentlyContinue | "+
+  "Where-Object {$_.VendorId -eq 0x8086 -and $_.Description -match 'UHD|Iris|HD Graphics' -and $_.AdapterLuid} | "+
+  'Select-Object -First 1 Description,DeviceId,AdapterLuid | ConvertTo-Json -Compress'
+const detected=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',query],
+  {windowsHide:true,encoding:'utf8'}).trim()
+if(!detected)throw Error('No Intel integrated adapter found')
+const {Description,DeviceId,AdapterLuid}=JSON.parse(detected)
+const luid=BigInt(AdapterLuid)
+const adapterId=BigInt.asIntN(32,luid>>32n)+','+BigInt.asUintN(32,luid)
+const edge=join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application','msedge.exe')
+const endpoint='/'+randomUUID()
+const html=(await readFile(new URL('metro-stress.html',import.meta.url),'utf8'))
+  .replace('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','/three.mjs')
+  .replace('<script type="module">','<script>addEventListener("metro-result",e=>fetch("'+endpoint+
+    '",{method:"POST",body:JSON.stringify(e.detail)}),{once:true})</script><script type="module">')
+let complete
+const result=new Promise(resolve=>{complete=resolve})
+const server=createServer(async(req,res)=>{
+  const {pathname}=new URL(req.url,'http://127.0.0.1')
+  try{
+    if(pathname===endpoint&&req.method==='POST'){
+      let data=''
+      for await(const chunk of req){
+        data+=chunk
+        if(data.length>4096){res.writeHead(413).end();return}
+      }
+      complete(JSON.parse(data))
+      res.writeHead(204).end()
+    }else if(pathname==='/')res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html)
+    else if(pathname==='/three.mjs'||/^\/src\/global\/[\w-]+\.js$/.test(pathname)){
+      const code=pathname==='/three.mjs'?three:await readFile(new URL('.'+pathname,import.meta.url))
+      res.writeHead(200,{'Content-Type':'text/javascript'}).end(code)
+    }else res.writeHead(404).end()
+  }catch{res.writeHead(400).end()}
+})
+const temp=await realpath(tmpdir())
+const profile=await mkdtemp(join(temp,'xh-metro-'))
+let child,exit,timer
+try{
+  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
+  const url='http://127.0.0.1:'+server.address().port+'/?gpu=intel&'+flags.join('&')
+  console.log('Requested',Description,DeviceId.toString(16))
+  child=spawn(edge,['--headless','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check',
+    '--disable-background-networking','--disable-sync','--use-angle=d3d11','--use-adapter-luid='+adapterId,url],
+    {windowsHide:true,stdio:'ignore'})
+  exit=new Promise(resolve=>{child.once('exit',resolve);child.once('error',resolve)})
+  timer=setTimeout(()=>complete(null),flags.includes('long')?180000:45000)
+  const stats=await Promise.race([result,exit])
+  if(!stats?.adapter)throw Error('Missing benchmark result. Check the Edge installation and local modules.')
+  const device=new RegExp('0x0*'+DeviceId.toString(16)+'\\b','i')
+  if(!/Intel/i.test(stats.adapter)||!device.test(stats.adapter)||/NVIDIA|SwiftShader/i.test(stats.adapter))
+    throw Error('Intel adapter mismatch. Discarding run on '+stats.adapter)
+  console.log(JSON.stringify(stats))
+}finally{
+  clearTimeout(timer)
+  if(child?.pid&&child.exitCode===null)child.kill()
+  await exit
+  server.closeAllConnections()
+  server.close()
+  if(dirname(await realpath(profile))===temp)await rm(profile,{recursive:true,maxRetries:8,retryDelay:200})
+}

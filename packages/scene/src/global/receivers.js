@@ -1,4 +1,5 @@
 import {casting,gunFinish,rubber,polymer,metal,polished,glass} from './armory.js'
+import {launcherBody,launchTube} from './launchers.js'
 
 const ink=0x131c22,dark=0x202b34,graphite=0x34434f,steel=0x647582,
   teal=0x3c5757,moss=0x626b47,sage=0x808467,sides=[-1,1]
@@ -335,7 +336,8 @@ export function receivers(T,mount,tile,window){
   function make(spec){
     const {id,suppressed}=spec
     const p=casting(T)
-    if(id===0)m4(p)
+    if(spec.launcher)launcherBody(p,spec)
+    else if(id===0)m4(p)
     else if(id===1)qbz(p)
     else if(id===2)mp5(p)
     else if(id===3)qcw(p)
@@ -344,21 +346,22 @@ export function receivers(T,mount,tile,window){
     else sidearm(p,id,suppressed)
     if(id<6&&id!==4)reflex(p,id)
     const body=new T.Mesh(p.build(),material)
-    body.name='Receiver '+id
+    body.name=spec.launcher?spec.name+' controls':'Receiver '+id
     mount.add(body)
     let top
     if(id>7||id===4){
       const moving=casting(T)
-      if(id===4)reflex(moving,id)
+      if(spec.launcher)launchTube(moving,spec)
+      else if(id===4)reflex(moving,id)
       else slide(moving,id)
       top=new T.Mesh(moving.build(),material)
-      top.name=id===4?'Feed cover optic':'Slide '+id
+      top.name=spec.launcher?spec.name+' tube':id===4?'Feed cover optic':'Slide '+id
       mount.add(top)
     }
     return {body,top,spec}
   }
   return {
-    show(spec,bolt,load){
+    show(spec,bolt,load,offset){
       if(current?.spec!==spec){
         if(current){
           current.body.visible=false
@@ -374,7 +377,10 @@ export function receivers(T,mount,tile,window){
       if(current?.top){
         const {top}=current
         top.visible=true
-        if(spec.id===4){
+        if(spec.launcher){
+          top.position.set(offset.x,offset.z,-offset.y)
+          top.rotation.y=-offset.yaw
+        }else if(spec.id===4){
           // Pivot the optic with the existing feed cover.
           const angle=-.89*load,c=Math.cos(angle),s=Math.sin(angle)
           top.rotation.x=angle

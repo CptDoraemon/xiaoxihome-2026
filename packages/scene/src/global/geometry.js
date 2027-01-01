@@ -159,6 +159,7 @@ export function geometry(T,scene,sea,day){
     rock:new T.IcosahedronGeometry(.5),leaf:frond(T),shade:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   }
   const lit=new T.MeshLambertMaterial({vertexColors:true})
+  shapes.webbing=shapes.box
   if(sea.grass)shapes.tuft=tuft(T)
   const finish=new T.MeshPhongMaterial({vertexColors:true,shininess:32,specular:0x515962})
   const fixedLit=day?lit.clone():lit
@@ -383,7 +384,7 @@ export function geometry(T,scene,sea,day){
     shader.vertexShader='attribute float wingFlex;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed.y+=wingFlex*smoothstep(1.62,5.84,abs(position.x));')
   }
-  const materials={wing,shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,glow,streak,flame,glazing,pane:glazing,
+  const materials={wing,shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,webbing:cloth,glow,streak,flame,glazing,pane:glazing,
     window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,

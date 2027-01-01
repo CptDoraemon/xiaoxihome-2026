@@ -142,7 +142,7 @@ export function act(m,a,input,dt){
   }
   if(input.trigger)for(const p of m.items)if(p.kind==='C4'&&p.a===a){
     p.end=0
-    if(a.human)a.gesture={time:m.t,slot:4}
+    if(a.human)a.gesture={time:m.t,slot:4,detonate:true}
   }
   let lock
   if(missile(name)){

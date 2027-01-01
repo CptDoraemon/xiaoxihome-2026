@@ -97,6 +97,14 @@ function poseHands(p,arm,a,s,spec,travel,vault,crawl){
   let x=left+travel.x,y=(launcher?.371:rest[spec.id])+travel.y
   let z=(side?-.148:launcher?-.066:spec.id===4?-.081:-.051)+travel.z
   let angle=side?1.14:0,roll=0,open=0
+  if(s.breech){
+    const {reach:feed,travel,open:slide,loaded}=s.breech
+    const reach=loaded?feed:0
+    x=mix(-.081,-.072-.105*travel,reach)
+    y=mix(.408+.139*slide,.385-.079*travel,reach)
+    z=mix(-.109,-.107-.329*travel,reach)
+    angle=reach*.81
+  }
   if(crawl&&!side){
     y+=.036*crawl
     roll+=.114*crawl
@@ -170,12 +178,35 @@ export function createHands(T,mount,p,reduced){
     if(side<0)p.joint(0,-.08,.076,0,0,0,()=>watch(p,time))
     p.pose(null)
   }
-  return (a,t,s,spec,travel,vault,crawl)=>{
+  function begin(t){
     time=reduced?0:t
     mount.updateMatrix()
     inverse.copy(mount.matrix).invert()
+  }
+  function draw(a,t,s,spec,travel,vault,crawl){
+    begin(t)
     poseHands(p,arm,a,s,spec,travel,vault,crawl)
   }
+  // Tool grips share the firearm cuffs, wristwatch and elbow anchors. Fingers
+  // curl around the near edge of a pack or open as an object leaves the hand.
+  draw.grip=(t,side,x,y,z,open=0,pinch=0)=>{
+    begin(t)
+    const palm=p.pose({x,y,z,yaw:side*.1},-.24*open,side*.15*open)
+    p.oval(side*.014,0,0,.11,.151,.136,hide)
+    p.box(side*.052,-.006,.005,.024,.091,.087,pad,0,.12)
+    for(let j=0;j<4;j++){
+      const h=.038-j*.028,w=.03-j*.001,f=reach[j],bend=open*f
+      const k=-side*(.059-.025*bend)
+      const v=-.049+.09*bend
+      p.oval(0,-.037,h,.055,.054,w*1.16,cloth)
+      link(p.oval,0,-.043,h,k,v,h,w,pad,.019)
+      link(p.oval,k,v,h,k-side*(.036-.027*bend),v+.035+.034*bend,h,w,hide,.016)
+    }
+    link(p.oval,0,-.024,.057,-side*.047,.001,.086,.048,cloth,.016)
+    link(p.oval,-side*.047,.001,.086,-side*.082,.05,.078-.028*pinch,.042,pad,.026)
+    arm(palm,side)
+  }
+  return draw
 }
 
 export function vaultReach(a){

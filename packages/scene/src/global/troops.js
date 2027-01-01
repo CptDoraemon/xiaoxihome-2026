@@ -1,4 +1,6 @@
-import {flash} from './flash.js'
+import {fieldProfile,fieldWeapon,fieldTool} from './field-weapons.js'
+import {gearKind} from './equipment.js'
+import {handling} from './reload-motion.js'
 import {clamp,launcherPhase,rules} from './config.js'
 import {altitude,ground} from './elevation.js'
 
@@ -140,27 +142,29 @@ function legs(p,a,q,near,hipY,hipZ,flat,fall){
   }
 }
 
-function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
+function carry(p,a,q,t,near,sy,sz,flat,fall,hit,level){
   const style=teamStyle(a.team,p.viewerTeam)
-  const {box,tube,oval}=p,slot=a.slot,launcher=slot===2&&a.role===1
-  const pistol=slot===1,tool=slot>2,long=slot===0&&a.role===3
+  const {box,oval}=p,slot=a.slot,spec=fieldProfile(a.ammo[slot]?.name)
+  const pistol=slot===1,launcher=spec?.launcher
   const paddles=slot===5&&a.role===0
   const age=a.firedSlot!=null&&a.firedSlot!==slot?Infinity:t-a.fired
   const recoil=sat(1-age/.124)
   const duration=a.ammo[slot]?.gun?.[7]
   const phase=a.reload&&duration?1-(a.reload-t)/duration:launcherPhase(a,t)??0
   const load=ease(phase*5)-ease((phase-.79)*4.76)
-  const pull=ease((phase-.21)*5)-ease((phase-.5)*5)
+  const motion=level===2&&duration&&(phase||age<.9||!a.ammo[slot].left)?handling(a,t,age,false):null
+  const pull=motion?.pull??(ease((phase-.21)*5)-ease((phase-.5)*5))
   const sprint=q.sprint*(1-flat)*sat((age-.15)*6)*(1-load)
   const yaw=-.84*sprint-.37*load-.89*fall
   const pitch=blend((a.rescuing?-.77:a.pitch||0)+.073*recoil-.23*sprint-.23*hit,.25,load)*(1-fall)
   const gx=(paddles?0:.132)+.165*fall,gy=sy+.113-.067*recoil+.102*sprint,gz=sz+.021+.101*flat-.082*load-.122*sprint-.179*fall+(launcher?.099:0)
   const c=Math.cos(pitch),s=Math.sin(pitch),cs=Math.cos(yaw),sn=Math.sin(yaw)
-  const grip=pistol?.395:.161,well=pistol?grip:.282
+  const grip=spec?.grip??.161,well=launcher?.282:spec?.well??.282
   for(const k of sides){
     const support=k<0
-    const f=paddles?.405:support?blend(pistol?.445:.48,well,load):grip
-    const dz=paddles?-.075:(support?-.046-.11*load-.18*pull:-.103)*(1-.9*fall)
+    const bolt=!support&&motion?.handBolt
+    const f=paddles?.405:support?blend(pistol?.445:.48,well,load):bolt?blend(grip,.17-motion.bolt,bolt):grip
+    const dz=paddles?-.075:(support?-.046-.11*load-.18*pull:bolt?-.103+.144*bolt:-.103)*(1-.9*fall)
     const forward=f*c-dz*s,across=paddles?k*.139:support?-.05-.082*pull:.027
     const wx=gx+forward*sn+across*cs,wy=gy+forward*cs-across*sn,wz=gz+f*s+dz*c
     const ex=k*(.299+.079*flat)+wx*.25,ey=blend(sy,wy,support?.55:.19)-.071*(1-flat)
@@ -175,47 +179,8 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
     }
   }
   p.joint(gx,gy,gz,yaw,pitch,0,()=>{
-    if(tool){
-      if(slot===6)box(0,.52,0,.029,.338,.047,steel)
-      else if(paddles)for(const k of sides){
-        box(k*.139,.474,-.075,.138,.078,.149,0xcabf95)
-        if(near){
-          box(k*.139,.518,-.075,.127,.017,.14,steel)
-          box(k*.139,.452,.006,.076,.042,.019,k<0?0xd13f2d:0x217ea8)
-        }
-      }
-      else if(slot===5&&a.role===3)for(const k of sides)tube(k*.069,.36,.035,.106,.106,.225,boot,0,half)
-      else box(0,.339,-.067,.218,.274,.155,style.vest)
-      return
-    }
-    if(launcher){
-      tube(-pull*.083,.275,-pull*.25,.153,.153,1.21,0x636e46,0,half)
-      for(const d of [-.244,.84])tube(-pull*.083,d,-pull*.25,.178,.178,.076,boot,0,half)
-      flash(p,0,.88,0,1.52,age,a)
-      return
-    }
-    const end=pistol?(a.role===3?.791:.603):long?1.093:a.role===1?.764:.917
-    box(0,pistol?.465:.258,0,pistol?.064:.091,pistol?.225:.361,pistol?.078:.116,gun)
-    box(0,grip,-.099,.068,.098,.143,boot,0,-.17)
-    if(!pistol){
-      p.hull(0,.027,-.021,.091,.206,.112,boot)
-      tube(0,.513,0,.091,.091,.241,gun,0,half)
-      const feed=a.role===2
-      box(-.082*pull,well,-.137-.18*pull,feed?.151:.063,feed?.173:.104,.185,feed?0x626043:gun,0,.12)
-    }
-    const start=pistol?.542:.61
-    tube(0,(start+end)/2,0,.04,.04,end-start,boot,0,half)
-    if(slot===2)tube(0,.504,-.079,.092,.092,.367,boot,0,half)
-    if(near){
-      tube(0,end-.047,0,.061,.061,.1,gun,0,half)
-      if(!pistol){
-        box(0,.204,.056,.071,.293,.039,boot)
-        tube(0,.212,.097,.084,.084,long?.358:.127,gun,0,half)
-        tube(0,.212+(long?.182:.068),.097,.065,.065,.012,0x1e6176,0,half)
-        for(let j=0;j<4;j++)box(0,.449+j*.053,.04,.077,.019,.021,steel)
-      }
-    }
-    flash(p,0,slot===2?.698:end,slot===2?-.079:0,pistol?.48:.86,age,a)
+    if(spec)fieldWeapon(p,spec,level,motion,pull,a,age)
+    else if(slot>2)fieldTool(p,gearKind(a),level,style)
   })
 }
 
@@ -223,7 +188,7 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit){
 // the simulation. A distant actor returning to view starts in its new stance.
 export function infantry(parts){
   const poses=new WeakMap()
-  return (a,t,near,reduced,foot)=>{
+  return (a,t,near,reduced,foot,level=near?1:0)=>{
     let q=poses.get(a)
     const down=!!(a.down||a.dead),still=down||reduced
     const input=a.input||{},f=still?0:input.f||0,r=still?0:input.r||0
@@ -262,11 +227,11 @@ export function infantry(parts){
     const headZ=sz+.223-.115*flat-.167*fall
     parts.joint(.034-.165*fall,sy+.068+.124*flat,headZ,0,(a.rescuing?-.77:a.pitch||0)*.62-.38*fall,.36*fall,
       ()=>helmet(parts,a,near,0,0,0))
-    carry(parts,a,q,t,near,sy,sz,flat,fall,hit)
+    carry(parts,a,q,t,near,sy,sz,flat,fall,hit,level)
     parts.pose(null)
   }
 }
-export function ragdoll(p,a,r,t,near){
+export function ragdoll(p,a,r,t,near,level=near?1:0){
   const style=teamStyle(a.team,p.viewerTeam)
   const [hip,chest,head]=r.nodes,dx=chest.x-hip.x,dy=chest.y-hip.y
   const yaw=Math.atan2(-dx,-dy),pitch=Math.atan2(Math.hypot(dx,dy),chest.z-hip.z)
@@ -292,17 +257,13 @@ export function ragdoll(p,a,r,t,near){
       p.hull(j.x,j.y,j.z,foot?.18:.118,foot?.296:.16,foot?.162:.107,boot,a.yaw)
     }
   }
-  if(r.gun>2)return
+  const spec=fieldProfile(r.weapon)
+  if(!spec)return
   const gunAt=r.nodes[15],age=Math.min(1,t-r.start),spin=gunAt.z>gunAt.floor+.018?age*9:0
-  p.pose({...gunAt,yaw:r.yaw+age*2.4},spin,half)
-  p.box(0,0,0,.091,r.gun===1?.263:.432,.129,gun)
-  p.box(0,-.092,-.094,.073,.074,.179,boot,0,.16)
-  if(r.gun!==1){
-    p.box(0,-.303,.011,.079,.215,.091,boot)
-    p.tube(0,.381,.023,.043,.043,.339,steel,0,half)
-    p.box(0,.131,-.104,.077,.112,.186,gun)
-    p.box(0,.037,.117,.067,.156,.086,strap)
-  }
+  const thickness=spec.launcher?(spec.id>=12?.137:.112):spec.pistol?.033:spec.id===4?.076:spec.id===5?.068:.051
+  const z=gunAt.z+(thickness-gunAt.r)*sat(1-(gunAt.z-(gunAt.floor??0))/.15)
+  p.pose({...gunAt,z,yaw:r.yaw+age*2.4},spin,half)
+  p.joint(0,-spec.center,0,0,0,0,()=>fieldWeapon(p,spec,level))
   p.pose(null)
 }
 export const fallen=(a,t)=>a.dead&&a.hit>a.dead-rules.respawn&&t<a.dead-rules.respawn+1.2&&a.z<.5

@@ -38,7 +38,7 @@ function body(a,t,blast){
   link(3,9,.448);link(6,12,.273);link(3,12,.635);link(9,6,.635)
   link(7,13,.195,.781);link(8,14,.16,1.147)
   node(.174*n,.411,1.194,.078)
-  return {nodes,links,start:t,clock:t,base,gun:a.slot,yaw:a.yaw+n*.76}
+  return {nodes,links,start:t,clock:t,base,gun:a.slot,weapon:a.ammo?.[a.slot]?.name,yaw:a.yaw+n*.76}
 }
 
 function integrate(r,field){
