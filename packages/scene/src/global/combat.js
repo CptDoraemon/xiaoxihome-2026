@@ -262,7 +262,7 @@ export function act(m,a,input,dt){
   if(!line)return
   traceShot(m,a,line)
   if(station?.splash)burst(m,a,line,station.splash)
-  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o)
+  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!station?.splash)
   const hit=line.hit
   if(!hit)return
   const {b,d,z:h}=hit

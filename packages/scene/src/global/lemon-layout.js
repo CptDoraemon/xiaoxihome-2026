@@ -2,6 +2,7 @@ import {clamp} from './config.js'
 import {registerLandscape} from './landscapes.js'
 import {boxField} from './box-field.js'
 import {X,sites,streets,roads} from './lemon-data.js'
+import {rooms,roomParts,ceilings,lintels} from './lemon-rooms.js'
 
 // Terraces meet level courtyards. The stair above the church descends
 // west along the cliff and returns to the village on either side of B.
@@ -102,13 +103,7 @@ function town(){
   }
   add(0,0,3.65,3.65,.88,'fountain')
   add(0,0,1,1,2.4,'spring')
-  // Offset openings into the ticket office and a sheltered breezeway
-  // between the stalls. The lintels leave full standing clearance.
-  for(const s of [-1,1]){
-    add(7+s*3.7,-69,1,6,3.8,'office')
-    add(7+s*1.6,-69+s*2.6,3.6,.8,3.8,'office')
-    add(12*s,5*s-6*s,1.35,1.1,2.9,'stone')
-  }
+  for(const s of [-1,1])add(12*s,-s,1.35,1.1,2.9,'stone')
   add(17,-61,4,2,1.58,'crate')
   add(2,-61,3,2,1.1,'crate')
   add(19,-70,5,2,1.1,'crate')
@@ -119,12 +114,19 @@ function town(){
     add(u,y,2.04,2.1,1.02,'parapet')
   for(const u of [-157,157])for(let y=south(u);y<north(u);y+=2)
     add(u,y,2,2.04,1.3,'parapet')
+  // Keep parcel numbering stable for the rest of the village.
+  for(const room of rooms)if(room.side){
+    const b=boxes.find(b=>b.kind==='house'&&b.x===room.x&&b.y===room.y)
+    b.interior=true
+  }
   return boxes
 }
 export const parcels=town()
 export function layout(){
-  const ceilings=[[2.8,11.2,-72,-66,5.12],[-12.7,-11.3,-2,1.6,12.68],[11.3,12.7,-1.6,2,12.68]]
-  const space=boxField({x:X,ceilings,minCeiling:5,halfWidth:160,halfLength:100,floor,area:land,boundary,boxes:parcels.map(b=>({...b}))})
+  const roofs=[...ceilings,...lintels,[-12.7,-11.3,-2,1.6,12.68],[11.3,12.7,-1.6,2,12.68]]
+  const boxes=parcels.filter(b=>!b.interior).map(b=>({...b})).concat(roomParts())
+  const space=boxField({x:X,ceilings:roofs,minCeiling:4.67,halfWidth:160,halfLength:100,floor,area:land,boundary,boxes})
+  space.ceiling=(x,y)=>ceilings.find(([l,r,s,n])=>x-X>=l&&x-X<=r&&y>=s&&y<=n)?.[4]
   const push=space.slide
   space.slide=(a,r)=>{
     const u=clamp(a.x-X,-155,155)

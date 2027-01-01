@@ -1,6 +1,8 @@
 import {X,roads,streets,summit} from './lemon-data.js'
 import {north,south,land,floor,parcels} from './lemon-layout.js'
 import {build,cupolas} from './lemon-village.js'
+import {bays} from './lemon-shops.js'
+import {rooms} from './lemon-rooms.js'
 import {sunsetSea} from './sunset-sea.js'
 import {coastalGround} from './coastal-ground.js'
 import {occlusion} from './visibility.js'
@@ -94,7 +96,7 @@ function signs(T,group){
   if(typeof document==='undefined')return
   const labels=['A   LEMON COURT','B   BLUE CHAPEL','C   MARKET','D   FERRY','E   SAIL LOFT','☀   SUNSET   ↑','← B    •    C    •    D →','← D    •    C    •    B →']
   const canvas=document.createElement('canvas')
-  canvas.width=512;canvas.height=1024
+  canvas.width=512;canvas.height=2048
   const c=canvas.getContext('2d')
   labels.forEach((label,i)=>{
     c.fillStyle=i===5?'#ad502d':'#18528a';c.fillRect(0,128*i,512,128)
@@ -102,16 +104,66 @@ function signs(T,group){
     c.fillStyle='#fff7da';c.textAlign='center';c.font='bold 49px Arial'
     c.fillText(label,256,128*i+80,460)
   })
+  for(const [j,title,subtitle,bg] of [
+    [8,'ΦΟΥΡΝΟΣ','B A K E R Y   •   1 9 5 6','#922e18'],
+    [9,'ΚΑΦΕΝΕΙΟ','C A F É   •   Λ Ε Μ Ο Ν Ι','#0e5658'],
+    [10,'ΛΙΜΑΝΙ','O L D   F E R R Y','#174883']]){
+    c.save()
+    c.translate(0,j*128)
+    c.fillStyle=bg;c.fillRect(0,0,512,128)
+    c.strokeStyle='#ffd185';c.lineWidth=3;c.strokeRect(5,5,502,118)
+    c.fillStyle='#ffefcf';c.font='bold 64px Georgia, serif';c.fillText(title,256,71,392)
+    c.font='bold 23px Arial';c.fillText(subtitle,256,103,400)
+    for(const x of [28,484]){
+      c.beginPath()
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8,r=i%2?5:14
+        c.lineTo(x+r*Math.cos(a),64+r*Math.sin(a))
+      }
+      c.closePath();c.fill()
+    }
+    c.restore()
+  }
+  c.save()
+  c.translate(0,11*128)
+  c.fillStyle='#172c42';c.fillRect(0,0,512,256)
+  c.fillStyle='#ffc85e';c.font='bold 32px Arial';c.fillText('ΑΝΑΧΩΡΗΣΕΙΣ   /   DEPARTURES',256,46,470)
+  c.font='bold 30px monospace'
+  for(const [j,line] of ['07:30   ΝΑΞΟΣ      A1','10:15   ΠΑΡΟΣ      B2','18:45   ΠΕΙΡΑΙΑΣ   A3'].entries()){
+    c.fillStyle='#204263';c.fillRect(8,60+j*62,496,55)
+    c.fillStyle='#fff0c9';c.fillText(line,256,98+j*62,474)
+  }
+  c.restore()
+  const menus=[['Fresh daily','Olive loaf','Feta pie','Honey roll','Baklava'],['Specials','Greek coffee','Lemon soda','Frappe','Orange pie']]
+  for(const [i,[name,...items]] of menus.entries()){
+    c.save();c.translate(256*i,13*128)
+    c.fillStyle='#1f3437';c.fillRect(0,0,256,384)
+    c.strokeStyle='#d9cba6';c.lineWidth=3;c.strokeRect(8,8,240,368)
+    c.fillStyle='#ffffde';c.font='italic bold 42px Georgia';c.fillText(name,128,74,213)
+    c.fillStyle='#ebc683';c.fillRect(43,99,170,3)
+    c.font='italic 32px Georgia'
+    for(const [j,item] of items.entries())c.fillText(item,128,154+j*46,209)
+    c.fillText('✦   ✦   ✦',128,345)
+    c.restore()
+  }
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
   const vertices=[],uv=[]
-  for(const [i,x,y,yaw,z] of [[0,-131.72,0,-1.57,10.53],[4,131.72,0,1.57,10.53],
+  const boards=[]
+  for(const [i,r] of rooms.entries())for(const s of [-1,1])if(!r.side||r.side===s){
+    const x=r.x-X+s*(r.w/2+.15)
+    boards.push([8+i,x,r.y,s*Math.PI/2,r.z+3.267,3.29,.705])
+    if(r.side)boards.push([13,x-s*.028,r.y+s*2.12,s*Math.PI/2,r.z+1.56,.84,1.26,3,.5*i,.5])
+  }
+  boards.push([11,8.84,-66.503,Math.PI,3.942,3.24,1.38,2])
+  for(const [i,x,y,yaw,z,w=3.06,h=.77,rows=1,col=0,span=1] of [...boards,[0,-131.72,0,-1.57,10.53],[4,131.72,0,1.57,10.53],
     [6,-131.72,0,-1.57,9.65],[7,131.72,0,1.57,9.65],
     [1,-11.89,68.93,3.14,22.9],[2,12.73,6,1.57,12],[2,-12.73,-6,-1.57,12],
     [3,8.65,-65.75,0,4.65],[3,5.15,-72.32,3.14,4.65],[5,19.32,75,1.57,31.25],[5,-23.4,70,1.57,20.65]]){
     for(const [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]]){
-      vertices.push(X+x+(u-.5)*3.06*Math.cos(yaw),z+(v-.5)*.77,-y+(u-.5)*3.06*Math.sin(yaw))
-      uv.push(1-u,1-(1+i-v)/8)
+      vertices.push(X+x+(u-.5)*w*Math.cos(yaw),z+(v-.5)*h,-y+(u-.5)*w*Math.sin(yaw))
+      uv.push(col+(1-u)*span,1-(i+(1-v)*rows)/16)
     }
   }
   const g=new T.BufferGeometry()
@@ -121,9 +173,9 @@ function signs(T,group){
   group.add(new T.Mesh(g,mat))
   return ()=>{map.dispose();g.dispose();mat.dispose()}
 }
-export const terrain={build,setup,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
+export const terrain={build,setup,draw:bays,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
   skyFragment:sunsetSea(278,3),visibility:(T,scene)=>occlusion(T,scene,parcels,
-    o=>o.kind==='house'?[o.z,o.top-.3]:null)}
+    o=>o.kind==='house'&&!o.interior?[o.z,o.top-.3]:null)}
 
 export function backdrop(c,m,selected,route,w,h,{x,y,k,mini},{label,fill,white,gold}){
   fill(c,0,0,w,h,'#174961')
@@ -132,7 +184,7 @@ export function backdrop(c,m,selected,route,w,h,{x,y,k,mini},{label,fill,white,g
   for(let i=-158;i<=158;i+=2)c.lineTo(x(X+i),y(north(i)))
   for(let i=158;i>=-158;i-=2)c.lineTo(x(X+i),y(south(i)))
   c.closePath();c.lineWidth=7;c.strokeStyle='#378e99';c.stroke();c.fillStyle='#977e63';c.fill()
-  for(const b of parcels)if(b.kind==='house'){
+  for(const b of parcels)if(b.kind==='house'&&!b.interior){
     const a=x(b.x-b.w/2),z=y(b.y+b.d/2)
     if(a<w&&z<h&&a+b.w*k>0&&z+b.d*k>0)fill(c,a,z,b.w*k,b.d*k,'#c9b593')
   }
@@ -146,6 +198,10 @@ export function backdrop(c,m,selected,route,w,h,{x,y,k,mini},{label,fill,white,g
       for(const q of [path[4],path.at(-5)])fill(c,x(q.x)-3,y(q.y)-3,6,6,gold)
     }
   }
+  // Leave the covered passages open on the chart. A breached wall
+  // disappears here at the same time as it does on the street.
+  for(const b of m.field.boxes)if(b.room&&!b.gone&&b.h>1.25)
+    fill(c,x(b.l),y(b.n),Math.max(1.4,b.w*k),Math.max(1.4,b.d*k),b.breakable?gold:'#fff5dc')
   if(!mini)label(c,'☀ SUNSET',x(summit.x),y(summit.y)-9,white,clamp(k*6,10,14))
   c.restore()
 }

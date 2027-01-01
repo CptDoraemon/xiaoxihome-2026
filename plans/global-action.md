@@ -26,6 +26,8 @@
 
 运行 `node packages/scene/check-lemon.mjs` 检查部署、步行、装甲与首波下车。`node packages/scene/check-carrier.mjs` 验证 `mounts.js` 中驾驶与炮塔独立、左右窗的射界与弹道原点，以及机炮的近距离溅射、遮挡与友军保护。运行 `node packages/scene/lemon-rounds.mjs 20` 模拟 40 局，每对交换装备和处理顺序。用 `--details` 查看每局结果。隔离构建时，`check-global.mjs --built` 的 `GLOBAL_BUILD` 可以指定相对于 `packages/scene` 的产物目录。
 
+柠檬湾室内测试使用 `node packages/scene/check-lemon-buildings.mjs`。地图的 `lemon-rooms.js` 和 `lemon-shops.js` 描述建筑与美术。`townMatch` 读取地图提供的 `damage` 规则，调用共享的 `destruction`。可选的 `sill` 先降低遮挡高度，彻底打穿后再让导航网格失效。`boxField` 的顶面可选第六个高度值，供室外有限厚度的屋顶和门楣使用。旧的五元组仍表示向上封闭的空间。回放保存受损面板的状态和破坏时刻。
+
 ### 接入征服地图
 
 1. 在 `maps.js` 注册唯一的 `id`、英文名称、地区、模式、人数、封面、简介和 `vehicles`。用 `load:()=>import('./example.js')` 延迟加载。练习模式声明 `practice:true`，菜单自动排在征服地图之后。选图界面不初始化场景或对局。

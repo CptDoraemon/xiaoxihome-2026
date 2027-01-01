@@ -1,4 +1,5 @@
 import {X} from './lemon-data.js'
+import {storefronts} from './lemon-shops.js'
 import {floor,parcels,north,south} from './lemon-layout.js'
 
 const milk=0xfff6e8,chalk=0xf8e8da,trim=0xf6ead6,blue=0x155194,sky=0x4196be,shade=0x293656,
@@ -75,7 +76,8 @@ function house(p,b,i,rand){
       const entry=wide>6?1.39:0
       const dxDoor=u-entry*(1-axis),dyDoor=v-entry*axis
       const sill=floor(dxDoor,dyDoor)+.045
-      if(top-sill>2.55)doorway(p,dxDoor,dyDoor,sill,yaw,true,color,true)
+      const partyWall=parcels.some(o=>o.interior&&Math.abs(dxDoor-o.x)<o.w/2+.42&&Math.abs(dyDoor-o.y)<o.d/2+.42)
+      if(top-sill>2.55&&!partyWall)doorway(p,dxDoor,dyDoor,sill,yaw,true,color,true)
       if(entry)doorway(p,u+entry*(1-axis),v+entry*axis,top-2.32,yaw,false,color,true)
       if(h>6.5&&base+4.2>sill+2.64)doorway(p,u-entry*(1-axis),v-entry*axis,base+4.2,yaw,false,color,false)
       if(wide>6&&top-sill>5.32&&i%3===1){
@@ -279,6 +281,29 @@ function market(p,b,rand){
     for(const s of sides)for(const dx of [-.4,0,.4])
       box(x+dx*w,y+s*d*.5,top-h/2,.12,.12,h,0x633e28)
     for(const s of sides)box(x,y,top-.5*h+s*h*.37,w+.1,d+.08,.11,0x633e28)
+    p.detail=50
+    const boards=Math.ceil(w/.315)
+    for(let i=0;i<boards;i++){
+      const u=x+w*((i+.5)/boards-.5),tint=[0xa76742,0xa97150,0xaf6840,0xb37d52][i%4]
+      box(u,y,top,w/boards-.014,d,.032,tint)
+      for(const s of sides)box(u,y+s*d/2,top-h/2,w/boards-.014,.038,h-.02,tint)
+    }
+    for(const s of sides){
+      const u=x+s*w*.36
+      box(u,y,top+.033,.098,d+.071,.046,shade)
+      for(const t of sides){
+        box(u,y+t*(d/2+.028),top-h/2,.099,.043,h+.093,shade)
+        box(u,y+t*(d/2+.058),top-.39,.167,.044,.137,brass)
+        box(x+s*w/2,y+t*d*.41,top-h*.5,.09,.118,h,0x764129)
+      }
+      // Cross-bracing and a small shipping label on the ends.
+      const height=h*.66,len=Math.hypot(d*.78,height)
+      box(x+s*w/2,y,top-h*.5,len,.082,.146,0xce8951,half,0,Math.atan2(height,d*.78))
+      box(x+s*(w/2+.051),y+s*d*.21,top-.379,.36,.028,.231,trim,half)
+      for(let k=-1;k<=1;k++)box(x+s*(w/2+.07),y+s*d*.21,top-.379+k*.045,.214,.018,.017,shade,half)
+    }
+    p.shade(x,y,top-h+.245,w+2.45,d+2,1,0)
+    p.detail=0
     return
   }
   if(kind==='lemon'){
@@ -308,8 +333,27 @@ function market(p,b,rand){
     for(const s of sides)for(const t of sides)box(x+s*w*.46,y+t*d*.45,top+.98,.11,.11,2.55,wood)
     for(let j=0;j<12;j++)box(x+(j-5.5)*(w+.72)/12,y,top+2.03,(w+.72)/12,d+.81,.13,
       j%2?0xee7349:milk,0,.14)
-    for(let i=0;i<15;i++)p.oval(x+(rand()-.5)*w*.8,y+(rand()-.5)*d*.76,top+.1,.39,.42,.37,
-      i%2?0xfcbe21:0xee643d)
+    p.detail=50
+    // Shallow fruit trays keep the same solid cover beneath the canopy.
+    for(const s of sides){
+      box(x,y+s*.925,top-.07,w+.035,.168,.127,wood)
+      for(let j=0;j<12;j++)box(x+(j-5.5)*(w+.72)/12,y+s*1.375,top+1.92+s*.193,
+        (w+.72)/12,.056,.258,j%2?0xee7349:milk)
+    }
+    for(let j=-2;j<=2;j++){
+      const u=x+1.1*j
+      box(u,y,top+.035,1.08,1.59,.06,0x784634)
+      for(const s of sides){
+        box(u,y+s*.788,top+.119,1.075,.055,.173,wood)
+        box(u+s*.501,y,top+.119,.054,1.53,.173,0xbd8158)
+      }
+      for(let i=0;i<24;i++){
+        const a=i%4,b=Math.floor(i/4),offset=a===0?(rand()-.5)*.064:.021*Math.cos(i)
+        p.oval(u+(a-1.5)*.222+offset,y+(b-2.5)*.232,top+.17+.024*Math.sin(j+i),
+          .236,.223,.209,[0xfec52f,0xc73622,0x88a838,0xf58a26,0xffd832][j+2])
+      }
+    }
+    p.detail=0
   }
 }
 
@@ -359,21 +403,17 @@ export function build(p){
   for(const [i,b] of parcels.entries()){
     const {x,y,w,d,z,h,kind}=b
     p.boxGroup=1+Math.floor((x-X+165)/42)+9*Math.floor((y+100)/50)
+    if(b.interior)continue
     if(kind==='house')house(p,b,i,rand)
     else if(kind==='chapel'||kind==='bell')chapel(p,b)
     else if(kind==='parapet'&&y>0&&Math.abs(x-X)<156)continue
-    else if(kind==='parapet'||kind==='office'||kind==='stone')p.box(x,y,z+h/2,w,d,h,kind==='stone'?stone:milk)
+    else if(kind==='parapet'||kind==='stone')p.box(x,y,z+h/2,w,d,h,kind==='stone'?stone:milk)
     else market(p,b,rand)
   }
   p.boxGroup=0
   lanes(p,rand)
   ferry(p)
-  p.box(X+7,-69,5.49,8.64,6.26,.74,milk)
-  for(const s of sides){
-    p.box(X+7,-69+s*3.13,5.25,8.67,.18,.19,blue)
-    p.box(X+12*s,0,12.86,1.42,3.7,.38,milk)
-    doorway(p,X+7+s*1.8,-69+s*3.01,2.98,s<0?Math.PI:0,false,blue,true)
-  }
+  for(const s of sides)p.box(X+12*s,0,12.86,1.42,3.7,.38,milk)
   steps(p)
   // Bougainvillea arches over the blue door at the top of the stairs.
   for(const x of [X+8.2,X+13]){
@@ -409,4 +449,5 @@ export function build(p){
     p.box(X+x,-87,1.39,3.4,15,.57,wood)
     for(const y of [-83,-88,-93])for(const s of sides)p.tube(X+x+1.48*s,y,.87,.3,.3,2.64,wood)
   }
+  storefronts(p,flowers,rand)
 }

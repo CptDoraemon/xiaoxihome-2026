@@ -4,10 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lemon Bay · Field review</title>
 <style>
-body{margin:0;background:#142639;color:white;font:14px system-ui}canvas{display:block}
+body{margin:0;background:#142639;color:white;font:13px system-ui}canvas{display:block}
+body[data-demo] nav{top:8px;bottom:auto;justify-content:flex-end}
+body[data-demo] nav a:not([aria-current]):not([href="#Bakery"]){display:none}
 nav{position:fixed;bottom:12px;left:12px;right:12px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 @media(max-height:500px){nav{justify-content:start;overflow:auto;flex-wrap:nowrap;white-space:nowrap}a{font-size:12px}}
-a{background:#102035ea;padding:8px 9px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
+a{background:#102035ea;padding:7px;color:white;text-decoration:none}a[aria-current]{color:#142637;background:#ffd691}
 </style>
 <nav><a href="global-review.html">Play ↗</a></nav>
 <script type="module">
@@ -16,31 +18,87 @@ import {create} from './src/global/lemon-bay.js'
 import {X,summit} from './src/global/lemon-data.js'
 import {world} from './src/global/world.js'
 import {hud} from './src/global/hud.js'
+import {feedback} from './src/global/feedback.js'
+import {walk} from './src/global/terrain.js'
+import {act,effects} from './src/global/combat.js'
 const renderer=new T.WebGLRenderer({antialias:true})
 document.body.prepend(renderer.domElement)
-const match=create(),field=match.field
+let match=create()
+const field=match.field
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const arena=world({T,renderer,antialias:true,reduced},field.terrain)
 const overlay=document.createElement('canvas')
 overlay.style='position:fixed;inset:0;width:100%;height:100%;pointer-events:none'
 document.body.insertBefore(overlay,document.querySelector('nav'))
 const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
+const facade={x:X-10.8,y:11.12,z:11.65,yaw:-1.955,pitch:.018,roll:0,fov:56}
 const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
+  {name:'Bakery',...facade},
+  {name:'Drill',demo:true},
+  {name:'Window',...facade,hits:5},
+  {name:'Breach',...facade,hits:14},
+  {name:'Bread',x:X-17.26,y:6.44,z:11.6,yaw:-.63,pitch:-.14,roll:0,fov:78},
+  {name:'Cafe',x:X+17.12,y:-6.28,z:11.6,yaw:2.51,pitch:-.14,roll:0,fov:78},
+  {name:'Tickets',x:X+4.49,y:-70.45,z:3.61,yaw:.87,pitch:-.099,roll:0,fov:68},
+  {name:'Crossfire',x:X+7.93,y:-70.86,z:3.61,yaw:.994,pitch:-.056,roll:0,fov:72,hits:14},
   {name:'West',x:X-145,y:-1,z:9.6,yaw:Math.PI/2,pitch:0,roll:0,fov:72},
   {name:'IFV',x:X-123,y:13,z:11.9,yaw:-.9828,pitch:-.21,roll:0,fov:36},
   {name:'Ramp',x:X-141,y:13,z:12.1,yaw:.9828,pitch:-.238,roll:0,fov:36},
   {name:'Turret',x:X+125,y:13,z:12.9,yaw:.86,pitch:-.31,roll:0,fov:39}]
 const links=views.map(cam=>{
   const a=document.createElement('a')
-  a.href='#'+cam.name;a.textContent=cam.name;document.querySelector('nav').append(a)
+  a.href='#'+cam.name;a.textContent=cam.demo?'▶ Drill':cam.name
+  if(cam.demo)a.onclick=()=>{if(location.hash==='#Drill')draw()}
+  document.querySelector('nav').append(a)
   return a
 })
+// Replay a short input sequence against the actual weapon, collision and
+// movement code. The drill never writes to the live game's match.
+let animation
+function drill(){
+  match=create()
+  match.fx=feedback();match.traces=[]
+  const a=match.me,b=match.field.panels[0]
+  Object.assign(a,{x:b.x+4,y:b.y,yaw:-Math.PI/2,pitch:0})
+  let prev,elapsed=0,frame=0
+  function run(now){
+    const dt=Math.min(.1,(now-(prev??now))/1000)
+    prev=now;elapsed+=dt
+    while(frame/60<elapsed){
+      const t=++frame/60
+      match.t=t
+      const tilt=Math.min(1,Math.max(0,(t-1.62)*2.8),Math.max(0,(4.15-t)*2.7))
+      a.pitch=-.261*tilt
+      const input={fire:t>.52&&!b.open||t>2.16&&!b.gone,f:Number(t>4.24&&t<=5.27)}
+      // Finish inside, facing back through the breach towards the fountain.
+      if(!reduced.matches){
+        const turn=Math.min(1,Math.max(0,(t-5.33)/1.85))
+        a.yaw=-Math.PI/2-2.63*turn*turn*(3-2*turn)
+      }
+      act(match,a,input,1/60)
+      effects(match,1/60)
+      walk(a,input,1/60,match.field)
+    }
+    const view=arena.draw(match,false,false,dt)
+    hud(overlay,match,false,false,arena.camera,T,view.zoom)
+    if(elapsed<7.25)animation=requestAnimationFrame(run)
+  }
+  animation=requestAnimationFrame(run)
+}
+
 function draw(){
+  cancelAnimationFrame(animation)
   const i=Math.max(0,views.findIndex(camera=>camera.name===decodeURIComponent(location.hash.slice(1))))
   links.forEach((a,j)=>a.toggleAttribute('aria-current',i===j))
   renderer.setSize(innerWidth,innerHeight)
   const camera=views[i],foot=camera.z==null
+  document.body.toggleAttribute('data-demo',!!camera.demo)
   overlay.style.display=foot?'block':'none'
+  if(camera.demo)return drill()
+  if(camera.hits||match.fx||match.field.panels.some(b=>b.hits)){
+    match=create()
+    for(const b of match.field.panels)for(let n=0;n<camera.hits;n++)match.field.hit(b)
+  }
   Object.assign(match.me,foot?{x:camera.x,y:camera.y,yaw:camera.yaw,pitch:camera.pitch}:base)
   const view=arena.draw(match,false,false,1/60,foot?null:camera)
   if(foot)hud(overlay,match,false,false,arena.camera,T,view.zoom)

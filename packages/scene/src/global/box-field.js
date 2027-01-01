@@ -36,13 +36,19 @@ export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,r
     let ty=dy?((j+(dy>0))*cell-a.y)*iy:Infinity
     const id=++sequence
     let hit=boundary?.(a,b)??1,object
-    if(ceilings&&Math.max(z,end)>=minCeiling)for(const [l,r,s,n,h] of ceilings){
+    if(ceilings&&Math.max(z,end)>=minCeiling)for(const [l,r,s,n,h,top] of ceilings){
       if(Math.max(z,end)<h)continue
       if(!dx&&(a.x<X+l||a.x>X+r)||!dy&&(a.y<s||a.y>n))continue
       const lo=Math.max(0,dx?(X+(dx>0?l:r)-a.x)*ix:0,dy?((dy>0?s:n)-a.y)*iy:0)
       const hi=Math.min(hit,dx?(X+(dx>0?r:l)-a.x)*ix:hit,dy?((dy>0?n:s)-a.y)*iy:hit)
       if(lo>hi)continue
-      if(z+lo*(dz-drop*lo)>=h)hit=lo
+      const start=z+lo*(dz-drop*lo)
+      if(top!=null&&start>top){
+        // Outdoor roofs have a finite upper face. A descending round can
+        // hit the roof itself, but a high shot clears the entire building.
+        if(z+hi*(dz-drop*hi)>top)continue
+        hit=drop?(dz+Math.sqrt(dz*dz+4*drop*(z-top)))/(2*drop):(top-z)/dz
+      }else if(start>=h)hit=lo
       else if(dz>0){
         const t=drop?(dz-Math.sqrt(dz*dz-4*drop*(h-z)))/(2*drop):(h-z)/dz
         if(t>=lo&&t<=hi)hit=t

@@ -12,6 +12,7 @@ import {motorPool} from './motor-pool.js'
 import {boxNormal} from './surfaces.js'
 import {materialEffects} from './material-effects.js'
 import {acousticPath} from './acoustics.js'
+import {destruction} from './destruction.js'
 
 // Data-driven Conquest for rectangular ground objectives and two fixed HQs.
 // Module state is immutable. Actor reserves, navigation and orders are per match.
@@ -55,9 +56,13 @@ export function townMatch({team=0,role=0,level=1,random=Math.random,ride},spec){
     const type=o?.material??'stone'
     if(!o)return {...p,nx:0,ny:0,nz:1,type,mark:Math.abs(floor(p.x,p.y)-p.z)<.12}
     const {nx,ny,nz}=boxNormal(p,o)
-    return {x:p.x+nx*.03,y:p.y+ny*.03,z:p.z+nz*.03,nx,ny,nz,type,mark:true}
+    return {x:p.x+nx*.03,y:p.y+ny*.03,z:p.z+nz*.03,nx,ny,nz,type,mark:true,panel:o.breakable?o:undefined}
   }
-  Object.assign(field,pads,materialEffects({floor}),{floor,view,bases,tickets,limit,inside,deploy,death,enter,stats,
+  if(spec.damage){
+    field.panels=field.boxes.filter(o=>o.breakable)
+    Object.assign(field,destruction(m,field,{targets:field.panels,types:spec.damage}))
+  }
+  Object.assign(field,pads,materialEffects({floor,ceiling:field.ceiling}),{floor,view,bases,tickets,limit,inside,deploy,death,enter,stats,
     grace:spec.grace,boundaryWarning:'Leave enemy HQ',atBase:a=>spec.baseAt(a)===a.team,
     brief:()=>spec.brief,teamLabel:i=>bases[i].name,spawnSites:i=>[bases[i]],objectives:[...bases,...m.flags],
     markers:{distance:98,height:4.2,unit:48,medic:24,showAction:true},

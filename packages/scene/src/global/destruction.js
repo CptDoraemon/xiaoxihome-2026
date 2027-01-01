@@ -23,24 +23,36 @@ export function destruction(m,field,{targets,types,onBreak}){
   const active=targets.filter(o=>o.breakable&&types[o.kind])
   function destroy(o,rule,explosion){
     o.gone=true
+    o.brokenAt=m.t
     onBreak?.(o,explosion)
     // A direct hit already has an impact scheduled at bullet arrival.
     if(explosion)m.fx?.impact?.({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,
       nx:0,ny:0,nz:rule.normalZ??0,type:rule.material,panel:o},m.t,false)
     if(rule.blocks!==false)field.nav?.invalidate()
   }
-  function hit(o){
+  function hit(o,explosive=false){
     const rule=types[o.kind]
     if(o.gone||!o.breakable||!rule?.hits||rule.enabled&&!rule.enabled(o))return
-    o.hits=(o.hits||0)+1
-    if(o.hits>=rule.hits)destroy(o,rule,false)
+    o.hits=(o.hits||0)+(explosive?rule.heavyHits??1:1)
+    if(o.hits>=rule.hits)return destroy(o,rule,false)
+    // Losing the upper section opens sight lines but leaves a vaultable
+    // obstacle. Only a full breach changes the ground navigation grid.
+    const sill=rule.sill
+    if(sill&&!o.open&&o.hits>=sill.hits){
+      o.open=true
+      o.openedAt=m.t
+      o.h=sill.height
+      o.top=o.z+o.h
+      o.material=sill.material
+      m.fx?.tool?.({...o,z:o.top},m.t,'snap',false)
+    }
   }
   function blast(p,r){
     for(const o of active){
       if(o.gone)continue
       const rule=types[o.kind]
       if(rule.blast===false||rule.enabled&&!rule.enabled(o))continue
-      if(overlaps(p,r,o,rule))destroy(o,rule,true)
+      if(overlaps(p,Math.min(r,rule.blastRadius??r),o,rule))destroy(o,rule,true)
     }
   }
   return {hit,blast}

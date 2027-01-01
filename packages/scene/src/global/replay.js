@@ -18,6 +18,16 @@ function position(b,a){
 }
 function copy(out,m,ids){
   out.t=m.t
+  // Save only mutable panel state. Replaying an earlier shot must not
+  // reveal an opening created later or mutate the live collision boxes.
+  if(m.field?.panels){
+    const panels=m.field.panels
+    out.field??={panels:panels.map(o=>({...o}))}
+    for(let i=0;i<panels.length;i++){
+      const {open,gone,hits,top,h,material,openedAt,brokenAt}=panels[i]
+      Object.assign(out.field.panels[i],{open,gone,hits,top,h,material,openedAt,brokenAt})
+    }
+  }
   const unit=a=>out.units[ids.get(a)]
   for(let i=0;i<m.units.length;i++){
     const a=m.units[i],b=out.units[i]

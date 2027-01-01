@@ -24,7 +24,9 @@ const spec={
   homes:[0,4],center:2,opening:[[0,1,1,2,2,2,3,3],[4,1,1,2,2,2,3,3]],
   view:{x:X,y:0,halfWidth:160,halfLength:100,scale:(w,h,k=1)=>Math.min((w-44)/320,(h-54)/200)*k,miniScale:w=>w/115},
   tickets:1200,limit:1800,bleed:[0,0,0,10,20,30],
-  brief:'Hold three flags. Take the north stairs above B for the sunset.',
+  brief:'Hold three flags. Breach the shutters at C and D. Sunset steps above B.',
+  damage:{shutters:{material:'stone',hits:14,heavyHits:14,blastRadius:2.8,
+    sill:{hits:5,height:.96,material:'stone'}}},
   vehicles:{lines,options,width:8,drop:4,release:10,limit:v=>(v.x-X)*(v.model?-1:1)>walls-5}
 }
 export function create(settings={}){

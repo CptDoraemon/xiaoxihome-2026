@@ -12,13 +12,24 @@ export function materialEffects({floor,ceiling=()=>null}){
   return {markings,impact:impact.bind(null,floor),indoorBlast:indoorBlast.bind(null,floor,ceiling)}
 }
 
+// Deterministic, gravity-driven fragments. Each piece settles at the
+// same position in play, replay and reduced motion without a particle pool.
+export function fragment(p,o,time,start,x,y,height,w,d,h,color,yaw,pitch=0,roll=0){
+  const age=time>0?time-start:Infinity
+  const duration=Math.sqrt(2*height/9.81)
+  const u=age<duration?Math.max(0,age/duration):1
+  const z=o.z+.034+h*.48+height*(1-u*u)
+  p.box(o.x+x*u,o.y+y*(.7+.3*u),z,w,d,h,color,yaw*u,
+    pitch+(1-u)*3.1,roll+(1-u)*4.74)
+}
+
 function markings(p,m,view){
   const eye=view?.viewer||m.me
   let budget=effectBudget(view).marks
   const {local,remote}=m.fx.marks
   for(const list of [local,remote])for(let i=list.length-1;i>=0;i--){
     const e=list[i],age=m.t-e.time
-    if(age<0||age>=24||e.panel?.gone)continue
+    if(age<0||age>=24||e.panel?.gone||e.panel?.open&&e.z>e.panel.top+.04)continue
     const {x,y,z,nx,ny,nz,type}=e
     const d2=(x-eye.x)**2+(y-eye.y)**2
     if(d2>2500)continue

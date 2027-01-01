@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Lemon Bay V3 on 07a9ef1. Town maps can supply staged cover damage and finite roof slabs. The renderer, tactical map and replay read per-round damage. No changes to the host handle, homepage or multiplayer contract.
+
 Global Action · P13 and P14 animate first-person hands, weapon clearance, movement and reload mechanisms. Visual and mechanical audio cues read the existing simulation clock. No changes to the host interface, multiplayer protocol or lazy loading.
 
 Global Action · P11 and P12 add cached first-person firearm models and finishes inside the lazy game. Smoke obscures sight and targeting while gunfire passes through it. The homepage, host scene handle and multiplayer protocol are unchanged.
