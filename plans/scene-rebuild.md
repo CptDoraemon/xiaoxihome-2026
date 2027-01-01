@@ -18,7 +18,7 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
-Global Action · Supply fix on 366726d for release with P15–16. Reserve grants stop at capacity. A pack serves the 20 s equipment pulse before expiry. All 17 suites passed in isolation. Preserve the parallel map changes.
+Global Action · Local ammo pack update on 5691f80. Magazines every 2 s, equipment every 4 s. Lifetime remains 20 s. The final tick serves both before expiry. Leave concurrent map work separate.
 
 Lemon Bay · Published d7a7c0f on eb1ddf9 and matched the public homepage and 11 scripts byte for byte. V2 driver cannon, two window guns and 3 m burst passed carrier, map, training and art tests. V3 release on 07a9ef1. Three interiors at C/D, four staged shutter bays and engine damage, replay and navigation. Test with node packages/scene/check-lemon-buildings.mjs and packages/scene/lemon-review.html#Drill. Isolated build, 15 suites and IAB passed. Wake and Metro matched d7a7c0f for 72,000 ticks. 40 rounds before the lintel refinement went 15:25, one West win short. No phone test. See plans/global-action-lemon-bay.md.
 
@@ -1640,3 +1640,4 @@ Append implementation results, browser observations, test coverage and the next 
 - Lemon Bay V2 published as d7a7c0f and checked again on 07a9ef1. The latest homepage and 11 scripts still match Git. V3 approved for release. Tested rifle and IFV hits, explosions, low cover, vaults, rerouting, replays, resets, the Drill walkthrough and all room views. The final isolated production bundle and 15 regression suites passed. At 720p, 64 AI, Balanced, the market ran at 17.2 ms P95 versus 17.3 ms for Metro. Both released all textures and geometry.
 - P15–16 added shared weapon optics and shot effects after publishing 07a9ef1. Checked 616 new frames, 4,204 handling frames, 1,169 views, 417 disposals and 80 muzzle anchors. In IAB, three paired 1080p runs of Metro B at High had median 60 fps in both builds, with median P95 of 17.0 ms before and 17.2 ms after. A training range shader warning did not repeat on clean tabs. No physical phone test.
 - Supply pack regression on 366726d. Tested 15 deployment offsets at 30, 60, 60.25 and 144 Hz with a support player and an engineer. MP5 and pistol reserves stop at 120 and 30, both rockets arrive at 10 and 20 seconds, and the pack expires after the final grant. Existing Metro grenade restrictions passed.
+- Changed the shared ammo pack intervals to 2 s and 4 s. At five tick rates and 15 placement times, check-global observed 10 magazines and 5 equipment refills with demand, including both on the expiry tick. Reserve limits, score and Metro grenade restrictions passed.

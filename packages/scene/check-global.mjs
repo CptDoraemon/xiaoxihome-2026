@@ -35,11 +35,10 @@ function start(){
   for(const a of m.units)spawn(m,a,a.team?m.flags[3]:carrier)
   return m
 }
-// Accumulate time like a live round. The second rocket is due on the very
-// tick that removes the pack, even when the first tick landed a little late.
+// The last magazine and grenade arrive on the same tick that removes the pack.
 const drops=[0,1,5,15,30,60,90,100,120,200,300,600,1000,1200,1800]
-// At 60.25 Hz the first delivery falls between ticks and the last is exact.
-for(const hz of [30,60,60.25,144])for(const t of drops){
+// Fractional rates put the first equipment or magazine refill between ticks.
+for(const hz of [30,60,60.2,60.25,144])for(const t of drops){
   const dt=1/hz
   const owner={x:0,y:0,z:0,hp:100,team:0,role:2,ammo:kit(0,2),slot:4,score:0,next:0}
   const ally={...owner,role:1,ammo:kit(0,1),slot:0}
@@ -47,22 +46,31 @@ for(const hz of [30,60,60.25,144])for(const t of drops){
   const [main,side,rockets,grenades]=ally.ammo
   main.reserve=119
   side.reserve=27
-  rockets.left=grenades.left=owner.ammo[0].reserve=0
+  const belt=owner.ammo[0]
+  rockets.left=grenades.left=belt.reserve=0
+  let magazines=0
   act(m,owner,{fire:true},dt)
   assert.equal(m.items[0].kind,'ammo')
   for(let tick=0;tick<=21*hz;tick++){
     effects(m,dt)
-    assert.equal(main.reserve,tick<3*hz?119:120)
-    assert.equal(side.reserve,tick<6*hz?27:30)
-    assert.equal(rockets.left,Math.floor(tick/(10*hz)),`drop at ${t}s, ${hz} Hz, tick ${tick}`)
+    assert.equal(main.reserve,tick<2*hz?119:120)
+    assert.equal(side.reserve,tick<4*hz?27:30)
+    // Spend each belt so every scheduled refill can be observed.
+    if(belt.reserve){
+      assert.equal(belt.reserve,belt.max)
+      magazines++
+      belt.reserve=0
+    }
+    assert.equal(magazines,Math.floor(tick/(2*hz)))
+    assert.equal(rockets.left,Math.min(rockets.max,Math.floor(tick/(4*hz))))
+    assert.equal(grenades.left,Number(tick>=20*hz))
     assert.equal(m.items.length,Number(tick<20*hz))
     m.t+=dt
   }
-  assert.equal(grenades.left,0)
-  assert.equal(owner.ammo[0].reserve,400)
+  assert.equal(magazines,10)
   assert.equal(owner.score,40)
 }
-console.log('Ammo packs · capped primary and pistol reserves, shared pulses and expiry passed at 30/60/60.25/144 Hz')
+console.log('Ammo packs · 10 magazines, 5 equipment refills, reserve caps and expiry passed at 30/60/60.2/60.25/144 Hz')
 // Check the physical apertures and walk the actual steps in both directions.
 assert.equal(buildings.length,20)
 assert.equal(buildings.filter(o=>o.hangar).length,2)

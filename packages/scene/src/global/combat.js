@@ -13,6 +13,7 @@ import {mountOf,trainMount} from './mounts.js'
 import {gunContact} from './air-systems.js'
 
 export {eye}
+const magazineInterval=2,equipmentInterval=4
 export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
 const blasts={frag:[120,3,8],gl:[110,2,6],at:[130,2,5],clay:[150,4,8],C4:[200,5,10],Cannon:[150,3,7],Bomb:[300,10,20],Rockets:[110,2,6],TOW:[150,3,7],mine:[150,2,5]}
 const missile=w=>w==='AAM'||w==='SAM'||w==='FIM-92'||w==='QW-2'
@@ -206,7 +207,8 @@ export function act(m,a,input,dt){
         const prior=m.items.filter(p=>p.kind===kind&&p.a===a)
         if(prior.length>=w.max)m.items.splice(m.items.indexOf(prior[0]),1)
       }
-      m.items.push({a,kind,x:a.x,y:a.y,z:altitude(a),yaw:a.yaw,end:pack?m.t+20:Infinity,mag:m.t+3,extra:m.t+10})
+      m.items.push({a,kind,x:a.x,y:a.y,z:altitude(a),yaw:a.yaw,end:pack?m.t+20:Infinity,
+        mag:m.t+magazineInterval,extra:m.t+equipmentInterval})
     }
     if(a.human){
       a.gesture={time:m.t,slot}
@@ -364,8 +366,8 @@ export function effects(m,dt){
         }
       }
     }
-    if(mag)p.mag+=3
-    if(extra)p.extra+=10
+    if(mag)p.mag+=magazineInterval
+    if(extra)p.extra+=equipmentInterval
   }
   m.items=m.items.filter(p=>p.end>(p.kind==='ammo'?supplyTime:m.t))
 }
