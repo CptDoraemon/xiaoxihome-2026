@@ -362,11 +362,11 @@ export function soundscape(ctx){
     }
   }
   let alarm=0,level=0
-  function tick(m){
+  function tick(m,camera){
     const sounds=m.fx.sounds,a=m.me
-    if(!active||ctx.state!=='running'||a.dead){sounds.length=0;return}
+    if(!active||ctx.state!=='running'||a.dead&&!camera){sounds.length=0;return}
     const seat=seatPosition(a)
-    const listener={x:seat.x,y:seat.y,z:eye(a),yaw:a.yaw}
+    const listener=camera??{x:seat.x,y:seat.y,z:eye(a),yaw:a.yaw}
     const alert=a.v?.air&&!a.seat&&warning(m,a.v)
     if(alert&&(level!==alert.level||m.t>=alarm)){
       play({kind:['','lockTone','launchTone','urgentTone'][alert.level],own:true},0,Math.sin(alert.az)*.68)

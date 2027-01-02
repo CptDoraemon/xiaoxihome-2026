@@ -710,6 +710,7 @@ for(const team of [0,1]){
   }
   assert.equal(passes-before,75)
   assert.ok(peaks.puff>=20&&peaks.ripple>0)
+  assert.ok(peaks.sparks>=5&&peaks.plume>=5,'tank vents and ignition should reach both shader batches')
   assert.equal(fx.sounds.filter(e=>e.kind==='reload').length,3)
 }
 {

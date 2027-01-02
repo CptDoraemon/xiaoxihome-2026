@@ -9,8 +9,10 @@ import {dirname,join} from 'node:path'
 
 if(process.platform!=='win32'||!process.argv[2])throw Error('On Windows pass the path to three.module.js r160')
 const flags=process.argv.slice(3)
-if(flags.some(k=>!['high','performance','fullhd','bots','long','steel','demolition'].includes(k)))throw Error('Unknown benchmark option')
+if(flags.some(k=>!['wrecks','high','performance','fullhd','bots','long','steel','demolition'].includes(k)))throw Error('Unknown benchmark option')
 if(flags.includes('demolition')&&(!flags.includes('steel')||!flags.includes('long')))throw Error('Use steel long demolition')
+const wrecks=flags.includes('wrecks')
+if(wrecks&&(!flags.includes('long')||flags.some(k=>!['wrecks','long','performance'].includes(k))))throw Error('Use wrecks long [performance]')
 const three=await readFile(process.argv[2],'utf8')
 if(!/REVISION\s*=\s*['"]160['"]/.test(three))throw Error('Use Three.js r160')
 const query="Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\DirectX\\*' -ErrorAction SilentlyContinue | "+
@@ -24,7 +26,7 @@ const luid=BigInt(AdapterLuid)
 const adapterId=BigInt.asIntN(32,luid>>32n)+','+BigInt.asUintN(32,luid)
 const edge=join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application','msedge.exe')
 const endpoint='/'+randomUUID()
-const html=(await readFile(new URL('metro-stress.html',import.meta.url),'utf8'))
+const html=(await readFile(new URL(wrecks?'wreck-stress.html':'metro-stress.html',import.meta.url),'utf8'))
   .replace('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','/three.mjs')
   .replace('<script type="module">','<script>addEventListener("unhandledrejection",e=>dispatchEvent(new CustomEvent("metro-result",{detail:{error:String(e.reason?.stack||e.reason).slice(0,1000)}})));'+
     'addEventListener("error",e=>dispatchEvent(new CustomEvent("metro-result",{detail:{error:e.message+" "+e.filename+":"+e.lineno}})));addEventListener("metro-result",e=>fetch("'+endpoint+
@@ -71,6 +73,8 @@ try{
     throw Error('Incomplete Steel Tide workload')
   if(flags.includes('demolition')&&(stats.collapses?.join()!=='6,36'||stats.windows?.some(w=>w.event.n!==900)))
     throw Error('Incomplete demolition workload '+JSON.stringify(stats))
+  if(wrecks&&(stats.map!=='Training'||stats.samples!==2400||stats.latePrograms.length))
+    throw Error('Incomplete wreck run or shader linked during playback '+JSON.stringify(stats))
   console.log(JSON.stringify(stats))
 }finally{
   clearTimeout(timer)

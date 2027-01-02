@@ -1,3 +1,4 @@
+import {lossCamera} from './wreck-motion.js'
 import {feedback} from './feedback.js'
 import {soundscape} from './soundscape.js'
 import css from './game.css?raw'
@@ -753,7 +754,7 @@ export function openGame(api){
       scenario.step(m,tickSeconds,input)
       history?.record()
       const state=practiceMode?.state?.(m)
-      if(state==='reset'){refill();return}
+      if(state==='reset'&&!lossCamera(m,api.reduced?.matches)){refill();return}
       if(state==='review'){reviewPractice();return}
       acc-=tickSeconds;controls.tap=pendingFlare=false
       input.fire=input.sustain
@@ -763,12 +764,22 @@ export function openGame(api){
       if(!api.reduced?.matches&&!a.v&&a.ammo[a.slot].gun)
         a.pitch=Math.min(1.38,a.pitch+(a.prone&&a.role===2?.0015:zoom?.0025:.004))
     }
-    if(mode==='play')audio?.tick(m)
+    const loss=mode==='play'||mode==='tactical'?lossCamera(m,api.reduced?.matches):null
+    if(loss)audio?.tick(m,loss)
+    else if(mode==='play')audio?.tick(m)
     else m.fx.sounds.length=0
     if(m.winner!=null){
       setMode('result');remaining=rules.result;clear();$('#menu').hidden=true;boardView(true);return
     }
     if(a.dead){
+      // Let the battle and the existing respawn clock continue under the cut.
+      if(loss){
+        if(mode==='tactical'){post.hide();setMode('play')}
+        releaseWeapons()
+        $('#board').hidden=$('#hud').hidden=touchBar.hidden=hint.hidden=true
+        arena.draw(m,true,false,dt,loss)
+        return
+      }
       // Fatal hits have no rescue window. Show the fall during the already
       // running respawn countdown. Giving up and bleeding out go straight in.
       if(mode==='play'&&a.fellAt!=null&&!api.reduced?.matches&&m.t-a.fellAt<fatalDuration){

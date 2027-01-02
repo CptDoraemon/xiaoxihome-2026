@@ -96,12 +96,15 @@ export function selectMount(a,index){
   return true
 }
 export function destroy(m,v,k,cause='combat'){
-  m.fx?.wreck(v,m.t,cause)
+  const wreck=m.fx?.wreck(v,m.t,cause)
   m.vehicleEvent?.(v,'destroyed',cause,k)
   v.flight=null
   v.hp=0;v.ready=m.t+(v.respawn??fleet[v.type][3])
   if(k&&(v.air||v.type==='tank'||v.type==='ifv')&&crew(v)!==k.team)k.score+=200
-  for(const a of v.seats)if(a)kill(m,a,k)
+  for(const a of v.seats)if(a){
+    if(wreck)a.loss=wreck
+    kill(m,a,k)
+  }
 }
 // A sortie needs a lift-off and a departure. Crossing the altitude threshold
 // again during the same flight cannot start a second sortie.

@@ -1,3 +1,4 @@
+import {fireMaterials,sparkQuads} from './wreck-fire.js'
 import {flashMaterial} from './flash.js'
 import {particles} from './particles.js'
 import {tuft,wind} from './foliage.js'
@@ -257,7 +258,8 @@ export function geometry(T,scene,sea,day){
   shapes.pane=shapes.box
   shapes.window=shapes.box
   const windowGlass=new T.MeshBasicMaterial({transparent:true,opacity:.21,depthWrite:false})
-  shapes.puff=shapes.flame
+  shapes.plume=shapes.puff=shapes.flame
+  shapes.sparks=sparkQuads(T)
   shapes.ripple=shapes.shade
   shapes.sweep=shapes.shade
   const shadow=new T.ShaderMaterial({
@@ -324,6 +326,7 @@ export function geometry(T,scene,sea,day){
       }
       if(day&&parent===scene&&(material===lit||material===fixedLit||material===cloth||material===foliage||material===glazing))
         mesh.layers.enable(1)
+      if(key==='plume'||key==='sparks')mesh.renderOrder=key==='sparks'?3:2
       mesh.count=0;mesh.name=key
       parent.add(mesh);meshes.push(mesh)
       if(dynamic){
@@ -350,6 +353,7 @@ export function geometry(T,scene,sea,day){
             muzzles.set(color.source,{x:tip.x,y:-tip.z,z:tip.y})
           }
         }
+        else if(key==='sparks'||key==='plume')mesh.setColorAt(mesh.count,tint.setRGB(color.time,color.seed,color.kind))
         else if(key==='sweep')mesh.setColorAt(mesh.count,tint.setRGB(color.speed,color.blades,0))
         else if(key!=='shade')mesh.setColorAt(mesh.count,tint.set(color))
         mesh.count++
@@ -407,7 +411,7 @@ export function geometry(T,scene,sea,day){
       '#include <begin_vertex>\n transformed.y+=wingFlex*smoothstep(1.62,5.84,abs(position.x));')
   }
   const materials={wing,shade:shadow,leaf:foliage,tuft:grass,fabric:cloth,webbing:cloth,glow,streak,flame,glazing,pane:glazing,
-    window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile)}
+    window:windowGlass,sweep:rotorMaterial(T),...particles(T,tile),...fireMaterials(T,tile)}
   return {
     batch,fixed,muzzles,breakables:props.draw,
     structures:(p,m,reduced,camera)=>structures?.draw(p,m,reduced,camera),

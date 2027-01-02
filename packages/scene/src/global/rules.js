@@ -24,7 +24,7 @@ export function spawn(m,a,p){
   a.lean=0;a.burst=false;a.stamina=1;a.vault=null;a.killer=null;a.lethalRange=null
   a.fired=-10;a.firedSlot=null;a.pistolAt=0
   a.low=a.ignoreCrouch=false
-  a.fellAt=a.recovery=a.deathReason=a.rescuing=null
+  a.loss=a.fellAt=a.recovery=a.deathReason=a.rescuing=null
   a.fallSide=1
   if(a.human){a.role=m.role;a.aa=m.aa}
   const {x,y,yaw}=m.field?.spawnPose?.(a,p)??p

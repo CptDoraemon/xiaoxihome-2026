@@ -1,3 +1,4 @@
+import {prepareWreck,wreckRoll,rupture,flightTime} from './wreck-motion.js'
 import {altitude,ground,terrainHeight} from './elevation.js'
 import {landscapeAt} from './landscapes.js'
 import {clamp,deck,segment,coast} from './config.js'
@@ -63,7 +64,7 @@ function wallFace(origin,point,o){
   return face
 }
 
-export function feedback(){
+export function feedback(variation=wreckRoll){
   const events=[],sounds=[],wrecks=[],condition=new WeakMap()
   const marks={local:[],remote:[]}
   const pressure={time:-1,strength:0,bearing:0}
@@ -102,9 +103,20 @@ export function feedback(){
     const z=altitude(v),sea=water(v.x,v.y,z)
     const r=sizes[v.type]
     const o={type:v.type,x:v.x,y:v.y,z,yaw:v.yaw,r,time,sea,roll:v.roll||0}
-    blast(o,r,time)
-    if(v.air&&v.z>2){
-      const fall=Math.min(5,Math.sqrt(v.z/10)),d=clamp(v.speed,-40,62)*fall*.59
+    prepareWreck(o,v,variation(o,v))
+    if(v.type==='tank'&&!sea){
+      const source=o.landing?{x:o.x,y:o.y,z:z+1.68}:o.rear
+      blast(source,3.5,time,false,true)
+      blast(source,4.6,time+rupture,false,true)
+      sound('blast',source,time+rupture)
+      const hit=o.landing??o
+      sound('metal',{x:hit.x,y:hit.y,z:hit.floor??z},time+rupture+(o.landing?flightTime:.93))
+    }else{
+      blast(o,r,time,false,!sea)
+      if(!sea)sound('blast',o,time+.08)
+    }
+    if(o.air&&v.z>2){
+      const fall=Math.min(5,Math.sqrt(v.z/10)),d=clamp(o.speed,-40,62)*fall*.59
       o.land=time+fall
       o.dx=Math.sin(v.yaw)*d;o.dy=Math.cos(v.yaw)*d
       o.floor=ground(o.x+o.dx,o.y+o.dy)
@@ -112,7 +124,11 @@ export function feedback(){
     }
     o.end=v.wreckLife!=null?time+v.wreckLife:(o.land||time)+(o.sea?4:19)
     if(!o.sea&&v.wreckLife==null)o.cookoff=(o.land||time)+1.62+.13*(v.id%5||0)
+    // A chain reaction must never evict the local crew's camera subject.
+    o.occupied=v.seats?.some(a=>a?.human)
+    if(wrecks.length>=10&&wrecks[0].occupied&&time-wrecks[0].time<4)wrecks.splice(1,1)
     push(wrecks,o,10)
+    return o
   }
   function impact(p,time,own){
     const e={...p,kind:'impact',time,own,end:time+(p.mark?6:.48)}

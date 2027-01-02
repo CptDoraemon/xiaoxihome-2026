@@ -959,3 +959,5 @@ version and gets a line in the change log below.
 - Global Action — gunfire now resolves on arrival, with observed-motion lead for bots and incremental navigation updates after cover breaks. No host API or multiplayer message changes.
 
 - Global Action · Vehicle barrels redden with heat and vent on lockout. The sight shows remaining cooldown. No host API or multiplayer protocol changes.
+
+- Global Action · Eight vehicle types now have two destruction sequences each, GPU sparks, flames, a crew camera and a replay ending. Vehicle maps warm the impact, ripple and jet programs on first draw. Host and network interfaces are unchanged.

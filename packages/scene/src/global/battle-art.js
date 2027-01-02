@@ -1,3 +1,4 @@
+import {drawWreck} from './vehicle-wreck.js'
 import {clamp,dist} from './config.js'
 import {ground,groundPitch} from './elevation.js'
 import {water} from './feedback.js'
@@ -9,7 +10,7 @@ const amber=0xff952d,fire=0xff4811,steel=0x333637,ash=0x282a29,dust=0xc4a67a,mis
 const hash=i=>.5+.5*Math.sin(421.19*i+1.651)
 const half=Math.PI/2
 
-function burst(p,e,age,close){
+function burst(p,e,age,close,subject){
   const {x,y,z,r,sea}=e
   if(e.compact){
     const fade=1-age/.46
@@ -66,7 +67,7 @@ function burst(p,e,age,close){
     }
   }else if(age>.17&&u<1){
     // Skip fully transparent smoke during the initial flash.
-    const density=clamp((age-.17)*3,0,1)*(1-u*u)*.79
+    const density=clamp((age-.17)*3,0,1)*(1-u*u)*(subject?.23:.79)
     for(let i=0;i<(close?14:6);i++){
       const a=2.4*i,d=r*hash(i)*(.15+.74*u),k=hash(i+8)
       const w=r*(.24+.57*k+u*.97)
@@ -117,58 +118,17 @@ function impact(p,e,t,close){
   }
 }
 
-function wreck(p,w,t){
-  const age=t-w.time,fall=w.land?clamp(age/(w.land-w.time),0,1):1
-  const x=w.x+(w.dx||0)*fall,y=w.y+(w.dy||0)*fall
-  const z=w.z+((w.floor??w.z)-w.z)*fall*fall
-  const sea=w.sea&&fall===1,left=w.end-t,fade=clamp(left/2,0,1)
-  const sink=sea?(4-left)*.7:(1-fade)*3.3
-  const pitch=fall<1?-fall*1.7:groundPitch(x,y,w.yaw,5)-.091
-  const roll=fall<1?w.roll+fall*4.8:sea?.15+sink*.28:.17
-  p.pose({x,y,yaw:w.yaw+.47*fall},pitch,roll,.8,z-sink)
-  const {box,tube,hull,oval}=p
-  if(w.type==='tank'){
-    for(const s of [-1,1]){
-      box(1.47*s,0,.55,.87,5.6,.969,ash)
-      for(let j=-2;j<=2;j++)tube(s*1.911,j*1.04,.53,.841,.841,.151,steel,0,0,half)
-    }
-    hull(0,0,1.134,3.62,6.99,1.31,steel)
-    hull(.497,-.69,2.02,3.27,3.55,1.126,0x4a433a,.64,.19,.28)
-    tube(2.32,2.01,1.604,.226,.226,5.615,ash,.64,half-.17)
-  }else if(w.type==='jet'||w.type==='lift'||w.type==='gunship'){
-    oval(0,.311,1.066,2.364,8.961,2.31,ash)
-    hull(0,-3.885,1.24,1.209,4.482,1.1,steel,0,-.18)
-    box(.241,-5.706,2.17,.32,1.72,2.47,steel,0,.12,.42)
-    if(w.type==='jet')for(const s of [-1,1])box(s*2.11,-1.334,.821,3.9,2.776,.254,steel,s*.4,0,-s*.137)
-    else box(0,0,2.297,7.63,.169,.122,ash,.72,.2,.32)
-  }else if(w.type==='boat'){
-    hull(0,0,.383,3.2,6.441,1.34,ash)
-    box(.243,-1.516,1.142,1.24,1.014,.825,steel)
-  }else{
-    hull(0,0,.81,2.427,4.8,1.181,ash)
-    box(.228,-.46,1.316,2.071,2.362,.704,steel,0,.14,.112)
-    for(const s of [-1,1])for(const j of [-1,1])tube(s*1.167,j*1.49,.493,1.061,1.061,.36,ash,0,0,half)
-  }
-  p.pose(null)
-  if(sea){p.ripple(x,y,.094,9,9,fade*.49,mist);return}
-  if(fall===1)p.shade(x,y,z+.101,6,9,1,0,w.yaw+.47,pitch)
-  const heat=clamp((left-7)/6,0,1)
-  for(let i=0;i<10;i++){
-    const u=(t*.363+i*.61)%1,r=1.42+u*4.302
-    p.puff(x+u*3.73+.78*Math.cos(i*7.2),y+Math.sin(i*6.9),z+2.49+u*9.3,r,(1-u)*fade*.77,r*1.19,ash)
-  }
-  if(heat)for(let i=0;i<10;i++){
-    const f=(i*.62+t*1.77)%1
-    p.puff(x+Math.cos(i*8)*1.29,y+Math.sin(i*8)*1.71,z+1.61+f*2.2,1.55,2+heat*(1-f),2.32,i%3?fire:amber)
-  }
-}
-
 export function battlefield(p,m,view,reduced=false){
-  if(!m.fx)return
+  const fx=m.fx??m.lossFx
+  if(!fx)return
   const t=m.t
-  for(const w of m.fx.wrecks)if(dist(m.me,w)<725)wreck(p,w,t)
+  for(const w of fx.wrecks){
+    const d=dist(m.me,w)
+    if(d>=725)continue
+    drawWreck(p,w,t,d<95,reduced)
+  }
   const eye=view?.viewer||m.me
-  if(!reduced)for(const shell of m.fx.brass??[]){
+  if(!reduced)for(const shell of fx.brass??[]){
     if(t-shell.time<.24||dist(shell,eye)>18)continue
     const q=casePose(shell,t)
     if(!q||view&&!view.visible(q.x,q.y,q.z,.12))continue
@@ -177,15 +137,15 @@ export function battlefield(p,m,view,reduced=false){
   m.field?.markings?.(p,m,view)
   const limits=effectBudget(view)
   let budget=limits.impacts,bursts=limits.bursts
-  for(let i=m.fx.events.length-1;i>=0;i--){
-    const e=m.fx.events[i],age=t-e.time
+  for(let i=fx.events.length-1;i>=0;i--){
+    const e=fx.events[i],age=t-e.time
     if(age<0)continue
     const d=dist(e,eye)
     if(d>(e.kind==='blast'?940:188))continue
     if(e.kind==='blast'){
       if(view&&!view.visible(e.x,e.y,e.z,Math.max(10,e.r*2.5)))continue
       const simple=view&&(d>32||bursts--<=0)
-      if(!m.field?.indoorBlast?.(p,e,age,d,simple))burst(p,e,age,d<182&&!simple)
+      if(!m.field?.indoorBlast?.(p,e,age,d,simple))burst(p,e,age,d<182&&!simple,m.me.loss&&dist(m.me.loss,e)<8)
       continue
     }
     if(view&&!view.visible(e.x,e.y,e.z,e.kind==='impact'?1+age*7:e.kind==='case'?2:.7))continue

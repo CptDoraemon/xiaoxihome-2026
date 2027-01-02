@@ -1,3 +1,4 @@
+import {lossCamera,wreckDuration} from './wreck-motion.js'
 import {angle,clamp,dist} from './config.js'
 import {ground,altitude} from './elevation.js'
 import {eye} from './ballistics.js'
@@ -73,26 +74,41 @@ function copy(out,m,ids){
 }
 export function recorder(m){
   const ids=new Map(m.units.map((a,i)=>[a,i])),ring=[]
-  let next=0,n=0,last=-1,finished=false,killer,view
+  // Keep the pre-hit ring intact. Only a vehicle loss needs post-hit
+  // samples, limited to the short third-person sequence.
+  const tail=[]
+  let next=0,n=0,last=-1,finished=false,killer,view,loss
   function record(){
     if(finished&&m.me.hp)reset()
-    if(finished||m.me.hp&&m.t-last<1/12-1e-7)return
+    if(finished){
+      if(!loss||m.t>=loss.time+wreckDuration(loss)||m.t-last<1/12-1e-7)return
+      const dst=frame(m)
+      copy(dst,m,ids)
+      dst.blasts=m.fx.events.filter(e=>e.kind==='blast')
+      tail.push(dst);last=m.t
+      return
+    }
+    if(m.me.hp&&m.t-last<1/12-1e-7)return
     const dst=ring[next]??=frame(m)
     copy(dst,m,ids)
     next=(next+1)%count;n=Math.min(n+1,count);last=m.t
-    if(!m.me.hp){finished=true;killer=ids.get(m.me.killer)}
+    if(!m.me.hp){
+      finished=true;killer=ids.get(m.me.killer)
+      loss=m.me.loss
+      if(loss)dst.blasts=m.fx.events.filter(e=>e.kind==='blast')
+    }
   }
-  const at=i=>ring[(next+count-n+i)%count]
-  function duration(){return finished&&n>1?last-at(0).t:0}
-  function reset(){next=n=0;last=-1;finished=false;killer=null}
+  const at=i=>i>=n?tail[i-n]:ring[(next+count-n+i)%count]
+  function duration(){return finished&&n+tail.length>1?last-at(0).t:0}
+  function reset(){tail.length=0;loss=null;next=n=0;last=-1;finished=false;killer=null}
   function sample(time){
     const durationSeconds=duration()
     if(!durationSeconds)return
     const t=at(0).t+clamp(time,0,durationSeconds)
     let i=0
-    while(i+2<n&&at(i+1).t<t)i++
+    while(i+2<n+tail.length&&at(i+1).t<t)i++
     const a=at(i),b=at(i+1),f=clamp((t-a.t)/Math.max(.00001,b.t-a.t),0,1)
-    const src=f<.5?a:b
+    const src=loss&&a.t<loss.time&&b.t>=loss.time?(t<loss.time?a:b):f<.5?a:b
     view??=frame(m)
     copy(view,src,src.ids);view.t=t
     for(const group of ['units','vehicles'])for(let j=0;j<view[group].length;j++){
@@ -103,6 +119,16 @@ export function recorder(m){
     }
     const victim=view.me,source=view.units[killer]
     const target=source&&source!==victim?source:victim
+    view.lossFx=victim.loss=null
+    if(loss&&t>=loss.time){
+      victim.loss=loss
+      const camera=lossCamera(view)
+      if(camera){
+        view.lossFx={wrecks:[loss],events:src.blasts??[]}
+        return {match:view,name:target.name,team:target.team,range:Math.round(dist(victim,target)),
+          camera:{...camera,replay:true}}
+      }
+    }
     const actor=target.v||target
     const yaw=target===victim?target.yaw+Math.PI*.6:Math.atan2(victim.x-actor.x,victim.y-actor.y)
     const back=target.v?target.v.air?14:8:2.75

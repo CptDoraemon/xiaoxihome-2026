@@ -1658,3 +1658,5 @@ Append implementation results, browser observations, test coverage and the next 
 - Global Action · bullet flight after d130823. Shared gunfire resolves on arrival. Bot lead, live cover and incremental grid repair. See plans/global-action.md for Intel results. Release excludes optional maps under development.
 
 - Global Action · after 8da483f. Mounted gun heat, steam, cooldown display and first-frame particle warm-up. Release excludes parallel map work. Intel results in plans/global-action.md.
+
+- Global Action · Vehicle loss release based on 118a485. All 16 wreck variants and the crew replay are included. Warm streak, ripple and distant wing programs to prevent first-use stalls. Training, Conquest, Steel Tide, Metro, engine, rescue, ballistics, art, 56 crew cases and isolated production build passed. Intel UHD A788 at 720p, 2400 frames per preset at 60 fps with no late program links. See plans/global-action.md. Keep parallel map work separate.

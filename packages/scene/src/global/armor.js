@@ -202,6 +202,12 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
   })
 }
 
+// Reuse the live model, including each faction's mantlet and barrel.
+export function wreckTurret(p,w,t,near,drop){
+  turret(p,w,t,near,w.model?0x42493d:0x685c49,0x3b3934,0x524d43,0x484339,
+    (w.seats[0].pitch-.08)*drop)
+}
+
 export function armor(p,v,t,near,stripe,pitch,roll,ride,sample){
   const type98=v.model===1
   for(const s of sides)tracks(p,v,s,near,type98?0x637963:0xb6a178,type98?0x43554d:0x887755,pitch,roll,1,sample)

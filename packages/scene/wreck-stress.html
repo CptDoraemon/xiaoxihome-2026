@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Global Action · Vehicle loss cameras</title>
+<body style="margin:0">
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+import * as training from './src/global/training.js'
+import {feedback} from './src/global/feedback.js'
+import {addVehicle,board,destroy} from './src/global/vehicles.js'
+import {world} from './src/global/world.js'
+import {lossCamera} from './src/global/wreck-motion.js'
+
+const renderer=new T.WebGLRenderer({powerPreference:'low-power',antialias:false})
+const gl=renderer.getContext()
+const adapter=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)
+const quality=new URLSearchParams(location.search).has('performance')?'Performance':'Balanced'
+renderer.setSize(1280,720)
+document.body.append(renderer.domElement)
+const arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},training.terrain)
+
+function setup(type,roll){
+  const m=training.start(training.defaultKit())
+  // Training has no IFV station, so place one beside the existing armour.
+  const v=type==='ifv'?addVehicle(m,{x:8255,y:-210,owner:m.me.team},type,0,0):m.vehicles.find(q=>q.type===type)
+  if(v.air){v.z=42;v.speed=25}
+  m.fx=feedback(()=>roll)
+  m.t=1
+  if(!board(m.me,v,0))throw Error('Missing driver for '+type)
+  destroy(m,v,null)
+  return m
+}
+
+// Keep all simulation timestamps deterministic. Each frame interval belongs
+// to the work submitted on the preceding animation callback, including cuts.
+const types=['tank','jeep','ifv','aa','boat','jet','gunship','lift']
+const warm=setup('tank',.12)
+const cases=types.flatMap(type=>[setup(type,.12),setup(type,.81)])
+const span=150,samples=cases.length*span
+const times=new Float64Array(samples),cpu=new Float64Array(samples)
+const latePrograms=[]
+let tick=-60,last
+
+function finish(){
+  const sorted=times.slice().sort()
+  const round=n=>+n.toFixed(2)
+  const describe=i=>({tick:i,variant:cases[Math.floor(i/span)].me.loss.variant,ms:round(times[i]),cpu:round(cpu[i])})
+  const slow=[]
+  for(let i=0;i<samples;i++)if(times[i]>25)slow.push(i)
+  slow.sort((a,b)=>times[b]-times[a])
+  const stats={map:'Training',adapter,quality,width:renderer.domElement.width,msaa:arena.samples,samples,
+    fps:round(1000*samples/times.reduce((a,b)=>a+b,0)),p95:round(sorted[Math.floor(samples*.95)]),
+    p99:round(sorted[Math.floor(samples*.99)]),over25ms:slow.length,slowFrames:slow.slice(0,10).map(describe),
+    tankCookoff:describe(98),boatCut:describe(types.indexOf('boat')*2*span),latePrograms}
+  console.log(stats)
+  window.dispatchEvent(new CustomEvent('metro-result',{detail:stats}))
+}
+
+function draw(now){
+  if(tick>0)times[tick-1]=now-last
+  if(tick===samples)return finish()
+  last=now
+  const m=tick<0?warm:cases[Math.floor(tick/span)]
+  m.t=1+(tick<0?tick+60:tick%span)/60
+  const programs=renderer.info.programs.length,start=performance.now()
+  m.fx.advance(m)
+  const camera=lossCamera(m)
+  if(!camera)throw Error('Missing crew camera at frame '+tick)
+  arena.draw(m,true,false,1/60,camera)
+  if(tick>=0){
+    cpu[tick]=performance.now()-start
+    const count=renderer.info.programs.length-programs
+    if(count>0)latePrograms.push({tick,count})
+  }
+  tick++
+  requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script>

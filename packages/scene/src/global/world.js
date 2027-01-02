@@ -61,7 +61,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const marks=terrain.residue?.(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
   const sky=terrain.weather?.(T,scene,sun,ambient,sea.climate)
-  const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16,...terrain.batches},true)
+  const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:66,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,plume:100,sparks:100,ripple:64,sweep:16,...terrain.batches},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches,sea.tile)
@@ -71,7 +71,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const mirrors=rearView(T,renderer,scene,camera,station.root)
   const boatArm=terrain.boatArm??(()=>13)
   const lens=zoomLens(reduced?.matches)
-  let zoom=0,sprint=0,steamReady=false
+  let zoom=0,sprint=0,vehiclesReady=false
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
   function visible(o,r){
     sphere.center.set(o.x,altitude(o)+1,-o.y);sphere.radius=r
@@ -164,12 +164,6 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     parts.tankSurface=environment?.tankSurface
     parts.viewerTeam=m.team
     geo.begin()
-    // Prime the shared particle shader on vehicle maps before the first
-    // overheat. This zero-opacity instance lives for the opening frame only.
-    if(!steamReady&&m.vehicles.length&&!reduced?.matches){
-      parts.puff(camera.position.x,-camera.position.z,camera.position.y,.01,0,.01,0xc2ccc7)
-      steamReady=true
-    }
     geo.structures(parts,m,reduced?.matches,camera)
     if(terrain.breakables&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
@@ -299,17 +293,31 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
         }
       }else placed(parts,p,dist(me,p)<56)
     }
-    if(m.fx)battlefield(parts,m,culling,reduced?.matches)
+    if(m.fx||m.lossFx)battlefield(parts,m,culling,reduced?.matches)
     weapon.draw(me,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0,m.items)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third,cooling,weapon.shimmer)
     trails(parts,m,geo.muzzles,camera.position)
     flashLight(geo.muzzles,t,detailView.viewer,m.field)
+    // Only use spare slots after the real instances. The near plane clips
+    // the tiny solid meshes, but Three still links their instanced programs.
+    // A crew camera can expose distant aircraft on its first frame.
+    if(!vehiclesReady&&m.vehicles.length){
+      const {x,y,z}=camera.position
+      const cold={time:0,seed:0,kind:0}
+      parts.puff(x,-z,y,.01,0,.01,0xc2ccc7)
+      parts.plume(x,-z,y,.01,.01,0,cold)
+      parts.sparks(x,-z,y,1,1,0,cold)
+      parts.ripple(x,-z,y,.01,.01,0,0xffffff)
+      parts.streak(x,-z,y,.001,.001,.001,0xffffff)
+      if(m.vehicles.some(b=>b.type==='jet'))parts.wing(x,-z,y,.0001,.0001,.0001,0xffffff)
+      vehiclesReady=true
+    }
     geo.end()
     day?.render(camera,m)
     mirrors.render()
-    if(output)output.draw(scene,camera,dt,{time:t,shimmer:weapon.shimmer,cut:observer?.replay?'replay':observer?'photo':third?'chase':v||me,freeze:!!observer&&!observer.replay})
+    if(output)output.draw(scene,camera,dt,{time:t,shimmer:weapon.shimmer,cut:observer?.replay?'replay':observer?'photo':third?'chase':v||me,freeze:!!observer&&!observer.replay&&!observer.loss})
     else renderer.render(scene,camera)
     return view
   }
