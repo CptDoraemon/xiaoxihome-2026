@@ -49,6 +49,7 @@ const effects={surf:6,fountain:3,mooring:5,rain:2,thunder:2.63,far:2.13,pass:1.6
   lockTone:.13,launchTone:.14,urgentTone:.108,stationAlert:.49}
 Object.assign(effects,{bell:2.55,wind:2,turbine:1.5,vent:2,steam:1,spray:2,hydraulic:1,liftUp:.88,liftDown:1.09,
   fire:1.5,klaxon:1.65,breaker:.44,bulkhead:1.16,shutdown:4.3})
+Object.assign(effects,{turfStep:.21,plankStep:.26,shellFall:.72})
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
   'MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
@@ -142,6 +143,15 @@ export function waveform(kind){
       const rumble=(low*2.13+mid*.43)*Math.exp(-fall*t)
       const echo=.43*mid*(Math.exp(-Math.abs(t-.097)*36)+.52*Math.exp(-Math.abs(t-.172)*28))
       s=kind==='splash'?rumble+(noise*.17+mid*.28)*Math.exp(-3*t):thump+crack+rumble+echo
+    }else if(kind==='shellFall'){
+      const u=t/seconds
+      const whistle=Math.sin(tau*t*(1540-610*u)+.63*mid)
+      s=(whistle*.16+mid*.22+low*.7)*u*u*Math.min(1,(1-u)*37)
+    }else if(kind==='plankStep'||kind==='turfStep'){
+      const board=kind==='plankStep'
+      const scuff=(noise*.063+mid*.19)*Math.exp(-Math.abs(t-.061)*26)
+      const heel=(low*1.05+mid*.27)*Math.exp(-t*32)
+      s=heel+(board?(.18*Math.sin(t*839)+.08*Math.sin(t*1826))*Math.exp(-t*21):scuff)
     }else if(/^(grate|tile|stair)/.test(kind)){
       const hz=kind.startsWith('grate')?610:kind.startsWith('stair')?356:174
       const scale=kind.endsWith('Up')?.62:kind.endsWith('Down')?1.67:1
@@ -310,7 +320,7 @@ export function soundscape(ctx,output=ctx.destination){
     if(!impact&&!shot&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
     if((kind==='liftUp'||kind==='liftDown')&&d>=34)return
-    const step=/^(grate|tile|stair)/.test(kind)
+    const step=/^(grate|tile|stair)/.test(kind)||kind==='plankStep'||kind==='turfStep'
     if(step&&!near&&voices.size>=12)return
     const path=field&&!near&&(shot||impact||step||field.filterEffects)&&field.transmission(listener,e,step)
     if(path&&step&&path.gain/(1+d/8)<.055)return

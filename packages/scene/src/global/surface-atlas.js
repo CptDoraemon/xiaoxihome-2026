@@ -47,6 +47,8 @@ export function surfaceAtlas(T,scene,origin,paint,layout,{day,sea,unlit=false,sc
   mesh.position.x=origin
   scene.add(mesh)
   return {
+    // A dynamic detail can share a painted tile without another texture.
+    surface(name){return {material,uv:tiles.get(name)}},
     update(state){
       // Collapse only the affected triangles on a state transition, including resets.
       for(const part of conditional){

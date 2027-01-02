@@ -77,7 +77,9 @@ if(location.search==='?play'){
   const {create,step}=await import('./src/global/starfall.js')
   const {planScale}=await import('./src/global/starfall-fort.js')
   const {world}=await import('./src/global/world.js')
+  const {feedback}=await import('./src/global/feedback.js')
   const m=create(),arena=world(api,m.field.terrain)
+  m.fx=feedback();m.traces=[]
   for(let i=0;i<390;i++)step(m,1/60)
   const {chart}=await import('./src/global/hud.js')
   const map=document.createElement('canvas')
@@ -98,15 +100,21 @@ if(location.search==='?play'){
     else chart(map,m,m.team,m.field.available(m.team)[0])
   }
   for(const [name,x,y,z,yaw,pitch] of [
-    ['Camp',2,-43,6.4,2.76,.08],['Road',0,-40,6.3,0,.03],
-    ['Portal',23.6,90,5.8,.13,.13],['Dugout',25.6,120,1.65,0,0],
+    ['Volley',-32,-50,6.1,-2.31,.22],['Impact',-8,26,6.1,.47,.12],
+    ['Crater',-7,28,7.1,.5,-.38],['Wreck',-3,-52,6.07,-2.43,-.06],
+    ['Victory',-36,86,168,.29,-1.05],
+    ['Verge',-4,-31,5.63,-.14,-.21],['Ditch',24,48,6.6,.24,-.29],
+    ['Fleet',-165,166,10,-1.74,.015],['Siege',-32,-50,6.1,-2.31,.22],['Stores',-3,-52,6.07,-2.43,-.06],['Camp',1,-51.5,6.4,2.87,.045],['Road',0,-40,6.3,0,.03],
+    ['Passage',.45,66,5.65,-3.08,.04],['Flank',22,58,5.72,-1.28,.13],
+    ['Sealed',25.6,120,1.65,0,0],['Portal',23.6,90,5.8,.13,.13],['Dugout',25.6,120,1.65,0,0],
     ['Square',-9,221,8.5,.30,.18],['Arcade',-17,211,6.4,-.16,.05],
     ['Clock',4,271,14,-2.95,.18],['Bells',-9,237,14,.6,.29],['Yard',-12,205,10,.24,.015],['Mosaic',-7,225,16,.45,-.58],
     ['Tactical'],['Gallery',-25,132,7.52,1.87,-.05],['Outwork',0,76,5.6,3.14,.085],
     ['Breach',-9,106,6,.34,.12],['Finale',-13,225,20,.53,.12],
     ['Bridges',150,122,72,-.88,-.7],['Timber',76,161,18,1.57,-.09],['Cut',83,161,20,1.57,-.24],
-    ['Derrick',-67,106,19.5,.55,.11],['Signals',89,219,19,.93,.11],
-    ['Magazine',-101,219,19,.77,.13],['Engineers',61,111,19,.72,.14],
+    ['Derrick',-96,213,19.5,.15,.11],['Signals',-61,139,19,3.09,.18],
+    ['Magazine',94,212,19,.16,-.02],['Engineers',59,137,19,2.81,.11],
+    ['Command',5,298,19,-.13,.16],
     ['Citadel',0,305,19,.53,.09],['Wall',-19,136,18,1.57,-.07],
     ['Curtain',70,151,18,.30,-.06],['Battery',56,122,19.4,2.26,-.12],
     ['Ramp',54,209,6,1.57,.35],['South',-51,153,18,1.37,-.17],
@@ -119,16 +127,38 @@ if(location.search==='?play'){
     b.textContent=name;nav.append(b)
     b.onclick=()=>{
       preview=m
-      if(name==='Dugout'){
+      if(['Volley','Impact','Crater','Wreck','Victory'].includes(name)){
+        // Never contaminate the running round with a review-only blast.
+        const test=create(),f=test.field
+        test.fx=feedback();test.t=m.t;test.traces=[]
+        test.units=m.units;test.me=m.me
+        const q={...f.point(-2,37),z:4.2,at:m.t+3.93}
+        if(name==='Volley'){
+          q.muzzle=f.aimBattery(test.flags[0].guns[0],q)
+          f.barrage.salvo={team:0,targets:[q]}
+        }else{
+          if(name==='Wreck')Object.assign(q,f.point(-11,-65))
+          const age=name==='Impact'?.32:8
+          test.t-=age;f.barrageImpact(q,0);test.fx.blast(q,5,test.t)
+          test.t=m.t
+          if(name==='Victory'){
+            test.winner=0;test.finale=1
+            for(const p of test.flags)p.owner=0
+            for(const b of f.panels)b.gone=true
+          }
+        }
+        preview=test
+      }
+      if(name==='Dugout'||name==='Sealed'){
         const passage=m.field.passage
-        preview={...m,field:{...m.field,passage:{...passage,plug:{...passage.plug,gone:true}}}}
+        preview={...m,field:{...m.field,passage:{...passage,seals:name==='Sealed'?1:0,plug:{...passage.plug,gone:name==='Dugout'}}}}
       }
       if(name==='Finale'||name==='Breach'||name==='Cut'){
         const panels=m.field.panels.map(b=>({...b,gone:name==='Cut'?b.id==='E':b.kind!=='timberSpan'}))
         preview={...m,field:{...m.field,panels},flags:m.flags.map(p=>({...p,owner:p.i<3?0:1}))}
         if(name==='Finale')preview.winner=0
       }
-      cam=name==='Tactical'?null:{...m.field.point(x,y),z:z>50?z*planScale:z,yaw,pitch,roll:0,fov:62};draw()
+      cam=name==='Victory'?m.field.finale.camera(1):name==='Tactical'?null:{...m.field.point(x,y),z:z>50?z*planScale:z,yaw,pitch,roll:0,fov:62};draw()
     }
     if((location.hash.slice(1)||'Fort')===name)b.click()
   }

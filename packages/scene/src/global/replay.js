@@ -28,6 +28,8 @@ function copy(out,m,ids){
   if(m.field?.panels||m.field?.structures){
     const panels=m.field.panels??[]
     out.field??={panels:panels.map(o=>({...o})),support:m.field.support,floor:m.field.floor}
+    // Impact history is replaced, never mutated, when a blast is stamped.
+    if(m.field.scars)out.field.scars=m.field.scars
     if(m.field.assaultRoutes){
       out.field.assaultRoutes??=m.field.assaultRoutes.map(({x,y,z,yaw,pane,exit})=>({x,y,z,yaw,pane,exit}))
       m.field.assaultRoutes.forEach((r,i)=>out.field.assaultRoutes[i].built=r.built)

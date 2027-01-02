@@ -4,8 +4,10 @@ import {boxField} from './box-field.js'
 import {gridNavigation} from './navigation.js'
 import {rush} from './rush.js'
 import {rushStatus} from './rush-hud.js'
+import {trajectory} from './field-artillery.js'
 import {barrage} from './barrage.js'
 import {destruction} from './destruction.js'
+import {siegeDamage,siegeAcoustics} from './starfall-siege.js'
 import {passage} from './passage.js'
 import {terrain,backdrop} from './starfall-art.js'
 import {terraces} from './terraces.js'
@@ -205,7 +207,8 @@ function layout(){
     return {...point(0,y),id:'ABCD'[i],name,w:w*k,d:d*k,from:from*k,to:to*k,min:(from-8)*k,max:(to+7)*k,floor:planFloor(X,y),posts,targets,
       via:[-1,1].map(s=>point(s*[19,19,12,24][i],[-14,68,142,227][i])),
       sites:[from,to].map((v,t)=>[-1,1].map(s=>site(s,t,v))),
-      guns:[{...point(-46,-64),z:6},{...point(...bastions[2].gun),z:18}],
+      guns:[{...point(-46,-64),z:8.29,length:5.34,yaw:0,pitch:.52},
+        {...point(...bastions[2].gun),z:19.25,length:5.14,yaw:Math.PI,pitch:.42}],
       zones:[zones(rear),zones(front)]}
   })
   for(const p of stages){
@@ -255,10 +258,16 @@ function layout(){
 export function create(options={}){
   const {field,stages,plug}=layout()
   const {ring:wall,spans}=field
+  siegeAcoustics(field)
   const m=rush(options,field,stages,{tickets:245,bonus:84,cap:158,waves:[6,18],attackClearance:12})
+  siegeDamage(m)
   const tunnel=field.passage=passage(m,plug,{stage:2,handles:[point(25,125.5),point(25,128.5)]})
+  field.aimBattery=trajectory
   const guns=field.barrage=barrage(m)
-  field.finale={duration:2.4,camera:t=>({...point(-16+t*3,221+t*4),z:17+t*3,yaw:.53,pitch:.12,roll:0,fov:49})}
+  field.finale={duration:4.8,audio:true,camera:t=>{
+    const s=clamp((t-.17)/.83,0,1),u=s*s*(3-2*s)
+    return {...point(-13-23*u,224-138*u),z:20+175*u,yaw:.46-.28*u,pitch:.18-1.413*u,roll:0,fov:51+18*u}
+  }}
   const [door]=field.panels
   const panel=kind=>field.panels.find(b=>b.kind===kind)
   const bridge=panel('drawbridge'),west=panel('breastwork'),roof=panel('barracksRoof')
@@ -302,7 +311,10 @@ export function create(options={}){
     }
   }
   field.blast=damage.blast
-  field.barrageImpact=q=>{if(q.kind==='siege')damage.blast(q,4)}
+  field.barrageImpact=q=>{
+    if(q.kind==='siege')damage.blast(q,4)
+    else field.blastProps(q,5)
+  }
   let bell=0
   // One lookout per bastion. Release the posts when the point needs help.
   const patrol=patrolLoop(waypoints)
@@ -374,12 +386,19 @@ export function create(options={}){
       field.wallNav.refreshBox(b)
       field.notice={source:'RUSH',text:b.id+' bridge restored',until:m.t+4}
     }
+    if(m.winner!=null)for(const delay of [0,1.32,2.64])
+      m.fx?.tool?.({...point(0,250),z:19},m.t+delay,'bell',false)
     if(staging||m.t<m.rush.until||m.winner!=null){guns.reset();return}
     if(m.rush.index===3&&bell<3&&m.t>=m.rush.until+bell*2.6){
       m.fx?.tool?.({...point(0,250),z:17},m.t,'bell',false)
       bell++
     }
     guns.update()
+    // One spatial warning per projectile, without modifying its flight.
+    for(const q of guns.salvo?.targets??[])if(!q.whistled&&q.at-m.t<.71){
+      q.whistled=true
+      m.fx?.tool?.({...q,z:q.z+4},m.t,'shellFall',false)
+    }
     tunnel.update(dt)
   }
   field.status=(c,m,w,h)=>{

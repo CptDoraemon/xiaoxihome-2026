@@ -1,6 +1,73 @@
 # 全球行动 · 星堡围城 / Starfall
 
-**地图 PRD v0.15 · 首发版 · Rush · 32 对 32 · 步兵 · 目标局长 10–16 分钟**
+**地图 PRD v0.17 · 发布版 · Rush · 32 对 32 · 步兵 · 目标局长 10–16 分钟**
+
+### v0.17 炮击、工事损毁与五座堡角
+
+保留首发版的 Rush 时序、部署策略、伤害、掩体碰撞和寻路。手榴弹与既有攻城火力可以改变场景外观。断桥、门楼、胸墙与兵营的通行变化继续由原有破坏规则控制。
+
+- [南路](../packages/scene/starfall-review.html#Road) 补上不规则土坡、车辙边的泥土、野花和碎石。[侧沟](../packages/scene/starfall-review.html#Ditch)有连续水面、湿泥和芦苇。较高的土坡位于可玩边界外。[西港](../packages/scene/starfall-review.html#Fleet)外停泊两艘双桅帆船。
+- [北堡指挥所](../packages/scene/starfall-review.html#Command) 有大旗、测距镜和地图桌。[西北海防炮台](../packages/scene/starfall-review.html#Derrick) 有起重机与备用炮管。[东北弹药库](../packages/scene/starfall-review.html#Magazine) 有弹架、红瓦棚和箍桶。[西南观察站](../packages/scene/starfall-review.html#Signals) 有信号旗、望远镜和铜绿顶棚。[东南工兵阵地](../packages/scene/starfall-review.html#Engineers) 有卷盘、绳梯和备用桥板。设备使用原有物资箱的位置，保留两侧步道。
+- [炮口](../packages/scene/starfall-review.html#Volley) 随瞄准方向和后坐移动，弹道从炮口接到原定落点。炮弹仍飞行四秒，保留原有预警圈和掩体判定。[落弹](../packages/scene/starfall-review.html#Impact)沿用共享冲击波、热焰和烟尘，按落点材料增加抛物线碎片。烟雾弹复用共享粒子，视觉漂移不会修改遮蔽判定。
+- [泥地弹坑](../packages/scene/starfall-review.html#Crater)使用原有图集和固定容量几何缓冲，保存最近 48 次有效爆炸记录。坡道、桥洞、屋面和高架平台不铺地面焦痕。草叶和碎石沿用原有位置，坑沿不影响行走。共 43 组可损坏摆设，涵盖[辎重车与帐篷](../packages/scene/starfall-review.html#Wreck)、树木、战旗和胸墙木沿。回放沿用当时的受损状态。[门楼](../packages/scene/starfall-review.html#Breach)和兵营屋面破坏后可见残梁和余火。
+- 接入共享混响、隔墙衰减和环境音。木桥、石地、坡道与草地有不同脚步声。炮弹落下前播放有空间方向的呼啸。战局结束时鸣钟，攻方胜利时换旗，守方胜利时保留守军旗帜。[结局镜头](../packages/scene/starfall-review.html#Victory)从钟楼升高到完整星形俯瞰。启用减少动态效果时沿用引擎的跳过演出规则。
+- 本地检查使用 `node packages/scene/check-starfall-battle.mjs .handoff-tmp/equinox-three.mjs` 与 `check-starfall-art.mjs`。验证摆设分组、弹坑容量、回放与新局、炮弹起落点、脚步波形、混响选区、资源释放和四处射线。两张 Rush 地图、征服、训练、子弹、四桥、城墙、出生点与地道 40 轮开封回归通过。普通开局两侧最近敌距均为 54 米。玩家双向绕墙 81.75 秒，Bot 83.57 / 83.53 秒。
+
+#### v0.17 集显与验证记录
+
+本地 Three.js r160。所有轮次确认实际 WebGL 设备为 ANGLE Intel UHD Graphics 0xA788 D3D11，固定 1280 × 720、4× MSAA、1 名脚本玩家和 63 名 Bot。运行 `node packages/scene/check-intel.mjs .handoff-tmp/equinox-three.mjs bots long`。南路加 `starfall`，北堡加 `starfall bastions sustained`，地道加 `starfall mine`，性能档另加 `performance`。预热 60 帧后地道采样 3600 帧，其余各 1800 帧。Metro 共享基准在星堡专属的最后一次远景调整之前运行。
+
+首轮发现绘图适配器只转发分区的写入，远景树木在读取分区时总走近景路径。补齐读取后，141 棵远景树使用简化树冠和树干。海岸石块、庭院灌木和炮座螺栓也减少了面数，相邻堡角的固定设备合并绘制。独立 Vite 构建的星堡模块压缩后 41.06 kB，仍按需加载。
+
+| 场景与画质 | FPS | P95 / P99 毫秒 | 超过 25 毫秒 | CPU P95 毫秒 | 每帧绘制 / 三角形 |
+| --- | --- | --- | --- | --- | --- |
+| 南路 Performance · 初测 | 59.77 | 18.2 / 19.5 | 7 | 9.9 | 95 / 304941 |
+| 南路 Balanced · 初测 | 58.52 | 18.4 / 33.6 | 44 | 11 | 117 / 371181 |
+| 北堡 Performance · 初测 | 59.64 | 18.3 / 19.6 | 10 | 11.7 | 84 / 254763 |
+| 北堡 Balanced · 初测 | 52.91 | 33.4 / 34.8 | 237 | 12.8 | 101 / 305897 |
+| 地道 Performance · 初测 | 59.57 | 18.3 / 19.8 | 23 | 9.4 | 75 / 239910 |
+| 南路 Performance | 60 | 18.3 / 19.1 | 0 | 9.7 | 88 / 279739 |
+| 南路 Balanced | 59.94 | 18.3 / 19.6 | 2 | 10.5 | 109 / 340839 |
+| 北堡 Performance | 57.99 | 19.2 / 33.8 | 63 | 12 | 77 / 229824 |
+| 北堡 Performance · 复跑 | 55.37 | 33.2 / 34.5 | 148 | 12.1 | 77 / 229824 |
+| 北堡 Balanced | 54.68 | 33.3 / 34.7 | 172 | 12.2 | 93 / 275775 |
+| 地道 Performance | 59.5 | 18.5 / 20.3 | 28 | 9.5 | 70 / 215998 |
+| Metro Performance | 59.86 | 18.4 / 19.7 | 4 | 12.6 | 52 / 227717 |
+| Metro Balanced | 59.28 | 18.3 / 32.4 | 22 | 14.1 | 54 / 265112 |
+
+- 北堡每轮 3 名哨兵就位，玩家 1800 帧全程存活，开火 170 次，全场 1827 次，落弹 6 次。远景和分组修改后，Performance 每帧少绘制 24939 个三角形，调用从 84 次减到 77 次。帧回调延迟 P95 从初测 5.5 毫秒上升至 13.3 / 15.2 毫秒。修改后的两轮开火量、绘制量相同，CPU P95 接近，但慢帧为 63 / 148 帧。现有数据无法确定波动原因，不能把三角形减少等同于帧率改善。
+- 南路每轮 1359 次开火、4 次落弹。地道每轮 1553 次开火、13 次落弹、2 次爆破和 1 次回填。地道复测第 421 帧的诊断换边耗时 33.2 毫秒，模拟和绘制分别为 19.4 和 19.7 毫秒。各轮星堡采样均未记录到新增着色器编译。
+- 南路 Performance 最后一轮 60 FPS，无超过 25 毫秒的帧。北堡和地道没有稳定达到 60 FPS。Balanced 的南路与北堡达到 30 FPS 底线。尚未测 1080p High 或对移动设备验收。
+
+### v0.16 南营、三角堡与土攻地道
+
+沿用首发版的五角轮廓、碰撞、出生点、Bot 路径和 Rush 参数。本轮只改星堡的美术、检查脚本和本地预览。普通对局从 [Play](../packages/scene/starfall-review.html?play) 启动，跳区测试入口保持原样。
+
+- [南营](../packages/scene/starfall-review.html#Camp) 的辙印从海边补给码头延伸到[辎重车](../packages/scene/starfall-review.html#Stores)与帐篷。车辕、木桶、吊架和[攻城炮](../packages/scene/starfall-review.html#Siege)都在活动边界外。新增摆设不提供掩护。[进攻路线](../packages/scene/starfall-review.html#Road)复用共享草叶与布料，给泥地补上水痕、鞋印和碎石。
+- [三角堡](../packages/scene/starfall-review.html#Ravelin) 的斜墙在[射孔与侧门](../packages/scene/starfall-review.html#Flank)处断开。[内部](../packages/scene/starfall-review.html#Passage)铺石地面、木顶与吊灯不跨越可破坏桥面。
+- [地道口](../packages/scene/starfall-review.html#Portal) 的双灯和工兵徽章引导玩家下坡。沿坡设置木轨、支架与灯线。[原始封板](../packages/scene/starfall-review.html#Mine)使用黄黑警示条，[爆破后](../packages/scene/starfall-review.html#Dugout)在侧边留下焦木和碎石，[重新封堵](../packages/scene/starfall-review.html#Sealed)使用铁箍和错缝石层。动态部分按实战或回放的开口状态和封堵次数绘制。
+- 复用单张图集，合计 1065 块表面。按距离隐藏近景装饰，北堡视角跳过可变封堵物。独立 Vite 构建通过，星堡按需加载，压缩后 34.53 kB。星堡美术检查覆盖营区边界、射孔和侧门的四条横向视线、可破坏结构、回放及资源释放。
+- 两张 Rush 地图、征服、训练、子弹、初次部署、三次连续推进、城墙双向通行、四座外桥和 40 次开洞封堵回归通过。两翼开局最近敌距仍为 54 米。
+
+#### v0.16 集显复测
+
+Three.js r160，实际 WebGL 渲染器为 ANGLE Intel UHD Graphics 0xA788 D3D11。固定 1280 × 720、4× MSAA、种子 1234、1 名脚本玩家和 63 个 Bot。按共享流程串行运行 `node packages/scene/check-intel.mjs .handoff-tmp/equinox-three.mjs bots long`。南路加 `starfall`，北堡加 `starfall bastions sustained`，地道加 `starfall mine`，性能档再加 `performance`。预热 60 帧，地道采样 3600 帧，其余 1800 帧。
+
+| 场景与画质 | FPS | P95 / P99 毫秒 | 超过 25 毫秒 | CPU P95 毫秒 | 每帧绘制 / 三角形 |
+| --- | --- | --- | --- | --- | --- |
+| 南路 Performance | 59.93 | 18.1 / 19.3 | 2 | 9.9 | 85 / 284179 |
+| 南路 Balanced | 58.35 | 18.5 / 33.5 | 50 | 10.9 | 106 / 347326 |
+| 北堡 Performance | 60 | 17.6 / 18.3 | 1 | 2.8 | 79 / 247299 |
+| 北堡 Balanced | 59.93 | 18.1 / 19.1 | 2 | 2.4 | 96 / 296903 |
+| 地道 Performance | 59.31 | 18.1 / 32.5 | 39 | 9.5 | 69 / 227323 |
+| Metro Performance ① | 59.93 | 18 / 19.1 | 2 | 2.8 | 52 / 227717 |
+| Metro Balanced | 60 | 17.9 / 19.3 | 0 | 3 | 54 / 265112 |
+| Metro Performance ② | 59.77 | 18.2 / 19.2 | 6 | 12.7 | 52 / 227717 |
+
+- 首轮南路 Performance / Balanced 为 60 / 59.93 FPS，慢帧 0 / 2。北堡为 60 / 60 FPS，慢帧 1 / 0。给南路 436 个沙袋加入远距剔除后，北堡每帧少画 13952 个三角形，保留静态掩体轮廓。表内北堡各有三名哨兵，脚本玩家全程存活并打出 170 发，总计 1827 次开火、6 次落弹。南路各 1359 次开火、4 次落弹。
+- 地道旧脚本在第 421 帧接管了倒地的守军，只有一次爆破、没有回填，该轮剔除。压力测试改为切给能操作的守军，保留原有占用检查和读条。有效的三次长测均完成两次爆破、一次回填，1553 次开火、13 次落弹。
+- 地道前两次有效测试为 59.28 / 59.07 FPS，慢帧 38 / 51。切到守军视角时首次编译草叶材质，第 421 帧分别用时 114.6 / 117.3 毫秒。星堡在共享首帧预热中预留一株裁掉的草叶，改后地道全程未出现新编译，切换帧降到 51.6 毫秒，模拟 21.4 毫秒、绘制 25.6 毫秒。表中地道数据来自预热改动后，其他场景数据来自这项预热改动前。正式对局没有脚本换边。
+- Balanced 达到 30 FPS 底线。Performance 尚未在所有场景稳定达到 60 FPS。南路后两次 CPU P95 从初测的 2 毫秒升至 9.9 / 10.9 毫秒。同期 Metro 同画质同绘制量的 CPU P95 也从 2.8 升至 12.7 毫秒。除已定位的编译事件外，现有数据不足以确定其余慢帧的具体原因。
 
 ### 首发部署修正
 

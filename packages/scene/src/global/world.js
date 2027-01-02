@@ -185,6 +185,9 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     parts.viewerTeam=m.team
     geo.begin()
     if(preflight){
+      // A map can reserve one tuft to warm the wind shader even if its
+      // opening view cannot see the grass. The near plane clips the sample.
+      parts.tuft?.(camera.position.x,-camera.position.z,camera.position.y,.001,.001,.001,0xffffff)
       // Exercise the missile and flare batches in the discarded pass only.
       parts.flame(me.x,me.y+5,me.z-1,.2,.2,.2,{t,phase:0})
       for(const key of ['glow','streak','puff','ripple','shade'])parts[key](me.x,me.y+5,me.z-1,.2,.2,.2,0xffffff)
@@ -298,6 +301,10 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     for(const p of m.items){
       if(m.fx&&p.kind==='flash')continue
       if(culling&&!culling.visible(p.x,p.y,p.z,p.kind==='smoke'?p.r*2:1.5))continue
+      if(p.kind==='smoke'&&terrain.smokeScreen){
+        terrain.smokeScreen(parts,p,t,reduced?.matches)
+        continue
+      }
       if(m.fx&&p.kind==='smoke'){
         const fade=Math.min(1,(p.end-t)*1.9)
         for(let i=0;i<16;i++){

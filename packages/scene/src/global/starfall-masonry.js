@@ -163,14 +163,33 @@ export function paintFort(tile){
   tile('tracks',c=>{
     // Broken edges and parallel ruts rather than a hard-edged strip of road.
     for(let j=0;j<98;j++){
-      const y=j*4,x=192+3*Math.sin(tau*(y-8)/368)
+      const y=j*4,x=192+4*Math.sin(tau*(y-8)/368)
       const w=110+random()*30
       rect(c,pick(['#ac8859','#ac8d5e','#aa895a']),x-w,y,w*2,4)
       for(const s of [-1,1]){
-        rect(c,'#886844',x+s*66-8,y,13+random()*5,4)
-        rect(c,'#cba776',x+s*66+8,y,3,4)
+        const rut=x+s*(66+3*Math.sin(tau*(y-8)/184))
+        rect(c,'#79523363',rut-15,y,26+random()*8,4)
+        rect(c,'#815f43',rut-7,y,11+random()*6,4)
+        rect(c,'#d4aa758c',rut+6,y,2+random()*5,4)
         for(let n=0;n<9;n++)rect(c,pick(['#bb9967','#95784c']),x+s*(w+random()*32),y,2+random()*9,2+random()*4)
       }
+    }
+    // A few damp ruts, broken gravel and overlapping heel prints.
+    for(const [x,y,w,d] of [[119,74,6,44],[258,204,9,52],[248,146,5,23],[124,316,9,38]]){
+      poly(c,'#615140',x-w,y,x-4,y-d,x+w,y-13,x+5,y+d)
+      poly(c,'#75847a',x-5,y,x-2,y-d*.69,x+w*.6,y-8,x+1,y+d*.85)
+      rect(c,'#aeb69e',x-3,y-3,2,d*.48)
+    }
+    for(let j=0;j<20;j++){
+      const x=j%2?179:193,y=j*19+8
+      c.save();c.translate(x+6*Math.sin(j*.31),y);c.rotate(j%2?-.21:.17)
+      rect(c,'#51392359',-3,-6,7,8)
+      rect(c,'#51392370',-3,4,6,4)
+      c.restore()
+    }
+    for(let i=0;i<180;i++){
+      const x=84+random()*216,y=random()*384,r=1+random()*2.5
+      disk(c,r,'#664a3494',x,y);disk(c,r*.87,'#cfb17a',x+1,y-1)
     }
     age(c,6400,.25)
   })
@@ -240,11 +259,21 @@ export function dressFort(panel,X,boxes){
     if(s>0)for(const x of [20,30])panel('stone',x,100.92,9.92,3.96,11.8)
     panel('stone',s*34,100.92,9.92,3.96,11.8)
     panel('crimson',s*34,100.75,11.72,2.5,6.3)
-    panel('stone',s*8.1,56.69,9.83,20.96,1.25,s*.986)
-    for(let j=0;j<3;j++)panel('stone',s*(1.57+1.325*j),48.97+2*j,6.49,1.99,4.95,s*Math.PI/2)
+    const rake=Math.atan2(4,2.65)
+    // Front faces of the two battered walls. Clip at both door jambs.
+    for(const [a,b,z,h] of [[48.41,55.47,6.55,3.06],[55.54,59.47,7.26,1.35],[64.57,67.5,6.55,3.06],
+      [48.41,54.8,9.06,1.32],[54.8,61.2,9.06,1.32],[61.2,67.59,9.06,1.32]]){
+      const y=(a+b)/2
+      panel('stone',s*(.84+.6625*(y-48)+.524),y-.35,z,(b-a)*1.2,h,s*rake)
+    }
     panel('stone',s*12.275,68.06,6.29,2.25,3.22,Math.PI)
-    floor('paving',s*2.9,64.5,4.027,5.8,6.95)
-    panel('sappers',25,127+s*.575,1.87,2.04,2.04*scale,s>0?Math.PI:0,false,
+    for(const [x,y,w,d] of [[2.26,56,4.52,3.97],[3.61,59.5,7.22,3],[4.92,62.5,9.84,3],[5.8,66,11.6,3.98]])
+      floor('paving',s*x,y,4.027,w,d)
+    floor('tracks',s*6.8,-61.9,4.024,4.76,11,-s*.91)
+    floor('tracks',s*17.2,-58,4.025,5.8,12,Math.PI/2)
+    panel('stone',s*3.11,55,6.04,1.89,2.68,-s*Math.PI/2)
+    for(const [u,y] of [[4.43,57],[5.755,59]])panel('stone',s*u,y,7,1.95,1.68,-s*Math.PI/2)
+    panel('sappers',25,127+s*.625,1.87,2.04,2.04*scale,s>0?Math.PI:0,false,
       m=>!(m.field?.passage?.plug.gone??m.passage?.open))
   }
   for(const b of boxes)if(b.kind==='revetment'){
@@ -256,8 +285,14 @@ export function dressFort(panel,X,boxes){
   panel('stone',0,54.07,6.42,8.19,4.74,Math.PI)
   panel('rose',0,54.14,6.25,2.84,2.84*scale,Math.PI)
   panel('stone',25,108.91,10,5.97,11.7)
-  panel('sappers',25,100.62,7.92,2.74,2.74*scale)
-  panel('sappers',25,155.36,13.92,2.74,2.74*scale,Math.PI)
+  floor('tracks',21.3,87.16,4.023,5.7,13,-.69)
+  floor('paving',25,96.58,4.025,6.01,8.8)
+  for(const s of [-1,1]){
+    panel('stone',25+s*2.96,104.98,9.88,7.97,11.82,-s*Math.PI/2)
+    panel('stone',25+s*2.96,151.02,13,7.97,5.95,-s*Math.PI/2)
+  }
+  panel('sappers',25,100.485,7.92,2.74,2.74*scale)
+  panel('sappers',25,155.515,13.92,2.74,2.74*scale,Math.PI)
   panel('planks',0,70,4.033,7.97,3.96,0,true,m=>!m.field.panels.find(b=>b.kind==='drawbridge')?.gone)
   // A band of darker setts runs beneath the colonnades.
   for(const i of [-4,3])for(let j=0;j<9;j++)

@@ -170,9 +170,13 @@ function simulate(m,tick){
     if(mine){
       const t=m.field.passage
       if(t.opens&&!m.me.team){
+        // The first defender can already be down when the charge goes off.
+        // Hand the camera to an active defender and keep the real use timer.
+        const defender=m.units.find(a=>a.team===1&&a.hp&&!a.vault&&!a.rescuing)
+        if(!defender)throw Error('No active defender for passage workload')
         m.me.human=false
-        m.me=m.units[32];m.team=1
-        Object.assign(m.me,t.handles[1],{human:true,inv:m.t+65,yaw:Math.PI})
+        m.me=defender;m.team=1
+        Object.assign(m.me,t.handles[1],{human:true,z:0,vz:0,inv:m.t+65,yaw:Math.PI})
       }
       // A unit entering the gap interrupts sealing. Release the use key
       // for one tick before retrying, exactly as prompted by the HUD.
@@ -248,7 +252,7 @@ function collapseView(m,n){
 async function run(){
   button.disabled=true
   const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},m.field.terrain)
-  const times=[],cpu=[],work=[],gpu=renderer.info
+  const times=[],cpu=[],work=[],gpu=renderer.info,latePrograms=[]
   let playerShots=0
   let audio,ctx,meter,pcm,audioStart,signal=0,botShots=0
   const costs=[]
@@ -288,7 +292,7 @@ async function run(){
         fps:Number(fps.toFixed(2)),p95:Number(pct(times,.95)),p99:Number(pct(times,.99)),
         over25ms:slow,slowPercent:Number((100*slow/times.length).toFixed(3)),
         cpuP95:Number(pct(cpu,.95)),calls:Math.round(calls/samples),triangles:Math.round(triangles/samples),shots}
-      if(starfall)stats.impacts=m.field.barrage.impacts
+      if(starfall)Object.assign(stats,{impacts:m.field.barrage.impacts,latePrograms})
       if(starfall)stats.frameWork=Object.fromEntries(['sim','draw','hud','lag'].map(key=>{
         const a=work.map(row=>row[key])
         return [key,[+pct(a,.5),+pct(a,.95),+pct(a,.99)]]
@@ -361,6 +365,10 @@ async function run(){
     if((rush||bots)&&tick>=warm)work.push({sim:+(simulated-start).toFixed(2),draw:+(rendered-simulated).toFixed(2),
       hud:+(performance.now()-rendered).toFixed(2),compiled:gpu.programs.length-programs,lag:+(start-now).toFixed(2),hp:m.me.hp|0})
     if(tick>=warm){
+      if(starfall)for(let i=programs;i<gpu.programs.length;i++){
+        const program=gpu.programs[i]
+        latePrograms.push({tick,name:program.cacheKey.endsWith('island-grass')?'grass':program.name})
+      }
       cpu.push(performance.now()-start)
       calls+=gpu.render.calls;triangles+=gpu.render.triangles
       if(m.me.fired===m.t)playerShots++

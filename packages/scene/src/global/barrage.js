@@ -43,7 +43,13 @@ export function barrage(m){
     allowed=m.t+9
     state.volleys++
     state.salvo={team,targets,at:m.t,hit:new Map()}
-    m.fx?.blast({...stage.guns[team],z:stage.guns[team].z+1},4,m.t)
+    const gun=stage.guns[team]
+    if(m.field.aimBattery){
+      for(const q of targets){
+        q.muzzle=m.field.aimBattery(gun,q)
+        m.fx?.tool?.(q.muzzle,q.at-4,'Cannon',false)
+      }
+    }else m.fx?.blast({...gun,z:gun.z+1},4,m.t)
   }
   function impact(s,p){
     const k=Object.assign(sources[s.team],p)

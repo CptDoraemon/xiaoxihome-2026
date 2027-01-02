@@ -3,8 +3,14 @@ import {occlusion} from './visibility.js'
 import {cachedBackdrop} from './tactical-map.js'
 import {surfaceAtlas} from './surface-atlas.js'
 import {paintFort,dressFort} from './starfall-masonry.js'
+import {cutters,verge} from './starfall-land.js'
 import {shore} from './starfall-shore.js'
 import {courtyard} from './starfall-court.js'
+import {gunTube,shellTrace,smokeScreen} from './field-artillery.js'
+import {impactMesh,ejecta} from './impact-field.js'
+import {banks,grove,standards} from './starfall-siege.js'
+import {gallery,breach} from './starfall-gallery.js'
+import {stores,ravelinFaces} from './starfall-approach.js'
 import {works,siegeView} from './starfall-works.js'
 import {planScale as scale,trace,inner,fascia,bastions,circuit,merlons,crest,outworks,ravelin,coast,widthAt,offset,fortMesh,crossings} from './starfall-fort.js'
 
@@ -15,9 +21,9 @@ const chips=[0xc4bfac,0xafa797,0xddd4bf,0xbab29f]
 // independent of the plan scale. Reproject the long axis of pitched beams.
 function drawing(g,X){
   const pen={}
-  for(const key of ['region','detail','boxGroup'])
-    Object.defineProperty(pen,key,{set:value=>{g[key]=value}})
-  for(const key of ['box','tube','cone','oval','glow','streak','puff','shade','rock']){
+  for(const key of ['region','detail','boxGroup','structure'])
+    Object.defineProperty(pen,key,{get:()=>g[key],set:value=>{g[key]=value}})
+  for(const key of ['box','tube','cone','oval','glow','streak','puff','shade','rock','tuft','fabric']){
     pen[key]=(x,y,z,w,d,h,c,yaw=0,pitch=0,roll=0)=>{
       if(roll){
         if(w>h){
@@ -50,8 +56,12 @@ export function terrain(X,physical,floor){
     const g=drawing(parts,X)
     const box=(x,...args)=>g.box(X+x,...args),oval=(x,...args)=>g.oval(X+x,...args)
     works(g,X,boxes,floor)
+    stores(g,X)
+    ravelinFaces(g,X)
     courtyard(g,X,boxes)
     shore(g,X)
+    cutters(g,X)
+    verge(g,X)
     let seed=187
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     // Split the ground at the two retaining walls of the mine gallery.
@@ -89,18 +99,28 @@ export function terrain(X,physical,floor){
       }
       if(slope)for(const s of [-1,1])box(s*12,y+.18,z-.065,10,.14,.09,cream)
       if(y<36&&!(y%3)){
-        oval(-width,y,1.1,8+random()*6,7,5,0x746f69)
-        oval(-width-5,y,.08,4,8,.4,0xe5e2c9)
+        g.region='shore'
+        g.rock(X-width,y,1.1,8+random()*6,7,5,0x746f69,y*.67)
+        g.rock(X-width-5,y,.08,4,8,.4,0xe5e2c9,y*.72)
+        g.region=null
       }
-      if(y%2===0&&y<120)for(let j=0;j<6;j++){
+      if(y%2===0&&y<101)for(let j=0;j<6;j++){
         const x=random()*72-36
-        if(x>18&&y>100||y>=54&&y<68&&Math.abs(x)<12)continue
-        // Keep small decals and grass out of the distant battlement view.
-        g.detail=95
-        g.region=Math.floor(y/65)
-        oval(x,y+random(),z-.03,1+random()*4,random()*2+.6,.09,y<24?0x828643:random()<.25?0x647477:0x8a745f)
+        if(y>=54&&y<68&&Math.abs(x)<12)continue
+        // Short shore grasses cluster in sheltered ground. Leave wheel ruts,
+        // the drawbridge ditch and the stone passages clear.
         const track=y<38?0:Math.min(17.3,(y-38)*.83)
-        if(y<101&&(y>82||Math.abs(Math.abs(x)-track)>2.8))g.cone(X+x,y,z+.16,.42,.36,.35,grass)
+        if(y>=68&&y<=72&&Math.abs(x)<5||y<82&&Math.abs(Math.abs(x)-track)<3.25)continue
+        g.detail=77
+        g.region=Math.min(1,Math.floor(y/50))
+        const r=random(),v=y+random(),a=r*6.28
+        g.rock(X+x,v,z-.018,1.3+random()*3.1,.7+random()*1.4,.093,
+          y<24?r<.5?0x768b43:0x8c994f:r<.5?0x798849:0x687e42,a)
+        for(let i=0;i<3+5*r;i++){
+          const u=x+1.24*Math.sin(i*2.4+a),b=v+.69*Math.cos(i*2.4+a)
+          g.tuft(X+u,b,z-.013,.69+random()*.64,.83,.16+random()*.34,
+            [0x899d42,0xa4a756,0x748f3c,0xc3af61][i%4],a+i)
+        }
         g.detail=0
         g.region=null
       }
@@ -144,10 +164,10 @@ export function terrain(X,physical,floor){
         local(sign*1.15,1.22,19.14,.46,2,1.35,0x2c4240)
         g.tube(X+u+sign*1.45*cos,v-sign*1.45*sin,19.36,.65,.65,.18,0x8a8965,a,0,Math.PI/2)
       }
-      for(const [d,r,len,c] of [[3,.55,8,iron],[2,.72,3.3,0x56655b],[6.58,.73,.92,0x293331],[7.06,.45,.02,0x161e21]]){
+      if(i!==2)for(const [d,r,len,c] of [[3,.55,8,iron],[2,.72,3.3,0x56655b],[6.58,.73,.92,0x293331],[7.06,.45,.02,0x161e21]]){
         g.tube(X+u+d*sin*.96,v+d*cos*.96,19.25+d*.277,r,r,len,c,a,-1.29)
       }
-      for(const d of [1.37,3.81,6.02])
+      if(i!==2)for(const d of [1.37,3.81,6.02])
         g.tube(X+u+d*sin*.96,v+d*cos*.96,19.25+d*.277,.8,.8,.17,0xbd965e,a,-1.29)
       local(0,-2.07,18.85,2.52,.26,.12,0xb29054)
       local(0,-2.07,19.21,2.52,.26,.12,0xb29054)
@@ -156,13 +176,17 @@ export function terrain(X,physical,floor){
       const mastX=u-3.75*cos,mastY=v+3.75*sin
       g.tube(X+mastX,mastY,19.66,.13,.13,6.6,iron)
       oval(mastX,mastY,23.04,.31,.31,.31,amber)
+      g.structure={id:standards[i],stage:0}
       for(let j=0;j<7;j++){
         const h=1.48-j*.12
         box(mastX-.22-j*.42,mastY+.13*Math.sin(j),22.14,.46,.11,h,j===2?cream:paint,Math.cos(j)*.25)
       }
+      g.structure={id:standards[i],stage:1}
+      for(let j=0;j<5;j++)box(mastX-.23-j*.39,mastY,21.51-j*.14,.42,.09,j%2?.45:1.12,paint,.07*j,0,.38)
+      g.structure=null
       for(let j=0;j<16;j++){
         const theta=j*Math.PI/8
-        g.tube(X+u+3.85*Math.cos(theta),v+3.85*Math.sin(theta),16.978,.18,.18,.13,0xab8b56)
+        box(u+3.85*Math.cos(theta),v+3.85*Math.sin(theta),16.978,.16,.16,.13,0xab8b56,-theta)
       }
     }
     for(const b of bastions){
@@ -200,6 +224,8 @@ export function terrain(X,physical,floor){
     }
     g.region=null
     function tree(x,y,z){
+      const site=grove.find(q=>q.x===x&&q.y===y)
+      if(site)g.structure={id:site.id,stage:0}
       // Simplified facets for the distant grove. Keep the fuller rounded
       // canopy on trees players can see from the ground.
       const crown=g.region==='ridge'?g.rock:g.oval
@@ -215,6 +241,15 @@ export function terrain(X,physical,floor){
             2.04,1.83,1.92,[0x7a9145,0x536e37,0x8d9944][i%3])
         }
       }
+      if(site){
+        g.structure={id:site.id,stage:1}
+        g.detail=0
+        box(x,y,z+.72,.65,.63,1.44,0x473529)
+        box(x+.13,y,z+1.47,.41,.45,.35,0xd7a565,.27,0,.38)
+        g.detail=78
+        for(let j=0;j<5;j++)box(x+.18*j,y+.49*j,z+.21,.39,1.8,.22,wood,j*.48,0,-.16)
+        g.structure=null
+      }
       g.detail=0
     }
     g.region='ridge';g.boxGroup='ridge'
@@ -225,7 +260,6 @@ export function terrain(X,physical,floor){
       for(let y=-44;y<76;y+=16)tree((widthAt(y)+5)*s,y,3.5)
       g.region=null
       for(const y of [52,72,94,116,204,227,280,307])if(s>0||y>=94&&y<=280)tree(s*(y>175?153:109),y,3.6)
-      for(let y=-55;y<99;y+=3)box(s*(widthAt(y)+1.25),y,4.55,2.5,3.1,1.1,grass)
       for(let y=158;y<275;y+=2)if(Math.abs(y-162)>6&&Math.abs(y-209)>6)box(s*(widthAt(y)+1.1),y,9.42,2,2,12.64,stone)
       for(const y of [216,240,258])box(s*20.24,y,8.82,.22,2.04,.1,0xb28a54)
       box(s*5.45,122.69,14.71,2.33,.21,.13,iron)
@@ -247,6 +281,22 @@ export function terrain(X,physical,floor){
           for(let i=.3;i<w;i+=2.6)box(x-w/2+i,y+s*d/2,z+h/2,.18,.17,h,iron)
         }
         if(kind==='revetment')box(x,y,z+h+.05,w+.25,d+.15,.15,grass)
+        continue
+      }
+      if(kind==='bags'&&y<100){
+        // Horizontal rolls of coarse linen. Back the pinched ends with a
+        // solid earthen core so no false sightline opens between bags.
+        box(x,y,z+h*.46,w-.26,d-.39,h*.88,0x726846)
+        // Keep only the core beyond the curtain. A scoped view increases
+        // the shared draw distance automatically.
+        g.region='bank';g.detail=108
+        for(let j=0;j<4;j++)for(let i=0;i<w;i++){
+          const a=Math.sin(i*11+j*7+y)
+          const u=x+i-(w-1)/2+(j%2-.5)*.37
+          g.fabric(X+u,y,z+h*(j+.5)/4,1.18,h*.31/scale,d-.03+a*.11,
+            (i+j)%2?0xb1a27a:0xc0b384,a*.08,(i+j)%2?Math.PI/2:-Math.PI/2)
+        }
+        g.region=null;g.detail=0
         continue
       }
       if(kind==='bags'){
@@ -292,24 +342,13 @@ export function terrain(X,physical,floor){
       }
     }
     g.boxGroup=0
-    // Dress each stepped collision face with a continuous sloping coping.
     for(const s of [-1,1]){
-      const angle=-s*Math.atan2(18,11.925)
-      box(s*7.65,57,10.96,22.7,1,.43,cream,angle,0,s*.075)
-      for(let j=4;j<6;j++)box(s*7.65,57,4.55+j,22.7,.92,.985,chips[j%4],angle)
-      for(let i=0;i<12;i++){
-        const t=i/12
-        if(t<.32)box(s*(1.8+11.925*t),48+18*t,7,.11,1,6,0xb39979,angle)
+      g.detail=80;g.region=1
+      for(let i=0;i<96;i++){
+        const x=s*(6+random()*16),y=34+random()*32
+        if(Math.abs(x)>11||y<54)g.rock(X+x,y,4.02,.19+random()*.58,.3+random()*.55,.1+random()*.26,chips[i%4],i)
       }
-      g.detail=95
-      for(let j=0;j<7;j++){
-        // Flat dressed stones and wet rubble along both approaches.
-        for(let i=0;i<19;i++){
-          const x=s*(6+random()*16),y=34+random()*32
-          if(Math.abs(x)>11||y<54)oval(x,y,4.03,.19+random()*.58,.3+random()*.55,.1+random()*.31,chips[i%4])
-        }
-      }
-      g.detail=0
+      g.detail=0;g.region=null
       for(const y of [221,248]){
         tree(s*16,y,4)
         g.tube(X+s*16,y,4.3,3.1,3.1,.64,stone)
@@ -328,69 +367,37 @@ export function terrain(X,physical,floor){
         box(s*(57+i*2.4),26,4.1-i*.09,2.6,72,1.16-i*.17,0x819357,-s*.39)
       }
     }
-    // Interior beams are fully enclosed once we leave the gatehouse.
-    g.detail=85;g.boxGroup=3
-    for(let y=110;y<151;y+=3){
-      const z=floor(X+25,y)
+    // Only the timber coping can splinter. The earth core remains cover.
+    g.detail=91;g.boxGroup='coping'
+    for(const {x,y,id} of banks){
+      g.structure={id,stage:0}
+      for(const s of [-1,1])box(x,y+s*.85,6.75,15,.28,.18,wood)
+      g.structure={id,stage:1}
       for(const s of [-1,1]){
-        box(25+s*2.88,y,z+1.8,.22,.32,4,y<127?wood:shadow)
-        if(y%2===0){
-          box(25+s*2.77,y,z+2.24,.32,.36,.64,iron)
-          g.glow(X+25+s*2.61,y,z+2.24,.26,.26,.46,amber)
-        }
-      }
-      box(25,y,z+3.16,6,.32,.23,y<127?wood:shadow)
-      for(const s of [-1,1]){
-        box(25+s*2.36,y,z+2.69,1.38,.28,.23,y<127?wood:stone,0,0,-s*.78)
-        box(25+s*2.31,y,z+.09,.24,2.98,.17,wood,0,y>135?.46:0)
-        if(y%2===0)g.streak(X+25+s*2.58,y,z+2.24,.14,.29,.42,0xffb23e)
+        box(x+s*5.3,y,6.72,4.3,1.92,.12,0x43352e)
+        for(let j=0;j<4;j++)box(x+s*(1.45+j*.64),y+s*.57,6.79,.28,1.42,.16,0x594335,j*.24,0,.13)
       }
     }
-    g.detail=0;g.boxGroup=0
-    for(const y of [101,155]){
-      const z=floor(X,y)
-      box(25,y,z+3.6,6.45,.58,.86,wood)
-      box(25,y,z+4.21,6.75,.69,.36,iron)
-      for(const s of [-1,1]){
-        box(25+s*2.9,y,z+1.93,.38,.55,4.16,wood)
-        box(25+s*2.37,y,z+2.77,1.62,.42,.31,wood,0,0,-s*.77)
-        for(const h of [.49,3.53])box(25+s*2.9,y,z+h,.48,.65,.28,iron)
-        box(25+s*2.23,y,z+3.61,.53,.63,.59,amber)
-        g.glow(X+25+s*2.23,y,z+3.61,1.75,1.75,1.75,0xff9427)
-      }
-    }
-    box(-46,-64,3,13,13,6,stone)
-    box(-46,-64,6.8,4,5,1.6,iron)
-    g.tube(X-46,-61,8.65,.5,.5,7,iron,0,-1.14)
+    g.structure=null;g.detail=0;g.boxGroup=0
+    gallery(g,X,floor)
   }
   function draw(parts,m,camera,culling,visible,time){
     if(last!==parts){last=parts;pen=drawing(parts,X)}
     const g=pen
     siegeView(g,X,m,visible,time)
-    const open=m.field?.passage?.plug.gone??m.passage?.open
-    // The plug sits entirely below grade, between two bends in the gallery.
-    // Avoid rebuilding the individual courses when the camera is outside it.
-    if(!open&&(!camera||Math.abs(camera.position.x-X-(plug.x-X)*scale)<15&&Math.abs(camera.position.z+plug.y*scale)<42)){
-      const filled=m.field?.passage?.seals??m.passage?.seals
-      for(let j=0;j<8;j++)for(let i=0;i<5;i++)
-        g.box(plug.x+(i-2)*1.2,plug.y,.25+j*.5,1.19,.97,.49,filled?0xaa966e:(i+j)%2?0x694737:0x80614e)
-      for(const s of [-1,1]){
-        g.box(plug.x,plug.y+s*.51,1.86,5.99,.08,.36,filled?iron:amber)
-        for(const t of [-1,1])g.box(plug.x+t*1.91,plug.y+s*.53,1.95,.25,.13,4.14,wood,0,0,t*.39)
-      }
-    }
+    ejecta(parts,m,camera?.position,visible,!time)
+    // Only cameras close to the tunnel need its movable seal.
+    if(!camera||Math.abs(camera.position.x-X-(plug.x-X)*scale)<15&&Math.abs(camera.position.z+plug.y*scale)<42)
+      breach(g,plug,m)
     const p=m.flags.find(q=>q.owner!==0)
 
     const salvo=m.field?.barrage?.salvo??m.salvo
+    for(const [team,gun] of m.flags[0].guns.entries()){
+      if(culling&&!culling.visible(gun.x,gun.y,gun.z,10))continue
+      gunTube(parts,gun,salvo?.team===team?salvo:null,m.t,!time)
+    }
     if(salvo&&p)for(const q of salvo.targets){
-      const gun=p.guns[salvo.team],flight=1-(q.at-m.t)/4
-      for(let j=0;j<10;j++){
-        const t=flight-j*.003
-        if(t<0)break
-        const r=.34-j*.026
-        parts.glow(gun.x+(q.x-gun.x)*t,gun.y+(q.y-gun.y)*t,
-          gun.z+(q.z-gun.z)*t+176*t*(1-t),r,r,r,j?0xff9f45:0xfff6c7)
-      }
+      shellTrace(parts,q,p.guns[salvo.team],m.t)
       const friendly=salvo.team===m.team
       for(let i=0;i<16;i++){
         const a=i*Math.PI/8,x=q.x+5*Math.sin(a),y=q.y+5*Math.cos(a)
@@ -405,11 +412,13 @@ export function terrain(X,physical,floor){
     fort.position.x=X
     fort.layers.enable(1)
     scene.add(fort)
+    const impacts=impactMesh(T,scene,details.surface('scar'))
     const weather=[0,.14,.44,.83,.9]
     const fog=[0xccebf4,0xe8cfb4,0xccaca3,0x9388a7,0x92849b].map(c=>new T.Color(c))
     const base=sun.intensity,sky=ambient.intensity
     return {update(camera,frustum,m){
       details.update(m)
+      impacts.update(m)
       const stage=m.flags.filter(p=>p.owner===0).length
       const prev=Math.max(0,stage-1),age=m.t-m.flags[prev]?.securedAt
       const blend=Number.isFinite(age)?Math.min(1,Math.max(0,age/8)):1
@@ -419,12 +428,12 @@ export function terrain(X,physical,floor){
       ambient.intensity=sky*(1-.055*phase)
       scene.fog.density=.00105+.00029*phase
       scene.fog.color.copy(fog[prev]).lerp(fog[stage],blend)
-    },dispose(){details.dispose();scene.remove(fort);fort.geometry.dispose();fort.material.dispose()}}
+    },dispose(){details.dispose();impacts.dispose();scene.remove(fort);fort.geometry.dispose();fort.material.dispose()}}
   }
   const blockers=new Set(['house','gate','pier','tower','rampart','vault','ravelin','arch'])
   const visibility=(T,scene)=>occlusion(T,scene,physical,b=>blockers.has(b.kind)?[b.z,b.top]:null)
-  return {setup,visibility,preflight:true,finish:{shadowRates:{Performance:15},shadowSizes:{Performance:896,Balanced:1280}},
-    customGround:true,customFlags:true,skyFragment:sunsetSea(285,9,{dusk:true}),sun:[-590,335,-145],build,draw}
+  return {setup,visibility,preflight:true,batches:{tuft:1},finish:{shadowRates:{Performance:15},shadowSizes:{Performance:896,Balanced:1280}},
+    grass:true,smokeScreen,customGround:true,customFlags:true,skyFragment:sunsetSea(285,9,{dusk:true}),sun:[-590,335,-145],build,draw}
 }
 const baseMap=cachedBackdrop(fortPlan,m=>{
   let key=m.rush.index*2+Number(!!m.field.passage.plug.gone)

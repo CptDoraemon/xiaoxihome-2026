@@ -70,10 +70,23 @@ export function works(g,X,boxes,floor){
   // Build each landmark on an existing magazine crate, keeping the patrol lane clear.
   for(const [i,b] of bastions.entries()){
     const x=b.spawn[0]+7,y=b.spawn[1]+5,z=crest+2
-    g.boxGroup=40+i
-    g.region=40+i
+    // Nearby pairs share the static box batch. Small round fittings
+    // can join the existing fort-wide metalwork.
+    g.boxGroup=i===2?42:i<2?40:43
+    g.region=null
     const post=(u,v,h)=>box(x+u,y+v,z+h/2,.17,.17,h,oak)
     const beam=(u,v,h,w,d,c=pine)=>box(x+u,y+v,z+h,w,d,.17,c)
+    const left=x-14
+    // All five emplacements fit on the two existing magazine crates.
+    // Long-range silhouettes, with fittings only within the local sector.
+    function telescope(px,h,yaw){
+      tube(px,y,z+h/2,.24,.24,h,iron)
+      tube(px,y,z+.13,1.7,1.7,.26,bronze)
+      tube(px,y,z+h+.09,.86,.86,.52,bronze)
+      for(const [d,r,l,c] of [[0,.52,3.53,iron],[1.53,.76,.71,bronze],[1.91,.59,.06,0x21323c],[-1.87,.39,.41,bronze]]){
+        tube(px+d*Math.sin(yaw),y+d*Math.cos(yaw),z+h+.46+d*.18,r,r,l,c,yaw,-1.39)
+      }
+    }
     if(i===0){
       // Engineer's trestle, raking shores and a rope ladder.
       for(const s of [-1,1]){
@@ -84,14 +97,31 @@ export function works(g,X,boxes,floor){
       beam(0,0,3.1,3.6,3.1)
       for(let j=0;j<9;j++)beam(0,-1.49,j*.35,.93,.12,lime)
       for(const s of [-1,1])box(x+s*.44,y-1.49,z+1.5,.1,.1,3.2,oak)
-    }else if(i===1){
+      // Cable drum and spare timbers for the eastern crossings.
+      tube(x,y,z+2.28,1.24,1.24,2.13,0xc89762,0,0,Math.PI/2)
+      for(const s of [-1,1])tube(x+s*1.1,y,z+2.28,1.64,1.64,.21,iron,0,0,Math.PI/2)
+      for(let j=0;j<6;j++)tube(x-.77+j*.31,y,z+2.28,1.32,1.32,.071,oak,0,0,Math.PI/2)
+      for(let j=0;j<4;j++)for(const s of [-1,1])
+        box(left+s*.71,y,z+.21+j*.38,1.33,4.35,.35,(j+s)%2?pine:oak,j*.025)
+      for(const s of [-1,1])box(left,y+s*1.29,z+.81,2.84,.17,1.57,iron)
+    }else if(i===4){
       // Signal station. A copper antenna array above the teal map canopy.
       for(const s of [-1,1])for(const r of [-1,1])post(s*1.3,r*1.3,2.6)
       for(const s of [-1,1])box(x+s*.98,y,z+2.76,2.28,4,.18,0x276768,0,0,-s*.34)
       tube(x,y,z+4.1,.15,.15,8.2,iron)
       for(let j=0;j<5;j++)beam(0,0,5+j*.62,4-j*.61,.16,bronze)
+      for(const t of [-1,1])post(t*.8,0,.83)
       beam(0,0,.78,2,1.55,oak)
       beam(0,0,.89,1.6,1.2,lime)
+      telescope(left,2.34,-2.68)
+      tube(left,y,z+1.06,1.57,1.57,.23,bronze)
+      for(const s of [-1,1]){
+        box(x+s*1.78,y,z+3.12,.055,.062,4.07,oak)
+        for(let j=0;j<3;j++){
+          const c=[0x32737d,0xf1ce79,0xa44031][j]
+          box(x+s*1.78,y,z+4.37-j*.84,.78,.083,.69,s===1?c:j===1?lime:iron)
+        }
+      }
     }else if(i===2){
       // Last redoubt. A split pediment and twin standards.
       for(const s of [-1,1]){
@@ -101,7 +131,17 @@ export function works(g,X,boxes,floor){
         box(x+s*1.05,y-.21,z+4.46,.98,.12,2.28,0x913527)
         box(x+s*1.05,y-.29,z+4.48,.53,.05,.53,bronze,0,0,.78)
       }
-    }else if(i===3){
+      telescope(left,2.17,.24)
+      tube(x,y,z+4.25,.19,.19,8.5,iron)
+      for(let j=0;j<9;j++){
+        const u=x+.29+j*.51,v=y+.18*Math.sin(j*.92)
+        box(u,v,z+7.1,.54,.16,1.99,j===2?bronze:0x943628)
+        box(u,v-.045,z+7.1,.54,.14,.24,lime)
+      }
+      for(const s of [-1,1])post(s*.64,-1,.98)
+      box(x,y-1,z+.97,1.63,.84,.13,oak)
+      box(x,y-1,z+1.06,1.24,.72,.08,0xe3c799)
+    }else if(i===1){
       // Powder magazine. Stacked coopered kegs and a corrugated shelter.
       for(const u of [-.94,0,.94])for(const v of [-.65,.65]){
         tube(x+u,y+v,z+.64,.84,.84,1.28,pine)
@@ -111,6 +151,11 @@ export function works(g,X,boxes,floor){
         for(const r of [-1,1])post(s*1.4,r*1.35,2)
         box(x+s*.94,y,z+2.12,2.1,3.9,.24,0x923e2b,0,0,-s*.38)
       }
+      box(x,y-1.79,z+1.64,2.67,.12,.55,0x872b25)
+      for(const s of [-1,1])box(x+s*.36,y-1.87,z+1.63,.78,.11,.13,lime,0,0,s*.67)
+      for(let j=0;j<3;j++)for(let n=0;n<4-j;n++)
+        tube(left+(n-(3-j)/2)*.82,y,z+.3+j*.485,.85,.85,2.54,0x3e514b,0,Math.PI/2)
+      for(const s of [-1,1])box(left+s*1.59,y,z+.47,.25,2.79,.93,oak)
     }else{
       // Harbour derrick with a suspended bronze pulley.
       tube(x,y,z+2.7,.46,.65,5.4,iron)
@@ -119,6 +164,15 @@ export function works(g,X,boxes,floor){
       tube(x-4,y,z+4.03,.07,.07,2.45,oak)
       tube(x-4,y,z+2.77,.69,.69,.26,bronze,0,Math.PI/2)
       box(x-4,y,z+2.22,.21,.25,.65,iron)
+      box(x-4,y,z+1.88,2.12,1.61,.76,pine)
+      for(const s of [-1,1]){
+        box(x-4+s*.74,y,z+2.02,.14,1.72,1.04,iron)
+        box(x-4+s*.38,y,z+2.53,.09,.11,1.12,oak,0,0,s*.78)
+        box(left+s*1.28,y,z+.61,.41,3.67,1.22,oak)
+      }
+      // A low reserve carriage and bronze-banded coastal tube.
+      for(const [d,r,h,c] of [[0,1.34,5.44,iron],[2.56,1.54,.53,bronze],[-1.91,1.56,.56,bronze],[2.85,1.06,.08,0x20272b]])
+        tube(left-d,y,z+1.41+d*.26,r,r,h,c,-Math.PI/2,-1.31)
     }
   }
   g.boxGroup=0;g.region=null
@@ -144,30 +198,6 @@ export function works(g,X,boxes,floor){
     box(x,b.y,b.z+.32,b.w+.04,b.d+.04,.64,0x71674e)
     box(x,b.y,b.top-.13,b.w+.1,b.d+.1,.26,lime)
     for(let h=1;h<b.h-.25;h++)box(x,b.y,b.z+h,b.w+.025,b.d+.025,.038,0x997453)
-  }
-  // A field camp beyond the southern deployment boundary. Keep canvas and
-  // baggage outside the playable ground so they never suggest usable cover.
-  g.boxGroup='camp';g.region='camp';g.detail=108
-  for(const s of [-1,1]){
-    for(const [u,y] of [[10,-63],[23,-66],[33,-62],[16,-74]]){
-      const x=s*u
-      box(x,y,4.86,7.6,8,1.72,0xc5ab7c)
-      for(const t of [-1,1]){
-        box(x+2*t,y,7.04,4.92,8.56,.17,t===s?0xe3c697:0xeee0b9,0,0,-t*.59)
-        box(x+t*3.68,y+4.05,5.04,.18,.18,2.16,oak)
-        box(x+t*1.82,y+4.04,5.68,3.62,.16,.24,0x316166)
-      }
-      for(let j=0;j<8;j++)box(x,y+3.93,5.84+j*.32,7.54-j*.94,.19,.34,0xd8bb90)
-      box(x,y+4.13,5.32,2.16,.1,2.64,0x463936)
-      box(x,y+4.18,6.48,.17,.17,5.2,oak)
-      box(x,y,8.4,.2,8.98,.2,oak)
-      box(x+s*.97,y+4.19,8.74,1.9,.07,.78,0x286570)
-      for(const t of [-1,1])box(x+t*1.31,y+4.22,5.3,.8,.12,2.82,lime,0,0,t*.28)
-    }
-    // A lantern at either end of the front line.
-    box(s*7.77,-36,6.72,.19,.22,3.7,oak)
-    box(s*7.77,-36,8.23,.55,.57,.73,0xffc261)
-    box(s*7.77,-36,8.67,.76,.76,.15,iron)
   }
   g.boxGroup=2;g.region=null;g.detail=0
   box(0,47.7,9.56,2.46,.22,.12,bronze)
@@ -236,12 +266,6 @@ export function works(g,X,boxes,floor){
   tube(0,52,16.46,.17,.17,2.91,iron)
   for(let i=0;i<6;i++)box(.28+i*.51,52+.17*Math.sin(i),17.12,.55,.18,1.41-i*.19,0xa13628)
   g.detail=0;g.boxGroup=0;g.region=null
-  // Flooded gutters on the outer approach, well below the parapet.
-  for(const s of [-1,1])for(let j=0;j<8;j++){
-    const x=s*(25.8+.82*Math.sin(j*13)),y=51+j*3.3
-    g.oval(X+x,y,floor(X+x,y)+.018,3.7,5,.04,0x577c77)
-    for(let i=0;i<4;i++)box(x+s*1.47,y+i*.32,4.25,.075,.09,.54+i*.057,0x777038,0,0,.21*i)
-  }
 }
 
 export function siegeView(g,X,m,visible,t=0){
@@ -255,7 +279,21 @@ export function siegeView(g,X,m,visible,t=0){
         g.box(x+s*(5.72-j*.14),y-2.1+j*1.38,crest-.5-j*.21,2,.67,.21,oak,j*.21,0,s*(.55+j*.14))
       continue
     }
-    if(b.gone)continue
+    if(b.gone){
+      if(b.kind==='barracksRoof')for(const s of [-1,1]){
+        g.box(x+s*4,y,8.97,.87,14,.34,0x362c26)
+        for(let i=0;i<6;i++){
+          const w=1.12+1.41*Math.sin(i*7+s)**2
+          g.box(x+s*(4.27-w*.5),y-5.6+i*2.22,9.18,w,.33,.38,i%2?oak:0x322926,0,0,s*.22)
+        }
+      }
+      if(b.kind==='battlement'||b.kind==='breastwork')for(const s of [-1,1]){
+        const high=b.kind==='battlement'
+        for(let j=0;j<4;j++)g.box(x+s*((high?1.13:2.44)+.14*j),y+.41*j-.63,high?crest+.1:4.28,
+          .54,.55,.23+j*.06,j%2?0x786859:0x544039,j*.73,.21,.15)
+      }
+      continue
+    }
     if(b.kind==='drawbridge'){
       for(let j=0;j<10;j++)g.box(x,68.2+.4*j,3.94,8,.38,.16,j%3?pine:oak)
     }else if(b.kind==='bridgeRail'){
@@ -280,6 +318,17 @@ export function siegeView(g,X,m,visible,t=0){
         g.box(X+s*(3.52-.18*(i%4)),122+i*.56,4.28,.54,1.61,.39,i%2?oak:iron,i*.77,.21*i)
     }
   }
+  if((door?.hits||door?.gone)&&(!visible||visible(door,14))){
+    for(const s of [-1,1]){
+      for(let i=0;i<5;i++){
+        const d=i*.39
+        g.box(X+s*(3.95+d*.59),122.52,9.26+d,.092,.079,.64,0x43352e,0,0,-s*(i%2?.94:.32))
+        if(door.gone)g.box(X+s*(3.96-d*.78),123.18,11.68+.16*Math.sin(i),.28,.32,1.17-.08*i,i%2?oak:0x372526,0,0,s*.39)
+      }
+      if(!door.gone)for(let i=0;i<5;i++)
+        g.box(X+s*(.26+i*.58),122.81,7.14+.51*Math.cos(i),.13,.1,1.16,0x301e1a,0,0,s*.68)
+    }
+  }
   const stage=m.flags.filter(p=>p.owner===0).length
   function fire(x,y,z){
     if(visible&&!visible({x:X+x*scale,y:y*scale,z:z+5},12))return
@@ -294,9 +343,10 @@ export function siegeView(g,X,m,visible,t=0){
   if(stage>=3)fire(-33,233,15)
   if(panels.some(b=>b.kind==='barracksRoof'&&b.gone))fire(55,218,8.9)
   if(m.winner!=null){
-    const h=19+4*(m.finale??1)
-    g.tube(X,250,25,.16,.16,5,iron)
-    for(let j=0;j<10;j++)g.box(X+.31+j*.59,250+.27*Math.sin(t*3-j*.7),h+3,.62,.12,3,
-      j===2?lime:m.winner?0xad3d29:0x267090)
+    const u=m.finale??1,change=!m.winner&&u<.18
+    const rise=change?1-u/.18:m.winner?1:Math.min(1,(u-.18)/.22)
+    g.tube(X,250,26,.16,.16,8,iron)
+    for(let j=0;j<10;j++)g.box(X+.31+j*.59,250+.27*Math.sin(t*3+u*17-j*.7),23.71+4.71*rise,.62,.12,2.94,
+      j===2?lime:m.winner||change?0xad3d29:0x267090)
   }
 }

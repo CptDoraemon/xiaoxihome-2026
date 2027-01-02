@@ -109,7 +109,7 @@ export function courtyard(g,X,boxes){
       tube(u,p,4.77,2.92,2.92,.13,0x514131)
       for(let i=0;i<9;i++){
         const a=i*Math.PI*2/9
-        g.oval(X+u+.98*Math.cos(a),p+.98*Math.sin(a),4.88,.91,.83,.58,i%2?0x79964b:0x476c46)
+        g.rock(X+u+.98*Math.cos(a),p+.98*Math.sin(a),4.88,1.04,.96,.67,i%2?0x79964b:0x476c46,a)
       }
     }
   }

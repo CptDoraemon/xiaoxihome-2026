@@ -1,3 +1,5 @@
+import {earthworks} from './starfall-land.js'
+
 // Plan coordinates share one horizontal unit. Heights, actors, weapons and
 // interaction radii remain in metres.
 export const planScale=.72
@@ -14,7 +16,7 @@ export const outworks=[[[104,139],[146,160],[104,184]],[[59,278],[101,275],[69,3
 export const ravelin=[[0,47],[14,68],[-14,68]]
 export const coast=[[-78,-96],[-71,-38],[-84,9],[-71,39],[-94,46],[-111,62],[-133,85],
   [-148,121],[-169,135],[-165,174],[-193,224],[-192,268],[-128,301],[-91,343],
-  [-42,356],[-4,385],[54,367],[100,384],[198,358],[390,376],[390,-100]]
+  [-42,356],[-4,385],[54,367],[100,384],[198,358],[243,368],[276,351],[322,363],[407,345],[439,284],[448,-100]]
 export function widthAt(y){
   if(y<36)return 36+Math.max(0,18-Math.abs(y+18)*.45)
   if(y<155)return 36
@@ -227,14 +229,16 @@ export function fortMesh(T){
     face(point(0,-half,3),point(0,half,3),point(0,half,base),point(0,-half,base),0x9a8b78)
     face(point(length,-half,3),point(length,half,3),point(length,half,top),point(length,-half,top),0x9a8b78)
   }
+  earthworks(tri,widthAt)
   // Keep the below-grade mine clear of the peninsula and parade ground.
   fill([...coast,[29,-98],[29,156],[21,156],[21,-98]],3.5,0x769053)
   bands(coast,[[0,3.5],[-.9,3.32,0x979456],[-1.3,2.93,0xb69973],
     [-3,1.26,0x736d64],[-5,.61,0xb4a281],[-6,.27,0xe1c69a],[-8,-.02,0x998775],[-11,-1,0x5e7565]])
   fill([...trace,[21,131],[21,156],[29,156],[29,131]],3.64,0xb59a71)
   bands(trace,[[21,3.56],[18,5.4,0x789451],[16,5.4,0xd5bd8a],[14,3.8,0x887458],
-    [12.5,3.81,0x657b71],[4,3.81,0x466964],[3,3.81,0x395954],[2.3,5,0x746659],
-    [2,6,0x786957],[1.88,6.5,0xc6b799],[.55,12.5,0x948f83],[.52,12.75,0xbdb299],
+    [12.5,3.81,0x657b71],[11.8,3.81,0x648576],[10.9,3.81,0x56776f],[5.2,3.81,0x436763],
+    [4,3.81,0x375855],[3,3.81,0x344c46],[2.73,4.4,0x59533d],[2.3,5,0x74744b],
+    [2,6,0x786957],[1.88,6.5,0xc6b799],[1.6,7.7,0x8c866b],[1.36,8.79,0x9b937e],[.55,12.5,0x948f83],[.52,12.75,0xbdb299],
     [.47,13,0x7c786c],[0,15,0xa49b89],[-.1,15.6,0xffdfaf],
     [-.25,16.6,0xc3976f],[-1,16.6,0xffe1b0],[-1,crest,0x766c40],
     [-9,crest,0xcfc4b0],[-10,crest,0xdfc494],[-10,crest-.48,0xad906d]],false)

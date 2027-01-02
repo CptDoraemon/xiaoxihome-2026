@@ -1,5 +1,9 @@
 # 3D scene interface
 
+- Global Action · Starfall v0.17 adds coastal earthworks, five battery landmarks, impact history, optional smoke and gun presentation, acoustic regions and a victory flyout. Replay snapshots reuse immutable impact lists and the existing prop stages. Public loader and multiplayer contracts are unchanged.
+
+- Global Action · Starfall v0.16 adds southern supply scenery, angled ravelin masonry and three gallery states using the existing replay data. The Siege, Stores, Flank, Passage and Sealed cameras are local review views. Maps can reserve one grass instance for the shared preflight pass. The loader, public API and multiplayer protocol are unchanged.
+
 - Global Action releases Starfall (06) with five connected bastions, destructible bridges, a siege gallery, artillery and optional fallback deployment for contested Rush sectors. No change to the public loader or multiplayer protocol.
 
 Global Action · Map selection uses up to three equal-width columns, two columns below 760 px of picker width and a single compact list below 480 px. Training Range has a shorter, full-width row at the end. This change is local to the game stylesheet and leaves the page interface unchanged.
