@@ -50,7 +50,7 @@ if(location.search==='?play'){
   nav.addEventListener('click',()=>mix?.silence(),true)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)mix?.silence()})
   const audition=soundTour(nav,(game,view)=>{preview=game;cam=view;draw()},()=>cancelAnimationFrame(animation))
-  for(const name of ['Rush','Approach','Formation','Rappel','Circuit','Overwatch','Flank','Battery','Rope','Ride','DeckLift','Victory','Withdrawal']){
+  for(const name of ['Rush','Approach','Formation','Rappel','Circuit','Overwatch','Flank','Battery','Rope','Ride','DeckLift','Sortie','BreachBay','Victory','Withdrawal']){
     const b=document.createElement('button')
     b.textContent=name
     nav.append(b)
@@ -84,6 +84,16 @@ if(location.search==='?play'){
         for(const a of game.units)a.dead=Infinity
         game.t=60
       }
+      const sortie=name==='Sortie',bay=name==='BreachBay'
+      if(sortie||bay){
+        previewSector(game,2)
+        game.t=game.rush.until=60
+        game.field.insert()
+        for(const v of game.vehicles)v.hp=0
+        for(const a of game.units)Object.assign(a,{hp:0,dead:Infinity})
+        if(sortie)for(const i of [0,1])Object.assign(game.units[34+i],{
+          x:game.field.view.x+12+i,y:38+i,z:0,hp:100,dead:0,yaw:Math.PI,think:0})
+      }
       const flank=name==='Flank'
       if(flank){
         previewSector(game,1)
@@ -102,8 +112,8 @@ if(location.search==='?play'){
         hud.hidden=false;hud.style.display='block'
         hud.width=innerWidth;hud.height=100
       }
-      const duration=circuit?10:drill?40:flank?12:battery?13:deckRide?9:formation?22:ride?3.6:ending?game.field.finale.duration:overwatch?28:15
-      if(circuit||formation||name==='Rappel'||name==='Approach'||ride)nav.dataset.film=''
+      const duration=sortie?14:bay?10:circuit?10:drill?40:flank?12:battery?13:deckRide?9:formation?22:ride?3.6:ending?game.field.finale.duration:overwatch?28:15
+      if(sortie||bay||ending||circuit||formation||name==='Rappel'||name==='Approach'||ride)nav.dataset.film=''
       if(rope)game.field.openingKey('KeyC')
       if(ending||ride){
         game.t=30
@@ -142,6 +152,23 @@ if(location.search==='?play'){
             }
           }
           cam={x:X+21,y:-36.8,z:27.77,yaw:-.72+.39*t/10,pitch:.08,roll:0,fov:73}
+        }else if(sortie){
+          while(n<Math.floor(t*60)){step(game,1/60);n++}
+          const h=game.field.deckPad.top
+          cam={x:game.field.view.x+19.76,y:22.73,z:h+2.1,
+            yaw:-.85-.27*(h-9)/7,pitch:-.21,roll:0,fov:78}
+        }else if(bay){
+          const X=game.field.view.x
+          while(n<Math.floor(t*60)){
+            game.t=60+(++n)/60
+            const kind=n===98?'hoist':n===222?'tractor':n===356?'jet':null
+            if(kind){
+              const o=game.field.panels.find(p=>p.kind===kind&&p.x<X)
+              blast(game,{kind:'at',x:o.x,y:o.y,z:o.z+1.4,a:game.me})
+            }
+            effects(game,1/60)
+          }
+          cam={x:X-11.2,y:26+t*.33,z:11.52,yaw:-.14-.025*t,pitch:-.045,roll:0,fov:70}
         }else if(flank){
           while(n<Math.floor(t*60)){step(game,1/60);n++}
           const u=Math.min(1,t/9),zoom=u*u*(3-2*u)

@@ -1,4 +1,5 @@
 import {liftStops,indicator} from './first-light-trunk.js'
+import {fragment} from './material-effects.js'
 import {pilothouse} from './first-light-bridge.js'
 
 const dark=0x192732,steel=0x5e7384,pale=0xb7c7cc,amber=0xffb82d,red=0xb53d2c,cyan=0x57d7ca
@@ -81,19 +82,9 @@ export function fittings(g,X,below){
       for(const z of [3.38,4.1,5.6,8.28])tube(side*9.65,y,z,.7,.7,.16,amber)
     }
   }
-  for(const [x,y] of [[-6,35],[7,63]]){
+  for(const [x,y] of [[-7.5,35],[7,63]]){
     box(x,y,14.37,2.9,1.56,.56,dark)
-    for(const s of [-1,1])tube(x+s*.3,y,13.52,.068,.068,1.67,pale)
-    box(x,y,12.62,1,.59,.48,amber)
-    tube(x,y,12.14,.22,.22,.57,steel)
-    for(const s of [-1,1]){
-      tube(x+s*.33,y-.32,12.63,.23,.23,.14,dark,0,half)
-      box(x+s*.83,y-.81,14.36,.36,.13,.23,pale)
-    }
-    for(let j=0;j<6;j++){
-      const a=j*.65
-      box(x+.21-.21*Math.cos(a),y,11.84-.21*Math.sin(a),.17,.12,.1,dark,0,0,a-half)
-    }
+    for(const s of [-1,1])box(x+s*.83,y-.81,14.36,.36,.13,.23,pale)
   }
   for(const [x,y] of [[-13,39],[13,69]]){
     box(x,y,9.26,1.34,1.42,.47,amber)
@@ -129,6 +120,25 @@ export function mechanisms(g,X,m,t,state){
   }
   for(const o of m.field?.panels??[]){
     const {x,y,z,kind,gone}=o
+    if(gone&&(kind==='jet'||kind==='tractor'||kind==='hoist')){
+      // Scatter only low fragments. The cleared lane is fully traversable.
+      const age=t-o.brokenAt,jet=kind==='jet',rig=kind==='hoist'
+      g.oval(x,y,z+.066,o.w*1.12,o.d,.049,0x302f30)
+      for(let i=0;i<(jet?15:8);i++){
+        const a=2.4*i,k=.16+.37*(i%5)/4
+        fragment(g,o,t,o.brokenAt,o.w*k*Math.sin(a),o.d*k*Math.cos(a),
+          rig?1+i%4:1+i%2,jet?1.7:.71,.21+i%3*.21,.08+i%2*.052,i%3?dark:rig?amber:steel,a)
+      }
+      if(!rig)for(const s of [-1,1]){
+        g.tube(x+s*o.w*.32,y+s*.74,z+.16,.69,.69,.19,dark)
+        g.tube(x+s*o.w*.32,y+s*.74,z+.26,.4,.4,.07,steel)
+      }
+      if(age<7&&!rig)for(let i=0;i<7;i++){
+        const u=(age*.42+i/7)%1
+        g.puff(x+Math.sin(i*8)*u,y+u,z+.36+4.3*u,.93+u,.57*(1-u)*(1-age/7),1+u,0x35393e)
+      }
+      continue
+    }
     if(locked&&kind!=='glass')continue
     if(kind==='glass'){
       if(!gone){
@@ -158,6 +168,12 @@ export function mechanisms(g,X,m,t,state){
           }
           if(gone)box(x,y,z+.12,o.w,.46,.15,dark)
         }
+      }
+      if(y>93&&level<.15){
+        const edge=X+Math.sign(x-X)*8.75
+        box(edge,y,3.21,.24,2.1,.084,dark)
+        box(edge,y,3.26,.17,1.93,.04,red)
+        g.glow(edge,y,3.33,.31,1.6,.27,0xff371c)
       }
       if(gone)continue
       const emergency=level<(y<0?.56:.7)

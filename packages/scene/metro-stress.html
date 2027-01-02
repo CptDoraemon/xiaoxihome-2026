@@ -294,7 +294,8 @@ async function run(){
         fps:Number(fps.toFixed(2)),p95:Number(pct(times,.95)),p99:Number(pct(times,.99)),
         over25ms:slow,slowPercent:Number((100*slow/times.length).toFixed(3)),
         cpuP95:Number(pct(cpu,.95)),calls:Math.round(calls/samples),triangles:Math.round(triangles/samples),shots}
-      if(starfall)Object.assign(stats,{impacts:m.field.barrage.impacts,latePrograms})
+      if(starfall)stats.impacts=m.field.barrage.impacts
+      if(starfall||rush)stats.latePrograms=latePrograms
       if(starfall)stats.frameWork=Object.fromEntries(['sim','draw','hud','lag'].map(key=>{
         const a=work.map(row=>row[key])
         return [key,[+pct(a,.5),+pct(a,.95),+pct(a,.99)]]
@@ -367,9 +368,9 @@ async function run(){
     if((rush||bots)&&tick>=warm)work.push({sim:+(simulated-start).toFixed(2),draw:+(rendered-simulated).toFixed(2),
       hud:+(performance.now()-rendered).toFixed(2),compiled:gpu.programs.length-programs,lag:+(start-now).toFixed(2),hp:m.me.hp|0})
     if(tick>=warm){
-      if(starfall)for(let i=programs;i<gpu.programs.length;i++){
+      if(starfall||rush)for(let i=programs;i<gpu.programs.length;i++){
         const program=gpu.programs[i]
-        latePrograms.push({tick,name:program.cacheKey.endsWith('island-grass')?'grass':program.name})
+        latePrograms.push({tick,name:program.cacheKey.endsWith('island-grass')?'grass':program.name,...(rush?{uniforms:program.getUniforms().seq.map(u=>u.id).slice(0,12)}:{})})
       }
       cpu.push(performance.now()-start)
       calls+=gpu.render.calls;triangles+=gpu.render.triangles

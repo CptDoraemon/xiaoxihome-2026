@@ -29,7 +29,8 @@ function markings(p,m,view){
   const {local,remote}=m.fx.marks
   for(const list of [local,remote])for(let i=list.length-1;i>=0;i--){
     const e=list[i],age=m.t-e.time
-    if(age<0||age>=24||e.panel?.gone||e.panel?.open&&e.z>e.panel.top+.04)continue
+    const life=e.markLife??24
+    if(age<0||age>=life||e.panel?.gone||e.panel?.open&&e.z>e.panel.top+.04)continue
     const {x,y,z,nx,ny,nz,type}=e
     const d2=(x-eye.x)**2+(y-eye.y)**2
     if(d2>2500)continue
@@ -39,7 +40,7 @@ function markings(p,m,view){
     }
     const [rim,bright]=colors[type]??colors.stone,glass=type==='glass'
     const yaw=nx?half:0,pitch=nz?e.pitch||0:half
-    const r=(type==='metal'?.092:glass?.105:.126)*Math.min(1,24-age)
+    const r=(type==='metal'?.092:glass?.105:.126)*Math.min(1,life-age)
     p.oval(x,y,z,r,r*.81,.022,rim,yaw,pitch)
     p.oval(x+nx*.006,y+ny*.006,z+nz*.006,r*.58,r*.61,.026,0x17212a,yaw,pitch)
     // Microchips become subpixel well before the crater does. A scope

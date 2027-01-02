@@ -49,7 +49,7 @@ export function escort(g,X,{x,y,length,beam,supply}){
 
 // Shader fragment for a water-plane intersection in formation coordinates.
 // The bow generates diverging wave trains. The screw wash widens behind the stern.
-export function wakes(ships){
+export function wakes(ships,movingScreen=false){
   const vec=s=>'vec2('+s.map(x=>x.toFixed(2)).join(',')+')'
   return `
     float shipFoam(vec2 p,vec2 size,float n){
@@ -68,6 +68,10 @@ export function wakes(ships){
       return (ridge*waves*.68+side*.72+wash*(.8+.2*waves))*max(0.,.69+n)*(1.-smoothstep(.7,3.2,aft/size.x));
     }
     float formation(vec2 point,float n){
-      return min(1.,${ships.map(({x,y,length,beam})=>'shipFoam(point-'+vec([x,y])+','+vec([length,beam])+',n)').join('+')});
+      return min(1.,${ships.map(({x,y,length,beam},i)=>{
+        const point=movingScreen&&i?'point-vec2(0.,fleetTravel)':'point'
+        const weight=movingScreen&&!i?'shipSpeed*':''
+        return weight+'shipFoam('+point+'-'+vec([x,y])+','+vec([length,beam])+',n)'
+      }).join('+')});
     }`
 }

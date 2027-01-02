@@ -357,6 +357,9 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       parts.sparks(x,-z,y,1,1,0,cold)
       parts.ripple(x,-z,y,.01,.01,0,0xffffff)
       parts.streak(x,-z,y,.001,.001,.001,0xffffff)
+      // A skipped insertion or an indoor camera can hide the entire
+      // flight. Link the reflective glass on the first render anyway.
+      if(m.vehicles.some(b=>b.air))parts.glazing(x,-z,y,.001,.001,.001,0xffffff)
       if(m.vehicles.some(b=>b.type==='jet'))parts.wing(x,-z,y,.0001,.0001,.0001,0xffffff)
       vehiclesReady=true
     }

@@ -1,8 +1,8 @@
 // First Light only. Spherical cloud layers meet a wind-rippled ocean at dawn.
 import {wakes} from './naval-group.js'
 export const dawn=(X,ships)=>`
-  uniform float shipSpeed;
-  ${wakes(ships)}
+  uniform float shipSpeed,fleetTravel;
+  ${wakes(ships,true)}
   float bank(vec2 uv){
     return .52*noiseAt(uv)+.28*noiseAt(uv*2.14+31.)+
       .14*noiseAt(uv*4.53-17.)+.06*noiseAt(uv*9.1);
@@ -42,7 +42,7 @@ export const dawn=(X,ships)=>`
       rgb+=vec3(1.,.405,.125)*trail*(.46+3.*smoothstep(.08,.37,slope));
       rgb+=vec3(.23,.42,.48)*smoothstep(.39,.56,slope);
       float eddy=texture2D(tile,(uv*.135+vec2(time*.42,0.))/256.).r;
-      float foam=formation(point,slope+1.2*(crest-.5)+.72*(eddy-.5))*shipSpeed;
+      float foam=formation(point,slope+1.2*(crest-.5)+.72*(eddy-.5));
       rgb=mix(rgb,vec3(.48,.86,.89),foam);
       rgb=mix(rgb,horizon,exp(-depth*88.)*.85);
     }

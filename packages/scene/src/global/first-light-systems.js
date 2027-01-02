@@ -4,6 +4,11 @@ import {acousticPath} from './acoustics.js'
 const ramp=(x,a,b)=>clamp((x-a)/(b-a),0,1)
 const elapsed=(m,i)=>m.flags[i].owner===0?m.t-(m.flags[i].securedAt??m.t-30): -Infinity
 export const endSeconds=6
+// Damage and sound use the same time envelope, including delayed respawns.
+export function wreckHeat(v,t){
+  if(v.hp||v.destroyedAt==null||t<v.destroyedAt)return 0
+  return 1-.74*ramp(t-v.destroyedAt,3,39)
+}
 
 // All damage, breaker delays and deluge state come from the replayable
 // capture clock and panel timestamps. No timers live in the renderer.
@@ -40,7 +45,10 @@ export function shipState(m){
       }
       return normal
     }
-    if(y>77)return hangar>=0?.48:1
+    if(y>77){
+      const bus=m.flags[3].targets?.[x<m.flags[3].x?0:1]
+      return bus?.destroyed?.065:hangar>=0?.48:1
+    }
     if(m.t-(x<m.flags[0].x?port:starboard)<11)return .09
     if(bridge<0)return 1
     if(bridge<2.4)return .07
@@ -80,17 +88,21 @@ export function shipAcoustics(m,X){
     const cabin=enclosure(a),outside=1-cabin
     const machinery=ramp(a.y,74,104)*cabin
     const hangar=ramp(a.y,9,26)*(1-ramp(a.y,74,90))*cabin
+    const buses=state.flags[3].targets
+    const failed=Number(!!buses?.[0]?.destroyed)+Number(!!buses?.[1]?.destroyed)
+    const rpm=(1-.17*failed)*(1-.72*end)
     let leak=0
     const panels=state.field?.panels??field.panels
     for(const p of panels)if(p.kind==='glass'&&p.gone)
       leak=Math.max(leak,1-Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z)/7)
     const at=(kind,gain,cutoff,pitch=1)=>({...a,kind,gain,cutoff,pitch,radius:1})
     const sources=[
-      at('lift',state.winner===1&&state.finale!=null?.26*(1-state.finale*.8):0,3600,1.03),
+      at('lift',state.winner===1&&state.finale!=null?.26*(1-state.finale*.8):
+        .22*ramp(end,.3,.48)*(1-.54*ramp(end,.55,1)),3600,1.03),
       at('wind',.24*outside+.19*leak,1100+5400*Math.max(outside,leak)),
       at('surf',.21*outside+.074*leak,800+3700*outside),
       at('vent',cabin*(.095+.12*power(a.x,a.y)),3600,.96+.1*hangar),
-      at('turbine',(.024+.065*cabin+.32*machinery)*(1-end),350+1300*machinery,1-.72*end),
+      at('turbine',(.024+.065*cabin+.32*machinery)*(1-.36*failed)*(1-end),350+1300*machinery,rpm),
       at('spray',spray?.21*hangar:0,7900),
       at('klaxon',deck>=0&&deck<6.2?.24:bridge>=0&&bridge<3?.15:0,3500)
     ]
@@ -102,6 +114,11 @@ export function shipAcoustics(m,X){
       const urgent=1-ramp(q.detonate-state.t,0,6)
       sources.push({x:q.x,y:q.y,z:q.z+1,id:q.id,kind:'klaxon',radius:24,
         gain:.105+.065*urgent,pitch:1.13+.32*urgent,cutoff:3500})
+    }
+    for(const v of state.vehicles??[]){
+      if(v.type!=='aa'||v.hp)continue
+      const heat=wreckHeat(v,state.t+end*endSeconds)
+      if(heat)sources.push({id:v.id,kind:'fire',x:v.x,y:v.y,z:18,radius:39,gain:.43*heat,pitch:.84+heat*.16})
     }
     for(const o of panels){
       if(o.kind==='platform'&&o.motion)sources.push({id:o,x:o.x,y:o.y,z:o.top,kind:'hydraulic',
@@ -134,7 +151,13 @@ export function shipAcoustics(m,X){
   field.finale={duration:endSeconds,audio:true,camera:u=>{
     const k=u*u*(3-2*u)
     if(m.winner===0&&u<.34)return {x:X+2,y:97-6*u,z:5+u*4,yaw:-.08,pitch:.02,roll:0,fov:64}
-    const v=m.winner===0?clamp((u-.34)/.66,0,1):k
+    if(m.winner===0){
+      const v=clamp((u-.34)/.66,0,1),s=v*v*(3-2*v)
+      // Clear the stern with the returning flight, then reveal the screen.
+      const x=88+162*v,y=-247+51*s,z=53+89*s
+      return {x:X+x,y,z,yaw:Math.atan2(-x, -96+101*s-y),pitch:-.17-.24*s,roll:.035*(1-s),fov:61-9*s}
+    }
+    const v=k
     return {x:X+160+v*88,y:-204+v*34,z:65+v*71,yaw:-.66-v*.35,pitch:-.2-v*.25,roll:0,fov:52}
   }}
 }

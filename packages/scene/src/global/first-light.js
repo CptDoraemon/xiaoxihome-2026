@@ -12,8 +12,11 @@ import {airAssault} from './air-assault.js'
 import {terrain,backdrop} from './first-light-art.js'
 import {recoveryLadders,recoveryHint} from './recovery-ladders.js'
 import {destruction} from './destruction.js'
+import {boxNormal} from './surfaces.js'
+import {materialEffects} from './material-effects.js'
 import {blast} from './combat.js'
 import {shipAcoustics} from './first-light-systems.js'
+import {liftPatrol} from './lift-patrol.js'
 import {platformLift} from './platform-lift.js'
 import {rushStatus} from './rush-hud.js'
 export {step} from './rush.js'
@@ -61,7 +64,8 @@ function layout(){
     box('tractor',side*8,-108,4,3,1.7)
     box('console',24+side*5,-31,3,2,1.3)
     box('console',24+side*6,-21,3,2,1.4)
-    box('jet',side*18,48,7,13,3.2)
+    Object.assign(box('jet',side*18,48,7,13,3.2),{breakable:true})
+    Object.assign(box('tractor',side*17,side<0?58:37,4,3,1.7),{breakable:true})
     box('turbine',side*13,119,6,26,5.1)
     box('console',side*6,125,4,2,1.45)
     for(let i=-7;i<=7;i++){
@@ -88,6 +92,7 @@ function layout(){
       box('wall',side*(edge+r)/2,y,r-edge,.5,y===-62?1.46:6)
     }
   }
+  for(const [x,y] of [[-7.5,35],[7,63]])Object.assign(box('hoist',x,y,2.45,1.62,4.9),{breakable:true})
   box('rail',5,-39,.35,46,1.05,16)
   box('rail',13,5,.22,34,1.18,16)
   for(const y of [-126,-118,-99,-84,-72]){
@@ -278,13 +283,35 @@ export function create(options={}){
     pane:field.panels.find(o=>o.kind==='glass'&&o.x===X+13&&o.y===y)
   }))
   field.assault=assaultLadders(m,routes,1)
+  // Infantry already on the flight deck may bypass the companionway.
+  // Defenders sortie up the other way and come back behind the main push.
+  const upperExit=[[11,26],[11,-20],[7,-20],[7,-8],[7,24],[6,30]].map(([x,y])=>point(x,y))
+  const lowerExit=[point(17,32),point(13,35)]
+  const active=()=>m.rush.index===2&&m.winner==null
+  field.liftPatrol=liftPatrol(m,deckLift,[
+    {active,fromHigh:true,size:3,interval:16,watch:0,upperExit,lowerExit,
+      eligible:a=>!a.team&&a.x>X+5&&a.x<X+13&&a.y>=-55&&a.y< -18&&a.z<.15,
+      approach:[point(11,-19),point(11,25.5)],
+      spots:[point(16,25),point(18,27),point(15,28)]},
+    {active,fromHigh:false,size:2,interval:26,watch:Math.PI,upperExit,lowerExit,
+      eligible:a=>a.team&&a.y>30&&a.y<68&&a.x>X+2&&a.z<.15&&!a.rescuing&&
+        !m.flags[2].targets.some(q=>q.armedAt!=null),
+      approach:[{...point(11,31.5),nav:true,near:1.35},point(11.7,27.7)],
+      spots:[point(16,27),point(18,25)]}
+  ])
   const air=field.afterStep
   field.afterStep=(m,dt,staging,input)=>{
     air(m,dt,staging)
     field.assault.update(dt,staging,input)
-    if(m.rush.index>=2)field.lift.update(dt,input?.use)
+    if(m.rush.index>=2){
+      field.lift.update(dt,input?.use)
+      field.liftPatrol.update()
+    }
   }
+  // The aircraft and tractors on the flight deck remain permanent cover.
+  const equipment=hits=>({hits,heavyHits:hits,material:'metal',volume:true,shielded:true})
   const damage=destruction(m,field,{targets:field.panels,types:{
+    jet:equipment(24),tractor:equipment(12),hoist:equipment(8),
     glass:{hits:1,blocks:false,material:'glass'},lamp:{hits:1,blocks:false,material:'metal'},
     valve:{hits:2,blocks:false,material:'metal'},fuel:{hits:3,material:'metal'}
   },onBreak(o,explosive,source){
@@ -292,7 +319,17 @@ export function create(options={}){
     if(o.kind==='fuel'&&source)blast(m,{x:o.x,y:o.y,z:o.z+.7,a:source,kind:'gl'})
     else m.fx?.tool?.(o,m.t,o.kind==='glass'?'glass':'snap',false)
   }})
-  Object.assign(field,damage)
+  const {markings}=materialEffects({floor})
+  Object.assign(field,damage,{markings})
+  field.surface=(p,o)=>{
+    if(!o)return
+    const type=o.kind==='glass'?'glass':'metal'
+    if(o.kind!=='wall'&&o.kind!=='bulkhead')return {...p,type,nx:0,ny:0,nz:1}
+    const {nx,ny,nz}=boxNormal(p,o)
+    // Painted cladding extends 3–5 cm beyond the structural box.
+    const d=o.kind==='wall'&&o.d>2?.056:.012
+    return {...p,x:p.x+nx*d,y:p.y+ny*d,z:p.z+nz*d,nx,ny,nz,type,mark:true,markLife:Infinity}
+  }
   shipAcoustics(m,X)
   const captured=field.captured
   field.captured=p=>{field.syncHatches(m.flags);captured(p)}

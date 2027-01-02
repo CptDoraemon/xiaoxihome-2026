@@ -64,11 +64,16 @@ try{
   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
   const url='http://127.0.0.1:'+server.address().port+'/?gpu=intel&'+flags.join('&')
   console.log('Requested',Description,DeviceId.toString(16))
-  child=spawn(edge,['--headless','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check',
+  // Keep the headless process attached to this runner. A compatibility
+  // relaunch exits with code 0 before the loopback server receives a frame.
+  child=spawn(edge,['--headless','--edge-skip-compat-layer-relaunch','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check',
     ...(rooms.length?['--autoplay-policy=no-user-gesture-required','--mute-audio']:[]),
     '--disable-background-networking','--disable-sync','--use-angle=d3d11','--use-adapter-luid='+adapterId,url],
     {windowsHide:true,stdio:'ignore'})
-  exit=new Promise(resolve=>{child.once('exit',resolve);child.once('error',resolve)})
+  exit=new Promise(resolve=>{
+    child.once('exit',(code,signal)=>resolve({error:'Edge exited early ('+(signal??code)+')'}))
+    child.once('error',e=>resolve({error:e.message}))
+  })
   timer=setTimeout(()=>complete(null),flags.includes('long')?flags.includes('steel')?420000:180000:45000)
   const stats=await Promise.race([result,exit])
   if(stats?.error)throw Error(stats.error)

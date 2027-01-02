@@ -144,8 +144,9 @@ export function feedback(variation=wreckRoll){
       push(events,{...point,kind:'fabric',time:at,end:at+.19},208)
       return
     }
-    if(!hit&&surface){
-      const e=impact(surface(point,contact.o),time+duration,player)
+    const sample=!hit&&surface?.(point,contact.o)
+    if(sample){
+      const e=impact(sample,time+duration,player)
       if(e.mark){
         // Leave the fast event queue after the chips settle. Bot fire
         // cannot evict the player's own marks during a crowded firefight.

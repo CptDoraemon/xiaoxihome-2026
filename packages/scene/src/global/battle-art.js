@@ -86,7 +86,7 @@ function burst(p,e,age,close,subject){
 
 function impact(p,e,t,close){
   const {x,y,z,type}=e,sea=type==='water',metal=type==='metal'
-  if(close&&e.mark){
+  if(close&&e.mark&&e.markLife==null){
     const wall=e.yaw!=null,h=z
     const r=wall?.124:type==='sand'?.21:.157
     const yaw=e.yaw||0,angle=wall?half:e.flat?0:groundPitch(x,y,0,.23)

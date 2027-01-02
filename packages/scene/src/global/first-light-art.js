@@ -8,7 +8,7 @@ import {shipSigns} from './first-light-signs.js'
 import {shell,galleries} from './first-light-hull.js'
 import {markings,island,sweep,airPark} from './first-light-deck.js'
 import {occlusion} from './visibility.js'
-import {shipState,endSeconds} from './first-light-systems.js'
+import {shipState,endSeconds,wreckHeat} from './first-light-systems.js'
 import {fittings,mechanisms} from './first-light-cabins.js'
 import {vehicle} from './fleet-models.js'
 import {escort} from './naval-group.js'
@@ -82,7 +82,7 @@ export function backdrop(c,m,selected,route,w,h,{k,x,y}){
   c.restore()
 }
 export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels){
-  const shipSpeed={value:1}
+  const shipSpeed={value:1},fleetTravel={value:0}
   function interior(g,below){
     const box=(x,...args)=>g.box(X+x,...args)
     for(let i=below?22:-62;i<(below?149:22);i++){
@@ -152,9 +152,9 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
     drawLadders(g,ladders,{reach:92})
     props(g,true)
   }
-  function props(g,deck,below){
-    for(const b of boxes){
-      if(b.breakable||b.kind==='platform'||b.kind==='hatch'||b.kind==='coaming'||b.kind==='landingDeck')continue
+  function props(g,deck,below,only){
+    for(const b of only?[only]:boxes){
+      if(!only&&b.breakable||b.kind==='platform'||b.kind==='hatch'||b.kind==='coaming'||b.kind==='landingDeck')continue
       if((b.y<-62)!==deck||b.kind==='wall'&&b.d>2)continue
       if(!deck&&(b.y>=22)!==below)continue
       const {x,y,z,w,d,h,kind}=b
@@ -192,6 +192,20 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
           g.tube(x+s*2.25,y-13.22,z+2.85,1,1,.2,ink,0,Math.PI/2)
           for(let i=0;i<6;i++)part(s*2.25+.39*Math.sin(i*Math.PI/3),-13.4,2.85+.39*Math.cos(i*Math.PI/3),.18,.22,.18,yellow)
         }
+      }else if(kind==='hoist'){
+        // Cable drum, twin falls and a slung pallet beneath the bridge crane.
+        for(const s of [-1,1]){
+          g.tube(x+s*.31,y,13.52,.068,.068,1.67,light)
+          g.tube(x+s*.29,y-.32,12.63,.23,.23,.14,ink,0,Math.PI/2)
+          part(s*.56,0,2.82,.063,.073,1.64,yellow,0,0,-s*.61)
+          part(s*.96,0,1.28,.12,d+.06,1.97,yellow)
+        }
+        part(0,0,3.62,1,.59,.48,yellow)
+        part(0,0,.39,w,d,.21,ink)
+        part(0,0,1.34,w-.12,d-.12,1.78,0x4c6566)
+        for(const dy of [-.76,.76])for(const h of [.62,1.94])part(0,dy,h,w,.07,.09,light)
+        part(0,-.77,1.43,.58,.055,.44,yellow)
+        part(0,-.81,1.45,.185,.05,.18,ink,0,0,.785)
       }else if(kind==='jet'){
         // Folded outer panels keep the aircraft inside its cover footprint.
         const span=w/2-.27,len=d/13.7,paint=y>0?0x83949d:0xa6b6bd
@@ -291,6 +305,13 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
       }
     }
   }
+  // Rotor drive integrates per airframe. Reuse display poses across
+  // successive film frames without changing the vehicles in the match.
+  const flyby=new WeakMap()
+  function transport(v){
+    if(!flyby.has(v))flyby.set(v,{...v,seats:[],hp:100})
+    return flyby.get(v)
+  }
   function draw(g,m,camera,culling,visible,t){
     const end=m.finale??0
     t+=end*endSeconds
@@ -330,6 +351,16 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
     mechanisms(g,X,m,t,shipState(m))
     drawAssaultLadders(g,m.field?.assaultRoutes)
     if(end&&m.winner===0){
+      // Back from the holding pattern. Draw only, never restart flight AI.
+      let i=0
+      for(const v of m.vehicles)if(v.type==='lift'&&i<3){
+        const side=i-1,u=Math.min(1,Math.max(0,(end-.22-i*.027)/.72))
+        const left=(1-u)**2,x=side*24+(61+side*5)*left,y=-134-102*left-(side===1?0:19)
+        const z=26+25*left+Math.abs(side)*3-floor(X+x,y)
+        vehicle(g,Object.assign(transport(v),{x:X+x,y,z,pitch:-.08+.21*u,roll:-.18*(1-u),
+          yaw:-.56*(1-u),speed:27*(1-u)}),t,false,16,null,false)
+        i++
+      }
       for(const [x,y,z] of [[25,-27,42],[12,100,17],[-8,92,16]])for(let i=0;i<15;i++){
         const k=(i/15+end*.68)%1,r=7+22*k
         g.puff(X+x-23*k,y-48*k,z+59*k,r,.86*(1-k),r,0x202936)
@@ -338,7 +369,7 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
     }else if(m.finale!=null&&m.winner===1){
       for(const v of m.vehicles)if(v.type==='lift'){
         const x=v.pad.x-X
-        vehicle(g,{...v,x:X+x*2+44+end*75,y:v.pad.y+42-end*35,z:48+end*32,hp:100,yaw:2.05},t,false,0,null,false)
+        vehicle(g,Object.assign(transport(v),{x:X+x*2+44+end*75,y:v.pad.y+42-end*35,z:48+end*32,yaw:2.05}),t,false,0,null,false)
       }
     }
     hatch(g,X,m)
@@ -389,15 +420,20 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
             g.box(v.x+s*.94,v.y,z+1.73,.78,2.6,.77,0x373d42,.25,s*.29,s*.53)
             g.tube(v.x+s*.58,v.y-.74,z+2.16,.19,.19,2.43,ink,.31,1.16)
           }
-          const age=m.t-(v.destroyedAt??-Infinity)
-          if(age>=0&&age<9)for(let i=0;i<5;i++){
-            const u=(t*1.4+i*.2)%1,scale=(1-u)*(1-age/9)
-            g.glow(v.x+.52*Math.sin(i*3),v.y+.55*Math.cos(i*4),z+1.9+u,1.3*scale,scale,1.75*scale,i%2?0xffb22d:0xff5824)
+          g.oval(v.x,v.y,16.063,5.7,5.1,.052,0x2e3033)
+          const heat=wreckHeat(v,t)
+          if(!heat)continue
+          for(let i=0;i<7;i++){
+            const u=(t*.91+i/7)%1,scale=(1-u)*heat
+            const x=v.x+.73*Math.sin(i*3),y=v.y+.62*Math.cos(i*4)
+            g.puff(x,y-u,z+1.86+u*2.2*heat,.48+scale,scale,.54+scale*1.3,i%2?0xffb22d:0xff5824)
+            g.glow(x,y,z+1.9+u,1.4*scale,scale,1.75*scale,0xff8224)
           }
         }
-        for(let i=0;i<4;i++){
-          const u=(t*.48+i*.25)%1
-          g.puff(v.x+u,v.y,altitude(v)+2+4*u,1+u,1+u,1+u,0x30343d)
+        const heat=v.hp?.27:wreckHeat(v,t)
+        for(let i=0;i<7;i++){
+          const u=(t*.27+i/7)%1,r=1+u*4*heat
+          g.puff(v.x-u*u*2,v.y-u*u*7,altitude(v)+2+u*(4+7*heat),r,(1-u)*(.38+heat*.45),r,0x30343d)
         }
       }
     }
@@ -412,8 +448,10 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
     const prints=deckPrints(T,deck,X,panels,stages)
     const signs=shipSigns(T,deck,X,boxes,floor,{day,sea})
     scene.add(deck,rooms)
+    const screen=new T.Group()
+    deck.add(screen)
+    fixed(g=>{for(const ship of escorts)escort(g,X,ship)},screen)
     fixed(g=>{
-      for(const ship of escorts)escort(g,X,ship)
       galleries(g,X)
       markings(g,X)
       // Six non-colliding touchdown marks with recessed guide lamps.
@@ -428,13 +466,24 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
     },deck)
     fixed(g=>interior(g,false),deck)
     fixed(g=>interior(g,true),rooms)
-    for(const group of [deck,rooms])for(const child of group.children)child.layers.enable(1)
+    // Build once. A replay can move in either direction independently of
+    // the live panel identity, so keep the stable snapshot index here.
+    const stores=[]
+    for(const [index,b] of panels.entries()){
+      if(!['jet','tractor','hoist'].includes(b.kind))continue
+      const group=new T.Group()
+      fixed(g=>props(g,false,true,b),group)
+      rooms.add(group)
+      stores.push({index,group})
+    }
+    for(const group of [deck,rooms])group.traverse(child=>child.layers.enable(1))
     return {
       // The inclined tunnel hides everything past the lower sill from the stern.
       // Use the eye position only, independent of captures and playback direction.
       update(camera,frustum,m){
         const state=m&&shipState(m)
         if(m){
+          for(const {index,group} of stores)group.visible=!m.field?.panels?.[index]?.gone
           signs?.update(m)
           const info={flags:m.flags,field:m.field,power:state.power,indicator:indicator(m.flags,state.deckPad)}
           displays?.update(info);prints?.update(info)
@@ -457,6 +506,10 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
         }
         const stop=m?.winner===0?m.finale??0:0
         shipSpeed.value=1-stop
+        // Sea scroll is 10 m/s. Integrate the difference in speed while
+        // the carrier coasts to a halt, in metres relative to its bow.
+        fleetTravel.value=.5*10*endSeconds*stop*stop
+        screen.position.z=-fleetTravel.value
         if(sea&&m?.finale)sea.time.value+=endSeconds*m.finale*(1-.5*stop)
       },
       dispose(){
@@ -476,5 +529,5 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
   })
   // The transports cross the parallel-sided stern before the angled deck.
   const rotorDeck={height:16,edge:(x,y)=>Math.min(37-Math.abs(x-X),y+166,171-y)}
-  return {setup,visibility,rotorDeck,batches:{window:32},customGround:true,customFlags:true,skyUniforms:{shipSpeed},skyFragment:dawn(X,[{x:0,y:-5,length:322,beam:42},...escorts]),sun:[-440,125,-550],build,draw}
+  return {setup,visibility,rotorDeck,batches:{window:32},customGround:true,customFlags:true,skyUniforms:{shipSpeed,fleetTravel},skyFragment:dawn(X,[{x:0,y:-5,length:322,beam:42},...escorts]),sun:[-440,125,-550],build,draw}
 }

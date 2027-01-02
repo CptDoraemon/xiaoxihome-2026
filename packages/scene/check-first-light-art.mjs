@@ -52,6 +52,18 @@ for(let i=0;i<3;i++){
     terrain.draw(record,snapshot,null,null,null,4)
     if(owner===0){snapshot.flags[0].securedAt=3.5;terrain.draw(record,snapshot,null,null,null,4)}
   }
+  // Simulate a rewind with cloned panels. Visibility must never depend
+  // on the last state of the live simulation.
+  const inventory=rooms.children.filter(o=>o.isGroup)
+  assert.equal(inventory.length,6)
+  const copy=m.field.panels.map(o=>({...o}))
+  const snapshot={t:84,flags:m.flags,field:{panels:copy},vehicles:m.vehicles}
+  for(const gone of [false,true,false]){
+    for(const b of copy)if(['jet','tractor','hoist'].includes(b.kind))Object.assign(b,{gone,brokenAt:81})
+    env.update({position:{x:view.x,z:-33,y:11}},null,snapshot)
+    assert(inventory.every(o=>o.visible!==gone))
+    terrain.draw(record,snapshot,null,null,null,84)
+  }
   env.dispose()
   assert.equal(scene.children.length,0)
 }
@@ -152,13 +164,15 @@ assert.equal(m.field.openingCamera(true).fov,65)
 // The renderer primes a shot before the first formation view. The live
 // simulation, audio, traces and random stream must not see that shot.
 for(const team of [0,1]){
-  let randomCalls=0,passes=0
+  let randomCalls=0,passes=0,glass
   const game=create({team,random:()=>{randomCalls++;return .35}})
   game.fx=feedback()
   game.traces=[]
   const renderer={domElement:{width:1280,height:720},renderLists:{dispose(){}},
     render(scene){
       scene.updateMatrixWorld()
+      glass??=scene.children.find(mesh=>mesh.name==='glazing')
+      if(!passes)assert(glass.visible&&glass.count>0)
       passes++
     }}
   const arena=world({T,renderer,antialias:false},game.field.terrain)
@@ -169,7 +183,33 @@ for(const team of [0,1]){
   for(let i=0;i<2;i++)arena.draw(game,false,false,1/60,game.field.openingCamera(false))
   assert.equal(passes,3)
   assert.deepEqual(state(),before)
+  const {shipSpeed,fleetTravel}=game.field.terrain.skyUniforms
+  game.t=240
+  for(const v of game.vehicles)v.hp=0
+  const idle=game.vehicles.map(v=>[v.x,v.y,v.z,v.yaw])
+  for(const winner of [0,1]){
+    game.winner=winner
+    for(const u of [0,.33,.34,.42,.55,.78,1,0]){
+      game.finale=u
+      const cam=game.field.finale.camera(u)
+      arena.draw(game,false,false,1/60,cam)
+      const travel=winner===0?u:0
+      assert.equal(shipSpeed.value,1-travel)
+      assert(Math.abs(fleetTravel.value-30*travel*travel)<.0001)
+      if(!winner&&u>=.34){
+        assert.equal(glass.count,3)
+        for(let i=0;i<glass.count;i++){
+          const pose=new T.Matrix4()
+          glass.getMatrixAt(i,pose)
+          const glassCentre=new T.Vector3().setFromMatrixPosition(pose).project(arena.camera)
+          assert(glassCentre.toArray().every(v=>Math.abs(v)<1),'returning helicopter outside shot')
+        }
+      }
+      assert.deepEqual(game.vehicles.map(v=>[v.x,v.y,v.z,v.yaw]),idle)
+      assert(game.vehicles.every(v=>!v.hp))
+    }
+  }
   arena.dispose()
 }
-console.log('Both teams: one discarded pass, no live shot, movement or RNG consumption')
+console.log('Both teams: glass prewarm without live shots, three return aircraft in frame and independent escort wakes passed')
 console.log('Carrier exterior, 24 parked fighters, 12 ladders, intro, continuous decks, replay and three disposal cycles passed.',parts,'part checks')

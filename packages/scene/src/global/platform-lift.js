@@ -27,8 +27,20 @@ export function platformLift(m,platform,{rise,speed=1.6,parkedHigh=false,call,on
     if(inside(a))return {action:true,text:target===top?'LOWER LIFT':'RAISE LIFT'}
     return target===landing(a)?{text:'STEP ONTO LIFT'}:{action:true,text:'CALL LIFT'}
   }
+  let manualUntil=0
+  // Bot requests have to originate from a real landing or a rider.
+  // They cannot reverse a live trip or take the controls from a player.
+  function request(a,high){
+    if(a.human||!available(a)||target!==platform.top||m.t<manualUntil)return false
+    const dest=high?top:bottom
+    if(!inside(a)&&dest!==landing(a))return false
+    if(m.me.human&&inside(m.me)&&available(m.me))return false
+    target=dest
+    return true
+  }
   function update(dt,use){
     if(use&&!held&&available(m.me)){
+      manualUntil=m.t+1.2
       if(!inside(m.me))target=landing(m.me)
       else target=target===bottom?top:bottom
     }
@@ -58,5 +70,5 @@ export function platformLift(m,platform,{rise,speed=1.6,parkedHigh=false,call,on
       onArrival?.(platform,target===top)
     }
   }
-  return {update,available,prompt,get moving(){return !!platform.motion}}
+  return {update,available,prompt,request,inside,top,bottom,platform,get moving(){return !!platform.motion}}
 }
