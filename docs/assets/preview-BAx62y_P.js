@@ -1,0 +1,1 @@
+import{init as e}from"./standard-Dm0Jpo6I.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

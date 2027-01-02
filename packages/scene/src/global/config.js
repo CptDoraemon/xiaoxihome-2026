@@ -1,3 +1,5 @@
+// Seconds of forced cooling after a sustained burst.
+export const coolingSeconds={mount:2.5,ciws:1.65,crew:3}
 import {landscapeAt} from './landscapes.js'
 
 export const rules={hz:60,tickets:500,time:1800,down:15,respawn:5,deploy:15,result:20,

@@ -1,4 +1,5 @@
-import {dist,clamp,angle,bearing,nearest,launcherSeconds,pistolCycle} from './config.js'
+import {passiveHeat} from './barrel-heat.js'
+import {dist,clamp,angle,bearing,nearest,launcherSeconds,pistolCycle,coolingSeconds} from './config.js'
 import {hurt,revive} from './rules.js'
 import {defibrillate} from './rescue.js'
 import {guns,destroy,crew,mountState,mountWait,reloadPods} from './vehicles.js'
@@ -191,9 +192,9 @@ export function act(m,a,input,dt){
   if(mounted?a.v.ammo[name]===0:!w.left){reload(m,a);return}
   if(mounted&&!ciws&&!(name in a.v.ammo)&&!(a.v.crewKit&&name==='HMG')){
     // Compute passive cooling on demand, including time spent unselected.
-    timer.heat=Math.max(0,timer.heat-(m.t-timer.updated)*.32)+(station?.heat??.055)
+    timer.heat=passiveHeat(timer,m.t)+(station?.heat??.055)
     timer.updated=m.t
-    if(timer.heat>=1){timer.next=m.t+2.5;return}
+    if(timer.heat>=1){timer.next=m.t+coolingSeconds.mount;return}
   }
   const slot=mounted?-1:a.slot
   if(slot===4||slot===5){
@@ -247,7 +248,7 @@ export function act(m,a,input,dt){
     if(ciws){
       const v=a.v
       v.ciwsHeat=Math.min(1,v.ciwsHeat+.036)
-      if(v.ciwsHeat>=1)v.vent=m.t+1.65
+      if(v.ciwsHeat>=1)v.vent=m.t+coolingSeconds.ciws
     }else if(name in a.v.ammo){
       a.v.ammo[name]--
       if(name==='Rockets'&&!a.v.ammo.Rockets)reloadPods(a.v,m.t)

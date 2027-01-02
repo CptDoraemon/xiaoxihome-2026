@@ -1,7 +1,8 @@
+import {barrelHeat} from './barrel-heat.js'
 import {projection,overlay} from './tactical-map.js'
 import {dist,rules,classes,launcherPhase,clamp} from './config.js'
 import {mountOf} from './mounts.js'
-import {fleet,guns,mountState,canBoard,vehicleTeam,pendingPad,mountWait,rocketSeconds} from './vehicles.js'
+import {fleet,guns,canBoard,vehicleTeam,pendingPad,mountWait,mountCooling,coolingTime,rocketSeconds} from './vehicles.js'
 import {factions,friendly,hostile,teamColor,captureBar} from './factions.js'
 import {airTrack,warning} from './air-systems.js'
 import {airOverlay,bore,strain} from './flight-hud.js'
@@ -21,6 +22,28 @@ function surface(canvas){
   const c=canvas.getContext('2d')
   c.clearRect(0,0,w,h)
   return {c,w,h}
+}
+// Keep the sight centre clear. Shrink both ends towards six o'clock
+// and round the timer up so a locked gun never reads 0.0 seconds.
+function coolingCue(c,x,y,vent,reduced){
+  const left=coolingTime(vent)
+  const tone=vent.remaining>.55?'#ff9261':gold
+  c.save()
+  c.translate(Math.round(x),Math.round(y))
+  if(!reduced){
+    c.lineCap='round'
+    const arc=(fraction,width,color)=>{
+      const half=1.02*fraction
+      c.beginPath()
+      c.arc(0,0,24,Math.PI/2-half,Math.PI/2+half)
+      c.strokeStyle=color;c.lineWidth=width;c.stroke()
+    }
+    arc(1,5,'#061521df')
+    arc(vent.remaining,2.5,tone)
+  }
+  fill(c,-49,31,98,18,'#061521e8')
+  label(c,'COOLING  '+left+'s',0,40,tone,11)
+  c.restore()
 }
 function rescuePanel(c,aid,x,y,width){
   if(!aid)return
@@ -413,6 +436,8 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     }
     c.restore()
   }
+  const cooling=v&&a.hp&&mountCooling(a,t)
+  if(cooling)coolingCue(c,crossX,crossY,cooling,reduced)
   const seeker=['FIM-92','QW-2','SAM'].includes(weapon(a))
   const cycle=handheld(a)?launcherPhase(a,t):null
   if(seeker&&cycle===null&&!a.down&&!a.drop)seekerDisplay(c,a,t,camera,T,w,h)
@@ -464,12 +489,12 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
         label(c,caption,left+slotWidth*.5,h-144,active?'#0c292a':wait>.12?gold:white,slotWidth<112?10:11)
       })
     }
-    const status=v.type==='aa'?a.mount?(v.vent>t?'COOLING  '+(v.vent-t).toFixed(1)+' s':'HEAT   '+Math.round(v.ciwsHeat*100)+'%'):
+    const status=v.type==='aa'?a.mount?(cooling?'COOLING  '+coolingTime(cooling)+' s':'HEAT   '+Math.round(v.ciwsHeat*100)+'%'):
       v.ammo.SAM?'SURFACE TO AIR':'RELOAD  '+Math.max(0,v.refill-t).toFixed(1)+' s':
       Math.round(Math.hypot(v.speed,v.strafe)*3.6)+' km/h'+(v.air?'   MSL '+Math.round(altitude(v))+' m   '+key('KeyX')+' ×'+v.flares:'')
     fill(c,bx,h-130,w-bx-12,23);label(c,status,bx+14,h-118,white,compact&&v.air?11:12,'left')
     if(mountOf(a)){
-      const timer=mountState(a),heat=clamp(timer.heat-(t-timer.updated)*.32,0,1)
+      const heat=barrelHeat(v,a.seat,t)
       const width=w-bx-102
       fill(c,bx+78,h-120,width,5,'#455762')
       fill(c,bx+78,h-120,width*heat,5,heat>.78?red:gold)

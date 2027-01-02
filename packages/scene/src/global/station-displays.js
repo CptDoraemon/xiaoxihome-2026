@@ -1,5 +1,5 @@
 import {clamp} from './config.js'
-import {guns,mountState,mountWait} from './vehicles.js'
+import {guns,mountState,mountWait,mountCooling,coolingTime} from './vehicles.js'
 import {machineGun} from './stations.js'
 import {gearExtension,jetPanel} from './jet.js'
 
@@ -142,7 +142,7 @@ function sight(c,a,w,h,t,heavy){
     line(c,x+s*step*6.8,y-12,x+s*step*6.8,y+12,tint,1.5)
     line(c,x+s*step*6.8,y-12,x+s*step*6.1,y-12,tint,1.5)
   }
-  if(!heavy){
+  if(!heavy&&!mountCooling(a,t)){
     for(let i=1;i<=3;i++)line(c,x-step*i*.32,y+step*i,x+step*i*.32,y+step*i,tint,1.5)
     const wait=mountWait(a,t)
     if(wait>.12)text(c,'LOAD  '+wait.toFixed(1),x,y+step*4.2,12,amber)
@@ -185,12 +185,12 @@ export function stationDisplay(c,a,w,h,t){
     dial(c,w*.5+dx,cy,r,Math.hypot(v.speed,v.strafe)*3.6,'KM/H',air?180:60)
     const name=guns(a)?.[a.mount],count=v.ammo[name]
     const size=clamp(Math.min(h/64,w/83),10,16)
-    const wait=mountWait(a,t),state=mountState(a)
+    const wait=mountWait(a,t),state=mountState(a),vent=mountCooling(a,t)
     const status=air&&!a.seat?'V/S '+(v.climb>0?'+':'')+v.climb.toFixed(1)+' M/S':
-      wait>.12?(state?.heat>=1?'COOLING  ':'LOADING  ')+wait.toFixed(1):count===0?'EMPTY':'READY'
+      vent?'COOLING  '+coolingTime(vent):wait>.12?'LOADING  '+wait.toFixed(1):count===0?'EMPTY':'READY'
     text(c,name?name.toUpperCase()+(count!=null?'  '+count:''):'TRANSPORT',w*.5,cy-size*1.6,size,paper)
     text(c,status,w*.5,cy-size*.13,size*.9,status==='READY'||air?mint:amber)
-    const q=wait>.12?clamp(1-wait/Math.max(.12,state.next-(state.fired??t)),0,1):1
+    const q=vent?1-vent.remaining:wait>.12?clamp(1-wait/Math.max(.12,state.next-(state.fired??t)),0,1):1
     const bar=w*.149
     c.fillStyle=dark;c.fillRect(w/2-bar/2,cy+size,bar,4)
     c.fillStyle=q<.97?amber:mint;c.fillRect(w/2-bar/2,cy+size,bar*q,4)

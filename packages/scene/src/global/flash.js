@@ -56,6 +56,26 @@ export function flashMaterial(T){
   })
 }
 
+// Continuous drift keeps the plume moving across the last shot and vent.
+export function barrelSteam(p,x,y,z,t,amount,scale=1){
+  if(amount<=.005)return
+  for(let j=0;j<5;j++){
+    const u=(t*1.12+j*.2)%1
+    const dx=.063*Math.sin(6*u+t*2.1)*u
+    p.puff(x+dx*scale,y+(.036+.18*u)*scale,z+(.036+.33*u)*scale,(.042+.18*u)*scale,
+      amount*.24*Math.sin(u*Math.PI),(.083+.32*u)*scale,0xc2ccc7)
+  }
+}
+
+// Heat belongs to the selected gun, even after its operator changes.
+// The last shot still belongs to the actor who fired it.
+export function mountedFlash(p,x,y,z,size,age,source,name){
+  const vent=p.cooling
+  if(vent&&vent.actor===source&&vent.weapon===name)
+    barrelSteam(p,x,y,z,vent.time,vent.amount,size*1.55)
+  if(source?.firedWeapon===name)flash(p,x,y,z,size,age,source)
+}
+
 export function flash(p,x,y,z,size,age,source){
   if(!(age>=0&&age<.083))return
   const t=age/.083,k=1-t,{ports,scale}=shooterFinish(source)

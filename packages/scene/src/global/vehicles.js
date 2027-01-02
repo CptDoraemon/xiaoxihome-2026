@@ -1,5 +1,5 @@
 import {landscapeAt} from './landscapes.js'
-import {dist,coast,deck,clamp,angle,nearest} from './config.js'
+import {dist,coast,deck,clamp,angle,nearest,coolingSeconds} from './config.js'
 import {kill,leave} from './rules.js'
 import {slide} from './terrain.js'
 import {flyJet,flyHelicopter} from './flight.js'
@@ -74,6 +74,21 @@ export function mountWait(a,t,index=a.mount){
   const pods=a.v?.type==='gunship'&&!a.seat?a.v.rocketReady:0
   return Math.max(0,Math.max(ready,vent,pods)-t)
 }
+// Read the selected physical gun's lockout, excluding ordinary shot
+// intervals, shell loading and the separate rocket pod reload.
+export function mountCooling(a,t){
+  const v=a.v,name=guns(a)?.[a.mount]
+  if(!name)return null
+  const ciws=name==='CIWS',crew=v.crewKit&&name==='HMG'
+  const state=mountState(a)
+  const until=ciws||crew?v.vent:state?.heat>=1?state.next:0
+  const left=until-t
+  if(!(left>1e-8))return null
+  const seconds=ciws?coolingSeconds.ciws:crew?coolingSeconds.crew:coolingSeconds.mount
+  return {actor:a,weapon:name,time:t,left,remaining:clamp(left/seconds,0,1)}
+}
+// Always round up while locked, ignoring floating point tick residue.
+export const coolingTime=vent=>(Math.max(1,Math.ceil(vent.left*10-1e-7))/10).toFixed(1)
 export function selectMount(a,index){
   if(!Number.isInteger(index)||!guns(a)?.[index])return false
   if(a.mount===index)return true

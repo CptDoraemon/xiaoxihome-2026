@@ -15,7 +15,7 @@ import {dispense,drawFlares,flarePanel} from './src/global/flares.js'
 import {gunPath,lineOfFire,launch} from './src/global/ballistics.js'
 import {blocked} from './src/global/terrain.js'
 import {boxField} from './src/global/box-field.js'
-import {selectMount,board,fleet,guns,mountState,mountWait,resetVehicle} from './src/global/vehicles.js'
+import {selectMount,board,fleet,guns,mountState,mountWait,mountCooling,resetVehicle} from './src/global/vehicles.js'
 import {cannonCycle} from './src/global/running-gear.js'
 import {playerInput,chooseWeapon} from './src/global/controls.js'
 import {mouseButtons} from './src/global/mouse.js'
@@ -257,8 +257,10 @@ for(const team of [0,1]){
   assert.equal(m.range.shots,4)
   selectMount(a,1);run(m,270,{fire:true})
   assert(mountState(a).heat>=1&&mountWait(a,m.t)>.5)
+  assert.equal(mountCooling(a,m.t).left,mountWait(a,m.t))
   selectMount(a,0);run(m,1,{fire:true})
   assert.equal(v.ammo.Cannon,37)
+  assert.equal(mountCooling(a,m.t),null)
   run(m,155)
   selectMount(a,1);run(m,1,{fire:true})
   assert.equal(a.firedWeapon,'Coax');assert(mountState(a).heat<.3)
@@ -726,6 +728,8 @@ for(const team of [0,1]){
   assert.equal(v.ammo.SAM,1)
   run(m,115,{fire:true})
   assert.ok(v.vent>m.t)
+  assert.ok(Math.abs(mountCooling(a,v.vent-.825).remaining-.5)<1e-6)
+  assert.equal(mountCooling(a,v.vent),null)
   const shots=m.range.shots
   run(m,15,{fire:true});assert.equal(m.range.shots,shots)
   selectMount(a,0)

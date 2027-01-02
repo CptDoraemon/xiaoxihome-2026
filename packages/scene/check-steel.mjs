@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {create,step,deployments} from './src/global/steel-tide.js'
 import {launch} from './src/global/ballistics.js'
 import {X,slide} from './src/global/steel-layout.js'
-import {board,destroy,guns,reloadPods} from './src/global/vehicles.js'
+import {board,destroy,guns,reloadPods,mountCooling} from './src/global/vehicles.js'
 import {redeploy} from './src/global/rules.js'
 import {objective} from './src/global/hud.js'
 import {report,summary} from './src/global/operations.js'
@@ -70,6 +70,8 @@ hold(180,{repair:true})
 assert.ok(Math.abs(v.hp-80)<1e-5)
 hold(360,{fire:true})
 assert.ok(v.vent>match.t)
+assert.equal(mountCooling(a,match.t).left,3)
+assert.equal(mountCooling(a,match.t+1.5).remaining,.5)
 v.hp=15;match.field.damaged(v,null,'Cannon')
 hold(60,{repair:true})
 assert.ok(v.safeUntil>match.t)

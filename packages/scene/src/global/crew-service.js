@@ -1,4 +1,4 @@
-import {dist,clamp} from './config.js'
+import {dist,clamp,coolingSeconds} from './config.js'
 import {dispense} from './flares.js'
 
 // Service state belongs to a hull. A change of operator interrupts the work.
@@ -60,8 +60,8 @@ export function crewService(m,bases){
       const busy=work(m,a,v,dt)
       if(!busy&&!locked&&input.fire&&v.vent<=t){
         v.heat+=dt/6
-        if(v.heat>=1-1e-8){v.vent=t+3;v.heat=1}
-      }else v.heat=Math.max(0,v.heat-dt*(v.vent>t?1/3:.25))
+        if(v.heat>=1-1e-8){v.vent=t+coolingSeconds.crew;v.heat=1}
+      }else v.heat=Math.max(0,v.heat-dt*(v.vent>t?1/coolingSeconds.crew:.25))
       return busy||locked||v.vent>t
     },
     service(v,dt){

@@ -25,7 +25,7 @@ import {ground} from './src/global/elevation.js'
 import {buildings} from './src/global/wake-layout.js'
 import {start,step,deployments} from './src/global/simulation.js'
 import {exitVehicle,deployChute,descend} from './src/global/flight.js'
-import {board,drive,selectMount} from './src/global/vehicles.js'
+import {board,drive,selectMount,mountCooling} from './src/global/vehicles.js'
 import {stationDisplay} from './src/global/station-displays.js'
 import {recorder,photoCamera} from './src/global/replay.js'
 import {hurt,revive} from './src/global/rules.js'
@@ -823,7 +823,8 @@ assert.equal(samplesFor({...renderer,domElement:{width:3840,height:2160}},true),
 assert.equal(samplesFor(renderer,4,true),4)
 assert.equal(samplesFor({...renderer,capabilities:{maxSamples:2,isWebGL2:true}},4),2)
 multisample=4
-arena=world({T,renderer},training.terrain)
+const trainingMotion={matches:false}
+arena=world({T,renderer,reduced:trainingMotion},training.terrain)
 for(const [course,title] of [['evasion','EVADE'],['strike','STRIKE'],['carrier','RECOVERY'],['dogfight','INTERCEPT']]){
   const m=training.start({...training.defaultKit(),station:'jet',course})
   const v=m.me.v
@@ -982,6 +983,70 @@ for(const team of [0,1])for(const role of [0,1,2,3])for(const slot of [0,1]){
 }
 assert.equal(new Set(bodies.values()).size,12)
 console.log(sights,'open-sight clearance tests, both scopes and 12 cached firearm bodies')
+// Drive a real HMG lockout. The steam moves independently of the flash
+// and the HUD follows the physical gun across a seat change.
+{
+  const m=training.start({...training.defaultKit(),station:'tank'}),a=m.me
+  board(a,a.v,1)
+  // Inspect the uploaded barrel colour independently of the heat model.
+  function barrelColor(third){
+    const tubes=third?arena.camera.parent.children.find(o=>o.name==='tube'&&o.instanceMatrix?.usage===T.DynamicDrawUsage):
+      arena.camera.getObjectByName('crew station').getObjectByName('tube')
+    const matrix=new T.Matrix4(),color=new T.Color()
+    for(let i=0;i<tubes.count;i++){
+      tubes.getMatrixAt(i,matrix)
+      const scale=new T.Vector3().setFromMatrixScale(matrix)
+      if(Math.abs(scale.y-(third?1.14:1.152))<.0001&&Math.abs(scale.x-.089)<.0001){
+        tubes.getColorAt(i,color)
+        return color
+      }
+    }
+    assert.fail('Missing HMG barrel')
+  }
+  draw(m,false,false)
+  const cold=barrelColor(false)
+  for(let i=0;i<120;i++)training.step(m,1/60,{fire:true})
+  draw(m,false,false)
+  assert.ok(!mountCooling(a,m.t)&&barrelColor(false).r>cold.r)
+  for(let i=0;i<360&&!mountCooling(a,m.t);i++)training.step(m,1/60,{fire:true})
+  const vent=mountCooling(a,m.t)
+  assert.ok(vent&&Math.abs(vent.left-2.5)<1e-6)
+  draw(m,false,false)
+  const steam=arena.camera.getObjectByName('crew station').getObjectByName('puff')
+  assert.equal(steam.count,5)
+  assert.match(readHud(m,false,1280,720),/COOLING  2\.5s/)
+  const peak=barrelColor(false)
+  assert.ok(peak.r>.95&&peak.g<.1&&peak.b<.01)
+  const z=steam.instanceMatrix.array[13]
+  trainingMotion.matches=true
+  draw(m,false,false)
+  assert.equal(steam.count,0)
+  trainingMotion.matches=false
+  m.t+=.3;draw(m,false,false)
+  assert.notEqual(steam.instanceMatrix.array[13],z)
+  assert.match(readHud(m,false,1280,720),/COOLING/)
+  draw(m,true,false)
+  assert.match(readHud(m,true,640,360),/COOLING/)
+  board(a,a.v,0)
+  assert.equal(mountCooling(a,m.t),null)
+  board(a,a.v,1)
+  assert.ok(mountCooling(a,m.t))
+  draw(m,false,false)
+  assert.equal(steam.count,5)
+  draw(m,true,false)
+  assert.ok(barrelColor(true).r>.8)
+  const warm=counts.puff
+  m.t+=1;draw(m,false,false)
+  const fading=barrelColor(false)
+  assert.ok(cold.r<fading.r&&fading.r<peak.r)
+  m.t+=1.3;draw(m,true,false)
+  assert.ok(barrelColor(true).r<.05)
+  assert.equal(warm-counts.puff,5)
+  draw(m,false,false)
+  assert.equal(steam.count,0)
+  assert.ok(barrelColor(false).equals(cold))
+  assert.doesNotMatch(readHud(m,false,1280,720),/COOLING/)
+}
 // Inspect the uploaded instance transforms, independent of the muzzle map.
 // Exercise the very first segment and the next one after the tail leaves.
 for(const [station,seat,slot,role,mount,team=0] of [

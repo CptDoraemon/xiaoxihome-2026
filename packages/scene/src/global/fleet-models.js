@@ -1,3 +1,4 @@
+import {barrelHeat,hotSteel,hotTube} from './barrel-heat.js'
 import {helicopter,rotorDrive} from './rotorcraft.js'
 import {landingGear,deflection} from './jet.js'
 import {launcherPhase} from './config.js'
@@ -14,7 +15,7 @@ import {teamStyle} from './factions.js'
 import {soldier} from './troops.js'
 import {altitude,groundPitch} from './elevation.js'
 import {boatSeat,boatEye} from './ballistics.js'
-import {flash} from './flash.js'
+import {flash,mountedFlash} from './flash.js'
 import {gearKind} from './equipment.js'
 import {fieldProfile,fieldWeapon,fieldTool} from './field-weapons.js'
 import {handling} from './reload-motion.js'
@@ -65,7 +66,7 @@ function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
     parts.joint(x,y,height,pose.yaw,pitch,-reload*.42,()=>{
       const recoil=kick*.085,end=1.52-recoil
       parts.box(side,.39-recoil,0,.21,.69,.19,ink)
-      parts.tube(side,end-.33,0,.092,.092,.68,iron,0,half)
+      hotTube(parts,side,end-.33,0,.092,.68,iron,barrelHeat(v,1,t))
       parts.box(side,.49-recoil,0-.146,.134,.18,.198,0x706c43)
       if(near){
         parts.box(side,.46-recoil,.075,.079,.286,.067,iron)
@@ -81,7 +82,7 @@ function boat(parts,v,t,color,stripe,near,base,viewer,reduced){
           parts.box(0,.813+j*.081-recoil,.044,.075,.034,.037,rubber)
         }
       }
-      flash(parts,side,end+.036,0,1.55,age,a)
+      mountedFlash(parts,side,end+.036,0,1.55,age,a,'GPMG')
       if(near&&age<.19)parts.box(side+.24+age*2,.32,.06+age*(2-10*age),.028,.072,.028,yellow,t*23)
     })
   })
@@ -180,6 +181,7 @@ function airDefense(p,v,t,color,stripe,near){
   const {tube,box,hull,oval}=p,operator=v.seats[0]
   const turn=(operator?.yaw??v.yaw)-v.yaw,pitch=operator?.pitch??.27
   const age=t-(operator?.fired??-10),gun=operator?.firedWeapon==='CIWS'
+  const heat=barrelHeat(v,0,t,1)
   const spin=gun?Math.max(0,1-age/.41):0
   tube(0,0,.3,4.32,4.32,.59,iron)
   tube(0,0,.684,3.428,3.428,.23,ink)
@@ -239,12 +241,12 @@ function airDefense(p,v,t,color,stripe,near){
       if(near)for(let i=0;i<6;i++){
         const angle=i*Math.PI/3+spin*8.47
         const x=.181*Math.cos(angle),z=.181*Math.sin(angle)
-        tube(x,2.04,z,.103,.103,2.122,ink,0,half)
-        tube(x,3.054,z,.117,.117,.128,steel,0,half)
+        hotTube(p,x,2.04,z,.103,2.122,ink,heat)
+        tube(x,3.054,z,.117,.117,.128,hotSteel(steel,heat*.72),0,half)
       }
-      else tube(0,2.04,0,.425,.425,2.12,ink,0,half)
+      else hotTube(p,0,2.04,0,.425,2.12,ink,heat)
       for(const y of [1.25,2.115,2.873])tube(0,y,0,.546,.546,.149,iron,0,half)
-      if(gun)flash(p,0,3.175,0,2.02,age,operator)
+      mountedFlash(p,0,3.175,0,2.02,age,operator,'CIWS')
     })
   })
 }
@@ -299,8 +301,8 @@ function ground(parts,p,v,color,stripe,near,t){
     box(0,0,2.89,.37,.49,.54,iron)
     p.joint(0,0,3.25,(gunner?.yaw??v.yaw)-v.yaw,gunner?.pitch||0,0,()=>{
       box(0,.23,-.06,.29,1.12,.29,ink)
-      p.tube(0,1.22,0,.11,.11,1.16,ink,0,half)
-      if(gunner?.firedWeapon==='HMG')flash(p,0,1.8,0,1.61,t-gunner.fired,gunner)
+      hotTube(p,0,1.22,0,.11,1.16,ink,barrelHeat(v,1,t))
+      mountedFlash(p,0,1.8,0,1.61,t-gunner?.fired,gunner,'HMG')
     })
   }
 }

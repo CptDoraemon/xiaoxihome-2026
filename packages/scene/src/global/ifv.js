@@ -1,5 +1,6 @@
+import {barrelHeat,hotSteel,hotTube} from './barrel-heat.js'
 import {tracks} from './armor.js'
-import {flash} from './flash.js'
+import {mountedFlash} from './flash.js'
 import {carrierSeats} from './mounts.js'
 
 const steel=0x394448,edge=0x788581,black=0x1b2429,rubber=0x242a28,glass=0x103249,
@@ -80,9 +81,10 @@ function turret(p,v,paint,trim,stripe,near,t,reduced,pitch,roll){
   p.joint(0,.29,0,0,elevation,0,()=>{
     tube(0,.411,0,.569,.569,.6,black,0,0,half)
     box(0,.675,0,.488,.699,.423,steel)
-    tube(0,1.976-recoil,0,.142,.142,2.413,steel,0,half)
+    const heat=barrelHeat(v,0,t)
+    hotTube(p,0,1.976-recoil,0,.142,2.413,steel,heat)
     tube(0,1.187-recoil,0,.244,.244,.674,trim,0,half)
-    tube(0,3.076-recoil,0,.211,.211,.434,black,0,half)
+    tube(0,3.076-recoil,0,.211,.211,.434,hotSteel(black,heat*.74),0,half)
     if(near){
       for(const y of [.95,1.25,1.49,2.76,3.25])tube(0,y-recoil,0,y<1.55?.266:.218,y<1.55?.266:.218,.064,steel,0,half)
       for(let i=0;i<3;i++)box(0,2.953-recoil+.092*i,0,.216,.043,.098,0x090d10)
@@ -98,7 +100,7 @@ function turret(p,v,paint,trim,stripe,near,t,reduced,pitch,roll){
       box(0,2.022-recoil,0,.394,.083,.07,steel)
       if(fired&&!reduced)pressure(p,age,recoil)
     }
-    if(fired)flash(p,0,3.3-recoil,0,reduced?.57:1.45,age,driver)
+    mountedFlash(p,0,3.3-recoil,0,reduced?.57:1.45,age,driver,'Autocannon')
   })
 }
 
@@ -106,10 +108,10 @@ function port(p,v,i,t,reduced){
   const gunner=v.seats[i],age=t-gunner?.fired
   p.joint(0,0,0,0,gunner?.pitch??0,0,()=>{
     p.box(0,.23,0,.174,.54,.155,steel)
-    p.tube(0,.554,0,.075,.075,.664,black,0,half)
+    hotTube(p,0,.554,0,.075,.664,black,barrelHeat(v,i,t))
     p.tube(0,.852,0,.096,.096,.119,steel,0,half)
     p.box(0,.694,.075,.035,.053,.119,black)
-    if(gunner?.firedWeapon==='Window LMG')flash(p,0,.918,0,reduced?.33:.764,age,gunner)
+    mountedFlash(p,0,.918,0,reduced?.33:.764,age,gunner,'Window LMG')
   })
 }
 

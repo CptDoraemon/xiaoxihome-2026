@@ -598,3 +598,8 @@ Pass match-local `structures` in stable visual ID order to the field. Use `destr
 ### Steel Tide · 2027-01-01 本地
 
 环境可选提供 tankSurface(v) 返回可见地面高度采样函数，坠落时返回 null。接地阴影、车身与悬挂共用该函数。groundContacts 由地形环境负责更新和释放，未提供时旧地图沿用原投影。finish.shadowHz 指定移动镜头的投影更新率。武直二号位 Autocannon 按装甲朝向计算穿甲伤害，沿用 confirm 反馈，同名步战车武器保持原规则。详见[平衡记录](global-action-steel-tide.md)。
+
+### 载具枪管温度与冷却动画（基于 8da483f）
+
+- Intel UHD Graphics A788，ANGLE D3D11，本地 Three.js r160，固定分辨率、4× MSAA，每轮预热 60 帧、采样 1800 帧。地铁 63 Bot，种子 1234，936 发。720p Performance 两轮 59.97 fps，P95/P99 均为 17.8/18.9 ms，超过 25 ms 分别为 2 帧、1 帧。Balanced 60.00 fps，17.8/18.6 ms，无慢帧。1080p High 为 45.27 和 48.33 fps，P95/P99 分别为 33.8/34.8 和 33.6/50.0 ms，慢帧 581 和 407。相邻的线上版对照为 37.77 fps。高画质波动明显。
+- 训练场坦克重机枪持续开火，第一、第三人称各 900 帧，175 发，5 次过热，750 帧冷却。修复前 Performance 首次过热出现 83.7 ms 编译慢帧。开场预热粒子材质后，Performance 两轮均为 60.00 fps，P95/P99 分别为 17.8/18.6 和 17.9/18.9 ms。Balanced 59.97 fps，17.8/18.8 ms。各轮均有 1 帧超过 25 ms。三次首次过热分别为 16.5、16.8、15.7 ms，采样期间无新增着色器编译。

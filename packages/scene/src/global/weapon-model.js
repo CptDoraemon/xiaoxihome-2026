@@ -3,7 +3,7 @@ import {handling,boltTimes,ramp as ease} from './reload-motion.js'
 import {eye,seatPosition} from './ballistics.js'
 import {obstruction} from './terrain.js'
 import {handheld,magnified} from './optics.js'
-import {flash} from './flash.js'
+import {flash,barrelSteam} from './flash.js'
 import {angle,clamp,launcherPhase} from './config.js'
 import {equipped} from './equipment.js'
 import {fittings,receivers} from './receivers.js'
@@ -173,12 +173,7 @@ export function weaponModel(T,camera,geometry,reduced,tile){
       // The wisps use a continuous clock. A new shot adds heat but never
       // resets the drift of smoke from previous rounds.
       const steam=ease(heat,.16,.95)*(1-.93*zoom)
-      if(steam>.005)for(let j=0;j<5;j++){
-        const u=(t*1.12+j*.2)%1
-        const dx=.063*Math.sin(6*u+t*2.1)*u
-        parts.puff(dx,end+.036+.18*u,height+.036+.33*u,.042+.18*u,
-          steam*.24*Math.sin(u*Math.PI),.083+.32*u,0xc2ccc7)
-      }
+      barrelSteam(parts,0,end,height,t,steam)
       const amount=ease(heat,.42,.96)*(1-zoom)*(1-load)
       if(amount>0){
         shimmer.set(0,height,-end).applyMatrix4(mount.matrix).applyMatrix4(camera.projectionMatrix)

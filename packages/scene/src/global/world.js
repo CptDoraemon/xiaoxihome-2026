@@ -13,6 +13,7 @@ import {muzzleLight} from './muzzle-light.js'
 import {airborne,cockpit} from './air-art.js'
 import {terrainHeight,ground,groundPitch,surface,altitude} from './elevation.js'
 import {seatPosition,trails} from './ballistics.js'
+import {mountCooling} from './vehicles.js'
 import {stationModel} from './stations.js'
 import {zoomLens,handheld} from './optics.js'
 import {battlefield,wash} from './battle-art.js'
@@ -70,7 +71,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const mirrors=rearView(T,renderer,scene,camera,station.root)
   const boatArm=terrain.boatArm??(()=>13)
   const lens=zoomLens(reduced?.matches)
-  let zoom=0,sprint=0
+  let zoom=0,sprint=0,steamReady=false
   const frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
   function visible(o,r){
     sphere.center.set(o.x,altitude(o)+1,-o.y);sphere.radius=r
@@ -163,6 +164,12 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     parts.tankSurface=environment?.tankSurface
     parts.viewerTeam=m.team
     geo.begin()
+    // Prime the shared particle shader on vehicle maps before the first
+    // overheat. This zero-opacity instance lives for the opening frame only.
+    if(!steamReady&&m.vehicles.length&&!reduced?.matches){
+      parts.puff(camera.position.x,-camera.position.z,camera.position.y,.01,0,.01,0xc2ccc7)
+      steamReady=true
+    }
     geo.structures(parts,m,reduced?.matches,camera)
     if(terrain.breakables&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
@@ -197,6 +204,9 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
           groundPitch(x,y,angle,.214),groundPitch(x,y,angle+Math.PI/2,1.81))
       }
     }
+    const cooling=v&&!reduced?.matches&&mountCooling(me,t)
+    if(cooling)cooling.amount=Math.min(1,cooling.remaining*1.6)*(1-.93*zoom)
+    parts.cooling=cooling
     const detail=detailView.range
     const beyond=Math.max(890,2.1/scene.fog.density)
     for(const b of m.vehicles){
@@ -293,7 +303,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     weapon.draw(me,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0,m.items)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
-    station(me,t,third)
+    station(me,t,third,cooling,weapon.shimmer)
     trails(parts,m,geo.muzzles,camera.position)
     flashLight(geo.muzzles,t,detailView.viewer,m.field)
     geo.end()

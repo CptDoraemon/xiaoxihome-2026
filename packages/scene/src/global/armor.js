@@ -1,4 +1,5 @@
-import {flash} from './flash.js'
+import {barrelHeat,hotSteel,hotTube} from './barrel-heat.js'
+import {flash,mountedFlash} from './flash.js'
 import {clamp} from './config.js'
 import {rail,cannonCycle} from './running-gear.js'
 
@@ -76,6 +77,7 @@ export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1,sample){
 
 function commander(p,v,t,bodyYaw,color,near){
   const gunner=v.seats[1],yaw=gunner?gunner.yaw-bodyYaw:0
+  const heat=barrelHeat(v,1,t)
   const age=t-gunner?.fired,slide=Math.max(0,1-age*9)*.07||0
   p.tube(.65,-.52,2.672,1.02,1.02,.173,iron)
   p.tube(.65,-.52,2.78,.899,.899,.121,color)
@@ -84,16 +86,16 @@ function commander(p,v,t,bodyYaw,color,near){
     p.box(.159,.24,.12,.189,.27,.34,color)
     p.joint(0,.22,.254,0,gunner?.pitch||0,0,()=>{
       p.box(0,.04-slide,0,.211,.738,.225,iron)
-      p.tube(0,.913-slide,0,.089,.089,1.14,dark,0,half)
+      hotTube(p,0,.913-slide,0,.089,1.14,dark,heat)
       p.box(-.231,.137,-.07,.266,.456,.31,0x656141)
       if(near){
         for(const s of sides)p.box(s*.226,.376,.052,.217,.058,.37,color,-s*.22)
         p.box(0,.128,.157,.121,.24,.124,dark)
         p.box(0,.258,.16,.089,.014,.068,glass)
         for(let j=0;j<5;j++)p.tube(-.29+j*.054,.082,.109,.039,.039,.149,brass,0,half)
-        for(const y of [.47,.59,.71,1.44])p.tube(0,y-slide,0,.116,.116,.072,iron,0,half)
+        for(const y of [.47,.59,.71,1.44])p.tube(0,y-slide,0,.116,.116,.072,hotSteel(iron,heat*.67),0,half)
       }
-      if(gunner?.firedWeapon==='HMG')flash(p,0,1.49-slide,0,1.61,age,gunner)
+      mountedFlash(p,0,1.49-slide,0,1.61,age,gunner,'HMG')
     })
   })
 }
@@ -187,7 +189,7 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
     tube(0,2.993-recoil,0,.383,.383,.718,trim,0,half)
     tube(0,5.135-recoil,0,.296,.296,.333,iron,0,half)
     tube(0,5.312-recoil,0,.218,.218,.031,dark,0,half)
-    tube(-.328,.893,0,.105,.105,.842,iron,0,half)
+    hotTube(p,-.328,.893,0,.105,.842,iron,barrelHeat(v,0,t,1))
     if(near){
       for(const y of [1.22,2.56,3.27,4.835])tube(0,y-recoil,0,.322,.322,.066,iron,0,half)
       tube(0,5.273-recoil,0,.302,.302,.061,0x26292c,0,half)
@@ -196,7 +198,7 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
       box(0,5.173-recoil,.172,.155,.167,.076,paint)
     }
     if(fired==='Cannon')flash(p,0,5.34-recoil,0,5.34,age,driver)
-    if(fired==='Coax')flash(p,-.328,1.35,0,1.31,age,driver)
+    mountedFlash(p,-.328,1.35,0,1.31,age,driver,'Coax')
   })
 }
 

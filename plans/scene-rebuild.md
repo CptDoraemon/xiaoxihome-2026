@@ -1656,3 +1656,5 @@ Append implementation results, browser observations, test coverage and the next 
 - Lemon Bay V10 local on 02c66ce. Physical side streets and 20 targeted barriers replace 170. 12 parked vehicles, 8 masonry shells, replay and armour tested. 6624 approaches and both aprons, two 120 s Conquest runs, identical 3600 ticks per side on Wake and Metro, Steel Tide, built lazy loading and city regression passed. IAB reviewed Turnout, Salvo, Recoil, ShellHole, Through and car stages.
 
 - Global Action · bullet flight after d130823. Shared gunfire resolves on arrival. Bot lead, live cover and incremental grid repair. See plans/global-action.md for Intel results. Release excludes optional maps under development.
+
+- Global Action · after 8da483f. Mounted gun heat, steam, cooldown display and first-frame particle warm-up. Release excludes parallel map work. Intel results in plans/global-action.md.

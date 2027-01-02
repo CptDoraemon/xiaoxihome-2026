@@ -1,4 +1,5 @@
-import {flash} from './flash.js'
+import {barrelHeat,hotSteel,hotTube} from './barrel-heat.js'
+import {flash,barrelSteam} from './flash.js'
 import {guns} from './vehicles.js'
 import {jeepCabin} from './jeep.js'
 import {cannonCycle} from './running-gear.js'
@@ -161,10 +162,11 @@ function helicopterWindow(p,v,wide){
   }
 }
 
-function mounted(p,a,t,wide,reduced){
+function mounted(p,a,t,wide,reduced,cooling,shimmer){
   const {box,tube}=p,minigun=a.v.type==='lift',age=t-a.fired
   const kick=(Math.max(0,1-age*9)||0)*(reduced?0:1)
   const z=-.287+.017*kick,d=.771-.039*kick
+  const heat=barrelHeat(a.v,a.seat,t)
   const paint=minigun?0x424e49:0x505f50
   for(const s of sides){
     if(minigun){
@@ -197,12 +199,12 @@ function mounted(p,a,t,wide,reduced){
     const phase=age<.24?(1-Math.exp(-18*age))*8:0
     for(let j=0;j<6;j++){
       const a=j*Math.PI/3+phase
-      tube(.055*Math.sin(a),1.313,z+.055*Math.cos(a),.035,.035,1.257,black,0,half)
+      hotTube(p,.055*Math.sin(a),1.313,z+.055*Math.cos(a),.035,1.257,black,heat)
     }
-    for(const y of [1.08,1.76])tube(0,y,z,.165,.165,.116,steel,0,half)
+    for(const y of [1.08,1.76])tube(0,y,z,.165,.165,.116,hotSteel(steel,heat*.64),0,half)
   }else{
-    tube(0,1.375,z,.089,.089,1.152,black,0,half)
-    for(let j=0;j<6;j++)tube(0,.996+j*.099,z,.113,.113,.048,frame,0,half)
+    hotTube(p,0,1.375,z,.089,1.152,black,heat)
+    for(let j=0;j<6;j++)tube(0,.996+j*.099,z,.113,.113,.048,hotSteel(frame,heat*(.55+.063*j)),0,half)
     box(0,1.663,z+.077,.024,.037,.104,black)
     box(0,1.663,z+.136,.009,.028,.024,light)
   }
@@ -214,14 +216,16 @@ function mounted(p,a,t,wide,reduced){
     tube(-x,d-.126,h,.029,.029,.025,0xf3c16d,0,half)
     box(-x,d-.027,h,.032,.044,.031,iron)
   }
+  if(cooling)barrelSteam(p,0,1.951,z,t,cooling.amount,1.1)
+  if(cooling&&shimmer)shimmer.set(.5,.5+.5*z/1.951,cooling.amount*.75)
   flash(p,0,1.951,z,reduced?.31:.715,age,a)
 }
 export function stationModel(T,camera,geo,reduced){
   const root=new T.Group()
   root.name='crew station'
   camera.add(root)
-  const parts=geo.batch(root,{box:260,tube:80,flame:2,glow:2},true)
-  function draw(a,t,third){
+  const parts=geo.batch(root,{box:260,tube:80,flame:2,glow:8,puff:6},true)
+  function draw(a,t,third,cooling,shimmer){
     root.visible=!!(!third&&seatedView(a))
     if(!root.visible)return
     const scale=Math.tan(camera.fov*Math.PI/360),w=camera.aspect
@@ -233,7 +237,7 @@ export function stationModel(T,camera,geo,reduced){
     }
     if(machineGun(a)){
       if(a.v.type==='ifv')armoredWindow(parts,w)
-      return mounted(parts,a,t,w,reduced)
+      return mounted(parts,a,t,w,reduced,cooling,shimmer)
     }
     if(a.v.type==='jeep')return jeepCabin(parts,a.v,t,w,reduced)
     if(a.v.type==='tank'||a.v.type==='ifv'||a.seat&&a.v.type==='gunship')armoredWindow(parts,w)

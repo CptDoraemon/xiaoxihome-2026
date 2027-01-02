@@ -1,4 +1,5 @@
-import {flash} from './flash.js'
+import {barrelHeat,hotSteel,hotTube} from './barrel-heat.js'
+import {flash,mountedFlash} from './flash.js'
 
 const black=0x182227,graphite=0x303c42,iron=0x4d5a5e,alloy=0x869492
 const glass=0x163849,coating=0x326378,shine=0x79b8c1,amber=0xffac38,red=0xed5127
@@ -197,9 +198,9 @@ function gunship(p,v,t,near,paint,trim,stripe){
   p.joint(0,3.973,.985,(gunner?.yaw??v.yaw)-v.yaw,(gunner?.pitch??v.pitch)-v.pitch,0,()=>{
     oval(0,0,0,.663,.804,.602,graphite)
     box(0,.329,0,.321,.752,.253,iron)
-    for(const x of [-.057,.057])tube(x,1.198,0,.097,.097,1.422,black,0,half)
+    for(const x of [-.057,.057])hotTube(p,x,1.198,0,.097,1.422,black,barrelHeat(v,1,t))
     for(const y of [.852,1.789])tube(0,y,0,.236,.236,.099,graphite,0,half)
-    if(gunner?.firedWeapon==='Autocannon')flash(p,0,1.937,0,1.76,t-gunner.fired,gunner)
+    mountedFlash(p,0,1.937,0,1.76,t-gunner?.fired,gunner,'Autocannon')
   })
   if(pilot?.firedWeapon==='Rockets')flash(p,v.ammo.Rockets%2?2.454:-2.454,1.538,.953,2.34,t-pilot.fired,pilot)
 }
@@ -249,9 +250,10 @@ function transport(p,v,t,near,paint,trim,stripe){
     tube(s*1.988,.632,1.598,.124,.124,1.183,iron)
     p.joint(s*1.991,.632,2.081,gunner?gunner.yaw-v.yaw:s*half,gunner?.pitch||0,0,()=>{
       box(0,.244,0,.432,.668,.392,graphite)
-      tube(0,.893,0,.197,.197,1.173,black,0,half)
-      tube(0,1.321,0,.247,.247,.222,iron,0,half)
-      if(gunner?.firedWeapon==='Minigun')flash(p,0,1.51,0,1.52,t-gunner.fired,gunner)
+      const heat=barrelHeat(v,s<0?1:2,t)
+      hotTube(p,0,.893,0,.197,1.173,black,heat)
+      tube(0,1.321,0,.247,.247,.222,hotSteel(iron,heat*.65),0,half)
+      mountedFlash(p,0,1.51,0,1.52,t-gunner?.fired,gunner,'Minigun')
     })
   }
 }
