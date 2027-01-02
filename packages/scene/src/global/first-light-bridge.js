@@ -1,6 +1,8 @@
+import {liftStops} from './first-light-trunk.js'
 import {surfaceAtlas} from './surface-atlas.js'
 
 const navy=0x182630,trim=0x465660,ivory=0xc5ccc8,brass=0xd3a354,seat=0x253038
+const indicators={upper:'02',lower:'01',up:'UP',down:'DN',blocked:'!!',off:'--'}
 const desks=[[19,-31],[29,-31],[18,-21],[30,-21]]
 const overhead=[[19.5,-35],[28.5,-35],[19.5,-17],[28.5,-17]]
 
@@ -56,6 +58,19 @@ function paint(tile){
     for(let i=0;i<32;i++)c.fillRect(22+i*11,156,3,i%4?13:25)
     label(c,'SOG   26.4 KN',24,216,29)
   })
+  for(const [mode,text] of Object.entries(indicators)){
+    tile(mode,c=>{
+      const moving=mode==='up'||mode==='down'
+      const color=moving?'#ffba45':mode==='blocked'||mode==='off'?'#fa6341':'#77fdd5'
+      c.fillStyle='#0c1922';c.fillRect(0,0,384,384)
+      c.scale(1,1.48)
+      label(c,text,moving?28:82,194,175,color)
+      if(moving){
+        const d=mode==='up'?1:-1
+        for(const y of [95,165])line(c,[[277,y+18*d],[309,y-12*d],[341,y+18*d]],color,15)
+      }
+    })
+  }
   tile('power',c=>{
     grid(c)
     label(c,'PROPULSION',18,43,32)
@@ -71,12 +86,15 @@ function paint(tile){
 export function bridgeDisplays(T,deck,X,lighting){
   if(typeof document==='undefined')return
   const live=m=>m.flags[1].owner!==0
+  const powered=(x,y)=>m=>live(m)&&m.power(X+x,y)>=.56
   return surfaceAtlas(T,deck,X,paint,panel=>{
+    for(const [x,y,z] of liftStops)for(const s of [-1,1])for(const key of Object.keys(indicators))
+      panel(key,x,y+s*.134,z+1.66,.62,.395,s<0?0:Math.PI,false,m=>m.indicator===key)
     panel('plot',24,-26,27.633,3.55,2.52,0,true,live)
     for(const [x,y] of desks)for(const k of [-1,0,1])
-      panel(['radar','heading','plot'][k+1],x+k*.89,y+.144,27.41,.795,.56,0,false,live)
+      panel(['radar','heading','plot'][k+1],x+k*.89,y+.144,27.41,.795,.56,0,false,powered(x,y))
     for(const [x,y] of overhead)for(const k of [-1,0,1])
-      panel(['power','radar','heading'][k+1],x+k*1.18,y-.19,29.82,1.08,.78,0,false,live)
+      panel(['power','radar','heading'][k+1],x+k*1.18,y-.19,29.82,1.08,.78,0,false,powered(x,y))
   },{...lighting,unlit:true},256)
 }
 

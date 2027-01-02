@@ -2,6 +2,13 @@
 // and openings are shared by physics, the renderer, and the route survey.
 const flights=[[-53,-48,16,21,8],[-45,-40,21,26,3]]
 const gates=[[-56,16],[-40,26]]
+export const liftStops=[[12.56,23.86,16],[12.56,27.85,9]]
+export function indicator(flags,pad){
+  if(flags[1].owner!==0||!pad)return 'off'
+  if(pad.obstructed)return 'blocked'
+  if(pad.motion)return pad.motion>0?'up':'down'
+  return pad.top===16?'upper':'lower'
+}
 export const platform={x:17,y:26,w:8,d:8}
 export const upRoute=[[21,-58],[21,-54.5],[16,-54.5],[16,-46.5],[21,-46.5],[21,-38]]
 export const downRoute=[[21,-38],[21,-46.5],[16,-46.5],[16,-54.5],[11,-54.5],[7,-49],[7,-17],[7,-8],[7,23]]
@@ -134,10 +141,11 @@ export function trunkFittings(g,X){
     for(let u=-Math.max(w,d)/2;u<=Math.max(w,d)/2;u+=2)
       box(x+(w>d?u:0),y+(w>d?0:u),16.61,.1,.1,1.22,trim)
   }
-  for(const [x,y,z] of [[12.56,23.86,16],[12.56,27.85,9]]){
+  for(const [x,y,z] of liftStops){
     box(x,y,z+.64,.25,.26,1.27,trim)
     box(x,y,z+1.21,.39,.39,.5,amber)
-    box(x,y-.21,z+1.28,.26,.065,.22,trim)
+    box(x,y,z+1.66,.7,.26,.46,trim)
+    for(const s of [-1,1])box(x,y+s*.21,z+1.21,.26,.065,.22,trim)
   }
 }
 

@@ -242,7 +242,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }
       const fine=b.type==='tank'||b.type==='ifv'||b.type==='gunship'||b.type==='lift'
       vehicle(parts,b,t,onScreen&&d<detail*(fine?1:1.7),groundAt(b),third?null:me,reduced?.matches)
-      if(onScreen&&d<166)wash(parts,b,t,reduced?.matches)
+      if(onScreen&&d<166)wash(parts,b,t,reduced?.matches,terrain.rotorDeck)
     }
     for(const a of m.units){
       if(a.drop){

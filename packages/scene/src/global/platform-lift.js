@@ -2,10 +2,11 @@ import {altitude} from './elevation.js'
 
 // A moving horizontal deck uses the same support, clipping and bin footprint
 // as a landing. Carry riders by the frame delta and stop above bystanders.
-export function platformLift(m,platform,{rise,speed=1.6,parkedHigh=false,call}){
+export function platformLift(m,platform,{rise,speed=1.6,parkedHigh=false,call,onArrival}){
   const bottom=platform.top,top=bottom+rise
   let target=parkedHigh?top:bottom,held=false
   if(parkedHigh){platform.top=top;platform.z=top-platform.h}
+  Object.assign(platform,{motion:0,obstructed:false,arrivedAt:null})
   const inside=a=>a.x>=platform.l&&a.x<=platform.r&&a.y>=platform.s&&a.y<=platform.n
   function available(a){
     if(!a.hp||a.v||a.vault)return false
@@ -21,7 +22,8 @@ export function platformLift(m,platform,{rise,speed=1.6,parkedHigh=false,call}){
     return (call?call(a,altitude(a)):a.x>=platform.l)?top:bottom
   }
   function prompt(a){
-    if(target!==platform.top)return {text:'LIFT IN MOTION'}
+    if(platform.obstructed)return {text:'LIFT BLOCKED BELOW'}
+    if(target!==platform.top)return {text:target===top?'LIFT ASCENDING':'LIFT DESCENDING'}
     if(inside(a))return {action:true,text:target===top?'LOWER LIFT':'RAISE LIFT'}
     return target===landing(a)?{text:'STEP ONTO LIFT'}:{action:true,text:'CALL LIFT'}
   }
@@ -32,18 +34,29 @@ export function platformLift(m,platform,{rise,speed=1.6,parkedHigh=false,call}){
     }
     held=use
     const h=platform.top
-    if(h===target)return
-    const next=h+Math.sign(target-h)*Math.min(speed*dt,Math.abs(target-h))
+    platform.obstructed=false
+    platform.motion=Math.sign(target-h)
+    if(!platform.motion)return
+    const next=Math.abs(target-h)<=speed*dt?target:h+platform.motion*speed*dt
     const riders=[]
     for(const a of m.units){
       if(!a.hp||a.v||!inside(a))continue
       const z=altitude(a)
-      if(z<h-platform.h&&z+1.8>next-platform.h&&next<h)return
+      if(z<h-platform.h&&z+1.8>next-platform.h&&next<h){
+        platform.obstructed=true
+        platform.motion=0
+        return
+      }
       if(Math.abs(z-h)<.12&&!a.vz)riders.push(a)
     }
     for(const a of riders)a.z+=next-h
     platform.top=next
     platform.z=next-platform.h
+    if(next===target){
+      platform.motion=0
+      platform.arrivedAt=m.t
+      onArrival?.(platform,target===top)
+    }
   }
-  return {update,available,prompt,get moving(){return target!==platform.top}}
+  return {update,available,prompt,get moving(){return !!platform.motion}}
 }

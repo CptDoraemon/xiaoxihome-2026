@@ -43,6 +43,10 @@ for(let i=0;i<3;i++){
     env.update({position:{z:30,y:28}},null,snapshot)
     assert(deck.visible)
     assert(rooms.visible)
+    env.update({position:{x:view.x+20,z:37,y:27.6}},null,snapshot)
+    assert(!rooms.visible&&deck.visible)
+    env.update({position:{x:view.x+17,z:-26,y:17.6}},null,snapshot)
+    assert(rooms.visible&&deck.visible)
     env.update({position:{z:120,y:19}},null,snapshot)
     assert(!rooms.visible&&deck.visible)
     terrain.draw(record,snapshot,null,null,null,4)
@@ -84,8 +88,32 @@ assert.equal(jets,3*24)
     }
     assert.equal(new Set(states).size,5)
     assert.equal(states[0],states.at(-1))
-    const outfit=sheets.find(o=>o.material.isMeshBasicMaterial&&o.geometry.index.count>300)
-    assert(outfit)
+    const unlit=sheets.filter(o=>o.material.isMeshBasicMaterial)
+    const [displays,outfit]=unlit.sort((a,b)=>a.geometry.index.count-b.geometry.index.count)
+    assert(displays&&outfit)
+    for(const label of ['01','02','UP','DN','!!','--'])assert(labels.has(label))
+    const lift=m.field.deckPad
+    const readout=()=>{
+      env.update({position:{x:view.x+15,z:-25,y:17}},null,m)
+      return displays.geometry.index.array.join()
+    }
+    const off=readout()
+    m.flags[0].owner=0
+    const before=readout()
+    m.flags[1].targets[0].destroyed=true
+    assert.notEqual(readout(),before,'dead sector should blank its desks')
+    m.flags[1].targets[0].destroyed=false
+    assert.equal(readout(),before)
+    m.flags[1].owner=0
+    const displaysSeen=new Set([off])
+    for(const [top,motion,blocked] of [[16,0,false],[12,-1,false],[12,0,true],[9,0,false],[12,1,false]]){
+      Object.assign(lift,{top,motion,obstructed:blocked})
+      displaysSeen.add(readout())
+    }
+    assert.equal(displaysSeen.size,6)
+    Object.assign(lift,{top:16,motion:0,obstructed:false})
+    m.flags[0].owner=m.flags[1].owner=1
+    assert.equal(readout(),off)
     const drawState=()=>{
       env.update({position:{x:view.x,z:-40,y:11}},null,m)
       return outfit.geometry.index.array.join()

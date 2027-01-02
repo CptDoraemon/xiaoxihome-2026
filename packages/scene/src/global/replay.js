@@ -46,7 +46,11 @@ function copy(out,m,ids){
     }
     for(let i=0;i<panels.length;i++){
       const {open,gone,hits,top,z,h,material,openedAt,brokenAt}=panels[i]
-      Object.assign(out.field.panels[i],{open,gone,hits,top,z,h,material,openedAt,brokenAt})
+      const panel=out.field.panels[i]
+      Object.assign(panel,{open,gone,hits,top,z,h,material,openedAt,brokenAt})
+      if(panel.kind==='platform'){
+        panel.motion=panels[i].motion;panel.obstructed=panels[i].obstructed;panel.arrivedAt=panels[i].arrivedAt
+      }
     }
   }
   const unit=a=>out.units[ids.get(a)]
@@ -74,7 +78,7 @@ function copy(out,m,ids){
       const {yaw,pitch,fired,firedWeapon}=v.coverGunner
       b.coverGunner={yaw,pitch,fired,firedWeapon}
     }
-    b.ropeAt=v.ropeAt;b.destroyedAt=v.destroyedAt
+    b.destroyedAt=v.destroyedAt
     if(v.automatic){
       const {yaw,pitch,fired,firedWeapon}=v.automatic
       b.automatic={yaw,pitch,fired,firedWeapon}

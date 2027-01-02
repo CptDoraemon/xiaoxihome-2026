@@ -50,7 +50,7 @@ if(location.search==='?play'){
   nav.addEventListener('click',()=>mix?.silence(),true)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)mix?.silence()})
   const audition=soundTour(nav,(game,view)=>{preview=game;cam=view;draw()},()=>cancelAnimationFrame(animation))
-  for(const name of ['Rush','Approach','Formation','Rappel','Overwatch','Flank','Battery','Rope','Ride','DeckLift','Victory','Withdrawal']){
+  for(const name of ['Rush','Approach','Formation','Rappel','Circuit','Overwatch','Flank','Battery','Rope','Ride','DeckLift','Victory','Withdrawal']){
     const b=document.createElement('button')
     b.textContent=name
     nav.append(b)
@@ -59,10 +59,10 @@ if(location.search==='?play'){
       history.replaceState(null,'','#'+name)
       const game=create({base:{id:name==='Rappel'?'06':'01'}})
       preview=game
-      const formation=name==='Formation',overwatch=name==='Overwatch',deckRide=name==='DeckLift'
+      const circuit=name==='Circuit',formation=name==='Formation',overwatch=name==='Overwatch',deckRide=name==='DeckLift'
       const rope=name==='Rope',ride=deckRide||name==='Ride',ending=name==='Victory'||name==='Withdrawal'
-      const audible=event.isTrusted&&!ending&&!ride
-      if(!ending&&!ride){
+      const audible=event.isTrusted&&!ending&&(!ride||deckRide)
+      if(!ending&&(!ride||deckRide)){
         game.fx=feedback();game.traces=[]
         if(audible){
           mix??=soundscape(new AudioContext())
@@ -77,6 +77,12 @@ if(location.search==='?play'){
         for(const a of game.units)if(a!==game.me)a.dead=Infinity
         for(const v of game.field.escorts)v.hp=0
         Object.assign(game.me,{x:battery.x+3,y:battery.y-14,z:0})
+      }
+      if(circuit){
+        previewSector(game,1)
+        for(const v of game.vehicles)v.hp=0
+        for(const a of game.units)a.dead=Infinity
+        game.t=60
       }
       const flank=name==='Flank'
       if(flank){
@@ -96,8 +102,8 @@ if(location.search==='?play'){
         hud.hidden=false;hud.style.display='block'
         hud.width=innerWidth;hud.height=100
       }
-      const duration=drill?40:flank?12:battery?13:deckRide?9:formation?22:ride?3.6:ending?game.field.finale.duration:overwatch?28:15
-      if(formation||name==='Rappel'||name==='Approach'||ride)nav.dataset.film=''
+      const duration=circuit?10:drill?40:flank?12:battery?13:deckRide?9:formation?22:ride?3.6:ending?game.field.finale.duration:overwatch?28:15
+      if(circuit||formation||name==='Rappel'||name==='Approach'||ride)nav.dataset.film=''
       if(rope)game.field.openingKey('KeyC')
       if(ending||ride){
         game.t=30
@@ -121,6 +127,21 @@ if(location.search==='?play'){
           const c=hud.getContext('2d')
           c.clearRect(0,0,hud.width,hud.height)
           rushStatus(c,game,hud.width)
+        }else if(circuit){
+          const X=game.field.view.x
+          while(n<Math.floor(t*60)){
+            game.t=60+(++n)/60
+            if(n===105||n===317){
+              const lamp=n===317
+              const pane=game.field.panels.find(o=>o.kind===(lamp?'lamp':'glass')&&o.x<X+24&&o.y===(lamp?-30:-33))
+              game.field.hit(pane,false,pane,game.me,game.me)
+            }
+            if(n===487){
+              game.flags[1].targets[0].destroyed=true
+              game.fx.tool({x:X+18.5,y:-34,z:27},game.t,'breaker',false)
+            }
+          }
+          cam={x:X+21,y:-36.8,z:27.77,yaw:-.72+.39*t/10,pitch:.08,roll:0,fov:73}
         }else if(flank){
           while(n<Math.floor(t*60)){step(game,1/60);n++}
           const u=Math.min(1,t/9),zoom=u*u*(3-2*u)
@@ -141,11 +162,12 @@ if(location.search==='?play'){
           cam=game.field.finale.camera(game.finale)
         }else if(ride){
           while(n<Math.floor(t*60)){
+            game.t=30+n/60
             game.field.lift.update(1/60,deckRide?n===42||n===302:n===22)
             n++
           }
           const h=game.field.deckPad.top
-          cam=deckRide?{x:game.field.view.x+16,y:23,z:h+1.64,yaw:-.83+.8*(16-h)/7,pitch:-.22,roll:0,fov:74}
+          cam=deckRide?{x:game.field.view.x+14.7,y:22.94+(16-h)*.411,z:h+1.64,yaw:-1.13+.36*(16-h)/7,pitch:-.12,roll:0,fov:74}
             :{x:game.field.view.x+10,y:52,z:12.5,yaw:.81,pitch:-.23+t*.084,roll:0,fov:65}
         }else{
           while(n<Math.min(overwatch||formation?duration*60:899,Math.floor(t*60))){step(game,1/60);n++}

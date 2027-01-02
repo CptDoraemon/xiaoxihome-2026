@@ -49,6 +49,15 @@ export function transportFlight(lanes,seed){
     v.y=v.pad.y-length*remain-r*Math.sin(arc)+distance*Math.cos(bend*1.29)
     v.z=base+drop*remain+.16*bob+distance*.32-ground(v.x,v.y)
     v.yaw=side*(-(heading+.27*bank)*(1-flare)+bend*1.29)
+    // Ground-relative velocity in body axes lets rotor wash trail the
+    // aircraft. Differentiate the main path, ignoring hover-scale drift.
+    const headingOut=bend*1.29
+    const turnRate=away<1/2.3?1.29*6*away*2.3*(1-away*2.3)*.23:0
+    const dx=side*(-6*sweep*u*(1-u)/(v.ropeAt*(1-turn))+
+      48*away*Math.sin(headingOut)+distance*turnRate*Math.cos(headingOut))
+    const dy=length*(1-u)/(v.ropeAt*scale)+48*away*Math.cos(headingOut)-distance*turnRate*Math.sin(headingOut)
+    v.speed=dx*Math.sin(v.yaw)+dy*Math.cos(v.yaw)
+    v.strafe=dx*Math.cos(v.yaw)-dy*Math.sin(v.yaw)
     v.roll=side*(-.32*bank+.115*flare*(1-ease((age+.4)/1.5))+.23*Math.sin(Math.PI*bend))+.021*bob
     v.pitch=-.09*(1-ease(u))+.19*Math.sin(Math.PI*ease((u-.27)/.73))-.09*bend+.014*bob
   }

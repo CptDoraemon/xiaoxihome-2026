@@ -47,7 +47,7 @@ const loops={ifv:55,tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const effects={surf:6,fountain:3,mooring:5,rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
   brassMetal:.245,brassTile:.164,brassSoil:.112,
   lockTone:.13,launchTone:.14,urgentTone:.108,stationAlert:.49}
-Object.assign(effects,{bell:2.55,wind:2,turbine:1.5,vent:2,steam:1,spray:2,hydraulic:1,
+Object.assign(effects,{bell:2.55,wind:2,turbine:1.5,vent:2,steam:1,spray:2,hydraulic:1,liftUp:.88,liftDown:1.09,
   fire:1.5,klaxon:1.65,breaker:.44,bulkhead:1.16,shutdown:4.3})
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
@@ -89,6 +89,12 @@ export function waveform(kind){
     }else if(kind==='spray'){
       const splash=Math.max(0,Math.sin(83*t)+Math.sin(227*t)-1.38)
       s=(mid*.57+noise*.12)*(1+splash)+splash*.14*Math.sin(tau*t*1780)
+    }else if(kind==='liftUp'||kind==='liftDown'){
+      // One strike upstairs, a double strike downstairs.
+      const down=kind==='liftDown',hit=down&&t>=.22?t-.22:t
+      const w=tau*hit*(down?654:867)
+      s=(.41*Math.sin(w)+.16*Math.sin(w*2.61)+.095*Math.sin(w*4.14))*Math.exp(-6.1*hit)
+        +.27*mid*Math.exp(-53*hit)+.29*Math.sin(tau*t*116)*Math.exp(-29*t)
     }else if(kind==='hydraulic'){
       s=.13*Math.sin(tau*t*172)+.05*Math.sin(tau*t*519)+.44*mid+.62*low
     }else if(kind==='fire'){
@@ -303,6 +309,7 @@ export function soundscape(ctx,output=ctx.destination){
     const impact=['water','soil','stone','sand','metal','wood','ceramic'].includes(kind)||field&&kind==='glass'
     if(!impact&&!shot&&!effects[kind]&&!['whizz','reload','swipe','shock','repair'].includes(kind))return
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
+    if((kind==='liftUp'||kind==='liftDown')&&d>=34)return
     const step=/^(grate|tile|stair)/.test(kind)
     if(step&&!near&&voices.size>=12)return
     const path=field&&!near&&(shot||impact||step||field.filterEffects)&&field.transmission(listener,e,step)
@@ -316,6 +323,7 @@ export function soundscape(ctx,output=ctx.destination){
     if(kind.startsWith('brass'))voice.gain.value=(e.action==='skip'?.049:.123)/(1+d/4)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     if(kind==='ring')voice.gain.value=.34
+    if(kind==='liftUp'||kind==='liftDown')voice.gain.value=.66*Math.max(0,1-d/34)**2
     if(kind==='bell')voice.gain.value=.68/(1+d/112)
     if(kind==='pass')voice.gain.value=.42/(1+d/81)
     if(kind==='boom')voice.gain.value=.49/(1+d/96)

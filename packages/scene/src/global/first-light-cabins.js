@@ -1,3 +1,4 @@
+import {liftStops,indicator} from './first-light-trunk.js'
 import {pilothouse} from './first-light-bridge.js'
 
 const dark=0x192732,steel=0x5e7384,pale=0xb7c7cc,amber=0xffb82d,red=0xb53d2c,cyan=0x57d7ca
@@ -133,14 +134,33 @@ export function mechanisms(g,X,m,t,state){
       if(!gone){
         g.window(x,y,z+1.45,.055,1.98,2.9,0x6fa9bc)
         box(x,y,z+2.81,.16,1.98,.11,0x75aabd)
-      }else if(t>=o.brokenAt&&t-o.brokenAt<.52){
-        const u=t-o.brokenAt
-        for(let i=0;i<9;i++)box(x+Math.cos(i)*u,y+Math.sin(i),z+1.2+Math.sin(i*7)-7*u*u,.09,.16,.05,pale,i,u*12)
+      }else if(t>=o.brokenAt){
+        const u=t-o.brokenAt,inside=Math.sign(X+24-x)
+        if(u<.52)for(let i=0;i<9;i++)
+          box(x+Math.cos(i)*u,y+Math.sin(i),z+1.2+Math.sin(i*7)-7*u*u,.09,.16,.05,pale,i,u*12)
+        // The window opening remains clear. Fragments collect on the sill.
+        for(let i=0;i<4;i++){
+          const k=Math.sin(y*4.3+i*8)
+          box(x+.17*inside,y-.81+i*.5,z+.07,.053,.17,.21+.1*k,0x9bc7d7,0,.67*k)
+          if(u>.52)box(x+inside*(.92+.48*k),y+.74*Math.cos(i+y),26.037,.075,.154,.024,0xa5c7cb,k*2)
+        }
       }
     }else if(kind==='lamp'){
-      if(gone)continue
       const level=power(x,y)
-      const emergency=level<.7
+      if(y<0){
+        const port=x<X+24
+        if(gone||level<.56){
+          const edge=X+(port?13.47:34.53)
+          for(const offset of [-2,2]){
+            box(edge,y+offset,26.37,.1,1.52,.15,dark)
+            box(edge+(port?.054:-.054),y+offset,26.38,.049,1.29,.068,amber)
+            g.glow(edge+(port?.14:-.14),y+offset,26.38,.31,.86,.33,0xff8c30)
+          }
+          if(gone)box(x,y,z+.12,o.w,.46,.15,dark)
+        }
+      }
+      if(gone)continue
+      const emergency=level<(y<0?.56:.7)
       const color=level<.3?dark:emergency?(blink>.45?0xff5c38:0x952918):0xffedbe
       box(x,y,o.top-.12,o.w,.46,.15,color)
       if(level>=.3)g.glow(x,y,z-.08,emergency?.56:.92,.56,.4,color)
@@ -171,10 +191,20 @@ export function mechanisms(g,X,m,t,state){
     }else if(kind==='platform'){
       const h=o.top
       if(o.deck==='flight'){
-        for(const [y0,z0] of [[23.86,16],[27.85,9]]){
-          const color=m.flags[1].owner!==0?red:h===z0?0x55edbd:amber
-          box(X+12.56,y0-.253,z0+1.28,.19,.037,.14,color)
-          g.glow(X+12.56,y0-.28,z0+1.28,.22,.1,.15,color)
+        const mode=indicator(m.flags,o),locked=mode==='off'||mode==='blocked'
+        const age=o.arrivedAt==null?Infinity:t-o.arrivedAt
+        for(const [x0,y0,z0] of liftStops){
+          const atStop=h===z0&&!o.motion
+          const color=locked?red:atStop?cyan:amber
+          for(const s of [-1,1]){
+            box(X+x0,y0+s*.253,z0+1.21,.19,.037,.14,color)
+            g.glow(X+x0,y0+s*.28,z0+1.21,.22,.1,.15,color)
+          }
+          // An illuminated edge is also visible to a squad riding the platform.
+          if(!locked&&atStop&&age>=0&&age<1.6){
+            const k=1-age/1.6
+            for(const s of [-1,1])g.glow(x-3.7,y+s*3.45,h+.11,.8*k,.32,.39,cyan)
+          }
         }
         box(x,y,h-.13,o.w,o.d,.26,steel)
         for(const s of [-1,1]){

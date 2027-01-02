@@ -256,9 +256,12 @@ export function create(options={}){
     enabled:()=>!m.rush.secured,
     guns:[{...point(-31,-113),label:'L'},{...point(31,-113),label:'R'}],escorts:[point(-45,-120),point(45,-120)],escortHeight:54,follow:true,
     orbit:{x:X,y:-16,rx:105,ry:214,period:46,reserve:22,phases:[-1.32,.13]}}))
-  const gallery=platformLift(m,field.panels.find(o=>o.kind==='platform'),{rise:3.98})
+  const onArrival=(o,high)=>{
+    m.fx?.tool?.({x:o.x,y:o.y,z:o.top+1.1},m.t,high?'liftUp':'liftDown',false)
+  }
+  const gallery=platformLift(m,field.panels.find(o=>o.kind==='platform'),{rise:3.98,onArrival})
   const pad=field.deckPad
-  const deckLift=platformLift(m,pad,{rise:7,speed:2.2,parkedHigh:true,call(a,z){
+  const deckLift=platformLift(m,pad,{rise:7,speed:2.2,parkedHigh:true,onArrival,call(a,z){
     if(Math.abs(a.y-pad.y)>3.85||a.x<pad.l-2.4||a.x>=pad.l)return
     if(Math.abs(z-16)<.24)return true
     if(Math.abs(z-9)<.24)return false
@@ -285,6 +288,7 @@ export function create(options={}){
     glass:{hits:1,blocks:false,material:'glass'},lamp:{hits:1,blocks:false,material:'metal'},
     valve:{hits:2,blocks:false,material:'metal'},fuel:{hits:3,material:'metal'}
   },onBreak(o,explosive,source){
+    if(o.kind==='lamp'&&o.y<0)m.fx?.tool?.(o,m.t,'breaker',false)
     if(o.kind==='fuel'&&source)blast(m,{x:o.x,y:o.y,z:o.z+.7,a:source,kind:'gl'})
     else m.fx?.tool?.(o,m.t,o.kind==='glass'?'glass':'snap',false)
   }})

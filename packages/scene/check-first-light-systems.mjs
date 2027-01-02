@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import {waveform} from './src/global/soundscape.js'
+import {wash} from './src/global/battle-art.js'
 import {shipState} from './src/global/first-light-systems.js'
 import {tourClock} from './first-light-tour.js'
 import {create,step} from './src/global/first-light.js'
@@ -7,10 +9,11 @@ import {altitude} from './src/global/elevation.js'
 import {feedback} from './src/global/feedback.js'
 import {act,effects} from './src/global/combat.js'
 import {walk} from './src/global/terrain.js'
-import {upRoute,downRoute} from './src/global/first-light-trunk.js'
+import {upRoute,downRoute,indicator} from './src/global/first-light-trunk.js'
 const m=create({random:()=>.5}),{field:f,me:a}=m
 m.fx=feedback();m.traces=[]
 const dt=1/60,X=f.view.x
+for(const name of ['swipe','glass','liftUp','liftDown','flares'])assert(f.prepareSounds.includes(name))
 for(let n=1;n<=6;n++){
   let draws=0
   const g=create({base:{id:'0'+n},random:()=>{draws++;return n/7}}),s=g.field,{exit,touchdown}=s.insertion
@@ -207,10 +210,18 @@ for(const team of [0,1]){
   const lift=f.deckPad
   const ride=height=>{
     assert(f.lift.available(a)&&f.lift.prompt(a).action)
+    m.fx.sounds.length=0
     step(m,dt,{use:true})
+    assert.equal(indicator(m.flags,lift),height===9?'down':'up')
     assert(f.ambience(a,m).some(s=>s.kind==='hydraulic'&&s.y===26&&s.gain>0))
     for(let i=1;i<210;i++)step(m,dt,{})
     assert.equal(lift.top,height)
+    assert.equal(indicator(m.flags,lift),height===9?'lower':'upper')
+    const cues=m.fx.sounds.filter(e=>e.kind==='liftDown'||e.kind==='liftUp')
+    assert.equal(cues.length,1)
+    assert.equal(cues[0].kind,height===9?'liftDown':'liftUp')
+    assert.equal(cues[0].z,height+1.1)
+    assert.equal(cues[0].time,lift.arrivedAt)
   }
   Object.assign(a,{team,hp:100,dead:0,x:X+11,y:-21,z:0,vz:0})
   m.rush.index=1
@@ -235,6 +246,64 @@ for(const team of [0,1]){
 assert(f.nav.reachable(m.flags[0],m.flags[1])&&f.nav.reachable(m.flags[1],m.flags[2]))
 assert.equal(f.panels.filter(o=>o.kind==='glass').length,21)
 assert(f.clip({x:X+31,y:-33},{x:X+39,y:-33},28,28)<1,'solid number panel')
+{
+  const g=create(),s=g.field,p=s.deckPad,b=g.units[1]
+  assert.equal(indicator(g.flags,p),'off')
+  g.flags[1].owner=0;g.rush.index=2;g.fx=feedback()
+  Object.assign(g.me,{x:p.x,y:p.y,z:7,hp:100,vz:0})
+  Object.assign(b,{x:p.x,y:p.y,z:0,hp:100,vz:0})
+  for(let i=0;i<240;i++){g.t+=dt;s.lift.update(dt,i===0)}
+  assert.equal(indicator(g.flags,p),'blocked')
+  assert(!s.lift.moving&&!g.fx.sounds.length&&p.z>=10.8)
+  const recording=recorder(g)
+  recording.record()
+  b.y=38
+  for(let i=0;i<140;i++){g.t+=dt;s.lift.update(dt,false)}
+  assert.equal(p.top,9)
+  assert.equal(g.fx.sounds.filter(e=>e.kind==='liftDown').length,1)
+  g.me.hp=0
+  recording.record()
+  const replayState=time=>{
+    const snapshot=recording.sample(time).match
+    return indicator(snapshot.flags,shipState(snapshot).deckPad)
+  }
+  assert.equal(replayState(recording.duration()),'lower')
+  assert.equal(replayState(0),'blocked')
+  assert.equal(replayState(recording.duration()),'lower')
+  const high=waveform('liftUp'),low=waveform('liftDown')
+  assert(high.every(Number.isFinite)&&low.every(Number.isFinite))
+  const energy=a=>a.slice(Math.round(a.length*.24),Math.round(a.length*.3)).reduce((n,x)=>n+x*x,0)
+  assert(energy(low)>energy(high)*3)
+}
+{
+  const g=create(),s=g.field,{edge}=s.terrain.rotorDeck
+  const v=s.lifts[0],surfaces=new Set()
+  let spray=0,dry=0,cross=0
+  for(let n=0;n<=90;n++){
+    g.t=n/10;s.insert();surfaces.clear()
+    wash({puff(x,y,z,w,alpha,h){
+      assert(w>0&&h>0&&alpha>0&&alpha<1)
+      if(edge(x,y)<0){assert(z<4);spray++;surfaces.add('sea')}
+      else{assert(z>16&&z<18);dry++;surfaces.add('deck')}
+    },ripple(x,y,z){assert(edge(x,y)<0&&z<.5)}},v,g.t,false,s.terrain.rotorDeck)
+    if(surfaces.size===2)cross++
+  }
+  assert(spray&&dry&&cross)
+}
+{
+  const g=create(),s=g.field,mid=g.flags[1].x
+  g.t=28;g.flags[0].owner=0
+  const window=s.panels.find(o=>o.kind==='glass'&&o.x<mid)
+  s.hit(window,false,window,g.me,g.me)
+  const level=dx=>shipState(g).power(mid+dx,-30)
+  assert(level(-6)<.2&&level(6)===.68)
+  g.t+=1;assert(level(-6)>.3&&level(-6)<.56)
+  g.t+=3;assert.equal(level(-6),.68)
+  g.flags[1].targets[1].destroyed=true
+  assert(level(6)===.22&&level(-6)===.68&&level(0)===.68)
+  g.t=27;assert.equal(level(-6),.68)
+}
+console.log('Landing chimes, lift interlock, rotor spray transition and independent bridge circuits passed')
 const tour=tourClock()
 const exterior=tour(0),ship=exterior.m,field=ship.field
 const state=()=>shipState(ship)

@@ -1,6 +1,6 @@
 import {cabinPoint} from './insertion-flight.js'
 import {deckPrints} from './first-light-outfit.js'
-import {trunkFittings,hatch} from './first-light-trunk.js'
+import {trunkFittings,hatch,indicator} from './first-light-trunk.js'
 import {glazed,roofs} from './first-light-island.js'
 import {drawAssaultLadders} from './assault-ladders.js'
 import {bridgeDisplays} from './first-light-bridge.js'
@@ -341,12 +341,6 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
         vehicle(g,{...v,x:X+x*2+44+end*75,y:v.pad.y+42-end*35,z:48+end*32,hp:100,yaw:2.05},t,false,0,null,false)
       }
     }
-    if(!m.finale&&t<15)for(const v of m.vehicles)if(v.type==='lift'&&v.hp&&Math.abs(v.x-X)>37){
-      for(let i=0;i<6;i++){
-        const a=i*1.047+t,r=10+Math.sin(t*4+i)*2
-        g.puff(v.x+Math.cos(a)*r,v.y+Math.sin(a)*r,1.2,7,.24,3.4,0xb9e1ed)
-      }
-    }
     hatch(g,X,m)
     if(m.flags[1].owner!==0){
       for(const x of [7,11]){
@@ -441,16 +435,22 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
       update(camera,frustum,m){
         const state=m&&shipState(m)
         if(m){
-          signs?.update(m);displays?.update(m)
-          prints?.update({flags:m.flags,field:m.field,power:state.power})
+          signs?.update(m)
+          const info={flags:m.flags,field:m.field,power:state.power,indicator:indicator(m.flags,state.deckPad)}
+          displays?.update(info);prints?.update(info)
         }
-        rooms.visible=camera.position.z<42&&camera.position.y<34
+        // From inside the bridge the forward bulkhead and solid deck
+        // occlude every lower bay. Keep them visible from the lift shaft.
+        const eye=camera.position
+        const bridge=eye.x>X+13&&eye.x<X+35&&eye.y>=26&&eye.y<31&&eye.z>=12&&eye.z<=40
+        rooms.visible=!bridge&&eye.z<42&&eye.y<34
         if(ambient&&m){
           const indoor=camera.position.z<56&&camera.position.y<32&&!(camera.position.x<X+13&&camera.position.y>15.7)
           const {power}=state
           const {x,z}=camera.position
-          const mix=Math.min(1,Math.max(0,(x-X+3)/6))
-          const light=indoor?power(X-6,-z)*(1-mix)+power(X+6,-z)*mix:1
+          const center=z>12&&z<40?X+24:X
+          const mix=Math.min(1,Math.max(0,(x-center+3)/6))
+          const light=indoor?power(center-6,-z)*(1-mix)+power(center+6,-z)*mix:1
           const lower=indoor&&z< -21
           ambient.color.set(lower?0xd4edff:0xfff9f1).lerp(emergency,(1-light)*(lower?.66:1))
           ambient.intensity=lower?1.37+.81*light:.58+1.18*light
@@ -474,5 +474,7 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels)
     if(!solids.has(b.kind)||b.kind==='wall'&&b.d>2)return
     return [b.z,b.top]
   })
-  return {setup,visibility,batches:{window:32},customGround:true,customFlags:true,skyUniforms:{shipSpeed},skyFragment:dawn(X,[{x:0,y:-5,length:322,beam:42},...escorts]),sun:[-440,125,-550],build,draw}
+  // The transports cross the parallel-sided stern before the angled deck.
+  const rotorDeck={height:16,edge:(x,y)=>Math.min(37-Math.abs(x-X),y+166,171-y)}
+  return {setup,visibility,rotorDeck,batches:{window:32},customGround:true,customFlags:true,skyUniforms:{shipSpeed},skyFragment:dawn(X,[{x:0,y:-5,length:322,beam:42},...escorts]),sun:[-440,125,-550],build,draw}
 }

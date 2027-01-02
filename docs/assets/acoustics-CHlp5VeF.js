@@ -1,0 +1,1 @@
+import{ut as e}from"./game-SaSID0og.js";function t(e,{floor:t,thinCover:r=()=>!1}){return n.bind(null,e,t,r)}function n(t,n,r,i,a,o){let s=n(a.x,a.y),c=n(i.x,i.y),l=o?s+.45:a.z,u={},d=t.clip(i,a,i.z,l,0,u)<.999,f=d&&r(u),p=e((Math.abs(s-c)-1.5)/4.5,0,2);return{gain:(d?f?.66:o?.22:.34:1)/(1+p*.57),cutoff:(d?f?3200:o?850:1250:12e3)/(1+p*1.9)}}export{t};

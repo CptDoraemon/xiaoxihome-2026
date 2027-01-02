@@ -183,7 +183,39 @@ export function battlefield(p,m,view,reduced=false){
   }
 }
 
-export function wash(p,v,t,reduced=false){
+// A raised deck can cut across the rotor disk. Query each sample's
+// signed distance to the edge, so airborne mist never turns into dust
+// halfway up the hull. The map supplies the edge and the deck height.
+function deckWash(p,v,t,deck,reduced){
+  const z=ground(v.x,v.y)+v.z
+  if(z>Math.max(deck.height+28,52))return
+  const rpm=rotorDrive(v,t).speed
+  if(rpm<.1)return
+  const s=Math.sin(v.yaw),c=Math.cos(v.yaw)
+  const vx=s*v.speed+c*v.strafe,vy=c*v.speed-s*v.strafe
+  const flow=rpm*rpm*(reduced?.55:1)
+  const spray=flow*clamp(1-z/52,0,1),blast=flow*clamp(1-(z-deck.height)/28,0,1)
+  const clock=reduced?0:t,phase=v.id*.618
+  const cx=v.x-.36*vx,cy=v.y-.36*vy
+  const open=clamp(-deck.edge(cx,cy)/12,0,1)
+  if(open>0&&spray>.02)for(let j=0;j<2;j++){
+    const u=(clock*.74+j*.5+phase)%1,r=9+u*19
+    p.ripple(cx,cy,.16,r,r,4+spray*open*(1-u)*.68,mist)
+  }
+  for(let j=0;j<(reduced?14:27);j++){
+    const a=phase+j*2.4+clock*.34,u=(clock*.91+j*.389+phase)%1
+    const r=4.6+u*10.6,lag=.12+u*.38
+    const x=v.x-vx*lag+Math.cos(a)*r,y=v.y-vy*lag+Math.sin(a)*r
+    const edge=deck.edge(x,y),sea=edge<0
+    const strength=(sea?spray:blast)*clamp(Math.abs(edge)/2.4,0,1)*Math.sin(Math.PI*u)
+    if(strength<.01)continue
+    const w=sea?4.4+4*u:2.5+2.8*u
+    p.puff(x,y,sea?.44+u*2.6:deck.height+.18+u*1.12,
+      w,strength*(sea?.81:.4),w*(sea?.61:.47),sea?mist:dust)
+  }
+}
+
+export function wash(p,v,t,reduced=false,rotorDeck){
   const carrier=v.type==='ifv'&&v.armorScars&&!reduced
   const speed=Math.abs(v.speed),track=v.type==='tank'||carrier
   if((track||v.type==='jeep')&&speed>1.8){
@@ -199,7 +231,9 @@ export function wash(p,v,t,reduced=false){
       }
     }
   }
-  if(!['gunship','lift'].includes(v.type)||v.z>27)return
+  if(!['gunship','lift'].includes(v.type))return
+  if(rotorDeck)return deckWash(p,v,t,rotorDeck,reduced)
+  if(v.z>27)return
   const rpm=rotorDrive(v,t).speed
   if(rpm<.1)return
   const k=(1-v.z/27)*rpm*rpm,sea=water(v.x,v.y)
