@@ -1,4 +1,4 @@
-import {islandPlating,descentEnd} from './first-light-island.js'
+import {islandPlating} from './first-light-island.js'
 
 // Ship coordinates: X across, Y toward the bow, Z above the sea. Each station
 // describes port edge, starboard edge, hangar half-beam and waterline half-beam.
@@ -49,13 +49,14 @@ export function shell(T){
         if((k+2*i)%5!==0)face(offset(k,.34),offset(k+1,.32),offset(k+1,1.13),offset(k,.86),0x9ed7ce)
       }
     }
-    // Split the flight deck around the inclined passage below the bridge.
-    const cuts=[a[0],...[-12,descentEnd].filter(y=>a[0]<y&&y<b[0]),b[0]]
+    // True openings for the side companionway and the aircraft elevator.
+    const cuts=[a[0],...[-16,-11,22,30].filter(y=>a[0]<y&&y<b[0]),b[0]]
     for(let k=1;k<cuts.length;k++){
       const lo=cuts[k-1],hi=cuts[k]
       const edge=(y,j)=>[a[j]+(b[j]-a[j])*(y-a[0])/(b[0]-a[0]),y,16]
-      const lip=(y,s)=>[24+s*11,y,16]
-      if(lo>=-12&&hi<=descentEnd){
+      const lift=lo>=22&&hi<=30
+      const lip=(y,s)=>[lift?17+s*4:7+s*2,y,16]
+      if(lift||lo>=-16&&hi<=-11){
         face(edge(lo,1),lip(lo,-1),lip(hi,-1),edge(hi,1),0x485360)
         face(lip(lo,1),edge(lo,2),edge(hi,2),lip(hi,1),0x485360)
       }else face(edge(lo,1),edge(lo,2),edge(hi,2),edge(hi,1),0x485360)

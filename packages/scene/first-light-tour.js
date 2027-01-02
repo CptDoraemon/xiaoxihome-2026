@@ -87,6 +87,7 @@ export function previewSector(m,count){
     for(const q of p.targets)Object.assign(q,{destroyed:i<count,owner:p.owner,
       armedAt:null,detonate:null,operator:null,elapsed:0})
   })
+  m.field.syncHatches(m.flags)
 }
 
 export function tourClock(){

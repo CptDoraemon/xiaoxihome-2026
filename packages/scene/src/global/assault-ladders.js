@@ -38,38 +38,35 @@ export function assaultLadders(m,routes,stage){
   }
   // No teleport on stage change. Complete an in-flight vault, and keep
   // installed ladders available to stragglers walking up from the deck.
-  function ascend(a,r,input){
+  function ascend(a,r,input,dt){
     const c=a.climbing,stop=.76
-    let u=(m.t-c.start)/climbTime
-    if(c.returnAt!=null)u=stop-(m.t-c.returnAt)/climbTime
-    else if(u>=stop){
-      // A ladder alone never breaks glass. Stop below the sill until
-      // the climber strikes it, or someone else clears it from the deck.
-      if(!r.pane.gone){
-        c.wait??=m.t
-        u=stop
-        if(a.human&&input?.f<0)c.returnAt=m.t
-        else if(a.human?input?.fire:m.t-c.wait>=.42){
-          m.fx?.tool?.({x:a.x,y:a.y,z:r.pane.z+1},m.t,'swipe',a.human)
-          field.hit(r.pane,false,r.pane,a,a)
-        }
+    const dir=a.human?clamp(input?.f||0,-1,1):1
+    // Input is ladder-relative, independent of where the player looks.
+    // Only the short vault over the open sill is committed.
+    let u=clamp(c.u+(c.u>.81?1:dir)*dt/climbTime,0,1)
+    if(u>=stop&&!r.pane.gone){
+      c.wait??=m.t
+      u=stop
+      if(a.human?input?.fire&&Math.cos(a.yaw-r.yaw)>.45:m.t-c.wait>=.42){
+        m.fx?.tool?.({x:a.x,y:a.y,z:r.pane.z+1},m.t,'swipe',a.human)
+        field.hit(r.pane,false,r.pane,a,a)
+        c.wait=null
       }
-      if(r.pane.gone&&c.wait!=null){
-        c.start=m.t-stop*climbTime
-        c.wait=null;u=stop
-      }
-    }
+    }else c.wait=null
+    c.u=u
     const rise=clamp(u/.81,0,1),vault=smooth((u-.81)/.19)
     const x=r.x+(r.pane.x-r.x)*.68*rise-.3*Math.sin(r.yaw)
     const y=r.y+(r.pane.y-r.y)*.68*rise-.3*Math.cos(r.yaw)
-    a.x=x+(r.exit.x-x)*vault;a.y=y+(r.exit.y-y)*vault
+    const attach=smooth(u/.095)
+    a.x=c.x+(x-c.x)*attach+(r.exit.x-x)*vault
+    a.y=c.y+(y-c.y)*attach+(r.exit.y-y)*vault
     const lip=r.exit.z+1.07
     const z=r.z+(lip-r.z)*rise-(lip-r.exit.z)*smooth((vault-.76)/.24)
     a.z=z-field.floor(a.x,a.y);a.vz=0
     c.phase=(z-r.z)*Math.PI/.38
-    a.yaw=r.yaw;a.pitch=.2*(1-vault)
+    if(!a.human){a.yaw=r.yaw;a.pitch=.2*(1-vault)}
     a.low=a.prone=a.burst=false
-    if(u>=1||c.returnAt!=null&&u<=0){
+    if(u>=1||dir<0&&u<=0){
       a.climbing=null;r.rider=null;jobs.delete(a)
       a.input={};a.think=0;a.stuckAt=null
     }
@@ -82,7 +79,7 @@ export function assaultLadders(m,routes,stage){
       const a=r.crew
       if(a)a.erecting=false
       if(r.rider){
-        if(r.rider.hp)ascend(r.rider,r,input)
+        if(r.rider.hp)ascend(r.rider,r,input,dt)
         else{r.rider.climbing=null;r.rider=null}
       }
       if(r.built<1&&a&&assignment(a)===r&&dist(a,r)<1.25&&!a.z){
@@ -95,7 +92,12 @@ export function assaultLadders(m,routes,stage){
         }
       }
       if(!m.me.team&&m.me.hp&&!m.me.v&&!m.me.climbing&&dist(m.me,r)<1.8&&Math.abs(field.floor(m.me.x,m.me.y)+m.me.z-r.z)<.6)near=r
-      if(!r.rider&&near===r&&input?.use&&r.built===1&&!staging)start(m.me,r)
+      if(!r.rider&&near===r&&r.built===1&&!staging&&m.me.human&&input?.f>.1&&!m.me.z){
+        const a=m.me,dx=a.x-r.x,dy=a.y-r.y
+        const depth=dx*Math.sin(r.yaw)+dy*Math.cos(r.yaw)
+        if(Math.abs(dx*Math.cos(r.yaw)-dy*Math.sin(r.yaw))<.73&&depth>-.69&&depth<.4&&
+          Math.cos(a.yaw-r.yaw)>.62)start(a,r)
+      }
     }
     if(m.rush.index!==stage)return
     for(const [a,r] of jobs){
@@ -109,20 +111,20 @@ export function assaultLadders(m,routes,stage){
   }
   function start(a,r){
     r.rider=a;a.erecting=false;a.vault=null
-    a.climbing={start:m.t};a.input={}
-    ascend(a,r)
+    a.climbing={u:0,x:a.x,y:a.y,yaw:r.yaw,phase:0};a.input={}
+    ascend(a,r,null,0)
   }
   function hint(c,w,h){
     if(!near&&!m.me.climbing)return
     const climb=m.me.climbing
-    const text=climb?.returnAt!=null?'DESCENDING':climb?.wait!=null?'FIRE · BREAK GLASS   /   S · BACK':
-      climb?'CLIMBING':near.built<1?'ENGINEER   '+Math.floor(100*near.built)+'%':
-      near.rider?'LADDER IN USE':m.t<m.rush.until?'WAIT FOR ADVANCE':(field.useKey??'E')+'   /   CLIMB TO BRIDGE'
+    const text=climb?.wait!=null?'FACE GLASS + FIRE   /   BACK ↓':
+      climb?'FORWARD ↑    /    BACK ↓':near.built<1?'ENGINEER   '+Math.floor(100*near.built)+'%':
+      near.rider?'LADDER IN USE':m.t<m.rush.until?'WAIT FOR ADVANCE':'MOVE FORWARD TO CLIMB'
     c.save();c.fillStyle='#071928ea';c.fillRect(w/2-120,h*.65,240,30)
     c.font='bold 13px sans-serif';c.fillStyle='#ffd16b';c.textAlign='center'
     c.fillText(text,w/2,h*.65+20);c.restore()
   }
-  return {update,hint,available:a=>a===m.me&&!!near}
+  return {update,hint}
 }
 
 export function drawAssaultLadders(g,routes){

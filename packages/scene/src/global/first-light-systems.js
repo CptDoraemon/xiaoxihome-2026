@@ -34,9 +34,10 @@ export function shipAcoustics(m,X){
   const field=m.field
   const trace=acousticPath(field,{floor:field.floor,thinCover:c=>['glass','shield','lamp'].includes(c.kind)})
   function enclosure(a){
-    if(a.x<X+13&&a.y>=-62&&a.y< -12)return 0
-    if(a.z>33||a.y>22&&a.z>16)return 0
-    return ramp(a.y,-53,-49)
+    if(a.z>=15.8&&a.x<X+13&&a.y>=-62&&a.y<22)return 0
+    if(a.y>=22&&a.z>=15.8)return 0
+    if(a.z>33)return 0
+    return ramp(a.y,-57,-54)
   }
   field.filterEffects=true
   field.transmission=(a,b,step)=>{
@@ -72,7 +73,8 @@ export function shipAcoustics(m,X){
       at('turbine',(.024+.065*cabin+.32*machinery)*(1-end),350+1300*machinery,1-.72*end),
       at('spray',spray?.21*hangar:0,7900),
       at('klaxon',deck>=0&&deck<6.2?.24:bridge>=0&&bridge<3?.15:0,3500),
-      {x:X+17,y:59,z:11,kind:'hydraulic',radius:37,gain:field.lift.moving?.38:0}
+      {x:X+17,y:26,z:field.deckPad.top,kind:'hydraulic',radius:37,gain:field.lift.deck.moving?.38:0},
+      {x:X+17,y:59,z:11,kind:'hydraulic',radius:37,gain:field.lift.gallery.moving?.38:0}
     ]
     // Each live charge drives its own nearby ship alarm. Replays carry
     // the target clocks, even when there is no live Rush controller.
@@ -104,7 +106,7 @@ export function shipAcoustics(m,X){
     if(p.i<3)m.fx?.tool?.({x:X+(p.i<2?24:0),y:p.max,z:p.floor+2},m.t,'bulkhead',false)
   }
   field.captureNotice=(p,next)=>({
-    source:'SHIP PA',text:['Deck breached. SAM offline.','Bridge offline. Hangar on backup power.',
+    source:'SHIP PA',text:['Deck breached. SAM offline.','Return downstairs. Deck lift online.',
       'Fire suppression active.'][p.i]+' '+(m.team?'Fall back to ':'Advance to ')+next.name+'.'
   })
   field.finale={duration:endSeconds,audio:true,camera:u=>{

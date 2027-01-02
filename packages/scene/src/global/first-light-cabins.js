@@ -1,5 +1,4 @@
 import {pilothouse} from './first-light-bridge.js'
-import {roofs} from './first-light-island.js'
 
 const dark=0x192732,steel=0x5e7384,pale=0xb7c7cc,amber=0xffb82d,red=0xb53d2c,cyan=0x57d7ca
 const half=Math.PI/2
@@ -9,24 +8,6 @@ export function fittings(g,X,below){
   const box=(x,...v)=>g.box(X+x,...v)
   const tube=(x,...v)=>g.tube(X+x,...v)
   if(!below){
-    // Overhead work lamps and handrails in each internal stairwell.
-    for(const x of [17,24,31]){
-      for(const y of [-50,-47,-43,-40.5,-11,-8,-5,-2,1]){
-        const z=y< -12?Math.min(26,66+y):14-y
-        const drop=roofs.find(([lo,hi])=>y>=lo&&y<hi)[2]-z-3.55
-        for(const s of [-1,1])box(x+s*1.24,y,z+3.55+drop/2,.09,.09,drop,steel)
-        box(x,y,z+3.55,3.3,.52,.18,dark)
-        box(x,y,z+3.43,2.9,.31,.06,0xffedbf)
-      }
-      for(const s of [-1,1]){
-        box(x+s*2.94,-45,22.1,.091,14.17,.091,amber,0,Math.PI/4)
-        box(x+s*2.94,-3.5,18.6,.091,24.07,.091,amber,0,-Math.PI/4)
-        for(let i=0;i<=16;i+=2){
-          if(i<=10)box(x+s*2.94,-50+i,16.5+i,.075,.075,1.24,steel)
-          box(x+s*2.94,-12+i,26.5-i,.075,.075,1.24,steel)
-        }
-      }
-    }
     pilothouse(g,X)
     return
   }
@@ -36,7 +17,59 @@ export function fittings(g,X,below){
     for(const y of [35,63]){
       box(side*5.6,y,14.81,11.3,.95,.74,amber)
       for(let i=0;i<7;i++)box(side*(.6+i*1.57),y-.49,14.82,.27,.07,.77,dark,0,0,-.48)
+      if(side===(y===35?1:-1))box(side*8.2,y-.46,14.34,3.72,.16,1.54,steel)
+      if(side===(y===35?1:-1))for(const dx of [-1.55,1.55])box(side*8.2+dx,y-.59,15.15,.11,.09,.68,pale)
+      box(side*11,y,14.78,1.33,2.68,.63,dark)
+      for(const d of [-1,1])tube(side*10.36,y+d*.86,14.77,.52,.52,.2,steel,0,0,half)
     }
+    // Hose stations sit against the bulkhead, outside the side gallery.
+    for(const y of [42,56,70]){
+      box(side*25.42,y,10.6,.42,1.52,1.78,red)
+      box(side*25.39,y,11.58,.55,1.76,.14,pale)
+      tube(side*25.48,y+1.12,12.33,.18,.18,6.42,red)
+    }
+    for(const z of [12.82,13.29])tube(side*25.33,49.5,z,.25,.25,54.7,z>13?red:steel,0,half)
+    for(const y of [31,45,59,73]){
+      box(side*25.46,y,13.11,.77,.18,1.22,steel)
+      box(side*25.17,y,13.81,.83,3,.27,steel)
+      box(side*24.73,y,13.79,.1,2.72,.15,pale)
+    }
+    // Segregate the tug lane from the parked aircraft and mark the
+    // narrow floor channels beside the machinery skids.
+    for(const [x,y,z,d] of [[12.46,49.5,9,54.8],[8.73,119,3,49]]){
+      box(side*x,y,z+.032,.18,d,.022,amber)
+      box(side*(x+.53),y,z+.033,.46,d,.024,dark)
+      for(let i=0;i<d-1;i+=1.5)box(side*(x+.53),y-d/2+.65+i,z+.052,.46,.084,.025,steel)
+    }
+    for(const y of [29,47,65]){
+      for(const x of [14,22])box(side*x,y,9.035,3,.12,.032,pale)
+      for(let i=0;i<8;i++)box(side*17.98,y+i*.6,9.048,.14,.32,.026,amber)
+    }
+    for(let y=25;y<76;y+=4)box(side*1.84,y,9.035,.115,2.04,.025,pale)
+    for(let y=95;y<148;y+=3)box(side*2.55,y,3.04,.125,1.83,.026,amber)
+    box(side*8.28,148.48,4.48,1.51,.16,1.8,red)
+    // Steam returns, mounting collars and outboard instrument cabinets.
+    for(const z of [4.44,6.57,7.04]){
+      const c=z>7?red:z<5?amber:pale
+      tube(side*10.42,119,z,.27,.27,25.9,c,0,half)
+      for(let y=107;y<132;y+=4)tube(side*10.42,y,z,.39,.39,.18,steel,0,half)
+    }
+    for(const y of [113,122,128]){
+      box(side*10.3,y,5.17,.66,2.41,1.78,steel)
+      box(side*9.95,y,5.17,.029,2.23,1.64,dark)
+      if(y!==122)for(let j=0;j<7;j++)box(side*9.89,y,4.56+j*.19,.12,1.94,.086,steel)
+      for(const s of [-1,1])tube(side*10.17,y+s*.8,3.64,.11,.11,1.26,steel)
+    }
+    for(let y=107;y<132;y+=3){
+      box(side*13,y,3.87,5.95,.32,1.5,steel)
+      for(const z of [5.1,6.08,7.23])box(side*10.04,y,z,.17,.26,.26,pale)
+    }
+    // Overhead cable trays clear the upper gallery's standing envelope.
+    for(const y of [101,111,121,131,141]){
+      box(side*5,y,9.08,10,.48,.45,steel)
+      for(const dx of [2,8])box(side*dx,y,8.76,.35,.51,.53,amber)
+    }
+    for(let i=0;i<3;i++)tube(side*(3.17+i*.53),121,8.7,.31,.31,54,i===1?red:steel,0,half)
     for(let i=0;i<7;i++){
       const y=99+6*i
       box(side*20.7,y,5.8,.55,.48,5.66,steel)
@@ -52,6 +85,14 @@ export function fittings(g,X,below){
     for(const s of [-1,1])tube(x+s*.3,y,13.52,.068,.068,1.67,pale)
     box(x,y,12.62,1,.59,.48,amber)
     tube(x,y,12.14,.22,.22,.57,steel)
+    for(const s of [-1,1]){
+      tube(x+s*.33,y-.32,12.63,.23,.23,.14,dark,0,half)
+      box(x+s*.83,y-.81,14.36,.36,.13,.23,pale)
+    }
+    for(let j=0;j<6;j++){
+      const a=j*.65
+      box(x+.21-.21*Math.cos(a),y,11.84-.21*Math.sin(a),.17,.12,.1,dark,0,0,a-half)
+    }
   }
   for(const [x,y] of [[-13,39],[13,69]]){
     box(x,y,9.26,1.34,1.42,.47,amber)
@@ -129,6 +170,21 @@ export function mechanisms(g,X,m,t,state){
       for(const h of [.12,.67,1.3])g.tube(x,y,z+h,1,1,.087,h===.67?amber:dark)
     }else if(kind==='platform'){
       const h=o.top
+      if(o.deck==='flight'){
+        for(const [y0,z0] of [[23.86,16],[27.85,9]]){
+          const color=m.flags[1].owner!==0?red:h===z0?0x55edbd:amber
+          box(X+12.56,y0-.253,z0+1.28,.19,.037,.14,color)
+          g.glow(X+12.56,y0-.28,z0+1.28,.22,.1,.15,color)
+        }
+        box(x,y,h-.13,o.w,o.d,.26,steel)
+        for(const s of [-1,1]){
+          box(x+3.83*s,y,h+.038,.16,7.8,.06,amber)
+          box(x,y+3.83*s,h+.038,7.8,.16,.06,amber)
+          for(const k of [-1,1])if(h>9.1)g.tube(x+3*s,y+3*k,(9+h)/2,.42,.42,h-9,steel)
+        }
+        for(let j=-3;j<=3;j++)box(x+j,y,h+.02,.05,7.6,.03,dark)
+        continue
+      }
       box(x,y,h-.13,o.w,o.d,.26,steel)
       for(const s of [-1,1]){
         box(x+s*4.05,y,h+.013,.2,6,.04,amber)

@@ -57,17 +57,20 @@ assert.equal(jets,3*24)
 // the labels against the doors from both sides in the browser.
 {
   const previous=globalThis.document,labels=new Set()
-  const brush=new Proxy({},{get:(_,name)=>name==='fillText'?text=>labels.add(text):()=>{}})
+  const brush=new Proxy({},{get:(_,name)=>name==='fillText'?text=>labels.add(text):
+    name==='createRadialGradient'?()=>({addColorStop(){}}):()=>{}})
   globalThis.document={createElement:()=>({getContext:()=>brush})}
   try{
     const env=terrain.setup(T,scene,null,null,null,{fixed:()=>{}})
     const sheets=scene.children[0].children.filter(o=>o.material?.map?.isCanvasTexture)
-    assert.equal(sheets.length,2)
+    assert.equal(sheets.length,3)
+    for(const name of ['A1','A2','B1','B2','C1','C2','D1','D2','SHAFT  /  RPM','FIRE  MAIN','BAY   03'])
+      assert(labels.has(name),name)
     const sheet=sheets.find(o=>o.material.isMeshLambertMaterial)
     assert(sheet)
     const {geometry,material}=sheet
-    for(const name of ['FLIGHT DECK','BRIDGE','HANGAR','ENGINES','INBOARD','OUTBOARD','SEALED'])
-      assert(labels.has(name),name)
+    for(const name of ['BRIDGE','INBOARD','OUTBOARD','SEALED'])assert(!labels.has(name))
+    assert(labels.has('DECK LIFT')&&labels.has('SAM'))
     assert(geometry.attributes.position.array.every(Number.isFinite))
     const indices=geometry.index,states=[]
     for(const stage of [0,1,2,3,4,0]){
@@ -81,6 +84,23 @@ assert.equal(jets,3*24)
     }
     assert.equal(new Set(states).size,5)
     assert.equal(states[0],states.at(-1))
+    const outfit=sheets.find(o=>o.material.isMeshBasicMaterial&&o.geometry.index.count>300)
+    assert(outfit)
+    const drawState=()=>{
+      env.update({position:{x:view.x,z:-40,y:11}},null,m)
+      return outfit.geometry.index.array.join()
+    }
+    const lamp=m.field.panels.find(o=>o.kind==='lamp'&&o.y===40)
+    const lit=drawState()
+    lamp.gone=true
+    assert.notEqual(drawState(),lit)
+    lamp.gone=false
+    assert.equal(drawState(),lit)
+    const bus=m.flags[3].targets[0]
+    bus.destroyed=true
+    assert.notEqual(drawState(),lit)
+    bus.destroyed=false
+    assert.equal(drawState(),lit)
     let released=0
     for(const o of [geometry,material,material.map])o.addEventListener('dispose',()=>released++)
     env.dispose()
@@ -94,11 +114,13 @@ assert.equal(jets,3*24)
 console.log('One carrier sign atlas, forward sectors, rewind and resource disposal passed')
 for(const t of [0,1,3,5,7,8,9,14.9]){
   m.t=t
+  m.field.insert()
   const camera=m.field.openingCamera(false)
   for(const k of ['x','y','z','yaw','pitch','fov'])assert(Number.isFinite(camera[k]))
   assert(camera.z>16)
 }
-assert.equal(m.field.openingCamera(false).fov,65)
+assert.equal(m.field.openingCamera(false,83).fov,83)
+assert.equal(m.field.openingCamera(true).fov,65)
 // The renderer primes a shot before the first formation view. The live
 // simulation, audio, traces and random stream must not see that shot.
 for(const team of [0,1]){

@@ -37,7 +37,7 @@ export function roundStep(m,dt,input,policy){
     }
     if(a.drop){descend(a,a.input,dt);continue}
     const x=a.x,y=a.y
-    if(!a.v)walk(a,a.input,dt,m.field?.slide?m.field:undefined)
+    if(!a.v&&!a.climbing)walk(a,a.input,dt,m.field?.slide?m.field:undefined)
     m.field?.enter?.(a,dt)
     if(!a.hp)continue
     act(m,a,a.input,dt)

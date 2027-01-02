@@ -232,6 +232,20 @@ function transport(p,v,t,near,paint,trim,stripe){
       tube(1.664*s,k*1.697,.296,.617,.617,.28,black,0,0,half)
       tube(1.799*s,k*1.697,.296,.341,.341,.095,iron,0,0,half)
     }
+    // A fast-rope team needs the full width of the door and a free
+    // rope path. The crew-operated gun station is fitted on other lifts.
+    if(v.ropeAt!=null){
+      box(1.79*s,0,.939,.61,3.25,.122,iron)
+      if(near){
+        box(2.082*s,0,.949,.04,3.21,.087,amber)
+        box(1.543*s,0,2.624,.081,3.36,.072,alloy)
+        for(const y of [-1.46,-.46,.54,1.54]){
+          box(1.63*s,y,1.96,.066,.078,1.34,alloy)
+          box(1.63*s,y,2.15,.075,.09,.47,amber)
+        }
+      }
+      continue
+    }
     if(!near)continue
     box(1.828*s,.243,.866,.418,2.334,.093,iron)
     for(const k of sides)box(1.622*s,k*.818+.354,1.986,.126,.081,1.591,alloy)

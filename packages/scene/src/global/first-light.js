@@ -1,4 +1,5 @@
-import {roofs,glazed,descentEnd} from './first-light-island.js'
+import {trunkLayout,platform} from './first-light-trunk.js'
+import {roofs,glazed} from './first-light-island.js'
 import {bandWidth,registerLandscape} from './landscapes.js'
 import {clamp} from './config.js'
 import {boxField} from './box-field.js'
@@ -6,6 +7,7 @@ import {stairFlight} from './storeys.js'
 import {gridNavigation} from './navigation.js'
 import {rush} from './rush.js'
 import {assaultLadders} from './assault-ladders.js'
+import {transportFlight} from './insertion-flight.js'
 import {airAssault} from './air-assault.js'
 import {terrain,backdrop} from './first-light-art.js'
 import {recoveryLadders,recoveryHint} from './recovery-ladders.js'
@@ -20,15 +22,28 @@ const X=4*bandWidth
 const ramp=(y,start,length)=>clamp((y-start)/length,0,1)
 const water=(x,y)=>Math.abs(x-X)>37&&y<-62
 const apron=(x,y)=>x>=X+4&&x<X+13&&y>=-62&&y< -12
-const floor=(x,y)=>water(x,y)?0:apron(x,y)?16:16+10*ramp(y,-50,10)-17*ramp(y,-12,descentEnd+12)-6*ramp(y,77,16)
+const floor=(x,y)=>{
+  if(water(x,y))return 0
+  if(y>=22)return 9-6*ramp(y,77,16)
+  if(y>=-12||apron(x,y)){
+    if(x>=X+9&&x<X+13)return 16
+    return 16-7*ramp(y,-16,7)
+  }
+  return 16+5*ramp(y,-53,5)+5*ramp(y,-45,5)
+}
 const release=registerLandscape(X,{floor,dry:(x,y)=>!water(x,y),coast:(x,y)=>water(x,y)?100:0})
 if(import.meta.hot)import.meta.hot.dispose(release)
 const point=(x,y)=>({x:X+x,y})
 const landing=[-24,0,24].flatMap((x,i)=>[-134,-155].map((y,j)=>({
   ...point(x,y),id:'0'+(2*i+j+1),name:['Port','Centre','Starboard'][i]
 })))
-const limits=y=>y<-62?37:y<22?11:y<77?26:21
-const axis=y=>y<-62||y>=22?0:24-14*ramp(y,descentEnd,22-descentEnd)
+const lanes=landing.map((p,i)=>({
+  side:p.x<X?-1:1,distance:(i%2?96:80)+Math.abs(p.x-X)*.21,height:10+i%2*2,
+  // The two inside aircraft leave behind the starboard column.
+  release:(p.x===X?.46:0)+i%2*.32
+}))
+const limits=y=>y<-62?37:y< -12?11:y< -8?2:y<22?5:y<77?26:21
+const axis=y=>y<-62||y>=22?0:y< -12?24:y< -8?7:4
 const ladders=[-1,1].flatMap(s=>[-155,-135,-116,-97,-78,-66].map(y=>({
   ...point(37.7*s,y),height:16,exit:point(35.4*s,y)
 })))
@@ -49,31 +64,32 @@ function layout(){
     box('jet',side*18,48,7,13,3.2)
     box('turbine',side*13,119,6,26,5.1)
     box('console',side*6,125,4,2,1.45)
-    for(const mid of [-46,85])for(let i=-7;i<=7;i++){
-      const y=mid+i
-      box('partition',axis(y)+side*(y<0?3.6:7),y,.7,1.01,3.7,floor(X,y)-.6)
+    for(let i=-7;i<=7;i++){
+      const y=85+i
+      box('partition',side*7,y,.7,1.01,3.7,floor(X,y)-.6)
     }
     for(const y of [-37,-16])box('column',24+side*8,y,1,2,5)
     for(const y of [33,47,61,73])box('column',side*25.6,y,.6,3,6)
     for(let i=-62;i<149;i+=2){
       const y=i+1
+      if(y>=-12&&y<22||side<0&&y< -53)continue
       const x=axis(y)+side*limits(y)
       if(glazed(side,y)){
         box('wall',x,y,.5,2.02,11,16)
         Object.assign(box('glass',x,y,.18,2,2.9,27),{breakable:true,raised:true})
-      }else if(y<descentEnd){
+      }else if(y< -40){
         const top=roofs.find(([lo,hi])=>y>=lo&&y<hi)?.[2]??17.1
         const bottom=Math.min(16,floor(X,y)-1.5)
         box('wall',x,y,.5,2.02,top-bottom,bottom)
       }else box('wall',x,y,.5,2.02,9,floor(X,y)-1.5)
     }
-    for(const [y,c,w,r] of [[-62,24,11,37],[22,10,11,26],[77,0,21,26]]){
+    for(const [y,c,w,r] of [[-62,24,11,37],[77,0,21,26]]){
       const edge=y===-62&&side<0?-5:w+side*c
       box('wall',side*(edge+r)/2,y,r-edge,.5,y===-62?1.46:6)
     }
   }
-  box('rail',5,-37,.35,50,1.05,16)
-  box('rail',9,-13,8,.45,1.05,16)
+  box('rail',5,-39,.35,46,1.05,16)
+  box('rail',13,5,.22,34,1.18,16)
   for(const y of [-126,-118,-99,-84,-72]){
     for(const x of [-24,0,24])box('shield',x+(y%4?3:-3),y,9,1,1.85)
   }
@@ -95,20 +111,30 @@ function layout(){
     }
   }
   const view={x:X,y:0,halfWidth:42,halfLength:170,scale:(w,h,z=1)=>Math.min(w/110,(h-38)/340)*z,miniScale:w=>w/106}
-  const ceilings=[[12,36,-42,-10,31,43],[-26,26,22,77,15.47,16],[-21,21,93,149,9.47,10]]
+  const ceilings=[[12,36,-42,-10,31,43],[-26,13,22,30,15.47,16],[21,26,22,30,15.47,16],[-26,26,30,77,15.47,16],[-21,21,93,149,9.47,10]]
   for(const [i,[lo,hi,z]] of roofs.entries()){
+    if(lo>=-12&&z>16)box('bulkhead',24,(lo+hi)/2,22.4,hi-lo,z-16,16)
     ceilings.push([13,35,lo,hi,z,z+.5])
     const prev=i?roofs[i-1][2]:20.8
     if(prev!==z)ceilings.push([13,35,lo-.18,lo+.18,Math.min(prev,z),Math.max(prev,z)])
   }
-  const field=boxField({...view,floor,boxes,levels:true,ceilings,minCeiling:9,area:(x,y)=>apron(X+x,y)||Math.abs(x-axis(y))<limits(y)-.5&&y>=-163&&y<=148})
+  trunkLayout(box,ceilings)
+  const hatchDoors=[21,27].map(x=>Object.assign(box('hatch',x,-56,2.1,.36,2.38,16),{raised:true}))
+  const returnGate=Object.assign(box('hatch',9,-16,8,.28,2.54,16),{raised:true})
+  const deckPad=Object.assign(box('platform',platform.x,platform.y,platform.w,platform.d,.26,8.74),{deck:'flight',raised:true})
+  const field=boxField({...view,floor,boxes,levels:true,ceilings,minCeiling:9,area:(x,y)=>y>=-12&&y<22&&x>9&&x<13||y>=-62&&y< -53&&x>5&&x<34.5||apron(X+x,y)||Math.abs(x-axis(y))<limits(y)-.5&&y>=-163&&y<=148})
+  field.deckPad=deckPad
+  field.syncHatches=flags=>{
+    for(const door of hatchDoors)door.gone=flags[0].owner===0
+    returnGate.gone=flags[1].owner===0
+  }
   field.panels=boxes.filter(b=>b.breakable||b.kind==='platform')
   field.nav=gridNavigation({...view,clear:field.clear,floor,maxRise:1.01,cacheSize:64})
   function site(p,team,name,id){
     const pads=[]
     for(let row=0;row<5;row++)for(let i=-5;i<=5;i++){
       const q={x:p.x+i*1.6,y:p.y+(team?row:-row)*1.5}
-      if(field.clear(q.x,q.y,.65))pads.push(q)
+      if(field.clear(q.x,q.y,.65)&&Math.abs(floor(q.x,q.y)-floor(p.x,p.y))<1)pads.push(q)
     }
     return {...p,id,name,hq:true,team,pads}
   }
@@ -121,8 +147,8 @@ function layout(){
     [[-6,119],[6,120]]
   ]
   const stages=[
-    ['Deck',-92,28,20,-163,-63,-134,-70,'Forward stores'],
-    ['Bridge',-27,18,18,-163,-11,-66,-17,'Radio room'],
+    ['Deck',-92,28,20,-163,-56.7,-134,-70,'Forward stores'],
+    ['Bridge',-27,18,18,-163,-12.7,-66,-19,'Radio room'],
     ['Lower hangar',47,26,18,-163,76,11,67,'Workshop'],
     ['Engine room',119,20,14,-163,148,73,138,'Switch room']
   ].map(([name,y,w,d,min,max,from,to,defense],i)=>{
@@ -134,11 +160,11 @@ function layout(){
     // The hangar opens on the starboard side. Leave enough room to turn
     // across the threshold before handing port squads to their device.
     const mid=[-114,-42,36,89][i]
-    const lanes=[-1,0,1].map(side=>point(axis(mid)+side*(i===1?7:16),mid))
+    const lanes=(i===1?[21,27]:[-16,0,16]).map(x=>point(i===1?x:x+axis(mid),mid))
     // On the hangar push the reinforcement line follows the dogleg
     // below the bridge. Survivors still walk there from the upper level.
     const center=i===1?24:axis(from)
-    const attack=i?lanes.map((q,j)=>site(point(center+(j-1)*(i===3?16:7),from),0,['Port','Centre','Starboard'][j],String(j+1))):
+    const attack=i?[-1,0,1].map((side,j)=>site(point(center+side*[0,7,2.5,16][i],from),0,['Port','Centre','Starboard'][j],String(j+1))):
       landing.map(p=>site(p,0,p.name,p.id))
     const targets=pairs[i].map(([x,y])=>({...point(x,y),z:floor(X+x,y)}))
     const reserves=i>=2?{reinforcements:147,reserveCap:257}:{}
@@ -150,7 +176,8 @@ function layout(){
     if(m.rush.index>=2&&field.lift?.available(m.me)){
       c.save();c.fillStyle='#0a2133ed';c.fillRect(w/2-116,h-88,232,30)
       c.textAlign='center';c.font='bold 13px Arial';c.fillStyle='#ffdc80'
-      c.fillText(field.lift.moving?'LIFT IN MOTION':(field.useKey??'E')+'   /   CYCLE AIRCRAFT LIFT',w/2,h-68);c.restore()
+      const prompt=field.lift.prompt(m.me)
+      c.fillText(prompt.action?(field.useKey??'E')+'   /   '+prompt.text:prompt.text,w/2,h-68);c.restore()
     }
   },markers:{distance:145,height:3,unit:45,medic:22},
     levelArrow:(a,b)=>floor(b.x,b.y)-floor(a.x,a.y)>3?'↑':floor(a.x,a.y)-floor(b.x,b.y)>3?'↓':'',
@@ -158,9 +185,20 @@ function layout(){
       if(a.v)return
       a.y=clamp(a.y,p.min,p.max)
       if(a.climbing)return
+      if(a.y>=22&&a.y<30&&a.x>=X+9&&a.x<=X+13&&a.z>6.5&&deckPad.top<15.7)
+        a.x=Math.min(a.x,X+12.52)
+      if(a.y>=-62&&a.y< -53&&a.x>=X+4){
+        a.x=clamp(a.x,X+5.6,X+34.4)
+        return
+      }
+      if(a.y>=-16.7&&a.y<22&&a.x<X+13&&p.i<2)a.y=-16.7
+      if(a.y>=-12&&a.y<22&&a.x>=X+9){
+        a.x=clamp(a.x,X+9.55,X+12.44)
+        return
+      }
       if(apron(a.x,a.y)){
         a.x=clamp(a.x,X+5.6,X+12.3)
-        a.y=Math.min(a.y,-13.75)
+        if(a.y>=-16)a.x=a.x<X+9?Math.min(a.x,X+8.44):Math.max(a.x,X+9.56)
         return
       }
       // A jump over the low flight-deck barrier must not snap into the island.
@@ -179,7 +217,7 @@ function layout(){
     }})
   // Build the shared reverse floods during load, before the first combat frame.
   for(const p of stages)for(const q of [...p.posts,...p.via,...p.targets])field.nav.reachable(p,q)
-  field.terrain=terrain(X,boxes,floor,limits,ladders,axis,landing)
+  field.terrain=terrain(X,boxes,floor,limits,ladders,axis,landing,stages,field.panels)
   return {field,stages}
 }
 // Bank in from the starboard quarter. Match the normal rope camera before touchdown.
@@ -204,7 +242,7 @@ export function create(options={}){
     const {index,arm,disarm,fuse}=m.rush,key=field.useKey??'E'
     const pair=m.flags[index].targets.filter(q=>!q.destroyed).map(q=>q.id).join(' / ')
     if(team)return pair+' · Hold '+key+' for '+disarm+'s to disarm. '+(index?'Keep one device intact.':'SAM stations are optional.')
-    const lead=!m.t?'Pick a helicopter. ':index===1?'Stairs or assault ladders. ':''
+    const lead=!m.t?'Pick a helicopter. ':index===1?'Stairs or assault ladders. ':index===2?'Back down to the deck. Stairs or lift. ':''
     return lead+pair+' · Hold '+key+' for '+arm+'s to arm. Guard each charge for '+fuse+'s.'
   }
   field.recover=recoveryLadders(m,ladders)
@@ -214,16 +252,24 @@ export function create(options={}){
   if(pick>0)[seats[0],seats[pick]]=[seats[pick],seats[0]]
   for(const a of m.units)if(!a.team)a.transport=seats[a.i]
   Object.assign(field,airAssault(m,{landing,approachCamera,
-    formation(v,i,approach,leave){
-      const wing=Math.floor(i/2)-1
-      v.x=v.pad.x+wing*(approach*21+leave*52)
-      v.y-=approach*(18+Math.abs(wing)*28)
-      v.z+=16-floor(v.x,v.y)
-      v.roll=wing*.12*Math.sin(approach*Math.PI)
-    },enabled:()=>!m.rush.secured,
+    flight:transportFlight(lanes,(options.random??Math.random)()),departureTime:11,
+    enabled:()=>!m.rush.secured,
     guns:[{...point(-31,-113),label:'L'},{...point(31,-113),label:'R'}],escorts:[point(-45,-120),point(45,-120)],escortHeight:54,follow:true,
     orbit:{x:X,y:-16,rx:105,ry:214,period:46,reserve:22,phases:[-1.32,.13]}}))
-  field.lift=platformLift(m,field.panels.find(o=>o.kind==='platform'),{rise:3.98})
+  const gallery=platformLift(m,field.panels.find(o=>o.kind==='platform'),{rise:3.98})
+  const pad=field.deckPad
+  const deckLift=platformLift(m,pad,{rise:7,speed:2.2,parkedHigh:true,call(a,z){
+    if(Math.abs(a.y-pad.y)>3.85||a.x<pad.l-2.4||a.x>=pad.l)return
+    if(Math.abs(z-16)<.24)return true
+    if(Math.abs(z-9)<.24)return false
+  }})
+  field.lift={
+    prompt:a=>(deckLift.available(a)?deckLift:gallery).prompt(a),
+    deck:deckLift,gallery,
+    available:a=>m.rush.index>=2&&(deckLift.available(a)||gallery.available(a)),
+    update(dt,use){deckLift.update(dt,use);gallery.update(dt,use)},
+    get moving(){return deckLift.moving||gallery.moving}
+  }
   const routes=[-35,-27,-21].map(y=>({
     x:X+10.3,y,z:16,exit:{x:X+14.55,y,z:26},
     pane:field.panels.find(o=>o.kind==='glass'&&o.x===X+13&&o.y===y)
@@ -244,6 +290,8 @@ export function create(options={}){
   }})
   Object.assign(field,damage)
   shipAcoustics(m,X)
+  const captured=field.captured
+  field.captured=p=>{field.syncHatches(m.flags);captured(p)}
   field.insert()
   return m
 }

@@ -40,13 +40,13 @@ export function markings(g,X){
     for(let i=0;i<4;i++)line(x-4,y-i,x+4,y-i,.38,amber,.09)
     g.box(X+x,y-6,16.1,11,4,.16,steel,Math.atan2(u-x,v-y))
   }
-  for(let y=-150;y<143;y+=6)for(let x=-24;x<26;x+=6)if(y>=22||y<-12||x<0)
+  for(let y=-150;y<143;y+=6)for(let x=-24;x<26;x+=6)if((y>=22||y<-12||x<0)&&!(x===18&&y>=22&&y<=30)&&!(x===6&&y>=-16&&y< -11))
     g.tube(X+x,y,16.035,.29,.29,.08,0x202d3a)
   for(const s of [-1,1])for(let y=-159;y<-65;y+=5){
     line(35*s,y,35*s,y+2.3,.28,white)
     g.box(X+s*36.8,y,16.29,.4,1.64,.57,amber)
   }
-  for(let y=24;y<84;y+=5)line(14,y,14,y+3.5,.21,amber)
+  for(let y=34;y<84;y+=5)line(14,y,14,y+3.5,.21,amber)
   numeral((x,y,w,d)=>g.box(X+x,151+y,16.13,w,d,.04,white),2.75)
 }
 
@@ -108,10 +108,7 @@ export function island(g,X){
     rail(7*s,-25.88,9.56,8.72)
     rail(11.27*s,-23,9.56,5.7,half)
     for(let j=0;j<6;j++)box(s*6,-26.27,6.34+j*.31,6.37,.25,.17,trim)
-    if(s<0)for(const x of [13.9,20.4,27.6,34.1]){
-      box(x-24,-26,2.44,1.4,.57,4.88,gray)
-      box(x-24,-26.32,2.25,.16,.12,3.6,amber)
-    }
+
     box(s*11.39,-22.7,2.43,.25,2.32,4.86,shade)
     box(s*11.55,-22.7,2.21,.13,1.96,4.26,gray)
     box(s*11.66,-22.7,3.34,.08,1.24,1.07,ink)
@@ -227,7 +224,7 @@ export function airPark(g,X){
       tube(s,y,.34,.69,.69,.28,ink,0,0,half)
     }
   }
-  for(let i=0;i<5;i++)jet(31-i*.72,10+i*12.5,-1.26,amber)
+  for(let i=0;i<5;i++)jet(33-i*.72,10+i*12.5,-1.26,amber)
   for(let i=0;i<3;i++)jet(21,78+i*14,-1.54,0x27659e)
   for(let i=0;i<4;i++)jet(-41-i*2.7,6+i*14,1.86,0xb4412b)
   for(let i=0;i<3;i++)jet(-31-i*2.7,-51+i*14,1.47,amber)

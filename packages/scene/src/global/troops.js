@@ -156,10 +156,10 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit,level){
     if(spec)p.joint(.24,sy-.24,sz-.04,.4,-1.16,0,()=>fieldWeapon(p,spec,level,null,0,a,1))
     return
   }
-  if(a.rappel){
+  if(a.rappel||a.cabinSide){
     // The rope is just inboard of the shoulder. Stagger both grips
     // vertically and sling the weapon against the vest during descent.
-    const side=Math.sign(a.rappel)
+    const side=Math.sign(a.rappel||a.cabinSide)
     for(const k of sides){
       const z=sz+(k===side?.31:.06),x=-side*.24
       const ex=k*.31,ey=sy+.2
@@ -216,7 +216,7 @@ export function infantry(parts){
   return (a,t,near,reduced,foot,level=near?1:0)=>{
     let q=poses.get(a)
     const down=!!(a.down||a.dead),still=down||reduced
-    const input=a.input||{},f=still?0:input.f||0,r=still?0:input.r||0
+    const input=a.input||{},f=still?0:a.rollout||input.f||0,r=still?0:input.r||0
     const scale=1/Math.max(1,Math.hypot(f,r))
     const prone=Number(!!(a.prone||a.swim||down)),low=Math.max(Number(!!a.low&&!prone),.68*(a.brace||0))
     const sprint=Number(!!(input.run&&(f||r)&&!low&&!prone))
@@ -238,15 +238,16 @@ export function infantry(parts){
       q.low=blend(1,low,lift);q.prone=prone*lift;q.fall=0
       q.f*=lift;q.r*=lift;q.sprint*=lift
     }
-    q.time=t;q.floor=ground(a.x,a.y);q.c=Math.cos(a.yaw);q.s=Math.sin(a.yaw)
-    q.contact=foot-q.floor-a.z
+    const body=a.climbing||a.cabinYaw?{x:a.x,y:a.y,yaw:a.climbing?.yaw??a.yaw+a.cabinYaw}:a
+    q.time=t;q.floor=ground(a.x,a.y);q.c=Math.cos(body.yaw);q.s=Math.sin(body.yaw)
+    q.contact=a.cabinSide?0:foot-q.floor-a.z
     const flat=q.prone,fall=q.fall,move=Math.min(1,Math.hypot(q.f,q.r))
     const hit=!reduced&&a.hit>t?Math.sin(Math.PI*sat((a.hit-t)/.4))**3:0
     const lean=-.123-.119*q.sprint-.192*q.low-1.166*flat+.217*hit
     const hipY=-.086*q.low-.49*flat-.09*hit
     const hipZ=blend(.861-.395*q.low+.051*move*Math.cos(q.phase*2),a.swim?.074:.227,flat)
     const sy=hipY-.466*Math.sin(lean),sz=hipZ+.466*Math.cos(lean)
-    parts.pose(a,0,0,0,altitude(a))
+    parts.pose(body,a.cabinPitch||0,a.cabinRoll||0,0,altitude(a))
     legs(parts,a,q,near,hipY,hipZ,flat,fall)
     parts.joint(0,hipY,hipZ,0,lean,.38*fall,()=>jacket(parts,a,near,0,0,0))
     const headZ=sz+.223-.115*flat-.167*fall

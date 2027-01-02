@@ -8,6 +8,7 @@ body{margin:0;background:#132331;color:#fff;font:13px system-ui}
 canvas{display:block}#ui{position:fixed;inset:0}
 nav{flex-wrap:wrap;justify-content:center;width:min(95vw,940px);position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
 a,button{white-space:nowrap;font:inherit;padding:7px 12px;border:0;border-radius:5px;background:#142330eb;color:white;cursor:pointer;text-decoration:none}
+nav[data-film]{opacity:0;transition:opacity .35s}nav[data-film]:hover,nav[data-film]:focus-visible{opacity:1}
 a:hover,button:hover{background:#fac959;color:#142330}
 </style>
 <div id="ui"></div>
@@ -29,6 +30,7 @@ if(location.search==='?play'){
   renderer.setAnimationLoop(now=>{game.tick((now-time)/1000);time=now})
 }else{
   const {create,step}=await import('./src/global/first-light.js')
+  const {upRoute,downRoute}=await import('./src/global/first-light-trunk.js')
   const {world}=await import('./src/global/world.js')
   const m=create(),arena=world(api,m.field.terrain)
   for(let i=0;i<390;i++)step(m,1/60)
@@ -40,7 +42,7 @@ if(location.search==='?play'){
   document.querySelector('#ui').append(hud)
   hud.hidden=true
   hud.style.display='none'
-  nav.addEventListener('click',()=>{hud.style.display='none'},true)
+  nav.addEventListener('click',()=>{hud.style.display='none';delete nav.dataset.film},true)
   const {blast,effects}=await import('./src/global/combat.js')
   const {feedback}=await import('./src/global/feedback.js')
   const {soundscape}=await import('./src/global/soundscape.js')
@@ -48,17 +50,17 @@ if(location.search==='?play'){
   nav.addEventListener('click',()=>mix?.silence(),true)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)mix?.silence()})
   const audition=soundTour(nav,(game,view)=>{preview=game;cam=view;draw()},()=>cancelAnimationFrame(animation))
-  for(const name of ['Rush','Approach','Rappel','Overwatch','Flank','Battery','Rope','Ride','Victory','Withdrawal']){
+  for(const name of ['Rush','Approach','Formation','Rappel','Overwatch','Flank','Battery','Rope','Ride','DeckLift','Victory','Withdrawal']){
     const b=document.createElement('button')
     b.textContent=name
     nav.append(b)
     b.onclick=event=>{
       cancelAnimationFrame(animation)
       history.replaceState(null,'','#'+name)
-      const game=create()
+      const game=create({base:{id:name==='Rappel'?'06':'01'}})
       preview=game
-      const follow=name==='Rappel',overwatch=name==='Overwatch'
-      const rope=name==='Rope',ride=name==='Ride',ending=name==='Victory'||name==='Withdrawal'
+      const formation=name==='Formation',overwatch=name==='Overwatch',deckRide=name==='DeckLift'
+      const rope=name==='Rope',ride=deckRide||name==='Ride',ending=name==='Victory'||name==='Withdrawal'
       const audible=event.isTrusted&&!ending&&!ride
       if(!ending&&!ride){
         game.fx=feedback();game.traces=[]
@@ -94,7 +96,8 @@ if(location.search==='?play'){
         hud.hidden=false;hud.style.display='block'
         hud.width=innerWidth;hud.height=100
       }
-      const duration=drill?40:flank?12:battery?13:ride?3.6:ending?game.field.finale.duration:overwatch?28:follow?6.45:15
+      const duration=drill?40:flank?12:battery?13:deckRide?9:formation?22:ride?3.6:ending?game.field.finale.duration:overwatch?28:15
+      if(formation||name==='Rappel'||name==='Approach'||ride)nav.dataset.film=''
       if(rope)game.field.openingKey('KeyC')
       if(ending||ride){
         game.t=30
@@ -104,8 +107,8 @@ if(location.search==='?play'){
         const count=ride?2:game.winner===0?4:1
         previewSector(game,count)
         if(ride){
-          const lift=game.field.panels.find(b=>b.kind==='platform')
-          Object.assign(game.me,{x:lift.x,y:lift.y,z:.02,vz:0,dead:0})
+          const lift=deckRide?game.field.deckPad:game.field.panels.find(b=>b.kind==='platform')
+          Object.assign(game.me,{x:lift.x,y:lift.y,z:lift.top-9,vz:0,dead:0})
         }
       }
       let n=0
@@ -138,14 +141,20 @@ if(location.search==='?play'){
           cam=game.field.finale.camera(game.finale)
         }else if(ride){
           while(n<Math.floor(t*60)){
-            game.field.lift.update(1/60,n===22)
+            game.field.lift.update(1/60,deckRide?n===42||n===302:n===22)
             n++
           }
-          cam={x:game.field.view.x+10,y:52,z:12.5,yaw:.81,pitch:-.23+t*.084,roll:0,fov:65}
+          const h=game.field.deckPad.top
+          cam=deckRide?{x:game.field.view.x+16,y:23,z:h+1.64,yaw:-.83+.8*(16-h)/7,pitch:-.22,roll:0,fov:74}
+            :{x:game.field.view.x+10,y:52,z:12.5,yaw:.81,pitch:-.23+t*.084,roll:0,fov:65}
         }else{
-          while(n<Math.min(overwatch?1680:899,Math.floor(t*60))){step(game,1/60);n++}
+          while(n<Math.min(overwatch||formation?duration*60:899,Math.floor(t*60))){step(game,1/60);n++}
           cam=game.field.openingCamera(false)
-          if(overwatch){
+          if(formation){
+            const rear=game.field.lifts[3],front=game.field.lifts[2]
+            cam={x:game.field.view.x-48,y:Math.min(-191,rear.y-46),z:59+Math.max(0,front.z-12)*.5,
+              yaw:.68,pitch:-.39,roll:0,fov:58}
+          }else if(overwatch){
             const angle=t*.082-.7
             cam={x:game.field.view.x+245*Math.sin(angle),y:-60-310*Math.cos(angle),z:141,
               yaw:-angle,pitch:-.36,roll:0,fov:56}
@@ -155,7 +164,7 @@ if(location.search==='?play'){
         else if(game.fx)game.fx.sounds.length=0
         draw()
         if(t<duration)animation=requestAnimationFrame(frame)
-        else if(audible)mix.silence()
+        else{delete nav.dataset.film;if(audible)mix.silence()}
       }
       frame(start)
     }
@@ -169,17 +178,19 @@ if(location.search==='?play'){
     cancelAnimationFrame(animation)
     preview=m
     history.replaceState(null,'','#Route')
-    const path=[[7,-92],[13,-74],[24,-68],[24,-37],[24,-29],[27,-29],[27,-17],[24,-12],[24,5],[10,22],[4,35],[0,40],[0,52],[5,62],[5,75],[0,81],[0,98],[0,116]]
+    let cleared=0
+    const path=[[7,-92],[13,-74],[21,-66],...upRoute,[24,-36],[24,-29],[24,-36],...downRoute,[4,35],[0,40],[0,52],[5,62],[5,75],[0,81],[0,98],[0,116]]
     const curve=new T.CatmullRomCurve3(path.map(([x,y])=>new T.Vector3(x,y,0)))
     const start=performance.now(),duration=curve.getLength()*135
     function frame(now){
       const t=Math.min(1,(now-start)/duration)
-      const {x,y}=curve.getPointAt(t),ahead=curve.getPointAt(Math.min(1,t+.031))
+      const {x,y}=curve.getPointAt(t),ahead=curve.getPointAt(Math.min(1,t+.008))
       const height=v=>m.field.floor(m.field.view.x+v.x,v.y)
       const z=height({x,y})
-      previewSector(m,[-90,-29,52,116].filter(at=>y>=at).length)
+      cleared=Math.max(cleared,[-90,-30,52,116].filter(at=>y>=at).length)
+      previewSector(m,cleared)
       cam={x:m.field.view.x+x,y,z:z+1.7,yaw:Math.atan2(ahead.x-x,ahead.y-y),
-        pitch:Math.atan2(height(ahead)-z,7)-.07,roll:0,fov:72}
+        pitch:Math.atan2(height(ahead)-z,2)-.07,roll:0,fov:72}
       draw()
       if(t<1)animation=requestAnimationFrame(frame)
     }
@@ -189,7 +200,7 @@ if(location.search==='?play'){
     ['Fleet',335,-408,268,-.67,-.47,54],['Wake',-100,-345,88,.35,-.39,53],['Carrier',235,-183,143,-.994,-.425,39],['Bow',-185,260,104,2.48,-.27,39],
     ['Profile',295,52,45,-1.74,-.07,43],['Plan',0,0,327,0,-1.569,67],
     ['Island',90,-76,45,-.959,-.187,51],['Inboard',-37,-66,26,.99,.061,51],['Tower',75,15,24,-2.25,.19,49],['Ladder',-42,-140,3,.79,.42],['Stern',-13,-202,20,.22,.02],['Insertion',-36,-188,42,.54,-.31],['Deck',0,-121,19,0,.04],
-    ['Breach',29,-76,18,-.37,.1],['Fireline',-29,-124,18.3,-.14,-.055],['Stairs',24,-69,18,0,.085],['Bridge',23,-36,28,0,-.04],['Helm',23,-34,27.9,-.85,-.12],['Chart',24,-29.1,28.55,0,-.34],['Wing',17,-28,27.65,-1.87,-.05],['Descent',24,-13,27.6,0,-.71],['Hangar',-2,32,12,0,-.06],['Lift',11,49,12,.65,-.27],['Outer',31,-50,17.8,0,.73],['Trunk',17,-50,17.8,0,.73],['Engines',0,98,6,0,-.04]
+    ['Breach',29,-76,18,-.37,.1],['Fireline',-29,-124,18.3,-.14,-.055],['Hatch',24,-61,17.62,0,.03],['Stairs',21,-60,17.65,0,.025],['Landing',15.96,-46.55,22.62,1.35,.03],['Bridge',23,-36,28,0,-.04],['Helm',23,-34,27.9,-.85,-.12],['Chart',24,-29.1,28.55,0,-.34],['Wing',17,-28,27.65,-1.87,-.05],['Descent',7,-17,17.68,0,-.73],['Elevator',11,20,17.67,.73,-.21],['Hangar',-2,32,12,0,-.06],['Bays',-12,31,11.3,.12,-.09],['Reactor',1.7,111,5.3,.49,-.095],['DeckStores',-9,-102,18.8,-.45,-.32],['Lift',11,49,12,.65,-.27],['Outer',32,-53.7,17.65,0,.6],['Trunk',16,-53.7,17.65,0,.6],['Engines',0,98,6,0,-.04]
   ]){
     const b=document.createElement('button')
     b.textContent=name;nav.append(b)
@@ -197,7 +208,7 @@ if(location.search==='?play'){
       cancelAnimationFrame(animation)
       preview=m
       history.replaceState(null,'','#'+name)
-      const stage=({Breach:1,Stairs:1,Bridge:1,Helm:1,Chart:1,Wing:1,Outer:1,Trunk:1,Descent:2,Hangar:2,Lift:2,Engines:3})[name]??0
+      const stage=({Breach:1,Stairs:1,Landing:1,Elevator:2,Bridge:1,Helm:1,Chart:1,Wing:1,Outer:1,Trunk:1,Descent:2,Hangar:2,Bays:2,Reactor:3,Lift:2,Engines:3})[name]??0
       previewSector(m,stage)
       cam={x:m.field.view.x+x,y,z,yaw,pitch,roll:0,fov}
       draw()

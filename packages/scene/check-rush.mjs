@@ -201,10 +201,11 @@ console.log('Live fuses at timeout, single reinforcement grant and uninterrupted
     }
   }
   secureHere()
-  go(13,-74);go(24,-68);go(24,-37)
+  go(13,-74);go(21,-66);go(21,-54.5);go(16,-54.5);go(16,-46.5);go(21,-46.5);go(21,-38);go(24,-37)
   tick(m,Math.ceil((m.rush.until-m.t)/dt))
   go(24,-29);secureHere()
-  go(27,-29);go(27,-17);go(24,-12);go(10,22);go(4,35)
+  go(24,-37);go(21,-38);go(21,-46.5);go(16,-46.5);go(16,-54.5)
+  go(11,-54.5);go(7,-49);go(7,-17);go(7,23);go(4,35)
   tick(m,Math.ceil((m.rush.until-m.t)/dt))
   go(0,40);go(0,52);secureHere()
   go(5,62);go(5,75);go(0,81);go(0,98)

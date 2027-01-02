@@ -1,3 +1,4 @@
+import {cabinPoint} from './insertion-flight.js'
 import {addVehicle,resetVehicle} from './vehicles.js'
 import {dispense} from './flares.js'
 import {leave} from './rules.js'
@@ -76,7 +77,7 @@ export function samBattery(m,positions,{team=1,respawn=45,damage={at:50,Rockets:
   return {sites,update}
 }
 
-export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,escortHeight=23,approachCamera,formation,orbit,follow=false}){
+export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,departureTime=5,escortHeight=23,approachCamera,formation,flight,orbit,follow=false}){
   const battery=samBattery(m,guns)
   const pair=escorts.map(p=>platform(m,'gunship',p,0,orbit?.reserve??60))
   if(orbit)for(const v of pair){
@@ -91,6 +92,7 @@ export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,escortH
   const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
   // Follow a real seat, including later waves if the squad order changes.
   const seat=groups.findIndex(group=>group.includes(m.me))
+  const seatSide=seat<0||groups[seat].indexOf(m.me)%2?1:-1
   const startAt=i=>5+i%2*3
   lifts.forEach((v,i)=>v.ropeAt=startAt(i))
   const exit=seat<0?0:startAt(seat)+Math.floor(groups[seat].indexOf(m.me)/2)*1.25
@@ -99,22 +101,40 @@ export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,escortH
   function insert(){
     const t=m.t
     for(const [i,v] of lifts.entries()){
-      const start=startAt(i),approach=clamp(1-t/start,0,1),leave=clamp((t-flightTime)/5,0,1)
-      v.y=v.pad.y-approach*65+leave*65
-      v.z=12+approach*14+leave*22
-      if(formation)formation(v,i,approach,leave)
-      if(leave>=1)v.hp=0
+      const start=v.ropeAt
+      if(flight)flight(v,i,t,flightTime)
+      else{
+        const remaining=clamp(1-t/start,0,1)
+        const approach=remaining*remaining*(2-remaining),leave=smooth((t-flightTime)/departureTime)
+        v.y=v.pad.y-approach*65+leave*65
+        v.z=12+approach*14+leave*22
+        v.yaw=0
+        formation?.(v,i,approach,leave)
+      }
+      if(t>=flightTime+departureTime)v.hp=0
       if(t>flightTime)continue
       groups[i].forEach((a,j)=>{
         const wave=Math.floor(j/2),elapsed=t-start-wave*1.25
         const side=j%2?1:-1,u=clamp(elapsed/2.8,0,1)
-        const grip=smooth((elapsed+.46)/.4)*(1-smooth((u-.9)*10))
+        const grip=smooth((elapsed+.46)/.4)*(1-smooth((elapsed-2.72)/.26))
         const clear=smooth((elapsed-2.8)/.7)
-        a.x=v.x+side*(1.81+.19*smooth((elapsed+.6)*2)+.24*grip+clear*wave*1.68)
-        const lane=wave===0?1.5:wave===1?-1.5:0
-        const spread=smooth((elapsed-2.55)/.68)*(1-smooth((elapsed-5.2)/.85))
-        a.y=v.y+([0,-1,1][wave]??0)*(1-smooth((elapsed+.6)*2))-.32*grip+lane*spread
-        a.z=(1-smooth(u))*(altitude(v)+1-ground(a.x,a.y))
+        const stepOut=smooth((elapsed+.6)*2)
+        const slip=wave===0?.44*Math.sin(clear*Math.PI):0
+        const across=side*(1.81+.19*stepOut+.24*grip+slip+clear*wave*1.68)
+        const lane=wave===0?2.45:wave===1?-1.5:0
+        const spread=smooth((elapsed-2.8)/(wave===0?.84:1.12))
+        const forward=(wave===1?-1:wave===2?1:0)*(1-stepOut)-.32*grip+lane*spread
+        const foot=cabinPoint(v,across,forward,1)
+        const air=1-smooth(u)
+        a.x=foot.x+(v.x+across-foot.x)*(1-air)
+        a.y=foot.y+(v.y+forward-foot.y)*(1-air)
+        a.z=air*(foot.z-ground(a.x,a.y))
+        const board=1-stepOut
+        a.cabinYaw=v.yaw*air
+        a.cabinPitch=v.pitch*board
+        a.cabinRoll=v.roll*board
+        a.cabinSide=elapsed<-.45?side:0
+        a.rollout=wave===0&&spread>0&&spread<1?Math.sin(Math.PI*spread):0
         a.rappel=grip?side*grip:0
         a.brace=elapsed>2.65&&elapsed<3.21?Math.sin(Math.PI*(elapsed-2.65)/.56):0
         a.inv=flightTime+1
@@ -166,7 +186,7 @@ export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,escortH
   }
   function update(m,dt,staging){
     const active=enabled()
-    if(m.t>flightTime&&m.t<flightTime+6)insert()
+    if(m.t>flightTime&&m.t<flightTime+departureTime+1)insert()
     if(active)pair.forEach((v,i)=>{if(ready(m,v))fly(v,i)})
     battery.update(active,pair,dt)
     for(const [i,v] of pair.entries()){
@@ -204,38 +224,46 @@ export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,escortH
     insertion.pitch=clamp(insertion.pitch-dy,-.72,.48)
     return true
   }
-  function followSoldier(lead,view){
+  function followSoldier(lead,view,playFov){
     const a=m.me,t=m.t,{yaw,pitch}=insertion
-    const approach=smooth((t-.6)/(exit-1.3))
-    const out=smooth((t-exit+.45)/1.2),down=smooth((t-exit)/2.8)
-    const settle=smooth((t-touchdown)/1.8)
-    const take=smooth((t-flightTime+2)/1.8),hold=1-take
-    const side=a.x<lead.x?-1:1
+    const approach=smooth(t/(exit-.42))
+    const out=smooth((t-exit+.65)/1.42),down=smooth((t-exit)/2.8)
+    const settle=smooth((t-touchdown)/1.36)
+    const take=smooth((t-flightTime+2.8)/2.68),hold=1-take
+    const side=seatSide,turn=lead.yaw*.68,cos=Math.cos(turn),sin=Math.sin(turn)
     const dip=.21*(a.brace||0)
     // Start above and behind the assigned aircraft. Close in from outside
     // the rotor disk, then settle behind the shoulder and blend to eye level.
-    const lateral=side*(14-11.6*approach-1.55*down+.32*settle)
-    const trail=25-22.8*approach+.84*down+1.27*settle
+    const lateral=side*(11.8-9.55*approach-1.03*down-.37*settle)
+    const trail=19-17.55*approach+.52*down-.58*settle
     const sway=.033*Math.sin(t*6)*out*(1-settle)
     const angle=Math.atan2(-lateral,trail)
-    return {...view,subject:take>.82?a:null,
-      x:a.x+(lateral+sway)*hold,y:a.y-trail*hold,
-      z:eye(a)+(10*(1-approach)+.24+out*.56+.22*settle-dip)*hold,
-      yaw:(angle*(.7+.22*approach-.58*settle)+yaw)*hold+a.yaw*take,
-      pitch:(pitch-.21-.37*out+.43*down+.12*settle+.05*(1-approach))*hold+a.pitch*take,
-      roll:hold*(side*.053*(1-approach)+sway*.47),fov:54+10*approach+9*out-8*settle}
+    // Descend with the actual seat. Aim at the backpack, then look past
+    // the shoulder as the boots land and release into the player's aim.
+    const above=6.8*(1-approach)+.31+.62*out-.69*settle-dip
+    const pitchToChest=-Math.atan2(above+.45,Math.hypot(lateral,trail))
+    return {...view,subject:take>.74?a:null,
+      x:a.x+((lateral+sway)*cos-trail*sin)*hold,y:a.y-(trail*cos+(lateral+sway)*sin)*hold,
+      z:eye(a)+above*hold,
+      yaw:(turn+angle*(.93-.58*settle)+yaw)*hold+a.yaw*take,
+      pitch:(pitch+pitchToChest*(1-.72*settle))*hold+a.pitch*take,
+      roll:hold*(lead.roll*.21+side*.044*(1-approach)+sway*.4),
+      fov:(52+9*approach+8*out-5*settle)*hold+playFov*take}
   }
-  function openingCamera(reduced){
+  function openingCamera(reduced,playFov=72){
     if(m.t>=flightTime||!enabled())return
     const lead=lifts.find(v=>v.pad.id===m.me.transport)??lifts[0]
     const side=lead.pad.x>landing[0].x?1:-1
     const {mode,yaw,pitch}=insertion
-    if(mode===1&&!reduced&&!m.team&&m.t>=5+lifts.indexOf(lead)%2*3){
-      const a=m.me,u=clamp((flightTime-m.t)*.75,0,1)
-      // Follow the assigned rope, including a small landing compression.
-      const dip=.16*Math.sin(Math.PI*clamp((.95-a.z)/.95,0,1))
-      return {intro:true,subject:a,x:a.x,y:a.y+.32,z:eye(a)-dip,
-        yaw,pitch:pitch-.52*u,roll:0,fov:76}
+    if(mode===1&&!reduced&&seat>=0){
+      const a=m.me,side=seatSide,cos=Math.cos(lead.yaw),sin=Math.sin(lead.yaw)
+      const blend=smooth((m.t-exit+1.8)/1.68),take=smooth((m.t-flightTime+2)/1.85)
+      const reach=1-blend
+      return {intro:true,subject:blend>.84?a:null,
+        x:a.x+(side*2.04*cos-1.24*sin)*reach,y:a.y-(1.24*cos+side*2.04*sin)*reach,z:eye(a)+.24*reach-.16*(a.brace||0),
+        yaw:(yaw+(lead.yaw-side*.77)*reach)*(1-take)+a.yaw*take,
+        pitch:(pitch-.23-.29*blend)*(1-take)+a.pitch*take,roll:0,
+        fov:(79-3*blend)*(1-take)+playFov*take}
     }
     if(mode===1&&!reduced){
       // Offset beyond the cabin and rope, facing along the aircraft's flank.
@@ -245,7 +273,7 @@ export function airAssault(m,{guns,escorts,landing,enabled,flightTime=15,escortH
     const follow=reduced?0:clamp(1-m.t/flightTime,0,1)
     const view={intro:true,x:lead.pad.x+side*(19+follow*10),y:lead.pad.y-32-follow*66,
       z:ground(lead.pad.x,lead.pad.y)+18+follow*11,yaw:yaw-side*.47,pitch:pitch-.31,roll:0,fov:65}
-    if(!reduced&&mode===0&&insertion.follow)return followSoldier(lead,view)
+    if(!reduced&&mode===0&&insertion.follow)return followSoldier(lead,view,playFov)
     return !reduced&&mode===0&&approachCamera?approachCamera(view,m.t,insertion):view
   }
   return {insert,afterStep:update,battery,escorts:pair,lifts,openingCamera,openingKey,openingLook,insertion}

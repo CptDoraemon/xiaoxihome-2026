@@ -9,7 +9,7 @@ const count=49
 const pose=['x','y','z','yaw','pitch','roll','speed','strafe','travel']
 function frame(m){
   const units=m.units.map(a=>({name:a.name,team:a.team,i:a.i,human:a.human,input:{}}))
-  const vehicles=m.vehicles.map(v=>({id:v.id,type:v.type,air:v.air,seats:Array(v.seats.length),ammo:{},
+  const vehicles=m.vehicles.map(v=>({id:v.id,type:v.type,air:v.air,ropeAt:v.ropeAt,seats:Array(v.seats.length),ammo:{},
     mounts:v.type==='tank'?[[{fired:null}]]:null}))
   return {t:0,team:m.team,units,vehicles,ids:new Map(units.map((a,i)=>[a,i])),
     flags:m.flags.map(p=>({...p,targets:p.targets?.map(q=>({...q,operator:null}))})),shots:[],items:[],traces:[]}
@@ -55,6 +55,8 @@ function copy(out,m,ids){
     position(b,a)
     b.climbing=a.climbing?{...a.climbing}:null;b.erecting=a.erecting
     b.rappel=a.rappel;b.brace=a.brace
+    b.cabinYaw=a.cabinYaw;b.cabinPitch=a.cabinPitch;b.cabinRoll=a.cabinRoll
+    b.cabinSide=a.cabinSide;b.rollout=a.rollout
     b.dead=a.dead;b.down=a.down;b.prone=a.prone;b.low=a.low;b.swim=a.swim;b.hit=a.hit
     b.fired=a.fired;b.firedWeapon=a.firedWeapon;b.firedSlot=a.firedSlot
     b.role=a.role;b.slot=a.slot;b.mount=a.mount;b.seat=a.seat;b.reload=a.reload;b.lean=a.lean

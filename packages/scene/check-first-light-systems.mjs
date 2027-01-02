@@ -7,29 +7,85 @@ import {altitude} from './src/global/elevation.js'
 import {feedback} from './src/global/feedback.js'
 import {act,effects} from './src/global/combat.js'
 import {walk} from './src/global/terrain.js'
+import {upRoute,downRoute} from './src/global/first-light-trunk.js'
 const m=create({random:()=>.5}),{field:f,me:a}=m
 m.fx=feedback();m.traces=[]
 const dt=1/60,X=f.view.x
 for(let n=1;n<=6;n++){
-  const g=create({base:{id:'0'+n}}),s=g.field,{exit,touchdown}=s.insertion
+  let draws=0
+  const g=create({base:{id:'0'+n},random:()=>{draws++;return n/7}}),s=g.field,{exit,touchdown}=s.insertion
+  const initialDraws=draws,lead=s.lifts[n-1],start={x:lead.x,y:lead.y}
   assert.equal(g.me.transport,'0'+n)
   assert(s.insertion.follow)
   assert.equal(exit,n%2?5:8)
-  let last
+  let last,door,body,bank=0,flare=0,heading=0
   for(let frame=0;frame<900;frame++){
     g.t=frame/60
     s.insert()
-    const c=s.openingCamera(false)
+    const c=s.openingCamera(false,84)
+    s.insertion.mode=1
+    const close=s.openingCamera(false,84)
+    s.insertion.mode=0
+    const pos={x:g.me.x,y:g.me.y,z:altitude(g.me)}
+    if(last){
+      assert(Math.hypot(close.x-door.x,close.y-door.y,close.z-door.z)<.75)
+      assert(Math.hypot(pos.x-body.x,pos.y-body.y,pos.z-body.z)<.55)
+      assert(Math.abs(c.yaw-last.yaw)<.05)
+    }
+    door=close;body=pos
+    if(g.t<=exit*.35){
+      assert.equal(lead.x,start.x)
+      assert(lead.y>=start.y&&Math.abs(lead.yaw)<.001)
+    }
+    bank=Math.max(bank,Math.abs(lead.roll))
+    flare=Math.max(flare,lead.pitch)
+    heading=Math.max(heading,Math.abs(lead.yaw))
+    if(g.t===exit){
+      assert(lead.y-start.y>76&&Math.abs(lead.yaw)<.01)
+      assert(Math.hypot(lead.x-lead.pad.x,lead.y-lead.pad.y)<1.3)
+    }
+    if(g.t>=touchdown)assert(Math.hypot(lead.x-lead.pad.x,lead.y-lead.pad.y)<.001)
+    if(frame%3===0){
+      checkSpacing(s.lifts)
+      for(const b of g.units){
+        if(b===g.me||b.transport!==g.me.transport)continue
+        const z=altitude(b)
+        assert(Math.hypot(c.x-b.x,c.y-b.y,Math.max(0,z-c.z,c.z-z-1.83))>.7,'camera inside another rider')
+      }
+    }
     assert([c.x,c.y,c.z,c.yaw,c.pitch,c.roll,c.fov].every(Number.isFinite))
     if(last)assert(Math.hypot(c.x-last.x,c.y-last.y,c.z-last.z)<.75,'camera jump at '+frame)
     if(g.t>exit+.1&&g.t<touchdown-.4)assert(g.me.rappel&&g.me.z>0&&!c.subject)
     last=c
   }
+  assert(bank>.25&&flare>.12&&heading>.48)
+  assert.equal(last.fov,84)
+  assert.equal(door.fov,84)
   assert.equal(last.subject,g.me)
   assert(Math.abs(last.z-17.58)<.01&&Math.abs(last.x-g.me.x)<.01&&Math.abs(last.y-g.me.y)<.01)
   assert(!g.me.rappel&&g.me.z===0)
   assert.equal(s.openingCamera(true).fov,65)
+  for(let frame=900;frame<=1560;frame+=3){
+    g.t=frame/60
+    s.insert()
+    checkSpacing(s.lifts)
+  }
+  assert(s.lifts.every(v=>!v.hp))
+  assert.equal(draws,initialDraws)
 }
+function checkSpacing(lifts){
+  for(const [i,v] of lifts.entries())for(let j=0;j<i;j++){
+    const b=lifts[j]
+    assert(Math.hypot(v.x-b.x,v.y-b.y)>18,'transport separation')
+  }
+}
+const flight=seed=>{
+  const g=create({random:()=>seed})
+  g.t=3.8;g.field.insert()
+  return g.field.lifts.map(v=>[v.x,v.y,v.z,v.pitch,v.roll,v.yaw])
+}
+assert.deepEqual(flight(.1),flight(.1))
+assert.notDeepEqual(flight(.1),flight(.2))
 assert(!create({team:1}).field.insertion.follow)
 {
   const g=create(),s=g.field
@@ -119,18 +175,62 @@ const index=f.panels.indexOf(window)
 assert(!history.sample(0).match.field.panels[index].gone)
 assert(history.sample(history.duration()).match.field.panels[index].gone)
 assert(window.gone)
-for(const x of [17,24,31]){
-  const actor={x:X+x,y:-61,z:0,vz:0,yaw:0}
-  for(let i=0;i<255;i++)walk(actor,{f:1},dt,f)
-  assert(actor.y>-40&&Math.abs(altitude(actor)-26)<.01)
-  for(const y of [-51,-48,-44,-41,-10,-6,-2,2]){
-    const p={x:X+x,y},feet=f.floor(p.x,y),roof=f.headroom(p.x,y,feet)
-    assert(roof>feet+3&&roof<32,'covered flight with headroom')
+function traverse(actor,x,y){
+  let n=0
+  while(Math.hypot(X+x-actor.x,y-actor.y)>.084){
+    assert(++n<650,'blocked at '+[actor.x-X,actor.y,altitude(actor)]+' heading to '+[x,y])
+    actor.yaw=Math.atan2(X+x-actor.x,y-actor.y)
+    const h=altitude(actor)
+    walk(actor,{f:1},dt,f)
+    f.constrain(actor,m.flags[2])
+    assert(Math.abs(h-altitude(actor))<.13,'unexpected height change')
+  }
+}
+for(const side of [1,-1]){
+  const lane=x=>side>0?x:48-x
+  const actor={x:X+lane(21),y:-61,z:0,vz:0,yaw:0}
+  f.syncHatches([{owner:1},{owner:1}])
+  for(let i=0;i<80;i++)walk(actor,{f:1},dt,f)
+  assert(actor.y< -56)
+  f.syncHatches(m.flags)
+  for(const [x,y] of upRoute)traverse(actor,lane(x),y)
+  assert(Math.abs(altitude(actor)-26)<.01)
+  for(const [x,y] of [[16,-51],[16,-49],[21,-44],[21,-41]]){
+    const p={x:X+lane(x),y},feet=f.floor(p.x,y),roof=f.headroom(p.x,y,feet)
+    assert(roof>feet+2.38&&roof<32,'covered flight with headroom')
     assert(f.clip(p,p,feet+1.6,47)<1&&f.clip(p,p,47,feet+1.6)<1,'solid overhead')
   }
-  Object.assign(actor,{y:-13,z:0})
-  for(let i=0;i<226;i++)walk(actor,{f:1},dt,f)
-  assert(actor.y>5&&Math.abs(altitude(actor)-9)<.01)
+  for(const [x,y] of downRoute)traverse(actor,x>=16?lane(x):x,y)
+  assert(Math.abs(altitude(actor)-9)<.01)
+}
+for(const team of [0,1]){
+  const lift=f.deckPad
+  const ride=height=>{
+    assert(f.lift.available(a)&&f.lift.prompt(a).action)
+    step(m,dt,{use:true})
+    assert(f.ambience(a,m).some(s=>s.kind==='hydraulic'&&s.y===26&&s.gain>0))
+    for(let i=1;i<210;i++)step(m,dt,{})
+    assert.equal(lift.top,height)
+  }
+  Object.assign(a,{team,hp:100,dead:0,x:X+11,y:-21,z:0,vz:0})
+  m.rush.index=1
+  assert(!f.lift.available({...a,x:lift.x,y:lift.y,z:7}))
+  m.rush.index=2
+  traverse(a,11,26);traverse(a,17,26)
+  assert.equal(altitude(a),16)
+  ride(9)
+  assert.equal(altitude(a),9)
+  traverse(a,17,32);traverse(a,11,32);traverse(a,11,26)
+  traverse(a,17,26);ride(16)
+  assert.equal(altitude(a),16)
+  traverse(a,11,26);traverse(a,11,20)
+  assert.equal(altitude(a),16)
+  Object.assign(a,{x:X+11,y:26,z:0})
+  ride(9)
+  assert.equal(altitude(a),9)
+  Object.assign(a,{z:7})
+  ride(16)
+  assert.equal(altitude(a),16)
 }
 assert(f.nav.reachable(m.flags[0],m.flags[1])&&f.nav.reachable(m.flags[1],m.flags[2]))
 assert.equal(f.panels.filter(o=>o.kind==='glass').length,21)
@@ -173,4 +273,4 @@ assert.equal(state().power(X-7,40),.22)
 ship.t=37
 assert(!state().spray&&!gain(engine,'steam'))
 console.log('Sector clocks, port circuit, leak, deluge, steam and finale audio passed')
-console.log('Formation altitude, rope POV, three stair lanes, lift ride and transfer, four damage types and replay passed')
+console.log('Formation altitude, rope POV, mirrored stairwells, deck and gallery lift transfers, four damage types and replay passed')

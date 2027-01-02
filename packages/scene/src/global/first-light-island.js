@@ -1,11 +1,10 @@
-// Absolute heights. The three flights share a flat landing at either end.
+// Absolute heights. The mirrored flights share a landing on each level.
 // Each roof covers both rendered stairs and the projectile clipping plane.
 export const roofs=[
-  [-52,-46,25],[-46,-40,30.8],[-40,-12,30.8],
+  [-56,-46,25],[-46,-40,30.8],[-40,-12,30.8],
   [-12,-7,30.8],[-7,-1,25.6],[-1,4,19.5],[4,5,15.55]
 ]
 export const glazed=(side,y)=>y>=-40&&y< -12&&(side<0||y>=-26)
-export const descentEnd=5
 
 // Reuse the hull's vertex-colour mesh. Coordinates are relative to the
 // island centre, positive Y forward. Rings run counterclockwise from aft.

@@ -964,3 +964,4 @@ version and gets a line in the change log below.
 
 - Global Action · Eight vehicle types now have two destruction sequences each, GPU sparks, flames, a crew camera and a replay ending. Vehicle maps warm the impact, ripple and jet programs on first draw. Host and network interfaces are unchanged.
 - Global Action releases First Light (05), a lazy-loaded carrier map with paired Rush objectives, helicopter insertion, SAM batteries and continuous interior combat. Shared keyboard and touch controls support held interactions. No host or network API change.
+- First Light v1.8. The shared assault flight follows seeded approaches and the selected soldier to eye level. Assault ladders use movement and free look. Carrier routes now include watertight doors, switchback stairs, a return to the flight deck and a two-way deck lift after the bridge. No host or network API change.

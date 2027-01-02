@@ -1,4 +1,7 @@
-import {glazed,roofs,descentEnd} from './first-light-island.js'
+import {cabinPoint} from './insertion-flight.js'
+import {deckPrints} from './first-light-outfit.js'
+import {trunkFittings,hatch} from './first-light-trunk.js'
+import {glazed,roofs} from './first-light-island.js'
 import {drawAssaultLadders} from './assault-ladders.js'
 import {bridgeDisplays} from './first-light-bridge.js'
 import {shipSigns} from './first-light-signs.js'
@@ -22,10 +25,9 @@ function chart(field){
   const sectors=[new Path2D(),new Path2D(),new Path2D(),new Path2D()]
   sectors[0].rect(-37,-163,74,101)
   const bridge=sectors[1]
-  bridge.rect(5,-62,8,49)
-  bridge.moveTo(13,-62)
-  for(const [x,y] of [[35,-62],[35,descentEnd],[21,22],[-1,22],[13,descentEnd]])bridge.lineTo(x,y)
-  bridge.closePath()
+  bridge.rect(5,-62,30,50)
+  bridge.rect(5,-12,8,34)
+  bridge.rect(-1,-8,6,30)
   sectors[2].rect(-26,22,52,55)
   sectors[3].rect(-21,77,42,72)
   const cover=new Path2D(),sam=new Path2D()
@@ -79,7 +81,7 @@ export function backdrop(c,m,selected,route,w,h,{k,x,y}){
   }
   c.restore()
 }
-export function terrain(X,boxes,floor,limits,ladders,axis,landing){
+export function terrain(X,boxes,floor,limits,ladders,axis,landing,stages,panels){
   const shipSpeed={value:1}
   function interior(g,below){
     const box=(x,...args)=>g.box(X+x,...args)
@@ -88,24 +90,18 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
       const roof=!below&&roofs.find(([lo,hi])=>i>=lo&&i<hi)
       const top=roof?roof[2]:below?h+6.7:i< -52?17.1:15.55
       const stair=h!==floor(X,i),bridge=i>=-40&&i<-12
-      if(stair&&!below){
-        // Quarter-metre treads hug the smooth walking plane.
-        for(let j=0;j<4;j++){
-          const u=i+(j+.5)/4,z=floor(X,u)
-          box(cx,u,z-.24,2*w,.252,.48,0x536571)
-          box(cx,u+(i<-12?-.1:.1),z+.01,2*w,.04,.025,j?0x89969e:yellow)
-        }
-      }else if(i>=-52){
+      if(!below&&i>=-12)break
+      if((below||i>=-56)&&(!stair||below)){
         box(cx,y,h-.31,w*2,1.02,.62,stair?0x677887:bridge?0x354455:0x465662)
         if(stair)box(cx,i+.06,h+.01,2*w,.09,.03,0x99a7b0)
       }
       for(const s of [-1,1]){
         const edge=cx+s*w
-        if(i< -52){
-          box(edge,y,16.48,.18,1.01,.98,steel)
-          box(edge,y,17.03,.21,1.01,.1,yellow)
+        if(i< -56){
+          if(s>0)box(edge,y,16.48,.18,1.01,.98,steel)
           continue
         }
+        if(s<0&&i< -53)continue
         if(!stair||below)box(edge-s*.46,y,h+.02,.23,1,.04,yellow)
         if(stair&&below){
           box(cx+s*3.6,y,h+.05,.16,1,.09,yellow)
@@ -125,8 +121,11 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
           }
         }
       }
-      if(i>=descentEnd)box(cx,y,top,w*2+1,1.04,stair?.74:.45,ink)
-      if(i>=-52&&i%5===0){
+      if(below&&i<30){
+        box(-6.5,y,top,39,1.04,.45,ink)
+        box(23.5,y,top,5,1.04,.45,ink)
+      }else if(below)box(cx,y,top,w*2+1,1.04,stair?.74:.45,ink)
+      if(i>=-40&&i%5===0&&(i<22||i>=30)){
         box(cx,y,top-.28,w*2,.4,.33,steel)
         if(![-30,-20,40,55,70,100,120,140].includes(i))
           for(const s of [-1,1])box(cx+6*s,y,top-.48,3.6,.46,.1,ink)
@@ -139,19 +138,7 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
         if(prev!==z)box(24,lo,(z+prev)/2,22.56,.36,Math.abs(prev-z),0x798995)
       }
     }
-    for(const y of below?[22,77,94]:[-61,-40,-12]){
-      const cx=y===22?10:axis(y),w=y===22?11:limits(y),z=floor(X,y)
-      box(cx,y,z+4.5,w*2,.55,.56,steel)
-      for(const s of [-1,1])box(cx+s*(w-.46),y,z+2.3,.58,.5,4.6,ink)
-      for(const dx of [-7,0,7]){
-        if(dx===0||y===-61||y===-12||y===77){
-          box(cx+dx,y,z+4.37,dx===0?5.5:4.3,.9,dx===0?1.16:.94,ink)
-          continue
-        }
-        box(cx+dx,y-.31,z+4.5,4,.12,.4,teal)
-        for(const s of [-1,1])box(cx+dx+s*.32,y-.4,z+4.5,.79,.08,.1,light,0,0,s*(y< -12?-.36:.36))
-      }
-    }
+    if(!below)trunkFittings(g,X)
     fittings(g,X,below)
     props(g,false,below)
     if(!below)return
@@ -167,12 +154,18 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
   }
   function props(g,deck,below){
     for(const b of boxes){
-      if(b.breakable||b.kind==='platform')continue
+      if(b.breakable||b.kind==='platform'||b.kind==='hatch'||b.kind==='coaming'||b.kind==='landingDeck')continue
       if((b.y<-62)!==deck||b.kind==='wall'&&b.d>2)continue
       if(!deck&&(b.y>=22)!==below)continue
       const {x,y,z,w,d,h,kind}=b
       const part=(dx,dy,dz,...args)=>g.box(x+dx,y+dy,z+dz,...args)
-      if(kind==='step'||kind==='landing'){
+      if(kind==='bulkhead'){
+        part(0,0,h/2,w,d,h,0x657984)
+        if(y>=-56&&y<=-40)for(const s of [-1,1]){
+          part(0,s*(d/2+.015),.98,w,.035,.19,teal)
+          part(0,s*(d/2+.015),.22,w,.039,.33,ink)
+        }
+      }else if(kind==='step'||kind==='landing'){
         part(0,0,h/2,w,d,h,steel)
         if(kind==='step')part(0,0,h,w,.07,.03,yellow)
         else for(const s of [-1,1]){
@@ -222,6 +215,13 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
           g.tube(x+px,y+py,z+.34,.32,.32,.3,light,0,0,Math.PI/2)
           for(const k of [-1,1])part(px,py+k*.36,.095,.43,.2,.19,yellow)
         }
+        // Tie each main strut down inside the existing aircraft footprint.
+        for(const s of [-1,1]){
+          const run=span-1.13
+          part(s*(.88+run/2),aft-1.82*len,.51,Math.hypot(run,.86),.062,.062,light,0,0,-s*Math.atan2(.86,run))
+          part(s*(span-.25),aft-1.82*len,.11,.39,.39,.14,yellow)
+          part(s*(span-.12),aft-2.62*len,2.81,.14,1.46,.14,ink,0,.23,-s*.15)
+        }
       }else if(kind==='crate'&&y===-26){
         // Geometry for the plotting table and bridge desks is batched together.
         continue
@@ -235,8 +235,10 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
             g.tube(x+i*w*.29,y-.59,z+1.38,.36,.36,.1,0xffcc69,0,Math.PI/2)
             part(i*w*.29,-.65,1.43,.022,.02,.15,ink,0,0,i*.53)
           }
-          part(i*w*.29,-1,.89,.42,.08,.18,orange)
+          if(i)part(i*w*.29,-1,.89,.42,.08,.18,orange)
+          for(let j=0;j<4;j++)part(i*w*.29+(j-1.5)*.19,-.79,1.25,.125,.16,.11,j===3?orange:light)
         }
+        part(0,-1.007,.66,1.48,.025,1.02,steel)
       }else{
         part(0,0,h/2,w,d,h,kind==='crate'?0x35567d:kind==='tractor'?orange:steel)
         for(const s of [-1,1])part((w/2-.25)*s,0,h/2,.24,d+.05,h+.04,kind==='shield'?yellow:ink)
@@ -263,10 +265,23 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
           part(.7,0,1.8,1.9,2,.18,ink)
           part(.7,-.66,2.14,1.06,.23,.68,ink)
           part(-1.22,0,1.79,.92,2,.22,steel)
+          part(.7,-.02,1.92,.98,.78,.22,ink)
+          part(.7,.4,2.22,1,.16,.78,ink,0,-.18)
+          part(.71,-.54,2.2,.61,.085,.065,ink)
+          part(.71,-.52,2.03,.078,.078,.41,steel,0,.38)
+          for(const dx of [-.62,.62]){
+            part(.7+dx,-.65,2.37,.063,.085,.57,steel)
+            part(.7+dx,-.65,2.65,.24,.089,.22,light)
+          }
+          part(0,-1.57,.55,3.78,.18,.22,ink)
+          part(0,-1.7,.58,.61,.22,.29,steel)
+          part(0,-1.825,.58,.38,.055,.13,ink)
           g.tube(x-1.22,y-.64,z+2,.23,.23,.29,yellow)
           part(.7,.6,2.02,1.9,.36,.75,steel)
           for(const s of [-1,1]){
             part(s*1.55,-1.51,1.22,.45,.08,.22,0xffe884)
+            part(s*1.55,-1.57,1.22,.31,.067,.16,light)
+            for(let i=-2;i<=2;i++)part(1.998*s,i*.37,1.21,.062,.15,.35,ink,0,.26)
             for(const offset of [-1,1]){
               g.tube(x+s*1.85,y+offset,z+.54,1.08,1.08,.56,ink,0,0,Math.PI/2)
               g.tube(x+s*2.16,y+offset,z+.54,.62,.62,.12,steel,0,0,Math.PI/2)
@@ -332,34 +347,33 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
         g.puff(v.x+Math.cos(a)*r,v.y+Math.sin(a)*r,1.2,7,.24,3.4,0xb9e1ed)
       }
     }
-    for(const p of m.flags){
-      const opened=p.owner===0
-      const lift=!opened?0:p.securedAt==null?1:Math.min(1,Math.max(0,(m.t-p.securedAt)/1.05))
-      if(lift===1)continue
-      if(p.i<3){
-        const y=p.max+.6,z=floor(X,y)+4.6*lift,cx=X+(p.i?axis(y):24),w=p.i?limits(y):11
-        for(let i=-2;i<=2;i++){
-          const x=cx+i*w*.4
-          g.box(x,y,z+2.25,w*.398,.37,4.5,steel)
-          for(const s of [-1,1])g.box(x+s*1.35,y-.21,z+2,.26,.08,3.7,yellow,0,0,s*.76)
-          g.box(x,y-.23,z+4,w*.18,.16,.21,orange)
-        }
+    hatch(g,X,m)
+    if(m.flags[1].owner!==0){
+      for(const x of [7,11]){
+        g.box(X+x,-16,17.3,4,.22,2.6,steel)
+        for(const z of [16.25,18.31])g.box(X+x,-16.13,z,3.9,.06,.11,yellow)
+        g.glow(X+x,-16.19,18.12,.25,.16,.22,0xff4831)
       }
-      if(!opened)break
+    }
+    if(m.flags[2].owner!==0)for(let i=-2;i<=2;i++){
+      g.box(X+i*10.4,76.6,12.2,10.41,.37,6.4,steel)
+      g.box(X+i*10.4,76.39,10.05,10.2,.12,.17,yellow)
     }
     for(const v of m.vehicles){
       if(v.hp&&v.type==='lift'&&m.t<15){
         const start=v.ropeAt??(5+v.id%2*3)
-        const length=Math.max(0,Math.min(1,(m.t-start+1)*1.65,(15-m.t)*1.6))*(v.z+2.84)
+        const extension=Math.max(0,Math.min(1,(m.t-start+1)*1.65,(15-m.t)*1.6))
         for(const s of [-1,1]){
-          const x=v.x+s*2,top=altitude(v)+2.88
+          const {x,y,z:top}=cabinPoint(v,s*2,0,2.88)
+          const length=extension*(top-16.04)
+          const arm=cabinPoint(v,s*1.75,0,2.88)
           const lamp=m.t<start?orange:0x56ffbb
-          g.box(v.x+s*1.75,v.y,top,.68,.12,.14,steel)
-          g.box(x,v.y,top,.15,.21,.16,lamp)
-          g.glow(x,v.y,top,.45,.6,.47,lamp)
+          g.box(arm.x,arm.y,arm.z,.68,.12,.14,steel,v.yaw,v.pitch,v.roll)
+          g.box(x,y,top,.15,.21,.16,lamp,v.yaw)
+          g.glow(x,y,top,.45,.6,.47,lamp)
           if(length>.02){
-            g.tube(x,v.y,top-length/2,.065,.065,length,ink)
-            g.tube(x,v.y,top-length+.13,.084,.084,.23,yellow)
+            g.tube(x,y,top-length/2,.065,.065,length,ink)
+            g.tube(x,y,top-length+.13,.084,.084,.23,yellow)
           }
         }
       }
@@ -401,6 +415,7 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
     body.position.x=X
     deck.add(body)
     const displays=bridgeDisplays(T,deck,X,{day,sea})
+    const prints=deckPrints(T,deck,X,panels,stages)
     const signs=shipSigns(T,deck,X,boxes,floor,{day,sea})
     scene.add(deck,rooms)
     fixed(g=>{
@@ -424,16 +439,21 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
       // The inclined tunnel hides everything past the lower sill from the stern.
       // Use the eye position only, independent of captures and playback direction.
       update(camera,frustum,m){
-        if(m){signs?.update(m);displays?.update(m)}
+        const state=m&&shipState(m)
+        if(m){
+          signs?.update(m);displays?.update(m)
+          prints?.update({flags:m.flags,field:m.field,power:state.power})
+        }
         rooms.visible=camera.position.z<42&&camera.position.y<34
         if(ambient&&m){
-          const indoor=camera.position.z<52&&camera.position.y<32&&!(camera.position.x<X+13&&camera.position.z>12)
-          const {power}=shipState(m)
+          const indoor=camera.position.z<56&&camera.position.y<32&&!(camera.position.x<X+13&&camera.position.y>15.7)
+          const {power}=state
           const {x,z}=camera.position
           const mix=Math.min(1,Math.max(0,(x-X+3)/6))
           const light=indoor?power(X-6,-z)*(1-mix)+power(X+6,-z)*mix:1
-          ambient.color.set(0xfff9f1).lerp(emergency,1-light)
-          ambient.intensity=.58+1.18*light
+          const lower=indoor&&z< -21
+          ambient.color.set(lower?0xd4edff:0xfff9f1).lerp(emergency,(1-light)*(lower?.66:1))
+          ambient.intensity=lower?1.37+.81*light:.58+1.18*light
         }
         const stop=m?.winner===0?m.finale??0:0
         shipSpeed.value=1-stop
@@ -441,7 +461,7 @@ export function terrain(X,boxes,floor,limits,ladders,axis,landing){
       },
       dispose(){
         scene.remove(deck,rooms)
-        displays?.dispose();signs?.dispose()
+        displays?.dispose();signs?.dispose();prints?.dispose()
         body.geometry.dispose()
         body.material.dispose()
       }

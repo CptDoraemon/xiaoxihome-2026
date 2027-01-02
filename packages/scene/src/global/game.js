@@ -605,7 +605,7 @@ export function openGame(api){
     if(k==='KeyZ'&&!a.v)a.prone=!a.prone
     if(k==='KeyR')reload(m,a)
     if(k==='KeyE'&&!a.vault&&!a.v?.closed){
-      if(m.field.rushTarget?.(a)||m.field.assault?.available(a)||a.climbing)return
+      if(m.field.rushTarget?.(a)||a.climbing)return
       if(a.v){
         if(m.field.motor&&a.v.path)m.field.motor.exit(a)
         else exitVehicle(a)
@@ -689,7 +689,7 @@ export function openGame(api){
     if(mode!=='play'||!m.me.hp)return
     if(!audio)enableAudio()
     const k=e.target.dataset.key
-    if(k==='KeyE'&&(m.field.assault?.available(m.me)||m.field.rushTarget?.(m.me)||m.field.passage||m.field.lift?.available(m.me))){touchUse=e.pointerId;keys.add(k);return}
+    if(k==='KeyE'&&(m.field.rushTarget?.(m.me)||m.field.passage||m.field.lift?.available(m.me))){touchUse=e.pointerId;keys.add(k);return}
     if(touchBar.classList.contains('pilot')&&k==='KeyR'){pendingFlare=true;return}
     if(k==='KeyR'&&m.me.v?.crewKit&&m.me.seat){touchRepair=e.pointerId;keys.add('KeyR');return}
     if(k==='pods'){reload(m,m.me);return}
@@ -760,7 +760,7 @@ export function openGame(api){
         touchBar.querySelector('[data-key="KeyN"]').hidden=!pilot||a.v.type!=='jet'
       }
       const useButton=touchBar.querySelector('[data-key="KeyE"]')
-      const useLabel=m.field.rushTarget?.(a)?(m.team?'Hold · Disarm':'Hold · Arm'):m.field.assault?.available(a)?'Climb':m.field.lift?.available(a)?'Lift':m.field.passage?'Hold · Use':pilot?'Bail out':'Enter / exit'
+      const useLabel=m.field.rushTarget?.(a)?(m.team?'Hold · Disarm':'Hold · Arm'):m.field.lift?.available(a)?'Lift':m.field.passage?'Hold · Use':pilot?'Bail out':'Enter / exit'
       if(useButton.textContent!==useLabel)useButton.textContent=useLabel
       const action=$('#touch [data-key="shoot"]'),caption=a.climbing?.wait!=null?'Break glass':a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
@@ -791,7 +791,7 @@ export function openGame(api){
         a.pitch=Math.min(1.38,a.pitch+(a.prone&&a.role===2?.0015:zoom?.0025:.004))
     }
     const loss=mode==='play'||mode==='tactical'?lossCamera(m,api.reduced?.matches):null
-    const opening=m.field.openingCamera?.(api.reduced?.matches)
+    const opening=m.field.openingCamera?.(api.reduced?.matches,prefs.prefs.fov)
     if(loss)audio?.tick(m,loss)
     else if(mode==='play')audio?.tick(m,opening&&!api.reduced?.matches&&m.field.insertion?.mode!==2?opening:undefined)
     else m.fx.sounds.length=0

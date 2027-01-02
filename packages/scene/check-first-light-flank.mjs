@@ -64,26 +64,40 @@ function tick(g,count,input={}){
 {
   const g=bridge(),r=g.field.assaultRoutes[0],a=g.me
   stand(a,r)
-  tick(g,1,{use:true})
+  a.yaw=r.yaw
+  tick(g,1,{f:1})
   assert(!a.climbing)
   r.built=1
-  tick(g,1,{use:true})
-  tick(g,300)
+  tick(g,15,{use:true})
+  assert(!a.climbing,'E must not mount a ladder')
+  a.yaw=0
+  tick(g,1,{f:1})
+  assert(!a.climbing,'passing across the foot must not grab the ladder')
+  a.yaw=r.yaw
+  tick(g,90,{f:1})
+  const h=altitude(a)
+  assert(h>19&&h<24)
+  a.yaw=-1.2;a.pitch=-.48
+  tick(g,45)
+  assert.equal(altitude(a),h)
+  tick(g,15,{f:-1})
+  assert(altitude(a)<h&&a.yaw===-1.2&&a.pitch===-.48)
+  tick(g,125,{f:1})
   assert(a.climbing?.wait&&!r.pane.gone)
-  tick(g,1,{f:-1})
-  tick(g,190)
+  tick(g,1,{fire:true})
+  assert(!r.pane.gone)
+  tick(g,175,{f:-1})
   assert(!a.climbing&&!r.pane.gone&&!r.rider)
-  tick(g,1,{use:true})
-  tick(g,195)
+  stand(a,r);a.yaw=r.yaw
+  tick(g,195,{f:1})
   assert(a.climbing?.wait)
   tick(g,1,{fire:true})
   assert(r.pane.gone)
-  tick(g,65)
+  tick(g,58,{f:1})
   assert(!a.climbing&&!r.rider)
   assert.equal(altitude(a),26)
-  stand(a,r)
-  tick(g,1,{use:true})
-  tick(g,245)
+  stand(a,r);a.yaw=r.yaw
+  tick(g,232,{f:1})
   assert(!a.climbing&&!r.rider&&altitude(a)===26)
 }
 {
