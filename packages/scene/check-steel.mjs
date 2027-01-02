@@ -22,7 +22,7 @@ for(const team of [0,1])for(const option of deployments[team]){
   }
   step(m,1/60)
 }
-import {act,weapon} from './src/global/combat.js'
+import {act,effects,weapon} from './src/global/combat.js'
 import {eye} from './src/global/ballistics.js'
 import {altitude} from './src/global/elevation.js'
 // Fire through the actual seat, ballistic trace and armor resolver on each side.
@@ -40,6 +40,7 @@ for(const team of [0,1]){
     const hp=target.hp
     m.t+=.25
     act(m,a,{fire:true,zoom:true},1/60)
+    for(let i=0;i<10;i++){m.t+=1/60;effects(m,1/60)}
     assert.ok(Math.abs(hp-target.hp-damage)<1e-6,`AP expected ${damage}, got ${hp-target.hp}`)
     assert.equal(a.confirm>m.t,damage>0)
   }

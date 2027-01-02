@@ -747,6 +747,7 @@ for(const side of [0,1]){
   m.traces=[]
   act(m,player,{fire:true,zoom:true},1/60)
   const [shot]=m.traces
+  for(let i=0;i<10&&!shot.impact;i++){m.t+=1/60;effects(m,1/60)}
   assert.ok(shot.impact&&shot.point.y<b.y&&shot.point.y>a.y)
   m.t+=2;effects(m,1/60);assert.equal(m.traces.length,0)
 }

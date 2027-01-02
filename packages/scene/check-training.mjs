@@ -415,6 +415,8 @@ for(const [name,speed,zero,bore] of [
     const hp=b.hp
     run(m,1,{fire:true,zoom:true})
     const trace=m.traces.at(-1)
+    assert.equal(b.hp,hp)
+    run(m,4)
     assert.equal(trace.point.y,b.y)
     assert.ok(trace.impact&&a.confirm>m.t)
     run(m,10)
@@ -446,14 +448,22 @@ for(const [name,speed,zero,bore] of [
     a.pitch=Math.atan2(height-1.58,300)
     const hp=b.hp
     run(m,1,{fire:true,zoom:true})
+    assert.equal(hp,b.hp)
+    const shot=m.traces.at(-1)
+    run(m,34)
     assert.ok(Math.abs(hp-b.hp-damage)<1e-6,'Bullet height for damage')
-    if(!damage)assert.ok(m.traces.at(-1).point.y<b.y)
+    if(!damage)assert.ok(shot.point.y<b.y)
     run(m,10)
   }
 }
 function point(a,b,error=0){
   a.yaw=bearing(a,b)+error*Math.PI/180
   a.pitch=Math.atan2((b.height??altitude(b)+1.55)-eye(a),dist(a,b))
+}
+function plateAim(m,b){
+  if(!b.moving)return b
+  const arrival=m.t+dt+Math.ceil(dist(m.me,b)/540/dt)*dt
+  return {...b,x:b.home+4.3*Math.sin(arrival*1.08)}
 }
 assert.equal(stations.length,8)
 for(const [id] of stations)for(const team of [0,1]){
@@ -471,11 +481,12 @@ for(const [id] of stations)for(const team of [0,1]){
   m.random=()=>.5
   for(const b of m.range.plates){
     if(!b.moving)assert.ok(Math.abs(dist(a,b)-b.d)<.01)
-    point(a,b)
-    const d=dist(a,b)
+    point(a,plateAim(m,b))
+    const d=dist(a,plateAim(m,b))
     const below=.05*(1-d/75)+4.905*d*(d-75)/540**2
     a.pitch+=Math.atan2(below,d)
     run(m,1,{fire:true,zoom:true})
+    run(m,Math.ceil(d/540/dt)+1)
     assert.ok(Math.abs(b.strike.z)<.005,'Compensated '+b.d+' m shot')
     assert.equal(b.group.length,1)
     assert.equal(m.range.group.plate,b)
@@ -514,9 +525,10 @@ for(const [id] of stations)for(const team of [0,1]){
   // still group on the centre, and the 300 m shot should hit the lower ring.
   const m=session(),a=m.me
   for(const b of m.range.plates){
-    point(a,b)
-    const d=dist(a,b),elevation=d*Math.tan(a.pitch)
+    point(a,plateAim(m,b))
+    const d=dist(a,plateAim(m,b)),elevation=d*Math.tan(a.pitch)
     run(m,1,{fire:true,zoom:true})
+    run(m,Math.ceil(d/540/dt)+1)
     const flight=d/(540*Math.cos(a.pitch))
     const z=eye(a)-.05+elevation+(.05/75+4.905*75/540**2)*d-4.905*flight**2
     assert.ok(Math.abs(b.strike.z-(z-b.height))<.001)
@@ -534,6 +546,7 @@ for(const [id] of stations)for(const team of [0,1]){
   assert.ok(a.x>x+7&&a.x<x+8,'Stay inside divider')
   a.yaw=Math.PI/2
   run(m,1,{fire:true})
+  run(m,1)
   assert.ok(Math.abs(m.traces[0].point.x-x-7.895)<.01,'Hit metal divider')
 }
 {

@@ -141,7 +141,7 @@ function collapseView(m,n){
 function run(){
   button.disabled=true
   const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},steel?m.field.terrain:m.metro.terrain)
-  const times=[],cpu=[],gpu=renderer.info
+  const times=[],cpu=[],work=[],gpu=renderer.info
   const config=[width+' × '+width*9/16+' · '+quality+' · '+arena.samples+'× MSAA · fixed scale',
     steel?'64 AI · seed 1234':bots?'1 player + 63 AI · seed 1234':'64 scripted infantry · seed 1234',
     askIntel?(intel?'Intel adapter reported':'Intel request unconfirmed'):'Default adapter',adapter].join('\n')
@@ -164,6 +164,10 @@ function run(){
         fps:Number(fps.toFixed(2)),p95:Number(pct(times,.95)),p99:Number(pct(times,.99)),
         over25ms:slow,slowPercent:Number((100*slow/times.length).toFixed(3)),
         cpuP95:Number(pct(cpu,.95)),calls:Math.round(calls/samples),triangles:Math.round(triangles/samples),shots}
+      if(bots){
+        const sample=i=>({tick:i+warm,ms:+times[i].toFixed(2),cpu:+cpu[i].toFixed(2),...work[i]})
+        stats.slowFrames=times.flatMap((ms,i)=>ms>25?[sample(i)]:[]).slice(0,10)
+      }
       if(demolition){
         stats.collapses=m.fixture.counts
         const measure=(group,lo,hi)=>{
@@ -187,9 +191,13 @@ function run(){
     const start=performance.now()
     if(tick===warm)started=start
     simulate(m,tick)
+    const simulated=bots?performance.now():0,programs=gpu.programs.length
     gpu.reset()
     const view=arena.draw(m,steel,false,dt,demolition?collapseView(m,tick-warm):undefined)
+    const rendered=bots?performance.now():0
     hud(overlay,m,false,steel,arena.camera,T,view.zoom)
+    if(bots&&tick>=warm)work.push({sim:+(simulated-start).toFixed(2),draw:+(rendered-simulated).toFixed(2),
+      hud:+(performance.now()-rendered).toFixed(2),compiled:gpu.programs.length-programs,lag:+(start-now).toFixed(2),hp:m.me.hp|0})
     if(tick>=warm){
       cpu.push(performance.now()-start)
       calls+=gpu.render.calls;triangles+=gpu.render.triangles

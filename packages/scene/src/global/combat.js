@@ -6,27 +6,30 @@ import {blocked} from './terrain.js'
 import {landscapeAt} from './landscapes.js'
 import {throughShell} from './structures.js'
 import {altitude,surface,terrainHeight} from './elevation.js'
-import {seatPosition,eye,gunPath,traceShot,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
+import {seatPosition,eye,gunPath,leadGun,lineOfFire,launch,collision,landingPoint} from './ballistics.js'
 import {trackAircraft} from './seeker.js'
 import {intercepted} from './flares.js'
 import {mountOf,trainMount} from './mounts.js'
 import {gunContact} from './air-systems.js'
+
+import {advanceBullets,exposed,fireBullet,observedVelocity} from './bullets.js'
 
 export {eye}
 const magazineInterval=2,equipmentInterval=4
 export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
 const blasts={frag:[120,3,8],gl:[110,2,6],at:[130,2,5],clay:[150,4,8],C4:[200,5,10],Cannon:[150,3,7],Bomb:[300,10,20],Rockets:[110,2,6],TOW:[150,3,7],mine:[150,2,5]}
 const missile=w=>w==='AAM'||w==='SAM'||w==='FIM-92'||w==='QW-2'
-function armor(m,v,a,w,distance=0){
+function armor(m,v,a,w,distance=0,shot){
   if(m.field?.protected?.(v))return
   if(!v.hp||crew(v)===a.team&&a.v!==v)return
-  const facing=Math.cos(bearing(v,a)-v.yaw)
+  const direction=bearing(v,shot?.path.from??a)-v.yaw
+  const facing=Math.cos(direction)
   const heavy=['HMG','Gatling','Autocannon','Minigun','GPMG','Coax','CIWS'].includes(w)
   const tank=v.type==='tank'
   let hits=0
   if(missile(w))hits=v.air?2:0
   // Only the gunship gunner carries AP rounds. IFVs share the weapon name.
-  else if(tank&&w==='Autocannon'&&a.v?.type==='gunship'&&a.seat===1)
+  else if(tank&&w==='Autocannon'&&(shot?shot.vehicle:a.v)?.type==='gunship'&&(shot?shot.seat:a.seat)===1)
     hits=facing>.65?100:facing<-.65?40:60
   else if(heavy)hits=tank?0:({jet:50,lift:80,gunship:60,ifv:24}[v.type]||40)
   else if(v.type==='ifv'&&w==='at')hits=facing<-.65?1:2
@@ -35,7 +38,7 @@ function armor(m,v,a,w,distance=0){
   // Store strikes in hull space. Copy on write so a subsequent shot
   // cannot add a scar to an earlier replay sample.
   if(v.armorScars){
-    const strike={angle:angle(bearing(v,a)-v.yaw),time:m.t,heavy:!!hits,blast:hits>0&&hits<=4}
+    const strike={angle:angle(direction),time:m.t,heavy:!!hits,blast:hits>0&&hits<=4}
     v.armorScars=[...v.armorScars.slice(-9),strike]
   }
   if(!hits)return
@@ -94,12 +97,9 @@ export function reticlePoint(m,a){
     const kind=name in blasts||missile(name)?name:a.role?'at':'gl'
     return landingPoint(m,launch(a,kind,null,m.t))
   }
-  return resolveBullet(m,a,name,a.yaw,a.pitch,true).point
-}
-function resolveBullet(m,a,name,yaw,pitch,predict=false){
-  const path=gunPath(a,name,yaw,pitch)
+  const path=gunPath(a,name,a.yaw,a.pitch)
   const hit=aim(m,a,false,path.distance,path,a.human&&name==='Gatling')
-  if(hit||predict||m.traces||m.field?.traceAll)return lineOfFire(m,path,hit)
+  return lineOfFire(m,path,hit).point
 }
 // Spotting, knife reach and missile seekers use line of sight. Only gunfire
 // samples target heights along the arc, with one final test for cover.
@@ -117,7 +117,7 @@ export function aim(m,a,onlyAir=false,range=450,path,lead=false){
     if(z<(path?0:-.2)||z>h||!path&&blocked(origin,b,m.items,start,end,m.field))return
     range=along;target={b,z,d:along}
   }
-  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&!b.v?.closed&&b.v?.type!=='ifv'&&(!b.v||['boat','jeep','aa'].includes(b.v.type)||b.seat&&b.v.type!=='tank'||b.v.type==='tank'&&b.seat===1))check(b,.48,eye(b)-altitude(b)+.35)
+  if(!onlyAir)for(const b of m.units)if(b.hp&&b.team!==a.team&&exposed(b))check(b,.48,eye(b)-altitude(b)+.35)
   for(const v of m.vehicles)if(v.hp&&v!==a.v&&crew(v)!==a.team&&(!onlyAir||v.air&&crew(v)!=null)){
     if(lead&&v.air&&v.z>0){
       const d=gunContact(path,v)
@@ -274,30 +274,36 @@ export function act(m,a,input,dt){
   const g=station?.gun??(mounted?[name,35,20,100,350,ciws?1200:700]:w.gun)
   if(pistol)w.ready=m.t+pistolCycle
   else timer.next=m.t+60/g[5]
+  if(!a.human&&input.gunTarget?.hp){
+    const b=input.gunTarget.v||input.gunTarget
+    leadGun(a,name,b,observedVelocity(b),input.miss)
+    if(station)trainMount(a)
+  }
   const spread=(input.zoom?.001:.004)*(a.prone&&a.role===2?.4:1)*(a.suppressed>m.t?2:1)
   const yaw=a.yaw+(m.random()-.5)*spread,pitch=a.pitch+(m.random()-.5)*spread
-  const line=resolveBullet(m,a,name,yaw,pitch)
-  if(a.human&&m.report){
-    m.report.rounds++
-    if(line?.hit)m.report.hits++
-  }
-  if(!line)return
-  traceShot(m,a,line)
-  if(station?.splash)burst(m,a,line,station.splash)
-  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!station?.splash,line.point,line.start)
-  else if(line.contact.o?.propId!=null)m.field?.strikeProp?.(line.contact.o,!!station?.splash,line.point)
+  if(a.human&&m.report)m.report.rounds++
+  fireBullet(m,a,name,yaw,pitch,slot,station?.splash,g)
+}
+function bulletImpact(m,q,line){
+  const {a,name,slot,role,splash}=q
+  if(a.human&&m.report&&line.hit)m.report.hits++
+  if(splash)burst(m,a,line,splash)
+  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!splash,line.point,line.start)
+  else if(line.contact.o?.propId!=null)m.field?.strikeProp?.(line.contact.o,!!splash,line.point)
   const hit=line.hit
   if(!hit)return
   const {b,d,z:h}=hit
   if(m.field?.onHit?.(m,hit,line.point))return
-  if(b.seats){armor(m,b,a,name);return}
-  const sniper=!mounted&&!slot&&a.role===3
+  if(b.seats){armor(m,b,a,name,0,q);return}
+  const sniper=slot===0&&role===3
+  const g=q.g
   const head=h>eye(b)-altitude(b)-.12
   const amount=g[1]+(g[2]-g[1])*clamp((d-g[3])/(g[4]-g[3]),0,1)
   hurt(m,b,a,amount*(head?(sniper?2.5:2):h<.65?.85:1),head)
-  if(!slot&&a.role===2)b.suppressed=m.t+1
+  if(!slot&&role===2)b.suppressed=m.t+1
 }
 export function effects(m,dt){
+  advanceBullets(m,bulletImpact)
   m.fx?.advance(m)
   if(m.traces?.length)m.traces=m.traces.filter(s=>m.t<s.time+s.duration+.08)
   m.shots=m.shots.filter(p=>{

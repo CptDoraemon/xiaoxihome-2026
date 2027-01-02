@@ -72,14 +72,14 @@ for(const cannon of [false,true]){
   clip.record()
   for(let n=0;n<(cannon?1:5);n++){
     game.t+=.3
-    act(game,a,{fire:true,zoom:true},dt)
+    act(game,a,{fire:true,zoom:true},dt);game.t+=dt;effects(game,dt)
     assert.equal(p.hits,cannon?14:n+1)
     clip.record()
   }
   if(!cannon){
     assert(p.open&&!p.gone)
     a.pitch=-.265
-    for(let n=0;n<9;n++){game.t+=.3;act(game,a,{fire:true,zoom:true},dt)}
+    for(let n=0;n<9;n++){game.t+=.3;act(game,a,{fire:true,zoom:true},dt);game.t+=dt;effects(game,dt)}
   }
   assert(p.gone)
   assert(game.fx.marks.local.some(e=>e.panel===p))

@@ -43,7 +43,25 @@ export function gunPath(a,name,yaw,pitch){
   const lift=bore/zero+.5*gravity*zero/(speed*speed)
   const dx=Math.sin(yaw),dy=Math.cos(yaw)
   const end={x:from.x+dx*distance,y:from.y+dy*distance,z:from.z+reach*Math.sin(pitch)+lift*distance}
-  return {from,end,distance,duration,drop,dx,dy}
+  return {from,end,distance,duration,drop,dx,dy,length:reach}
+}
+
+// Solve time of intercept using observed motion, including vertical speed.
+// Invert the same sight height, zero and drop used in gunPath.
+export function leadGun(a,name,b,v,miss){
+  const [speed,zero,bore]=rounds[name]??rifle
+  const origin=seatPosition(a),dx=b.x-origin.x,dy=b.y-origin.y
+  const dz=altitude(b)+(b.air?2:b.seats?1.1:.9)-eye(a)+bore
+  const lift=bore/zero+.5*gravity*zero/(speed*speed)
+  let t=Math.hypot(dx,dy,dz)/speed
+  for(let i=0;i<3;i++){
+    const x=dx+v.x*t,y=dy+v.y*t,r=Math.hypot(x,y)
+    const z=dz+v.z*t+.5*gravity*t*t-lift*r
+    if(i===2){
+      a.yaw=Math.atan2(x,y)+Math.atan2(miss,r)
+      a.pitch=Math.atan2(z,r)
+    }else t=Math.hypot(r,z)/speed
+  }
 }
 
 // Unguided ordnance uses the same elevation and gravity in prediction and
@@ -108,17 +126,18 @@ export function landingPoint(m,p){
 }
 // A distance fraction also represents elapsed time along this parabola.
 // Cut the same curve at the first obstruction, even when a target is in line.
-export function lineOfFire(m,path,hit){
+export function lineOfFire(m,path,hit,segment=false){
   const {from,end,distance,duration,drop}=path
   const limit=hit?hit.d/distance:1
-  const to={x:from.x+(end.x-from.x)*limit,y:from.y+(end.y-from.y)*limit,z:from.z+(end.z-from.z)*limit}
-  const contact={}
+  const to=hit?{x:from.x+(end.x-from.x)*limit,y:from.y+(end.y-from.y)*limit,z:from.z+(end.z-from.z)*limit}:end
+  const contact=path.contact??{}
   // Smoke screens sight and seekers, but rounds and tracers stop only at solids.
   const fraction=obstruction(from,to,from.z,to.z,[],drop*limit*limit,contact,m.field)
+  if(segment&&!hit&&fraction===1)return
   const u=limit*fraction
   const point={x:from.x+(end.x-from.x)*u,y:from.y+(end.y-from.y)*u,z:from.z+(end.z-from.z)*u-drop*u*u}
   return {start:from,point,contact,hit:fraction<1?null:hit,impact:!!hit||fraction<1,
-    duration:duration*u,length:reach*u,drop:drop*u*u}
+    duration:duration*u,length:(path.length??reach)*u,drop:drop*u*u}
 }
 export function traceShot(m,a,line){
   if(!m.traces||line.length<.02)return
@@ -128,7 +147,8 @@ export function traceShot(m,a,line){
     tankHmg:a.v?.type==='tank'&&a.seat===1,
     heavy:a.v?.type==='ifv'?!a.seat:!!a.v&&a.seat<2,player:a.human,source:a}
   m.traces.push(trace)
-  m.fx?.trace(trace,hit?.b,contact,m.field?.surface)
+  if(impact)m.fx?.trace(trace,hit?.b,contact,m.field?.surface)
+  return trace
 }
 function streak(p,from,to,r,color,viewer){
   const x=to.x-from.x,y=to.y-from.y,z=to.z-from.z,d=Math.hypot(x,y,z)
@@ -162,7 +182,8 @@ export function trails(p,m,muzzles,cameraPosition){
       }
       continue
     }
-    const head=clamp(f+Math.min(.5,(s.heavy?12:2)/s.length),0,1)
+    // Keep the muzzle flash connected on the launch frame only.
+    const head=age===0?Math.min(.5,(s.heavy?12:2)/s.length):clamp(f,0,1)
     const tail=Math.max(0,head-(s.heavy?19:9)/s.length)
     const width=(s.heavy?.057:.032)+Math.min(.13,head*s.length*.00035)
     const color=s.player?0xffed98:s.heavy?0xff9e45:0xffcc6f

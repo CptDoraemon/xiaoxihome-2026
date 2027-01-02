@@ -29,7 +29,9 @@ export function destruction(m,field,{targets,types,onBreak}){
     if(explosion)m.fx?.impact?.({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,
       nx:0,ny:0,nz:rule.normalZ??0,type:rule.material,panel:o},m.t,false)
     if(rule.blocks!==false){
-      if(o.structure!=null&&field.nav?.openBox)field.nav.openBox(o)
+      // A removed box only opens cells in its footprint. Keep shared
+      // reverse routes and repair them once before the next AI query.
+      if(field.nav?.openBox&&Number.isFinite(o.l+o.r+o.s+o.n))field.nav.openBox(o)
       else field.nav?.invalidate()
     }
   }

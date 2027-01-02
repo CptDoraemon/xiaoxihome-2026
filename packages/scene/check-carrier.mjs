@@ -3,7 +3,7 @@ import {create} from './src/global/lemon-bay.js'
 import {X} from './src/global/lemon-data.js'
 import {floor} from './src/global/lemon-layout.js'
 import {boxField} from './src/global/box-field.js'
-import {act,weapon,reticlePoint} from './src/global/combat.js'
+import {act,effects,weapon,reticlePoint} from './src/global/combat.js'
 import {feedback} from './src/global/feedback.js'
 import {seatPosition} from './src/global/ballistics.js'
 import {board,drive,mountState} from './src/global/vehicles.js'
@@ -22,7 +22,7 @@ function setup(seat=0,wall=false){
   const boxes=wall?[{x:X+1,y:6,z:10,w:.32,d:5,h:4,kind:'stone'}]:[]
   Object.assign(m.field,boxField({x:X,boxes,floor}))
   const target=(index,x,y)=>Object.assign(m.units[index],{x:X+x,y,z:0,inv:0})
-  return {m,a,v,target,fire:()=>act(m,a,{fire:true},dt)}
+  return {m,a,v,target,fire:()=>{act(m,a,{fire:true},dt);m.t+=dt;effects(m,dt)}}
 }
 {
   const {m,a,v,target,fire}=setup()

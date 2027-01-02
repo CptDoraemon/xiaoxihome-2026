@@ -26,7 +26,8 @@ const edge=join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application
 const endpoint='/'+randomUUID()
 const html=(await readFile(new URL('metro-stress.html',import.meta.url),'utf8'))
   .replace('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js','/three.mjs')
-  .replace('<script type="module">','<script>addEventListener("metro-result",e=>fetch("'+endpoint+
+  .replace('<script type="module">','<script>addEventListener("unhandledrejection",e=>dispatchEvent(new CustomEvent("metro-result",{detail:{error:String(e.reason?.stack||e.reason).slice(0,1000)}})));'+
+    'addEventListener("error",e=>dispatchEvent(new CustomEvent("metro-result",{detail:{error:e.message+" "+e.filename+":"+e.lineno}})));addEventListener("metro-result",e=>fetch("'+endpoint+
     '",{method:"POST",body:JSON.stringify(e.detail)}),{once:true})</script><script type="module">')
 let complete
 const result=new Promise(resolve=>{complete=resolve})
@@ -61,6 +62,7 @@ try{
   exit=new Promise(resolve=>{child.once('exit',resolve);child.once('error',resolve)})
   timer=setTimeout(()=>complete(null),flags.includes('long')?flags.includes('steel')?420000:180000:45000)
   const stats=await Promise.race([result,exit])
+  if(stats?.error)throw Error(stats.error)
   if(!stats?.adapter)throw Error('Missing benchmark result. Check the Edge installation and local modules.')
   const device=new RegExp('0x0*'+DeviceId.toString(16)+'\\b','i')
   if(!/Intel/i.test(stats.adapter)||!device.test(stats.adapter)||/NVIDIA|SwiftShader/i.test(stats.adapter))

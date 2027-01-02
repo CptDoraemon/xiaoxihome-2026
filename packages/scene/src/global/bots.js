@@ -99,6 +99,7 @@ export function engage(m,a,b,input){
   const miss=hit?0:(m.random()<.5?-1:1)*(b.v?5:1.2)
   a.yaw=bearing(origin,b)+Math.atan2(miss,d)
   a.pitch=Math.atan2(altitude(b)+(b.v?1.1:.9)-eye(a),d)
+  if(!lock){input.gunTarget=b;input.miss=miss}
   input.fire=m.t>=a.react&&(!station||a.pitch>=station.min&&a.pitch<=station.max)
   return input
 }

@@ -75,6 +75,7 @@ for(const site of upper){
   for(let i=1;i<=9;i++){
     if(i===5)a.pitch=Math.atan2(-1.27,.85)
     act(g,a,{fire:true,zoom:true},dt)
+    g.t+=dt;effects(g,dt)
     assert.equal(cover.hits,i,id+' live upper hit '+i)
     if(i===4)assert(cover.open&&!cover.gone&&line(1)===1&&line(.4)<1)
     g.t+=.2;film.record()
@@ -138,6 +139,7 @@ console.log('Bot stair routes, post reservations, replacements and descent passe
   assert.equal(a.ammo[0].left,before,'no blind breach through smoke')
   g.items.length=0
   act(g,a,think(g,a),dt)
+  g.t+=dt;effects(g,dt)
   assert.equal(f.panels[0].hits,1)
   g.command={code:'rally',x:g.me.x,y:g.me.y,helper:a,until:17}
   think(g,a)

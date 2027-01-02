@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url'
 import {create} from './src/global/lemon-bay.js'
 import {X} from './src/global/lemon-data.js'
 import {shoulders} from './src/global/lemon-layout.js'
-import {act} from './src/global/combat.js'
+import {act,effects} from './src/global/combat.js'
 import {feedback} from './src/global/feedback.js'
 import {drive} from './src/global/vehicles.js'
 import {recorder} from './src/global/replay.js'
@@ -21,7 +21,7 @@ function round(ride){
   m.t=12;m.fx=feedback();m.traces=[]
   return m
 }
-const shoot=m=>act(m,m.me,{fire:true},dt)
+const shoot=m=>{act(m,m.me,{fire:true},dt);m.t+=dt;effects(m,dt)}
 const panels=(f,id)=>f.boxes.filter(b=>b.propId===id)
 
 // A frontal breach gives a view of the interior but the rear still stops
@@ -146,7 +146,7 @@ console.log('All roadside vehicles, grouped blasts, rifle and driver hits, fire 
   replay.record()
   const counts=[render(m)]
   for(let j=1;j<=2;j++){
-    m.t+=.5;shoot(m)
+    m.t+=.5-dt;shoot(m)
     f.strikeProp(b,true,{x:b.x,y:b.y,z:b.z+.6})
     replay.record();counts.push(render(m))
   }

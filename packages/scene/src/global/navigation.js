@@ -79,7 +79,8 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
   const location=i=>({x:east(i),y:north(i)})
   const cells=new Uint8Array(size),z=new Float32Array(size),links=new Uint8Array(size)
   const queue=new Int32Array(size),routes=new Map()
-  let dirty=true,queued
+  let dirty=true
+  const queued=new Uint8Array(size)
   const opened=new Set()
   function connect(i){
     let mask=0
@@ -124,22 +125,27 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
       }
     }
   }
+  // Initial routing and repairs share the same wavefront. A repair
+  // starts at the changed cells and may shorten a previously visited path.
+  function flood(hops,tail){
+    let head=0
+    while(head<tail){
+      const i=queue[head++%size],next=hops[i]+1
+      queued[i]=0
+      for(let k=0;k<8;k++)if(links[i]&1<<k){
+        const j=i+dirs[k]
+        if(hops[j]&&hops[j]<=next)continue
+        hops[j]=next
+        if(!queued[j]){queue[tail++%size]=j;queued[j]=1}
+      }
+    }
+  }
   function repair(){
-    queued??=new Uint8Array(size)
     for(const i of opened)if(cells[i])connect(i)
     for(const hops of routes.values()){
-      let head=0,tail=0
+      let tail=0
       for(const i of opened)if(hops[i]){queue[tail++]=i;queued[i]=1}
-      while(head<tail){
-        const i=queue[head++%size],next=hops[i]+1
-        queued[i]=0
-        for(let k=0;k<8;k++)if(links[i]&1<<k){
-          const j=i+dirs[k]
-          if(hops[j]&&hops[j]<=next)continue
-          hops[j]=next
-          if(!queued[j]){queue[tail++%size]=j;queued[j]=1}
-        }
-      }
+      flood(hops,tail)
     }
     opened.clear()
   }
@@ -166,14 +172,7 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
     if(routes.has(root))return routes.get(root)
     const hops=size>65535?new Uint32Array(size):new Uint16Array(size)
     hops[root]=1;queue[0]=root
-    let n=1
-    for(let head=0;head<n;head++){
-      const i=queue[head]
-      for(let k=0;k<8;k++)if(links[i]&1<<k){
-        const j=i+dirs[k]
-        if(!hops[j]){hops[j]=hops[i]+1;queue[n++]=j}
-      }
-    }
+    flood(hops,1)
     if(routes.size>=cacheSize)routes.delete(routes.keys().next().value)
     routes.set(root,hops)
     return hops

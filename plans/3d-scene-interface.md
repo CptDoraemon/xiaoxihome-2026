@@ -955,3 +955,5 @@ version and gets a line in the change log below.
 - Steel Tide after 628e15c · Local turret basket and HMG tracer rendering corrections. No changes to damage, host API or networking.
 
 - Steel Tide after 47ecc32 · Closed autumn crowns, inset stairwell windows and segmented glazing. No changes to host API, collision volumes or multiplayer protocol.
+
+- Global Action — gunfire now resolves on arrival, with observed-motion lead for bots and incremental navigation updates after cover breaks. No host API or multiplayer message changes.
