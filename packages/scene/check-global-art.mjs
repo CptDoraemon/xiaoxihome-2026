@@ -372,6 +372,7 @@ const renderer={
     })
     if(checkOrigin){
       assert.equal(tips.length,1,'One firing weapon in the fixture')
+      if(checkOrigin==='tankHmg')assert.equal(starts.length,1,'Tank HMG must leave the muzzle as one unbroken streak')
       const error=Math.min(...starts.map(s=>s.distanceTo(tips[0])))
       assert.ok(error<.001,'Tracer detached from flash by '+error+' metres')
       worstError=Math.max(error,worstError)
@@ -1001,7 +1002,7 @@ for(const [station,seat,slot,role,mount,team=0] of [
   assert.equal(m.traces.length,1)
   for(const age of [0,.028]){
     m.t=a.fired+age
-    checkOrigin=true
+    checkOrigin=station==='tank'&&seat===1?'tankHmg':true
     if(!a.v||station==='boat'||seat&&['jeep','tank','lift'].includes(station)){
       draw(m,false,false)
       if(!a.v&&(role!==3||slot===1)||station==='boat'||['jeep','tank'].includes(station))draw(m,false,true)

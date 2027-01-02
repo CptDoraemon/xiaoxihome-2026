@@ -125,6 +125,7 @@ export function traceShot(m,a,line){
   if(m.traces.length>=128)m.traces.shift()
   const {start,point,duration,length,drop,impact,hit,contact}=line
   const trace={start,point,time:m.t,duration:Math.max(.055,duration),length,drop,impact,
+    tankHmg:a.v?.type==='tank'&&a.seat===1,
     heavy:a.v?.type==='ifv'?!a.seat:!!a.v&&a.seat<2,player:a.human,source:a}
   m.traces.push(trace)
   m.fx?.trace(trace,hit?.b,contact,m.field?.surface)
@@ -145,10 +146,12 @@ function streak(p,from,to,r,color,viewer){
   p.streak(cx,cy,cz,r,d,r,color,yaw,pitch)
   p.glow(cx,cy,cz,r*4,d*1.06,r*4,color,yaw,pitch)
 }
-function sample(s,t){
-  const a=s.start,b=s.point
+function sample(s,t,a=s.start){
+  const b=s.point
   return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t+s.drop*t*(1-t)}
 }
+// Keep the render-only bore offset out of hit detection and replay snapshots.
+const tracerOrigins=new WeakMap()
 export function trails(p,m,muzzles,cameraPosition){
   for(const s of m.traces||[]){
     const age=m.t-s.time,f=age/s.duration
@@ -167,6 +170,19 @@ export function trails(p,m,muzzles,cameraPosition){
     // Only connect the latest shot to a live muzzle. A turn, recoil or a
     // second shot must never drag an older projectile away from its path.
     const tip=age<.055&&s.source?.fired===s.time&&muzzles.get(s.source)
+    if(s.tankHmg){
+      // The commander sits off-axis. Draw a single chord from the barrel
+      // toward the actual impact, instead of bending back at nine metres.
+      if(tip)tracerOrigins.set(s,tip)
+      const origin=tracerOrigins.get(s)
+      if(origin){
+        const b=s.point,a=s.start
+        if((b.x-origin.x)*(b.x-a.x)+(b.y-origin.y)*(b.y-a.y)+(b.z-origin.z)*(b.z-a.z)<=0)continue
+        const from=tip?origin:sample(s,tail,origin)
+        streak(p,from,sample(s,head,origin),width,color,cameraPosition)
+        continue
+      }
+    }
     if(tip){
       const split=Math.max(tail,Math.min(head,(s.heavy?9:4)/s.length))
       const joint=sample(s,split)

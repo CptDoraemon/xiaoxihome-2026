@@ -134,7 +134,10 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
     tube(s*1.165,-1.399,2.607,.107,.107,.417,iron)
   }
   if(near){
-    for(const z of [1.976,2.166,2.401])box(0,-2.63,z,2.84,.052,.053,iron)
+    // Mount the rails outside the posts and straps. Their rear faces used to
+    // differ by only 1 mm, so the uprights bled through at chase distance.
+    const railY=-2.673
+    for(const z of [1.976,2.166,2.401])box(0,railY,z,2.876,.052,.053,iron)
     // Rolled canvas, straps and tool cases ride on the turret basket.
     for(const s of sides){
       const u=s*.81
@@ -152,8 +155,8 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
       tube(s*1.165,-1.43,2.77,.161,.161,.096,accent)
       box(s*1.766,-.73,2.374,.197,.74,.063,accent)
     }
-    box(0,-2.676,2.225,.69,.045,.201,iron)
-    box(0,-2.709,2.225,.539,.034,.107,stripe)
+    box(0,railY-.045,2.225,.69,.045,.201,iron)
+    box(0,railY-.08,2.225,.539,.034,.107,stripe)
     tube(-.579,-.546,2.628,.99,.99,.123,trim)
     tube(-.579,-.546,2.703,.831,.831,.096,paint)
     for(const s of sides)box(-.583+s*.134,-.556,2.791,.055,.084,.083,iron)

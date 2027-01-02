@@ -35,7 +35,8 @@ if(location.search==='?play'){
   const arena=world(api,m.field.terrain)
   let cam,active=false,driving=false
   const {feedback}=await import('./src/global/feedback.js')
-  const {drive}=await import('./src/global/vehicles.js')
+  const {drive,board}=await import('./src/global/vehicles.js')
+  const {act}=await import('./src/global/combat.js')
   const drives={Tracks:[-977,0,Math.PI/2,6],Slope:[-387,390,.26,12],
     Crossing:[-94,0,Math.PI/2,12],Grade:[0,-137,0,23],Works:[-168,-488,Math.PI/2,16]}
   function follow(){
@@ -49,6 +50,7 @@ if(location.search==='?play'){
   for(const [name,x,y,h,yaw,pitch,fov] of [
     ['Harvest',-968,1.5,2.25,1.43,-.085,57],['Convoy',-1000,6,6,1.67,-.13,50],
     ['Armor',-985,5,3.8,2.15,-.23,43],['Type98',985,5,3.8,-2.15,-.23,43],['Barn',-751,23,4.8,1.04,.04,52],
+    ['HMG',-786,3,4.8,1.91,-.128,50],['RearM1',-989,0,3.42,Math.PI/2,-.126,32],['Rear98',989,0,3.42,-Math.PI/2,-.126,32],
     ['Breach',-718,51,4.3,1.2,-.07,56],['Skirt',-981,-5.5,1.54,.64,.017,48],['Tracks',-990,0,5,1.57,-.26,52],
     ...Object.keys(drives).slice(1).map(name=>[name,0,0,5,0,0,51]),
     ['Span',-22,-9,4.5,1.86,.19,59],['Impact',-753,42,4,1.19,-.21,56],
@@ -63,7 +65,16 @@ if(location.search==='?play'){
       hit.textContent=target==='ground'?'Shell field':'Cannon hit'
       active=false;renderer.setAnimationLoop(null);motion.textContent='Animate'
       driving=drives[name]
-      if(driving||name==='Impact')m=create()
+      if(driving||name==='Impact'||name==='HMG'||m.traces?.length)m=create()
+      if(name==='HMG'){
+        const v=m.me.v
+        board(m.me,v,1)
+        for(const b of [v,...v.seats])Object.assign(b,{x:X-780,y:0,yaw:Math.PI/2})
+        m.me.pitch=.126
+        m.t=3;m.traces=[]
+        act(m,m.me,{fire:true},1/60)
+        m.t+=.015
+      }
       if(name==='Impact'){
         m.fx=feedback()
         m.fx.blast({x:X-736,y:48,z:floor(X-736,48)},10,m.t)
