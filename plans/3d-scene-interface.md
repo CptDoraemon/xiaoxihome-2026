@@ -1,5 +1,7 @@
 # 3D scene interface
 
+Global Action · Map selection uses up to three equal-width columns, two columns below 760 px of picker width and a single compact list below 480 px. Training Range has a shorter, full-width row at the end. This change is local to the game stylesheet and leaves the page interface unchanged.
+
 Global Action · Lemon Bay V10 uses the shared hull solver against ground-level scenery, with 20 checkpoint barriers and 12 vehicles across both roads. Parked vehicles share one staged damage record per chassis. The eight red-roofed homes opt into shared breach geometry and a wall instance batch. IFV dust, recoil and hull marks are enabled by the map's motor pool. Replay restores visual damage. No page, loader, multiplayer protocol or weapon stat changes.
 
 Global Action · Lemon Bay V9 uses opt-in vehicle contacts against roadside objects and buildings, moving harbour models, room lighting and timed fire effects. Terrain setup now receives the fixed mesh builder with an optional parent, and terrain environment updates can read the current match for replay and shutter state. The scene handle and multiplayer protocol are unchanged.

@@ -18,6 +18,8 @@ architecture. Never edit or reuse the original scene's visual implementation.
 
 ## Current handover
 
+Global Action map picker · Release on ba670bd. Three equal columns, two below 760px picker width, one below 480px. Training Range spans the final row as a shorter card. IAB checked the five and seven entry catalogs, portrait and landscape screens and entering and leaving training. Separate build in .handoff-tmp/map-picker-ba670bd.
+
 Global Action · P17–18 live at a731949. All 12 updated production files matched the build. Local weapon cleanup removes lettering and fixes visible coplanar surfaces, with HUD and loadout names intact. Future performance tests use the verified integrated GPU. See plans/global-action.md.
 
 Lemon Bay · V10 release on 02c66ce. 20 roadside barriers and 12 damageable cars. IFVs can turn into side streets, with hull marks, recoil, and dust. Eight homes allow localized breaches. Review lemon-review.html#Turnout and #Salvo. See plans/global-action-lemon-bay.md.
