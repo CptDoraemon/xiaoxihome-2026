@@ -409,6 +409,12 @@ export function landmarks(g){
     g.boxGroup=Math.round((x-X)/250)+','+Math.round(y/250)
     if(b.breakable)wreckage(g,b)
     g.structure=b.structure==null?null:{id:b.structure,layer:'body'}
+    if(kind==='ramp'){
+      // Collision uses four-metre steps. Keep them below a single inclined
+      // road surface, with inset sides so there are no coincident faces.
+      if(h>.42)g.box(x,y,z+(h-.32)*.5,w-.08,d,h-.32,0x828380)
+      continue
+    }
     if(kind==='freight'){train(g,b);continue}
     if(workshop(b))g.structure={id:b.structure,layer:'core'}
     if(kind==='stack'||kind==='mill')g.cone(x,y,z+h/2,w*1.24,d*1.24,h,kind==='mill'?0xead6ab:0x9e4933)
@@ -422,6 +428,8 @@ export function landmarks(g){
   g.structure=null
   g.boxGroup=0
   for(const s of sides){
+    const angle=Math.atan2(8.5,102)
+    g.box(X,s*73,8.25-.25/Math.cos(angle),16,Math.hypot(102,8.5),.5,0x828380,0,-s*angle)
     // Ground-level siding, steel buffers and inspection strip.
     for(const off of [30,59]){
       for(const k of sides){
@@ -439,8 +447,8 @@ export function landmarks(g){
       for(let i=0;i<12;i++){
         const y=(25+i*8)*side,h=(124-Math.abs(y))/12
         g.box(X+s*8.09,y,4+h*.5,.33,.6,h,0x5e6267)
-        g.box(X+s*8.12,y,4+h,.4,8.13,.32,0xb7af9d,0,-side*.083)
       }
+      g.box(X+s*8.12,side*69,4+55/12,.4,Math.hypot(96,8),.32,0xb7af9d,0,-side*angle)
       g.structure={id:bridge.structure,layer:'body'}
       const face=side*15.91
       g.box(X+s*4,face,10.46,8.04,.46,.76,0x9d9990)

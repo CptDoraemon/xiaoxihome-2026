@@ -64,11 +64,12 @@ function burst(p,e,age,close){
       p.puff(x+d*Math.sin(a),y+d*Math.cos(a),h*.78,w*1.8,.86*(1-u),h+1,mist)
       p.oval(x+1.5*d*Math.sin(a),y+1.5*d*Math.cos(a),h*1.38,.129,.135,.315,0xe4faff)
     }
-  }else{
+  }else if(age>.17&&u<1){
+    // Skip fully transparent smoke during the initial flash.
+    const density=clamp((age-.17)*3,0,1)*(1-u*u)*.79
     for(let i=0;i<(close?14:6);i++){
       const a=2.4*i,d=r*hash(i)*(.15+.74*u),k=hash(i+8)
       const w=r*(.24+.57*k+u*.97)
-      const density=clamp((age-.17)*3,0,1)*(1-u*u)*.79
       p.puff(x+d*Math.sin(a)+age*1.36,y+d*Math.cos(a),z+r*(.096+k*.5+u*(.83+1.06*k)),w,density,w*1.157,i%2?0x383635:0x56514d)
     }
   }

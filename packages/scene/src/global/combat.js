@@ -25,6 +25,9 @@ function armor(m,v,a,w,distance=0){
   const tank=v.type==='tank'
   let hits=0
   if(missile(w))hits=v.air?2:0
+  // Only the gunship gunner carries AP rounds. IFVs share the weapon name.
+  else if(tank&&w==='Autocannon'&&a.v?.type==='gunship'&&a.seat===1)
+    hits=facing>.65?100:facing<-.65?40:60
   else if(heavy)hits=tank?0:({jet:50,lift:80,gunship:60,ifv:24}[v.type]||40)
   else if(v.type==='ifv'&&w==='at')hits=facing<-.65?1:2
   else if(w==='at'||w==='Cannon')hits=tank?(facing>.65?4:facing<-.65?2:3):w==='at'&&v.type==='lift'?2:1
@@ -36,7 +39,9 @@ function armor(m,v,a,w,distance=0){
     v.armorScars=[...v.armorScars.slice(-9),strike]
   }
   if(!hits)return
-  v.hp-=m.field?.damageFor?.(v,w,distance)??100/hits
+  const damage=v.damage?.[w]??m.field?.damageFor?.(v,w,distance)??100/hits
+  if(!(damage>0))return
+  v.hp-=damage
   m.field?.damaged?.(v,a,w);a.confirm=m.t+.16
   if(v.hp<.001){
     if(a.human&&m.report&&v!==a.v)m.report.destroyed++

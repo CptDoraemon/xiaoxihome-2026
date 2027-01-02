@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {create,step,deployments} from './src/global/steel-tide.js'
+import {launch} from './src/global/ballistics.js'
 import {X,slide} from './src/global/steel-layout.js'
 import {board,destroy,guns,reloadPods} from './src/global/vehicles.js'
 import {redeploy} from './src/global/rules.js'
@@ -20,6 +21,33 @@ for(const team of [0,1])for(const option of deployments[team]){
     a.v.ammo.Rockets=0;reloadPods(a.v,0);assert.equal(a.v.rocketReady,0)
   }
   step(m,1/60)
+}
+import {act,weapon} from './src/global/combat.js'
+import {eye} from './src/global/ballistics.js'
+import {altitude} from './src/global/elevation.js'
+// Fire through the actual seat, ballistic trace and armor resolver on each side.
+for(const team of [0,1]){
+  const ride=deployments[team].find(o=>o.type==='gunship'&&o.seat===1).id
+  const m=create({team,ride,random:()=>.5}),a=m.me
+  const target=m.vehicles.find(v=>v.type==='tank'&&v.model!==team)
+  m.vehicles=[a.v,target];m.t=80
+  for(const unit of [a,a.v])Object.assign(unit,{x:X-480,y:0,z:30,yaw:Math.PI/2})
+  Object.assign(target,{x:X-380,y:0})
+  a.pitch=Math.atan2(altitude(target)+1-eye(a),100)
+  assert.equal(weapon(a),'Autocannon')
+  function shoot(yaw,damage){
+    target.yaw=yaw
+    const hp=target.hp
+    m.t+=.25
+    act(m,a,{fire:true,zoom:true},1/60)
+    assert.ok(Math.abs(hp-target.hp-damage)<1e-6,`AP expected ${damage}, got ${hp-target.hp}`)
+    assert.equal(a.confirm>m.t,damage>0)
+  }
+  shoot(-Math.PI/2,1);shoot(0,100/60);shoot(Math.PI/2,2.5)
+  target.damage={Autocannon:0};shoot(0,0)
+  delete target.damage
+  a.yaw=0;shoot(0,0);a.yaw=Math.PI/2
+  m.field.protected=()=>true;shoot(0,0)
 }
 const match=create(),a=match.me,v=a.v
 const advance=(m,n,input)=>{for(let i=0;i<n;i++)step(m,1/60,input)}
@@ -142,6 +170,31 @@ assert.equal(test.tactics.escortTicks,1)
 console.log('Steel Tide · mirrored cover, flank pair, line of sight, repair stop, overlapping HMG and escort passed')
 
 
+// An armed strike jet releases on the predicted ground track, even when
+// its sight is looking down. Opposing runs must be mirror images.
+for(const team of [0,1]){
+  const trial=create({team,random:()=>.5})
+  trial.t=105
+  const side=team?-1:1
+  const jet=trial.vehicles.find(v=>v.type==='jet'&&v.model===team&&!v.mission.escort)
+  const pilot=jet.seats[0]
+  const target=trial.vehicles.find(v=>v.model!==team&&!v.air)
+  const pose={x:X-side*390,y:0,z:105,yaw:side*Math.PI/2,speed:85}
+  Object.assign(jet,pose);Object.assign(pilot,pose)
+  Object.assign(target,{x:X,y:0,z:0,speed:0})
+  assert(crewThink(trial,pilot).fire)
+  assert.equal(pilot.mount,2)
+  const bomb=launch(pilot,'Bomb',null,trial.t)
+  assert.equal(bomb.vx,side*85)
+  assert.equal(bomb.vz,0)
+  jet.yaw=0
+  assert(!crewThink(trial,pilot).fire)
+  const before=trial.driveIndex
+  step(trial,1/60)
+  assert.notEqual(trial.driveIndex,before)
+  step(trial,1/60)
+  assert.equal(trial.driveIndex,before)
+}
 const clash=create()
 const [left,right]=clash.vehicles
 Object.assign(left,{x:X-350,y:0})

@@ -46,7 +46,7 @@ export function roundStep(m,dt,input,policy){
       policy.footstep(m,a)
     }
   }
-  for(const v of m.vehicles)drive(m,v,v.seats[0]?.input,dt)
+  for(const v of policy.driveOrder?.(m)??m.vehicles)drive(m,v,v.seats[0]?.input,dt)
   effects(m,dt)
   policy.control(m,dt)
 }

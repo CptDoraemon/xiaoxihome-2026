@@ -5,7 +5,7 @@ import {rail,cannonCycle} from './running-gear.js'
 const dark=0x1c2529,iron=0x384448,rubber=0x242b29,rim=0x767e76,steel=0x909993
 const glass=0x133540,glint=0x67b7bd,brass=0xd39d49,half=Math.PI/2,sides=[-1,1]
 
-export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1){
+export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1,sample){
   const x=s*1.51
   const box=width===1?p.box:(u,y,z,w,d,h,c,a,b)=>p.box(u*width,y,z,w*width,d,h,c,a,b)
   // The bottom run moves rearwards in hull space. Each belt travels a
@@ -17,10 +17,10 @@ export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1){
     for(const j of sides)wheel(x,j*2.74,.61,1.08,.78,rubber)
     return
   }
-  const height=rail(v,x*width,pitch,roll)
+  const height=rail(v,x*width,pitch,roll,sample)
   for(let i=-4;i<=4;i++){
     const y=i*.61,h=height(y)
-    box(x,y,.642+h*.56,.758,.643,.97+h*-.84,rubber,0,Math.atan2(height(y+.3)-height(y-.3),.6))
+    box(x,y,.642+h*.56,.758,.609,.97+h*-.84,rubber,0,Math.atan2(height(y+.3)-height(y-.3),.6))
   }
   for(const j of sides)wheel(x,j*2.74,.61+height(j*2.74),1.08,.78,rubber)
   const r=.548,span=5.48,loop=span*2+2*Math.PI*r,count=48
@@ -39,7 +39,7 @@ export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1){
     // Dirt rides the same link around the sprocket, independent of frame time.
     const soil=width===1&&(i*13+(s+1)*4)%17<6
     box(x,y,z,.846,.267,.104,soil?0x67503b:i%3?iron:0x434b4b,0,tangent)
-    if(soil&&z>.12)box(x+s*.406,y,z,.059,.188,.126,i%2?0x967044:0x795837,0,tangent)
+    if(soil)box(x+s*.406,y,z,.059,.188,.126,i%2?0x967044:0x795837,0,tangent)
     box(x,y+.056*flip*Math.sin(tangent),z-.056*flip*Math.cos(tangent),.609,.178,.05,rubber,0,tangent)
   }
   const n=v.model?6:7
@@ -197,9 +197,9 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
   })
 }
 
-export function armor(p,v,t,near,stripe,pitch,roll,ride){
+export function armor(p,v,t,near,stripe,pitch,roll,ride,sample){
   const type98=v.model===1
-  for(const s of sides)tracks(p,v,s,near,type98?0x637963:0xb6a178,type98?0x43554d:0x887755,pitch,roll)
+  for(const s of sides)tracks(p,v,s,near,type98?0x637963:0xb6a178,type98?0x43554d:0x887755,pitch,roll,1,sample)
   if(!ride)return body(p,v,t,near,stripe,pitch,roll)
   p.joint(0,0,ride.heave,0,ride.pitch,ride.bank,()=>body(p,v,t,near,stripe,pitch+ride.pitch,roll-ride.bank))
 }
@@ -218,6 +218,12 @@ function body(p,v,t,near,stripe,pitch,roll){
     box(1.418*s,3.443,1.479,.393,.058,.16,0xffebae)
     box(1.469*s,-3.446,1.265,.507,.094,.196,0xc54027)
     if(!near)continue
+    // Keep the removable side plate in the sprung hull frame, clear of skirt bolts.
+    box(s*2.162,-.663,1.327,.073,1.266,.527,0x33383a)
+    if(v.hp>=(s>0?48:24)){
+      box(s*2.212,-.66,1.327,.092,1.187,.483,paint)
+      for(let j=-1;j<=1;j++)box(s*2.267,-.66+j*.294,1.327,.04,.057,.374,iron)
+    }else box(s*2.218,-.23,1.064,.085,.379,.288,0x473a2f,.16,.74,.14)
     for(let j=-3;j<=3;j++){
       const y=j*.87
       box(s*2.011,y,1.165,.136,.824,.548,j%3?paint:trim,0,0,s*.109)

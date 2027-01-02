@@ -1,3 +1,4 @@
+import {groundContacts} from './ground-contact.js'
 import {blastScars} from './blast-scars.js'
 import {ruinEffects} from './ruin-effects.js'
 import {treadMarks} from './tread-marks.js'
@@ -94,15 +95,20 @@ function draw(g,m,camera,culling,visible,t){
     if(r>.003)g.glow(x,y,floor(x,y)+2.51+1.74*Math.sin(a+t*.48),r,r*.66,r*.58,0xffd38b)
   }
 }
-export const terrain={customGround:true,finish:{grain:.18},sun:[760,174,-420],flagScale:1.8,draw,build,setup,get skyFragment(){return sky}}
+export const terrain={customGround:true,finish:{grain:.18,shadowHz:60,bias:.00063},chaseNear:.32,sun:[760,174,-420],flagScale:1.8,draw,build,setup,get skyFragment(){return sky}}
 function build(g){
   landmarks(g)
+  for(const s of [-1,1])for(const end of [-1,1])
+    g.box(X+s*1.2,end*73,8.34,.2,Math.hypot(102,8.5)-.02,.14,0x40414a,0,-end*Math.atan2(8.5,102))
   for(let y=-800;y<800;y+=4){
-    g.structure=Math.abs(y+2)<=22?{id:bridge.structure,layer:'body'}:null
+    g.structure=Math.abs(y)<=20?{id:bridge.structure,layer:'body'}:null
     const z=t=>floor(X,t)+deckHeight(X,t)
     const slope=Math.atan2(z(y+4)-z(y),4)
-    for(const s of [-1,1])g.box(X+s*1.2,y+2,z(y+2)+.19,.2,4.2,.27,0x40414a,0,slope)
-    g.box(X,y,z(y)+.06,4,.55,.16,0x594239)
+    for(const s of [-1,1]){
+      if(!y)g.box(X+s*1.2,0,12.59,.2,43.98,.14,0x40414a)
+      if(Math.abs(y+2)>124)g.box(X+s*1.2,y+2,(z(y)+z(y+4))*.5+.09,.2,3.99/Math.cos(slope),.14,0x40414a,0,slope)
+    }
+    g.box(X,y,z(y)+.005,4,.55,.105,0x594239,0,Math.atan2(z(y+.25)-z(y-.25),.5))
   }
   g.structure=null
   harvest(g)
@@ -272,13 +278,24 @@ function setup(T,scene,ambient,sun,reduced,{day,sea}){
     return a+b<1?pos.getY(k)*(1-a-b)+pos.getY(k+1)*a+pos.getY(k+305)*b:
       pos.getY(k+306)*(a+b-1)+pos.getY(k+1)*(1-b)+pos.getY(k+305)*(1-a)
   }
+  function raised(x,y){
+    const grade=4+deckHeight(X,y)
+    if(Math.abs(y)<=124)return grade
+    return grade+(roadHeight(x,y)-grade)*clamp((Math.abs(y)-124)/4,0,1)
+  }
+  function tankSurface(v){
+    if(v.deckFall)return null
+    return v.z>0||Math.abs(v.x-X)<8&&Math.abs(Math.abs(v.y)-124)<4?raised:roadHeight
+  }
+  const contact=groundContacts(T,scene,tankSurface,26)
   const tracks=treadMarks(T,scene,roadHeight)
   const scars=blastScars(T,scene,roadHeight,e=>Math.abs(e.z-floor(e.x,e.y))<1.1&&
     !(Math.abs(e.x-X)<8&&Math.abs(e.y)>22&&Math.abs(e.y)<124))
-  return {update(camera,frustum,m){
+  return {tankSurface,update(camera,frustum,m){
+    contact.update(camera,frustum,m)
     tracks.update(camera,frustum,m)
     scars.update(m)
-  },dispose(){scars.dispose();tracks.dispose();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
+  },dispose(){contact.dispose();scars.dispose();tracks.dispose();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
 }
 
 

@@ -124,7 +124,7 @@ function collapseView(m,n){
       for(const part of b.parts??[])part.gone=false
     }
     // Prime the deck so a single bomb breaks the span.
-    if(!i)blast({kind:'Cannon',x,y:0,z:11},7)
+    if(!i)for(let n=0;n<9;n++)blast({kind:'Cannon',x,y:0,z:11},7)
   }
   if(phase===150){
     for(const b of groups[i]){

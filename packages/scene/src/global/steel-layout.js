@@ -99,8 +99,9 @@ export function slide(v,field=layout,broken=false,t=0){
   if(v.deckFall)v.deckFall=null
   const rise=gap?0:deckHeight(v.x,v.y)
   v.z=rise&& (Math.abs(v.y)>22||v.z>6)?rise:0
-  // The front of the hull extends into the next ramp segment on a climb.
-  field.slide(v,2.6,floor(v.x,v.y)+v.z+(v.z?.46:0),3.3)
+  // The leading edge can touch the first ramp before the centre reaches it.
+  const approach=Math.abs(v.x-X)<=8&&Math.abs(Math.abs(v.y)-124)<3
+  field.slide(v,2.6,floor(v.x,v.y)+v.z+((v.z||approach) ? .46 : 0),3.3)
 }
 const unregister=registerLandscape(X,{floor,clipSpans:(a,b,z,dz,g,end,hit)=>layout.clip(a,b,z,z+dz,g,hit)})
 if(import.meta.hot)import.meta.hot.dispose(unregister)

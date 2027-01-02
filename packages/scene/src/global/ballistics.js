@@ -51,14 +51,15 @@ export function gunPath(a,name,yaw,pitch){
 const ordnance={Cannon:[510,150,gravity],gl:[78,50,gravity],at:[155,75,4.5],Rockets:[210,100,3.2]}
 export function launch(a,kind,lock,start){
   const thrown=kind==='frag'||kind==='smoke',bomb=kind==='Bomb'
-  const release=bomb&&a.human&&a.v?.type==='jet'
+  const release=bomb&&a.v?.type==='jet'&&(a.human||a.v.carryBomb)
+  const levelDrop=release&&!a.human
   const profile=ordnance[kind]
   const speed=profile?profile[0]:thrown?22:release?a.v.speed:bomb?0:kind==='TOW'?170:190
   const g=profile?profile[2]:thrown||bomb?10:0
   const lift=profile ? .5*Math.asin(g*profile[1]/(speed*speed)) : thrown?.32:0
-  const pitch=a.pitch+lift,origin=seatPosition(a),horizontal=speed*Math.cos(pitch)
+  const pitch=levelDrop?0:a.pitch+lift,origin=seatPosition(a),horizontal=speed*Math.cos(pitch)
   return {a,kind,airframe:a.v,x:origin.x,y:origin.y,z:eye(a),
-    vx:Math.sin(a.yaw)*horizontal,vy:Math.cos(a.yaw)*horizontal,vz:Math.sin(pitch)*speed,
+    vx:Math.sin(levelDrop?a.v.yaw:a.yaw)*horizontal,vy:Math.cos(levelDrop?a.v.yaw:a.yaw)*horizontal,vz:Math.sin(pitch)*speed,
     g,armed:start+(kind==='gl'?10/speed:0),end:start+(thrown?3.5:release?25:7),thrown,lock,start}
 }
 // Compare first contact along a segment, including steep dives and shots

@@ -949,3 +949,5 @@ version and gets a line in the change log below.
 - Steel Tide local inspection adds Skirt, Tracks and Breach to steel-review.html. Terrain updates and disposes tread history inside the existing scene lifecycle. Shared close tank models add moving dirt, skirt wear and a carbon-darkened muzzle. The homepage and classic script interface are unchanged.
 
 - Steel Tide adds the Span, Impact and Grove local review cameras, weathered girders, bounded terrain blast marks and drifting leaf, dust and smoke effects. No homepage API or protocol change.
+
+- 2027-01-01 · Steel Tide autumn effects published at ba670bd. Subsequent local changes cover bridge durability, AI air attacks, tank ground contact, ramp clearance and gunship gunner AP using the existing hit marker. No change to the host interface or multiplayer protocol.

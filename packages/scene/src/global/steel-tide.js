@@ -11,7 +11,8 @@ function workshop(hits,name){
   return {...material(hits,name),onImpact:(b,p,origin,t)=>breach(b,p,origin,t,{roof:.32,thickness:.36,minHits:2})}
 }
 const types={barn:workshop(4,'wood'),shed:workshop(4,'wood'),mill:material(4),freight:material(4,'metal'),
-  station:workshop(6),signal:material(6),kiln:workshop(6),stack:material(6),bridge:material(8,'metal')}
+  station:workshop(6),signal:material(6),kiln:workshop(6),stack:material(6),bridge:{...material(24,'metal'),blastRadius:.65,crackAt:6,
+    blastHits:{Cannon:2,TOW:2,Rockets:.5,Bomb:6,default:0}}}
 
 const pads=[]
 for(const [route,lane,n,y] of [['C','Rail',5,0],['B','Hill',4,63],['D','Works',4,-63]]){
@@ -23,7 +24,7 @@ for(const [route,lane,n,y] of [['C','Rail',5,0],['B','Hill',4,63],['D','Works',4
 }
 for(let i=0;i<2;i++){
   const s=i?1:-1
-  pads.push({type:'jet',runway:true,x:-94+i*24,y:-80,label:'Fighter '+(i+1),jobs:['Pilot'],depart:30+8*i,respawn:75,escort:i===0,patrol:i?3:1},
+  pads.push({type:'jet',runway:true,carryBomb:true,x:-94+i*24,y:-80,label:'Fighter '+(i+1),jobs:['Pilot'],depart:30+8*i,respawn:75,escort:i===0,patrol:i?3:1},
     {type:'gunship',x:0,y:s*103,label:'Gunship '+(i+1),jobs:['Pilot','Gunner'],depart:20,respawn:60,patrol:i?1:3})
 }
 const choices=seatsFor(pads)

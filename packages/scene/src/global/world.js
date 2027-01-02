@@ -90,7 +90,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       camera.fov=Math.max(camera.fov,Math.min(105,Math.atan(width/camera.aspect)*360/Math.PI))
     }
     // A chase camera at altitude can reserve far more precision for terrain.
-    camera.near=third&&v?.air?Math.min(1,.055+v.z*.006):.055
+    camera.near=third&&v?.air?Math.min(1,.055+v.z*.006):third&&(observer||v?.type==='tank')?(terrain.chaseNear??.055):.055
     camera.updateProjectionMatrix()
     const bank=v?.air&&!me.seat?(third?v.chaseRoll:v.roll):0
     camera.rotation.set(me.pitch,-me.yaw,-bank,'YXZ')
@@ -160,6 +160,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     culling?.update(camera,frustum,detailView)
     environment?.update?.(camera,frustum,m)
     geo.cull(camera,settings?.quality)
+    parts.tankSurface=environment?.tankSurface
     parts.viewerTeam=m.team
     geo.begin()
     geo.structures(parts,m,reduced?.matches,camera)

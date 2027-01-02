@@ -30,5 +30,6 @@ for(let n=0;n<rounds;n++)for(const team of [0,1]){
     bridgeAt:span.gone?Math.round(span.brokenAt):null,firstClash:firstClash??null,
     breached:m.field.structures.filter(b=>b.skin).length,
     lanes,tactics:m.tactics,contested:[...contested].sort().join(''),takeoffs:m.takeoffs,flags:m.flags.map(p=>p.owner),tanks:tanks.length,
-    cannon:tanks.filter(v=>v.weapon==='Cannon').length,air:tanks.filter(v=>['TOW','Rockets','Bomb'].includes(v.weapon)).length}))
+    bombs:tanks.filter(v=>v.weapon==='Bomb').length,rockets:tanks.filter(v=>v.weapon==='Rockets').length,tow:tanks.filter(v=>v.weapon==='TOW').length,
+    cannon:tanks.filter(v=>v.weapon==='Cannon').length,air:tanks.filter(v=>['TOW','Rockets','Bomb','Autocannon'].includes(v.weapon)).length}))
 }

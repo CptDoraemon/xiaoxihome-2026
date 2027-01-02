@@ -2,6 +2,8 @@
 // and shader compilation are reviewed in steel-review.html and check-intel.
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
+import {create} from './src/global/steel-tide.js'
+import {drive as moveHull} from './src/global/vehicles.js'
 import {terrain} from './src/global/steel-art.js'
 import {layout,X,floor} from './src/global/steel-layout.js'
 import {bales} from './src/global/steel-harvest.js'
@@ -45,9 +47,36 @@ const scene=new T.Scene()
 scene.fog=new T.FogExp2()
 for(let i=0;i<5;i++){
   const env=terrain.setup(T,scene,new T.HemisphereLight(),new T.DirectionalLight(),null,{sea:{}})
+  if(!i)for(const [dx,y,yaw,time] of [[-977,0,Math.PI/2,6],[-387,390,.26,12],[-94,0,Math.PI/2,12],[0,-137,0,23],[-168,-488,Math.PI/2,16]]){
+    const m=create(),v=m.me.v
+    Object.assign(v,{x:X+dx,y,yaw})
+    let last=env.tankSurface(v)(v.x,v.y),peak=v.z
+    for(let tick=0;tick<60*time;tick++){
+      m.t+=1/60
+      moveHull(m,v,{f:.84,r:dx===-977?.12*Math.sin(m.t*2):0},1/60)
+      const h=env.tankSurface(v)(v.x,v.y)
+      assert(Math.abs(last-h)<.1,`jump at ${dx} ${tick}: ${last} to ${h}`)
+      last=h;peak=Math.max(peak,v.z)
+    }
+    assert(Math.hypot(v.x-X-dx,v.y-y)>30)
+    if(!dx)assert(peak===8.5&&v.y>124,`grade ended at ${v.y}, peak ${peak}`)
+    if(dx===-94)assert(peak===0&&v.x>X+8)
+  }
   const assets=new Set()
   for(const mesh of scene.children){
     for(const a of Object.values(mesh.geometry.attributes))assert.ok(a.array.every(Number.isFinite))
+    if(mesh.name==='hull-contact'){
+      const v={x:X,y:64,z:5,hp:100,type:'tank',yaw:0,travel:0}
+      const m={vehicles:[v],t:1},camera={position:{x:X,z:-64}}
+      env.update(camera,null,m)
+      const a=mesh.geometry.attributes.position
+      assert(mesh.geometry.drawRange.count>0)
+      for(let i=0;i<117;i++)assert(Math.abs(a.getY(i)-env.tankSurface(v)(a.getX(i),-a.getZ(i))-.028)<.001)
+      v.deckFall={};env.update(camera,null,m)
+      assert.equal(mesh.geometry.drawRange.count,0)
+      assets.add(mesh.geometry);assets.add(mesh.material)
+      continue
+    }
     if(mesh.name==='blast-scars'){
       const hit={kind:'blast',time:1,x:X+20,y:0,z:4,r:7}
       const m={vehicles:[],t:1,fx:{events:[hit,{...hit,z:22},{...hit,sea:true},{...hit,compact:true}]}}
@@ -91,7 +120,7 @@ for(let i=0;i<5;i++){
     }
     assets.add(mesh.geometry);assets.add(mesh.material);assets.add(mesh.material.map)
   }
-  assert.equal(assets.size,11)
+  assert.equal(assets.size,13)
   for(const a of assets)a.addEventListener('dispose',()=>assert.ok(assets.delete(a)))
   env.dispose()
   assert.equal(assets.size,0)

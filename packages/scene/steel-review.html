@@ -36,11 +36,21 @@ if(location.search==='?play'){
   let cam,active=false,driving=false
   const {feedback}=await import('./src/global/feedback.js')
   const {drive}=await import('./src/global/vehicles.js')
+  const drives={Tracks:[-977,0,Math.PI/2,6],Slope:[-387,390,.26,12],
+    Crossing:[-94,0,Math.PI/2,12],Grade:[0,-137,0,23],Works:[-168,-488,Math.PI/2,16]}
+  function follow(){
+    const v=m.me.v
+    m.me.yaw=v.yaw
+    cam.x=v.x-12*Math.sin(v.yaw)+3.2*Math.cos(v.yaw)
+    cam.y=v.y-12*Math.cos(v.yaw)-3.2*Math.sin(v.yaw)
+    cam.z=floor(v.x,v.y)+v.z+4.7;cam.yaw=v.yaw-.24;cam.pitch=-.24
+  }
   function draw(){arena.draw(m,true,false,1/60,cam)}
   for(const [name,x,y,h,yaw,pitch,fov] of [
     ['Harvest',-968,1.5,2.25,1.43,-.085,57],['Convoy',-1000,6,6,1.67,-.13,50],
     ['Armor',-985,5,3.8,2.15,-.23,43],['Type98',985,5,3.8,-2.15,-.23,43],['Barn',-751,23,4.8,1.04,.04,52],
     ['Breach',-718,51,4.3,1.2,-.07,56],['Skirt',-981,-5.5,1.54,.64,.017,48],['Tracks',-990,0,5,1.57,-.26,52],
+    ...Object.keys(drives).slice(1).map(name=>[name,0,0,5,0,0,51]),
     ['Span',-22,-9,4.5,1.86,.19,59],['Impact',-753,42,4,1.19,-.21,56],
     ['Grove',-860,10,2.3,1.12,.08,59],
     ['Bridge',-65,-8,3.6,1.45,.06,58],['Hill',-112,472,9,1.03,-.08,58],['Rail',-186,-125,56,.98,-.32,57],['Kilns',-172,-505,10,1.56,-.05,58]
@@ -52,13 +62,19 @@ if(location.search==='?play'){
       hit.hidden=!target
       hit.textContent=target==='ground'?'Shell field':'Cannon hit'
       active=false;renderer.setAnimationLoop(null);motion.textContent='Animate'
-      driving=name==='Tracks'
+      driving=drives[name]
       if(driving||name==='Impact')m=create()
       if(name==='Impact'){
         m.fx=feedback()
         m.fx.blast({x:X-736,y:48,z:floor(X-736,48)},10,m.t)
       }
       cam={x:X+x,y,z:floor(X+x,y)+h,yaw,pitch,roll:0,fov}
+      if(driving){
+        const [x,y,yaw]=driving,v=m.me.v
+        m.fx=feedback()
+        for(const b of [v,...v.seats])Object.assign(b,{x:X+x,y,yaw})
+        follow()
+      }
       draw()
       if((driving||name==='Grove'||name==='Impact')&&!reduced.matches)motion.click()
     }
@@ -73,16 +89,18 @@ if(location.search==='?play'){
     let prev=performance.now()
     renderer.setAnimationLoop(now=>{
       const dt=Math.min(.05,(now-prev)/1000)
-      prev=now;m.t+=dt
+      prev=now
       if(driving){
-        const v=m.me.v
-        drive(m,v,{f:.69,r:.12*Math.sin(m.t*2)},dt)
-        m.me.yaw=v.yaw
-        cam.x=v.x-13;cam.y=v.y;cam.z=floor(v.x,v.y)+5
-      }
+        const steps=Math.max(1,Math.ceil(dt*60))
+        for(let i=0;i<steps;i++){
+          m.t+=dt/steps
+          drive(m,m.me.v,{f:.84,r:driving===drives.Tracks?.12*Math.sin(m.t*2):0},dt/steps)
+        }
+        follow()
+      }else m.t+=dt
       if(m.fx){m.fx.advance(m);m.fx.sounds.length=0}
       draw()
-      if(driving&&m.t>6)motion.click()
+      if(driving&&m.t>driving[3])motion.click()
     })
   }
   const battle=document.createElement('button')
@@ -127,7 +145,7 @@ if(location.search==='?play'){
   }
   reset.onclick=()=>{
     active=false;renderer.setAnimationLoop(null);motion.textContent='Animate';battle.textContent='Battle'
-    m=create();draw()
+    driving=false;m=create();draw()
   }
   ;(views.find(b=>b.textContent===location.hash.slice(1))??views[0]).click()
   addEventListener('resize',draw)

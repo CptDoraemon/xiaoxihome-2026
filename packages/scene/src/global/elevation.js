@@ -13,7 +13,7 @@ export function ground(x,y){
 export const surface=o=>o.type==='boat'||o.v?.type==='boat'||o.swim&&!o.v?
   terrainHeight(o.x,o.y):ground(o.x,o.y)
 export const altitude=o=>surface(o)+(o.z||0)
-export function groundPitch(x,y,yaw,span){
+export function groundPitch(x,y,yaw,span,height=ground){
   const dx=Math.sin(yaw)*span*.5,dy=Math.cos(yaw)*span*.5
-  return Math.atan2(ground(x+dx,y+dy)-ground(x-dx,y-dy),span)
+  return Math.atan2(height(x+dx,y+dy)-height(x-dx,y-dy),span)
 }

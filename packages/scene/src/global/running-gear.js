@@ -3,17 +3,17 @@ import {ground} from './elevation.js'
 
 // Signed displacement from the tilted hull reference plane. Keep collision
 // and turret aim independent of the individual wheels' suspension travel.
-export function wheelOffset(v,x,y,pitch,roll){
+export function wheelOffset(v,x,y,pitch,roll,sample=ground){
   const s=Math.sin(v.yaw),c=Math.cos(v.yaw)
-  const lift=ground(v.x+c*x+s*y,v.y+c*y-s*x)-ground(v.x,v.y)
+  const lift=sample(v.x+c*x+s*y,v.y+c*y-s*x)-sample(v.x,v.y)
   const normal=Math.max(.55,Math.cos(roll)*Math.cos(pitch))
   return clamp((lift-y*Math.sin(pitch)+x*Math.sin(roll)*Math.cos(pitch))/normal,-.22,.208)
 }
 
 // The road wheels, idlers and individual track pads sample the same rail.
-export function rail(v,x,pitch,roll){
+export function rail(v,x,pitch,roll,sample){
   const h=new Float32Array(13)
-  for(let i=0;i<h.length;i++)h[i]=wheelOffset(v,x,i*.5-3,pitch,roll)
+  for(let i=0;i<h.length;i++)h[i]=wheelOffset(v,x,i*.5-3,pitch,roll,sample)
   return y=>{
     const q=clamp((y+3)*2,0,12),i=Math.min(11,q|0)
     return h[i]+(h[i+1]-h[i])*(q-i)

@@ -587,3 +587,7 @@ Pass match-local `structures` in stable visual ID order to the field. Use `destr
 ### 地面爆痕与废墟余火
 
 `blast-scars.js` 为可选的共享渲染模块。传入可见地表采样和接收命中规则，使用地形环境的 update 和 dispose 管理独立缓冲，消费 m.fx.events 里的近地爆炸，重开或倒带时清除历史。只提供视觉反馈，不增加伤害、掩体或导航障碍。结构可选用 `fireOffset` 指定成对火点，钢铁洪流将其放在桥断面两端。地图里的风、尘和烟使用渲染时间，不消费模拟随机数。
+
+### Steel Tide · 2027-01-01 本地
+
+环境可选提供 tankSurface(v) 返回可见地面高度采样函数，坠落时返回 null。接地阴影、车身与悬挂共用该函数。groundContacts 由地形环境负责更新和释放，未提供时旧地图沿用原投影。finish.shadowHz 指定移动镜头的投影更新率。武直二号位 Autocannon 按装甲朝向计算穿甲伤害，沿用 confirm 反馈，同名步战车武器保持原规则。详见[平衡记录](global-action-steel-tide.md)。

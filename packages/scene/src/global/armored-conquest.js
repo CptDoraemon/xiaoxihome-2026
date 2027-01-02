@@ -10,7 +10,7 @@ export function seatsFor(pads){
   return pads.flatMap((p,index)=>p.jobs.map((job,seat)=>({
     id:index+'-'+seat,index,type:p.type,seat,route:p.route,label:p.label+' · '+job,
     brief:p.type==='tank'?seat?'HMG · Hold R to repair or put out fire · F1 drive':'WASD drive · LMB cannon · F2 gunner / repair':
-      seat?'1 Autocannon · 2 TOW · Aim and hold your line':'W/S throttle · Arrow keys steer · X flares · Return to HQ to rearm'
+      seat?'1 AP Autocannon · 2 TOW · Aim and hold your line':'W/S throttle · Arrow keys steer · X flares · Return to HQ to rearm'
   })))
 }
 
@@ -105,7 +105,10 @@ export function armoredMatch({team=0,level=1,random,ride,reverseOrder},spec){
       const v=addVehicle(m,base,p.type,s*p.x,p.y,{yaw:p.runway?0:s*Math.PI/2,route:p.route})
       Object.assign(v,{closed:true,number:i,primaryPad:v.pad,departAt:p.depart,respawn:p.respawn,
         serviceOnly:true,crewKit:!v.air,mission:p,backup:[-1,1].map(k=>({...v.pad,x:base.x-s*35,y:k*127}))})
-      if(v.type==='jet')v.weapons=[['Gatling','AAM','Bomb']]
+      if(v.type==='jet'){
+        v.weapons=[['Gatling','AAM','Bomb']]
+        v.carryBomb=p.carryBomb
+      }
       resetCrew(v)
       return v
     })
@@ -118,6 +121,10 @@ export function armoredMatch({team=0,level=1,random,ride,reverseOrder},spec){
   // faction. Seeded scenarios keep a repeatable order unless specified.
   m.reverseOrder=reverseOrder??(random==null&&m.random()<.5)
   if(m.reverseOrder)m.units.reverse()
+  // Hull separation is sequential. Alternate which paired hull gets to move
+  // first without changing the canonical vehicle IDs or deployment list.
+  m.pairedDrive=[m.vehicles,m.vehicles.slice(pads.length).concat(m.vehicles.slice(0,pads.length))]
+  m.driveIndex=Number(m.reverseOrder)
   m.vehicleEvent=(v,event,cause,k)=>{
     if(event==='spawned'){resetCrew(v);v.zone=v.out=v.breakUntil=v.scanAt=v.searchAt=0
       v.exposedAt=null
@@ -138,6 +145,7 @@ export function armoredMatch({team=0,level=1,random,ride,reverseOrder},spec){
   return m
 }
 const policy={
+  driveOrder(m){m.driveIndex^=1;return m.pairedDrive[m.driveIndex]},
   prepare(m){
     if(!(m.nextPlan>m.t)){orders(m);m.nextPlan=m.t+8}
   },

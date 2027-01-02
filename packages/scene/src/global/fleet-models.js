@@ -355,7 +355,8 @@ export function distantVehicle(p,v,t,reduced){
 export function vehicle(parts,v,t,near,floor,viewer,reduced){
   const rideOnSea=v.type==='boat'?flotation(v,t,reduced):null
   const vibration=near&&v.air&&v.type!=='jet'&&!reduced?rotorDrive(v,t).speed*.014*Math.sin(t*39):0
-  const base=rideOnSea?rideOnSea.heave:altitude(v)+vibration
+  const contact=v.type==='tank'&&parts.tankSurface?.(v)
+  const base=contact?contact(v.x,v.y)+.022:rideOnSea?rideOnSea.heave:altitude(v)+vibration
   const p=frame(parts,v,v.yaw,base)
   const color=v.air?(v.model?0x748f9f:0x9ba6a6):(v.model?0x57767a:0xbca276)
   const stripe=teamStyle(vehicleTeam(v),parts.viewerTeam).paint
@@ -365,8 +366,8 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
     parts.pose(null)
   }else{
     const size=v.air?9:v.type==='tank'?5.4:4.1
-    if(v.z<12)parts.shade(v.x+.41,v.y+.24,floor,size,size*1.61,1,0,v.yaw,groundPitch(v.x,v.y,v.yaw,size))
-    if(near&&v.type==='tank'){
+    if(v.z<12&&!contact&&!v.deckFall)parts.shade(v.x+.41,v.y+.24,floor,size,size*1.61,1,0,v.yaw,groundPitch(v.x,v.y,v.yaw,size))
+    if(near&&v.type==='tank'&&!contact&&!v.deckFall){
       const yaw=v.yaw,pitch=groundPitch(v.x,v.y,yaw,size)
       parts.shade(v.x+1.02,v.y+.65,floor+.005,7.1,10.4,1,0,yaw,pitch,groundPitch(v.x,v.y,yaw+half,4))
       for(const d of sides){
@@ -379,10 +380,11 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       aircraft(parts,v,t,color,stripe,near,reduced)
       parts.pose(null)
     }else{
-      const pitch=groundPitch(v.x,v.y,v.yaw,size),roll=-groundPitch(v.x,v.y,v.yaw+half,3)
+      const pitch=groundPitch(v.x,v.y,v.yaw,size,contact||undefined)
+      const roll=-groundPitch(v.x,v.y,v.yaw+half,3,contact||undefined)
       parts.pose(v,pitch,roll,0,base)
       const ride=reduced?null:v.ride
-      if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride)
+      if(v.type==='tank')armor(parts,v,t,near,stripe,pitch,roll,ride,contact||undefined)
       else if(v.type==='ifv')carrierModel(parts,v,color,stripe,near,pitch,roll,ride,t,reduced)
       else{
         if(v.type==='jeep')wheels(parts,v,near,pitch,roll,t)
@@ -392,10 +394,9 @@ export function vehicle(parts,v,t,near,floor,viewer,reduced){
       parts.pose(null)
     }
   }
-  if(near&&(v.type==='tank'||v.type==='jeep')){
-    const tank=v.type==='tank'
+  if(near&&v.type==='jeep'){
     for(const s of sides){
-      const x=s*(tank?2.052:1.287),z=tank?1.327:1.18
+      const x=s*1.287,z=1.18
       p.box(x,-.663,z,.073,1.266,.527,0x33383a)
       if(v.hp>=(s>0?48:24)){
         p.box(x+s*.05,-.66,z,.092,1.187,.483,color)

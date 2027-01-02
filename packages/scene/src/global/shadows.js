@@ -72,10 +72,14 @@ export function daylight(T,renderer,scene,sun,finish){
       `)
   }
   let last=-1,previous
+  const lastEye=new T.Vector3()
   const stats={calls:0,triangles:0}
   function render(camera,m){
     stats.calls=stats.triangles=0
-    if(previous===m.me&&m.t>=last&&m.t<last+1/30-.00001)return
+    // Reproject at chase speed while travelling. A fixed view can reuse alternate maps.
+    const hz=finish?.shadowHz&&lastEye.distanceToSquared(camera.position)>.0004?finish.shadowHz:30
+    if(previous===m.me&&m.t>=last&&m.t<last+1/hz-.00001)return
+    lastEye.copy(camera.position)
     last=m.t;previous=m.me
     camera.getWorldDirection(forward)
     centre.copy(camera.position).addScaledVector(forward,29)
