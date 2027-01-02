@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starfall · Field review</title>
+<style>
+body{margin:0;background:#132331;color:#fff;font:13px system-ui}
+canvas{display:block}#ui{position:fixed;inset:0}
+nav{flex-wrap:wrap;justify-content:center;width:min(95vw,1240px);position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;max-height:38vh;overflow:auto}
+nav[hidden]{display:none}
+nav>*{padding:5px 8px}
+#toggle{position:fixed;right:10px;top:10px}
+a,button{white-space:nowrap;font:inherit;padding:7px 12px;border:0;border-radius:5px;background:#142330eb;color:white;cursor:pointer;text-decoration:none}
+a:hover,button:hover{background:#fac959;color:#142330}
+</style>
+<div id="ui"></div>
+<nav><a href="?play">Play</a><a href="?play#outwork">B · Outwork</a><a href="?play#gallery">C · Gallery</a><a href="?play#wall">Run the wall</a><a href="?play#mine">C · Tunnel</a><a href="?play#south">C · South</a><a href="?play#north">D · North</a>
+<a href="?play#targets">Arm / Disarm</a><a href="?play#E">E bridge</a><a href="?play#W">W bridge</a><a href="?play#NE">NE bridge</a><a href="?play#NW">NW bridge</a></nav>
+<script type="module">
+const T=await import(/* @vite-ignore */ '/.handoff-tmp/equinox-three.mjs')
+const renderer=new T.WebGLRenderer({antialias:true})
+document.body.prepend(renderer.domElement)
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const nav=document.querySelector('nav')
+const resize=()=>renderer.setSize(innerWidth,innerHeight)
+resize();addEventListener('resize',resize)
+const api={T,renderer,reduced,antialias:true}
+if(location.search==='?play'){
+  nav.remove()
+  const bridge=['E','W','NE','NW'].indexOf(location.hash.slice(1))
+  if(location.hash==='#targets'){
+    const seen=new WeakSet()
+    api.reviewDeployment=m=>{
+      if(!m.field.passage||seen.has(m))return
+      seen.add(m)
+      const q=m.flags[0].targets[0]
+      Object.assign(m.me,{x:q.x,y:q.y-1.9,z:0,yaw:0,pitch:-.35})
+      if(m.team)Object.assign(q,{armedAt:m.t,detonate:m.t+m.rush.fuse,owner:0})
+    }
+  }else if(bridge>=0||['#outwork','#gallery','#wall','#mine','#south','#north'].includes(location.hash)){
+    const {step}=await import('./src/global/starfall.js')
+    const seen=new WeakSet()
+    api.reviewDeployment=m=>{
+      const passage=m.field.passage
+      if(!passage||seen.has(m))return
+      seen.add(m)
+      // Only the review page can skip sectors. Use the live Rush transitions.
+      for(let i=0;i<(location.hash==='#north'||bridge>=2?3:location.hash==='#outwork'?1:2);i++){
+        m.t=m.rush.until
+        Object.assign(m.units[0],m.flags[i].posts[0])
+        for(const q of m.flags[m.rush.index].targets)Object.assign(q,{armedAt:m.t,detonate:m.t})
+        step(m,1/60)
+      }
+      m.t=m.rush.until
+      const {point}=m.field
+      const start=location.hash==='#north'?{...point(8,289),yaw:-2.93}:
+        location.hash==='#south'?{...point(-51,153),yaw:1.37}:
+        {...passage.handles[m.team],yaw:m.team?Math.PI:0}
+      Object.assign(m.me,start,{z:0})
+      if(bridge>=0){
+        const {home:{x,y},top,side}=m.field.spans[bridge]
+        Object.assign(m.me,{x,y,z:top-m.field.floor(x,y),yaw:side*Math.PI/2,pitch:-.08})
+      }
+      if(location.hash==='#gallery')Object.assign(m.me,{...point(-24,130),yaw:1.57})
+      if(location.hash==='#outwork')Object.assign(m.me,{...point(0,66),yaw:Math.PI})
+      if(location.hash==='#wall'){
+        const {x,y}=point(-19,136)
+        Object.assign(m.me,{x,y,z:m.field.support(x,y,17)-m.field.floor(x,y),yaw:Math.PI/2})
+      }
+    }
+  }
+  const {openGame}=await import('./src/global/game.js')
+  const game=openGame({...api,shadow:document.querySelector('#ui').attachShadow({mode:'open'}),quit:()=>location.assign(location.pathname)})
+  let time=performance.now()
+  renderer.setAnimationLoop(now=>{game.tick((now-time)/1000);time=now})
+}else{
+  const {create,step}=await import('./src/global/starfall.js')
+  const {planScale}=await import('./src/global/starfall-fort.js')
+  const {world}=await import('./src/global/world.js')
+  const m=create(),arena=world(api,m.field.terrain)
+  for(let i=0;i<390;i++)step(m,1/60)
+  const {chart}=await import('./src/global/hud.js')
+  const map=document.createElement('canvas')
+  map.style.cssText='position:fixed;inset:0;width:100%;height:100%'
+  document.body.insertBefore(map,nav)
+  const toggle=document.createElement('button')
+  toggle.id='toggle'
+  toggle.textContent='Hide views'
+  toggle.onclick=()=>{
+    nav.hidden=!nav.hidden
+    toggle.textContent=nav.hidden?'Show views':'Hide views'
+  }
+  document.body.append(toggle)
+  let cam,preview=m
+  const draw=()=>{
+    map.style.display=cam?'none':'block'
+    if(cam)arena.draw(preview,true,false,1/60,cam)
+    else chart(map,m,m.team,m.field.available(m.team)[0])
+  }
+  for(const [name,x,y,z,yaw,pitch] of [
+    ['Camp',2,-43,6.4,2.76,.08],['Road',0,-40,6.3,0,.03],
+    ['Portal',23.6,90,5.8,.13,.13],['Dugout',25.6,120,1.65,0,0],
+    ['Square',-9,221,8.5,.30,.18],['Arcade',-17,211,6.4,-.16,.05],
+    ['Clock',4,271,14,-2.95,.18],['Bells',-9,237,14,.6,.29],['Yard',-12,205,10,.24,.015],['Mosaic',-7,225,16,.45,-.58],
+    ['Tactical'],['Gallery',-25,132,7.52,1.87,-.05],['Outwork',0,76,5.6,3.14,.085],
+    ['Breach',-9,106,6,.34,.12],['Finale',-13,225,20,.53,.12],
+    ['Bridges',150,122,72,-.88,-.7],['Timber',76,161,18,1.57,-.09],['Cut',83,161,20,1.57,-.24],
+    ['Derrick',-67,106,19.5,.55,.11],['Signals',89,219,19,.93,.11],
+    ['Magazine',-101,219,19,.77,.13],['Engineers',61,111,19,.72,.14],
+    ['Citadel',0,305,19,.53,.09],['Wall',-19,136,18,1.57,-.07],
+    ['Curtain',70,151,18,.30,-.06],['Battery',56,122,19.4,2.26,-.12],
+    ['Ramp',54,209,6,1.57,.35],['South',-51,153,18,1.37,-.17],
+    ['East',84,206,18,-1.36,-.17],['North',8,289,18,-2.93,-.22],
+    ['Fort',-88,5,280,.41,-.88],['Plan',0,205,287,0,-1.57],['Coast',-208,50,194,.91,-.61],['Light',-118,231,19,-2.04,-.18],['Harbour',-226,150,44,.86,-.43],['Glacis',-21,-30,6,.48,.06],
+    ['Ravelin',-3,33,6,.07,.09],['Mine',25.6,120,1.65,0,0],
+    ['Gate',-12,105,6,.25,.18],['Stairs',24,132,1.7,0,.32],['Belfry',-10,219,7,.32,.34]
+  ]){
+    const b=document.createElement('button')
+    b.textContent=name;nav.append(b)
+    b.onclick=()=>{
+      preview=m
+      if(name==='Dugout'){
+        const passage=m.field.passage
+        preview={...m,field:{...m.field,passage:{...passage,plug:{...passage.plug,gone:true}}}}
+      }
+      if(name==='Finale'||name==='Breach'||name==='Cut'){
+        const panels=m.field.panels.map(b=>({...b,gone:name==='Cut'?b.id==='E':b.kind!=='timberSpan'}))
+        preview={...m,field:{...m.field,panels},flags:m.flags.map(p=>({...p,owner:p.i<3?0:1}))}
+        if(name==='Finale')preview.winner=0
+      }
+      cam=name==='Tactical'?null:{...m.field.point(x,y),z:z>50?z*planScale:z,yaw,pitch,roll:0,fov:62};draw()
+    }
+    if((location.hash.slice(1)||'Fort')===name)b.click()
+  }
+  addEventListener('resize',draw)
+}
+</script>
+</html>

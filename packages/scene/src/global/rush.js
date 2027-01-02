@@ -13,7 +13,7 @@ import {altitude} from './elevation.js'
 // No timers outside simulation time. Resolve objective changes before reinforcements.
 export function rush({team=0,role=0,level=1,random,base},field,stages,options={}){
   const {intro=0,tickets=120,bonus=70,cap=150,seconds=300,extra=240,maxTime=360,
-    waves=[8,10],briefing=0}=options
+    waves=[8,10],briefing=0,attackClearance=0}=options
   if(!Number.isFinite(briefing)||briefing<0||briefing>intro)throw Error('Invalid Rush briefing window')
   if(!stages.length)throw Error('Rush requires at least one stage')
   const ids=new Set()
@@ -53,18 +53,32 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
     return !side&&(r.overtime||!m.tickets[0])?[]:sites(side)
   }
   function position(a,site){
-    const pads=site.pads
-    let best=-Infinity,point
-    for(let i=0;i<pads.length;i++){
-      const p=pads[(a.i+a.deaths+i)%pads.length]
-      let score=16
-      for(const b of m.units)if(b!==a&&b.hp){
-        const d=dist(b,p)
-        if(d<1){score=-1;break}
-        if(a.team!==b.team&&d<score)score=d
+    const clearance=!a.team&&a.dead?attackClearance:0
+    const limit=Math.max(16,clearance)
+    let best=-Infinity,point,chosen
+    function consider(group){
+      const pads=group.pads
+      for(let i=0;i<pads.length;i++){
+        const p=pads[(a.i+a.deaths+i)%pads.length]
+        let score=limit
+        for(const b of m.units)if(b!==a&&b.hp){
+          const d=dist(b,p)
+          if(d<1){score=-1;break}
+          if(a.team!==b.team&&d<score)score=d
+        }
+        if(score>best){best=score;point=p;chosen=group}
+        if(best===limit)break
       }
-      if(score>best){best=score;point=p}
-      if(best===16)break
+    }
+    consider(site)
+    // Survivors can still hold the previous defensive line. Prefer the
+    // selected flank, then its neighbour, then the closest cleared sector.
+    if(clearance&&best<clearance){
+      for(let i=r.index;i>=0&&best<clearance;i--){
+        for(const group of m.flags[i].sites[0])if(group!==site)consider(group)
+      }
+      if(a.human&&chosen!==site)field.notice={source:'RUSH',text:'Front contested · Deployed at '+
+        chosen.name,until:m.t+4}
     }
     return {...point,yaw:a.team?Math.PI:0}
   }

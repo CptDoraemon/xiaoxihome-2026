@@ -15,7 +15,7 @@ export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,r
   // The ordinary navigation grid is at street level. A raised walkway
   // shares the spatial bins, but never seals the path underneath.
   function clear(x,y,r=.5,feet){
-    if(area&&!area(x-X,y))return false
+    if(area&&!area(x-X,y,feet))return false
     for(const b of bins.get(key(x,y))||empty){
       if(b.gone||x<=b.l-r||x>=b.r+r||y<=b.s-r||y>=b.n+r)continue
       if(levels&&(feet==null?b.raised:feet>=b.top-.001||feet+1.78<=b.z))continue

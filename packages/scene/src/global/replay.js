@@ -19,6 +19,10 @@ function position(b,a){
 }
 function copy(out,m,ids){
   out.t=m.t
+  if(m.field?.passage)out.passage={open:!!m.field.passage.plug.gone,seals:m.field.passage.seals}
+  else if(m.passage)out.passage=m.passage
+  const salvo=m.field?.barrage?.salvo
+  out.salvo=salvo?{...salvo,hit:null,targets:salvo.targets.slice()}:m.salvo
   // Save only mutable panel state. Replaying an earlier shot must not
   // reveal an opening created later or mutate the live collision boxes.
   if(m.field?.panels||m.field?.structures){

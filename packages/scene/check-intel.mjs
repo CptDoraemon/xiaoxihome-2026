@@ -9,8 +9,14 @@ import {dirname,join} from 'node:path'
 
 if(process.platform!=='win32'||!process.argv[2])throw Error('On Windows pass the path to three.module.js r160')
 const flags=process.argv.slice(3)
-if(flags.some(k=>!['wrecks','high','performance','fullhd','bots','long','steel','demolition'].includes(k)))throw Error('Unknown benchmark option')
+if(flags.some(k=>!['wrecks','high','performance','fullhd','bots','long','steel','demolition','rush','starfall','mine','bastions','sustained','crossing','bridge','hangar','engines'].includes(k)))throw Error('Unknown benchmark option')
+if(flags.includes('sustained')&&(!flags.includes('bastions')||!flags.includes('long')))throw Error('Use starfall bastions long sustained')
+if(flags.includes('crossing')&&(!flags.includes('starfall')||!flags.includes('long')||flags.includes('mine')||flags.includes('bastions')))throw Error('Use starfall long crossing')
+if(flags.includes('bastions')&&(!flags.includes('starfall')||flags.includes('mine')))throw Error('Use starfall bastions')
+if(flags.includes('mine')&&(!flags.includes('starfall')||!flags.includes('long')))throw Error('Use starfall long mine')
 if(flags.includes('demolition')&&(!flags.includes('steel')||!flags.includes('long')))throw Error('Use steel long demolition')
+const rooms=flags.filter(k=>['bridge','hangar','engines'].includes(k))
+if(rooms.length&&(rooms.length!==1||!flags.includes('rush')||!flags.includes('long')||flags.includes('starfall')))throw Error('Use rush long and one compartment')
 const wrecks=flags.includes('wrecks')
 if(wrecks&&(!flags.includes('long')||flags.some(k=>!['wrecks','long','performance'].includes(k))))throw Error('Use wrecks long [performance]')
 const three=await readFile(process.argv[2],'utf8')
@@ -40,7 +46,7 @@ const server=createServer(async(req,res)=>{
       let data=''
       for await(const chunk of req){
         data+=chunk
-        if(data.length>4096){res.writeHead(413).end();return}
+        if(data.length>8192){res.writeHead(413).end();return}
       }
       complete(JSON.parse(data))
       res.writeHead(204).end()
@@ -59,6 +65,7 @@ try{
   const url='http://127.0.0.1:'+server.address().port+'/?gpu=intel&'+flags.join('&')
   console.log('Requested',Description,DeviceId.toString(16))
   child=spawn(edge,['--headless','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check',
+    ...(rooms.length?['--autoplay-policy=no-user-gesture-required','--mute-audio']:[]),
     '--disable-background-networking','--disable-sync','--use-angle=d3d11','--use-adapter-luid='+adapterId,url],
     {windowsHide:true,stdio:'ignore'})
   exit=new Promise(resolve=>{child.once('exit',resolve);child.once('error',resolve)})
@@ -69,10 +76,21 @@ try{
   const device=new RegExp('0x0*'+DeviceId.toString(16)+'\\b','i')
   if(!/Intel/i.test(stats.adapter)||!device.test(stats.adapter)||/NVIDIA|SwiftShader/i.test(stats.adapter))
     throw Error('Intel adapter mismatch. Discarding run on '+stats.adapter)
+  if(flags.includes('starfall')&&(stats.map!=='Starfall'||!stats.shots||flags.includes('long')&&!stats.impacts))throw Error('Incomplete Starfall workload')
+  if(flags.includes('mine')&&(!stats.passage?.[0]||!stats.passage[1]))throw Error('Incomplete passage workload '+JSON.stringify(stats))
+  if(flags.includes('bastions')&&stats.lookouts!==3)throw Error('Expected 3 bastion guards '+JSON.stringify(stats))
+  if(flags.includes('sustained')&&(stats.aliveFrames!==1800||!stats.playerShots))throw Error('Incomplete live fire '+JSON.stringify(stats))
+  if(flags.includes('crossing')&&stats.crossings?.join()!=='true,true,true')throw Error('Incomplete bridge workload '+JSON.stringify(stats))
+  if(flags.includes('rush')&&(stats.map!=='First Light'||!stats.shots))throw Error('Incomplete Rush workload')
   if(flags.includes('steel')&&(stats.map!=='Steel Tide'||!stats.shots||stats.samples!==(flags.includes('long')?5400:300)))
     throw Error('Incomplete Steel Tide workload')
   if(flags.includes('demolition')&&(stats.collapses?.join()!=='6,36'||stats.windows?.some(w=>w.event.n!==900)))
     throw Error('Incomplete demolition workload '+JSON.stringify(stats))
+  if(rooms.length){
+    const a=stats.audio
+    if(a?.room!==rooms[0]||a.state!=='running'||Math.abs(a.seconds-stats.seconds)>.75||a.signal<.95||!a.botShots||!a.playerShots||!a.damage)
+      throw Error('Invalid cabin workload '+JSON.stringify(stats))
+  }
   if(wrecks&&(stats.map!=='Training'||stats.samples!==2400||stats.latePrograms.length))
     throw Error('Incomplete wreck run or shader linked during playback '+JSON.stringify(stats))
   console.log(JSON.stringify(stats))

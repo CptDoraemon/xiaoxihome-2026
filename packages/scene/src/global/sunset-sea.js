@@ -1,6 +1,6 @@
 // One skybox pass. Angular terrain stays on the horizon while wave slopes
 // are sampled at the world-space intersection of the eye ray and the sea.
-export function sunsetSea(azimuth,elevation){
+export function sunsetSea(azimuth,elevation,{dusk=false}={}){
   const rad=Math.PI/180,s=Math.sin(azimuth*rad),c=-Math.cos(azimuth*rad)
   return `
     float grain(vec2 uv) {
@@ -104,6 +104,7 @@ export function sunsetSea(azimuth,elevation){
         col+=vec3(1.,.78,.44)*trail*(.42+4.1*stars)*exp(-depth*3.9);
         col+=vec3(.56,.68,.93)*stars*.24;
       }
+      ${dusk?'col=mix(col,col*vec3(.29,.34,.56)+vec3(.014,.006,.022),climate.w);':''}
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`

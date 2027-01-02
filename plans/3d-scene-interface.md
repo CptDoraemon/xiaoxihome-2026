@@ -1,5 +1,7 @@
 # 3D scene interface
 
+- Global Action releases Starfall (06) with five connected bastions, destructible bridges, a siege gallery, artillery and optional fallback deployment for contested Rush sectors. No change to the public loader or multiplayer protocol.
+
 Global Action · Map selection uses up to three equal-width columns, two columns below 760 px of picker width and a single compact list below 480 px. Training Range has a shorter, full-width row at the end. This change is local to the game stylesheet and leaves the page interface unchanged.
 
 Global Action · Lemon Bay V10 uses the shared hull solver against ground-level scenery, with 20 checkpoint barriers and 12 vehicles across both roads. Parked vehicles share one staged damage record per chassis. The eight red-roofed homes opt into shared breach geometry and a wall instance batch. IFV dust, recoil and hull marks are enabled by the map's motor pool. Replay restores visual damage. No page, loader, multiplayer protocol or weapon stat changes.

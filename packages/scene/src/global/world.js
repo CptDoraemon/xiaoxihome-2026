@@ -343,7 +343,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       vehiclesReady=true
     }
     geo.end()
-    day?.render(camera,m)
+    day?.render(camera,m,settings?.quality)
     mirrors.render()
     if(output)output.draw(scene,camera,dt,{time:t,shimmer:weapon.shimmer,cut:observer?.replay?'replay':observer?'photo':third?'chase':v||me,freeze:!!observer&&!observer.replay&&!observer.loss})
     else renderer.render(scene,camera)

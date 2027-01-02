@@ -17,7 +17,13 @@ button{color:inherit;font:inherit;padding:.2em .7em;background:#154556;border:1p
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
 const steel=new URLSearchParams(location.search).has('steel')
-const {start,create,step}=steel?await import('./src/global/steel-tide.js'):await import('./src/global/metro.js')
+const starfall=new URLSearchParams(location.search).has('starfall')
+const rush=starfall||new URLSearchParams(location.search).has('rush')
+const {start,create,step}=starfall?await import('./src/global/starfall.js'):rush?await import('./src/global/first-light.js'):steel?await import('./src/global/steel-tide.js'):await import('./src/global/metro.js')
+if(starfall){
+  document.title='Starfall · Siege performance'
+  document.querySelector('aside').firstChild.textContent='STARFALL · 64 INFANTRY'
+}
 if(steel){
   document.title='Steel Tide · Combined arms performance'
   document.querySelector('aside').firstChild.textContent='STEEL TIDE · 64 BOT CREW'
@@ -35,19 +41,83 @@ const renderer=new T.WebGLRenderer({antialias:false,powerPreference:askIntel?'lo
 const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
 const adapter=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'Adapter unavailable'
 const intel=/\bIntel\b/i.test(adapter)&&!/(NVIDIA|SwiftShader|llvmpipe|Microsoft Basic Render)/i.test(adapter)
-const bots=steel||options.has('bots')
+const bots=rush||steel||options.has('bots')
 const width=options.has('fullhd')?1920:1280
 const quality=options.has('high')?'High':options.has('performance')?'Performance':'Balanced'
 renderer.setSize(width,width*9/16,false)
 renderer.info.autoReset=false
 document.body.prepend(renderer.domElement)
 const label=document.querySelector('output'),button=document.querySelector('button')
-const dt=1/60,warm=60,samples=options.has('long')?(steel?5400:1800):300
+const mine=starfall&&options.has('mine')
+const bastions=starfall&&options.has('bastions')
+const sustained=bastions&&options.has('sustained')
+const crossing=starfall&&options.has('crossing')
+const room=rush&&!starfall&&['bridge','hangar','engines'].find(k=>options.has(k))
+const damageKind=room&&({bridge:'glass',hangar:'fuel',engines:'valve'})[room]
+const dt=1/60,warm=60,samples=options.has('long')?(steel?5400:mine?3600:1800):300
 // Keep all four classes, actual fire rates, projectile tests and hit effects.
 // Script the bursts and protect both sides so every frame has 64 combatants.
 function setup(){
   let seed=1234
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  if(rush){
+    const m=create({random})
+    if(room){
+      const stage=['','bridge','hangar','engines'].indexOf(room)
+      for(let i=0;i<stage;i++){
+        m.t=m.rush.until
+        Object.assign(m.me,m.flags[i].posts[0],{z:0})
+        for(const q of m.flags[m.rush.index].targets)Object.assign(q,{armedAt:m.t,detonate:m.t})
+        step(m,dt)
+        if(m.rush.index!==i+1)throw Error('Unable to capture sector '+i)
+      }
+      m.t=m.rush.until
+      m.field.insert() // Retire transports after skipping their departure.
+      for(const a of m.units){
+        const sites=m.field.spawnSites(a.team)
+        if(!m.field.deploy(a,sites[a.i%sites.length]))throw Error('Cannot deploy '+a.i)
+        a.think=m.t+.14*(a.i%8)/8
+      }
+      const [x,y]=stage===1?[20,-37]:stage===2?[-7,30]:[0,98]
+      Object.assign(m.me,{x:m.field.view.x+x,y,z:0,yaw:0})
+      // Firing normally removes spawn protection. Keep only the scripted
+      // listener alive so the camera and mixer never enter the death screen.
+      Object.defineProperty(m.me,'inv',{get:()=>Infinity,set(){}})
+    }
+    if(mine||bastions||crossing){
+      // Use the normal transitions so orders and spawn groups follow the front.
+      for(let i=0;i<(mine?2:3);i++){
+        m.t=m.rush.until
+        Object.assign(m.me,m.flags[i].posts[0])
+        for(const q of m.flags[m.rush.index].targets)Object.assign(q,{armedAt:m.t,detonate:m.t})
+        step(m,dt)
+      }
+      m.t=m.rush.until
+      // Diagnostics jump straight to this front. Real captures no longer
+      // relocate survivors, so seed the benchmark population explicitly.
+      for(const a of m.units){
+        const p=m.flags[m.rush.index],sites=p.sites[a.team]
+        const site=m.field.assignSite(a,p,sites)??sites[a.i%sites.length]
+        if(!m.field.deploy(a,site))throw Error('Cannot seed Starfall test front')
+        a.think=m.t+.14*(a.i%8)/8
+      }
+      if(crossing){
+        const b=m.field.spans[2],{x,y}=b.home
+        Object.assign(m.me,{x,y,z:b.top-m.field.floor(x,y),yaw:Math.PI/2,pitch:-.09,inv:m.t+35})
+        m.crossings=[false,false,false]
+      }else if(mine)Object.assign(m.me,m.field.passage.handles[0],{inv:m.t+65})
+      else{
+        const posts=m.flags[3].sites[1].filter(s=>s.guard!=null)
+        m.lookouts=posts.filter(s=>m.units.some(a=>a.team&&a.i===s.guard&&a.y>m.field.point(0,180).y&&m.field.floor(a.x,a.y)>16)).length
+        Object.assign(m.me,{...m.field.point(8,289),yaw:-2.93,pitch:-.21,inv:m.t+35})
+        // Keep the original unprotected benchmark for before/after comparisons.
+        // Firing clears spawn protection, so explicitly pin it in the additional live-fire run.
+        if(sustained)Object.defineProperty(m.me,'inv',{get:()=>Infinity,set(){}})
+      }
+    }
+    m.fx=feedback();m.traces=[]
+    return m
+  }
   if(steel){
     const m=create({random})
     m.me.human=false
@@ -87,6 +157,43 @@ function setup(){
   return m
 }
 function simulate(m,tick){
+  if(rush){
+    if(room){
+      if(tick===180){
+        const o=m.field.panels.find(p=>p.kind===damageKind&&!p.gone)
+        if(o)for(let i=0;i<3&&!o.gone;i++)m.field.hit(o,false,o,m.me,m.me)
+      }
+      m.me.yaw=.45*Math.sin(tick*.012)
+      step(m,dt,{fire:true})
+      return
+    }
+    if(mine){
+      const t=m.field.passage
+      if(t.opens&&!m.me.team){
+        m.me.human=false
+        m.me=m.units[32];m.team=1
+        Object.assign(m.me,t.handles[1],{human:true,inv:m.t+65,yaw:Math.PI})
+      }
+      // A unit entering the gap interrupts sealing. Release the use key
+      // for one tick before retrying, exactly as prompted by the HUD.
+      step(m,dt,{use:t.release!==m.me})
+    }else if(crossing){
+      const b=m.field.spans[2]
+      if(tick===330){
+        m.crossings[0]=Math.hypot(m.me.x-b.post.x,m.me.y-b.y)<4
+        m.me.yaw=-Math.PI/2
+        m.me.pitch=-.16
+        const q={x:b.x,y:b.y,z:b.top+.2,kind:'siege'}
+        m.field.barrageImpact(q,1)
+        m.fx.blast(q,4,m.t)
+        m.crossings[1]=b.gone
+      }
+      step(m,dt,{f:tick<315?1:0,run:true})
+      if(tick>330&&!b.gone)m.crossings[2]=true
+    }else step(m,dt,{f:bastions?0:1,fire:true})
+    m.fx.sounds.length=0
+    return
+  }
   if(steel){
     step(m,dt)
     m.fx.sounds.length=0
@@ -138,10 +245,27 @@ function collapseView(m,n){
   return i?{x,y:-490,z:141,yaw:0,pitch:-1.55,roll:0,fov:72}:
     {x:x-51,y:-13,z:14,yaw:1.32,pitch:-.11,roll:0,fov:63}
 }
-function run(){
+async function run(){
   button.disabled=true
-  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},steel?m.field.terrain:m.metro.terrain)
+  const m=setup(),arena=world({T,renderer,antialias:true,settings:{quality,dynamic:false}},m.field.terrain)
   const times=[],cpu=[],work=[],gpu=renderer.info
+  let playerShots=0
+  let audio,ctx,meter,pcm,audioStart,signal=0,botShots=0
+  const costs=[]
+  if(room){
+    // Run the same discarded first-person pass as the skipped fly-in.
+    arena.draw(m,false,false,dt,null,true)
+    const {soundscape}=await import('./src/global/soundscape.js')
+    ctx=new AudioContext()
+    meter=ctx.createAnalyser()
+    meter.fftSize=512
+    pcm=new Float32Array(meter.fftSize)
+    meter.connect(ctx.destination)
+    audio=soundscape(ctx,meter)
+    audio.prepare(m.field.prepareSounds)
+    audio.resume()
+    await ctx.resume()
+  }
   const config=[width+' × '+width*9/16+' · '+quality+' · '+arena.samples+'× MSAA · fixed scale',
     steel?'64 AI · seed 1234':bots?'1 player + 63 AI · seed 1234':'64 scripted infantry · seed 1234',
     askIntel?(intel?'Intel adapter reported':'Intel request unconfirmed'):'Default adapter',adapter].join('\n')
@@ -160,13 +284,39 @@ function run(){
       // A 25 ms interval is 1.5 refreshes at 60 Hz. Record slow frames
       // separately so a stable average cannot hide a burst of missed frames.
       const slow=times.filter(ms=>ms>25).length
-      const stats={map:steel?'Steel Tide':'Metro',adapter,quality,width,bots,samples,msaa:arena.samples,seconds:elapsed/1000,
+      const stats={map:starfall?'Starfall':rush?'First Light':steel?'Steel Tide':'Metro',adapter,quality,width,bots,samples,msaa:arena.samples,seconds:elapsed/1000,
         fps:Number(fps.toFixed(2)),p95:Number(pct(times,.95)),p99:Number(pct(times,.99)),
         over25ms:slow,slowPercent:Number((100*slow/times.length).toFixed(3)),
         cpuP95:Number(pct(cpu,.95)),calls:Math.round(calls/samples),triangles:Math.round(triangles/samples),shots}
-      if(bots){
+      if(starfall)stats.impacts=m.field.barrage.impacts
+      if(starfall)stats.frameWork=Object.fromEntries(['sim','draw','hud','lag'].map(key=>{
+        const a=work.map(row=>row[key])
+        return [key,[+pct(a,.5),+pct(a,.95),+pct(a,.99)]]
+      }))
+      if(bastions)Object.assign(stats,{lookouts:m.lookouts,aliveFrames:work.filter(v=>v.hp>0).length,playerShots})
+      if(crossing)stats.crossings=m.crossings
+      if(mine)stats.passage=[m.field.passage.opens,m.field.passage.seals]
+      if(rush||bots){
         const sample=i=>({tick:i+warm,ms:+times[i].toFixed(2),cpu:+cpu[i].toFixed(2),...work[i]})
         stats.slowFrames=times.flatMap((ms,i)=>ms>25?[sample(i)]:[]).slice(0,10)
+        if(room){
+          stats.audio={room,state:ctx.state,hz:ctx.sampleRate,seconds:+(ctx.currentTime-audioStart).toFixed(3),
+            signal:signal/samples,botShots,playerShots,
+            peakTick:costs.indexOf(Math.max(...costs))+warm,p95:+pct(costs,.95),max:+pct(costs,1),
+            spikes:costs.flatMap((v,i)=>v>5?[[i+warm,+v.toFixed(2)]]:[]).slice(0,12),
+            damage:m.field.panels.filter(p=>p.gone&&p.kind===damageKind).length}
+        }
+        if(rush&&!room&&!starfall&&samples>=900){
+          if(samples>=1450){
+            const contact=times.slice(1370-warm,1440-warm)
+            stats.contact={max:+pct(contact,1),p95:+pct(contact,.95),slow:contact.filter(t=>t>25).length}
+            const hit=work.findIndex((v,i)=>i>0&&v.hp<work[i-1].hp)
+            if(hit>0)stats.firstHit=[sample(hit-1),sample(hit),sample(hit+1)]
+          }
+          stats.landing=[899,900,901,909,918,920].map(n=>sample(n-warm))
+          const window=times.slice(810-warm,960-warm)
+          stats.touchdown={max:+pct(window,1),p95:+pct(window,.95),slow:window.filter(t=>t>25).length}
+        }
       }
       if(demolition){
         stats.collapses=m.fixture.counts
@@ -190,17 +340,30 @@ function run(){
     if(tick%60===0)label.value=config+'\n'+(tick<warm?'Warm-up':'Measuring '+(tick-warm)+' / '+samples)
     const start=performance.now()
     if(tick===warm)started=start
+    if(audio&&tick===warm)audioStart=ctx.currentTime
     simulate(m,tick)
-    const simulated=bots?performance.now():0,programs=gpu.programs.length
+    if(audio){
+      if(!m.me.hp||m.me.dead)throw Error('Inactive cabin listener')
+      const begin=performance.now()
+      audio.tick(m)
+      if(tick>=warm){
+        costs.push(performance.now()-begin)
+        meter.getFloatTimeDomainData(pcm)
+        if(pcm.some(v=>Math.abs(v)>.00001))signal++
+        for(const a of m.units)if(a!==m.me&&a.fired===m.t)botShots++
+      }
+    }
+    const simulated=(rush||bots)?performance.now():0,programs=gpu.programs.length
     gpu.reset()
-    const view=arena.draw(m,steel,false,dt,demolition?collapseView(m,tick-warm):undefined)
-    const rendered=bots?performance.now():0
+    const view=arena.draw(m,steel,false,dt,demolition?collapseView(m,tick-warm):m.field.openingCamera?.(false))
+    const rendered=(rush||bots)?performance.now():0
     hud(overlay,m,false,steel,arena.camera,T,view.zoom)
-    if(bots&&tick>=warm)work.push({sim:+(simulated-start).toFixed(2),draw:+(rendered-simulated).toFixed(2),
+    if((rush||bots)&&tick>=warm)work.push({sim:+(simulated-start).toFixed(2),draw:+(rendered-simulated).toFixed(2),
       hud:+(performance.now()-rendered).toFixed(2),compiled:gpu.programs.length-programs,lag:+(start-now).toFixed(2),hp:m.me.hp|0})
     if(tick>=warm){
       cpu.push(performance.now()-start)
       calls+=gpu.render.calls;triangles+=gpu.render.triangles
+      if(m.me.fired===m.t)playerShots++
       for(const a of m.units)if(a.fired===m.t)shots++
       active+=m.fx.events.length
     }
@@ -208,6 +371,7 @@ function run(){
     requestAnimationFrame(frame)
   }
   function finish(){
+    audio?.dispose();meter?.disconnect()
     arena.dispose();overlay.remove();button.disabled=false
   }
   requestAnimationFrame(frame)

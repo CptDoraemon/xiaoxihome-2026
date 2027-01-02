@@ -102,7 +102,7 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
     for(let i=0;i<size;i++){
       const px=east(i),py=north(i)
       cells[i]=Number(!!clear(px,py,radius))
-      z[i]=floor(px,py)
+      if(cells[i])z[i]=floor(px,py)
     }
     for(let i=0;i<size;i++)if(cells[i])connect(i)
     dirty=false
@@ -120,6 +120,7 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
       const i=row*w+col
       if(cells[i]||!clear(east(i),north(i),radius))continue
       cells[i]=1
+      z[i]=floor(east(i),north(i))
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
         if(col+dx>=0&&col+dx<w&&row+dy>=0&&row+dy<h)opened.add(i+dy*w+dx)
       }
@@ -199,5 +200,25 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
     }
     return location(i)
   }
-  return {next,reachable:(a,b)=>!!route(b)?.[snap(a)],openBox,invalidate(){dirty=true;opened.clear()}}
+  // Closures can split a connected component. Discard distances but only
+  // resample the changed rectangle and reconnect its one-cell border.
+  function refreshBox(o){
+    if(dirty)return
+    const l=Math.max(0,cx+Math.floor((o.l-radius-x)/spacing)-1)
+    const r=Math.min(w-1,cx+Math.ceil((o.r+radius-x)/spacing)+1)
+    const s=Math.max(0,cy+Math.floor((o.s-radius-y)/spacing)-1)
+    const n=Math.min(h-1,cy+Math.ceil((o.n+radius-y)/spacing)+1)
+    routes.clear()
+    for(let row=s;row<=n;row++)for(let col=l;col<=r;col++){
+      const i=row*w+col,px=east(i),py=north(i)
+      cells[i]=Number(!!clear(px,py,radius))
+      z[i]=floor(px,py)
+      links[i]=0
+    }
+    for(let row=s;row<=n;row++)for(let col=l;col<=r;col++){
+      const i=row*w+col
+      if(cells[i])connect(i)
+    }
+  }
+  return {next,reachable:(a,b)=>!!route(b)?.[snap(a)],openBox,refreshBox,invalidate(){dirty=true;opened.clear()}}
 }

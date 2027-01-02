@@ -1,1 +1,0 @@
-import{init as e}from"./standard-C_S63UM3.js";function t(t,n){return e(t,{...n,preview:!0})}export{t as init};

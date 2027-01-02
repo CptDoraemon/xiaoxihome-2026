@@ -3,6 +3,32 @@ import {crew} from './vehicles.js'
 
 export const defaultView={x:0,y:0,halfWidth:1200,halfLength:1200}
 
+// North-up minimaps can share the static drawing across frames. Cache just
+// the visible neighbourhood plus a pan margin, never an entire large map.
+export function cachedBackdrop(paint,revision){
+  const layers=new WeakMap()
+  return (c,m,selected,route,w,h,view,style)=>{
+    const doc=c.canvas?.ownerDocument
+    if(!view.mini||!doc||!w||!h)return paint(c,m,selected,route,w,h,view,style)
+    const {k}=view,{x,y}=m.me,key=revision(m)
+    let layer=layers.get(m.field)
+    const pad=64
+    if(!layer||layer.key!==key||layer.w!==w||layer.h!==h||layer.k!==k||
+       Math.abs(x-layer.x)*k>=pad||Math.abs(y-layer.y)*k>=pad){
+      const canvas=layer?.canvas??doc.createElement('canvas')
+      canvas.width=Math.ceil(w)+2*pad;canvas.height=Math.ceil(h)+2*pad
+      const ctx=canvas.getContext('2d')
+      if(!ctx)return paint(c,m,selected,route,w,h,view,style)
+      paint(ctx,m,selected,route,canvas.width,canvas.height,
+        projection(m,canvas.width,canvas.height,true),style)
+      layer={canvas,w,h,k,x,y,key}
+      layers.set(m.field,layer)
+    }
+    const sx=(layer.canvas.width-w)/2+(x-layer.x)*k
+    const sy=(layer.canvas.height-h)/2-(y-layer.y)*k
+    c.drawImage(layer.canvas,sx,sy,w,h,0,0,w,h)
+  }
+}
 export const mapScale=(w,h,zoom=1)=>Math.max(.015,Math.min(w/1780,(h-75)/1320))*zoom
 export function locate(view,w,h,x,y){
   const s=(view.scale||mapScale)(w,h,view.zoom)

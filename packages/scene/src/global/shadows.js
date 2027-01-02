@@ -2,7 +2,8 @@
 // shared renderer's shadowMap, lights or materials outside the match.
 export function daylight(T,renderer,scene,sun,finish){
   if(!renderer.capabilities?.isWebGL2)return null
-  const size=renderer.domElement.width<900?1024:1536
+  const initialSize=renderer.domElement.width<900?1024:1536
+  let size=initialSize
   const map=new T.WebGLRenderTarget(size,size,{
     depthTexture:new T.DepthTexture(size,size),format:T.RedFormat,
     minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false
@@ -18,17 +19,18 @@ export function daylight(T,renderer,scene,sun,finish){
   const right=new T.Vector3().setFromMatrixColumn(light.matrixWorld,0)
   const up=new T.Vector3().setFromMatrixColumn(light.matrixWorld,1)
   const matrix=new T.Matrix4()
-  const uniforms={sunDepth:{value:map.depthTexture},sunMatrix:{value:matrix}}
+  const uniforms={sunDepth:{value:map.depthTexture},sunMatrix:{value:matrix},sunResolution:{value:size}}
   const vertex='varying vec4 inSun; uniform mat4 sunMatrix;\n'
   const fragment=`
     varying vec4 inSun;
     uniform sampler2D sunDepth;
+    uniform float sunResolution;
     float sunVisibility(){
       vec3 uv=inSun.xyz*.5+.5;
       vec2 edge=abs(inSun.xy);
       float border=max(edge.x,edge.y);
       if(border>=1.||uv.z<.0||uv.z>=1.)return 1.;
-      const float res=${size}.0;
+      float res=sunResolution;
       vec2 texel=uv.xy*res-.5;
       vec2 base=(floor(texel)+.5)/res;
       vec2 a=fract(texel),k=vec2(1./res,0.);
@@ -74,10 +76,18 @@ export function daylight(T,renderer,scene,sun,finish){
   let last=-1,previous
   const lastEye=new T.Vector3()
   const stats={calls:0,triangles:0}
-  function render(camera,m){
+  function render(camera,m,quality){
     stats.calls=stats.triangles=0
+    const targetSize=Math.min(initialSize,finish?.shadowSizes?.[quality]??initialSize)
+    if(size!==targetSize){
+      size=targetSize
+      map.setSize(size,size)
+      uniforms.sunResolution.value=size
+      previous=null
+    }
     // Reproject at chase speed while travelling. A fixed view can reuse alternate maps.
-    const hz=finish?.shadowHz&&lastEye.distanceToSquared(camera.position)>.0004?finish.shadowHz:30
+    const moving=lastEye.distanceToSquared(camera.position)>.0004
+    const hz=finish?.shadowRates?.[quality]??(moving&&finish?.shadowHz?finish.shadowHz:30)
     if(previous===m.me&&m.t>=last&&m.t<last+1/hz-.00001)return
     lastEye.copy(camera.position)
     last=m.t;previous=m.me

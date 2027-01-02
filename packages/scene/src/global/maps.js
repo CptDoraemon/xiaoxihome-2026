@@ -15,6 +15,9 @@ export const maps=[
   {id:'first-light',name:'First Light',mode:'Rush',players:'32 vs 32',region:'Pacific',
     vehicles:true,antiAir:false,art:'carrier',detail:'Fast-rope in. Destroy both targets in each sector, from deck to engines.',
     load:()=>import('./first-light.js')},
+  {id:'starfall',name:'Starfall',mode:'Rush',players:'32 vs 32',region:'Mediterranean',
+    vehicles:false,antiAir:false,art:'fort',detail:'Arm both targets in each sector or disarm them under artillery fire.',
+    load:()=>import('./starfall.js')},
   {id:'range',name:'Training Range',mode:'Free practice',players:'Solo',practice:true,
     vehicles:true,art:'sand',detail:'Try every vehicle and shoot at marked targets.',
     load:()=>import('./training.js')}

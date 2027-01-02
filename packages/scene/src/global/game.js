@@ -425,7 +425,7 @@ export function openGame(api){
     arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},m.field.terrain)
     arena.setAntialias(prefs.antialias())
     $('#touch [data-key="KeyB"]').hidden=!practiceMode
-    $('#touch [data-key="KeyE"]').hidden=(!selected.vehicles&&!m.rush)||!!m.me.v?.closed
+    $('#touch [data-key="KeyE"]').hidden=(!selected.vehicles&&!m.rush&&!m.field.passage)||!!m.me.v?.closed
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
@@ -689,7 +689,7 @@ export function openGame(api){
     if(mode!=='play'||!m.me.hp)return
     if(!audio)enableAudio()
     const k=e.target.dataset.key
-    if(k==='KeyE'&&(m.field.assault?.available(m.me)||m.field.rushTarget?.(m.me)||m.field.lift?.available(m.me))){touchUse=e.pointerId;keys.add(k);return}
+    if(k==='KeyE'&&(m.field.assault?.available(m.me)||m.field.rushTarget?.(m.me)||m.field.passage||m.field.lift?.available(m.me))){touchUse=e.pointerId;keys.add(k);return}
     if(touchBar.classList.contains('pilot')&&k==='KeyR'){pendingFlare=true;return}
     if(k==='KeyR'&&m.me.v?.crewKit&&m.me.seat){touchRepair=e.pointerId;keys.add('KeyR');return}
     if(k==='pods'){reload(m,m.me);return}
@@ -732,7 +732,7 @@ export function openGame(api){
     }
     const a=m.me,down=!!a.down
     const input=mode==='tactical'?{}:playerInput(a,keys,controls,dx,dy,bank,tilt)
-    if(m.rush){
+    if(m.rush||m.field.passage){
       if(mode!=='play')input.use=false
       m.field.useKey=prefs.label('KeyE')
     }
@@ -755,12 +755,12 @@ export function openGame(api){
         touchBar.querySelector('[data-key="aim"]').textContent=a.v?'Zoom':'Aim'
         touchBar.querySelector('[data-key="KeyR"]').hidden=!!slots&&!pilot&&!(a.v.crewKit&&a.seat)
         touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':a.v?.crewKit?'Repair':'Reload'
-        touchBar.querySelector('[data-key="KeyE"]').hidden=(!selected.vehicles&&!m.rush)||!!a.v?.closed
+        touchBar.querySelector('[data-key="KeyE"]').hidden=(!selected.vehicles&&!m.rush&&!m.field.passage)||!!a.v?.closed
         touchBar.querySelector('[data-key="pods"]').hidden=!pilot||a.v.type!=='gunship'||!!a.v.serviceOnly
         touchBar.querySelector('[data-key="KeyN"]').hidden=!pilot||a.v.type!=='jet'
       }
       const useButton=touchBar.querySelector('[data-key="KeyE"]')
-      const useLabel=m.field.rushTarget?.(a)?(m.team?'Hold · Disarm':'Hold · Arm'):m.field.assault?.available(a)?'Climb':m.field.lift?.available(a)?'Lift':pilot?'Bail out':'Enter / exit'
+      const useLabel=m.field.rushTarget?.(a)?(m.team?'Hold · Disarm':'Hold · Arm'):m.field.assault?.available(a)?'Climb':m.field.lift?.available(a)?'Lift':m.field.passage?'Hold · Use':pilot?'Bail out':'Enter / exit'
       if(useButton.textContent!==useLabel)useButton.textContent=useLabel
       const action=$('#touch [data-key="shoot"]'),caption=a.climbing?.wait!=null?'Break glass':a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
