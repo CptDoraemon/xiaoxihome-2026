@@ -118,11 +118,11 @@ function legs(p,a,q,near,hipY,hipZ,flat,fall){
   for(const s of sides){
     const swing=Math.sin(phase)*s,raise=Math.max(0,Math.cos(phase)*s)
     const footX=s*(.154+.077*low+.112*flat)+r*swing*step
-    const footY=blend(-s*.108*(1-moving)+f*swing*step-air*(.245+s*.163),
+    const footY=a.climbing?.22:blend(-s*.108*(1-moving)+f*swing*step-air*(.245+s*.163),
       -.983+fall*s*.086+.125*s*flat*moving*Math.sin(phase),flat)
     const px=a.x+footX*q.c+footY*q.s,py=a.y+footY*q.c-footX*q.s
     const slope=near&&!a.z?clamp(ground(px,py)-q.floor,-.23,.23):0
-    const ankle=.107+slope+(.185+sprint*.14)*raise*moving*(1-.75*flat)+air*(.157+s*.092)
+    const ankle=a.climbing?.29+.18*s*Math.sin(a.climbing.phase):.107+slope+(.185+sprint*.14)*raise*moving*(1-.75*flat)+air*(.157+s*.092)
     if(near&&!a.z&&!a.swim&&ankle-slope<.195)
       p.shade(footX,footY,q.contact+slope,.427,.509,1,0)
     const lift=Math.sqrt(Math.max(.003,.41**2-((hipZ-ankle)**2+(hipY-footY)**2)*.25))
@@ -145,6 +145,31 @@ function legs(p,a,q,near,hipY,hipZ,flat,fall){
 function carry(p,a,q,t,near,sy,sz,flat,fall,hit,level){
   const style=teamStyle(a.team,p.viewerTeam)
   const {box,oval}=p,slot=a.slot,spec=fieldProfile(a.ammo[slot]?.name)
+  if(a.climbing||a.erecting){
+    const cycle=a.climbing?Math.sin(a.climbing.phase):Math.sin(t*8)
+    for(const k of sides){
+      const z=sz+.12+cycle*k*.26,x=k*.28
+      limb(p.fabric,k*.204,sy,sz,k*.31,.22,z-.19,.16,style.cloth)
+      limb(p.fabric,k*.31,.22,z-.19,x,.45,z,.132,style.cloth)
+      oval(x,.45,z,.15,.15,.15,boot)
+    }
+    if(spec)p.joint(.24,sy-.24,sz-.04,.4,-1.16,0,()=>fieldWeapon(p,spec,level,null,0,a,1))
+    return
+  }
+  if(a.rappel){
+    // The rope is just inboard of the shoulder. Stagger both grips
+    // vertically and sling the weapon against the vest during descent.
+    const side=Math.sign(a.rappel)
+    for(const k of sides){
+      const z=sz+(k===side?.31:.06),x=-side*.24
+      const ex=k*.31,ey=sy+.2
+      limb(p.fabric,k*.204,sy,sz,ex,ey,sz-.09,.168,style.cloth)
+      limb(p.fabric,ex,ey,sz-.09,x,.32,z,.136,style.cloth)
+      oval(x,.32,z,.15,.16,.14,boot)
+    }
+    if(spec)p.joint(.165*side,sy+.19,sz-.1,side*.7,-1.15,0,()=>fieldWeapon(p,spec,level,null,0,a,1))
+    return
+  }
   const pistol=slot===1,launcher=spec?.launcher
   const paddles=slot===5&&a.role===0
   const age=a.firedSlot!=null&&a.firedSlot!==slot?Infinity:t-a.fired
@@ -193,7 +218,7 @@ export function infantry(parts){
     const down=!!(a.down||a.dead),still=down||reduced
     const input=a.input||{},f=still?0:input.f||0,r=still?0:input.r||0
     const scale=1/Math.max(1,Math.hypot(f,r))
-    const prone=Number(!!(a.prone||a.swim||down)),low=Number(!!a.low&&!prone)
+    const prone=Number(!!(a.prone||a.swim||down)),low=Math.max(Number(!!a.low&&!prone),.68*(a.brace||0))
     const sprint=Number(!!(input.run&&(f||r)&&!low&&!prone))
     const dt=q?t-q.time:1
     if(!q||dt<0||dt>.35||reduced){

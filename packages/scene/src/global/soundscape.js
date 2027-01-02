@@ -47,6 +47,8 @@ const loops={ifv:55,tank:47,jeep:72,boat:63,jet:103,gunship:18,lift:15}
 const effects={surf:6,fountain:3,mooring:5,rain:2,thunder:2.63,far:2.13,pass:1.61,boom:1.47,ring:1.13,glass:.554,snap:.48,flares:1.09,
   brassMetal:.245,brassTile:.164,brassSoil:.112,
   lockTone:.13,launchTone:.14,urgentTone:.108,stationAlert:.49}
+Object.assign(effects,{bell:2.55,wind:2,turbine:1.5,vent:2,steam:1,spray:2,hydraulic:1,
+  fire:1.5,klaxon:1.65,breaker:.44,bulkhead:1.16,shutdown:4.3})
 for(const material of ['grate','tile','stair'])for(const level of ['Up','','Down'])effects[material+level]=.23
 const variants={
   'MP5':'smg','QCW-05':'smg','M249':'support','QBB-95':'support',
@@ -74,6 +76,38 @@ export function waveform(kind){
         s=.11*Math.sin(u)+.116*Math.sin(u*2)+.055*Math.sin(u*4)+low*.43+blade*mid*.15+tread
         if(kind==='boat')s+=(noise*.09+mid*.2)*(.73+.23*Math.sin(tau*t*3))
       }
+    }else if(kind==='wind'){
+      s=(low*1.7+mid*.31)*(.71+.2*Math.cos(tau*t)+.09*Math.sin(3*tau*t))
+    }else if(kind==='turbine'){
+      const u=tau*t
+      s=(.23*Math.sin(46*u)+.13*Math.sin(92*u)+.064*Math.sin(138*u)+.029*Math.sin(322*u))*
+        (.89+.11*Math.sin(6*u))+low*.74+.15*mid
+    }else if(kind==='vent'){
+      s=(.85*low+.23*mid)*(.85+.15*Math.cos(tau*17*t))+.052*Math.sin(tau*119*t)
+    }else if(kind==='steam'){
+      s=(noise-mid*.82)*(.46+.07*Math.cos(tau*t*8))+mid*.31
+    }else if(kind==='spray'){
+      const splash=Math.max(0,Math.sin(83*t)+Math.sin(227*t)-1.38)
+      s=(mid*.57+noise*.12)*(1+splash)+splash*.14*Math.sin(tau*t*1780)
+    }else if(kind==='hydraulic'){
+      s=.13*Math.sin(tau*t*172)+.05*Math.sin(tau*t*519)+.44*mid+.62*low
+    }else if(kind==='fire'){
+      const pop=Math.max(0,Math.sin(87*t)+Math.sin(132*t)-1.74)
+      s=low*1.33+mid*.16+pop*noise*2.5
+    }else if(kind==='klaxon'){
+      const u=t%.81,phase=tau*(437*u-6*Math.exp(-26*u))
+      s=(.41*Math.sin(phase)+.18*Math.sin(phase*2.02)+.21*Math.sin(phase*1.066)+mid*.18)*
+        Math.min(1,u*28)*clamp((.61-u)*9,0,1)
+    }else if(kind==='breaker'||kind==='bulkhead'){
+      const door=kind==='bulkhead',end=door?.98:.073
+      const strike=Math.exp(-55*t)+Math.exp(-42*Math.abs(t-end))
+      const grind=door&&t<end?Math.sin(Math.PI*t/end):0
+      s=strike*(.64*noise+.46*Math.sin(572*t)+.4*Math.sin(1189*t))+
+        grind*(.65*low+.28*mid+.11*Math.sin(1560*t+2*Math.sin(38*t)))
+    }else if(kind==='shutdown'){
+      const u=t/4.3
+      s=(.34*Math.sin(tau*109*t*(1-.46*u))+.14*Math.sin(tau*268*t*(1-.46*u))+
+        low*1.71)*(1-u)+mid*.43*Math.exp(-2*t)
     }else if(kind==='surf'){
       const swell=.5-.5*Math.cos(t*tau/3)
       s=(low*1.55+mid*.36+noise*.061)*(.2+swell**2*(.78+.15*Math.sin(t*tau/6)))
@@ -83,6 +117,11 @@ export function waveform(kind){
     }else if(kind==='mooring'){
       const u=t<1.42?t:t<1.69?t-1.42:t<3.88?t-1.69:t-3.88
       s=(Math.sin(3640*u)+.51*Math.sin(10610*u)+mid)*Math.exp(-19*u)*.42
+    }else if(kind==='bell'){
+      // Inharmonic bronze strike with a short clapper transient.
+      const u=tau*191*t
+      s=.33*Math.sin(u)*Math.exp(-1.55*t)+.23*Math.sin(2.03*u)*Math.exp(-2*t)
+        +.2*Math.sin(3.72*u)*Math.exp(-3.1*t)+.11*noise*Math.exp(-90*t)
     }else if(kind==='stationAlert'){
       const u=t<.18?t:t-.18
       const gate=Math.min(1,u*180)*Math.exp(-u*24)
@@ -183,7 +222,7 @@ export function location(listener,p){
   return {d,pan:clamp((dx*Math.cos(listener.yaw)-dy*Math.sin(listener.yaw))/Math.max(1,d),-1,1)}
 }
 
-export function soundscape(ctx){
+export function soundscape(ctx,output=ctx.destination){
   const bank=new Map(),motors=new Map(),voices=new Set()
   const master=ctx.createGain(),limiter=ctx.createDynamicsCompressor()
   limiter.threshold.value=-13;limiter.ratio.value=6
@@ -191,7 +230,7 @@ export function soundscape(ctx){
   const room=ctx.createGain(),dry=ctx.createBiquadFilter()
   dry.type='lowpass';dry.frequency.value=15000
   room.gain.value=0
-  master.connect(dry).connect(limiter).connect(ctx.destination)
+  master.connect(dry).connect(limiter).connect(output)
   // Short early reflections. Delays share a single input and are silent outdoors.
   const echoes=[]
   let lastReflection
@@ -266,7 +305,7 @@ export function soundscape(ctx){
     if(!near&&d>(boom?950:impact?82:480)||voices.size>=(near?28:22))return
     const step=/^(grate|tile|stair)/.test(kind)
     if(step&&!near&&voices.size>=12)return
-    const path=field&&!near&&(shot||impact||step)&&field.transmission(listener,e,step)
+    const path=field&&!near&&(shot||impact||step||field.filterEffects)&&field.transmission(listener,e,step)
     if(path&&step&&path.gain/(1+d/8)<.055)return
     const voice=source(kind==='reload'&&e.action?e.action:kind,false,field&&shot&&!near&&!boom&&d>40)
     voice.pan.value=e.own&&!kind.endsWith('Tone')?0:pan*.91
@@ -277,6 +316,7 @@ export function soundscape(ctx){
     if(kind.startsWith('brass'))voice.gain.value=(e.action==='skip'?.049:.123)/(1+d/4)
     if(kind==='whizz')voice.gain.value*=clamp(1.13-d*.21,.21,1)
     if(kind==='ring')voice.gain.value=.34
+    if(kind==='bell')voice.gain.value=.68/(1+d/112)
     if(kind==='pass')voice.gain.value=.42/(1+d/81)
     if(kind==='boom')voice.gain.value=.49/(1+d/96)
     if(kind==='thunder')voice.gain.value=.45
@@ -292,7 +332,7 @@ export function soundscape(ctx){
   function engines(m,listener){
     const nearby=[]
     for(const v of m.vehicles){
-      if(!v.hp||!loops[v.type]||!v.seats[0]&&!v.speed)continue
+      if(!v.hp||!loops[v.type]||!v.seats[0]&&!v.speed&&!(v.air&&v.automatic))continue
       const {d,pan}=location(listener,{x:v.x,y:v.y,z:altitude(v)+1.5})
       if(d<(v.air?455:133))nearby.push({v,d,pan})
     }
@@ -327,12 +367,13 @@ export function soundscape(ctx){
       }
       voice.speed=speed
       voice.closing=doppler
+      const path=m.field?.enginePath?.(listener,v)
       const pitch=rotor?.93+.1*load:.72+.87*load
       const volume=(.165+(v.air?.27:.21)*load)/(1+d/(v.air?64:26))
       const now=ctx.currentTime
-      voice.gain.setTargetAtTime(volume,now,.065)
+      voice.gain.setTargetAtTime(volume*(path?.gain??1),now,.065)
       voice.pan.setTargetAtTime(self?0:pan*.86,now,.055)
-      voice.cut.setTargetAtTime(7300/(1+d*.027),now,.07)
+      voice.cut.setTargetAtTime(Math.min(path?.cutoff??15000,7300/(1+d*.027)),now,.07)
       voice.src.playbackRate.setTargetAtTime(pitch*343/(343-doppler),now,.082)
       voice.d=d
     }
@@ -340,25 +381,27 @@ export function soundscape(ctx){
   // Environmental loops use the same bus and listener as vehicle audio.
   const ambience=new Map()
   function landscape(m,listener){
-    const sources=m.field?.ambience?.(listener)
-    if(!sources)return
-    for(const p of sources){
+    const sources=m.field?.ambience?.(listener,m)
+    if(!sources&&!ambience.size)return
+    const heard=new Set()
+    for(const p of sources??[]){
       const {d,pan}=location(listener,p)
-      let voice=ambience.get(p.kind)
-      if(d>=p.radius){
-        if(voice){
-          voice.gain.setTargetAtTime(0,ctx.currentTime,.09)
-          voice.src.stop(ctx.currentTime+.35);ambience.delete(p.kind)
-        }
-        continue
-      }
+      if(d>=p.radius||p.gain<=0)continue
+      const id=p.id??p.kind
+      heard.add(id)
+      let voice=ambience.get(id)
       if(!voice){
         voice=source(p.kind,true);voice.gain.value=0;voice.src.start()
-        ambience.set(p.kind,voice)
+        ambience.set(id,voice)
       }
       voice.gain.setTargetAtTime(p.gain*(1-d/p.radius)**2,ctx.currentTime,.14)
       voice.pan.setTargetAtTime(pan*.55,ctx.currentTime,.13)
-      voice.cut.setTargetAtTime(7600/(1+.064*d),ctx.currentTime,.15)
+      voice.cut.setTargetAtTime((p.cutoff??7600)/(1+.064*d),ctx.currentTime,.15)
+      if(p.pitch!=null)voice.src.playbackRate.setTargetAtTime(p.pitch,ctx.currentTime,.1)
+    }
+    for(const [id,voice] of ambience)if(!heard.has(id)){
+      voice.gain.setTargetAtTime(0,ctx.currentTime,.075)
+      voice.src.stop(ctx.currentTime+.35);ambience.delete(id)
     }
   }
   let alarm=0,level=0
@@ -424,6 +467,7 @@ export function soundscape(ctx){
     if(ctx.state==='running')ctx.suspend().catch(()=>{})
   }
   return {tick,silence,
+    prepare(kinds=[]){for(const kind of kinds)buffer(kind)},
     resume(){if(!active||ctx.state==='suspended'){active=true;prev=next=0;ctx.resume().catch(()=>{})}},
     dispose(){
       silence();bank.clear()

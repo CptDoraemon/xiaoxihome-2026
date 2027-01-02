@@ -18,7 +18,7 @@ export const fleet={
   aa:['SAM','SAM',1,30,0,[['SAM','CIWS']]]
 }
 export function resetVehicle(v){
-  Object.assign(v,{x:v.pad.x,y:v.pad.y,z:0,hp:100,model:v.base.owner,yaw:v.pad.yaw??(v.air?Math.PI/2:0),speed:0,
+  Object.assign(v,{destroyedAt:undefined,x:v.pad.x,y:v.pad.y,z:0,hp:100,model:v.base.owner,yaw:v.pad.yaw??(v.air?Math.PI/2:0),speed:0,
     ammo:{Cannon:40,Gatling:500,AAM:4,Bomb:2,Rockets:14,TOW:4,SAM:2},flares:2,flare:0,water:0,idle:0,
     throttle:0,pitch:0,roll:0,chaseRoll:0,climb:0,strafe:0,autoClimb:true,launchHeight:surface(v.pad),travel:0,ride:null,
     landed:false,home:false,load:0,lock:0,threat:0,stuck:0,blocked:false,flight:null,
@@ -99,6 +99,7 @@ export function destroy(m,v,k,cause='combat'){
   const wreck=m.fx?.wreck(v,m.t,cause)
   m.vehicleEvent?.(v,'destroyed',cause,k)
   v.flight=null
+  v.destroyedAt=m.t
   v.hp=0;v.ready=m.t+(v.respawn??fleet[v.type][3])
   if(k&&(v.air||v.type==='tank'||v.type==='ifv')&&crew(v)!==k.team)k.score+=200
   for(const a of v.seats)if(a){
@@ -125,9 +126,10 @@ export function trackFlight(m,v){
   }
 }
 export function pendingPad(v){
-  return !v.hp&&v.base.owner!==null&&(v.teamLock==null||v.base.owner===v.teamLock)
+  return !v.hp&&v.ready!==Infinity&&v.base.owner!==null&&(v.teamLock==null||v.base.owner===v.teamLock)
 }
 export function drive(m,v,input,dt){
+  if(v.managed)return
   const a=v.seats[0],type=v.type,jet=type==='jet',boat=type==='boat'
   if(!v.hp){
     if(m.t<v.ready||!pendingPad(v))return

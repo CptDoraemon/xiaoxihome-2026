@@ -74,9 +74,10 @@ function map(c,m,team,selected,w,h,mini,route,view){
   if(m.field?.backdrop)m.field.backdrop(c,m,selected,route,w,h,mapView,{label,fill,gold,blue,white})
   else fill(c,0,0,w,h,'#0c303e')
   return overlay(c,m,team,selected,mapView,{
-    sites:m.field?.objectives??m.flags,text:label,white,gold,inner:'#0b2330',
-    radius:14,font:14,previewUnits:true,
+    sites:m.rush?m.flags[m.rush.index].targets.filter(q=>!q.destroyed):m.field?.objectives??m.flags,text:label,white,gold,inner:'#0b2330',
+    paired:!!m.rush,radius:14,font:14,previewUnits:true,
     caption(p,x,y){
+      if(m.rush)return
       fill(c,x-39,y+22,78,20);label(c,p.name,x,y+32,white,12)
     }
   })
@@ -104,6 +105,17 @@ export function nextVehicle(m,goal){
 }
 function orderPanel(c,m,p,r,h,compact){
   const x=12,y=h-r-20,width=compact?164:204
+  if(m.rush){
+    fill(c,x,y-47,width,47)
+    for(const [i,q] of m.flags[m.rush.index].targets.entries()){
+      const armed=q.armedAt!=null
+      const action=q.destroyed?'DESTROYED':armed?(m.team?'DISARM':'GUARD'):(m.team?'DEFEND':'ARM')
+      const line=y-35+i*22
+      label(c,q.id+'   '+action,x+9,line,q.destroyed?'#92a7b2':armed?gold:white,12,'left')
+      if(!q.destroyed)label(c,Math.ceil(dist(m.me,q))+' m',x+width-7,line,white,11,'right')
+    }
+    return
+  }
   const action=p.owner===m.team?'HOLD':'TAKE',timer=nextVehicle(m,p)
   const top=y-(timer?68:47)
   fill(c,x,top,width,y-top)
@@ -277,7 +289,13 @@ function conquestPanel(c,m,x){
     fill(c,cx,63,bar*spacing*.41,3,bar<0?blue:red)
   }
 }
-export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.replace(/^Key/,''),held=0){
+const primed=new WeakSet()
+function miniMap(c,m,a,r,h){
+  c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip()
+  map(c,m,a.team,null,r,r,true)
+  c.restore()
+}
+export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.replace(/^Key/,''),held=0,priming=false){
   const {c,w,h}=surface(canvas),a=m.me,t=m.t,v=a.v,x=w/2,y=h/2
   if(a.dead){
     const k=Math.min(1,(t-a.fellAt)/fatalDuration)
@@ -291,6 +309,56 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     return
   }
   const compact=w<720,r=compact?104:Math.min(194,h*.29)
+  if(!priming&&m.field?.openingCamera?.(reduced)){
+    if(!primed.has(m)){
+      primed.add(m)
+      c.save()
+      hud(canvas,m,false,false,camera,T,0,reduced,key,held,true)
+      c.restore()
+      c.clearRect(0,0,w,h)
+    }
+    const intro=m.field.insertion
+    if(intro){
+      const briefing=intro.mode===2||reduced
+      if(briefing){
+        fill(c,0,0,w,h,'#0c3346')
+        c.save()
+        c.translate(0,94)
+        map(c,m,a.team,null,w,Math.max(120,h-154),false)
+        c.restore()
+      }
+      const following=intro.follow&&!intro.mode&&!briefing
+      if(following){
+        const bar=Math.round(Math.min(h*.065,44)*Math.min(1,Math.max(0,intro.until-t-1)))
+        fill(c,0,0,w,bar,'#070e14')
+        fill(c,0,h-bar,w,bar,'#070e14')
+      }
+      if(!briefing&&w/2>r+200){
+        if(following&&t<intro.until-2){
+          // Draw the live tactical inset from frame one. Deferring its
+          // first visible paths until the HUD handoff stalls Canvas on Intel.
+          const size=Math.min(132,r)
+          miniMap(c,m,a,size,h-Math.min(h*.065,44))
+        }else miniMap(c,m,a,r,h)
+      }
+      if(following&&t<intro.until-2){
+        const phase=t<intro.exit?'INBOUND':t<intro.touchdown?'FAST ROPE':'ON DECK'
+        const width=Math.min(w-32,560)
+        const y0=h-Math.min(h*.033,22)
+        label(c,'FLIGHT '+a.transport+'    /    '+phase,x-width/2,y0,gold,12,'left')
+        label(c,'C   VIEW       SPACE   MAP',x+width/2,y0,white,11,'right')
+        if(w>540)label(c,'A    /    FLIGHT DECK      '+Math.ceil(intro.until-t)+'s',x,Math.min(h*.033,22),white,12)
+        return
+      }
+      const view=briefing?'DEPLOYMENT':intro.mode?'DOOR':following?(t<intro.exit?'APPROACH':t<intro.touchdown?'FAST ROPE':'ON DECK'):'FORMATION'
+      const name=a.transport?'FLIGHT '+a.transport:'DEFENCE'
+      fill(c,x-178,h-63,356,48)
+      label(c,name+'   /   '+view+'   ·   '+Math.ceil(intro.until-t)+' s',x,h-48,gold,13)
+      label(c,reduced?'Waiting for insertion':briefing?'C · Return to flight':w<660?'C · View    Space · Skip':'Mouse · Look    C · View    Space · Skip to map',x,h-28,white,12)
+    }
+    m.field.status(c,m,w,h)
+    return
+  }
   const pilot=v?.air&&!a.seat,alert=pilot&&warning(m,v)
   const track=pilot&&v.type!=='lift'&&(!a.mount||v.type==='jet'&&a.mount===1)&&airTrack(m,a)
   strain(c,w,h,v,reduced)
@@ -302,9 +370,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   if(interior)stationDisplay(c,a,w,h,t)
   if(handheld(a)&&zoom>0&&lens)optics(c,a,w,h,zoom)
   if(v?.air)threatFrame(c,w,h,alert?.level||(v.threat>t?2:v.lock>t?1:0),t,reduced)
-  c.save();c.translate(12,h-r-12);c.beginPath();c.rect(0,0,r,r);c.clip()
-  map(c,m,a.team,null,r,r,true)
-  c.restore()
+  miniMap(c,m,a,r,h)
   if(m.field?.hud)m.field.hud(c,m,w,h,camera,T,r,track?.b)
   else orderPanel(c,m,objective(m),r,h,compact)
   const jet=v?.type==='jet'
@@ -357,7 +423,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     label(c,factor.toFixed(1)+'×',crossX+86,crossY+32,'#94f8cf',11)
     c.restore()
   }
-  if(m.flags.length)conquestPanel(c,m,x)
+  if(m.flags.length&&!m.rush)conquestPanel(c,m,x)
   m.field?.status?.(c,m,w,h)
   if(!compact)m.events.filter(e=>t-e.t<7).forEach((e,i)=>{
     const y=29+i*23
@@ -381,11 +447,26 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
       occupied.push({x:px,y:py})
       fill(c,px-34,py-9,68,18,'#071d29ba')
     }
-    label(c,text,px-(level&&text.length>1?6:0),py,color,12)
+    // Unit icons should not trigger a platform symbol-font lookup mid-fight.
+    if(text==='◆'){
+      c.save();c.translate(px,py);c.rotate(Math.PI/4)
+      fill(c,-3.5,-3.5,7,7,color)
+      c.restore()
+    }else if(text==='✚'){
+      fill(c,px-5,py-1.5,10,3,color)
+      fill(c,px-1.5,py-5,3,10,color)
+    }else label(c,text,px-(level&&text.length>1?6:0),py,color,12)
     if(level)label(c,level,px+(text.length>1?24:10),py,white,13)
   }
   const markers=m.field?.markers
-  if(m.flags.length)for(const p of m.field?.objectives??m.flags){
+  if(m.rush){
+    for(const q of m.flags[m.rush.index].targets){
+      if(q.destroyed)continue
+      const d=dist(a,q)
+      marker(q,q.id+'  '+Math.ceil(d)+'m',q.armedAt!=null?gold:teamColor(q.owner,m.team),
+        q.z-groundLevel(q)+Math.min(3,1.3+d*.08),m.field.levelArrow?.(a,q))
+    }
+  }else if(m.flags.length)for(const p of m.field?.objectives??m.flags){
     const d=dist(p,a)
     if(d>20&&d<(markers?.distance??Infinity))marker(p,p.id+'  '+Math.round(d)+'m',teamColor(p.owner,m.team),markers?.height??16,m.field?.levelArrow?.(a,p))
   }
@@ -395,7 +476,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     if(dist(a,b)<range)marker(b,b.down?'✚':'◆',teamColor(b.team,m.team),b.z+2.4,b.team===a.team&&m.field?.levelArrow?.(a,b))
   }
   for(const b of m.vehicles)if(b.hp&&!b.uncrewed&&(b.mark>t||!crewPresent(b)&&dist(b,a)<100))marker(b,fleet[b.type][b.model],teamColor(vehicleTeam(b),m.team),b.z+5)
-  const p=m.flags.find(p=>m.field?.inside?.(a,p)??dist(a,p)<p.r)
+  const p=!m.rush&&m.flags.find(p=>m.field?.inside?.(a,p)??dist(a,p)<p.r)
   if(p&&!v?.air&&!a.drop){
     const bar=captureBar(p.bar,m.team)
     const action=p.count[0]===p.count[1]?'CONTESTED':p.owner===m.team?'DEFEND':'CAPTURE'
@@ -409,8 +490,15 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   }
   if(a.hit>t){
     c.save();c.translate(x,y);c.rotate(a.from-a.yaw)
-    c.strokeStyle=red;c.lineWidth=5
-    c.beginPath();c.arc(0,0,76,-1.94,-1.2);c.stroke()
+    // Use the same filled quads as the reticle. A rotated stroked arc
+    // otherwise takes a new Canvas raster path on the first hit.
+    c.save()
+    c.rotate(-.34)
+    for(let j=0;j<11;j++){
+      fill(c,-2.8,-78.5,5.6,5,red)
+      c.rotate(.068)
+    }
+    c.restore()
     fill(c,-2,-86,4,8,red);c.restore()
   }
   c.shadowBlur=0
@@ -428,8 +516,9 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
     c.translate(Math.round(crossX),Math.round(crossY))
     const pulse=hit&&!reduced?Math.min(1,(a.confirm-t)/.18):0
     if(hit)c.rotate(Math.PI/4)
-    c.shadowColor='#071129';c.shadowBlur=2
+    // Hard underlay avoids four blurred canvas layers on each combat frame.
     for(let arm=0;arm<4;arm++){
+      fill(c,hit?4+4*pulse:2,-2,hit?10:9,4,'#071129b8')
       fill(c,hit?5+4*pulse:3,-1,hit?8:7,2,hit?'#ff693f':'#78ffd6')
       if(hit)fill(c,5+4*pulse,-1,3,2,white)
       c.rotate(Math.PI/2)
@@ -531,7 +620,7 @@ export function hud(canvas,m,big,third,camera,T,zoom,reduced=false,key=k=>k.repl
   const hp=Math.ceil(v?v.hp:a.hp)
   fill(c,bx+14,h-33,hp*1.08,5,hp<30?red:'#77dfbc');label(c,'+ '+hp,w-24,h-31,white,14,'right')
   if(!compact&&!jet&&!a.drop&&(!interior||machineGun(a))){
-    const near=!v&&m.vehicles.find(b=>b.hp&&!b.uncrewed&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4&&
+    const near=!v&&m.vehicles.find(b=>b.hp&&!b.uncrewed&&(!b.lockCrew||b.model===a.team)&&dist(a,b)<12&&Math.abs(altitude(a)-altitude(b))<4&&
       (!m.field?.motor||canBoard(a,b)&&m.field.motor.access(a,b)))
     const hint=v?.closed&&v.departAt>t?'F1 Pilot · F2 Gunner · C View':v?.departAt>t?'Depart in '+Math.ceil(v.departAt-t)+' s · '+key('KeyE')+' Exit':
       v?.type==='ifv'&&a.seat>2?'F1 Cannon · F2 / F3 LMG · '+key('KeyE')+' Exit':

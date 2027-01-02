@@ -130,14 +130,14 @@ export function openGame(api){
     return mouse.press()&&!m.me.drop&&m.me.hp>0
   })
   const touchBar=$('#touch')
-  let touchRepair=null,touchFire=null,pendingFlare=false
+  let touchRepair=null,touchFire=null,touchUse=null,pendingFlare=false
   function releaseWeapons(){
     keys.delete('Space')
     if(m?.me)m.me.pistolAt=0
     controls.fire=controls.tap=controls.zoom=pendingFlare=false
     touchFire=null;bank=tilt=0
   }
-  function clear(){
+  function clear(keepSound=false){
     give=0
     observer=-1;$('#observer').hidden=true
     flightReview.hidden=true;flightReview.replaceChildren();review=null
@@ -146,8 +146,10 @@ export function openGame(api){
     post.hide();post.silence()
     releaseWeapons()
     keys.clear();big=drag=false;stick=null;dx=dy=0
-    audio?.silence()
-    if(m?.fx)m.fx.sounds.length=0
+    if(keepSound!==true){
+      audio?.silence()
+      if(m?.fx)m.fx.sounds.length=0
+    }
     mouse.release()
     arena?.resetZoom()
     screen.hidden=true
@@ -157,6 +159,7 @@ export function openGame(api){
   function enableAudio(){
     if(!window.AudioContext)return
     audio??=soundscape(new AudioContext())
+    audio.prepare(m?.field?.prepareSounds)
     audio.resume()
   }
   function request(){
@@ -287,6 +290,7 @@ export function openGame(api){
     buttons('#aa',Number(aa),i=>aa=!!i)
     $('#kit').textContent=kit(team,role,aa).map((w,i)=>w?(i+1)+' '+w.name.replaceAll(' ',' '):'').filter(Boolean).join('　')
     const options=available(m,team)
+    if(dead&&m.rush&&!options.includes(base)&&options.length)base=m.me.rushSite??options[0]
     if(!options.includes(base)){autoDeploy=false;base=m.field?.choose&&dead?null:options[0]}
     const rideMenu=$('#ride')
     const rides=dead?m.field.redeploymentOptions?.(base):scenario.deployments?.[team]
@@ -311,7 +315,7 @@ export function openGame(api){
       rideMenu.replaceChildren(...rides.map(o=>new Option(o.label,o.id)))
       if(m.field.choices&&rides.some(o=>o.id===previous))rideMenu.value=previous
     }
-    const all=m.field.choices?options:[...m.field.spawnSites(team),...m.flags]
+    const all=m.field.choices||m.rush?options:[...m.field.spawnSites(team),...m.flags]
     const markup=all.map(p=>'<button style="--faction:'+teamColor(p.hq?p.team:p.owner,team)+'" '+(options.includes(p)?'':'disabled')+' class="'+(p===base?'active':'')+'">'+p.id+' '+p.name+(options.includes(p)?'':p.owner===null?' · Neutral':p.owner!==team?' · Locked':' · Contested')+'</button>').join('')
     if($('#sites').dataset.stamp!==markup){
       $('#sites').dataset.stamp=markup;$('#sites').innerHTML=markup
@@ -421,7 +425,7 @@ export function openGame(api){
     arena??=world({...api,touch,settings:prefs.prefs,antialias:prefs.antialias()},m.field.terrain)
     arena.setAntialias(prefs.antialias())
     $('#touch [data-key="KeyB"]').hidden=!practiceMode
-    $('#touch [data-key="KeyE"]').hidden=!selected.vehicles||!!m.me.v?.closed
+    $('#touch [data-key="KeyE"]').hidden=(!selected.vehicles&&!m.rush)||!!m.me.v?.closed
     m.traces??=[]
     m.fx??=feedback()
     m.fx.sounds.length=0
@@ -583,6 +587,7 @@ export function openGame(api){
     if(practiceMode&&k==='KeyB'){stations();return}
     if(practiceMode&&k==='KeyT'){refill();return}
     if(!audio)enableAudio()
+    if(m.field?.openingKey?.(k))return
     keys.add(k)
     if(k==='Tab')boardView(false)
     if(k==='KeyM'&&practiceMode)big=!big
@@ -600,6 +605,7 @@ export function openGame(api){
     if(k==='KeyZ'&&!a.v)a.prone=!a.prone
     if(k==='KeyR')reload(m,a)
     if(k==='KeyE'&&!a.vault&&!a.v?.closed){
+      if(m.field.rushTarget?.(a)||m.field.assault?.available(a)||a.climbing)return
       if(a.v){
         if(m.field.motor&&a.v.path)m.field.motor.exit(a)
         else exitVehicle(a)
@@ -653,12 +659,14 @@ export function openGame(api){
     if(e.pointerId===stick?.id){stick=null;dx=dy=0;return}
     if(drag?.id===e.pointerId){drag=false;bank=tilt=0}
     if(e.pointerId===touchRepair){keys.delete('KeyR');touchRepair=null}
+    if(e.pointerId===touchUse){keys.delete('KeyE');touchUse=null}
     if(e.pointerId===touchFire){controls.fire=false;touchFire=null}
   }
   on(window,'pointerup',release);on(window,'pointercancel',release)
   function look(e){
     if(mode!=='play'||m.me.dead||m.me.v?.air&&!m.me.seat)return
     const s=prefs.sensitivity(arena?.zoom||0),a=m.me
+    if(m.field?.openingLook?.(e.movementX*s,e.movementY*s))return
     a.yaw+=e.movementX*s;a.pitch=clamp(a.pitch-e.movementY*s,-1.38,1.38)
     if(a.v)trainMount(a)
   }
@@ -681,6 +689,7 @@ export function openGame(api){
     if(mode!=='play'||!m.me.hp)return
     if(!audio)enableAudio()
     const k=e.target.dataset.key
+    if(k==='KeyE'&&(m.field.assault?.available(m.me)||m.field.rushTarget?.(m.me)||m.field.lift?.available(m.me))){touchUse=e.pointerId;keys.add(k);return}
     if(touchBar.classList.contains('pilot')&&k==='KeyR'){pendingFlare=true;return}
     if(k==='KeyR'&&m.me.v?.crewKit&&m.me.seat){touchRepair=e.pointerId;keys.add('KeyR');return}
     if(k==='pods'){reload(m,m.me);return}
@@ -700,6 +709,16 @@ export function openGame(api){
       return
     }
     elapsed+=dt
+    if(mode==='finale'){
+      remaining=Math.max(0,remaining-dt)
+      const progress=1-remaining/m.field.finale.duration
+      const camera=m.field.finale.camera(progress)
+      const end={...m,finale:progress}
+      arena.draw(end,true,false,dt,camera)
+      if(m.field.finale.audio)audio?.tick({...end,t:m.t+progress*m.field.finale.duration},camera)
+      if(!remaining){audio?.silence();setMode('result');remaining=rules.result;boardView(true)}
+      return
+    }
     if(mode==='result'){
       remaining-=dt
       if(remaining<=0)reset()
@@ -713,30 +732,37 @@ export function openGame(api){
     }
     const a=m.me,down=!!a.down
     const input=mode==='tactical'?{}:playerInput(a,keys,controls,dx,dy,bank,tilt)
+    if(m.rush){
+      if(mode!=='play')input.use=false
+      m.field.useKey=prefs.label('KeyE')
+    }
     const {zoom}=input
     const air=a.v?.air
     if(pendingFlare&&air&&!a.seat)input.flare=true
     if(touch&&mode==='play'){
       const pilot=!!air&&!a.seat
-      const station=a.v?a.v.type+a.seat+!!a.v.closed:a.drop?'drop':'foot'
+      const intro=m.t<m.field?.insertion?.until
+      const station=intro?'intro':a.v?a.v.type+a.seat+!!a.v.closed:a.drop?'drop':'foot'
       if(touchBar.dataset.station!==station){
         touchBar.dataset.station=station
         touchBar.classList.toggle('pilot',pilot)
         const slots=guns(a)
         touchBar.classList.toggle('mounted',!!slots?.length&&!pilot)
         touchBar.querySelector('[data-key="seat"]').hidden=!(a.v?.seats.length>1)
-        touchBar.querySelector('[data-key="KeyC"]').hidden=!a.v&&!a.drop
+        touchBar.querySelector('[data-key="KeyC"]').hidden=!intro&&!a.v&&!a.drop
         touchBar.querySelector('[data-key="switch"]').hidden=slots?.length<2||!!a.drop
         touchBar.querySelector('[data-key="shoot"]').hidden=slots?.length===0
         touchBar.querySelector('[data-key="aim"]').textContent=a.v?'Zoom':'Aim'
         touchBar.querySelector('[data-key="KeyR"]').hidden=!!slots&&!pilot&&!(a.v.crewKit&&a.seat)
         touchBar.querySelector('[data-key="KeyR"]').textContent=pilot?'Flares':a.v?.crewKit?'Repair':'Reload'
-        touchBar.querySelector('[data-key="KeyE"]').hidden=!!a.v?.closed
+        touchBar.querySelector('[data-key="KeyE"]').hidden=(!selected.vehicles&&!m.rush)||!!a.v?.closed
         touchBar.querySelector('[data-key="pods"]').hidden=!pilot||a.v.type!=='gunship'||!!a.v.serviceOnly
         touchBar.querySelector('[data-key="KeyN"]').hidden=!pilot||a.v.type!=='jet'
-        touchBar.querySelector('[data-key="KeyE"]').textContent=pilot?'Bail out':'Enter / exit'
       }
-      const action=$('#touch [data-key="shoot"]'),caption=a.drop?'Parachute':'Fire'
+      const useButton=touchBar.querySelector('[data-key="KeyE"]')
+      const useLabel=m.field.rushTarget?.(a)?(m.team?'Hold · Disarm':'Hold · Arm'):m.field.assault?.available(a)?'Climb':m.field.lift?.available(a)?'Lift':pilot?'Bail out':'Enter / exit'
+      if(useButton.textContent!==useLabel)useButton.textContent=useLabel
+      const action=$('#touch [data-key="shoot"]'),caption=a.climbing?.wait!=null?'Break glass':a.drop?'Parachute':'Fire'
       if(action.textContent!==caption)action.textContent=caption
     }
     give=advanceSkip(give,a.down&&keys.has('Space'),dt)
@@ -765,11 +791,17 @@ export function openGame(api){
         a.pitch=Math.min(1.38,a.pitch+(a.prone&&a.role===2?.0015:zoom?.0025:.004))
     }
     const loss=mode==='play'||mode==='tactical'?lossCamera(m,api.reduced?.matches):null
+    const opening=m.field.openingCamera?.(api.reduced?.matches)
     if(loss)audio?.tick(m,loss)
-    else if(mode==='play')audio?.tick(m)
+    else if(mode==='play')audio?.tick(m,opening&&!api.reduced?.matches&&m.field.insertion?.mode!==2?opening:undefined)
     else m.fx.sounds.length=0
     if(m.winner!=null){
-      setMode('result');remaining=rules.result;clear();$('#menu').hidden=true;boardView(true);return
+      const cinematic=m.field?.finale&&!api.reduced?.matches
+      clear(cinematic&&m.field.finale.audio);$('#menu').hidden=true
+      if(cinematic){
+        setMode('finale');remaining=m.field.finale.duration
+      }else{setMode('result');remaining=rules.result;boardView(true)}
+      return
     }
     if(a.dead){
       // Let the battle and the existing respawn clock continue under the cut.
@@ -788,6 +820,7 @@ export function openGame(api){
         return
       }
       if(mode!=='dead'){if(m.field.previousSeat)delete $('#ride').dataset.team;setMode('dead');autoDeploy=false;clear();menu()}
+      if(autoDeploy&&m.rush&&!available(m,team).includes(base))base=a.rushSite??available(m,team)[0]
       if(autoDeploy&&!canDeploy(m,base)){
         autoDeploy=false;if(film===null&&observer<0)menu()
       }
@@ -805,7 +838,7 @@ export function openGame(api){
       else{post.draw();return}
     }
     post.tick(m)
-    const view=arena.draw(m,third,zoom,dt)
+    const view=arena.draw(m,third,zoom,dt,opening)
     if(!hint.hidden)hint.classList.toggle('pilot',!!air&&!a.seat)
     hud($('#hud'),m,big&&!a.down,view.third,arena.camera,T,view.zoom,api.reduced?.matches,prefs.label,give)
     if(keys.has('Tab')&&elapsed>.5){boardView(false);elapsed=0}

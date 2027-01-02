@@ -1,0 +1,458 @@
+import {glazed,roofs,descentEnd} from './first-light-island.js'
+import {drawAssaultLadders} from './assault-ladders.js'
+import {bridgeDisplays} from './first-light-bridge.js'
+import {shipSigns} from './first-light-signs.js'
+import {shell,galleries} from './first-light-hull.js'
+import {markings,island,sweep,airPark} from './first-light-deck.js'
+import {occlusion} from './visibility.js'
+import {shipState,endSeconds} from './first-light-systems.js'
+import {fittings,mechanisms} from './first-light-cabins.js'
+import {vehicle} from './fleet-models.js'
+import {escort} from './naval-group.js'
+import {dawn} from './first-light-sky.js'
+import {drawLadders} from './recovery-ladders.js'
+import {altitude} from './elevation.js'
+
+const escorts=[{x:-144,y:118,length:136,beam:16},{x:166,y:260,length:136,beam:16},
+  {x:-236,y:-96,length:182,beam:27,supply:true}]
+const steel=0x566577,ink=0x202f41,light=0xbacbd2,yellow=0xffb51e,orange=0xe5571e,teal=0x288482
+// Build one silhouette per sector. The overlay still draws units and flags live.
+const charts=new WeakMap()
+function chart(field){
+  const sectors=[new Path2D(),new Path2D(),new Path2D(),new Path2D()]
+  sectors[0].rect(-37,-163,74,101)
+  const bridge=sectors[1]
+  bridge.rect(5,-62,8,49)
+  bridge.moveTo(13,-62)
+  for(const [x,y] of [[35,-62],[35,descentEnd],[21,22],[-1,22],[13,descentEnd]])bridge.lineTo(x,y)
+  bridge.closePath()
+  sectors[2].rect(-26,22,52,55)
+  sectors[3].rect(-21,77,42,72)
+  const cover=new Path2D(),sam=new Path2D()
+  for(const b of field.boxes){
+    if(b.kind==='wall'&&b.d>2||b.kind==='step')continue
+    const path=b.kind==='sam'?sam:cover
+    path.rect(b.x-field.view.x-b.w/2,b.y-b.d/2,b.w,b.d)
+  }
+  const result={sectors,cover,sam}
+  charts.set(field,result)
+  return result
+}
+export function backdrop(c,m,selected,route,w,h,{k,x,y}){
+  c.fillStyle='#0c3346';c.fillRect(0,0,w,h)
+  c.save();c.translate(x(m.field.view.x),y(0));c.scale(k,-k)
+  const {sectors,cover,sam}=charts.get(m.field)??chart(m.field)
+  for(const p of m.flags){
+    c.fillStyle=p.i===m.rush.index?'#506878':'#233e50'
+    c.fill(sectors[p.i])
+    if(p.i===m.rush.index)for(const q of p.targets){
+      c.fillStyle=q.destroyed?'#182833':q.armedAt!=null?'#ff6c45':'#ffbe4166'
+      c.fillRect(q.x-m.field.view.x-2.35,q.y-2.35,4.7,4.7)
+    }
+  }
+  c.fillStyle='#122b3e';c.fill(cover)
+  c.fillStyle=m.rush.index?'#122b3e':'#ff7355';c.fill(sam)
+  if(m.rush.index===1)for(const r of m.field.assaultRoutes){
+    c.fillStyle=r.built===1?'#77efcc':'#ffc944'
+    c.fillRect(r.x-m.field.view.x-1,r.y-.72,1+4*r.built,1.44)
+  }
+  if(!m.rush.index){
+    c.fillStyle='#ffc944'
+    for(const ladder of m.field.ladders)c.fillRect(ladder.x-m.field.view.x-1.2,ladder.y-1.5,2.4,3)
+  }
+  c.restore()
+  if(w<280||h<330)return
+  // Annotate the ship profile only at overview scale, outside the playable area.
+  const line=x(m.field.view.x+40)
+  if(line+104>w||k>h/280)return
+  c.save()
+  c.textAlign='left';c.textBaseline='middle'
+  for(const p of m.flags){
+    const py=y(p.y)
+    c.fillStyle=p.i===m.rush.index?'#ffce68':p.owner===0?'#70d8ca':'#92acc1'
+    c.fillRect(line,py-1,11,2)
+    c.font='bold 12px sans-serif'
+    c.fillText('0'+(p.i+1)+'   '+p.name.toUpperCase(),line+16,py-6,w-line-18)
+    c.font='10px sans-serif'
+    const pair=p.targets.map(q=>q.id+' '+(q.destroyed?'×':q.armedAt==null?'○':Math.max(0,Math.ceil(q.detonate-m.t))+'s'))
+    c.fillText(p.owner===0?'CLEARED':p.i===m.rush.index?pair.join('   '):'LOCKED',line+16,py+9)
+  }
+  c.restore()
+}
+export function terrain(X,boxes,floor,limits,ladders,axis,landing){
+  const shipSpeed={value:1}
+  function interior(g,below){
+    const box=(x,...args)=>g.box(X+x,...args)
+    for(let i=below?22:-62;i<(below?149:22);i++){
+      const y=i+.5,h=floor(X,y),w=limits(y),cx=axis(y)
+      const roof=!below&&roofs.find(([lo,hi])=>i>=lo&&i<hi)
+      const top=roof?roof[2]:below?h+6.7:i< -52?17.1:15.55
+      const stair=h!==floor(X,i),bridge=i>=-40&&i<-12
+      if(stair&&!below){
+        // Quarter-metre treads hug the smooth walking plane.
+        for(let j=0;j<4;j++){
+          const u=i+(j+.5)/4,z=floor(X,u)
+          box(cx,u,z-.24,2*w,.252,.48,0x536571)
+          box(cx,u+(i<-12?-.1:.1),z+.01,2*w,.04,.025,j?0x89969e:yellow)
+        }
+      }else if(i>=-52){
+        box(cx,y,h-.31,w*2,1.02,.62,stair?0x677887:bridge?0x354455:0x465662)
+        if(stair)box(cx,i+.06,h+.01,2*w,.09,.03,0x99a7b0)
+      }
+      for(const s of [-1,1]){
+        const edge=cx+s*w
+        if(i< -52){
+          box(edge,y,16.48,.18,1.01,.98,steel)
+          box(edge,y,17.03,.21,1.01,.1,yellow)
+          continue
+        }
+        if(!stair||below)box(edge-s*.46,y,h+.02,.23,1,.04,yellow)
+        if(stair&&below){
+          box(cx+s*3.6,y,h+.05,.16,1,.09,yellow)
+          box(edge-s*.47,y,h+1,.14,1.2,.14,orange)
+        }
+        const bottom=Math.min(15.8,h-1)
+        if(glazed(s,i)){
+          box(edge,y,(bottom+h+1)/2,.6,1.02,h+1-bottom,0x788994)
+          if(i%2===0)box(edge,i,h+2.45,.48,.105,3,ink)
+          box(edge,y,h+4.35,.64,1.03,.95,0x758692)
+          box(edge,y,h+3.96,.68,1.02,.12,ink)
+        }else{
+          box(edge,y,(bottom+top)/2,.56,1.02,top-bottom,below?steel:0x788994)
+          if(i%4===0){
+            box(edge-s*.32,y,h+2.2,.34,.46,4.4,ink)
+            box(edge-s*.51,y,h+2.5,.09,.26,1.4,i>77?orange:teal)
+          }
+        }
+      }
+      if(i>=descentEnd)box(cx,y,top,w*2+1,1.04,stair?.74:.45,ink)
+      if(i>=-52&&i%5===0){
+        box(cx,y,top-.28,w*2,.4,.33,steel)
+        if(![-30,-20,40,55,70,100,120,140].includes(i))
+          for(const s of [-1,1])box(cx+6*s,y,top-.48,3.6,.46,.1,ink)
+      }
+    }
+    if(!below){
+      for(const [i,[lo,hi,z]] of roofs.entries()){
+        box(24,(lo+hi)/2,z+.25,22.7,hi-lo,.5,0x536572)
+        const prev=i?roofs[i-1][2]:20.8
+        if(prev!==z)box(24,lo,(z+prev)/2,22.56,.36,Math.abs(prev-z),0x798995)
+      }
+    }
+    for(const y of below?[22,77,94]:[-61,-40,-12]){
+      const cx=y===22?10:axis(y),w=y===22?11:limits(y),z=floor(X,y)
+      box(cx,y,z+4.5,w*2,.55,.56,steel)
+      for(const s of [-1,1])box(cx+s*(w-.46),y,z+2.3,.58,.5,4.6,ink)
+      for(const dx of [-7,0,7]){
+        if(dx===0||y===-61||y===-12||y===77){
+          box(cx+dx,y,z+4.37,dx===0?5.5:4.3,.9,dx===0?1.16:.94,ink)
+          continue
+        }
+        box(cx+dx,y-.31,z+4.5,4,.12,.4,teal)
+        for(const s of [-1,1])box(cx+dx+s*.32,y-.4,z+4.5,.79,.08,.1,light,0,0,s*(y< -12?-.36:.36))
+      }
+    }
+    fittings(g,X,below)
+    props(g,false,below)
+    if(!below)return
+    box(0,149,6,43,1,8,steel)
+    for(const s of [-1,1]){
+      box(s*15,52,15.1,1,43,.5,orange)
+      for(let i=0;i<6;i++)box(s*(17+i*.55),119,9,.37,49,.38,i%2?orange:light)
+    }
+  }
+  function build(g){
+    drawLadders(g,ladders,{reach:92})
+    props(g,true)
+  }
+  function props(g,deck,below){
+    for(const b of boxes){
+      if(b.breakable||b.kind==='platform')continue
+      if((b.y<-62)!==deck||b.kind==='wall'&&b.d>2)continue
+      if(!deck&&(b.y>=22)!==below)continue
+      const {x,y,z,w,d,h,kind}=b
+      const part=(dx,dy,dz,...args)=>g.box(x+dx,y+dy,z+dz,...args)
+      if(kind==='step'||kind==='landing'){
+        part(0,0,h/2,w,d,h,steel)
+        if(kind==='step')part(0,0,h,w,.07,.03,yellow)
+        else for(const s of [-1,1]){
+          if(s<0&&b.deck==='gallery32'&&y>52)continue
+          part(s*1.75,0,h+1,.09,d,.09,yellow)
+          part(s*1.75,0,h+.48,.07,d,.07,yellow)
+          for(let i=-d/2;i<=d/2;i+=2)part(s*1.75,i,h+.5,.07,.07,1,yellow)
+        }
+      }else if(kind==='rail'){
+        for(const dz of [.24,.96])part(0,0,dz,w,.1+d,.12,yellow)
+        for(let u=-Math.max(w,d)/2;u<=Math.max(w,d)/2;u+=2)
+          part(w>d?u:0,w>d?0:u,.52,.11,.11,1.04,steel)
+      }else if(kind==='wall'&&y===-62){
+        part(0,0,h/2,w,d,h,steel)
+        part(0,0,h,w,.58,.12,yellow)
+        for(let i=1;i<w;i+=2)part(i-w/2,-.28,.72,.32,.09,1.42,ink,0,0,.42)
+      }else if(kind==='turbine'){
+        g.tube(x,y,z+2.6,5.6,5.2,d,teal,0,Math.PI/2)
+        for(let i=-12;i<=12;i+=3)g.tube(x,y+i,z+2.6,5.95,5.6,.34,0x175251,0,Math.PI/2)
+        g.tube(x,y-13,z+2.6,2,2,2,light,0,Math.PI/2)
+        part(0,0,.32,6,26,.64,ink)
+        for(const s of [-1,1]){
+          g.tube(x+s*2.25,y-13,z+2.95,.35,.35,5.6,orange)
+          g.tube(x+s*2.25,y-13.22,z+2.85,1,1,.2,ink,0,Math.PI/2)
+          for(let i=0;i<6;i++)part(s*2.25+.39*Math.sin(i*Math.PI/3),-13.4,2.85+.39*Math.cos(i*Math.PI/3),.18,.22,.18,yellow)
+        }
+      }else if(kind==='jet'){
+        // Folded outer panels keep the aircraft inside its cover footprint.
+        const span=w/2-.27,len=d/13.7,paint=y>0?0x83949d:0xa6b6bd
+        const aft=-.052*d,tail=aft-5.91*len
+        g.wing(x,y+aft,z,w/11.82,len,.97,paint)
+        g.oval(x,y+aft+2.5*len,z+2.4,1.08,3.15*len,1.18,0x153749)
+        g.tube(x,y+tail,z+1.45,1.29,1.29,.66,steel,0,Math.PI/2)
+        g.tube(x,y+tail-.34,z+1.45,1.04,1.04,.09,ink,0,Math.PI/2)
+        for(const s of [-1,1]){
+          part(s*span,aft-2.66*len,2.36,.16,2.16*len,1.72,paint,0,.23,-s*.15)
+          part(s*(span+.1),aft-2.86*len,3.08,.18,1.97*len,.22,orange,0,.23,-s*.15)
+          part(s*.71,aft-4.31*len,2.44,.19,2.16*len,1.48,paint,0,.35,-s*.32)
+          part(s*.91,aft-4.48*len,3.02,.22,2.01*len,.21,yellow,0,.35,-s*.32)
+          part(s*1.28,aft-5.13*len,1.63,1.63,1.15*len,.16,paint,s*.36)
+          part(s*.74,aft+.62,1.75,.48,.8,.62,ink,0,-.16)
+        }
+        for(const s of [-1,0,1]){
+          const px=s*.88,py=aft+(s?-1.82:3.43)*len
+          g.tube(x+px,y+py,z+.76,.14,.14,.94,steel)
+          g.tube(x+px,y+py,z+.34,.68,.68,.27,ink,0,0,Math.PI/2)
+          g.tube(x+px,y+py,z+.34,.32,.32,.3,light,0,0,Math.PI/2)
+          for(const k of [-1,1])part(px,py+k*.36,.095,.43,.2,.19,yellow)
+        }
+      }else if(kind==='crate'&&y===-26){
+        // Geometry for the plotting table and bridge desks is batched together.
+        continue
+      }else if(kind==='console'){
+        if(y<0)continue
+        part(0,0,.6,w,d,1.2,ink)
+        for(let i=-1;i<=1;i++){
+          part(i*w*.29,0,1.21,w*.25,1.4,.18,yellow)
+          if(y>90){
+            part(i*w*.29,-.32,1.34,w*.27,.48,.4,steel)
+            g.tube(x+i*w*.29,y-.59,z+1.38,.36,.36,.1,0xffcc69,0,Math.PI/2)
+            part(i*w*.29,-.65,1.43,.022,.02,.15,ink,0,0,i*.53)
+          }
+          part(i*w*.29,-1,.89,.42,.08,.18,orange)
+        }
+      }else{
+        part(0,0,h/2,w,d,h,kind==='crate'?0x35567d:kind==='tractor'?orange:steel)
+        for(const s of [-1,1])part((w/2-.25)*s,0,h/2,.24,d+.05,h+.04,kind==='shield'?yellow:ink)
+        if(kind==='shield'){
+          for(const side of [-1,1]){
+            part(0,side*.53,1.79,8.55,.09,.115,ink)
+            for(const dx of [-3.45,3.45]){
+              part(dx,side*.55,.22,.57,.14,.44,ink)
+              part(dx,side*.54,1.51,.53,.11,.093,light)
+            }
+          }
+        }
+        if(kind==='crate'){
+          for(const s of [-1,1]){
+            for(const h0 of [.18,1.42])part(0,s*1.51,h0,w,.06,.08,steel)
+            part(1,s*1.515,1,.84,.06,.28,light)
+            part(-1,s*1.515,.79,.26,.06,1.48,0x274562)
+          }
+        }
+        if(kind==='tractor'){
+          // Tow eye, radiator guards, operator seat and beacon.
+          part(0,-1.62,.35,.83,.32,.28,ink)
+          g.tube(x,y-1.82,z+.33,.21,.21,.3,yellow)
+          part(.7,0,1.8,1.9,2,.18,ink)
+          part(.7,-.66,2.14,1.06,.23,.68,ink)
+          part(-1.22,0,1.79,.92,2,.22,steel)
+          g.tube(x-1.22,y-.64,z+2,.23,.23,.29,yellow)
+          part(.7,.6,2.02,1.9,.36,.75,steel)
+          for(const s of [-1,1]){
+            part(s*1.55,-1.51,1.22,.45,.08,.22,0xffe884)
+            for(const offset of [-1,1]){
+              g.tube(x+s*1.85,y+offset,z+.54,1.08,1.08,.56,ink,0,0,Math.PI/2)
+              g.tube(x+s*2.16,y+offset,z+.54,.62,.62,.12,steel,0,0,Math.PI/2)
+            }
+          }
+        }
+      }
+    }
+  }
+  function draw(g,m,camera,culling,visible,t){
+    const end=m.finale??0
+    t+=end*endSeconds
+    sweep(g,X,(m.flags[1].securedAt??(m.flags[1].owner===0?0:t))*.72)
+    for(const side of [-1,1]){
+      const flash=Math.sin(t*3)>0
+      g.glow(X+side*35,-149,16.62,.46,.46,.46,side<0?0xff4b34:0x50fcab)
+      if(flash&&m.flags[1].owner!==0)g.glow(X+24+side*9.4,-25,58,.72,.72,.72,0xff4436)
+    }
+    for(let j=0;j<10;j++){
+      const wave=Math.sin(t*5-j*.77)
+      g.box(X+16+.35*wave,-25-j*.52,57.8-j*.08+.08*wave,.09,.62,2.2,j<3?0xf1d998:0x20597a,.46*Math.cos(t*5-j*.77))
+    }
+    if(!end&&m.t<12){
+      // Unarmed deck handlers clear the forward parking apron.
+      for(let i=0;i<5;i++){
+        const u=t-i*.53
+        if(u>8)continue
+        const x=X-7-i*1.3,y=-53+i*3+Math.max(0,u)*4.45
+        const swing=Math.sin(u*12)
+        g.box(x,y,17.04,.46,.33,.64,i%2?orange:yellow,0,-.2)
+        g.oval(x,y+.11,17.58,.38,.39,.41,light)
+        for(const s of [-1,1]){
+          g.box(x+s*.13,y+s*.27*swing,16.44,.18,.22,.87,ink,0,s*.69*swing)
+          g.box(x+s*.32,y-s*.18*swing,17.05,.15,.17,.64,steel,0,-s*.86*swing)
+        }
+      }
+      for(let i=0;i<2;i++){
+        const x=X+8.54-i,y=-50.75+i*19
+        g.glow(x,y,17.54,1.16,1.16,1.16,0xff944c)
+        for(let j=0;j<7;j++){
+          const u=(t*1.74+j/7)%1
+          g.puff(x+u*2.6,y-10*u,17.54+u*.5,1+2*u,.27*(1-u),1+u,0xb1c3c7)
+        }
+      }
+    }
+    mechanisms(g,X,m,t,shipState(m))
+    drawAssaultLadders(g,m.field?.assaultRoutes)
+    if(end&&m.winner===0){
+      for(const [x,y,z] of [[25,-27,42],[12,100,17],[-8,92,16]])for(let i=0;i<15;i++){
+        const k=(i/15+end*.68)%1,r=7+22*k
+        g.puff(X+x-23*k,y-48*k,z+59*k,r,.86*(1-k),r,0x202936)
+        if(i<3)g.glow(X+x+i,y,z+1+Math.sin(i+t*6),6,6,6,orange)
+      }
+    }else if(m.finale!=null&&m.winner===1){
+      for(const v of m.vehicles)if(v.type==='lift'){
+        const x=v.pad.x-X
+        vehicle(g,{...v,x:X+x*2+44+end*75,y:v.pad.y+42-end*35,z:48+end*32,hp:100,yaw:2.05},t,false,0,null,false)
+      }
+    }
+    if(!m.finale&&t<15)for(const v of m.vehicles)if(v.type==='lift'&&v.hp&&Math.abs(v.x-X)>37){
+      for(let i=0;i<6;i++){
+        const a=i*1.047+t,r=10+Math.sin(t*4+i)*2
+        g.puff(v.x+Math.cos(a)*r,v.y+Math.sin(a)*r,1.2,7,.24,3.4,0xb9e1ed)
+      }
+    }
+    for(const p of m.flags){
+      const opened=p.owner===0
+      const lift=!opened?0:p.securedAt==null?1:Math.min(1,Math.max(0,(m.t-p.securedAt)/1.05))
+      if(lift===1)continue
+      if(p.i<3){
+        const y=p.max+.6,z=floor(X,y)+4.6*lift,cx=X+(p.i?axis(y):24),w=p.i?limits(y):11
+        for(let i=-2;i<=2;i++){
+          const x=cx+i*w*.4
+          g.box(x,y,z+2.25,w*.398,.37,4.5,steel)
+          for(const s of [-1,1])g.box(x+s*1.35,y-.21,z+2,.26,.08,3.7,yellow,0,0,s*.76)
+          g.box(x,y-.23,z+4,w*.18,.16,.21,orange)
+        }
+      }
+      if(!opened)break
+    }
+    for(const v of m.vehicles){
+      if(v.hp&&v.type==='lift'&&m.t<15){
+        const start=v.ropeAt??(5+v.id%2*3)
+        const length=Math.max(0,Math.min(1,(m.t-start+1)*1.65,(15-m.t)*1.6))*(v.z+2.84)
+        for(const s of [-1,1]){
+          const x=v.x+s*2,top=altitude(v)+2.88
+          const lamp=m.t<start?orange:0x56ffbb
+          g.box(v.x+s*1.75,v.y,top,.68,.12,.14,steel)
+          g.box(x,v.y,top,.15,.21,.16,lamp)
+          g.glow(x,v.y,top,.45,.6,.47,lamp)
+          if(length>.02){
+            g.tube(x,v.y,top-length/2,.065,.065,length,ink)
+            g.tube(x,v.y,top-length+.13,.084,.084,.23,yellow)
+          }
+        }
+      }
+      if(v.type==='aa'&&v.hp>0&&m.flags[0].owner!==0){
+        const locked=v.automatic?.target
+        const color=locked?0xff4727:0xffbe44
+        for(const s of [-1,1]){
+          g.box(v.x+s*1.66,v.y-1.98,17.06,.52,.14,.135,color)
+          if(locked&&Math.sin(t*9)>0)g.glow(v.x+s*1.66,v.y-2,17.1,.85,.8,.76,color)
+        }
+      }
+      if(v.type==='aa'&&v.hp<=50){
+        if(!v.hp){
+          // A buckled mount remains inside the original base footprint.
+          const z=altitude(v)
+          g.box(v.x,v.y,z+1.3,3.2,2,1,ink,.4,.24)
+          g.tube(v.x,v.y,z+1.67,1.75,1.75,.78,0x32383e,.4,.39)
+          for(const s of [-1,1]){
+            g.box(v.x+s*.94,v.y,z+1.73,.78,2.6,.77,0x373d42,.25,s*.29,s*.53)
+            g.tube(v.x+s*.58,v.y-.74,z+2.16,.19,.19,2.43,ink,.31,1.16)
+          }
+          const age=m.t-(v.destroyedAt??-Infinity)
+          if(age>=0&&age<9)for(let i=0;i<5;i++){
+            const u=(t*1.4+i*.2)%1,scale=(1-u)*(1-age/9)
+            g.glow(v.x+.52*Math.sin(i*3),v.y+.55*Math.cos(i*4),z+1.9+u,1.3*scale,scale,1.75*scale,i%2?0xffb22d:0xff5824)
+          }
+        }
+        for(let i=0;i<4;i++){
+          const u=(t*.48+i*.25)%1
+          g.puff(v.x+u,v.y,altitude(v)+2+4*u,1+u,1+u,1+u,0x30343d)
+        }
+      }
+    }
+  }
+  function setup(T,scene,ambient,sun,reduced,{fixed,sea,day}){
+    // The hull and decks coexist for live play and replay.
+    const emergency=new T.Color(0xff7750)
+    const deck=new T.Group(),rooms=new T.Group(),body=shell(T)
+    body.position.x=X
+    deck.add(body)
+    const displays=bridgeDisplays(T,deck,X,{day,sea})
+    const signs=shipSigns(T,deck,X,boxes,floor,{day,sea})
+    scene.add(deck,rooms)
+    fixed(g=>{
+      for(const ship of escorts)escort(g,X,ship)
+      galleries(g,X)
+      markings(g,X)
+      // Six non-colliding touchdown marks with recessed guide lamps.
+      for(const {x,y} of landing)for(const s of [-1,1])for(const d of [-1,1]){
+        g.box(x+s*7.25,y+d*4,16.045,1.54,.115,.022,light)
+        g.box(x+s*8,y+d*3.25,16.045,.115,1.54,.022,light)
+        g.tube(x+s*8,y+d*4,16.067,.31,.31,.084,ink)
+        g.tube(x+s*8,y+d*4,16.115,.19,.19,.042,0x7be8ce)
+      }
+      island(g,X)
+      airPark(g,X)
+    },deck)
+    fixed(g=>interior(g,false),deck)
+    fixed(g=>interior(g,true),rooms)
+    for(const group of [deck,rooms])for(const child of group.children)child.layers.enable(1)
+    return {
+      // The inclined tunnel hides everything past the lower sill from the stern.
+      // Use the eye position only, independent of captures and playback direction.
+      update(camera,frustum,m){
+        if(m){signs?.update(m);displays?.update(m)}
+        rooms.visible=camera.position.z<42&&camera.position.y<34
+        if(ambient&&m){
+          const indoor=camera.position.z<52&&camera.position.y<32&&!(camera.position.x<X+13&&camera.position.z>12)
+          const {power}=shipState(m)
+          const {x,z}=camera.position
+          const mix=Math.min(1,Math.max(0,(x-X+3)/6))
+          const light=indoor?power(X-6,-z)*(1-mix)+power(X+6,-z)*mix:1
+          ambient.color.set(0xfff9f1).lerp(emergency,1-light)
+          ambient.intensity=.58+1.18*light
+        }
+        const stop=m?.winner===0?m.finale??0:0
+        shipSpeed.value=1-stop
+        if(sea&&m?.finale)sea.time.value+=endSeconds*m.finale*(1-.5*stop)
+      },
+      dispose(){
+        scene.remove(deck,rooms)
+        displays?.dispose();signs?.dispose()
+        body.geometry.dispose()
+        body.material.dispose()
+      }
+    }
+  }
+  // Restrict visibility tests to opaque, correctly sized cover. Painted
+  // aircraft and the hollow deckhouse do not enclose their collision boxes.
+  const solids=new Set(['shield','crate','column','partition','wall'])
+  const visibility=(T,scene)=>occlusion(T,scene,boxes,b=>{
+    if(!solids.has(b.kind)||b.kind==='wall'&&b.d>2)return
+    return [b.z,b.top]
+  })
+  return {setup,visibility,batches:{window:32},customGround:true,customFlags:true,skyUniforms:{shipSpeed},skyFragment:dawn(X,[{x:0,y:-5,length:322,beam:42},...escorts]),sun:[-440,125,-550],build,draw}
+}

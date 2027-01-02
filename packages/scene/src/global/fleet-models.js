@@ -178,7 +178,7 @@ function aircraft(p,v,t,color,stripe,near,reduced){
   landingGear(p,v,near,color)
 }
 function airDefense(p,v,t,color,stripe,near){
-  const {tube,box,hull,oval}=p,operator=v.seats[0]
+  const {tube,box,hull,oval}=p,operator=v.seats[0]??v.automatic
   const turn=(operator?.yaw??v.yaw)-v.yaw,pitch=operator?.pitch??.27
   const age=t-(operator?.fired??-10),gun=operator?.firedWeapon==='CIWS'
   const heat=barrelHeat(v,0,t,1)

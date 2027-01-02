@@ -2,6 +2,7 @@ import {friendly,hostile,teamColor} from './factions.js'
 import {crew} from './vehicles.js'
 
 export const defaultView={x:0,y:0,halfWidth:1200,halfLength:1200}
+
 export const mapScale=(w,h,zoom=1)=>Math.max(.015,Math.min(w/1780,(h-75)/1320))*zoom
 export function locate(view,w,h,x,y){
   const s=(view.scale||mapScale)(w,h,view.zoom)
@@ -15,12 +16,12 @@ export function projection(m,w,h,mini,view){
   const k=mini?(field.miniScale?.(w,h)??.32):scale(w,h,view?.zoom)
   const cx=mini?m.me.x:view?.x??field.homeX??field.x
   const cy=mini?m.me.y:view?.y??field.homeY??field.y
-  return {k,x:u=>w/2+(u-cx)*k,y:v=>h/2-(v-cy)*k-(mini?0:9),mini,view}
+  return {k,x:u=>w/2+(u-cx)*k,y:v=>h/2-(v-cy)*k-(mini?0:9),mini,view,width:w}
 }
 
 // Maps draw their own backgrounds and captions. Keep visibility, faction
 // colours, clickable spawn diamonds and order markers consistent here.
-export function overlay(c,m,team,base,{x,y,mini,view},style){
+export function overlay(c,m,team,base,{x,y,mini,view,width:mapWidth},style){
   const {text,white,gold,inner,sites,caption,unitsOnTop}=style
   const me=m.me,level=m.field?.levelArrow
   function rect(px,py,w,h,color){
@@ -50,6 +51,25 @@ export function overlay(c,m,team,base,{x,y,mini,view},style){
     const px=x(p.x),py=y(p.y),r=style.radius-(mini?5:0)
     hits.push({x:px,y:py,p})
     const tint=teamColor(p.hq?p.team:p.owner,team)
+    if(style.paired){
+      // Keep the dot on the exact target position. Extend labels outwards so
+      // the two identifiers remain legible even at the overview scale.
+      const other=sites[0]===p?sites[1]:sites[0]
+      const left=other?p.x<other.x||p.x===other.x&&p===sites[0]:px>mapWidth/2
+      const tone=p.armedAt!=null?gold:tint
+      const width=mini?22:28,height=mini?15:19
+      if(px<0||px>mapWidth)continue
+      const edge=left?px<width+4:px>mapWidth-width-4
+      const cx=edge?Math.max(width/2,Math.min(mapWidth-width/2,px)):px+(left?-1:1)*(width/2+4)
+      const cy=edge?py+(left?-1:1)*(height/2+4):py
+      rect(px-2,py-2,4,4,tone)
+      rect(cx-width/2,cy-height/2,width,height,tone)
+      rect(cx-width/2+1.5,cy-height/2+1.5,width-3,height-3,inner)
+      text(c,p.id,cx,cy,white,mini?10:12)
+      const arrow=mini&&level?.(me,p)
+      if(arrow)text(c,arrow,cx,cy-14,white,12)
+      continue
+    }
     c.save();c.translate(px,py);c.rotate(.785)
     rect(-r,-r,2*r,2*r,tint);rect(2-r,2-r,2*r-4,2*r-4,inner)
     if(p===base||!p.hq&&base?.id===p.id){

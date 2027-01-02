@@ -12,7 +12,7 @@ function frame(m){
   const vehicles=m.vehicles.map(v=>({id:v.id,type:v.type,air:v.air,seats:Array(v.seats.length),ammo:{},
     mounts:v.type==='tank'?[[{fired:null}]]:null}))
   return {t:0,team:m.team,units,vehicles,ids:new Map(units.map((a,i)=>[a,i])),
-    flags:m.flags.map(p=>({...p})),shots:[],items:[],traces:[]}
+    flags:m.flags.map(p=>({...p,targets:p.targets?.map(q=>({...q,operator:null}))})),shots:[],items:[],traces:[]}
 }
 function position(b,a){
   b.x=a.x;b.y=a.y;b.z=a.z;b.yaw=a.yaw;b.pitch=a.pitch;b.hp=a.hp
@@ -24,6 +24,10 @@ function copy(out,m,ids){
   if(m.field?.panels||m.field?.structures){
     const panels=m.field.panels??[]
     out.field??={panels:panels.map(o=>({...o})),support:m.field.support,floor:m.field.floor}
+    if(m.field.assaultRoutes){
+      out.field.assaultRoutes??=m.field.assaultRoutes.map(({x,y,z,yaw,pane,exit})=>({x,y,z,yaw,pane,exit}))
+      m.field.assaultRoutes.forEach((r,i)=>out.field.assaultRoutes[i].built=r.built)
+    }
     if(m.field.structures){
       out.field.structures??=m.field.structures.map(o=>({...o}))
       for(const [i,o] of m.field.structures.entries()){
@@ -37,14 +41,16 @@ function copy(out,m,ids){
         Object.assign(out.field.props[i],{stage,hits,point,changed})
     }
     for(let i=0;i<panels.length;i++){
-      const {open,gone,hits,top,h,material,openedAt,brokenAt}=panels[i]
-      Object.assign(out.field.panels[i],{open,gone,hits,top,h,material,openedAt,brokenAt})
+      const {open,gone,hits,top,z,h,material,openedAt,brokenAt}=panels[i]
+      Object.assign(out.field.panels[i],{open,gone,hits,top,z,h,material,openedAt,brokenAt})
     }
   }
   const unit=a=>out.units[ids.get(a)]
   for(let i=0;i<m.units.length;i++){
     const a=m.units[i],b=out.units[i]
     position(b,a)
+    b.climbing=a.climbing?{...a.climbing}:null;b.erecting=a.erecting
+    b.rappel=a.rappel;b.brace=a.brace
     b.dead=a.dead;b.down=a.down;b.prone=a.prone;b.low=a.low;b.swim=a.swim;b.hit=a.hit
     b.fired=a.fired;b.firedWeapon=a.firedWeapon;b.firedSlot=a.firedSlot
     b.role=a.role;b.slot=a.slot;b.mount=a.mount;b.seat=a.seat;b.reload=a.reload;b.lean=a.lean
@@ -58,6 +64,15 @@ function copy(out,m,ids){
     position(b,v)
     b.roll=v.roll;b.speed=v.speed;b.strafe=v.strafe;b.travel=v.travel
     if(v.armorScars)b.armorScars=v.armorScars
+    if(v.coverGunner){
+      const {yaw,pitch,fired,firedWeapon}=v.coverGunner
+      b.coverGunner={yaw,pitch,fired,firedWeapon}
+    }
+    b.ropeAt=v.ropeAt;b.destroyedAt=v.destroyedAt
+    if(v.automatic){
+      const {yaw,pitch,fired,firedWeapon}=v.automatic
+      b.automatic={yaw,pitch,fired,firedWeapon}
+    }
     b.model=v.model;b.throttle=v.throttle;b.climb=v.climb;b.chaseRoll=v.chaseRoll
     b.vent=v.vent;b.ciwsHeat=v.ciwsHeat
     b.decoy=v.decoy?{...v.decoy}:null
@@ -66,7 +81,14 @@ function copy(out,m,ids){
     Object.assign(b.ammo,v.ammo)
     for(let j=0;j<v.seats.length;j++)b.seats[j]=unit(v.seats[j])||null
   }
-  for(let i=0;i<m.flags.length;i++)out.flags[i].owner=m.flags[i].owner
+  for(let i=0;i<m.flags.length;i++){
+    out.flags[i].owner=m.flags[i].owner
+    if(m.rush||m.flags[i].targets)for(const [j,q] of m.flags[i].targets.entries()){
+      const {armedAt,detonate,destroyed,elapsed,owner}=q
+      Object.assign(out.flags[i].targets[j],{armedAt,detonate,destroyed,elapsed,owner})
+    }
+    out.flags[i].securedAt=m.flags[i].securedAt
+  }
   out.me=unit(m.me)
   out.traces=m.traces?.map(s=>({...s,source:unit(s.source)}))||[]
   out.shots=m.shots.map(s=>({...s,a:unit(s.a)}))

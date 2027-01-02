@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Light · Field review</title>
+<style>
+body{margin:0;background:#132331;color:#fff;font:13px system-ui}
+canvas{display:block}#ui{position:fixed;inset:0}
+nav{flex-wrap:wrap;justify-content:center;width:min(95vw,940px);position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+a,button{white-space:nowrap;font:inherit;padding:7px 12px;border:0;border-radius:5px;background:#142330eb;color:white;cursor:pointer;text-decoration:none}
+a:hover,button:hover{background:#fac959;color:#142330}
+</style>
+<div id="ui"></div>
+<nav><a href="?play">Play</a></nav>
+<script type="module">
+const T=await import(/* @vite-ignore */ '/.handoff-tmp/equinox-three.mjs')
+const renderer=new T.WebGLRenderer({antialias:true})
+document.body.prepend(renderer.domElement)
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const nav=document.querySelector('nav')
+const resize=()=>renderer.setSize(innerWidth,innerHeight)
+resize();addEventListener('resize',resize)
+const api={T,renderer,reduced,antialias:true}
+if(location.search==='?play'){
+  nav.remove()
+  const {openGame}=await import('./src/global/game.js')
+  const game=openGame({...api,shadow:document.querySelector('#ui').attachShadow({mode:'open'}),quit:()=>location.assign(location.pathname)})
+  let time=performance.now()
+  renderer.setAnimationLoop(now=>{game.tick((now-time)/1000);time=now})
+}else{
+  const {create,step}=await import('./src/global/first-light.js')
+  const {world}=await import('./src/global/world.js')
+  const m=create(),arena=world(api,m.field.terrain)
+  for(let i=0;i<390;i++)step(m,1/60)
+  let cam,animation,preview=m
+  const draw=()=>arena.draw(preview,true,false,1/60,cam)
+  const {soundTour,previewSector,deckDrill}=await import('./first-light-tour.js')
+  const {rushStatus}=await import('./src/global/rush-hud.js')
+  const hud=document.createElement('canvas')
+  document.querySelector('#ui').append(hud)
+  hud.hidden=true
+  hud.style.display='none'
+  nav.addEventListener('click',()=>{hud.style.display='none'},true)
+  const {blast,effects}=await import('./src/global/combat.js')
+  const {feedback}=await import('./src/global/feedback.js')
+  const {soundscape}=await import('./src/global/soundscape.js')
+  let mix
+  nav.addEventListener('click',()=>mix?.silence(),true)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)mix?.silence()})
+  const audition=soundTour(nav,(game,view)=>{preview=game;cam=view;draw()},()=>cancelAnimationFrame(animation))
+  for(const name of ['Rush','Approach','Rappel','Overwatch','Flank','Battery','Rope','Ride','Victory','Withdrawal']){
+    const b=document.createElement('button')
+    b.textContent=name
+    nav.append(b)
+    b.onclick=event=>{
+      cancelAnimationFrame(animation)
+      history.replaceState(null,'','#'+name)
+      const game=create()
+      preview=game
+      const follow=name==='Rappel',overwatch=name==='Overwatch'
+      const rope=name==='Rope',ride=name==='Ride',ending=name==='Victory'||name==='Withdrawal'
+      const audible=event.isTrusted&&!ending&&!ride
+      if(!ending&&!ride){
+        game.fx=feedback();game.traces=[]
+        if(audible){
+          mix??=soundscape(new AudioContext())
+          mix.prepare(game.field.prepareSounds)
+          mix.resume()
+        }
+      }
+      const battery=name==='Battery'?game.field.battery.sites[0]:null
+      if(battery){
+        game.t=25
+        game.field.insert()
+        for(const a of game.units)if(a!==game.me)a.dead=Infinity
+        for(const v of game.field.escorts)v.hp=0
+        Object.assign(game.me,{x:battery.x+3,y:battery.y-14,z:0})
+      }
+      const flank=name==='Flank'
+      if(flank){
+        previewSector(game,1)
+        game.t=game.rush.until=30
+        game.field.insert()
+        for(const v of game.vehicles)v.hp=0
+        for(const a of game.units)Object.assign(a,{hp:0,dead:Infinity})
+        game.field.assaultRoutes.forEach((r,i)=>{
+          const start={x:r.x-.8*i,y:r.y-6-i*2,z:0,hp:100,dead:0,yaw:0,think:0}
+          Object.assign(r.crew,start)
+          Object.assign(r.breacher,start,{x:r.x-2.6,y:start.y-6})
+        })
+      }
+      const drill=name==='Rush'?deckDrill(game):null
+      if(drill){
+        hud.hidden=false;hud.style.display='block'
+        hud.width=innerWidth;hud.height=100
+      }
+      const duration=drill?40:flank?12:battery?13:ride?3.6:ending?game.field.finale.duration:overwatch?28:follow?6.45:15
+      if(rope)game.field.openingKey('KeyC')
+      if(ending||ride){
+        game.t=30
+        for(const v of game.vehicles)v.hp=0
+        for(const a of game.units)a.dead=100
+        if(ending)game.winner=name==='Victory'?0:1
+        const count=ride?2:game.winner===0?4:1
+        previewSector(game,count)
+        if(ride){
+          const lift=game.field.panels.find(b=>b.kind==='platform')
+          Object.assign(game.me,{x:lift.x,y:lift.y,z:.02,vz:0,dead:0})
+        }
+      }
+      let n=0
+      const start=performance.now()
+      function frame(now){
+        const t=Math.min(duration,(now-start)/1000)
+        if(drill){
+          cam=drill(t)
+          if(hud.width!==innerWidth)hud.width=innerWidth
+          const c=hud.getContext('2d')
+          c.clearRect(0,0,hud.width,hud.height)
+          rushStatus(c,game,hud.width)
+        }else if(flank){
+          while(n<Math.floor(t*60)){step(game,1/60);n++}
+          const u=Math.min(1,t/9),zoom=u*u*(3-2*u)
+          cam={x:game.field.view.x-9+8*zoom,y:-34+3*zoom,z:21+6*zoom,
+            yaw:1.24+.07*zoom,pitch:.012-.14*zoom,roll:0,fov:62}
+        }else if(battery){
+          // Direct hits use the same damage, smoke, debris and audio as play.
+          while(n<Math.floor(t*60)){
+            game.t=25+(++n)/60
+            if(n===90||n===225)blast(game,{kind:'at',a:game.me,x:battery.x,y:battery.y,z:17})
+            effects(game,1/60)
+          }
+          const u=t/duration,angle=.44-.93*u,r=12-3*u
+          cam={x:battery.x+r*Math.sin(angle),y:battery.y-r*Math.cos(angle),
+            z:19.3+1.5*u,yaw:-angle,pitch:-.13-.14*u,roll:0,fov:58}
+        }else if(ending){
+          game.finale=t/duration
+          cam=game.field.finale.camera(game.finale)
+        }else if(ride){
+          while(n<Math.floor(t*60)){
+            game.field.lift.update(1/60,n===22)
+            n++
+          }
+          cam={x:game.field.view.x+10,y:52,z:12.5,yaw:.81,pitch:-.23+t*.084,roll:0,fov:65}
+        }else{
+          while(n<Math.min(overwatch?1680:899,Math.floor(t*60))){step(game,1/60);n++}
+          cam=game.field.openingCamera(false)
+          if(overwatch){
+            const angle=t*.082-.7
+            cam={x:game.field.view.x+245*Math.sin(angle),y:-60-310*Math.cos(angle),z:141,
+              yaw:-angle,pitch:-.36,roll:0,fov:56}
+          }
+        }
+        if(audible)mix.tick(game,cam)
+        else if(game.fx)game.fx.sounds.length=0
+        draw()
+        if(t<duration)animation=requestAnimationFrame(frame)
+        else if(audible)mix.silence()
+      }
+      frame(start)
+    }
+    if(location.hash==='#'+name)b.click()
+  }
+  // Review-only dolly down the same route used by the on-foot collision test.
+  const route=document.createElement('button')
+  route.textContent='Route'
+  nav.append(route)
+  route.onclick=()=>{
+    cancelAnimationFrame(animation)
+    preview=m
+    history.replaceState(null,'','#Route')
+    const path=[[7,-92],[13,-74],[24,-68],[24,-37],[24,-29],[27,-29],[27,-17],[24,-12],[24,5],[10,22],[4,35],[0,40],[0,52],[5,62],[5,75],[0,81],[0,98],[0,116]]
+    const curve=new T.CatmullRomCurve3(path.map(([x,y])=>new T.Vector3(x,y,0)))
+    const start=performance.now(),duration=curve.getLength()*135
+    function frame(now){
+      const t=Math.min(1,(now-start)/duration)
+      const {x,y}=curve.getPointAt(t),ahead=curve.getPointAt(Math.min(1,t+.031))
+      const height=v=>m.field.floor(m.field.view.x+v.x,v.y)
+      const z=height({x,y})
+      previewSector(m,[-90,-29,52,116].filter(at=>y>=at).length)
+      cam={x:m.field.view.x+x,y,z:z+1.7,yaw:Math.atan2(ahead.x-x,ahead.y-y),
+        pitch:Math.atan2(height(ahead)-z,7)-.07,roll:0,fov:72}
+      draw()
+      if(t<1)animation=requestAnimationFrame(frame)
+    }
+    frame(start)
+  }
+  for(const [name,x,y,z,yaw,pitch,fov=62] of [
+    ['Fleet',335,-408,268,-.67,-.47,54],['Wake',-100,-345,88,.35,-.39,53],['Carrier',235,-183,143,-.994,-.425,39],['Bow',-185,260,104,2.48,-.27,39],
+    ['Profile',295,52,45,-1.74,-.07,43],['Plan',0,0,327,0,-1.569,67],
+    ['Island',90,-76,45,-.959,-.187,51],['Inboard',-37,-66,26,.99,.061,51],['Tower',75,15,24,-2.25,.19,49],['Ladder',-42,-140,3,.79,.42],['Stern',-13,-202,20,.22,.02],['Insertion',-36,-188,42,.54,-.31],['Deck',0,-121,19,0,.04],
+    ['Breach',29,-76,18,-.37,.1],['Fireline',-29,-124,18.3,-.14,-.055],['Stairs',24,-69,18,0,.085],['Bridge',23,-36,28,0,-.04],['Helm',23,-34,27.9,-.85,-.12],['Chart',24,-29.1,28.55,0,-.34],['Wing',17,-28,27.65,-1.87,-.05],['Descent',24,-13,27.6,0,-.71],['Hangar',-2,32,12,0,-.06],['Lift',11,49,12,.65,-.27],['Outer',31,-50,17.8,0,.73],['Trunk',17,-50,17.8,0,.73],['Engines',0,98,6,0,-.04]
+  ]){
+    const b=document.createElement('button')
+    b.textContent=name;nav.append(b)
+    b.onclick=()=>{
+      cancelAnimationFrame(animation)
+      preview=m
+      history.replaceState(null,'','#'+name)
+      const stage=({Breach:1,Stairs:1,Bridge:1,Helm:1,Chart:1,Wing:1,Outer:1,Trunk:1,Descent:2,Hangar:2,Lift:2,Engines:3})[name]??0
+      previewSector(m,stage)
+      cam={x:m.field.view.x+x,y,z,yaw,pitch,roll:0,fov}
+      draw()
+    }
+    if((location.hash.slice(1)||'Carrier')===name||location.hash==='#Sound'&&name==='Fleet'){
+      const sound=location.hash==='#Sound'
+      b.click()
+      if(sound)history.replaceState(null,'','#Sound')
+    }
+  }
+  audition.style.cssText='background:#ffc36a;color:#171b22'
+  if(location.hash==='#Route')route.click()
+  addEventListener('hashchange',()=>{
+    const button=[...nav.querySelectorAll('button')].find(b=>b.textContent===location.hash.slice(1))
+    button?.click()
+  })
+  addEventListener('resize',draw)
+}
+</script>
+</html>

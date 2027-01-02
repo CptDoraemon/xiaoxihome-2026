@@ -143,7 +143,7 @@ function engines(p,attack,near,paint,trim){
 
 function gunship(p,v,t,near,paint,trim,stripe){
   const {tube,box,oval}=p
-  const [pilot,gunner]=v.seats
+  const pilot=v.seats[0]??v.automatic,gunner=v.seats[1]??v.coverGunner
   p.cabin(0,-.132,1.838,2.014,7.134,2.51,paint)
   p.armour(0,2.749,1.413,1.883,4.728,1.486,trim)
   p.glazing(0,1.194,2.795,1.847,3.721,1.548,glass)

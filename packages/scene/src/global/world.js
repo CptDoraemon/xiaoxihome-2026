@@ -1,9 +1,10 @@
 import {landscapeAt} from './landscapes.js'
 import {dist,deck,launcherPhase} from './config.js'
-import {eye} from './combat.js'
+import {eye,act} from './combat.js'
+import {feedback} from './feedback.js'
 import {geometry} from './geometry.js'
 import {pacific} from './pacific.js'
-import {floorBelow} from './terrain.js'
+import {floorBelow,walk} from './terrain.js'
 import {teamStyle} from './factions.js'
 import {infantry,fallen,ragdoll} from './troops.js'
 import {renderDetail} from './render-quality.js'
@@ -31,6 +32,18 @@ function groundAt(o){
   if(deck(o))return surface(o)+.191
   if(landscapeAt(o.x)?.runway?.(o.x,o.y,3))return surface(o)+.239
   return surface(o)+.058
+}
+// Prime the first local shot in the discarded insertion pass. Only read
+// the map's static geometry. Never call live damage, audio or scoring hooks.
+function readyWeapon(m){
+  const {clip,slide,support,headroom}=m.field
+  const input={f:1,fire:true}
+  const a={...m.me,input,z:0,vz:0,ammo:m.me.ammo.map(w=>({...w}))}
+  const sandbox={me:a,units:[a],vehicles:[],shots:[],items:[],traces:[],t:m.t,
+    field:{clip,slide,support,headroom},fx:feedback(),random:()=>.5}
+  if(slide)walk(a,input,1/60,sandbox.field)
+  act(sandbox,a,input,1/60)
+  return {...a,fired:m.t-.04}
 }
 export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(72,1,.055,3900)
@@ -77,7 +90,14 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     sphere.center.set(o.x,altitude(o)+1,-o.y);sphere.radius=r
     return frustum.intersectsSphere(sphere)||mirrors.includes(sphere)
   }
-  function draw(m,chase,held,dt=1,observer){
+  let warmed=false
+  function draw(m,chase,held,dt=1,observer,preflight=false){
+    // Compile the player's first-person materials before a cinematic opening.
+    // The overview overwrites this pass in the same frame, without a simulation tick.
+    if(!warmed&&(observer?.intro||terrain.preflight)){
+      warmed=true
+      draw(m,false,false,dt,null,terrain.preflight||m.vehicles.some(v=>v.air))
+    }
     const me=observer?{...observer,down:1,ammo:[],slot:0}:m.me,v=me.v,t=m.t
     const cycling=handheld(me)&&(me.reload>t||launcherPhase(me,t)!==null)
     const view=observer?{third:true,zoom:0,fov:observer.fov}:lens.update(me,chase,held,dt,cycling,settings?.fov)
@@ -164,10 +184,15 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     parts.tankSurface=environment?.tankSurface
     parts.viewerTeam=m.team
     geo.begin()
+    if(preflight){
+      // Exercise the missile and flare batches in the discarded pass only.
+      parts.flame(me.x,me.y+5,me.z-1,.2,.2,.2,{t,phase:0})
+      for(const key of ['glow','streak','puff','ripple','shade'])parts[key](me.x,me.y+5,me.z-1,.2,.2,.2,0xffffff)
+    }
     geo.structures(parts,m,reduced?.matches,camera)
     if(terrain.breakables&&!observer?.replay)geo.breakables(parts,m,reduced?.matches)
     if(!observer?.replay)marks?.update(m)
-    vapor.update(m,camera,reduced?.matches)
+    vapor.update(m,camera,reduced?.matches,preflight)
     terrain.draw?.(parts,m,camera,culling,visible,reduced?.matches?0:t)
     if(!terrain.customFlags)for(const p of m.flags){
       const color=teamStyle(p.owner,m.team).paint
@@ -224,7 +249,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
         if(a!==me||third)airborne(parts,a,t)
         continue
       }
-      if(a===me||a.v)continue
+      if(a===me||a===observer?.subject||a.v)continue
       if(culling&&(!visible(a,2.5)||culling.hidden(a,altitude(a))))continue
       const body=!reduced?.matches&&m.fx?.bodies?.get(a)
       if(body&&dist(a,me)<185){
@@ -294,7 +319,10 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }else placed(parts,p,dist(me,p)<56)
     }
     if(m.fx||m.lossFx)battlefield(parts,m,culling,reduced?.matches)
-    weapon.draw(me,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0,m.items)
+    // Compile the local firing pose, including casing and smoke, only on the
+    // discarded preflight pass. No change to the player's real shot state.
+    const weaponActor=preflight&&!me.v&&me.slot===0&&me.ammo[0]?.gun?readyWeapon(m):me
+    weapon.draw(weaponActor,t,zoom,third,dt,pose,m.field,m.fx?.heat?.(me.ammo?.[me.slot],t)??0,m.items)
     hand(pose,me,t)
     instruments(v,third,me.seat,renderer.domElement)
     station(me,t,third,cooling,weapon.shimmer)

@@ -961,3 +961,4 @@ version and gets a line in the change log below.
 - Global Action · Vehicle barrels redden with heat and vent on lockout. The sight shows remaining cooldown. No host API or multiplayer protocol changes.
 
 - Global Action · Eight vehicle types now have two destruction sequences each, GPU sparks, flames, a crew camera and a replay ending. Vehicle maps warm the impact, ripple and jet programs on first draw. Host and network interfaces are unchanged.
+- Global Action releases First Light (05), a lazy-loaded carrier map with paired Rush objectives, helicopter insertion, SAM batteries and continuous interior combat. Shared keyboard and touch controls support held interactions. No host or network API change.

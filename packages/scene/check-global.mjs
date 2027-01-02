@@ -1272,7 +1272,7 @@ if(process.argv.includes('--built')){
     assert.ok(!html.includes(entry.name))
     console.log('Only the map picker dynamically loads',entry.name)
   }
-  for(const prefix of ['simulation-','metro-','lemon-bay-','steel-tide-','training-'])
+  for(const prefix of ['simulation-','metro-','lemon-bay-','steel-tide-','first-light-','training-'])
     assert(entries.some(b=>b.name.startsWith(prefix)))
   const range=entries.find(b=>b.name.startsWith('training-'))
   assert.deepEqual(scripts.filter(b=>b.code.includes('Island Circuit')).map(b=>b.name),[range.name])
@@ -1287,6 +1287,9 @@ if(process.argv.includes('--built')){
   }
   const steel=entries.find(b=>b.name.startsWith('steel-tide-'))
   assert.deepEqual(scripts.filter(b=>b.code.includes('Brickworks')).map(b=>b.name),[steel.name])
+  const rush=entries.find(b=>b.name.startsWith('first-light-'))
+  assert.deepEqual(scripts.filter(b=>b.code.includes('Forward stores')).map(b=>b.name),[rush.name])
+  // Indoor logic is shared with Metro. Decks and sea are shared with Rush.
   // A shared importer can itself depend on smaller map-only helpers.
   const shared=scripts.filter(b=>b!==game&&b.code.includes(game.name)&&
     entries.filter(entry=>entry!==range&&entry.code.includes('./'+b.name)).length>=2)

@@ -126,7 +126,7 @@ export function airstream(T,scene,tile){
       strip(plume,'smoke',eye,t,n)
     }
   }
-  function update(m,camera,reduced){
+  function update(m,camera,reduced,preflight=false){
     count=used=0
     const t=m.t
     for(const v of m.vehicles){
@@ -143,6 +143,16 @@ export function airstream(T,scene,tile){
       if(list.length<3||Math.hypot(camera.position.x-v.x,camera.position.z+v.y)>1240)continue
       strip(list,'left',camera.position,t);strip(list,'right',camera.position,t)
       if(v.z>52)strip(list,'engine',camera.position,t)
+    }
+    if(preflight&&!used&&!reduced){
+      // Compile the smoke ribbon in the discarded opening pass.
+      for(let i=0;i<2;i++){
+        plume[i].smoke.copy(camera.position)
+        plume[i].smoke.x+=i
+        plume[i].smoke.z-=5
+        plume[i].t=t-i*.1
+      }
+      strip(plume,'smoke',camera.position,t,2)
     }
     mesh.visible=used>0
     g.setDrawRange(0,used)

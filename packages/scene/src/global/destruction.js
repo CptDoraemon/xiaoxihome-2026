@@ -21,10 +21,10 @@ export function destruction(m,field,{targets,types,onBreak}){
   // Freeze membership, not state. A locked gate may become vulnerable
   // later. Check its policy at impact, in stable scene order.
   const active=targets.filter(o=>o.breakable&&types[o.kind])
-  function destroy(o,rule,explosion){
+  function destroy(o,rule,explosion,source){
     o.gone=true
     o.brokenAt=m.t
-    onBreak?.(o,explosion)
+    onBreak?.(o,explosion,source)
     // A direct hit already has an impact scheduled at bullet arrival.
     if(explosion)m.fx?.impact?.({x:o.x,y:o.y,z:o.z+(o.h||0)*.5,
       nx:0,ny:0,nz:rule.normalZ??0,type:rule.material,panel:o},m.t,false)
@@ -35,15 +35,15 @@ export function destruction(m,field,{targets,types,onBreak}){
       else field.nav?.invalidate()
     }
   }
-  function hit(o,explosive=false,point,origin){
+  function hit(o,explosive=false,point,origin,source){
     const rule=types[o.kind]
     if(o.gone||!o.breakable||!rule?.hits||rule.enabled&&!rule.enabled(o))return
-    damage(o,rule,explosive?rule.heavyHits??1:rule.lightHits??1,false,point,origin)
+    damage(o,rule,explosive?rule.heavyHits??1:rule.lightHits??1,false,point,origin,source)
   }
-  function damage(o,rule,amount,explosion,point,origin){
+  function damage(o,rule,amount,explosion,point,origin,source){
     if(!amount)return
     o.hits=(o.hits||0)+amount
-    if(o.hits>=rule.hits)return destroy(o,rule,explosion)
+    if(o.hits>=rule.hits)return destroy(o,rule,explosion,source)
     rule.onImpact?.(o,point,origin,m.t)
     // Cosmetic fractures do not change the collision volume or open a route.
     if(rule.crackAt&&o.crackedAt==null&&o.hits>=rule.crackAt){
@@ -77,8 +77,8 @@ export function destruction(m,field,{targets,types,onBreak}){
         const end=field.clip(p,o,p.z+.055,o.z+(rule.height??o.h*.5),0,face)
         if(end<1&&face.o!==o)continue
       }
-      if(rule.blastHits)damage(o,rule,rule.blastHits[p.kind]??rule.blastHits.default,true,p)
-      else destroy(o,rule,true)
+      if(rule.blastHits)damage(o,rule,rule.blastHits[p.kind]??rule.blastHits.default,true,p,null,p.a)
+      else destroy(o,rule,true,p.a)
     }
   }
   return {hit,blast}

@@ -19,7 +19,7 @@ export function pacific(T,scene,day,terrain){
   tile.wrapS=tile.wrapT=T.RepeatWrapping
   tile.magFilter=T.LinearFilter;tile.minFilter=T.LinearMipmapLinearFilter
   tile.generateMipmaps=true;tile.needsUpdate=true
-  const uniforms={volumeSky:{value:false},tile:{value:tile},time:{value:0}}
+  const uniforms={...terrain.skyUniforms,volumeSky:{value:false},tile:{value:tile},time:{value:0}}
   const common=`
     varying vec3 ray;
     uniform vec4 climate;

@@ -21,7 +21,7 @@ export const weapon=a=>guns(a)?.[a.mount]??(!guns(a)?a.ammo[a.slot]?.name:'')
 const blasts={frag:[120,3,8],gl:[110,2,6],at:[130,2,5],clay:[150,4,8],C4:[200,5,10],Cannon:[150,3,7],Bomb:[300,10,20],Rockets:[110,2,6],TOW:[150,3,7],mine:[150,2,5]}
 const missile=w=>w==='AAM'||w==='SAM'||w==='FIM-92'||w==='QW-2'
 function armor(m,v,a,w,distance=0,shot){
-  if(m.field?.protected?.(v))return
+  if(v.managed&&a.team===v.model||m.field?.protected?.(v))return
   if(!v.hp||crew(v)===a.team&&a.v!==v)return
   const direction=bearing(v,shot?.path.from??a)-v.yaw
   const facing=Math.cos(direction)
@@ -69,7 +69,7 @@ function burst(m,a,line,{radius,damage}){
   m.fx?.blast(p,radius,m.t,false,true)
   if(!m.fx)m.items.push({...p,kind:'flash',r:radius,end:m.t+.16})
 }
-function blast(m,p,contact=p){
+export function blast(m,p,contact=p){
   const {a,kind}=p
   if(kind==='smoke'){m.items.push({...p,h:9,r:7,end:m.t+12});return}
   const [damage,lethal,r]=blasts[kind]||[0,0,4]
@@ -77,6 +77,8 @@ function blast(m,p,contact=p){
   if(damage)m.field?.blast?.(p,r)
   for(const b of m.units)if(b.hp&&!b.v){
     const d=Math.hypot(dist(p,b),p.z-altitude(b))
+    if(p.suppress&&d<p.suppress&&b.team!==a.team&&m.field.clip(p,b,p.z+.25,eye(b))===1)
+      b.suppressed=Math.max(b.suppressed||0,m.t+1.4)
     if(d<r&&damage&&(!m.field?.shieldBlast||m.field.clip(p,b,p.z+.15,eye(b))===1))hurt(m,b,a,d<=lethal?damage:100*(r-d)/(r-lethal),true,p)
   }
   for(const v of m.vehicles)if(v.hp){
@@ -289,7 +291,7 @@ function bulletImpact(m,q,line){
   const {a,name,slot,role,splash}=q
   if(a.human&&m.report&&line.hit)m.report.hits++
   if(splash)burst(m,a,line,splash)
-  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!splash,line.point,line.start)
+  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!splash,line.point,line.start,a)
   else if(line.contact.o?.propId!=null)m.field?.strikeProp?.(line.contact.o,!!splash,line.point)
   const hit=line.hit
   if(!hit)return
