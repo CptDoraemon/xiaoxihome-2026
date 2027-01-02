@@ -6,12 +6,12 @@ import {clamp} from './config.js'
 export function structuralDamage(T){
   const sites=new Map(),matrix=new T.Matrix4()
   const dirty=new Set()
-  function register({id,layer},mesh,index){
+  function register({id,layer,face,fixture},mesh,index){
     if(!sites.has(id))sites.set(id,{parts:[],last:null})
     const original=new T.Matrix4()
     mesh.getMatrixAt(index,original)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    sites.get(id).parts.push({mesh,index,original,layer,fixed:['debris','damage','facing'].includes(layer),sway:null,hidden:false})
+    sites.get(id).parts.push({mesh,index,original,layer,face,fixture,fixed:['debris','damage','facing'].includes(layer),sway:null,hidden:false})
   }
   function draw(p,m,reduced,camera){
     const viewer=camera?.position
@@ -20,7 +20,8 @@ export function structuralDamage(T){
       const age=o.gone?m.t-o.brokenAt:Infinity
       const fall=reduced?1:clamp(age/.79,0,1)
       const phase=o.gone?fall:o.crackedAt!=null?-1:-2
-      if(phase!==site.last){
+      if(phase!==site.last||site.skin!==o.skin){
+        site.skin=o.skin
         const continuing=site.last!==null&&site.last>=0&&phase>=0
         site.last=phase
         for(const part of site.parts){
@@ -30,6 +31,15 @@ export function structuralDamage(T){
           let hidden=layer==='debris'?!o.gone:
             layer==='facing'?o.crackedAt!=null||o.gone:
             layer==='damage'?o.crackedAt==null||o.gone:false
+          if(o.skin){
+            if(layer==='core')hidden=true
+            else if(part.face!=null){
+              const a=original.elements,fixture=part.fixture
+              const u=fixture?.u??(part.face>=2?-a[14]-o.y:a[12]-o.x)
+              const z=fixture?.z??a[13],w=fixture?.w??.38,h=fixture?.h??.32
+              if(o.skin.cuts.some(c=>c.face===part.face&&Math.abs(c.u-u)<c.r*1.09+w*.5&&Math.abs(c.h-z)<c.r+h*.5))hidden=true
+            }
+          }
           if(hidden&&part.hidden)continue
           matrix.copy(original)
           if(o.gone&&layer!=='debris'){

@@ -36,7 +36,10 @@ export function tracks(p,v,s,near,paint,trim,pitch,roll,width=1){
     // The skirts completely conceal the return run.
     if(z>1&&Math.abs(y)<2.72)continue
     const tangent=angle+Math.atan2(height(y+.15)-height(y-.15),.3)*Math.cos(angle)**2
-    box(x,y,z,.846,.267,.104,i%3?iron:0x434b4b,0,tangent)
+    // Dirt rides the same link around the sprocket, independent of frame time.
+    const soil=width===1&&(i*13+(s+1)*4)%17<6
+    box(x,y,z,.846,.267,.104,soil?0x67503b:i%3?iron:0x434b4b,0,tangent)
+    if(soil&&z>.12)box(x+s*.406,y,z,.059,.188,.126,i%2?0x967044:0x795837,0,tangent)
     box(x,y+.056*flip*Math.sin(tangent),z-.056*flip*Math.cos(tangent),.609,.178,.05,rubber,0,tangent)
   }
   const n=v.model?6:7
@@ -184,6 +187,9 @@ function turret(p,v,t,near,paint,trim,accent,stripe,slope){
     tube(-.328,.893,0,.105,.105,.842,iron,0,half)
     if(near){
       for(const y of [1.22,2.56,3.27,4.835])tube(0,y-recoil,0,.322,.322,.066,iron,0,half)
+      tube(0,5.273-recoil,0,.302,.302,.061,0x26292c,0,half)
+      tube(0,5.332-recoil,0,.174,.174,.012,0x0b1013,0,half)
+      tube(0,4.965-recoil,0,.302,.302,.036,steel,0,half)
       box(0,5.173-recoil,.172,.155,.167,.076,paint)
     }
     if(fired==='Cannon')flash(p,0,5.34-recoil,0,5.34,age,driver)
@@ -217,9 +223,20 @@ function body(p,v,t,near,stripe,pitch,roll){
       box(s*2.011,y,1.165,.136,.824,.548,j%3?paint:trim,0,0,s*.109)
       box(s*2.084,y,1.356,.067,.389,.098,accent)
       box(s*2.089,y,1.046,.032,.722,.041,trim)
+      const wear=(j*7+s*3+31)%5
+      box(s*2.089,y+.301,1.166,.032,.021,.365,iron,0,0,s*.109)
+      const crust=wear%2?0x795d41:0x5e4c3a
+      box(s*2.094,y-.14+wear*.056,.939,.041,.17+wear*.069,.06+wear*.014,crust,0,.053*(wear-2))
+      if(wear!==2)box(s*2.107,y+.11,.927,.048,.12+wear*.024,.057,0x93704e,0,s*.21)
+      box(s*2.118,y+.276,1.224,.035,.073,.066,rim)
+      box(s*2.115,y+.09-wear*.066,1.052,.015,.061+wear*.036,.021,steel,0,.09*j)
     }
     box(s*.965,3.459,.784,.243,.163,.154,dark)
     tube(s*.965,3.568,.784,.124,.124,.325,rim,0,0,half)
+    // Ground-back weld across the rear plate, with chipped primer at the lugs.
+    box(s*.67,-3.488,.63,1.23,.047,.032,iron)
+    for(let i=0;i<5;i++)box(s*(.174+i*.21),-3.518,.638,.13,.026,.021,i%2?rim:trim)
+    for(const k of [-1,1])box(s*(1.51+k*.246),-3.507,.626,.149,.04,.116,0x725338,0,0,s*k*.24)
     // Louvre faces sit outside the sloping rear plate, clear of the bumper.
     box(s*.603,-3.752,1.135,1.16,.078,.532,dark)
     for(let j=0;j<6;j++)box(s*.603,-3.803,.928+j*.081,1.08,.092,.038,j===5?steel:rim,0,.35)

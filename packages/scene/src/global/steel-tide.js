@@ -3,11 +3,15 @@ import {bases,sites,X,battlefield,bypass} from './steel-layout.js'
 import {terrain,backdrop} from './steel-art.js'
 
 import {destruction} from './destruction.js'
+import {breach} from './breach.js'
 
 const material=(hits,name='stone')=>({hits,material:name,volume:true,blastRadius:2.5,
   crackAt:2,lightHits:0,blastHits:{Cannon:2,TOW:2,Rockets:1,Bomb:6,default:0}})
-const types={barn:material(4,'wood'),shed:material(4,'wood'),mill:material(4),freight:material(4,'metal'),
-  station:material(6),signal:material(6),kiln:material(6),stack:material(6),bridge:material(8,'metal')}
+function workshop(hits,name){
+  return {...material(hits,name),onImpact:(b,p,origin,t)=>breach(b,p,origin,t,{roof:.32,thickness:.36,minHits:2})}
+}
+const types={barn:workshop(4,'wood'),shed:workshop(4,'wood'),mill:material(4),freight:material(4,'metal'),
+  station:workshop(6),signal:material(6),kiln:workshop(6),stack:material(6),bridge:material(8,'metal')}
 
 const pads=[]
 for(const [route,lane,n,y] of [['C','Rail',5,0],['B','Hill',4,63],['D','Works',4,-63]]){

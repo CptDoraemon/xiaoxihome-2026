@@ -26,8 +26,8 @@ function copy(out,m,ids){
     if(m.field.structures){
       out.field.structures??=m.field.structures.map(o=>({...o}))
       for(const [i,o] of m.field.structures.entries()){
-        const {gone,hits,crackedAt,brokenAt}=o
-        Object.assign(out.field.structures[i],{gone,hits,crackedAt,brokenAt})
+        const {gone,hits,crackedAt,brokenAt,skin}=o
+        Object.assign(out.field.structures[i],{gone,hits,crackedAt,brokenAt,skin})
       }
     }
     for(let i=0;i<panels.length;i++){

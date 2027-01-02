@@ -6,7 +6,7 @@
 <style>
 body{margin:0;background:#132331;color:#fff;font:13px system-ui}
 canvas{display:block}#ui{position:fixed;inset:0}
-nav{flex-wrap:wrap;justify-content:center;width:min(95vw,940px);position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+nav{flex-wrap:wrap;justify-content:center;width:min(95vw,1140px);position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
 a,button{white-space:nowrap;font:inherit;padding:7px 12px;border:0;border-radius:5px;background:#142330eb;color:white;cursor:pointer;text-decoration:none}
 a:hover,button:hover{background:#fac959;color:#142330}
 </style>
@@ -33,19 +33,27 @@ if(location.search==='?play'){
   const {world}=await import('./src/global/world.js')
   let m=create(),target
   const arena=world(api,m.field.terrain)
-  let cam,active=false
+  let cam,active=false,driving=false
+  const {drive}=await import('./src/global/vehicles.js')
   function draw(){arena.draw(m,true,false,1/60,cam)}
   for(const [name,x,y,h,yaw,pitch,fov] of [
     ['Harvest',-968,1.5,2.25,1.43,-.085,57],['Convoy',-1000,6,6,1.67,-.13,50],
     ['Armor',-985,5,3.8,2.15,-.23,43],['Type98',985,5,3.8,-2.15,-.23,43],['Barn',-751,23,4.8,1.04,.04,52],
+    ['Breach',-718,51,4.3,1.2,-.07,56],['Skirt',-981,-5.5,1.54,.64,.017,48],['Tracks',-990,0,5,1.57,-.26,52],
     ['Bridge',-65,-8,3.6,1.45,.06,58],['Hill',-112,472,9,1.03,-.08,58],['Rail',-186,-125,56,.98,-.32,57],['Kilns',-172,-505,10,1.56,-.05,58]
   ]){
     const b=document.createElement('button')
     b.textContent=name;nav.append(b)
     b.onclick=()=>{
-      target=({Barn:'barn',Bridge:'bridge',Rail:'bridge',Hill:'mill',Kilns:'stack'})[name]
+      target=({Barn:'barn',Breach:'barn',Bridge:'bridge',Rail:'bridge',Hill:'mill',Kilns:'stack'})[name]
       hit.hidden=!target
-      active=false;renderer.setAnimationLoop(null);motion.textContent='Animate';cam={x:X+x,y,z:floor(X+x,y)+h,yaw,pitch,roll:0,fov};draw()}
+      active=false;renderer.setAnimationLoop(null);motion.textContent='Animate'
+      driving=name==='Tracks'
+      if(driving)m=create()
+      cam={x:X+x,y,z:floor(X+x,y)+h,yaw,pitch,roll:0,fov}
+      draw()
+      if(driving&&!reduced.matches)motion.click()
+    }
   }
   const motion=document.createElement('button')
   motion.textContent='Animate'
@@ -55,7 +63,18 @@ if(location.search==='?play'){
     motion.textContent='Pause'
     active=true
     let prev=performance.now()
-    renderer.setAnimationLoop(now=>{m.t+=Math.min(.05,(now-prev)/1000);prev=now;draw()})
+    renderer.setAnimationLoop(now=>{
+      const dt=Math.min(.05,(now-prev)/1000)
+      prev=now;m.t+=dt
+      if(driving){
+        const v=m.me.v
+        drive(m,v,{f:.69,r:.12*Math.sin(m.t*2)},dt)
+        m.me.yaw=v.yaw
+        cam.x=v.x-13;cam.y=v.y;cam.z=floor(v.x,v.y)+5
+      }
+      draw()
+      if(driving&&m.t>6)motion.click()
+    })
   }
   const battle=document.createElement('button')
   battle.textContent='Battle'
@@ -63,7 +82,7 @@ if(location.search==='?play'){
   battle.onclick=()=>{
     if(active)return
     active=true
-    m.me.human=false
+    driving=false;m.me.human=false
     while(m.t<49)step(m,1/60)
     let previous=performance.now(),frames=[]
     renderer.setAnimationLoop(now=>{
@@ -86,7 +105,7 @@ if(location.search==='?play'){
   hit.onclick=()=>{
     const b=m.field.structures.find(o=>o.kind===target&&(target!=='barn'||o.x===X-690))
     if(!b||b.gone)return
-    m.field.blast({kind:'Cannon',x:b.l,y:b.y,z:b.z+b.h/2},7)
+    m.field.blast({kind:'Cannon',x:b.l,y:b.y,z:b.z+(target==='barn'?3.55:b.h/2)},7)
     if(!active&&!reduced.matches)motion.click()
     draw()
   }

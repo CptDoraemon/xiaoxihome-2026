@@ -33,15 +33,16 @@ export function destruction(m,field,{targets,types,onBreak}){
       else field.nav?.invalidate()
     }
   }
-  function hit(o,explosive=false){
+  function hit(o,explosive=false,point,origin){
     const rule=types[o.kind]
     if(o.gone||!o.breakable||!rule?.hits||rule.enabled&&!rule.enabled(o))return
-    damage(o,rule,explosive?rule.heavyHits??1:rule.lightHits??1,false)
+    damage(o,rule,explosive?rule.heavyHits??1:rule.lightHits??1,false,point,origin)
   }
-  function damage(o,rule,amount,explosion){
+  function damage(o,rule,amount,explosion,point,origin){
     if(!amount)return
     o.hits=(o.hits||0)+amount
     if(o.hits>=rule.hits)return destroy(o,rule,explosion)
+    rule.onImpact?.(o,point,origin,m.t)
     // Cosmetic fractures do not change the collision volume or open a route.
     if(rule.crackAt&&o.crackedAt==null&&o.hits>=rule.crackAt){
       o.crackedAt=m.t
@@ -73,7 +74,7 @@ export function destruction(m,field,{targets,types,onBreak}){
         const end=field.clip(p,o,p.z+.055,o.z+(rule.height??o.h*.5),0,face)
         if(end<1&&face.o!==o)continue
       }
-      if(rule.blastHits)damage(o,rule,rule.blastHits[p.kind]??rule.blastHits.default,true)
+      if(rule.blastHits)damage(o,rule,rule.blastHits[p.kind]??rule.blastHits.default,true,p)
       else destroy(o,rule,true)
     }
   }

@@ -577,3 +577,9 @@ node packages/scene/check-global.mjs --built
 ### Destructible spans and buildings
 
 Pass match-local `structures` in stable visual ID order to the field. Use `destruction` with volume tests and optional `parts` for one damage pool across disjoint volumes. The break callback retires secondary collision boxes. Do not mutate the layout used by other rounds. Static model tags and replay work without a panel layer. Elevated spans can specify `fallHeight` in metres. Armored navigation accepts an optional `routeAround(vehicle, point)` waypoint override and supplies simulation time to field sliding. Steel Tide exercises these hooks in `check-steel-collapse.mjs`.
+
+### 车辆压痕与建筑破口
+
+`tread-marks.js` 接受地图的可见地表采样函数。通过地形 setup 返回的 update 和 dispose 管理一份环形顶点缓冲。每侧履带独立计算路程，车辆离地、销毁或脱离相机范围后中断，切换回合和倒带清空。只渲染视觉痕迹，无碰撞和寻路变化。
+
+钢铁洪流的谷仓、棚屋、车站和砖窑使用共享 `breach.js` 的多孔墙体。墙体的 `core` 由破口碰撞盒替代。装饰构件用 `face`、`fixture` 标记局部范围，门板和铰链被击中才隐藏。破口恢复依赖回放里的 skin 快照。发布时需一并包含共享破口、伤害、碰撞、结构渲染与回放支持。

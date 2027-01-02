@@ -19,9 +19,26 @@ for(let i=0;i<2;i++){
   act(m,a,{fire:true},dt)
   for(let j=0;j<60;j++){m.t+=dt;effects(m,dt)}
   assert.equal(barn.hits,2+i*2)
+  if(!i){
+    const cut=barn.skin.cuts[0]
+    assert.equal(cut.face,2)
+    assert.equal(f.clip(a,barn,cut.h,cut.h),1,'first hit exposes interior')
+    assert(f.clip(a,{...barn,x:barn.r+2},cut.h,cut.h)<1,'back wall still blocks')
+  }
   assert.equal(ray()===1,!!i)
   assert.equal(f.clear(barn.x,barn.y,3),!!i)
 }
+const kiln=f.structures.find(o=>o.kind==='kiln')
+for(const dy of [-4,4]){
+  const p={x:kiln.l,y:kiln.y+dy,z:kiln.z+4,kind:'Cannon'}
+  f.blast(p,7)
+}
+assert.equal(kiln.skin.cuts.length,2)
+for(const dy of [-4,0,4]){
+  const y=kiln.y+dy,z=kiln.z+4
+  assert.equal(f.clip({x:kiln.l-4,y},{x:kiln.x,y},z,z)===1,dy!==0)
+}
+assert(!f.clear(kiln.x,kiln.y,2))
 const span=f.structures[bridge.structure]
 const shot=(kind,y,z)=>f.blast({kind,x:X,y,z},7)
 const across=(y,z)=>f.clip({x:X-15,y},{x:X+15,y},z,z)
@@ -75,6 +92,28 @@ function render(match,reduced=false){
 }
 g.t=10;replay.record()
 const intact=render(g)
+// Door boards facing the shot must clear the aperture along with its collider.
+const demo=create(),door=demo.field.structures[barn.structure]
+const view={position:{x:door.l-12,z:-door.y}}
+function boards(){
+  let count=0
+  for(const mesh of scene.children){
+    if(mesh.name!=='box')continue
+    const a=mesh.instanceMatrix.array
+    for(let i=12;i<a.length;i+=16){
+      if(Math.abs(a[i]-door.l+.68)<.01&&Math.abs(a[i+2]+door.y)<.68&&a[i+1]>door.z)count++
+    }
+  }
+  return count
+}
+assert(boards()>0)
+demo.field.blast({kind:'Cannon',x:door.l,y:door.y,z:door.z+3.55},7)
+render(demo)
+assert.equal(boards(),0)
+const fragments=[]
+demo.field.terrain.draw({box:(...args)=>fragments.push(args)},demo,view,null,b=>b===door,0)
+assert(fragments.length>door.skin.boxes.length&&fragments.flat().every(Number.isFinite))
+assert.equal(render(g),intact)
 g.t=10.5
 assert.equal(g.field.structures.length,33)
 for(const b of g.field.structures){

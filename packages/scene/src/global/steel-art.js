@@ -1,3 +1,4 @@
+import {treadMarks} from './tread-marks.js'
 import {bales,hayField,looseStraw,rng} from './steel-harvest.js'
 import {landmarks,sails} from './steel-landmarks.js'
 import {clamp} from './config.js'
@@ -202,7 +203,19 @@ function setup(T,scene,ambient,sun,reduced,{day,sea}){
   }
   const ground=new T.Mesh(geo,material)
   ground.position.x=X;scene.add(ground)
-  return {dispose(){releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
+  // Sample the very triangles used by the ground, including the stretched
+  // edges. The analytic collision height can differ on the crest of a hill.
+  function roadHeight(x,y){
+    const column=152+clamp((x-X)/8,-128,128)+Math.sign(x-X)*Math.max(0,Math.abs(x-X)-1024)/64
+    const row=136-y/8
+    const i=Math.floor(column),j=Math.floor(row),a=column-i,b=row-j
+    if(i<0||i>=304||j<0||j>=272)return floor(x,y)
+    const k=i+305*j
+    return a+b<1?pos.getY(k)*(1-a-b)+pos.getY(k+1)*a+pos.getY(k+305)*b:
+      pos.getY(k+306)*(a+b-1)+pos.getY(k+1)*(1-b)+pos.getY(k+305)*(1-a)
+  }
+  const tracks=treadMarks(T,scene,roadHeight)
+  return {update:tracks.update,dispose(){tracks.dispose();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
 }
 
 
@@ -272,6 +285,32 @@ function harvest(g){
     }
   }
   looseStraw(g)
+  // Short broken stalks and curled leaves in locally culled verge batches.
+  const litter=rng(8976)
+  g.detail=62
+  for(const path of roads){
+    for(let j=1;j<path.length;j++){
+      const [a,b]=path[j-1],[u,v]=path[j],length=Math.hypot(u-a,v-b)
+      const dx=(u-a)/length,dy=(v-b)/length
+      for(let d=0;d<length;d+=1.35+litter()*2){
+        const side=litter()<.5?-1:1,off=side*(8.4+litter()*5)
+        const x=X+a+dx*d-dy*off,y=b+dy*d+dx*off
+        if(Math.abs(x-X)<130&&Math.abs(y)<125)continue
+        g.boxGroup='verge'+Math.floor((x-X)/108)+','+Math.floor(y/108)
+        const z=floor(x,y)
+        for(let k=0;k<3;k++){
+          const h=.09+litter()*.19
+          g.box(x+k*.075,y+litter()*.17,z+h*.4,.026,.024,h, k===1?0xa97638:0xe6ca7d,0,litter()-.5,.19*k)
+        }
+        if(litter()<.32){
+          const angle=litter()*6.28,l=x+dy*off*.26,r=y-dx*off*.26,t=floor(l,r)
+          for(const f of [-1,1])g.box(l+Math.cos(angle)*f*.043,r-Math.sin(angle)*f*.043,t+.015,
+            .103,.214,.016,f===1?0xb88026:0xe2ab38,angle,0,f*.31)
+        }
+      }
+    }
+  }
+  g.detail=0
   for(const s of [-1,1]){
     for(let i=0;i<7;i++){
       const x=-(970-i*5)*s,y=14*s,z=floor(X+x,y)

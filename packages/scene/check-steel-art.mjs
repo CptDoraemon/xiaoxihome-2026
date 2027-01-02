@@ -35,6 +35,21 @@ for(let i=0;i<5;i++){
   const assets=new Set()
   for(const mesh of scene.children){
     for(const a of Object.values(mesh.geometry.attributes))assert.ok(a.array.every(Number.isFinite))
+    if(mesh.geometry.attributes.stamp){
+      const v={x:X+30,y:10,z:0,yaw:0,travel:0,hp:100,type:'tank'}
+      const m={vehicles:[v],t:0},camera={position:{x:v.x,z:-v.y}}
+      const drive=()=>env.update(camera,null,m)
+      drive();v.y+=1;v.travel++;drive()
+      assert.equal(mesh.geometry.drawRange.count,12)
+      v.z=8;v.y++;drive();v.z=0;drive()
+      assert.equal(mesh.geometry.drawRange.count,12)
+      for(let k=0;k<1100;k++){v.y+=k%2?1:-1;v.travel++;m.t+=.05;drive()}
+      assert.equal(mesh.geometry.drawRange.count,2048*6)
+      assert(mesh.geometry.attributes.position.data.array.every(Number.isFinite))
+      m.t=0;drive();assert.equal(mesh.geometry.drawRange.count,0)
+      assets.add(mesh.geometry);assets.add(mesh.material)
+      continue
+    }
     if(mesh.isInstancedMesh){
       assert.equal(mesh.count,bales.length)
       assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
@@ -48,7 +63,7 @@ for(let i=0;i<5;i++){
     }
     assets.add(mesh.geometry);assets.add(mesh.material);assets.add(mesh.material.map)
   }
-  assert.equal(assets.size,7)
+  assert.equal(assets.size,9)
   for(const a of assets)a.addEventListener('dispose',()=>assert.ok(assets.delete(a)))
   env.dispose()
   assert.equal(assets.size,0)

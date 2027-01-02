@@ -941,3 +941,5 @@ version and gets a line in the change log below.
 - Steel Tide local preview adds 33 destructible targets, broken bridge routing, structural replay and a Cannon hit control in steel-review.html. No changes to the homepage init options, archived script or multiplayer protocol.
 
 - Steel Tide 720p demolition review on Intel UHD A788. Shared structure animation caches rotation inputs and skips unchanged layers. The demolition option is local to metro-stress.html and check-intel.mjs. No change to the public scene interface.
+
+- Steel Tide local inspection adds Skirt, Tracks and Breach to steel-review.html. Terrain updates and disposes tread history inside the existing scene lifecycle. Shared close tank models add moving dirt, skirt wear and a carbon-darkened muzzle. The homepage and classic script interface are unchanged.

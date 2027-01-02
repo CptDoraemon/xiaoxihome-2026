@@ -43,6 +43,7 @@ function windmill(g,{x,y,z}){
 
 // Moving parts use the same time as the cloud pass, including reduced motion.
 export function sails(g,m,camera,culling,visible,t){
+  if(m)cutWalls(g,m,camera,visible,t)
   for(const mill of mills){
     if(m?.field.structures[mill.structure].gone)continue
     if(!visible(mill,40))continue
@@ -85,11 +86,74 @@ function chimney(g,{x,y,z,h,w}){
   g.glow(x,y,z+h+.85,.48,.48,.55,0xff481b)
 }
 
-function works(g,{x,y,z,w,d,h,kind}){
+const workshop=b=>['barn','station','kiln','shed'].includes(b.kind)
+const wallColor=kind=>kind==='kiln'?0x9c4934:kind==='barn'?0x963a29:0x828380
+
+// Rebuild the shell directly from the colliders so holes stay aligned with
+// shots. Bare timbers, scorched lintels and torn brick courses dress the rim.
+function cutWalls(g,m,camera,visible,t){
+  for(const b of m.field.structures){
+    if(!b.skin||!visible(b,36))continue
+    const progress=b.gone?(t?(t-b.brokenAt)/.79:1):0
+    if(progress>=1)continue
+    const {x,y,w,d,kind,skin}=b
+    const drop=progress*progress*(b.h+1.85)
+    const timber=kind==='barn'||kind==='shed'
+    const range=Math.hypot(camera.position.x-x,camera.position.z+y)
+    for(const r of skin.boxes){
+      g.box(r.x,r.y,r.z+r.h*.5-drop,r.w,r.d,r.h,r.kind==='roof'?0x483428:wallColor(kind))
+    }
+    if(range>115)continue
+    // A dark inner lining gives the aperture depth. Leave cut elevations
+    // open so a second shot can still expose daylight on the opposite side.
+    for(let face=0;face<4;face++){
+      if(skin.cuts.some(c=>c.face===face))continue
+      const side=face%2?1:-1,axis=face>=2
+      g.box(x+(axis?side*(w*.5-.41):0),y+(axis?0:side*(d*.5-.41)),b.z+b.h*.5-drop,
+        axis?.07:w-.82,axis?d-.82:.07,b.h-.36,0x282329)
+    }
+    for(let j=-2;j<=2;j++){
+      g.box(x+j*w*.18,y,b.top-.58-drop,.29,d-.72,.48,timber?0x614334:metal)
+    }
+    for(const cut of skin.cuts){
+      const {face}=cut
+      const axis=face>=2,s=face%2?1:-1
+      function piece(u,depth,z,width,thick,height,color,roll=0){
+        const door=axis&&Math.abs(u)<3.65&&z<b.z+6.19
+        const normal=s*((axis?w:d)*.5+depth+(door?.69:0))
+        g.box(x+(axis?normal:u),y+(axis?u:normal),z-drop,width,thick,height,color,axis?-pi/2:0,0,roll)
+      }
+      for(const e of skin.edges){
+        if(e.face!==face||skin.cuts.find(c=>c.face===face&&Math.hypot(c.u-e.at,c.h-e.z)<c.r*1.2)!==cut)continue
+        const size=.25+.13*Math.sin(3.6*e.j+e.side)
+        piece(e.at+e.side*size,-.16,e.z,size*2,.43,e.h*1.06,0x342926)
+        piece(e.at+e.side*(size+.13),.06,e.z,size*1.72,.07,e.h*.86,
+          timber?0xad7142:e.j%2?0xbc6436:0x815340,e.side*.05)
+        if(e.j%3===1)piece(e.at+e.side*.23,.126,e.z,.44,.06,.058,
+          timber?0xf0bd79:metal,e.side*.32)
+      }
+      for(const sign of sides){
+        if(skin.cuts.some(c=>c!==cut&&c.face===face&&Math.hypot(c.u-cut.u,c.h-cut.h)<c.r+cut.r+1))continue
+        const edge=cut.u+sign*(cut.r+.6)
+        if(Math.abs(edge)<(axis?d:w)/2-.4){
+          piece(edge,.083,cut.h,.136,.18,cut.r*3.35,timber?0x64402c:0x645455,sign*.14)
+          piece(edge,.16,cut.h+cut.r*1.51,.143,.185,.13,timber?0xdda265:rust)
+        }
+        const h=cut.h+sign*(cut.r+.1)
+        if(h>b.z&&h<b.top)piece(cut.u,.07,h,cut.r*1.61,.153,.174,0x352b28,sign*.086)
+      }
+    }
+  }
+}
+
+function works(g,{x,y,z,w,d,h,kind,structure:id}){
+  const body={id,layer:'body'}
   const kiln=kind==='kiln',barn=kind==='barn'
   const edge=kiln?0x773525:barn?0xe3c394:0x414858
   const slope=Math.atan(4/d)
+  g.structure={id,layer:'core'}
   g.box(x,y,z+.57,w+.6,d+.63,1.2,0x625854)
+  g.structure=body
   g.box(x,y,z+h+2.12,w+2.36,.58,.42,metal)
   for(const s of sides){
     const end=x+s*(w/2+.28),wall=y+s*(d/2+.23)
@@ -97,26 +161,59 @@ function works(g,{x,y,z,w,d,h,kind}){
     // Fill the gable up to the underside of the pitched roof.
     if(s===1)for(let j=0;j<10;j++)g.box(x,y,z+h+.095+j*.19,w,d*(1-j*.1),.2,kiln?0x984832:barn?0x803222:0x6b706d)
     g.box(end,y,z+h-.08,.42,d+.7,.37,edge)
+    const fixture=(face,u,z,w,h)=>{g.structure={id,face,layer:'shell',fixture:{u,z,w,h}}}
+    const face=s>0?3:2
+    const door=()=>fixture(face,0,z+3.14,7.9,6.32)
+    if(barn){
+      g.detail=126
+      for(let j=-Math.floor(d*.5);j<=Math.floor(d*.5);j++){
+        const bottom=Math.abs(j)<4?6.54:1.2
+        fixture(face,j,z+(bottom+h)*.5,.085,h-bottom)
+        g.box(x+s*(w*.5+.035),y+j,z+(bottom+h)*.5,.122,.081,h-bottom,0x702f24)
+      }
+      g.detail=0
+    }
+    door()
     g.box(end,y,z+3.14,.64,7.4,6.28,0x292c36)
     for(const side of sides){
-      g.box(end+.4*s,y+side*1.84,z+3.08,.26,3.54,5.98,barn?0x843321:metal)
+      door()
+      // Split door leaves into planks. The blast strips the intersecting
+      // boards and bracing without taking out the entire entrance.
+      for(let j=0;j<10;j++){
+        const u=side*(.245+j*.355)
+        fixture(face,u,z+3.08,.354,5.98)
+        g.box(end+.4*s,y+u,z+3.08,.26,.347,5.98,barn?[0x843321,0x923825,0x762e20][j%3]:metal)
+      }
+      fixture(face,side*1.84,z+3.08,3.54,5.98)
       g.box(end+.57*s,y+side*1.84,z+3.08,.15,6.7,.23,edge,0,side*1.04)
+      fixture(face,side*3.84,z+3.22,.25,6.44)
       g.box(end+.56*s,y+side*3.84,z+3.22,.23,.24,6.44,edge)
+      for(const h of [.56,4.85]){
+        fixture(face,side*3.13,z+h,1.18,.26)
+        g.box(end+.68*s,y+side*3.13,z+h,.12,1.18,.18,metal)
+        for(const j of [-1,1])g.box(end+.76*s,y+side*3.13+j*.41,z+h,.07,.07,.07,light)
+      }
+      g.structure=body
       g.box(end+.4*s,y+side*d*.25,z+h+1,.29,d*.526,.35,edge,0,-side*slope)
       g.box(end,y+side*(d*.5-.38),z+h*.5,.51,.76,h,edge)
+      fixture(s>0?3:2,side*d*.34,z+h*.63,2.1,2.25)
       g.box(end,y+side*d*.34,z+h*.63,.35,2.1,2.25,glass)
     }
+    g.structure=body
     g.box(end+.44*s,y,z+6.42,.42,8.6,.35,edge)
     g.box(end+.95*s,y,z+6.88,2.49,9.37,.23,metal,0,0,-s*.21)
     for(let j=-2;j<=2;j++){
       const u=x+j*w*.181
+      fixture(s>0?1:0,u-x,z+h*.61,w*.14,h*.35)
       g.box(u,wall,z+h*.62,w*.13,.3,h*.29,metal)
       for(const k of [-1,0,1])g.box(u+k*w*.038,wall+s*.2,z+h*.62,w*.033,.18,h*.22,
         (j+k)%4?glass:0xb5a17c)
       g.box(u,wall+s*.3,z+h*.62,w*.122,.12,.15,metal)
       g.box(u,wall+s*.17,z+h*.46,w*.14,.61,.23,light)
+      fixture(s>0?1:0,u-x+w*.084,z+h*.5,.36,h)
       g.box(u+w*.084,wall,z+h*.5,.36,.5,h,edge)
       if(kiln){
+        fixture(s>0?1:0,u-x,z+2.16,3.74,4.32)
         g.box(u,wall,z+1.9,3.37,.59,3.7,0x692c23)
         g.box(u,wall+s*.39,z+1.48,2.69,.28,2.95,0x261d21)
         for(let k=0;k<8;k++){
@@ -125,6 +222,7 @@ function works(g,{x,y,z,w,d,h,kind}){
         }
       }
     }
+    g.structure=body
     g.detail=235
     for(let j=0;j<15;j++)g.box(x+w*(j-7)/15,y+s*d*.25,z+h+1.27,.098,d*.52/Math.cos(slope),.084,0x677581,0,-s*slope)
     g.detail=0
@@ -229,7 +327,7 @@ function wreckage(g,b){
   const round=kind==='stack'||kind==='mill'
   if(round){
     for(const s of sides)g.tube(x,y,z+h*.27+s*.41,w*1.18,w*1.18,.36,0x392e2d,0,s*.14)
-  }else for(const s of sides){
+  }else if(!workshop(b))for(const s of sides){
     // Broken seams on each elevation, with splinters at the break.
     for(let j=0;j<7;j++){
       const a=j%2?.51:-.51,t=z+h*(.19+j*.113)
@@ -238,6 +336,24 @@ function wreckage(g,b){
     }
   }
   g.structure={id,layer:'debris'}
+  if(workshop(b)){
+    // Broken footings sit at the original perimeter, leaving the middle open.
+    const wood=kind==='barn'||kind==='shed'
+    for(const s of sides)for(const k of sides){
+      const u=x+s*(w*.5-.62),v=y+k*(d*.5-.62),t=floor(u,v)
+      g.box(u-s*w*.089,v,t+.18,w*.21,1.04,.47,0x544841)
+      g.box(u,v-k*d*.11,t+.23,1.07,d*.24,.61,0x766760)
+      for(let j=0;j<4;j++){
+        const h=.62+random()*1.4
+        g.box(u-s*(j*.19),v,t+h*.5,wood?.178:.073,wood?.26:.073,h,
+          wood?0x44312a:rust,0,k*.18,s*(.09+j*.038))
+        g.box(u-s*(j*.19+h*.15),v+k*h*.18,t+h-.03,wood?.124:.074,.11,.28,
+          wood?0xc68c56:metal,0,k*.47,s*.27)
+      }
+      for(let j=0;j<5;j++)g.box(u-s*(1+j*.62),v,t+.56+random()*.19,.57,.71,.29,
+        wood?0x55403a:j%2?0xa75a38:0x803c2d,random()*.25,.11,random()*.21)
+    }
+  }
   const colors=[0x373436,0x685853,0x89827a,kind==='freight'?metal:0xa05237]
   for(let i=0;i<56;i++){
     const u=x+(random()-.5)*w,v=y+(random()-.5)*d
@@ -262,13 +378,14 @@ export function landmarks(g){
     if(b.breakable)wreckage(g,b)
     g.structure=b.structure==null?null:{id:b.structure,layer:'body'}
     if(kind==='freight'){train(g,b);continue}
+    if(workshop(b))g.structure={id:b.structure,layer:'core'}
     if(kind==='stack'||kind==='mill')g.cone(x,y,z+h/2,w*1.24,d*1.24,h,kind==='mill'?0xead6ab:0x9e4933)
-    else g.box(x,y,z+h/2,w,d,h,kind==='kiln'?0x9c4934:kind==='barn'?0x963a29:0x828380)
+    else g.box(x,y,z+h/2,w,d,h,wallColor(kind))
     if(kind==='mill')windmill(g,b)
     if(kind==='stack')chimney(g,b)
     if(kind==='bridge')truss(g,b)
     if(kind==='signal')signal(g,b)
-    if(['barn','station','kiln','shed'].includes(kind))works(g,b)
+    if(workshop(b))works(g,b)
   }
   g.structure=null
   g.boxGroup=0

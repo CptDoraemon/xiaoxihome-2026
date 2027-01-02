@@ -111,6 +111,11 @@ export function boxField({x:X,floor,boxes,area,boundary,ceilings,minCeiling=10,r
         if(dy){low=Math.max(low,((dy>0?o.s:o.n)-a.y)*iy);high=Math.min(high,((dy>0?o.n:o.s)-a.y)*iy)}
         else if(a.y<o.s||a.y>o.n)continue
         if(low>high||low>=hit)continue
+        if(o.skin){
+          const t=o.skin.clip(a,b,z,end,drop)
+          if(t<hit){hit=t;object=o}
+          continue
+        }
         const h=z+low*(dz-drop*low)
         if(h>o.top){
           if(z+high*(dz-drop*high)>o.top)continue
