@@ -214,6 +214,23 @@ h3{color:#9ac4c7;font-size:12px;letter-spacing:.13em;margin-bottom:6px}
 #film[hidden]+#victim{display:none}
 #radioLine{top:17%;pointer-events:none;color:#a5efdd;font:600 13px monospace}
 #report{background:#102f3c;padding:14px;margin:12px 0}
+.rush-history{margin-top:12px;display:grid;grid-template-columns:clamp(142px,29%,235px) 1fr;align-items:center;background:#071e29;text-align:left}
+.rush-history canvas{width:100%;height:auto}
+.rush-history>div{padding:12px 6%;min-width:0}
+.rush-history small{color:#94dfd5;font:600 11px monospace;letter-spacing:.14em}
+.rush-history strong,.rush-history output{display:block}
+.rush-history output{margin:5px 0 8px;color:#aac7ce;font:12px monospace}
+.history-stops,.history-bar{display:flex;gap:5px;align-items:center}
+.history-stops{margin:7px 0 10px}
+.rush-history button{padding:4px 10px;font:600 14px monospace}
+.history-stops button{flex:1}
+.history-stops [data-state=taken]{color:#89e3d3;background:#174d53}
+.history-stops [data-state=current]{color:#152736;background:#ffdf86}
+.history-bar input{min-width:0;flex:1;accent-color:#ffdf86;cursor:pointer}
+@media(max-width:520px){
+ .rush-history{grid-template-columns:1fr}
+ .rush-history canvas{max-width:210px;justify-self:center}
+}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#325362;margin:10px 0}
 .stats div{font-size:12px;color:#afd0d8;padding:7px;background:#0d2533}
 .stats b{display:block;color:#fff;font:700 20px monospace}

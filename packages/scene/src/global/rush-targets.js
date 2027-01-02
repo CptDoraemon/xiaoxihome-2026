@@ -25,6 +25,7 @@ export function demolition(m,{arm=3,disarm=4,fuse=25}){
     return active().find(q=>canUse(a,q))
   }
   function announce(q,action){
+    m.field.history?.log(q.id+' · '+action,q,action==='Disarmed'?'counter':'charge')
     m.field.notice={source:'RUSH',text:'Target '+q.id+' · '+action,until:m.t+3}
   }
   function clear(q){q.operator=null;q.elapsed=0}

@@ -133,11 +133,6 @@ export function works(g,X,boxes,floor){
       }
       telescope(left,2.17,.24)
       tube(x,y,z+4.25,.19,.19,8.5,iron)
-      for(let j=0;j<9;j++){
-        const u=x+.29+j*.51,v=y+.18*Math.sin(j*.92)
-        box(u,v,z+7.1,.54,.16,1.99,j===2?bronze:0x943628)
-        box(u,v-.045,z+7.1,.54,.14,.24,lime)
-      }
       for(const s of [-1,1])post(s*.64,-1,.98)
       box(x,y-1,z+.97,1.63,.84,.13,oak)
       box(x,y-1,z+1.06,1.24,.72,.08,0xe3c799)
@@ -175,12 +170,14 @@ export function works(g,X,boxes,floor){
         tube(left-d,y,z+1.41+d*.26,r,r,h,c,-Math.PI/2,-1.31)
     }
   }
-  g.boxGroup=0;g.region=null
+  g.boxGroup=3;g.region='vault';g.detail=92
   for(let j=0;j<14;j++)for(let k=0;k<8;k++){
     const x=-27.625+k*.75,y=123.25+j*.5
     box(x,y,floor(X+x,y)-.37,.79,.57,.76,(j+k)%3?0x97836b:0x796957,(j%3-1)*.06)
   }
+  g.detail=0
   box(0,70,2.59,2.3,3.99,.05,0x405854)
+  g.detail=92
   // Arched ribs are inset above head height. Brass wall lamps mark entrances.
   for(const [x,y,roof,w] of [[0,56,8,5],[0,60,8,7],[0,66,8,9],[-25,127,11.8,4.9],
     [-25,132,11.8,4.9],[-25,137,11.8,4.9],[0,123,12,4],[0,133,12,4],[0,142.6,12,4]]){
@@ -264,7 +261,6 @@ export function works(g,X,boxes,floor){
   tube(0,52,13.94,4.55,4.55,.27,bronze)
   g.cone(X,52,14.94,4.85,4.85,1.92,0x346360)
   tube(0,52,16.46,.17,.17,2.91,iron)
-  for(let i=0;i<6;i++)box(.28+i*.51,52+.17*Math.sin(i),17.12,.55,.18,1.41-i*.19,0xa13628)
   g.detail=0;g.boxGroup=0;g.region=null
 }
 

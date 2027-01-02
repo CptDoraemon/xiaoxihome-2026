@@ -55,17 +55,21 @@ export function gunTube(parts,gun,salvo,time,reduced){
 
 // Billboards are batched with ordinary shot smoke. Keep the opaque centre
 // over the real smoke volume while only the wisps shear away downwind.
-export function smokeScreen(parts,p,time,reduced){
+export function smokeScreen(parts,p,time,reduced,view){
   const fade=Math.min(1,Math.max(0,(p.end-time)*1.9))
   const age=Math.min(12,Math.max(0,12-p.end+time))
   const drift=reduced?0:Math.sin(age*.38)*.125
+  // Keep the same envelope and edge positions. Fewer overlapping, denser
+  // billboards in the centre limit fill rate when looking through smoke.
+  const sparse=view?.economy
   for(let i=0;i<16;i++){
+    if(sparse&&i<9&&i%2)continue
     const a=i*2.4+(reduced?0:age*.085)+p.x*.52
     const edge=i>=9,s=edge?.59:.19
     const d=p.r*s*(.86+.21*Math.cos(i*1.91))
     const h=p.r*(.16+.095*(i%6))
     const w=p.r*(edge?1.09:1.8)*(.98+.13*Math.sin(i*4.4))
     parts.puff(p.x+Math.sin(a)*d+drift*h,p.y+Math.cos(a)*d,p.z+h,
-      w,(edge?.66:1.04)*fade,w*(.94+.09*Math.cos(i*3.6)),i%3?0xa0aaab:0xcccdc4)
+      w,(edge?.66:sparse?1.76:1.04)*fade,w*(.94+.09*Math.cos(i*3.6)),i%3?0xa0aaab:0xcccdc4)
   }
 }

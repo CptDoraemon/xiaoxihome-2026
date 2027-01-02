@@ -47,7 +47,7 @@ export function projection(m,w,h,mini,view){
 
 // Maps draw their own backgrounds and captions. Keep visibility, faction
 // colours, clickable spawn diamonds and order markers consistent here.
-export function overlay(c,m,team,base,{x,y,mini,view,width:mapWidth},style){
+export function overlay(c,m,team,base,{x,y,k,mini,view,width:mapWidth},style){
   const {text,white,gold,inner,sites,caption,unitsOnTop}=style
   const me=m.me,level=m.field?.levelArrow
   function rect(px,py,w,h,color){
@@ -65,6 +65,20 @@ export function overlay(c,m,team,base,{x,y,mini,view,width:mapWidth},style){
         if(arrow)text(c,arrow,px,py-8,white,10)
       }
     }
+  }
+  if(!mini&&view?.smoke){
+    const {helper,min,max}=view.smoke
+    const px=x(helper.x),py=y(helper.y)
+    c.save()
+    c.strokeStyle='#c4f1f2';c.lineWidth=1.5;c.setLineDash([4,5])
+    c.beginPath()
+    for(const r of [min,max]){
+      c.moveTo(px+r*k,py);c.arc(px,py,r*k,0,Math.PI*2)
+    }
+    c.fillStyle='#a0e7e716';c.fill('evenodd');c.stroke()
+    c.fillStyle='#112933ed';c.fillRect(px-24,py+8,48,14)
+    text(c,'SMOKE',px,py+15,'#c4f1f2',10)
+    c.restore()
   }
   for(const v of m.vehicles)if(v.hp){
     const occupants=crew(v)

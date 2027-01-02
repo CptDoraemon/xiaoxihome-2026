@@ -15,7 +15,7 @@ a:hover,button:hover{background:#fac959;color:#142330}
 </style>
 <div id="ui"></div>
 <nav><a href="?play">Play</a><a href="?play#outwork">B · Outwork</a><a href="?play#gallery">C · Gallery</a><a href="?play#wall">Run the wall</a><a href="?play#mine">C · Tunnel</a><a href="?play#south">C · South</a><a href="?play#north">D · North</a>
-<a href="?play#targets">Arm / Disarm</a><a href="?play#E">E bridge</a><a href="?play#W">W bridge</a><a href="?play#NE">NE bridge</a><a href="?play#NW">NW bridge</a></nav>
+<a href="?play#targets">Arm / Disarm</a><a href="?play#E">E bridge</a><a href="?play#W">W bridge</a><a href="?play#NE">NE bridge</a><a href="?play#NW">NW bridge</a><a href="?play#history">Round report</a></nav>
 <script type="module">
 const T=await import(/* @vite-ignore */ '/.handoff-tmp/equinox-three.mjs')
 const renderer=new T.WebGLRenderer({antialias:true})
@@ -28,7 +28,25 @@ const api={T,renderer,reduced,antialias:true}
 if(location.search==='?play'){
   nav.remove()
   const bridge=['E','W','NE','NW'].indexOf(location.hash.slice(1))
-  if(location.hash==='#targets'){
+  if(location.hash==='#history'){
+    const {step}=await import('./src/global/starfall.js')
+    api.reviewDeployment=m=>{
+      if(!m.field.history)return
+      for(const p of m.flags){
+        if(p.i===2){
+          const span=m.field.spans[0]
+          m.field.barrageImpact({...span,kind:'siege',z:span.top})
+        }
+        for(const q of p.targets){
+          m.t+=19
+          Object.assign(q,{armedAt:m.t,detonate:m.t+25})
+          m.field.history.log(q.id+' · Armed',q,'charge')
+          m.t+=25
+          step(m,1/60)
+        }
+      }
+    }
+  }else if(location.hash==='#targets'){
     const seen=new WeakSet()
     api.reviewDeployment=m=>{
       if(!m.field.passage||seen.has(m))return
@@ -97,9 +115,10 @@ if(location.search==='?play'){
   const draw=()=>{
     map.style.display=cam?'none':'block'
     if(cam)arena.draw(preview,true,false,1/60,cam)
-    else chart(map,m,m.team,m.field.available(m.team)[0])
+    else chart(map,preview,preview.team,preview.field.available(preview.team)[0])
   }
   for(const [name,x,y,z,yaw,pitch] of [
+    ['Relief',-23,11,7.6,.49,.21],['Beacon',-13,36,9,.64,.28],['Guidance'],
     ['Volley',-32,-50,6.1,-2.31,.22],['Impact',-8,26,6.1,.47,.12],
     ['Crater',-7,28,7.1,.5,-.38],['Wreck',-3,-52,6.07,-2.43,-.06],
     ['Victory',-36,86,168,.29,-1.05],
@@ -127,6 +146,21 @@ if(location.search==='?play'){
     b.textContent=name;nav.append(b)
     b.onclick=()=>{
       preview=m
+      if(['Relief','Beacon','Guidance'].includes(name)){
+        const test=create(),f=test.field
+        const count=name==='Guidance'?3:1
+        for(let i=0;i<count;i++){
+          for(const q of test.flags[i].targets)Object.assign(q,{armedAt:test.t,detonate:test.t})
+          step(test,1/60)
+        }
+        test.t+=7
+        if(name==='Guidance'){
+          const b=f.spans[0]
+          f.barrageImpact({...b,kind:'siege',z:b.top})
+          Object.assign(test.me,b.home,{z:b.top-f.floor(b.home.x,b.home.y)})
+        }
+        preview=test
+      }
       if(['Volley','Impact','Crater','Wreck','Victory'].includes(name)){
         // Never contaminate the running round with a review-only blast.
         const test=create(),f=test.field
@@ -158,7 +192,7 @@ if(location.search==='?play'){
         preview={...m,field:{...m.field,panels},flags:m.flags.map(p=>({...p,owner:p.i<3?0:1}))}
         if(name==='Finale')preview.winner=0
       }
-      cam=name==='Victory'?m.field.finale.camera(1):name==='Tactical'?null:{...m.field.point(x,y),z:z>50?z*planScale:z,yaw,pitch,roll:0,fov:62};draw()
+      cam=name==='Victory'?m.field.finale.camera(1):name==='Tactical'||name==='Guidance'?null:{...m.field.point(x,y),z:z>50?z*planScale:z,yaw,pitch,roll:0,fov:62};draw()
     }
     if((location.hash.slice(1)||'Fort')===name)b.click()
   }

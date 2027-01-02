@@ -59,6 +59,13 @@ export function rushTactics(m){
       const team=m.units.filter(a=>a.team&&a.hp&&!a.human&&!a.v&&!roles.has(a))
       const cost=a=>a===q.operator?-1:dist(a,q)+Math.abs(altitude(a)-q.z)*2
       team.sort((a,b)=>cost(a)-cost(b))
+      // Keep the closest disarmer. A nearby radio squad can take the
+      // backup slot without increasing the total number of responders.
+      const call=m.command
+      if(call?.q===q&&call.until>m.t&&m.team&&team.length>2){
+        const i=team.findIndex(a=>a.squad===m.me.squad)
+        if(i>1&&cost(team[i])<=cost(team[1])+15)team.splice(1,0,team.splice(i,1)[0])
+      }
       for(const [i,a] of team.slice(0,6).entries()){
         roles.set(a,{q,runner:i<2})
         if(i<2)stats.counters++
@@ -86,16 +93,84 @@ export function rushTactics(m){
     timers[key]=m.t+(smoke?9:4)
     return {fire:true}
   }
-  function plan(a,p,via,input){
+  // Pin orders use the same inventory, trajectory preview and team smoke
+  // interval as autonomous throws. Keep the previous order on rejection.
+  function smokeRange(){
+    const helper=m.orders[m.team][m.me.squad].members.find(a=>
+      !a.human&&a.hp&&!a.v&&!a.drop&&a.role===3&&a.ammo[3].left&&a.ammo[3].ready<=m.t)
+    if(helper)return {helper,min:6,max:32,wait:Math.max(0,Math.ceil(cooldown[m.team].smoke-m.t))}
+  }
+  function issue(code,pin){
+    const team=m.team,squad=m.orders[team][m.me.squad]
+    const ready=squad.members.filter(a=>!a.human&&a.hp&&!a.v&&!a.drop)
+    if(!ready.length)return 'No squadmates available.'
+    if(m.winner!=null||m.t<m.rush.until)return 'Stand by for deployment.'
+    if(code==='screen'){
+      const range=smokeRange()
+      if(!range)return 'No smoke available in your squad.'
+      const {helper,min,max,wait}=range
+      if(wait)return 'Smoke on cooldown.'
+      if(m.items.some(o=>o.kind==='smoke'&&dist(o,pin)<9))return 'Already screened.'
+      const d=dist(helper,pin)
+      if(d<min||d>max)return 'Pin '+min+'–'+max+' m from the smoke carrier.'
+      if(!aimSmoke(m,{...helper},pin,field.floor))return 'Throw blocked. Move the pin.'
+      m.command={code,x:pin.x,y:pin.y,label:'Smoke',sector:stage,helper,fixed:true,until:m.t+5}
+      helper.think=m.t
+      return 'Copy. Smoke at the pin.'
+    }
+    const live=stage.targets.filter(q=>!q.destroyed)
+    const alarms=live.filter(q=>q.armedAt!=null)
+    const [q]=(team&&alarms.length?alarms:live).sort((a,b)=>dist(a,pin)-dist(b,pin))
+    if(!q)return 'Sector cleared.'
+    m.command={code,x:q.x,y:q.y,q,sector:stage,label:(team?'Counter ':'Assault ')+q.id,
+      start:m.t,until:m.t+38}
+    for(const a of ready)a.think=m.t
+    next=0
+    return (team?'Counterattacking ':'Assaulting ')+q.id+'. Cover the lead pair.'
+  }
+  function screen(a,order){
+    if(a.next>m.t||a.reload||a.vault||a.rescuing)return
+    m.command=null
+    if(!a.ammo[3].left||a.ammo[3].ready>m.t||cooldown[a.team].smoke>m.t||
+      !aimSmoke(m,a,order,field.floor,true)){
+      field.notice={source:'SQUAD',text:'Cannot throw smoke.',until:m.t+4}
+      return
+    }
+    equip(a,3)
+    cooldown[a.team].smoke=m.t+9
+    return {fire:true}
+  }
+  function plan(a,p,via,input,order){
     const route=routes.get(a)
     if(!route||route.p!==p)return {goal:via??p.posts[0]}
     respond()
     const response=roles.get(a)
-    let q=response?.q??p.targets[a.squad%2]
+    if(order?.code==='screen'){
+      const action=screen(a,order)
+      if(action)return {action}
+    }
+    const directed=order?.q&&!order.q.destroyed&&order.sector===p
+    let q=response?.runner?response.q:directed?order.q:response?.q??p.targets[a.squad%2]
     if(q.destroyed)q=p.targets[1-a.squad%2]
     if(response?.runner)return {goal:q}
-    const action=toss(a,q,!!response)
+    const action=toss(a,q,!!response||directed&&q.armedAt!=null)
     if(action)return {action}
+    if(directed){
+      const guard=q.guards[a.i%q.guards.length]
+      if(a.team||q.armedAt!=null||q.operator){
+        if(dist(a,guard)<2.1)input.crouch=true
+        return {goal:guard}
+      }
+      // Let the lead pair move first, then swap every 2.4 s until
+      // either pair reaches the objective. Use actual cover if available.
+      const hold=(a.i%4<2)===!!(Math.floor((m.t-order.start)/2.4)%2)
+      if(hold&&dist(a,q)>6){
+        const cover=route.stops.find(pos=>dist(a,pos)<4&&pos.y>=a.y-1)
+        input.crouch=true
+        return {goal:cover}
+      }
+      return {goal:q}
+    }
     if(a.team){
       const goal=response?q.guards[a.i%q.guards.length]:via??route.post
       if(dist(a,goal)<1.25){
@@ -138,5 +213,5 @@ export function rushTactics(m){
     // when time is short instead of waiting for perfect conditions.
     return q.operator===a||q.detonate-m.t<6||!a.target||dist(a,a.target)>14
   }
-  return {prepare,plan,stats,operator}
+  return {prepare,plan,stats,operator,issue,smokeRange}
 }

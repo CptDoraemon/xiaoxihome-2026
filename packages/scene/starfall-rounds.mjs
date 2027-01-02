@@ -80,6 +80,16 @@ function simulate(seed){
     }
   }
   assert(m.winner===0||m.winner===1)
+  const events=m.field.history.events
+  assert.equal(events.at(-1).kind,'end')
+  assert.equal(events.at(-1).tickets,m.tickets[0])
+  assert.equal(events.filter(e=>e.kind==='counter'&&e.label.endsWith('Disarmed')).length,
+    stats.flat().reduce((sum,q)=>sum+q.disarms,0))
+  assert.equal(events.filter(e=>e.label.endsWith('Destroyed')).length,stats.flat().filter(q=>q.destroyed).length)
+  assert.equal(events.filter(e=>e.kind==='bridge').length,events.filter(e=>e.kind==='repair').length+
+    m.field.spans.filter(b=>b.gone).length)
+  assert.equal(events.filter(e=>e.label==='East tunnel opened').length,m.field.passage.opens)
+  assert.equal(events.filter(e=>e.label==='East tunnel sealed').length,m.field.passage.seals)
   const result={...m.field.rushStats,smoke,frag,end:!m.winner?'cleared':m.tickets[0]?'time':'tickets',opens:m.field.passage.opens,seals:m.field.passage.seals,crossed:crossed.size,
     routesUsed:[...routesUsed],manned:[...manned],patrols:patrols.map(s=>s.size),impacts:m.field.barrage.impacts,shellDeaths,seed,win:m.winner?'DEF':'ATK',time:Math.round(m.t),stages}
   return result

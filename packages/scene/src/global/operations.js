@@ -30,6 +30,7 @@ const names={move:'Move',hold:'Defend',rally:'Regroup',danger:'Enemy',med:'Medic
 export function issue(m,code,p){
   const a=m.me
   if(code==='clear'){m.command=m.ping=null;return 'Orders cleared.'}
+  if(code==='screen'||code==='assault')return m.field?.squadRadio?.issue(code,p)??'Order unavailable.'
   if(code==='danger'){
     // A blind ping marks terrain only. Never reveal a hidden enemy by clicking.
     let target
@@ -62,9 +63,12 @@ export function constrain(m,p){
 
 export function commandPost($,on,prefs,close){
   const canvas=$('#tacMap'),panel=$('#tactics'),status=$('#radioLine')
+  const screen=$('[data-order="screen"]'),assault=$('[data-order="assault"]')
   let view,drag,m,utterance
   function open(match,center){
     m=match
+    screen.hidden=assault.hidden=!m.field?.squadRadio
+    assault.textContent=m.team?'Counterattack target':'Assault target'
     if(prefs.radio==='Local voice')window.speechSynthesis?.getVoices()
     const {x,y,homeX=x,homeY=y,scale}=bounds(m)
     view={x:center?m.me.x:homeX,y:center?m.me.y:homeY,scale,zoom:center?3:1,pin:{x:m.me.x,y:m.me.y}}
@@ -76,6 +80,14 @@ export function commandPost($,on,prefs,close){
     if(!m||panel.hidden)return
     const {x:cx,y:cy}=bounds(m)
     constrain(m,view)
+    if(m.field?.squadRadio){
+      const range=view.smoke=m.field.squadRadio.smokeRange()
+      const d=range&&dist(range.helper,view.pin)
+      const valid=range&&d>=range.min&&d<=range.max
+      screen.disabled=!valid||range.wait>0
+      screen.textContent=!range?'Smoke unavailable':range.wait?'Smoke · '+range.wait+' s':
+        valid?'Smoke at pin':'Smoke · pin in ring'
+    }
     chart(canvas,m,m.team,null,null,view)
     $('#scale').textContent=view.zoom.toFixed(1)+'×'
     $('#coords').textContent='E '+Math.round(view.pin.x-cx)+'   N '+Math.round(view.pin.y-cy)+'   /   '+Math.round(dist(m.me,view.pin))+' m'

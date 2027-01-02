@@ -61,24 +61,28 @@ export function coveredRescues(m,{floor,range=12,vision=m.field.ai?.vision??Infi
   return {rescue,canReach,revived}
 }
 
-export function aimSmoke(m,a,target,floor){
+export function aimSmoke(m,a,target,floor,precise=false){
   const field=m.field
   // Preview the game's own throw, including the ceiling and stair cover.
   // Prefer a landing near the middle of the selected flight.
   const yaw=bearing(a,target),d=dist(a,target),z=floor(target.x,target.y)
   let pitch,error=Infinity
-  for(let i=-12;i<=5;i++){
-    const angle=i*.05
+  function test(angle){
     const grenade=launch({x:a.x,y:a.y,z:a.z,yaw,pitch:angle},'smoke',null,m.t)
     const t=d/Math.hypot(grenade.vx,grenade.vy)
     const h=grenade.z+t*(grenade.vz-.5*grenade.g*t)
     const delta=Math.abs(h-z)
-    if(delta>=error||delta>1)continue
+    if(delta>=error||delta>1)return
     const end=grenade.z+t*grenade.vz
-    if(field.clip(a,target,grenade.z,end,.5*grenade.g*t*t)<.93)continue
+    if(field.clip(a,target,grenade.z,end,.5*grenade.g*t*t)<.93)return
     pitch=angle;error=delta
   }
+  for(let i=-12;i<=5;i++)test(i*.05)
   if(pitch==null)return false
+  if(precise){
+    const centre=pitch
+    for(let i=-9;i<=9;i++)test(centre+i*.005)
+  }
   a.yaw=yaw;a.pitch=pitch
   return true
 }

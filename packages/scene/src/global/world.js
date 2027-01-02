@@ -75,6 +75,9 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const vapor=airstream(T,scene,sea.tile)
   const sky=terrain.weather?.(T,scene,sun,ambient,sea.climate)
   const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:66,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,plume:100,sparks:100,ripple:64,sweep:16,...terrain.batches},true)
+  // Keep the same skeleton, sockets and pose for sub-pixel garment detail.
+  // Reuse the box and hull batches without creating extra draw calls.
+  const coarse={...parts,fabric:parts.box,oval:parts.hull}
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches,sea.tile)
@@ -183,11 +186,17 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
     geo.cull(camera,settings?.quality)
     parts.tankSurface=environment?.tankSurface
     parts.viewerTeam=m.team
+    coarse.viewerTeam=m.team
+    const pixels=terrain.infantryPixels?.[settings?.quality]??0
+    const distantRange=pixels?1.8*detailView.focal/pixels:Infinity
     geo.begin()
     if(preflight){
       // A map can reserve one tuft to warm the wind shader even if its
       // opening view cannot see the grass. The near plane clips the sample.
       parts.tuft?.(camera.position.x,-camera.position.z,camera.position.y,.001,.001,.001,0xffffff)
+      // Underground starts can see only distant silhouettes. Warm the
+      // near uniform too, before the first soldier enters the passage.
+      if(pixels)parts.fabric(camera.position.x,-camera.position.z,camera.position.y,.001,.001,.001,0xffffff)
       // Exercise the missile and flare batches in the discarded pass only.
       parts.flame(me.x,me.y+5,me.z-1,.2,.2,.2,{t,phase:0})
       for(const key of ['glow','streak','puff','ripple','shade'])parts[key](me.x,me.y+5,me.z-1,.2,.2,.2,0xffffff)
@@ -255,12 +264,13 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       if(a===me||a===observer?.subject||a.v)continue
       if(culling&&(!visible(a,2.5)||culling.hidden(a,altitude(a))))continue
       const body=!reduced?.matches&&m.fx?.bodies?.get(a)
-      if(body&&dist(a,me)<185){
-        ragdoll(parts,a,body,t,dist(a,me)<54,detailView.weaponLevel(body.nodes[15]))
+      const d=dist(a,me)
+      const far=d>distantRange
+      if(body&&d<185){
+        ragdoll(far?coarse:parts,a,body,t,!far&&d<54,detailView.weaponLevel(body.nodes[15]))
         continue
       }
       if(a.dead&&!fallen(a,t))continue
-      const d=dist(a,me)
       if(d>(terrain.actorRange??600)||!culling&&(!day||d>53)&&!visible(a,2.5))continue
       const foot=a.z?(m.field?.support?.(a.x,a.y,altitude(a))??floorBelow(a))+.04:groundAt(a)
       if(d<detail*1.6&&!a.swim){
@@ -268,7 +278,8 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
         parts.shade(a.x+(flat?0:.24),a.y+(flat?0:.13),foot,flat?1.31:.92,flat?2.66:1.65,1,0,yaw,
           groundPitch(a.x,a.y,yaw,2),groundPitch(a.x,a.y,yaw+Math.PI/2,1))
       }
-      drawInfantry(a,t,culling?detailView.detailed(a,foot):d<detail*.63,reduced?.matches,foot,detailView.weaponLevel(a,foot+1))
+      const level=detailView.weaponLevel(a,foot+1)
+      drawInfantry(a,t,!far&&(culling?detailView.detailed(a,foot):d<detail*.63),reduced?.matches,foot,level,far?coarse:parts)
     }
     for(const p of m.shots){
       const yaw=Math.atan2(p.vx,p.vy)
@@ -302,7 +313,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       if(m.fx&&p.kind==='flash')continue
       if(culling&&!culling.visible(p.x,p.y,p.z,p.kind==='smoke'?p.r*2:1.5))continue
       if(p.kind==='smoke'&&terrain.smokeScreen){
-        terrain.smokeScreen(parts,p,t,reduced?.matches)
+        terrain.smokeScreen(parts,p,t,reduced?.matches,detailView)
         continue
       }
       if(m.fx&&p.kind==='smoke'){

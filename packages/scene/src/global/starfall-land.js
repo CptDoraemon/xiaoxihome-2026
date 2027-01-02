@@ -2,7 +2,7 @@
 // ground ribbons share the fort's vertex colors and material.
 const wave=t=>Math.sin(t*.76)+.43*Math.sin(t*1.95+.81)
 const gutter=y=>25.9+wave(y*.47)*.69
-const fleet=[[-237,145,1.13,1],[-267,265,-1.06,.81]]
+export const fleet=[[-237,145,1.13,1],[-267,265,-1.06,.81]]
 const sails=[[-4,16,-1,0xd3be94],[2,22,1,0xf3deaf]]
 export function earthworks(tri,widthAt){
   // Stitch the leech of each sail to the mast with a curved linen panel.

@@ -33,6 +33,7 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
   const r=m.rush={index:0,time:seconds,until:intro,progress:0,secured:0,overtime:false}
   const tactics=rushTactics(m)
   field.rushStats=tactics.stats
+  if(options.squadRadio)field.squadRadio={issue:tactics.issue,smokeRange:tactics.smokeRange}
   const charges=demolition(m,options)
   field.rushTarget=charges.nearby
   if(field.terrain){
@@ -118,6 +119,7 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
     p.owner=0;p.bar=-1;p.securedAt=m.t;r.secured++
     if(!m.team&&inside(m.me,p)&&m.me.hp&&m.report)m.report.captures++
     field.captured?.(p)
+    if(m.command?.sector===p)m.command=null
     if(r.secured===m.flags.length){m.winner=0;return}
     // The next sector may have its own reserve. Only apply it after the capture.
     const next=m.flags[r.index+1]
@@ -127,6 +129,7 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
     // A sector change only advances orders and deployment choices. Keep the
     // live world, wounded soldiers, projectiles and in-progress actions intact.
     orders()
+    field.history?.log(p.name+' secured',p,'capture')
     for(const a of m.units)if(a.team&&a.dead){
       a.rushSite=group(a)
       Object.assign(a,position(a,a.rushSite),{z:0,vz:0})
@@ -140,6 +143,7 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
     n[0]=n[1]=0
     for(const a of m.units)if(a.hp&&inside(a,p))n[a.team]++
     const complete=charges.update(dt)
+    if(m.command?.q?.destroyed)m.command=null
     p.bar=1-2*r.progress
     r.time=Math.max(0,r.time-dt)
     if(complete)capture(p)
@@ -153,8 +157,8 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
     if(near&&tactics.operator(a,near)&&(!near.operator||near.operator===a))return {use:true,crouch:true}
     const lane=p.via?.length?(a.i+a.deaths)%p.via.length:0
     const via=field.approach?field.approach(a,p,lane):!a.team&&a.y<p.via?.[lane]?.y-1?p.via[lane]:null
-    const {goal,action}=order?{goal:order}:tactics.plan(a,p,via,input)
-    return action??supportAdvance(m,a,goal,order,input)
+    const {goal,action}=order&&!order.sector?{goal:order}:tactics.plan(a,p,via,input,order)
+    return action??(goal?supportAdvance(m,a,goal,order,input):undefined)
   }}
   // When landing positions have settled, plan the first orders over the
   // remaining countdown. No movement, weapon action or ticket time is advanced.
@@ -188,7 +192,11 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
     teamLabel:i=>i?'Defend':'Attack',reportStat:()=>['Sectors secured',r.secured+' / '+m.flags.length],
     advance(dt,input){
       if(m.winner!=null)return
-      if(!m.tickets[0]){m.winner=1;return}
+      if(!m.tickets[0]){
+        m.winner=1
+        field.history?.log('Attackers out of tickets',current(),'end')
+        return
+      }
       const staging=m.t+1e-7<r.until
       if(staging){
         m.t+=dt
@@ -197,6 +205,8 @@ export function rush({team=0,role=0,level=1,random,base},field,stages,options={}
         if(briefing&&m.t>=intro-briefing)brief()
       }else roundStep(m,dt,input,policy)
       field.afterStep?.(m,dt,staging,input)
+      if(m.winner!=null)field.history?.log(!m.winner?current().name+' secured':
+        m.tickets[0]?'Defenders held the line':'Attackers out of tickets',current(),'end')
     }})
   orders()
   if(briefing)m.attackers=0

@@ -89,7 +89,9 @@ export function openGame(api){
         <div id="mapTools"><button id="wider" aria-label="Zoom out">−</button><output id="scale"></output><button id="closer" aria-label="Zoom in">+</button><button id="center">Locate me</button></div>
       </div>
       <aside><small>SQUAD RADIO</small><strong id="coords"></strong><p>Click to place a pin. Drag to pan or scroll to zoom.</p>
-        <div id="orders"><button data-order="move">Move to pin</button><button data-order="hold">Defend pin</button><button data-order="danger">Enemy here</button><button data-order="rally">Regroup</button><button data-order="med">Request medic</button><button data-order="ammo">Request ammo</button><button data-order="clear">Clear orders</button></div>
+        <div id="orders"><button data-order="move">Move to pin</button><button data-order="hold">Defend pin</button>
+          <button data-order="screen" hidden>Smoke at pin</button><button data-order="assault" hidden>Assault target</button>
+          <button data-order="danger">Enemy here</button><button data-order="rally">Regroup</button><button data-order="med">Request medic</button><button data-order="ammo">Request ammo</button><button data-order="clear">Clear orders</button></div>
       </aside>
     </section>
     <section id="film" hidden><small>KILLCAM</small><strong></strong><progress max="1" aria-label="Replay progress"></progress><span></span><button id="stopFilm">Back to deploy</button></section>
@@ -100,7 +102,7 @@ export function openGame(api){
   $('main').style.setProperty('--friendly',friendly.hud)
   const prefs=preferences($,api.renderer,api.antialias,touch)
   let team=0,role=0,aa=false,level=1,base,mode='menu',previous,m,arena,elapsed=0,remaining,hits=[],acc=0
-  let choices,factionIndex
+  let choices,factionIndex,recap
   const playing=()=>mode==='play'||mode==='photo'
   const guard=playGuard(window,api.renderer.domElement.parentElement,$('#fullScreen'),life.signal,pause)
   function setMode(next){
@@ -169,7 +171,8 @@ export function openGame(api){
   }
   function maps(){
     setMode('maps');autoDeploy=false;clear()
-    history=null
+    history=recap=null
+    $('#report').replaceChildren()
     arena?.dispose();arena=null
     m=practiceMode=selection=selected=scenario=null
     $('#setup').replaceChildren()
@@ -371,6 +374,8 @@ export function openGame(api){
       (!base?'Choose a spawn point':wait?'Click to queue deployment':'Ready to deploy')
   }
   function reset(){
+    recap=null
+    $('#report').replaceChildren()
     clear();setMode('menu');autoDeploy=false;remaining=rules.deploy;acc=0
     arena?.dispose();arena=null
     if(!selected.vehicles||selected.antiAir===false)aa=false
@@ -538,7 +543,12 @@ export function openGame(api){
     $('#board h2').textContent=end?(m.winner===2?'Draw':m.winner===team?'Victory':'Defeat'):'Scoreboard'
     $('#board p').textContent='Score '+m.me.score+'　Kills '+m.me.kills+'　Deaths '+m.me.deaths
     $('#report').hidden=!end
-    if(end){$('#report').innerHTML=summary(m);$('#board').scrollTop=0}
+    if(end){
+      const report=$('#report')
+      report.innerHTML=summary(m)
+      recap=m.field?.history?.show(report,m,api.reduced?.matches,()=>{remaining=rules.result})
+      $('#board').scrollTop=0
+    }
     $('#lists').innerHTML=[team,1-team].map(t=>'<section><h3 style="color:'+teamColor(t,team)+'">'+factions[t]+'　Kills / Deaths　Score</h3>'+
       m.units.filter(b=>b.team===t).sort((a,b)=>b.score-a.score).map(b=>'<div><span>'+(b.human?'<b>You</b>':b.name)+'</span><span>'+b.kills+' / '+b.deaths+'</span><span>'+b.score+'</span></div>').join('')+'</section>').join('')
     $('#restart').hidden=$('#back').hidden=$('#endMaps').hidden=!end
@@ -721,6 +731,7 @@ export function openGame(api){
     }
     if(mode==='result'){
       remaining-=dt
+      recap?.(rules.result-remaining)
       if(remaining<=0)reset()
       return
     }

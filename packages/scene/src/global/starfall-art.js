@@ -12,6 +12,7 @@ import {banks,grove,standards} from './starfall-siege.js'
 import {gallery,breach} from './starfall-gallery.js'
 import {stores,ravelinFaces} from './starfall-approach.js'
 import {works,siegeView} from './starfall-works.js'
+import {poles,standard,signals,insignia} from './starfall-signals.js'
 import {planScale as scale,trace,inner,fascia,bastions,circuit,merlons,crest,outworks,ravelin,coast,widthAt,offset,fortMesh,crossings} from './starfall-fort.js'
 
 const stone=0xbcb6a5,cream=0xf5e7cd,grass=0x819552,wood=0x745036,dark=0x413733,iron=0x334543,
@@ -56,6 +57,7 @@ export function terrain(X,physical,floor){
     const g=drawing(parts,X)
     const box=(x,...args)=>g.box(X+x,...args),oval=(x,...args)=>g.oval(X+x,...args)
     works(g,X,boxes,floor)
+    poles(g,X)
     stores(g,X)
     ravelinFaces(g,X)
     courtyard(g,X,boxes)
@@ -136,16 +138,19 @@ export function terrain(X,physical,floor){
       box(cx,cy,crest-1.33,length+.12,1.54,.18,shadow,yaw)
       // Recessed cornice with paired brackets that meet the slab.
       const n=Math.ceil(length/3.8)
+      g.boxGroup=lo<200?3:5;g.detail=85
       for(let j=0;j<n;j++){
         const t=(j+.5)/n
         const px=x+t*(u-x),py=lo+t*(hi-lo)
         box(px,py,crest-1.6,1.38,1.24,.41,chips[j%4],yaw)
         box(px,py,crest-1.94,.92,1.02,.32,stone,yaw)
       }
+      g.boxGroup=0;g.detail=0
     }
     for(const [i,b] of bastions.entries()){
       const [x,y]=trace[b.i],a=Math.atan2(x,y-210)
       const [u,v]=b.gun
+      g.boxGroup=i===2?42:i<2?40:43
       g.tube(X+u,v,16.62,9,9,.6,shadow)
       g.tube(X+u,v,17.4,6,6,1.6,iron)
       const sin=Math.sin(a),cos=Math.cos(a)
@@ -172,22 +177,20 @@ export function terrain(X,physical,floor){
       local(0,-2.07,18.85,2.52,.26,.12,0xb29054)
       local(0,-2.07,19.21,2.52,.26,.12,0xb29054)
       // Distinct signal pennants and brass tie-downs identify the five tips.
-      const paint=[0xc35133,0x286e78,0xe4aa35,0x476094,0x983b45][i]
       const mastX=u-3.75*cos,mastY=v+3.75*sin
       g.tube(X+mastX,mastY,19.66,.13,.13,6.6,iron)
       oval(mastX,mastY,23.04,.31,.31,.31,amber)
       g.structure={id:standards[i],stage:0}
-      for(let j=0;j<7;j++){
-        const h=1.48-j*.12
-        box(mastX-.22-j*.42,mastY+.13*Math.sin(j),22.14,.46,.11,h,j===2?cream:paint,Math.cos(j)*.25)
-      }
+      const paint=standard(g,i,X+mastX,mastY)
       g.structure={id:standards[i],stage:1}
       for(let j=0;j<5;j++)box(mastX-.23-j*.39,mastY,21.51-j*.14,.42,.09,j%2?.45:1.12,paint,.07*j,0,.38)
       g.structure=null
+      g.detail=56;g.boxGroup='bolts'
       for(let j=0;j<16;j++){
         const theta=j*Math.PI/8
         box(u+3.85*Math.cos(theta),v+3.85*Math.sin(theta),16.978,.16,.16,.13,0xab8b56,-theta)
       }
+      g.detail=0;g.boxGroup=0
     }
     for(const b of bastions){
       const {origin:[x,y],axis:[dx,dy],base}=b
@@ -204,7 +207,7 @@ export function terrain(X,physical,floor){
       g.boxGroup=20+Math.floor(i/32)
       box(x,y,crest+.59,2.7,1.46,1.18,chips[i%4],yaw)
       box(x,y,crest+1.26,2.96,1.64,.24,cream,yaw)
-      g.detail=76
+      g.detail=62;g.boxGroup=y<190?'southLip':'northLip'
       box(x,y,crest+.52,2.72,1.49,.045,0x787469,yaw)
       box(x,y,crest+.13,2.82,1.56,.26,0x958976,yaw)
       g.shade(X+x+.4*Math.sin(yaw),y+.4*Math.cos(yaw),crest+.075,4.23,3.62,1,0,yaw)
@@ -385,6 +388,7 @@ export function terrain(X,physical,floor){
     if(last!==parts){last=parts;pen=drawing(parts,X)}
     const g=pen
     siegeView(g,X,m,visible,time)
+    signals(g,X,m,culling,time)
     ejecta(parts,m,camera?.position,visible,!time)
     // Only cameras close to the tunnel need its movable seal.
     if(!camera||Math.abs(camera.position.x-X-(plug.x-X)*scale)<15&&Math.abs(camera.position.z+plug.y*scale)<42)
@@ -432,7 +436,8 @@ export function terrain(X,physical,floor){
   }
   const blockers=new Set(['house','gate','pier','tower','rampart','vault','ravelin','arch'])
   const visibility=(T,scene)=>occlusion(T,scene,physical,b=>blockers.has(b.kind)?[b.z,b.top]:null)
-  return {setup,visibility,preflight:true,batches:{tuft:1},finish:{shadowRates:{Performance:15},shadowSizes:{Performance:896,Balanced:1280}},
+  return {setup,visibility,preflight:true,batches:{tuft:1},infantryPixels:{Performance:40,Balanced:26},
+    finish:{shadowRates:{Performance:15,Balanced:20},shadowSizes:{Performance:896,Balanced:1280}},
     grass:true,smokeScreen,customGround:true,customFlags:true,skyFragment:sunsetSea(285,9,{dusk:true}),sun:[-590,335,-145],build,draw}
 }
 const baseMap=cachedBackdrop(fortPlan,m=>{
@@ -442,6 +447,7 @@ const baseMap=cachedBackdrop(fortPlan,m=>{
 })
 export function backdrop(c,m,selected,route,w,h,view){
   baseMap(c,m,selected,route,w,h,view)
+  m.field.guide?.paint(c,view)
   const s=m.field.barrage.salvo
   if(!s)return
   c.save()
@@ -451,7 +457,7 @@ export function backdrop(c,m,selected,route,w,h,view){
   }
   c.restore()
 }
-function fortPlan(c,m,selected,route,w,h,{x,y,k,mini}){
+export function fortPlan(c,m,selected,route,w,h,{x,y,k,mini,recap}){
   const X=m.field.view.x
   c.fillStyle='#183d4a';c.fillRect(0,0,w,h)
   k*=scale
@@ -507,7 +513,7 @@ function fortPlan(c,m,selected,route,w,h,{x,y,k,mini}){
       c.save();c.translate((b.x-X)/scale,b.y/scale);c.rotate(.7854)
       c.fillRect(-6,-1,12,2);c.fillRect(-1,-6,2,12);c.restore()
     }else c.fillRect((b.l-X)/scale,b.s/scale,b.w/scale,b.d/scale)
-    if(open&&!mini){
+    if(open&&!mini&&!recap){
       c.save();c.translate((b.post.x-X)/scale,b.y/scale);c.scale(1/k,-1/k)
       c.fillStyle='#152c35';c.fillRect(-12,-8,24,16)
       c.font='bold 11px sans-serif';c.fillStyle='#ffe7b2';c.textAlign='center';c.fillText(b.id,0,4)
@@ -518,14 +524,16 @@ function fortPlan(c,m,selected,route,w,h,{x,y,k,mini}){
     c.fillStyle=b.kind==='house'?'#ad7053':b.h>3?'#d1b88f':'#35332d'
     c.fillRect((b.l-X)/scale,b.s/scale,b.w/scale,b.d/scale)
   }
-  for(const b of bastions){
+  for(const [i,b] of bastions.entries()){
     const [u,v]=b.origin,[dx,dy]=b.axis
     c.save();c.translate(u,v);c.rotate(Math.atan2(dy,dx))
     const active=b.stage===p.i
     for(let j=2;j<b.length;j+=4)polygon([[j,-3],[j+2,0],[j,3],[j-1,3],[j+1,0],[j-1,-3]],active?'#fff2ab':'#cfb682')
     c.restore()
-    if(p.i>=2&&!mini){
-      c.save();c.translate(...b.spawn);c.scale(1/k,-1/k)
+    if(!recap)insignia(c,i,k,mini)
+    if(p.i>=2&&!mini&&!recap&&k>=1.1){
+      c.save();c.translate(...b.gun);c.scale(1/k,-1/k)
+      c.translate(0,b.stage===2?-23:23)
       c.fillStyle='#142932e8';c.fillRect(-37,-10,74,18)
       c.fillStyle='#ffe6a3';c.textAlign='center';c.font='bold 10px sans-serif'
       c.fillText(b.name.toUpperCase(),0,3)
@@ -534,7 +542,7 @@ function fortPlan(c,m,selected,route,w,h,{x,y,k,mini}){
   }
   if(!mini){
     for(const q of m.flags)if(q!==p){
-      c.save();c.translate(0,q.y);c.scale(1/k,-1/k)
+      c.save();c.translate(0,q.y/scale);c.scale(1/k,-1/k)
       c.fillStyle='#172c32';c.fillRect(-9,-9,18,18)
       c.fillStyle=q.owner===0?'#90d6c9':'#e8d7b5'
       c.textAlign='center';c.font='bold 11px sans-serif';c.fillText(q.id,0,4)

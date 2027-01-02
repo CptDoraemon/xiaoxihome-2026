@@ -211,9 +211,9 @@ function carry(p,a,q,t,near,sy,sz,flat,fall,hit,level){
 
 // Visual state belongs to a map. Never write render interpolation back to
 // the simulation. A distant actor returning to view starts in its new stance.
-export function infantry(parts){
+export function infantry(model){
   const poses=new WeakMap()
-  return (a,t,near,reduced,foot,level=near?1:0)=>{
+  return (a,t,near,reduced,foot,level=near?1:0,parts=model)=>{
     let q=poses.get(a)
     const down=!!(a.down||a.dead),still=down||reduced
     const input=a.input||{},f=still?0:a.rollout||input.f||0,r=still?0:input.r||0

@@ -9,7 +9,8 @@ import {barrage} from './barrage.js'
 import {destruction} from './destruction.js'
 import {siegeDamage,siegeAcoustics} from './starfall-siege.js'
 import {passage} from './passage.js'
-import {terrain,backdrop} from './starfall-art.js'
+import {terrain,backdrop,fortPlan} from './starfall-art.js'
+import {siegeHistory,bridgeGuide} from './starfall-chart.js'
 import {terraces} from './terraces.js'
 import {wallWalk,patrolLoop} from './wall-walk.js'
 import {planScale as k,onPlan,widthAt,bastions,circuit,crest,strips,roofs,merlons,crossings} from './starfall-fort.js'
@@ -259,7 +260,7 @@ export function create(options={}){
   const {field,stages,plug}=layout()
   const {ring:wall,spans}=field
   siegeAcoustics(field)
-  const m=rush(options,field,stages,{tickets:245,bonus:84,cap:158,waves:[6,18],attackClearance:12})
+  const m=rush(options,field,stages,{tickets:245,bonus:84,cap:158,waves:[6,18],attackClearance:12,squadRadio:true})
   siegeDamage(m)
   const tunnel=field.passage=passage(m,plug,{stage:2,handles:[point(25,125.5),point(25,128.5)]})
   field.aimBattery=trajectory
@@ -273,6 +274,8 @@ export function create(options={}){
   const bridge=panel('drawbridge'),west=panel('breastwork'),roof=panel('barracksRoof')
   const repairTime=25
   const outside=(a,b)=>!!islands.find(a.x-X,a.y,b.index)&&wall.contains(a)
+  field.history=siegeHistory(m,fortPlan)
+  field.guide=bridgeGuide(m,bridge,outside)
   const siege={hits:1,blastHits:{siege:1,default:0},volume:true,material:'stone',blocks:false}
   const damage=destruction(m,field,{targets:field.panels,
     types:{portcullis:{...siege,hits:2,material:'wood'},breastwork:siege,barracksRoof:siege,
@@ -280,6 +283,7 @@ export function create(options={}){
       timberSpan:{...siege,material:'wood',hits:2,blastRadius:4,blastHits:{siege:2,C4:2,at:2,default:1}}},
     onBreak(o,explosion,source){
       if(o.kind==='timberSpan'){
+        field.history.log(o.id+' bridge collapsed',o,'bridge')
         field.wallNav.refreshBox(o)
         for(const a of m.units)if((a.hp||a.down)&&a.x>o.l&&a.x<o.r&&a.y>=o.s&&a.y<=o.n&&altitude(a)>=crest-.33)
           kill(m,a,source,'Bridge collapse')
@@ -293,6 +297,7 @@ export function create(options={}){
       else if(!o.raised)field.nav.openBox(o)
       const text={portcullis:'Gate breached · centre open',breastwork:'West breach open',drawbridge:'Bridge down · use flanks',
         battlement:'Parapet hit',barracksRoof:'East barracks exposed'}[o.kind]
+      if(o.kind!=='battlement')field.history.log(text,o,'breach')
       field.notice={source:'RUSH',text,until:m.t+5}
     }})
   field.supportTarget=(p,team)=>{
@@ -384,6 +389,7 @@ export function create(options={}){
     for(const b of spans)if(b.gone&&m.t>=b.brokenAt+repairTime){
       Object.assign(b,{gone:false,hits:0,brokenAt:null,repairedAt:m.t})
       field.wallNav.refreshBox(b)
+      field.history.log(b.id+' bridge restored',b,'repair')
       field.notice={source:'RUSH',text:b.id+' bridge restored',until:m.t+4}
     }
     if(m.winner!=null)for(const delay of [0,1.32,2.64])
@@ -399,17 +405,21 @@ export function create(options={}){
       q.whistled=true
       m.fx?.tool?.({...q,z:q.z+4},m.t,'shellFall',false)
     }
+    const open=!!plug.gone
     tunnel.update(dt)
+    if(!!plug.gone!==open)field.history.log(open?'East tunnel sealed':'East tunnel opened',plug,open?'counter':'breach')
   }
   field.status=(c,m,w,h)=>{
     rushStatus(c,m,w,h)
     guns.status(c,w,h)
     tunnel.status(c,w,h)
-    const b=spans.find(b=>b.gone&&Math.hypot(m.me.x-b.x,m.me.y-b.y)<38)
+    const b=spans.find(b=>b.gone&&outside(m.me,b))??
+      spans.find(b=>b.gone&&Math.hypot(m.me.x-b.x,m.me.y-b.y)<38)
     if(b){
-      c.save();c.fillStyle='#142532e8';c.fillRect(w/2-103,130,206,23)
+      c.save();c.fillStyle='#142532e8';c.fillRect(w/2-135,130,270,23)
       c.fillStyle='#ffda82';c.font='bold 12px sans-serif';c.textAlign='center'
-      c.fillText(b.id+' BRIDGE  /  REPAIR '+Math.ceil(b.brokenAt+repairTime-m.t)+' s',w/2,146)
+      const tip=field.guide.tip(b)
+      c.fillText(b.id+' BRIDGE  /  REPAIR '+Math.ceil(b.brokenAt+repairTime-m.t)+' s'+(tip?'  ·  '+tip:''),w/2,146,260)
       c.restore()
     }
   }

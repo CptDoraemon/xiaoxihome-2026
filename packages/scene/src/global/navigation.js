@@ -200,6 +200,35 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
     }
     return location(i)
   }
+  // Tactical overlays can reuse one wavefront to find the nearest reachable
+  // exit. Keep every turn so the line cannot take a shortcut across a gap.
+  function closestRoute(origin,goals){
+    if(!goals.length)return
+    const hops=route(origin)
+    if(!hops)return
+    let best=Infinity,i,goal
+    for(const p of goals){
+      const id=snap(p)
+      if(hops[id]&&hops[id]<best){best=hops[id];i=id;goal=p}
+    }
+    if(!goal)return
+    const points=[location(i)]
+    let last
+    while(hops[i]>1){
+      let step,score=Infinity
+      for(let k=0;k<8;k++)if(links[i]&1<<k){
+        const j=i+dirs[k]
+        if(hops[j]!==hops[i]-1)continue
+        const d=(east(j)-origin.x)**2+(north(j)-origin.y)**2
+        if(d<score){score=d;step=dirs[k]}
+      }
+      if(!step)return
+      if(last&&last!==step)points.push(location(i))
+      i+=step;last=step
+    }
+    points.push(location(i))
+    return {goal,points:points.reverse()}
+  }
   // Closures can split a connected component. Discard distances but only
   // resample the changed rectangle and reconnect its one-cell border.
   function refreshBox(o){
@@ -220,5 +249,5 @@ export function gridNavigation({x,y,halfWidth,halfLength,clear,floor,
       if(cells[i])connect(i)
     }
   }
-  return {next,reachable:(a,b)=>!!route(b)?.[snap(a)],openBox,refreshBox,invalidate(){dirty=true;opened.clear()}}
+  return {next,closestRoute,reachable:(a,b)=>!!route(b)?.[snap(a)],openBox,refreshBox,invalidate(){dirty=true;opened.clear()}}
 }

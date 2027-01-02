@@ -192,7 +192,9 @@ function simulate(m,tick){
         m.fx.blast(q,4,m.t)
         m.crossings[1]=b.gone
       }
-      step(m,dt,{f:tick<315?1:0,run:true})
+      // Stop at the authored landing. The smaller fort puts the post
+      // 34.56 m away, so a fixed 315-tick sprint overshoots by 7.44 m.
+      step(m,dt,{f:tick<330&&m.me.x<b.post.x-.1?1:0,run:true})
       if(tick>330&&!b.gone)m.crossings[2]=true
     }else step(m,dt,{f:bastions?0:1,fire:true})
     m.fx.sounds.length=0

@@ -14,7 +14,7 @@ export function roundStep(m,dt,input,policy){
   const order=m.command
   if(order){
     if(order.until<=m.t||order.helper&&(!order.helper.hp||m.me.dead))m.command=null
-    else if(order.helper||order.code==='rally'){order.x=m.me.x;order.y=m.me.y}
+    else if(order.helper&&!order.fixed||order.code==='rally'){order.x=m.me.x;order.y=m.me.y}
   }
   policy.prepare(m)
   m.attackers=0
