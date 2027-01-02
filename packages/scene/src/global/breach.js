@@ -1,5 +1,5 @@
 import {boxField} from './box-field.js'
-import {clamp} from './config.js'
+import {clamp,dist} from './config.js'
 
 // Replace just the ray volume of a damaged structure. Navigation, walking
 // and vehicle contacts still use the outer footprint until collapse.
@@ -73,4 +73,44 @@ export function breach(o,point,origin,time,{roof,thickness,minHits}){
   boxes.push({x:o.x,y:o.y,w:o.w,d:o.d,z:top,h:roof,kind:'roof'})
   const {clip}=boxField({x:o.x,boxes,levels:true,halfWidth:170,halfLength:200})
   o.skin={cuts,boxes,edges,clip}
+}
+
+// A vehicle prop has one damage record even when represented by several
+// collision boxes. A blast can hit it once, and never through another wall.
+export function stagedCover(m,settings){
+  const f=m.field
+  const groups=[]
+  for(const b of f.boxes)if(b.propId!=null)(groups[b.propId]??=[]).push(b)
+  f.props=groups.map(()=>({stage:0,hits:0}))
+  function hit(id,amount,point){
+    const prop=f.props[id]
+    if(prop.stage===2)return
+    prop.hits+=amount
+    const stage=prop.hits>=settings.burnAt?2:prop.hits>=settings.crackAt?1:0
+    if(stage===prop.stage)return
+    prop.stage=stage;prop.changed=m.t
+    prop.point={x:point.x,y:point.y,z:point.z}
+    for(const b of groups[id]){
+      b.h=Math.min(b.h,settings.heights[stage])
+      b.top=b.z+b.h
+    }
+    m.fx?.tool?.(prop.point,m.t,'snap',false)
+  }
+  f.strikeProp=(b,heavy,point)=>hit(b.propId,heavy?settings.heavy:1,point)
+  f.blastProps=(p,r)=>{
+    const radius=Math.min(r,settings.radius)
+    for(let i=0;i<groups.length;i++){
+      if(f.props[i].stage===2)continue
+      const parts=groups[i]
+      if(dist(p,parts[Math.floor(parts.length/2)])>radius+3)continue
+      for(const b of parts){
+        const target={x:clamp(p.x,b.l,b.r),y:clamp(p.y,b.s,b.n),z:clamp(p.z,b.z,b.top)}
+        if(Math.hypot(target.x-p.x,target.y-p.y,target.z-p.z)>radius)continue
+        const face={}
+        if(f.clip(p,target,p.z+.035,target.z,0,face)<1&&face.o?.propId!==i)continue
+        hit(i,settings.blast[p.kind]??settings.heavy,target)
+        break
+      }
+    }
+  }
 }

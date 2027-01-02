@@ -30,6 +30,11 @@ function copy(out,m,ids){
         Object.assign(out.field.structures[i],{gone,hits,crackedAt,brokenAt,skin})
       }
     }
+    if(m.field.props){
+      out.field.props??=m.field.props.map(()=>({}))
+      for(const [i,{stage,hits,point,changed}] of m.field.props.entries())
+        Object.assign(out.field.props[i],{stage,hits,point,changed})
+    }
     for(let i=0;i<panels.length;i++){
       const {open,gone,hits,top,h,material,openedAt,brokenAt}=panels[i]
       Object.assign(out.field.panels[i],{open,gone,hits,top,h,material,openedAt,brokenAt})
@@ -51,6 +56,7 @@ function copy(out,m,ids){
     const v=m.vehicles[i],b=out.vehicles[i]
     position(b,v)
     b.roll=v.roll;b.speed=v.speed;b.strafe=v.strafe;b.travel=v.travel
+    if(v.armorScars)b.armorScars=v.armorScars
     b.model=v.model;b.throttle=v.throttle;b.climb=v.climb;b.chaseRoll=v.chaseRoll
     b.vent=v.vent;b.ciwsHeat=v.ciwsHeat
     b.decoy=v.decoy?{...v.decoy}:null

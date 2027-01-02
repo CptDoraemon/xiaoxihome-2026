@@ -14,9 +14,31 @@ function mount(p,v,i,pitch,roll,draw){
   })
 }
 
-function turret(p,v,paint,trim,stripe,near,t,reduced){
+// An initial rearward stroke followed by the longer recuperator return.
+// Travel is measured from the barrel's rest position in metres.
+export function barrelTravel(age){
+  if(!(age>=0&&age<.178))return 0
+  if(age<.026)return .232*Math.sin(half*age/.026)
+  const k=(age-.026)/.152
+  return .232*(1-k)**2*(1+2*k)
+}
+function pressure(p,age,recoil){
+  if(!(age>=0&&age<.219))return
+  const k=age/.219,r=.089+1.086*Math.sqrt(k),fade=(1-k)**2
+  for(let i=0;i<9;i++){
+    const a=i*Math.PI*2/9
+    const w=.237+.547*k
+    p.puff(r*Math.sin(a),3.36+.952*k-recoil,r*Math.cos(a),w,.782*fade,w,0xe2d5bb)
+  }
+  for(const s of sides){
+    const w=.18+.61*k
+    p.puff(s*(.214+.712*k),3.157-recoil+.4*k,.17*k,w,.49*fade,w*.91,0xc7b69f)
+  }
+}
+function turret(p,v,paint,trim,stripe,near,t,reduced,pitch,roll){
   const {box,tube,hull}=p,driver=v.seats[0],age=t-driver?.fired
-  const recoil=!reduced&&age>=0&&age<.18?.16*(1-age/.18)**2:0
+  const fired=driver?.firedWeapon==='Autocannon'
+  const recoil=reduced?0:v.armorScars?(fired?barrelTravel(age):0):age>=0&&age<.18?.16*(1-age/.18)**2:0
   tube(0,0,-.422,1.93,1.89,.134,black)
   tube(0,0,-.333,1.83,1.83,.138,trim)
   hull(0,-.14,.012,1.91,2.01,.639,paint)
@@ -47,7 +69,15 @@ function turret(p,v,paint,trim,stripe,near,t,reduced){
     for(let i=0;i<5;i++)box(-.6+i*.3,-1.185,-.098,.049,.018,.049,edge)
     for(const s of sides)box(.43+s*.132,.305,.348,.047,.025,.037,edge)
   }
-  p.joint(0,.29,0,0,driver?.pitch??0,0,()=>{
+  // Limit the external model against the actual deck slope. Aiming and
+  // shot simulation still use the driver's unmodified sight direction.
+  let elevation=driver?.pitch??0
+  if(v.armorScars&&driver){
+    const a=driver.yaw-v.yaw,s=Math.sin(a),c=Math.cos(a)
+    const deck=pitch*c-roll*s
+    elevation=Math.max(elevation,deck-.108-.111*s*s)
+  }
+  p.joint(0,.29,0,0,elevation,0,()=>{
     tube(0,.411,0,.569,.569,.6,black,0,0,half)
     box(0,.675,0,.488,.699,.423,steel)
     tube(0,1.976-recoil,0,.142,.142,2.413,steel,0,half)
@@ -59,7 +89,16 @@ function turret(p,v,paint,trim,stripe,near,t,reduced){
       tube(0,3.298-recoil,0,.134,.134,.01,0x07090b,0,half)
       box(.312,.97,.08,.115,.67,.118,black)
     }
-    if(driver?.firedWeapon==='Autocannon')flash(p,0,3.3-recoil,0,reduced?.57:1.45,age,driver)
+    if(near&&v.armorScars){
+      for(const s of sides){
+        tube(s*.167,1.264,0,.081,.081,.795,black,0,half)
+        tube(s*.167,1.773-recoil,0,.046,.046,.578,edge,0,half)
+      }
+      tube(0,2.022-recoil,0,.168,.168,.142,black,0,half)
+      box(0,2.022-recoil,0,.394,.083,.07,steel)
+      if(fired&&!reduced)pressure(p,age,recoil)
+    }
+    if(fired)flash(p,0,3.3-recoil,0,reduced?.57:1.45,age,driver)
   })
 }
 
@@ -113,6 +152,34 @@ function deck(p,v,paint,trim,stripe){
   for(let i=-1;i<=1;i++)box(i*.335,-3.362,.784,.212,.063,.098,trim)
 }
 
+// Project the incoming direction onto the first armour face. Restrict
+// marks to solid plates, clear of the firing ports and turret traverse.
+function scarring(p,v){
+  for(const hit of v.armorScars){
+    const {time,blast,heavy}=hit
+    const u=Math.sin(hit.angle),f=Math.cos(hit.angle)
+    const radius=blast?.382:heavy?.144:.074
+    const noise=Math.sin(time*281.77),offset=Math.cos(time*167.56)
+    const scale=radius*(1+.113*noise)
+    function gouge(x,y,z,yaw){
+      const dx=Math.sin(yaw),dy=Math.cos(yaw)
+      p.tube(x,y,z,scale,scale*.86,.021,heavy?0x51382a:0x887764,yaw,half)
+      p.tube(x+.015*dx,y+.015*dy,z,scale*.66,scale*.6,.016,0x1b1617,yaw,half)
+      if(heavy)for(let j=-1;j<=1;j++){
+        const a=noise+j*2.094
+        p.box(x+.022*dx+dy*.54*scale*Math.cos(a),y+.022*dy-dx*.54*scale*Math.cos(a),
+          z+.54*scale*Math.sin(a),scale*.403,.021,scale*.1,j?0x46362b:edge,yaw,0,a)
+      }
+    }
+    if(Math.abs(u)*3.25>Math.abs(f)*1.615){
+      const panel=Math.max(-2,Math.min(2,Math.round(1.83*f/Math.abs(u))))
+      const broken=v.hp<40&&panel===(u>0?-1:1)
+      gouge(Math.sign(u)*(broken?1.638:1.681),panel*.88+noise*.121,1.131+offset*.063,Math.sign(u)*half)
+    }else if(f>0)gouge(u*1.8+noise*.154,3.539,1.312,0)
+    else gouge(Math.sign(u||1)*.518+noise*.264,-3.303,1.111+.156*offset,Math.PI)
+  }
+}
+
 // Shared running gear, separate sprung upper hull and stabilised mounts.
 export function carrierModel(p,v,paint,stripe,near,pitch,roll,ride,t,reduced){
   const {box,hull,tube}=p,trim=v.model?0x364f50:0x887152
@@ -137,7 +204,14 @@ export function carrierModel(p,v,paint,stripe,near,pitch,roll,ride,t,reduced){
       if(!near)continue
       for(let i=-3;i<=3;i++){
         const y=i*.88,damaged=v.hp<40&&i===(s>0?-1:1)
-        if(damaged)continue
+        if(damaged){
+          if(v.armorScars){
+            box(s*1.639,y,1.17,.042,.779,.258,black)
+            box(s*1.706,y+.046,.942,.098,.691,.319,0x55493c,0,.254,s*.369)
+            for(const j of sides)tube(s*1.665,y+j*.289,1.233,.068,.068,.146,edge,0,0,half)
+          }
+          continue
+        }
         box(s*1.612,y,1.129,.125,.816,.471,i%3?paint:trim,0,i===3?-.14:0)
         for(const d of sides)box(s*1.682,y+.275*d,1.29,.031,.068,.064,steel)
       }
@@ -149,7 +223,8 @@ export function carrierModel(p,v,paint,stripe,near,pitch,roll,ride,t,reduced){
       box(s*.927,3.495,.949,.175,.131,.063,black)
     }
     if(near)deck(p,v,paint,trim,stripe)
+    if(near&&v.armorScars)scarring(p,v)
   })
-  mount(p,v,0,pitch,roll,()=>turret(p,v,paint,trim,stripe,near,t,reduced))
+  mount(p,v,0,pitch,roll,()=>turret(p,v,paint,trim,stripe,near,t,reduced,pitch,roll))
   for(const i of [1,2])mount(p,v,i,pitch,roll,()=>port(p,v,i,t,reduced))
 }

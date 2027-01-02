@@ -3,21 +3,20 @@ import {roadside} from './roadside.js'
 
 const width=2.52,sides=[-1,1],white=0xe4edf1,navy=0x104693,boot=0x283344
 
-// A continuous house frontage can replace a barrier. Never rely on a
-// demolishable house, since both ends of the new route must stay open.
+// Sparse, mirrored checkpoints. The survey supplies the position on the
+// bend, not a continuous fence. Leave the deployment aprons, turnouts and
+// collapsed chapel house open for vehicles to manoeuvre.
 export function checkpoints(parcels,floor){
-  const walls=parcels.filter(b=>b.kind==='house'&&!b.interior&&b.structure==null)
   const barriers=[],boxes=[],cars=[]
-  // Paired checkpoints, then abandoned vehicles on the open approaches.
-  // Mirrored about the market. Leave drop points and shortcuts clear.
-  const fleet=[[-109,-1,1],[-73,1,0],[-56,-1,0],[-21,-1,1],[5,1,0],
-    [34,1,1],[61,-1,0],[78,1,0],[99,-1,0],[114,-1,1]]
+  const fleet=[[-109,-1,1],[-73,1,0],[-56,-1,0],[34,1,1],[78,1,0],[99,-1,0]]
+  // HQ signs, market stair approach and the east junction on the inside.
+  // Only the two approaches to the upper terrace on the outside.
+  const inner=[-118,-7,-2,89,94,118],outer=[-49,-44,29,39]
   for(const road of roads)roadside(road,4.35,5.02,(x,y,angle,side,end)=>{
-    const dir=Math.sign(y)
-    // Centre a pedestrian opening on the breakable chapel house.
-    if(y>38&&y<39&&x>X-6&&x<=X+.01){x-=1.49;y-=.36}
+    if(end)return
+    const dir=Math.sign(y),along=(x-X)*dir
     const c=Math.cos(angle),s=Math.sin(angle)
-    const car=fleet.find(([u,t])=>t===side*dir&&Math.abs((x-X)*dir-u)<1.95)
+    const car=fleet.find(([u,t])=>t===side*dir&&Math.abs(along-u)<1.95)
     if(car){
       const yaw=angle+.105*side,u=x-.823*s*side,v=y+.823*c*side
       const cs=Math.cos(yaw),sn=Math.sin(yaw),z=floor(u,v)
@@ -28,24 +27,18 @@ export function checkpoints(parcels,floor){
         const upper=Math.abs(j)<2
         const h=upper?(car[2]?1.48:1.29):.881,r=upper?.794:.862
         const a=j*.836,k=z+slope*a
-        boxes.push({kind:'roadblock',material:'metal',x:u+a*cs,y:v+a*sn,z:k-.14,
+        boxes.push({kind:'roadblock',material:'metal',propId:cars.length-1,x:u+a*cs,y:v+a*sn,z:k-.14,
           w:Math.abs(cs)*.84+Math.abs(sn)*r*2,d:Math.abs(sn)*.84+Math.abs(cs)*r*2,h:h+.14,top:k+h})
       }
       return
     }
-    const close=(b,t)=>Math.hypot(Math.max(0,Math.abs(x+c*t-b.x)-b.w/2),
-      Math.max(0,Math.abs(y+s*t-b.y)-b.d/2))
-    if(!end){
-      const left=walls.filter(b=>close(b,-3.76)<2.93)
-      if(left.length&&walls.some(b=>close(b,3.76)<2.93&&left.some(l=>
-        Math.hypot(Math.max(0,Math.abs(b.x-l.x)-(b.w+l.w)/2),
-          Math.max(0,Math.abs(b.y-l.y)-(b.d+l.d)/2))<2.93)))return
-    }
+    if(!(side*dir<0?inner:outer).some(u=>Math.abs(along-u)<1.65))return
+    if(parcels.some(b=>b.kind==='house'&&Math.abs(x-b.x)<b.w/2+1.59&&Math.abs(y-b.y)<b.d/2+1.59))return
     const at=k=>floor(x+c*k,y+s*k)
     const slope=(at(width/2)-at(-width/2))/width
     const z=(at(width/2)+at(-width/2))*.5
-    const plain=!end&&Math.abs(Math.round((x-X)*dir/5))%3!==0
-    barriers.push({x,y,z,angle,slope,side,end,plain})
+    const plain=Math.abs(Math.round(along/5))%3!==0
+    barriers.push({x,y,z,angle,slope,side,plain})
     // Split oblique runs into short pieces so the same blocks can be
     // queried by infantry, projectiles and the IFV hull solver.
     const count=Math.abs(s*c)<.02?1:4
@@ -65,15 +58,70 @@ function bodyPoint({x,y,z,angle:a,slope:k,bank},u,v,h){
   return [x+u*c-q*s,y+u*s+q*c,z+h*cos+v*sin+u*k]
 }
 
-function roadCar(p,car){
+function roadCar(p,car,stage){
   const {angle:a,slope:k,bank,police,side}=car,grade=Math.atan(k)
-  const paint=police?0xe9edec:side<0?0x774637:0x68625c
+  const ash=stage===2
+  const paint=ash?0x443731:police?0xe9edec:side<0?0x774637:0x68625c
   const glass=police?0x1c394e:0x2a2120,metal=police?0xaeb9c2:0x493633
   const plate=(u,v,h,w,d,b,color,turn=0)=>p.box(...bodyPoint(car,u,v,h),w,d,b,color,-a,bank,grade+turn)
   const tire=(u,v,h,r,d,color)=>p.tube(...bodyPoint(car,u,v,h),r,r,d,color,-a,bank+Math.PI/2)
   // Short wheelbase hatchback with a separate sill, glasshouse and bonnet.
   plate(0,0,.457,4.093,1.67,.404,paint)
   plate(-.594,0,.736,2.927,1.681,.264,paint)
+  if(stage){
+    // Open cabin after glass failure. A crushed sill and the bare hubs
+    // remain on the same footprint even when the roof has caved in.
+    plate(1.47,0,.698,1.27,1.62,.153,boot)
+    plate(1.454,0,.844,.742,1.04,.206,0x3a342e)
+    plate(-.243,0,.864,1.85,1.36,.069,boot)
+    plate(-.36,0,ash?1.036:1.331,1.659,1.429,.098,ash?0x463c38:paint,ash?-.147:.072)
+    for(const t of sides){
+      plate(2.028*t,.031,.374,.151,1.693,.188,boot,.083*t)
+      plate(1.657,t*.366,1.039,.921,.699,.066,ash?0x29272a:paint,.43+t*.193)
+      plate(.832,t*.763,.857,.311,.137,.116,metal)
+      // Split door skins and a buckled sill survive the engine fire.
+      plate(-.104,t*.842,.338,2.049,.047,.121,ash?0x231e22:0x625756,.027)
+      for(const e of sides){
+        const u=e*.481-.135
+        plate(u,t*.846,.521,.918,.033,.312,ash?(e>0?0x674537:0x533d35):paint,e*.054)
+        plate(u-.282,t*.885,.61,.167,.043,.041,ash?0x272123:boot)
+        if(ash){
+          plate(u,t*.847,.769,.894,.061,.178,0x282121,-e*.031)
+          plate(u-.413,t*.749,.989,.072,.083,.357,0x362926,e*.703)
+          plate(u,t*.884,.486,.416,.022,.067,0x402d26,e*.261)
+        }
+      }
+      plate(-1.789,t*.85,.67,.498,.046,.16,ash?0x281e1c:0x683731,.048)
+      if(!ash){
+        plate(-1.242,.716*t,1.071,.537,.091,.174,paint,1.005)
+        plate(.73,.718*t,1.102,.752,.068,.069,paint,-.643)
+        plate(-.242,.71*t,1.088,.084,.07,.454,boot)
+        plate(-.143,t*.353,.973,.186,.478,.381,0x38302b,.122)
+        plate(-.163,t*.353,1.173,.136,.291,.158,boot)
+        if(police)plate(0,.847*t,.683,4.04,.045,.246,navy)
+        for(let j=0;j<5;j++)plate(-.978+j*.327,t*.735,1.243,.092,.033,
+          .066+.086*Math.abs(Math.sin(j*2.82)),j%2?0x466573:0x9ababc,j*.83)
+      }
+      for(let j=0;j<6;j++){
+        const u=.854+.186*j
+        plate(u,t*.851,.727+.058*Math.sin(j),.188,.035,.143,j%2?0x3f302b:0x524037,.13*Math.sin(j))
+        plate(u,t*.427,.876,.084,.235,.104,metal,-.46)
+      }
+      for(const e of sides){
+        const u=e*1.336,flat=ash||e>0,h=flat?.196:.28
+        if(!ash)tire(u,t*.778,h,flat?.417:.559,.303,0x20222a)
+        if(flat)p.oval(...bodyPoint(car,u,t*.787,.074),.65,.376,.148,0x231f23,-a,bank,grade)
+        tire(u,t*.899,h,.381,.123,ash?0x584333:metal)
+        tire(u,t*.965,h,.253,.055,boot)
+        tire(u,t*.997,h,.112,.024,ash?0x966248:metal)
+      }
+    }
+    if(police&&!ash){
+      plate(-.23,0,1.419,.262,1.146,.062,boot,.064)
+      plate(-.23,.384,1.477,.231,.355,.077,0x1c428f,.064)
+    }
+    return
+  }
   plate(1.47,0,.748,1.27,1.64,.216,police?paint:0x2f2523)
   plate(-.196,0,1.029,2.279,1.461,.386,glass)
   plate(-.238,0,police?1.424:1.291,1.618,1.511,.103,police?paint:0x39312d,police?0:.079)
@@ -131,9 +179,13 @@ function roadCar(p,car){
 }
 
 export function barricades(p,{barriers,cars}){
-  for(const car of cars){
+  for(const [id,car] of cars.entries()){
     p.boxGroup=1+Math.floor((car.x-X+165)/42)+9*Math.floor((car.y+100)/50)
-    roadCar(p,car)
+    for(let stage=0;stage<3;stage++){
+      p.structure={id,stage}
+      roadCar(p,car,stage)
+    }
+    p.structure=null
   }
   for(const {x,y,z,angle:a,slope:k,side,plain} of barriers){
     const c=Math.cos(a),s=Math.sin(a),pitch=Math.atan(k),length=width*Math.hypot(1,k)
@@ -220,5 +272,21 @@ export function policeSigns(T,group,{barriers,cars},{day,sea}){
   if(day)mat.onBeforeCompile=shader=>day.receive(shader,sea)
   const mesh=new T.Mesh(g,mat)
   mesh.position.x=X;group.add(mesh)
-  return ()=>{g.dispose();mat.dispose();map.dispose()}
+  const labels=cars.map((car,i)=>car.police?i:-1).filter(i=>i>=0)
+  const position=g.attributes.position
+  const height=Float32Array.from({length:12*labels.length},(_,i)=>position.getY(i))
+  const burnt=labels.map(()=>false)
+  return {
+    update(m){
+      if(!m?.field.props)return
+      for(let j=0;j<labels.length;j++){
+        const hide=m.field.props[labels[j]].stage===2
+        if(burnt[j]===hide)continue
+        for(let i=j*12;i<j*12+12;i++)position.setY(i,hide?-200:height[i])
+        position.needsUpdate=true
+        burnt[j]=hide
+      }
+    },
+    dispose(){g.dispose();mat.dispose();map.dispose()}
+  }
 }

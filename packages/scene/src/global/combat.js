@@ -29,6 +29,12 @@ function armor(m,v,a,w,distance=0){
   else if(v.type==='ifv'&&w==='at')hits=facing<-.65?1:2
   else if(w==='at'||w==='Cannon')hits=tank?(facing>.65?4:facing<-.65?2:3):w==='at'&&v.type==='lift'?2:1
   else if(['C4','mine','TOW','Rockets','Bomb'].includes(w))hits=tank&&w!=='Bomb'?(w==='Rockets'?6:2):1
+  // Store strikes in hull space. Copy on write so a subsequent shot
+  // cannot add a scar to an earlier replay sample.
+  if(v.armorScars){
+    const strike={angle:angle(bearing(v,a)-v.yaw),time:m.t,heavy:!!hits,blast:hits>0&&hits<=4}
+    v.armorScars=[...v.armorScars.slice(-9),strike]
+  }
   if(!hits)return
   v.hp-=m.field?.damageFor?.(v,w,distance)??100/hits
   m.field?.damaged?.(v,a,w);a.confirm=m.t+.16
@@ -273,7 +279,8 @@ export function act(m,a,input,dt){
   if(!line)return
   traceShot(m,a,line)
   if(station?.splash)burst(m,a,line,station.splash)
-  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!station?.splash)
+  if(line.contact.o?.breakable)m.field?.hit?.(line.contact.o,!!station?.splash,line.point,line.start)
+  else if(line.contact.o?.propId!=null)m.field?.strikeProp?.(line.contact.o,!!station?.splash,line.point)
   const hit=line.hit
   if(!hit)return
   const {b,d,z:h}=hit

@@ -60,7 +60,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
   const marks=terrain.residue?.(T,scene,sea.tile)
   const vapor=airstream(T,scene,sea.tile)
   const sky=terrain.weather?.(T,scene,sun,ambient,sea.climate)
-  const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16},true)
+  const parts=geo.batch(scene,{box:9344,tube:2048,oval:1500,hull:640,fabric:768,armour:26,cabin:18,glazing:16,cone:110,wing:6,glow:600,streak:760,flame:72,shade:256,puff:580,ripple:64,sweep:16,...terrain.batches},true)
   const drawInfantry=infantry(parts)
   const {box,tube,oval}=parts
   const weapon=weaponModel(T,camera,geo,reduced?.matches,sea.tile)
@@ -212,7 +212,7 @@ export function world({T,renderer,reduced,antialias,touch,settings},terrain){
       }
       const fine=b.type==='tank'||b.type==='ifv'||b.type==='gunship'||b.type==='lift'
       vehicle(parts,b,t,onScreen&&d<detail*(fine?1:1.7),groundAt(b),third?null:me,reduced?.matches)
-      if(onScreen&&d<166)wash(parts,b,t)
+      if(onScreen&&d<166)wash(parts,b,t,reduced?.matches)
     }
     for(const a of m.units){
       if(a.drop){

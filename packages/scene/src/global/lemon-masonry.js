@@ -3,22 +3,25 @@ import {floor,parcels} from './lemon-layout.js'
 const cream=0xffedcf,stone=0xc19878,clay=0xb85633,ink=0x382e34,wood=0x895234
 const terracotta=[0xdb7140,0xc25932,0xd5613c,0xb94b2c,0xda7847]
 const sides=[-1,1],half=Math.PI/2
+const paints=[0xfff0d9,0xffdfae,0xffe7d6,0xf5f0e2]
 
 // Red barrel tiles and a sunburst lintel distinguish the weaker masonry.
 // Build all phases once. The engine keeps transforms and damage per match.
 export function cottage(p,b,doorway){
   const {x,y,w,d,z,h,top,structure:id}=b,{box,tube}=p
-  const paint=[0xfff0d9,0xffdfae,0xffe7d6,0xf5f0e2][id%4]
+  const paint=paints[id%4]
   const trim=[0x1d6b78,0x24497f,0x2b7368,0x397a9e][id%4]
   const eave=top-.74
-  const layer=name=>{p.structure={id,layer:name}}
-  layer('shell')
+  let face
+  const layer=(name,fixture)=>{p.structure={id,layer:name,face,fixture}}
+  layer('core')
   // The separate masonry bays and two roof halves can fall independently.
   const columns=Math.ceil(w/1.6),levels=Math.ceil((h-.74)/1.52)
   for(let j=0;j<levels;j++)for(let i=0;i<columns;i++){
     const height=(eave-z)/levels
     box(x+w*((i+.5)/columns-.5),y,z+height*(j+.5),w/columns,d,height,paint)
   }
+  layer('shell')
   box(x,y,eave-.065,w+.182,d+.182,.192,cream)
   box(x,y,eave-.207,w+.085,d+.085,.068,trim)
   const pitch=Math.atan2(.708,d*.5),span=Math.hypot(.708,d*.5)
@@ -40,6 +43,7 @@ export function cottage(p,b,doorway){
   }
   tube(x,y,top+.078,.263,.263,w+.522,clay,0,0,half)
   for(const axis of [0,1])for(const side of sides){
+    face=2*axis+Number(side>0)
     const yaw=axis?side*half:side>0?0:Math.PI
     const cs=Math.cos(yaw),sn=Math.sin(yaw),width=axis?d:w
     const u=x+sn*(axis?w:d)*.5,v=y+cs*(axis?w:d)*.5
@@ -49,12 +53,21 @@ export function cottage(p,b,doorway){
       box(u+cs*at+sn*out,v-sn*at+cs*out,k,length,deep,height,color,yaw,0,angle)
     const off=width>5.5?1.23:0
     const entry=floor(u-off*cs,v+off*sn)
-    layer('shell')
+    // Group frames with their shutters and flowers. A distant opening
+    // leaves the entire fixture attached to the surviving masonry.
+    const fixture=(at,z,h,w)=>layer('shell',{u:at*(axis?-sn:cs),z,h,w})
+    fixture(eave-entry>2.48?-off:0,entry+1.37,2.95,1.82)
     if(eave-entry>2.48)doorway(p,u-off*cs,v+off*sn,entry+.048,yaw,true,trim,true)
     else doorway(p,u,v,eave-1.86,yaw,false,trim,true)
-    if(off&&eave-entry>2.48)doorway(p,u+off*cs,v-off*sn,eave-1.966,yaw,false,trim,true)
-    if(eave-base>4.76)for(const s of sides)
+    if(off&&eave-entry>2.48){
+      fixture(off,eave-1.39,1.94,1.9)
+      doorway(p,u+off*cs,v-off*sn,eave-1.966,yaw,false,trim,true)
+    }
+    if(eave-base>4.76)for(const s of sides){
+      fixture(s*width*.24,eave-1.49,1.87,1.9)
       doorway(p,u+s*width*.24*cs,v-s*width*.24*sn,eave-2.09,yaw,false,trim,true)
+    }
+    layer('shell')
     p.detail=86
     for(const s of sides){
       const at=s*(width*.5-.185)
@@ -74,6 +87,7 @@ export function cottage(p,b,doorway){
     // A shaded transom, shutters with a planted sill and a rolled linen
     // sunshade. Keep every bracket above head height and inside the eaves.
     if(eave-entry>2.81){
+      fixture(-off,entry+1.37,2.95,1.82)
       const head=entry+2.544
       wall(-off,.101,head+.036,1.68,.176,.114,stone)
       for(let j=-6;j<=6;j++){
@@ -87,6 +101,7 @@ export function cottage(p,b,doorway){
       }
     }
     if(off){
+      fixture(off,eave-1.39,1.94,1.9)
       const sill=eave-2.116
       wall(off,.276,sill,1.354,.328,.202,clay)
       wall(off,.286,sill+.109,1.403,.351,.057,stone)
@@ -160,6 +175,7 @@ export function cottage(p,b,doorway){
     }
     p.detail=0
   }
+  face=undefined
   layer('debris')
   const rubble=[0xab8b71,0xcbb099,0xc89b81,0xe3cbb5,0x947a69,clay]
   let seed=93+id
@@ -210,4 +226,84 @@ export function cottage(p,b,doorway){
     }
   }
   p.structure=null
+}
+
+// The cut pieces are also the ray colliders. The footprint is only
+// released by a full collapse. Thin brick and splinter edges dress the cut.
+export function openings(p,m,camera,time){
+  for(const b of m.field.structures){
+    if(!b.skin)continue
+    const t=b.gone?(time?Math.max(0,(time-b.brokenAt)/.79):1):0
+    if(t>=1)continue
+    const {x,y,w,d,structure:id,skin}=b
+    const range=Math.hypot(x-camera.position.x,y+camera.position.z)
+    const fall=t*t*(b.h+1.85)
+    for(const r of skin.boxes){
+      if(r.kind==='roof'){
+        p.box(r.x,r.y,r.z+.057-fall,r.w,r.d,.114,wood)
+        continue
+      }
+      const side=r.face>=2,yaw=(r.face%2?-1:1)*(side?half:0)
+      p.wall(r.x,r.y,r.z+r.h*.5-fall,side?r.d:r.w,side?r.w:r.d,r.h,paints[id%4],r.face===1?Math.PI:yaw)
+    }
+    if(range>72)continue
+    // Shade the sloping floor and dress only undamaged inner walls.
+    const pitch=Math.atan((floor(x,y+d/2)-floor(x,y-d/2))/d)
+    const roll=Math.atan((floor(x+w/2,y)-floor(x-w/2,y))/w)
+    p.shade(x,y,floor(x,y)+.027-fall,w*1.23,d*1.23,1,0,0,pitch,roll)
+    for(const s of sides){
+      if(skin.cuts.some(c=>c.face===Number(s>0)))continue
+      const v=y+s*(d*.5-.421),k=floor(x,v)+.81-fall
+      p.box(x,v,k-.145,2.164,.272,.301,0x564138)
+      p.box(x,v,k,2.228,.341,.082,0x95553a)
+      for(let j=-1;j<=1;j++){
+        const u=x+j*.659
+        p.box(u,v+s*.129,k+.54,.086,.074,1.117,0x4f352d)
+        p.tube(u-.122,v,k+.202,.228,.228,.329,0x81402d)
+        p.tube(u-.122,v,k+.379,.153,.153,.132,0xb47d53)
+        p.tube(u+.094,v,k+.146,.121,.121,.216,0x455553)
+      }
+      p.box(x,v,k+.654,2.228,.288,.074,0x694231)
+    }
+    // Joists and corner posts inside the shell, above the firing lane.
+    for(const s of sides){
+      const u=x+s*(w/2-.312)
+      for(const l of sides)p.box(u,y+l*(d/2-.312),b.z+b.h*.5-fall,.167,.167,b.h-.73,wood)
+    }
+    for(let j=-2;j<=2;j++)p.box(x+j*w*.174,y,b.top-.851-fall,.127,d-.431,.228,0x6b3828)
+    for(const {face,at,side,z,h,j} of skin.edges){
+      const axis=face>=2,sign=face%2?1:-1
+      const angle=axis?half:0
+      function fragment(a,out,k,width,depth,height,color,turn=0){
+        const offset=sign*((axis?w:d)*.5+out)
+        p.box(x+(axis?offset:a),y+(axis?a:offset),k-fall,width,depth,height,color,angle,0,turn)
+      }
+      const q=.159+.081*Math.cos(j*3.89+side)
+      fragment(at+side*q,-.102,z,q*2+.028,.313,h+.011,0x624738)
+      fragment(at+side*q,.049,z,q*1.91,.069,h*.864,terracotta[(j+id)%5],.037*side)
+      if(j%2)fragment(at+side*(q*2+.021),.037,z,.142,.101,h*1.04,stone,-.32*side)
+      if(j===1||j===7)fragment(at+side*.055,.096,z,.234,.041,.034,ink,side*.41)
+    }
+    for(const cut of skin.cuts){
+      const {face}=cut
+      const axis=face>=2,s=face%2?1:-1
+      const u=x+(axis?s*(w*.5+.245):cut.u),v=y+(axis?cut.u:s*(d*.5+.245))
+      for(let j=0;j<13;j++){
+        const q=(j-6)*cut.r*.227,k=s*(.146+.281*Math.sin(j*2.1+cut.time))
+        const a=u+(axis?k:q),c=v+(axis?q:k)
+        const size=.18+.092*Math.cos(j*4.7)
+        p.box(a,c,m.field.floor(a,c)+size*.234-fall,size,size*.69,size*.568,
+          j%2?stone:terracotta[j%5],j*2.41,.17,j*.19)
+      }
+      const age=time-cut.time
+      if(time&&age>=0&&age<.96){
+        for(let j=0;j<9;j++){
+          const dx=Math.sin(j*4.1)*age,dy=Math.cos(j*2.34)*age
+          const z=cut.h+age*(j%4)-6.2*age*age
+          if(z>m.field.floor(u+dx,v+dy))p.box(u+dx,v+dy,z,.175,.088,.124,j%2?clay:stone,j,age*6,j+age*9)
+        }
+        p.puff(u,v,cut.h,1.42+age,.54*(1-age),1.21+age,0xd0b89e)
+      }
+    }
+  }
 }

@@ -75,29 +75,34 @@ for(const map of maps){
     assert.equal(m.units.length,64)
     assert(m.field.spawnSites(team).length)
     assert(m.field.brief(team)&&m.field.teamLabel(team))
+    if(m.rush)m.t=m.rush.until
     module.step(m,dt,{})
     const bot=m.units.find(b=>!b.human&&b.team===team)
     kill(m,a)
     kill(m,bot)
-    assert.equal(a.dead,m.t+5)
+    // Rush rounds the common delay up to its next team wave.
+    if(m.rush)assert(a.dead>=m.t+rules.respawn)
+    else assert.equal(a.dead,m.t+rules.respawn)
     assert.equal(bot.dead,a.dead)
     const site=available(m,team)[0]
+    // Vehicle-only deployments must request the vacant crew position.
+    const seat=m.field.previousSeat?.()
     assert(canDeploy(m,site))
-    assert(!redeploy(m,site,0,false))
+    assert(!redeploy(m,site,0,false,seat))
     m.t=a.dead-1.5*dt
     module.step(m,dt,{})
     assert(bot.dead&&!bot.hp)
-    assert(!redeploy(m,site,0,false))
+    assert(!redeploy(m,site,0,false,seat))
     module.step(m,dt,{})
     assert(!bot.dead&&bot.hp)
-    assert(redeploy(m,site,0,false))
+    assert(redeploy(m,site,0,false,seat))
     assert.equal(a.hp,100)
-    assert(!redeploy(m,site,0,false))
+    assert(!redeploy(m,site,0,false,seat))
   }
 }
 
-// A tiny fourth field exercises the contracts without a new menu entry.
-const x=bandWidth*3,site={id:'D',name:'Test',x,y:20,r:5}
+// Use an unoccupied band outside the live catalog, including Steel Tide.
+const x=bandWidth*(maps.length+1),site={id:'D',name:'Test',x,y:20,r:5}
 const floor=(x,y)=>y>0?7:4
 registerLandscape(x,{floor})
 assert.throws(()=>registerLandscape(x,{floor:()=>0}))
@@ -145,5 +150,5 @@ jet.hp=0
 assert(pendingPad(jet))
 pad.owner=1
 assert(!pendingPad(jet))
-console.log('Map boundaries ·',visited.size,'shared modules, independent landscapes, vehicle services and 5 s respawns passed')
-console.log('Global engine · lazy catalog, both deployments, training, fourth field, tickets and isolation passed')
+console.log('Map boundaries ·',visited.size,'shared modules, independent landscapes, vehicle services and respawn timing passed')
+console.log('Global engine · lazy catalog, both deployments, training, test field, tickets and isolation passed')

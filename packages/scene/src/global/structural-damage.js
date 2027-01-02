@@ -6,7 +6,14 @@ import {clamp} from './config.js'
 export function structuralDamage(T){
   const sites=new Map(),matrix=new T.Matrix4()
   const dirty=new Set()
-  function register({id,layer,face,fixture},mesh,index){
+  const props=new Map()
+  function register({id,layer,face,stage,fixture},mesh,index){
+    if(stage!=null){
+      if(!props.has(id))props.set(id,{last:-1,parts:[]})
+      const y=mesh.instanceMatrix.array[16*index+13]
+      props.get(id).parts.push({stage,mesh,index,y})
+      return
+    }
     if(!sites.has(id))sites.set(id,{parts:[],last:null})
     const original=new T.Matrix4()
     mesh.getMatrixAt(index,original)
@@ -15,6 +22,16 @@ export function structuralDamage(T){
   }
   function draw(p,m,reduced,camera){
     const viewer=camera?.position
+    for(const [id,prop] of props){
+      const stage=m.field.props[id].stage
+      if(stage===prop.last)continue
+      for(const part of prop.parts){
+        const {mesh,index,y}=part
+        mesh.instanceMatrix.array[16*index+13]=stage===part.stage?y:-200
+        dirty.add(mesh)
+      }
+      prop.last=stage
+    }
     for(const [id,site] of sites){
       const o=m.field.structures[id]
       const age=o.gone?m.t-o.brokenAt:Infinity

@@ -12,7 +12,8 @@ import {hangingGardens,pillars,pergolas} from './lemon-gardens.js'
 import {paving,inlays} from './lemon-stone.js'
 import {rooms,wall,depth,opening} from './lemon-rooms.js'
 import {interiorLight} from './interior-light.js'
-import {ruinEffects} from './ruin-effects.js'
+import {ruinEffects,coverEffects} from './ruin-effects.js'
+import {openings} from './lemon-masonry.js'
 import {upper} from './lemon-upper.js'
 import {sunsetSea} from './sunset-sea.js'
 import {coastalGround} from './coastal-ground.js'
@@ -119,7 +120,7 @@ function setup(T,scene,ambient,sun,reduced,context){
     floor,land,boxes:parcels,tint,texture:paving,overlay:roadPaint})
   // Painted route signs use one texture atlas and one draw call.
   const disposeSigns=signs(T,group)
-  const disposePolice=policeSigns(T,group,shoulders,context)
+  const police=policeSigns(T,group,shoulders,context)
   const disposeGardens=hangingGardens(T,group,context)
   const disposeInlays=inlays(T,group,context)
   const loft=sailLoft(T,group,context)
@@ -132,10 +133,12 @@ function setup(T,scene,ambient,sun,reduced,context){
   })))
   const water=spring(T,group,context.sea),mill=windmill(T,group,context)
   return {
-    update(camera,frustum,m){water.update();mill.update();loft.update();coast.update();light.update(m)},
+    update(camera,frustum,m){
+      water.update();mill.update();loft.update();coast.update();light.update(m);police?.update(m)
+    },
     dispose(){
       coast.dispose();light.dispose();disposeDomes();disposeLand();disposeGardens();disposeInlays?.()
-      disposePolice?.();disposeSigns?.();water.dispose();mill.dispose();loft.dispose();scene.remove(group)
+      police?.dispose();disposeSigns?.();water.dispose();mill.dispose();loft.dispose();scene.remove(group)
     }
   }
 }
@@ -221,11 +224,17 @@ function signs(T,group){
   return ()=>{map.dispose();g.dispose();mat.dispose()}
 }
 const fire={dust:0xd1b9a2,burn:24,drift:1.72}
+const engines=shoulders.cars.map(car=>({
+  x:car.x+1.47*Math.cos(car.angle),y:car.y+1.47*Math.sin(car.angle),
+  z:car.z+.91+1.47*car.slope
+}))
 function draw(p,m,camera,culling,visible,time){
   bays(p,m,camera,culling,visible,time)
+  openings(p,m,camera,time)
   ruinEffects(p,m,camera,time,fire)
+  coverEffects(p,m,camera,time,engines,19)
 }
-export const terrain={build,setup,draw,customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
+export const terrain={build,setup,draw,batches:{wall:1408},customGround:true,actorRange:124,finish:{grain:.18,bias:.00048},flagScale:.5,sun:[-700,438,-266],
   skyFragment:sunsetSea(278,3),visibility:(T,scene)=>occlusion(T,scene,parcels,
     o=>o.kind==='house'&&!o.interior&&o.structure==null?[o.z,o.top-.3]:null)}
 

@@ -1288,7 +1288,7 @@ if(process.argv.includes('--built')){
   assert.deepEqual(scripts.filter(b=>b.code.includes('Brickworks')).map(b=>b.name),[steel.name])
   // A shared importer can itself depend on smaller map-only helpers.
   const shared=scripts.filter(b=>b!==game&&b.code.includes(game.name)&&
-    station.code.includes(b.name)&&village.code.includes(b.name))
+    entries.filter(entry=>entry!==range&&entry.code.includes('./'+b.name)).length>=2)
   for(const chunk of shared)for(const b of scripts){
     if(b!==game&&!shared.includes(b)&&!entries.includes(b)&&b.code.includes(game.name)&&
       chunk.code.includes('./'+b.name))shared.push(b)

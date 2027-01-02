@@ -1,1 +1,0 @@
-import{p as e,rt as t}from"./game-DrflP79P.js";function n(n,r,i,a){if(r.role!==0||!r.ammo[5].left)return;let o;for(let s of n.units){if(s.team!==r.team||!s.down)continue;let c=t(r,s);c>=i||!e(n,s,Math.max(0,c-2.8)/8)||a&&!a(s)||(o=s,i=c)}return o}export{n as t};

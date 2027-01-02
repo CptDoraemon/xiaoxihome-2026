@@ -45,10 +45,15 @@ document.body.insertBefore(overlay,document.querySelector('nav'))
 const base={x:match.me.x,y:match.me.y,yaw:match.me.yaw,pitch:0}
 const facade={x:X-10.8,y:11.12,z:11.65,yaw:-1.955,pitch:.018,roll:0,fov:56}
 const cottage={x:X-.46,y:8.52,z:12.75,yaw:-.657,pitch:-.026,roll:0,fov:52}
+const patrol={x:X-106.83,y:28.3,z:12.23,yaw:3.513,pitch:-.197,roll:0,fov:49}
+const cannon={x:X-63.48,y:36.96,z:18.55,yaw:1.429,pitch:-.276,roll:0,fov:54}
+const aperture={x:X-7,y:7.73,z:12.37,yaw:0,pitch:-.061,roll:0,fov:47}
 const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summit.yaw,pitch:summit.pitch}},
   {name:'Caldera',x:X+6.23,y:78.65,yaw:4.381,pitch:-.148},
   {name:'Cottage',...cottage,shots:0},
   {name:'Cracked',...cottage,shots:1},
+  {name:'ShellHole',...aperture,holes:1},
+  {name:'Through',...aperture,holes:2},
   {name:'Collapse',...cottage,demo:true},
   {name:'Falling',...cottage,shots:2,age:.46},
   {name:'Cleared',...cottage,shots:2,age:26},
@@ -60,7 +65,14 @@ const views=[...field.cameras,{name:'On foot',...{x:summit.x,y:summit.y,yaw:summ
   {name:'Checkpoint',x:X-114.37,y:25.96,z:12.34,yaw:2.06,pitch:-.233,roll:0,fov:59},
   {name:'Wreck',x:X-61.13,y:37.51,z:16.32,yaw:2.284,pitch:-.145,roll:0,fov:55},
   {name:'Impact',demo:true,x:X-63.48,y:35.92,z:18.96,yaw:1.518,pitch:-.369,roll:0,fov:57},
-  {name:'Patrol',x:X-106.83,y:28.3,z:12.23,yaw:3.513,pitch:-.197,roll:0,fov:49},
+  {name:'Patrol',...patrol},
+  {name:'Glass',...patrol,car:1,age:.32},
+  {name:'Burning',...patrol,car:2,age:2.1},
+  {name:'Husk',...patrol,car:2,age:22},
+  {name:'Recoil',...cannon,gun:true,age:.038},
+  {name:'Armor',...cannon,gun:true,age:.75},
+  {name:'Salvo',x:X+37.15,y:33.74,z:20.33,yaw:.268,pitch:-.207,roll:0,fov:59,gun:true,demo:true},
+  {name:'Turnout',x:X-65,y:43,z:19,yaw:Math.PI,pitch:-.45,roll:0,fov:65,demo:true},
   {name:'Windmill',x:X-22.51,y:61.6,z:32.1,yaw:3.956,pitch:.066,roll:0,fov:43},
   {name:'Fountain',x:X-4.73,y:2.86,z:11.86,yaw:2.076,pitch:-.142,roll:0,fov:57},
   {name:'Grove',x:X-84,y:-9.5,z:9.75,yaw:.601,pitch:.141,roll:0,fov:66},
@@ -118,25 +130,68 @@ const links=views.map(cam=>{
 // Replay a short input sequence against the actual weapon, collision and
 // movement code. The drill never writes to the live game's match.
 let animation
+function damageView(camera){
+  match=create({ride:camera.gun?'0-0':undefined,random:()=>.5})
+  match.t=12;match.fx=feedback();match.traces=[]
+  const f=match.field
+  if(camera.car){
+    const id=shoulders.cars.findIndex(o=>o.police&&o.y>0&&Math.abs(o.x-X+109)<2)
+    const b=f.boxes.filter(o=>o.propId===id)[2]
+    for(let i=0;i<camera.car;i++)f.strikeProp(b,true,{x:b.x,y:b.y,z:b.top-.1})
+  }else if(camera.holes){
+    const b=f.structures.find(o=>o.x===X-7&&o.y===17)
+    for(let j=0;j<camera.holes;j++){
+      const point={x:b.x,y:j?b.n:b.s,z:12.03}
+      for(let i=0;i<2;i++)f.hit(b,true,point,{...point,y:point.y+(j?3:-3)})
+    }
+  }else{
+    const a=match.me,v=a.v
+    Object.assign(v,camera.demo?{x:X+44.23,y:42.74,yaw:-1.34,hp:32}:{x:X-55.88,y:39.3,yaw:Math.PI,hp:32})
+    Object.assign(a,{x:v.x,y:v.y,yaw:v.yaw,pitch:camera.demo?-.128:-.21})
+    // Preload a damaged skirt for inspection. Fire the real driver mount.
+    v.armorScars=[1.08,1.49,1.83,2.24,1.71,2.17].map((angle,i)=>({angle:camera.demo?-angle:angle,time:6+i*.31,heavy:i<2,blast:!i}))
+    if(camera.demo){
+      let frame=0
+      const start=performance.now()
+      function run(now){
+        const elapsed=Math.min(5,(now-start)/1000)
+        while(frame/60<elapsed){
+          const t=++frame/60
+          match.t=12+t
+          act(match,a,{fire:t>.8&&t<.9||t>1.85&&t<2.52},1/60)
+          effects(match,1/60)
+        }
+        arena.draw(match,false,false,1/60,camera)
+        if(elapsed<5)animation=requestAnimationFrame(run)
+      }
+      animation=requestAnimationFrame(run)
+      return
+    }else act(match,a,{fire:true},1/60)
+  }
+  match.t+=camera.age??2
+}
 function impact(camera){
   match=create({ride:'0-0'})
   match.t=11
   const wreck=shoulders.cars.find(o=>o.y>0&&Math.abs(o.x-X+56)<2)
   const v=match.me.v
-  Object.assign(v,{x:wreck.x,y:wreck.y+5.86,yaw:Math.PI})
+  const turnout=camera.name==='Turnout',duration=turnout?6.4:4.8
+  Object.assign(v,turnout?{x:X-65,y:36.82,yaw:Math.PI}:{x:wreck.x,y:wreck.y+5.86,yaw:Math.PI})
   match.me.yaw=v.yaw
   match.fx=feedback()
   const start=performance.now()
   let frame=0
   function run(now){
-    const elapsed=Math.min(4.8,(now-start)/1000)
+    const elapsed=Math.min(duration,(now-start)/1000)
     while(frame/60<elapsed){
       const t=++frame/60
       match.t=11+t
-      drive(match,v,{f:t<.61?0:t<2.17?1:t<2.72?-.216:0},1/60)
+      const throttle=turnout?(t<.45?0:t<4?1:t<5.55?-.48:0):(t<.61?0:t<2.17?1:t<2.72?-.216:0)
+      drive(match,v,{f:throttle},1/60)
     }
-    arena.draw(match,false,false,1/60,camera)
-    if(elapsed<4.8)animation=requestAnimationFrame(run)
+    const eye=turnout?{...camera,y:v.y+7.2,z:match.field.floor(v.x,v.y)+6.38}:camera
+    arena.draw(match,false,false,1/60,eye)
+    if(elapsed<duration)animation=requestAnimationFrame(run)
   }
   animation=requestAnimationFrame(run)
 }
@@ -283,14 +338,17 @@ function draw(){
   overlay.style.display=foot?'block':'none'
   if(camera.name==='Collapse'||camera.shots!=null)return collapse(camera)
   if(camera.name==='Skirmish')return skirmish(camera)
-  if(camera.name==='Impact')return impact(camera)
+  if(camera.name==='Impact'||camera.name==='Turnout')return impact(camera)
   if(camera.name==='Climb')return climb()
-  if(camera.demo)return drill()
-  if(camera.hits||match.fx||match.field.panels.some(b=>b.hits)){
+  if(camera.car||camera.holes||camera.gun){
+    damageView(camera)
+    if(camera.demo)return
+  }else if(camera.demo)return drill()
+  else if(camera.hits||match.fx||match.field.panels.some(b=>b.hits)){
     match=create()
     for(const b of match.field.panels)for(let n=0;n<camera.hits;n++)match.field.hit(b)
   }
-  Object.assign(match.me,foot?{x:camera.x,y:camera.y,yaw:camera.yaw,pitch:camera.pitch}:base)
+  if(!camera.gun)Object.assign(match.me,foot?{x:camera.x,y:camera.y,yaw:camera.yaw,pitch:camera.pitch}:base)
   function render(dt){
     const view=arena.draw(match,false,false,dt,foot?null:camera)
     if(foot)hud(overlay,match,false,false,arena.camera,T,view.zoom)

@@ -305,6 +305,16 @@ export function geometry(T,scene,sea,day){
       depth--
     }
     for(const [key,n] of Object.entries(capacities)){
+      // Segmented walls need continuous plaster across all courses.
+      // Local +Z faces the street, with the darker return facing indoors.
+      if(key==='wall'&&!shapes.wall){
+        const g=shapes.wall=shapes.box.clone()
+        const {normal,color}=g.attributes
+        for(let i=0;i<normal.count;i++){
+          const k=normal.getZ(i),v=k>.5?.87:k<-.5?.168:.42
+          color.setXYZ(i,v,v*.982,v*.967)
+        }
+      }
       const material=key==='wing'&&!dynamic?fixedLit:materials[key]||(metal&&key!=='oval'?finish:dynamic?lit:fixedLit)
       const mesh=new T.InstancedMesh(shapes[key],material,n)
       if(key==='wing'&&dynamic){

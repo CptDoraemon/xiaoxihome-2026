@@ -20,6 +20,7 @@ export function motorPool(m,{lines,bases,width,release,drop,limit,options,obstac
   const exits=contact?[3.4,3.52,2.66,3.03,4.6]:[3.4,4.6]
   const steps=contact?[-2,0,2,-3,3,-1,1,-4,4]:[-2,0,2,-3,3]
   function reset(v){
+    if(lines[v.line].armorScars)v.armorScars=[]
     v.departAt=m.t?m.t+5:release
     v.dropped=false;v.stopUntil=0;v.parkedAt=null
   }

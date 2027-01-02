@@ -61,6 +61,7 @@ export function destruction(m,field,{targets,types,onBreak}){
     }
   }
   function blast(p,r){
+    field.blastProps?.(p,r)
     for(const o of active){
       if(o.gone)continue
       const rule=types[o.kind]

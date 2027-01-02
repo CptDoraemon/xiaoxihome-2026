@@ -39,26 +39,61 @@ export function ruinEffects(p,m,camera,time,{dust,burn,drift}){
     const fade=Math.min(1,(age-.32)*2.64,(burn-age)/5.5)
     for(const s of [-1,1]){
       const x=b.x+s*b.w*.246,y=b.y+s*b.d*.212,h=floor(x,y)+.217
-      const phase=age+seed+3.39*s
-      if(d<68){
-        for(let j=-1;j<=1;j++){
-          const wave=Math.sin(phase*8+j*3.6)+.53*Math.sin(phase*11+j)
-          const size=(.694+wave*.152)*fade
-          p.puff(x+j*.26+wave*.056,y,h+size*.4,size,2+.866*fade,size*1.65,0xff590c)
-        }
-        p.puff(x,y,h,2.782,4+fade*.34,2.564,0xff961f)
-        if(d<36)for(let j=0;j<3;j++){
-          const t=(age*.752+j*.333+seed)%1,r=.036*(1-t)*fade
-          p.glow(x+.366*Math.sin(phase*3+j)+.418*t,y+.227*Math.cos(phase+j),
-            h+.16+t*1.421,r,r,r*2.3,0xffab35)
-        }
+      flamePocket(p,x,y,h,d,age,seed,s,fade,drift)
+    }
+  }
+}
+
+function flamePocket(p,x,y,h,d,age,seed,s,fade,drift){
+  const phase=age+seed+3.39*s
+  if(d<68){
+    for(let j=-1;j<=1;j++){
+      const wave=Math.sin(phase*8+j*3.6)+.53*Math.sin(phase*11+j)
+      const size=(.694+wave*.152)*fade
+      p.puff(x+j*.26+wave*.056,y,h+size*.4,size,2+.866*fade,size*1.65,0xff590c)
+    }
+    p.puff(x,y,h,2.782,4+fade*.34,2.564,0xff961f)
+    if(d<36)for(let j=0;j<3;j++){
+      const t=(age*.752+j*.333+seed)%1,r=.036*(1-t)*fade
+      p.glow(x+.366*Math.sin(phase*3+j)+.418*t,y+.227*Math.cos(phase+j),
+        h+.16+t*1.421,r,r,r*2.3,0xffab35)
+    }
+  }
+  for(let j=0;j<4;j++){
+    const t=(age*.288+j*.25+seed+s+1)%1
+    const size=.827+1.83*t
+    p.puff(x+drift*t*t+.186*Math.sin(phase+j),y+t*.51,h+.34+t*3.131,
+      size,fade*.365*(1-t),size*1.39,0x443941)
+  }
+}
+
+// Scenery fires never enter the damage or smoke-occlusion lists.
+export function coverEffects(p,m,camera,time,sites,duration){
+  if(!time||!m.field.props)return
+  for(const [i,state] of m.field.props.entries()){
+    if(!state.stage)continue
+    const age=time-state.changed
+    if(age<0||age>=duration)continue
+    const {x,y,z}=sites[i]
+    const d=Math.hypot(x-camera.position.x,y+camera.position.z)
+    if(d>96)continue
+    if(age<.62&&d<41)for(let j=0;j<9;j++){
+      const h=state.point.z+age*(2.3+Math.cos(j*2.41))-7.1*age*age
+      if(h<z-.66)continue
+      p.box(state.point.x+age*Math.sin(j*17)*1.7,state.point.y+age*Math.cos(j*7)*1.9,
+        h,.066,.012,.081,j%3?0x9cc3c5:0x536871,age*8,j+age*17,j*2)
+    }
+    if(state.stage===2){
+      const fade=Math.min(1,age*4,(duration-age)/4)
+      flamePocket(p,x,y,z,d,age,i*2.2,1,fade,1.97)
+      if(d<58)for(let j=0;j<5;j++){
+        const t=(age*.391+j*.2)%1,r=.683+t*1.71
+        p.puff(x+t*t*1.29,y+.19*Math.cos(j+age),z+.46+t*2.86,
+          r,.739*fade*(1-t),r*1.42,0x322d34)
       }
-      for(let j=0;j<4;j++){
-        const t=(age*.288+j*.25+seed+s+1)%1
-        const size=.827+1.83*t
-        p.puff(x+drift*t*t+.186*Math.sin(phase+j),y+t*.51,h+.34+t*3.131,
-          size,fade*.365*(1-t),size*1.39,0x443941)
-      }
+    }else if(age<6){
+      const t=age%1.5/1.5
+      p.puff(x+t*.24,y,z+t,.419+t,.37*(1-t)*(1-age/6),.8+t,0x918578)
     }
   }
 }

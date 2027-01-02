@@ -222,15 +222,20 @@ export function battlefield(p,m,view,reduced=false){
   }
 }
 
-export function wash(p,v,t){
-  const speed=Math.abs(v.speed),track=v.type==='tank'
+export function wash(p,v,t,reduced=false){
+  const carrier=v.type==='ifv'&&v.armorScars&&!reduced
+  const speed=Math.abs(v.speed),track=v.type==='tank'||carrier
   if((track||v.type==='jeep')&&speed>1.8){
     const s=Math.sin(v.yaw),c=Math.cos(v.yaw),k=Math.min(1,speed/13)
     for(let i=0;i<14;i++){
       const u=(t*1.28+i*.618)%1,side=(i%2?1:-1)*((track?1.51:1.18)+u*.68)
       const d=-Math.sign(v.speed)*((track?2.7:1.612)+u*speed*.65)
       const x=v.x+side*c+d*s,y=v.y-side*s+d*c,h=ground(x,y),r=(.58+2.146*u)*(track?1.3:1)
-      if(h>0)p.puff(x,y,h+.23+u*.86,r,k*.53*(1-u),r*.714,dust)
+      if(h>0)p.puff(x,y,h+.23+u*.86,r,k*(carrier?.36:.53)*(1-u),r*.714,dust)
+      if(carrier&&i<6&&speed>4){
+        const q=.047+.026*Math.cos(i*7.72)
+        p.box(x,y,h+.026+u*(1-u)*1.32*k,q,q*.74,q*.63,0x957d6c,u*7,i,t*5)
+      }
     }
   }
   if(!['gunship','lift'].includes(v.type)||v.z>27)return
