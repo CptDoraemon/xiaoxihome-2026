@@ -58,6 +58,7 @@ export function battlefield(){
   const structures=local.boxes.filter(b=>b.breakable)
   const span=structures[bridge.structure]
   const piers=local.boxes.filter(b=>b.kind==='pier')
+  span.fireOffset={x:6.7,y:15}
   span.parts=[{...span},...piers]
   span.fallHeight=span.top-floor(X,0)
   function routeAround(v,point){

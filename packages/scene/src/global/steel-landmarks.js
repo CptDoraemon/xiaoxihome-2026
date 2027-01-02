@@ -264,6 +264,13 @@ function train(g,{x,y,z}){
   }
 }
 function truss(g,{x,y,z,w,d}){
+  // Riveted plate girders. These fittings carry the same structure tag as
+  // the deck, including the dark underside visible from the road.
+  for(let i=-3;i<=3;i++){
+    g.box(x,y+i*4,z-.13,w,.44,.36,0x29333c)
+    g.box(x,y+i*4,z-.32,w,.65,.08,0x535055)
+  }
+  for(const a of [-5,-2,2,5])g.box(x+a,y,z-.15,.18,d,.22,0x413f41)
   for(const s of sides){
     const side=x+s*(w/2-.24)
     for(const t of [0,1.5])g.box(side,y,z+t,.68,d+.2,.31,metal)
@@ -271,6 +278,20 @@ function truss(g,{x,y,z,w,d}){
       g.box(side+s*.24,y-15+i*2,z+.75,.34,2.49,.24,rust,0,i%2?.64:-.64)
       g.box(side,y-16+i*2,z+2.2,.13,.15,1.42,metal)
     }
+    g.detail=112
+    for(let j=-3;j<=3;j++){
+      const u=side+s*.47,v=y+j*4
+      g.box(u,v,z+.75,.14,.55,1.83,0x404448)
+      g.box(u+s*.085,v,z+.75,.06,.36,1.32,j%2?0x60433a:0x764736)
+      for(const a of sides)for(const k of [0,.32,1.18,1.5]){
+        g.box(u+s*.143,v+a*.161,z+k,.087,.088,.087,k===1.5?0xa58a68:0x242e33)
+      }
+      for(let k=0;k<3;k++){
+        const len=.12+.28*(.5+.5*Math.sin(17*j+k*4+s))
+        g.box(u+s*.122,v+(k-1)*.091,z+1.39-len*.5,.025,.049,len,0x9c5630)
+      }
+    }
+    g.detail=0
     for(const t of [2,2.83])g.box(side,y,z+t,.14,d,.14,rail)
     for(const k of sides){
       g.box(side+s*.37,y+k*14,z+.8,.25,3.6,1.63,rail)
@@ -316,7 +337,18 @@ function wreckage(g,b){
       for(const k of sides){
         g.box(x+k*1.2,s*19.4,11.07,.22,6.1,.25,metal,0,s*.55)
         const u=x+k*7
-        for(const t of [0,1.4])g.box(u,s*15,5.42+t,.57,13.5,.37,metal,0,s*.18)
+        // Buckled flanges follow the broken web in three connected bays.
+        for(const t of [0,1.4]){
+          let a=8.5,h=4.43+t
+          for(const [length,rise] of [[4.5,.23],[3.5,1.39],[5.5,.74]]){
+            const v=s*(a+length*.5),slope=s*Math.atan2(rise,length)
+            g.box(u,v,h+rise*.5,.57,Math.hypot(length,rise)+.08,.37,metal,0,slope)
+            g.box(u,v,h+rise*.5+.19,.68,Math.hypot(length,rise),.065,rust,0,slope)
+            a+=length;h+=rise
+          }
+        }
+        for(let j=0;j<5;j++)g.box(u+.22*(j-2),s*(9.2+random()),4.69+random()*.5,.07,2+random(),.074,
+          j%2?metal:rust,k*.28,random()-.48)
         for(let i=-4;i<=4;i++)g.box(u,s*(15+i*1.37),6.12+i*.25,.41,.29,2.04,i%2?rust:metal,0,i%2?.77:-.77)
       }
       for(let i=0;i<42;i++)g.box(x+random()*17-8.5,s*(11+random()*10),4.24+random()*.44,
@@ -410,6 +442,23 @@ export function landmarks(g){
         g.box(X+s*8.12,y,4+h,.4,8.13,.32,0xb7af9d,0,-side*.083)
       }
       g.structure={id:bridge.structure,layer:'body'}
+      const face=side*15.91
+      g.box(X+s*4,face,10.46,8.04,.46,.76,0x9d9990)
+      g.box(X+s*4,face,4.39,8.19,.53,.78,0x545660)
+      g.detail=107
+      for(let j=0;j<5;j++){
+        const u=X+s*(.8+1.55*j)
+        g.box(u,face,7.55,.037,.21,5.82,0x545661)
+        for(const h of [5.2,7.5,9.83])g.box(u+s*.24,face,h,.107,.22,.107,0x41424a)
+        const k=.37+.27*Math.cos(j*17+s)
+        g.box(u+s*.26,face-side*.021,10-k,.144,.21,k*2,0x726253)
+      }
+      // A spalled patch exposes the aggregate and reinforcing bars.
+      const u=X+s*6.48
+      for(let j=0;j<8;j++)g.box(u+.158*j,face-side*.074,6.18+Math.sin(j*4)*.15,
+        .27,.143,.77+.45*Math.sin(j*2),j%2?0x595865:0x474750,0,0,.16*j)
+      for(let j=0;j<3;j++)g.box(u+.28+j*.33,face-side*.168,6.15,.062,.061,1.16,rust,0,0,j*.075)
+      g.detail=0
       g.box(X+s*8.27,side*19,7.4,.6,4,6.8,0x646975)
       for(let i=0;i<6;i++)g.box(X+s*8.62,side*19,4.7+i*1.09,.15,2.32,.59,i%2?metal:rail)
       g.structure=null

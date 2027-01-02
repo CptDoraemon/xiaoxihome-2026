@@ -1,3 +1,5 @@
+import {blastScars} from './blast-scars.js'
+import {ruinEffects} from './ruin-effects.js'
 import {treadMarks} from './tread-marks.js'
 import {bales,hayField,looseStraw,rng} from './steel-harvest.js'
 import {landmarks,sails} from './steel-landmarks.js'
@@ -39,7 +41,60 @@ export function backdrop(c,m,selected,route,w,h,{k,x,y}){
   }
   c.restore()
 }
-export const terrain={customGround:true,finish:{grain:.18},sun:[760,174,-420],flagScale:1.8,draw:sails,build,setup,get skyFragment(){return sky}}
+const crowns=[]
+const aftermath={burn:38,drift:2.3,dust:0xc7ad88}
+function draw(g,m,camera,culling,visible,t){
+  sails(g,m,camera,culling,visible,t)
+  if(!m||!t)return
+  ruinEffects(g,m,camera,t,aftermath)
+  const eye=camera.position
+  // Heat fades before the smoke column. Use the break time rather than
+  // emitting gameplay smoke, which would also block sight and Bot fire.
+  for(const b of m.field.structures){
+    const age=t-b.brokenAt
+    if(!b.gone||age<.55||age>=48||Math.abs(b.x-eye.x)>610||Math.abs(b.y+eye.z)>610||!visible(b,48))continue
+    const fade=clamp(Math.min(age*.65,(48-age)/16),0,1),seed=b.structure*.77
+    const x=b.x+(b.fireOffset?.x??b.w*.246),y=b.y+(b.fireOffset?.y??b.d*.212)
+    const z=floor(x,y),strength=b.kind==='kiln'||b.kind==='freight'?1.36:1
+    for(let j=0;j<9;j++){
+      const u=(age*.106+seed+j/9)%1
+      if(u>age*.106)continue
+      const r=(2.64+9*u)*strength
+      g.puff(x+14*u*u+u*1.8*Math.sin(j*8+t),y+u*2*Math.cos(seed+j*5+t*.6),
+        z+1.36+u*23*strength,r,.51*(1-u)*fade,r*1.34,u<.48?0x373039:0x655e63)
+    }
+  }
+  // Limit flutter to the visible windward edges of real trees. Fall speed,
+  // phase and colour depend only on the tree, never the simulation RNG.
+  let leaves=0
+  for(const o of crowns){
+    if(Math.abs(o.x-eye.x)>35||Math.abs(o.y+eye.z)>35||!visible(o,19))continue
+    for(let j=0;j<5;j++){
+      const phase=o.seed+j*2.39,u=(t*(.103+.008*j)+phase)%1
+      const x=o.x+Math.sin(phase)*3+u*6+Math.sin(t*1.5+phase)*.82
+      const y=o.y+Math.cos(phase)*3+Math.sin(u*8+phase)*.94
+      const z=floor(x,y)+.07+(1-u)*o.h*.69
+      const r=.24*Math.min(1,u*9,(1-u)*13)
+      if(r>.004){
+        const tilt=Math.sin(t*3+phase)
+        g.box(x,y,z,r*.65,r,r*.075,o.colors[j%3+1],phase+t,tilt,phase+t*2.4)
+        if(j%2===0)g.glow(x,y,z,r*.53,r*.73,r*.085,o.colors[3],phase+t,tilt,phase+t*2.4)
+      }
+    }
+    if((leaves+=5)>=80)break
+  }
+  // World-anchored seed husks catch the low sun, fading before cell edges.
+  if(eye.y-floor(eye.x,-eye.z)>14)return
+  for(let i=0;i<52;i++){
+    const a=i*2.4
+    const dx=((i*7.83+t*.74-eye.x)%28+42)%28-14
+    const dy=((i*12.31+eye.z+t*.18)%28+42)%28-14
+    const x=eye.x+dx,y=-eye.z+dy
+    const r=.031*(1-Math.max(Math.abs(dx),Math.abs(dy))/14)*(.72+.26*Math.sin(t*2+a))
+    if(r>.003)g.glow(x,y,floor(x,y)+2.51+1.74*Math.sin(a+t*.48),r,r*.66,r*.58,0xffd38b)
+  }
+}
+export const terrain={customGround:true,finish:{grain:.18},sun:[760,174,-420],flagScale:1.8,draw,build,setup,get skyFragment(){return sky}}
 function build(g){
   landmarks(g)
   for(let y=-800;y<800;y+=4){
@@ -168,6 +223,9 @@ function setup(T,scene,ambient,sun,reduced,{day,sea}){
     if(day){
       day.receive(shader,sea)
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec2 drift=(p*.006+vec2(-coverTime*.059,coverTime*.013))/256.;
+        float shade=smoothstep(.32,.75,texture2D(straw,drift).r*.72+texture2D(straw,drift*2.7).r*.28);
+        outgoingLight*=mix(vec3(1.035,1.02,1.),vec3(.69,.76,.93),shade);
         outgoingLight=mix(outgoingLight,vec3(.099,.082,.147),.93*(1.-lightFactor));
         #include <opaque_fragment>
       `)
@@ -215,12 +273,17 @@ function setup(T,scene,ambient,sun,reduced,{day,sea}){
       pos.getY(k+306)*(a+b-1)+pos.getY(k+1)*(1-b)+pos.getY(k+305)*(1-a)
   }
   const tracks=treadMarks(T,scene,roadHeight)
-  return {update:tracks.update,dispose(){tracks.dispose();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
+  const scars=blastScars(T,scene,roadHeight,e=>Math.abs(e.z-floor(e.x,e.y))<1.1&&
+    !(Math.abs(e.x-X)<8&&Math.abs(e.y)>22&&Math.abs(e.y)<124))
+  return {update(camera,frustum,m){
+    tracks.update(camera,frustum,m)
+    scars.update(m)
+  },dispose(){scars.dispose();tracks.dispose();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
 }
 
 
 function harvest(g){
-  const rand=rng(51),leafRand=rng(508)
+  const rand=rng(51),leafRand=rng(508),collect=!crowns.length
   // Keep scarlet trees in two stands. Dark trunks and olive crowns separate fields.
   function tree(x,y,red){
     x+=X
@@ -229,6 +292,7 @@ function harvest(g){
     const olive=!red&&rand()<.19
     const colors=red?[0x7a2b22,0xd4471a,0xfd5721,0xff9556]:
       olive?[0x414032,0x686334,0x929147,0xaca653]:[0x93571c,0xd69223,0xe8b030,0xffdc67]
+    if(collect&&!olive)crowns.push({x,y,z:0,h,colors,seed:crowns.length*.731})
     g.cone(x,y,z+h*.32,1.05,1.05,h*.74,0x513635)
     for(let i=0;i<7;i++){
       const a=i*2.4,r=i===6?0:h*(.09+rand()*.12)

@@ -38,7 +38,7 @@ export function ruinEffects(p,m,camera,time,{dust,burn,drift}){
     // remains readable while ash rises and drifts away from the opening.
     const fade=Math.min(1,(age-.32)*2.64,(burn-age)/5.5)
     for(const s of [-1,1]){
-      const x=b.x+s*b.w*.246,y=b.y+s*b.d*.212,h=floor(x,y)+.217
+      const x=b.x+s*(b.fireOffset?.x??b.w*.246),y=b.y+s*(b.fireOffset?.y??b.d*.212),h=floor(x,y)+.217
       flamePocket(p,x,y,h,d,age,seed,s,fade,drift)
     }
   }

@@ -34,25 +34,33 @@ if(location.search==='?play'){
   let m=create(),target
   const arena=world(api,m.field.terrain)
   let cam,active=false,driving=false
+  const {feedback}=await import('./src/global/feedback.js')
   const {drive}=await import('./src/global/vehicles.js')
   function draw(){arena.draw(m,true,false,1/60,cam)}
   for(const [name,x,y,h,yaw,pitch,fov] of [
     ['Harvest',-968,1.5,2.25,1.43,-.085,57],['Convoy',-1000,6,6,1.67,-.13,50],
     ['Armor',-985,5,3.8,2.15,-.23,43],['Type98',985,5,3.8,-2.15,-.23,43],['Barn',-751,23,4.8,1.04,.04,52],
     ['Breach',-718,51,4.3,1.2,-.07,56],['Skirt',-981,-5.5,1.54,.64,.017,48],['Tracks',-990,0,5,1.57,-.26,52],
+    ['Span',-22,-9,4.5,1.86,.19,59],['Impact',-753,42,4,1.19,-.21,56],
+    ['Grove',-860,10,2.3,1.12,.08,59],
     ['Bridge',-65,-8,3.6,1.45,.06,58],['Hill',-112,472,9,1.03,-.08,58],['Rail',-186,-125,56,.98,-.32,57],['Kilns',-172,-505,10,1.56,-.05,58]
   ]){
     const b=document.createElement('button')
     b.textContent=name;nav.append(b)
     b.onclick=()=>{
-      target=({Barn:'barn',Breach:'barn',Bridge:'bridge',Rail:'bridge',Hill:'mill',Kilns:'stack'})[name]
+      target=({Barn:'barn',Breach:'barn',Span:'bridge',Impact:'ground',Bridge:'bridge',Rail:'bridge',Hill:'mill',Kilns:'stack'})[name]
       hit.hidden=!target
+      hit.textContent=target==='ground'?'Shell field':'Cannon hit'
       active=false;renderer.setAnimationLoop(null);motion.textContent='Animate'
       driving=name==='Tracks'
-      if(driving)m=create()
+      if(driving||name==='Impact')m=create()
+      if(name==='Impact'){
+        m.fx=feedback()
+        m.fx.blast({x:X-736,y:48,z:floor(X-736,48)},10,m.t)
+      }
       cam={x:X+x,y,z:floor(X+x,y)+h,yaw,pitch,roll:0,fov}
       draw()
-      if(driving&&!reduced.matches)motion.click()
+      if((driving||name==='Grove'||name==='Impact')&&!reduced.matches)motion.click()
     }
   }
   const motion=document.createElement('button')
@@ -72,6 +80,7 @@ if(location.search==='?play'){
         m.me.yaw=v.yaw
         cam.x=v.x-13;cam.y=v.y;cam.z=floor(v.x,v.y)+5
       }
+      if(m.fx){m.fx.advance(m);m.fx.sounds.length=0}
       draw()
       if(driving&&m.t>6)motion.click()
     })
@@ -103,6 +112,13 @@ if(location.search==='?play'){
   hit.textContent='Cannon hit';reset.textContent='Reset'
   nav.append(hit,reset)
   hit.onclick=()=>{
+    if(target==='ground'){
+      m.fx??=feedback()
+      const x=X-742+Math.sin(m.t)*4,y=44+Math.cos(m.t)*4
+      m.fx.blast({x,y,z:floor(x,y)},7,m.t)
+      if(!active&&!reduced.matches)motion.click()
+      draw();return
+    }
     const b=m.field.structures.find(o=>o.kind===target&&(target!=='barn'||o.x===X-690))
     if(!b||b.gone)return
     m.field.blast({kind:'Cannon',x:b.l,y:b.y,z:b.z+(target==='barn'?3.55:b.h/2)},7)
