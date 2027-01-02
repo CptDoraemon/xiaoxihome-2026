@@ -228,8 +228,9 @@ function works(g,{x,y,z,w,d,h,kind,structure:id}){
     g.detail=0
   }
   if(kiln||kind==='station'){
-    g.box(x,y,z+h+2.97,w*.73,4,2,metal)
-    for(const s of sides)for(let j=-4;j<=4;j++)g.box(x+j*w*.073,y+s*2.06,z+h+3,w*.063,.13,1.2,0x93acaf)
+    g.box(x,y,z+h+2.2,w*.73,4,.4,metal)
+    windowBand(g,x,y,z+h+3,w*.73,4,1.2,9,2,0x93acaf)
+    g.box(x,y,z+h+3.7725,w*.73,4,.345,metal)
     g.box(x,y,z+h+4.1,w*.77,5,.31,0x343e49)
     for(let j=-1;j<=1;j++){
       g.tube(x+j*w*.25,y,z+h+5.16,1.1,1.1,2.45,0x626059)
@@ -299,22 +300,43 @@ function truss(g,{x,y,z,w,d}){
     }
   }
 }
-function signal(g,{x,y,z,h}){
-  for(let j=1;j<5;j++)g.box(x,y,z+j*4,10.4,12.5,.45,metal)
+// A ribbon of windows occupies its own storey. Glass and posts alternate
+// along each edge, with no backing wall immediately behind the panes.
+function windowBand(g,x,y,z,w,d,h,n,m,pane){
+  const post=.24,depth=.24
   for(const s of sides){
-    g.box(x+s*7.5,y,z+h,.2,11,2.6,0x91acb8)
-    g.box(x,y+s*7,z+h,12,.2,2.6,0x9dbbc1)
-    for(let i=-3;i<=3;i++){
-      g.box(x+s*7.7,y+i*1.73,z+h,.19,.15,2.94,metal)
-      g.box(x+i*2,y+s*7.16,z+h,.15,.17,2.94,metal)
+    const dx=(w-post)/n,dy=(d-post)/m
+    for(let j=0;j<n;j++){
+      g.box(x+(j+.5-n/2)*dx,y+s*(d-depth)/2,z,dx-post,depth,h,pane)
+      if(j)g.box(x+(j-n/2)*dx,y+s*(d-depth)/2,z,post,depth,h,metal)
     }
+    for(let j=0;j<m;j++){
+      g.box(x+s*(w-depth)/2,y+(j+.5-m/2)*dy,z,depth,dy-post,h,pane)
+      if(j)g.box(x+s*(w-depth)/2,y+(j-m/2)*dy,z,depth,post,h,metal)
+    }
+    for(const k of sides)g.box(x+s*(w-post)/2,y+k*(d-post)/2,z,post,post,h,metal)
+  }
+}
+function signal(g,{x,y,z,h}){
+  // Split the shaft around the narrow vertical strips of stairwell glass.
+  for(const s of sides){
+    g.box(x,y+s*3.5,z+10.1,10,5,20.2,wallColor('signal'))
+    for(let j=0;j<5;j++){
+      g.box(x+s*4.93,y,z+2+j*4,.4,2,1.4,glass)
+      const sill=j===4?1.55:2.6
+      g.box(x+s*4.9,y,z+2.7+j*4+sill/2,.4,2,sill,metal)
+    }
+    g.box(x+s*4.9,y,z+.65,.4,2,1.3,metal)
+    for(const k of sides)g.box(x+s*5.05,y+k*1.27,z+10.12,.36,.54,20.24,0x495869)
     g.box(x+s*8,y,z+h-2.5,.12,16,.13,rail)
     for(let j=0;j<8;j++)g.box(x+s*8,y+j*2-7,z+h-3,.14,.14,1.13,metal)
-    g.box(x+s*5.09,y,z+10,.22,3.1,19,0x495869)
-    for(let j=0;j<5;j++)g.box(x+s*5.23,y,z+2+j*4,.18,2,1.4,glass)
   }
+  for(let j=1;j<5;j++)g.box(x,y,z+j*4,10.4,12.5,.45,metal)
   g.box(x,y,z+h-3.6,16.6,16,.46,metal)
-  g.box(x,y,z+h,15,14,4,metal)
+  g.box(x,y,z+h-2.685,10,12,1.37,wallColor('signal'))
+  g.box(x,y,z+h-1.65,15.4,14.4,.7,metal)
+  windowBand(g,x,y,z+h,15.4,14.4,2.6,8,8,0x91acb8)
+  g.box(x,y,z+h+1.65,15.4,14.4,.7,metal)
   g.box(x,y,z+h+2.4,16,15,.8,light)
   g.tube(x,y,z+h+7,.37,.37,9,metal)
   for(let j=0;j<4;j++)g.box(x,y,z+h+5+j*1.4,3.7-j*.7,.17,.15,metal)
@@ -417,12 +439,12 @@ export function landmarks(g){
     }
     if(kind==='freight'){train(g,b);continue}
     if(workshop(b))g.structure={id:b.structure,layer:'core'}
-    if(kind==='stack'||kind==='mill')g.cone(x,y,z+h/2,w*1.24,d*1.24,h,kind==='mill'?0xead6ab:0x9e4933)
+    if(kind==='signal')signal(g,b)
+    else if(kind==='stack'||kind==='mill')g.cone(x,y,z+h/2,w*1.24,d*1.24,h,kind==='mill'?0xead6ab:0x9e4933)
     else g.box(x,y,z+h/2,w,d,h,wallColor(kind))
     if(kind==='mill')windmill(g,b)
     if(kind==='stack')chimney(g,b)
     if(kind==='bridge')truss(g,b)
-    if(kind==='signal')signal(g,b)
     if(workshop(b))works(g,b)
   }
   g.structure=null

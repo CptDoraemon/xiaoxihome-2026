@@ -953,3 +953,5 @@ version and gets a line in the change log below.
 - 2027-01-01 · Steel Tide autumn effects published at ba670bd. Subsequent local changes cover bridge durability, AI air attacks, tank ground contact, ramp clearance and gunship gunner AP using the existing hit marker. No change to the host interface or multiplayer protocol.
 
 - Steel Tide after 628e15c · Local turret basket and HMG tracer rendering corrections. No changes to damage, host API or networking.
+
+- Steel Tide after 47ecc32 · Closed autumn crowns, inset stairwell windows and segmented glazing. No changes to host API, collision volumes or multiplayer protocol.

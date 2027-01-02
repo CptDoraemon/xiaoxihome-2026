@@ -2,7 +2,7 @@ import {groundContacts} from './ground-contact.js'
 import {blastScars} from './blast-scars.js'
 import {ruinEffects} from './ruin-effects.js'
 import {treadMarks} from './tread-marks.js'
-import {bales,hayField,looseStraw,rng} from './steel-harvest.js'
+import {canopy,bales,hayField,looseStraw,rng} from './steel-harvest.js'
 import {landmarks,sails} from './steel-landmarks.js'
 import {clamp} from './config.js'
 import {X,roads,bases,layout,bridge,floor,deckHeight} from './steel-layout.js'
@@ -69,7 +69,7 @@ function draw(g,m,camera,culling,visible,t){
   // phase and colour depend only on the tree, never the simulation RNG.
   let leaves=0
   for(const o of crowns){
-    if(Math.abs(o.x-eye.x)>35||Math.abs(o.y+eye.z)>35||!visible(o,19))continue
+    if(o.olive||Math.abs(o.x-eye.x)>35||Math.abs(o.y+eye.z)>35||!visible(o,19))continue
     for(let j=0;j<5;j++){
       const phase=o.seed+j*2.39,u=(t*(.103+.008*j)+phase)%1
       const x=o.x+Math.sin(phase)*3+u*6+Math.sin(t*1.5+phase)*.82
@@ -95,7 +95,7 @@ function draw(g,m,camera,culling,visible,t){
     if(r>.003)g.glow(x,y,floor(x,y)+2.51+1.74*Math.sin(a+t*.48),r,r*.66,r*.58,0xffd38b)
   }
 }
-export const terrain={customGround:true,finish:{grain:.18,shadowHz:60,bias:.00063},chaseNear:.32,sun:[760,174,-420],flagScale:1.8,draw,build,setup,get skyFragment(){return sky}}
+export const terrain={customGround:true,finish:{grain:.18,shadowHz:60,bias:.00063},chaseNear:.8,sun:[760,174,-420],flagScale:1.8,draw,build,setup,get skyFragment(){return sky}}
 function build(g){
   landmarks(g)
   for(const s of [-1,1])for(const end of [-1,1])
@@ -221,6 +221,7 @@ function setup(T,scene,ambient,sun,reduced,{day,sea}){
     uv.setXY(i,.5+x/5120,.5+y/4096)
   }
   geo.computeVertexNormals()
+  const releaseTrees=canopy(T,scene,day,sea,crowns)
   const releaseHay=hayField(T,scene,day,sea)
   const map=fields(T)
   map.repeat.set(2,1.6);map.offset.set(-.5,-.3)
@@ -295,12 +296,12 @@ function setup(T,scene,ambient,sun,reduced,{day,sea}){
     contact.update(camera,frustum,m)
     tracks.update(camera,frustum,m)
     scars.update(m)
-  },dispose(){contact.dispose();scars.dispose();tracks.dispose();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
+  },dispose(){contact.dispose();scars.dispose();tracks.dispose();releaseTrees();releaseHay();scene.remove(ground);map.dispose();geo.dispose();material.dispose()}}
 }
 
 
 function harvest(g){
-  const rand=rng(51),leafRand=rng(508),collect=!crowns.length
+  const rand=rng(51),collect=!crowns.length
   // Keep scarlet trees in two stands. Dark trunks and olive crowns separate fields.
   function tree(x,y,red){
     x+=X
@@ -309,15 +310,13 @@ function harvest(g){
     const olive=!red&&rand()<.19
     const colors=red?[0x7a2b22,0xd4471a,0xfd5721,0xff9556]:
       olive?[0x414032,0x686334,0x929147,0xaca653]:[0x93571c,0xd69223,0xe8b030,0xffdc67]
-    if(collect&&!olive)crowns.push({x,y,z:0,h,colors,seed:crowns.length*.731})
+    if(collect)crowns.push({x,y,z,h,colors,olive,region:g.region,seed:crowns.length*.731})
     g.cone(x,y,z+h*.32,1.05,1.05,h*.74,0x513635)
     for(let i=0;i<7;i++){
       const a=i*2.4,r=i===6?0:h*(.09+rand()*.12)
       const u=x+r*Math.cos(a),v=y+r*Math.sin(a),w=z+h*(i===6?.94:.53+rand()*.27)
-      g.rock(u,v,w,h*.47,h*.48,h*.59,colors[i===6?2:i%3],a,rand(),rand())
-      if(i%2)g.detail=260
-      g.rock(u+h*.09,v+.8,w+h*.13,h*.26,h*.25,h*.24,colors[3],a)
-      g.detail=0
+      // Preserve the original grove layout and seeded field details.
+      rand();rand()
       if(i<4){
         g.boxGroup=g.region
         g.detail=230
@@ -326,17 +325,10 @@ function harvest(g){
         g.detail=0
       }
     }
-    g.boxGroup='leaf'+Math.floor((x-X)/180)+','+Math.floor(y/180)
-    g.detail=150
-    for(let i=0;i<24;i++){
-      const a=i*2.4,u=x+h*.26*Math.cos(a),v=y+h*.26*Math.sin(a),w=z+h*(.6+rand()*.29)
-      const t=rand()
-      for(let j=0;j<3;j++){
-        g.box(u+leafRand()*.9,v+leafRand()*.8,w+leafRand()*.74,.36,.32,.095,
-          colors[1+(i+j)%3],a+t,leafRand()*2,leafRand())
-      }
-    }
-    g.detail=0;g.region=null
+    // Leaf flecks now shade the crown itself. Advance the original placement
+    // seed so removing the floating leaf boxes does not move the next tree.
+    for(let i=0;i<48;i++)rand()
+    g.region=null
   }
   for(const s of [-1,1]){
     for(let j=0;j<95;j++){

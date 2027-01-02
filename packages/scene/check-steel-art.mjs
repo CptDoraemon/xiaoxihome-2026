@@ -15,13 +15,24 @@ globalThis.document={createElement(tag){
   return {getContext:()=>ctx}
 }}
 let instances=0
+const tower=layout.boxes.find(b=>b.kind==='signal'),shell=[]
 const fixed=new Proxy({},{get:()=> (...values)=>{
   assert.ok(values.every(Number.isFinite))
   assert.ok(values.slice(3,6).every(v=>v>0))
+  if(Math.abs(values[0]-tower.x)<9&&Math.abs(values[1]-tower.y)<9&&values.length===7)shell.push(values)
   instances++
 }})
 terrain.build(fixed)
 assert.ok(instances>1000)
+// No second facade or solid wall behind the stairwell and lookout windows.
+for(const [height,color,count] of [[6,0x476275,2],[tower.h,0x91acb8,32]]){
+  const panes=shell.filter(b=>b[6]===color&&b[2]===tower.z+height)
+  assert.equal(panes.length,count)
+  for(const p of panes)for(const b of shell){
+    if(p===b)continue
+    assert([0,1,2].some(i=>Math.abs(p[i]-b[i])+1e-6>=(p[i+3]+b[i+3])/2),'intersecting tower window')
+  }
+}
 function sails(time){
   const parts=[]
   terrain.draw({box:(...v)=>parts.push(v)},null,null,null,()=>true,time)
@@ -107,6 +118,12 @@ for(let i=0;i<5;i++){
       assets.add(mesh.geometry);assets.add(mesh.material)
       continue
     }
+    if(mesh.name==='canopy'){
+      assert(mesh.count>0&&mesh.instanceMatrix.array.every(Number.isFinite))
+      assert(mesh.instanceColor.array.every(Number.isFinite))
+      assets.add(mesh);assets.add(mesh.geometry);assets.add(mesh.material)
+      continue
+    }
     if(mesh.isInstancedMesh){
       assert.equal(mesh.count,bales.length)
       assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
@@ -120,7 +137,18 @@ for(let i=0;i<5;i++){
     }
     assets.add(mesh.geometry);assets.add(mesh.material);assets.add(mesh.material.map)
   }
-  assert.equal(assets.size,13)
+  const groups=scene.children.filter(o=>o.name==='canopy')
+  assert(groups.reduce((n,o)=>n+o.count,0)>650)
+  if(!i){
+    const edges=new Map(),p=groups[0].geometry.attributes.position
+    const vertex=k=>[p.getX(k),p.getY(k),p.getZ(k)].map(x=>Math.round(x*1e5)).join(',')
+    for(let k=0;k<p.count;k++){
+      const key=[vertex(k),vertex(k%3===2?k-2:k+1)].sort().join('/')
+      edges.set(key,(edges.get(key)||0)+1)
+    }
+    assert([...edges.values()].every(n=>n===2),'crown must have a closed surface')
+  }
+  assert.equal(assets.size,15+groups.length)
   for(const a of assets)a.addEventListener('dispose',()=>assert.ok(assets.delete(a)))
   env.dispose()
   assert.equal(assets.size,0)

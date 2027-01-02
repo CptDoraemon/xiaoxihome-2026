@@ -33,7 +33,7 @@ if(location.search==='?play'){
   const {world}=await import('./src/global/world.js')
   let m=create(),target
   const arena=world(api,m.field.terrain)
-  let cam,active=false,driving=false
+  let cam,active=false,driving=false,pan
   const {feedback}=await import('./src/global/feedback.js')
   const {drive,board}=await import('./src/global/vehicles.js')
   const {act}=await import('./src/global/combat.js')
@@ -55,6 +55,8 @@ if(location.search==='?play'){
     ...Object.keys(drives).slice(1).map(name=>[name,0,0,5,0,0,51]),
     ['Span',-22,-9,4.5,1.86,.19,59],['Impact',-753,42,4,1.19,-.21,56],
     ['Grove',-860,10,2.3,1.12,.08,59],
+    ['Tower',-149,78,9,.9,.075,43],['TowerFar',-525,-85,7,1.14,.033,13],
+    ['Station',-85,-162,5,.01,.039,27],['Trees',-964,0,4,1.21,.049,32],
     ['Bridge',-65,-8,3.6,1.45,.06,58],['Hill',-112,472,9,1.03,-.08,58],['Rail',-186,-125,56,.98,-.32,57],['Kilns',-172,-505,10,1.56,-.05,58]
   ]){
     const b=document.createElement('button')
@@ -65,6 +67,7 @@ if(location.search==='?play'){
       hit.textContent=target==='ground'?'Shell field':'Cannon hit'
       active=false;renderer.setAnimationLoop(null);motion.textContent='Animate'
       driving=drives[name]
+      pan=['Tower','TowerFar','Trees','Station'].includes(name)?{x:X+x,y,yaw,travel:name==='TowerFar'?48:10}:null
       if(driving||name==='Impact'||name==='HMG'||m.traces?.length)m=create()
       if(name==='HMG'){
         const v=m.me.v
@@ -109,6 +112,11 @@ if(location.search==='?play'){
         }
         follow()
       }else m.t+=dt
+      if(pan){
+        const offset=pan.travel*Math.sin(m.t*.6)
+        cam.x=pan.x+offset*Math.cos(pan.yaw)
+        cam.y=pan.y-offset*Math.sin(pan.yaw)
+      }
       if(m.fx){m.fx.advance(m);m.fx.sounds.length=0}
       draw()
       if(driving&&m.t>driving[3])motion.click()
@@ -156,7 +164,7 @@ if(location.search==='?play'){
   }
   reset.onclick=()=>{
     active=false;renderer.setAnimationLoop(null);motion.textContent='Animate';battle.textContent='Battle'
-    driving=false;m=create();draw()
+    driving=false;pan=null;m=create();draw()
   }
   ;(views.find(b=>b.textContent===location.hash.slice(1))??views[0]).click()
   addEventListener('resize',draw)
